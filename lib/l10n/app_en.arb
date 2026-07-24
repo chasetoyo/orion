@@ -1,0 +1,107 @@
+{
+  "@@locale": "en",
+
+  "appName": "RaceLine",
+  "appTagline": "A pocket race engineer",
+
+  "actionContinue": "Continue",
+  "actionCancel": "Cancel",
+  "actionRetry": "Retry",
+  "actionDone": "Done",
+  "actionSave": "Save",
+  "actionClose": "Close",
+
+  "authSignInTitle": "Welcome back",
+  "authSignInSubtitle": "Sign in to pick up where you left off.",
+  "authSignUpTitle": "Create your account",
+  "authSignUpSubtitle": "Track days, laps and telemetry — all in one place.",
+  "authResetTitle": "Reset your password",
+  "authResetSubtitle": "We'll email you a link to set a new password.",
+
+  "authEmailLabel": "Email",
+  "authEmailHint": "you@example.com",
+  "authPasswordLabel": "Password",
+  "authPasswordHint": "At least 8 characters",
+  "authConfirmPasswordLabel": "Confirm password",
+
+  "authSignInAction": "Sign in",
+  "authSignUpAction": "Create account",
+  "authResetAction": "Send reset link",
+  "authSignOutAction": "Sign out",
+  "authForgotPasswordAction": "Forgot password?",
+  "authNoAccountPrompt": "No account yet?",
+  "authHasAccountPrompt": "Already have an account?",
+  "authResetSentTitle": "Check your inbox",
+  "authResetSentBody": "If an account exists for {email}, a reset link is on its way.",
+  "@authResetSentBody": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+
+  "authSignOutSheetTitle": "Sign out of RaceLine?",
+  "authSignOutSheetBody": "Your recorded sessions stay on this device. You'll need to sign in again to sync them.",
+
+  "validationEmailRequired": "Enter your email address",
+  "validationEmailInvalid": "That doesn't look like an email address",
+  "validationPasswordRequired": "Enter a password",
+  "validationPasswordTooShort": "Use at least 8 characters",
+  "validationPasswordMismatch": "Passwords don't match",
+
+  "errorTitle": "Something went wrong",
+  "errorNetwork": "No connection. Check your network and try again.",
+  "errorTimeout": "The request took too long. Try again.",
+  "errorServer": "The server had a problem. Try again shortly.",
+  "errorUnauthorized": "Your session expired. Sign in again.",
+  "errorNotFound": "We couldn't find what you were looking for.",
+  "errorUnknown": "An unexpected error occurred.",
+  "errorInvalidCredentials": "That email and password don't match.",
+  "errorEmailInUse": "An account already uses that email.",
+  "errorWeakPassword": "Pick a stronger password.",
+  "errorUserDisabled": "This account has been disabled.",
+  "errorTooManyRequests": "Too many attempts. Wait a moment and try again.",
+  "errorAuthConfigMissing": "Auth isn't configured yet. Fill in the Firebase placeholders.",
+
+  "tabTracks": "Tracks",
+  "tabSessions": "Sessions",
+  "tabLive": "Live",
+  "tabProfile": "Profile",
+
+  "menuTitle": "Menu",
+  "menuSettings": "Settings",
+  "menuLeaderboard": "Leaderboard",
+  "menuVehicle": "Vehicle & OBD2",
+  "menuAbout": "About",
+  "menuSignedInAs": "Signed in as {email}",
+  "@menuSignedInAs": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+
+  "tracksTitle": "Tracks",
+  "tracksEmptyTitle": "No tracks yet",
+  "tracksEmptyBody": "Browse the catalog or draw your own start/finish line to get going.",
+  "tracksSearchHint": "Search circuits",
+
+  "sessionsTitle": "Sessions",
+  "sessionsEmptyTitle": "No sessions recorded",
+  "sessionsEmptyBody": "Pick a track, connect your adapter and your first session will show up here.",
+
+  "liveTitle": "Live",
+  "liveEmptyTitle": "Nobody on track",
+  "liveEmptyBody": "Opted-in drivers appear here in real time while a session is running.",
+
+  "profileTitle": "Profile",
+  "profileDisplayNameLabel": "Display name",
+  "profileVehicleLabel": "Vehicle",
+  "profileSessionHistory": "Session history",
+
+  "settingsTitle": "Settings",
+  "settingsAppearance": "Appearance",
+  "settingsThemeSystem": "Match system",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsUnits": "Units",
+  "settingsUnitsImperial": "mph",
+  "settingsUnitsMetric": "km/h",
+  "settingsAccount": "Account",
+
+  "comingSoonLabel": "Coming soon"
+}

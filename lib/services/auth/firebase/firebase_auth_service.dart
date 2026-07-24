@@ -1,0 +1,145 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+
+import '../../../core/config/firebase_options.dart';
+import '../../../core/result/app_failure.dart';
+import '../../../core/result/result.dart';
+import '../auth_service.dart';
+import '../auth_user.dart';
+
+/// Firebase implementation of [AuthService].
+///
+/// This is the only file in the app allowed to import `firebase_auth`. Every
+/// Firebase type is translated at this boundary: `User` becomes [AuthUser],
+/// `FirebaseAuthException` becomes an [AuthFailure].
+class FirebaseAuthService implements AuthService {
+  FirebaseAuthService(this._auth);
+
+  /// Uses the default [fb.FirebaseApp], which must already be initialized.
+  factory FirebaseAuthService.instance() =>
+      FirebaseAuthService(fb.FirebaseAuth.instance);
+
+  final fb.FirebaseAuth _auth;
+
+  @override
+  Stream<AuthUser?> authStateChanges() =>
+      _auth.authStateChanges().map(_toAuthUser);
+
+  @override
+  AuthUser? get currentUser => _toAuthUser(_auth.currentUser);
+
+  @override
+  Future<Result<AuthUser>> signIn({
+    required String email,
+    required String password,
+  }) {
+    return _run(() async {
+      final fb.UserCredential credential = await _auth
+          .signInWithEmailAndPassword(email: email.trim(), password: password);
+      return _requireUser(credential.user);
+    });
+  }
+
+  @override
+  Future<Result<AuthUser>> signUp({
+    required String email,
+    required String password,
+  }) {
+    return _run(() async {
+      final fb.UserCredential credential = await _auth
+          .createUserWithEmailAndPassword(
+            email: email.trim(),
+            password: password,
+          );
+      return _requireUser(credential.user);
+    });
+  }
+
+  @override
+  Future<VoidResult> sendPasswordReset({required String email}) {
+    return _run(() => _auth.sendPasswordResetEmail(email: email.trim()));
+  }
+
+  @override
+  Future<VoidResult> signOut() => _run(_auth.signOut);
+
+  @override
+  Future<Result<String?>> idToken({bool forceRefresh = false}) {
+    return _run(() async {
+      final fb.User? user = _auth.currentUser;
+      if (user == null) return null;
+      return user.getIdToken(forceRefresh);
+    });
+  }
+
+  @override
+  Future<VoidResult> deleteAccount() {
+    return _run(() async {
+      final fb.User? user = _auth.currentUser;
+      if (user == null) {
+        throw const AuthFailure(AuthFailureReason.invalidCredentials);
+      }
+      await user.delete();
+    });
+  }
+
+  @override
+  Future<void> dispose() async {
+    // FirebaseAuth owns its own streams; nothing to release here. Kept so the
+    // interface stays honest for implementations that do hold resources.
+  }
+
+  /// Runs [action], converting Firebase errors into [AppFailure]s.
+  Future<Result<T>> _run<T>(Future<T> Function() action) async {
+    if (!DefaultFirebaseOptions.isConfigured) {
+      return const Err<Never>(ConfigurationFailure());
+    }
+    try {
+      return Ok<T>(await action());
+    } on fb.FirebaseAuthException catch (error, stackTrace) {
+      return Err<T>(
+        AuthFailure(_reasonFor(error.code), cause: error, stackTrace: stackTrace),
+      );
+    } on AppFailure catch (failure) {
+      return Err<T>(failure);
+    } catch (error, stackTrace) {
+      return Err<T>(UnknownFailure(cause: error, stackTrace: stackTrace));
+    }
+  }
+
+  AuthUser _requireUser(fb.User? user) {
+    final AuthUser? mapped = _toAuthUser(user);
+    if (mapped == null) {
+      throw const AuthFailure(AuthFailureReason.unknown);
+    }
+    return mapped;
+  }
+
+  AuthUser? _toAuthUser(fb.User? user) {
+    if (user == null) return null;
+    return AuthUser(
+      id: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      photoUrl: user.photoURL,
+      isEmailVerified: user.emailVerified,
+    );
+  }
+
+  /// Maps Firebase error codes onto the app's provider-neutral reasons.
+  /// Anything unrecognised falls through to [AuthFailureReason.unknown] rather
+  /// than leaking a raw code to the user.
+  static AuthFailureReason _reasonFor(String code) => switch (code) {
+    'invalid-email' ||
+    'wrong-password' ||
+    'user-not-found' ||
+    'invalid-credential' => AuthFailureReason.invalidCredentials,
+    'email-already-in-use' => AuthFailureReason.emailAlreadyInUse,
+    'weak-password' => AuthFailureReason.weakPassword,
+    'user-disabled' => AuthFailureReason.userDisabled,
+    'too-many-requests' => AuthFailureReason.tooManyRequests,
+    'network-request-failed' => AuthFailureReason.network,
+    _ => AuthFailureReason.unknown,
+  };
+}

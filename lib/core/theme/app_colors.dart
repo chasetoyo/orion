@@ -1,0 +1,177 @@
+import 'package:flutter/material.dart';
+
+/// The raw palette.
+///
+/// Nothing outside this file names a hex value. Widgets read colours through
+/// [AppPalette], which is attached to [ThemeData.extensions] and resolved with
+/// `Theme.of(context).palette`.
+abstract final class AppColors {
+  // Brand — ember orange. Motorsport, and deliberately distinct from the
+  // green/red/purple reserved for lap deltas.
+  static const Color ember = Color(0xFFE8501C);
+  static const Color emberBright = Color(0xFFFF6A3D);
+  static const Color emberDeep = Color(0xFFB83A11);
+
+  // Neutrals — warm graphite rather than pure grey, so surfaces read as
+  // paper/asphalt instead of default Material.
+  static const Color asphalt900 = Color(0xFF0D0E10);
+  static const Color asphalt800 = Color(0xFF141619);
+  static const Color asphalt700 = Color(0xFF1C1F23);
+  static const Color asphalt600 = Color(0xFF2A2E34);
+  static const Color asphalt500 = Color(0xFF3D434B);
+  static const Color asphalt400 = Color(0xFF6B7280);
+  static const Color paper100 = Color(0xFFF6F5F2);
+  static const Color paper050 = Color(0xFFFCFBF9);
+  static const Color paper200 = Color(0xFFE7E5E0);
+  static const Color paper300 = Color(0xFFD3D0C9);
+  static const Color white = Color(0xFFFFFFFF);
+
+  // Delta semantics, fixed by the product spec: green faster, red slower,
+  // purple session best. Identical in both themes so muscle memory holds.
+  static const Color deltaFaster = Color(0xFF23A971);
+  static const Color deltaSlower = Color(0xFFD64545);
+  static const Color deltaBest = Color(0xFF8B5CF6);
+
+  static const Color warning = Color(0xFFD98324);
+}
+
+/// Semantic colours resolved per brightness.
+@immutable
+class AppPalette extends ThemeExtension<AppPalette> {
+  const AppPalette({
+    required this.brightness,
+    required this.accent,
+    required this.onAccent,
+    required this.canvas,
+    required this.surface,
+    required this.surfaceRaised,
+    required this.hairline,
+    required this.ink,
+    required this.inkMuted,
+    required this.inkFaint,
+    required this.danger,
+    required this.success,
+    required this.best,
+    required this.warning,
+  });
+
+  factory AppPalette.light() => const AppPalette(
+    brightness: Brightness.light,
+    accent: AppColors.ember,
+    onAccent: AppColors.white,
+    canvas: AppColors.paper100,
+    surface: AppColors.paper050,
+    surfaceRaised: AppColors.white,
+    hairline: AppColors.paper200,
+    ink: AppColors.asphalt900,
+    inkMuted: AppColors.asphalt500,
+    inkFaint: AppColors.asphalt400,
+    danger: AppColors.deltaSlower,
+    success: AppColors.deltaFaster,
+    best: AppColors.deltaBest,
+    warning: AppColors.warning,
+  );
+
+  factory AppPalette.dark() => const AppPalette(
+    brightness: Brightness.dark,
+    accent: AppColors.emberBright,
+    onAccent: AppColors.asphalt900,
+    canvas: AppColors.asphalt900,
+    surface: AppColors.asphalt800,
+    surfaceRaised: AppColors.asphalt700,
+    hairline: AppColors.asphalt600,
+    ink: AppColors.paper050,
+    inkMuted: AppColors.paper300,
+    inkFaint: AppColors.asphalt400,
+    danger: AppColors.deltaSlower,
+    success: AppColors.deltaFaster,
+    best: AppColors.deltaBest,
+    warning: AppColors.warning,
+  );
+
+  final Brightness brightness;
+
+  /// Brand accent — CTAs, active tab, focus rings.
+  final Color accent;
+  final Color onAccent;
+
+  /// Page background.
+  final Color canvas;
+
+  /// Card and sheet background.
+  final Color surface;
+
+  /// One step above [surface]: nested cards, sheet handles, input fills.
+  final Color surfaceRaised;
+
+  /// 1px dividers and input borders.
+  final Color hairline;
+
+  /// Primary, secondary and tertiary text.
+  final Color ink;
+  final Color inkMuted;
+  final Color inkFaint;
+
+  final Color danger;
+  final Color success;
+  final Color best;
+  final Color warning;
+
+  bool get isDark => brightness == Brightness.dark;
+
+  @override
+  AppPalette copyWith({
+    Brightness? brightness,
+    Color? accent,
+    Color? onAccent,
+    Color? canvas,
+    Color? surface,
+    Color? surfaceRaised,
+    Color? hairline,
+    Color? ink,
+    Color? inkMuted,
+    Color? inkFaint,
+    Color? danger,
+    Color? success,
+    Color? best,
+    Color? warning,
+  }) {
+    return AppPalette(
+      brightness: brightness ?? this.brightness,
+      accent: accent ?? this.accent,
+      onAccent: onAccent ?? this.onAccent,
+      canvas: canvas ?? this.canvas,
+      surface: surface ?? this.surface,
+      surfaceRaised: surfaceRaised ?? this.surfaceRaised,
+      hairline: hairline ?? this.hairline,
+      ink: ink ?? this.ink,
+      inkMuted: inkMuted ?? this.inkMuted,
+      inkFaint: inkFaint ?? this.inkFaint,
+      danger: danger ?? this.danger,
+      success: success ?? this.success,
+      best: best ?? this.best,
+      warning: warning ?? this.warning,
+    );
+  }
+
+  @override
+  AppPalette lerp(covariant AppPalette? other, double t) {
+    if (other == null) return this;
+    return AppPalette(
+      brightness: t < 0.5 ? brightness : other.brightness,
+      accent: Color.lerp(accent, other.accent, t)!,
+      onAccent: Color.lerp(onAccent, other.onAccent, t)!,
+      canvas: Color.lerp(canvas, other.canvas, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      surfaceRaised: Color.lerp(surfaceRaised, other.surfaceRaised, t)!,
+      hairline: Color.lerp(hairline, other.hairline, t)!,
+      ink: Color.lerp(ink, other.ink, t)!,
+      inkMuted: Color.lerp(inkMuted, other.inkMuted, t)!,
+      inkFaint: Color.lerp(inkFaint, other.inkFaint, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      success: Color.lerp(success, other.success, t)!,
+      best: Color.lerp(best, other.best, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+    );
+  }
+}

@@ -1,0 +1,37 @@
+name: raceline
+description: "RaceLine — a pocket race engineer for every track-day driver."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management / dependency injection. Every service is exposed as a
+  # provider so implementations can be swapped or overridden in tests.
+  flutter_riverpod: ^2.6.1
+
+  # Identity. Confined to lib/services/auth/firebase — nothing else imports it.
+  firebase_auth: ^5.3.4
+  firebase_core: ^3.8.1
+
+  # Transport. Confined to lib/services/http/dio — nothing else imports it.
+  dio: ^5.7.0
+
+  intl: any
+  shared_preferences: ^2.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  mocktail: ^1.0.4
+
+flutter:
+  uses-material-design: true
+  generate: true

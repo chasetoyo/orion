@@ -1,0 +1,76 @@
+# Orion — RaceLine
+
+The Flutter client for **RaceLine**, a lap-timing and telemetry app for
+track-day drivers. Android and iOS only.
+
+Part of a three-repo system:
+
+| Repo | Role |
+|---|---|
+| **orion** (this) | Flutter app |
+| **perseus** | Go + Echo backend — tracks, sessions, telemetry, profiles |
+| **spring** | ELM327 / OBD-II Dart library |
+
+## Getting started
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run --dart-define-from-file=config/dev.json
+```
+
+### Before it will actually sign anyone in
+
+Two sets of placeholders are checked in unfilled, on purpose. The app boots and
+runs without them — the sign-in screen loads and reports a clear configuration
+error instead of crashing — so you can work on UI before touching Firebase.
+
+**1. Firebase** — `lib/core/config/firebase_options.dart` has empty keys.
+
+```sh
+dart pub global activate flutterfire_cli
+flutterfire configure --platforms=android,ios \
+  --out=lib/core/config/firebase_options.dart
+```
+
+Enable the **Email/Password** provider in the Firebase console. The generated
+file replaces the placeholder wholesale, so re-add the `isConfigured` getter
+afterwards (or drop the guard in `bootstrap.dart`).
+
+**2. Environment** — copy the template and fill it in:
+
+```sh
+cp config/dev.json.example config/dev.json
+```
+
+`config/*.json` is gitignored; only the `.example` is tracked. `API_BASE_URL`
+points at Perseus — note that Android emulators reach the host machine at
+`10.0.2.2`, not `localhost`.
+
+## What's here
+
+The foundation, not the features:
+
+- **Auth flow** — splash, sign in, sign up, password reset, persistent session,
+  sign out. Firebase-backed but behind an interface (see below).
+- **Services** — `AuthService` and `HttpService` as vendor-neutral interfaces
+  with Firebase and Dio implementations; bearer-token injection with one
+  refresh-and-retry on 401; `Result<T>` / `AppFailure` error model.
+- **Shell** — title bar with hamburger drawer, four-tab bottom bar, settings.
+- **Design system** — light and dark themes, custom `Rl*` widget library,
+  bottom sheets in place of dialogs, all strings in `lib/l10n/app_en.arb`.
+
+The four tabs (Tracks, Sessions, Live, Profile) are wired up with empty states.
+Profile exercises the full stack against `GET /api/v1/users/me`. Everything from
+the task list — track browsing, GPS, OBD2, the lap timer, analysis, MQTT live
+sharing — is still to come.
+
+## Conventions
+
+**Read [`CLAUDE.md`](CLAUDE.md) before contributing.** It covers the
+architecture, the vendor-swappability rule, the no-dialogs rule, theming,
+localization and Dart style — all of which are enforced by
+`analysis_options.yaml` where they can be.
+
+The backend contract lives in [`docs/perseus-swagger.json`](docs/perseus-swagger.json).

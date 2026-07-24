@@ -1,0 +1,123 @@
+import '../../l10n/generated/app_strings.dart';
+
+/// Every recoverable error in the app is one of these.
+///
+/// Services never throw raw platform exceptions past their own boundary — they
+/// map to an [AppFailure] so the UI never has to know whether the identity
+/// provider is Firebase or the transport is Dio. [describe] resolves the
+/// localized message, which keeps error copy in the ARB file and out of widgets.
+sealed class AppFailure implements Exception {
+  const AppFailure({this.cause, this.stackTrace});
+
+  /// The underlying error, kept for logging. Never shown to the user.
+  final Object? cause;
+  final StackTrace? stackTrace;
+
+  String describe(AppStrings strings);
+
+  @override
+  String toString() => '$runtimeType(cause: $cause)';
+}
+
+/// No usable connection, DNS failure, or the socket dropped.
+class NetworkFailure extends AppFailure {
+  const NetworkFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorNetwork;
+}
+
+/// The request was sent but nothing came back in time.
+class TimeoutFailure extends AppFailure {
+  const TimeoutFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorTimeout;
+}
+
+/// 401/403 — the caller's token is missing, expired or rejected.
+class UnauthorizedFailure extends AppFailure {
+  const UnauthorizedFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorUnauthorized;
+}
+
+/// 404.
+class NotFoundFailure extends AppFailure {
+  const NotFoundFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorNotFound;
+}
+
+/// Any other non-2xx response.
+class ServerFailure extends AppFailure {
+  const ServerFailure({
+    required this.statusCode,
+    this.serverMessage,
+    super.cause,
+    super.stackTrace,
+  });
+
+  final int statusCode;
+
+  /// The `error` field from Perseus' `model.ErrorResponse`, when present.
+  /// Not localized — kept for logs and debug builds only.
+  final String? serverMessage;
+
+  @override
+  String describe(AppStrings strings) => strings.errorServer;
+
+  @override
+  String toString() => 'ServerFailure($statusCode, $serverMessage)';
+}
+
+/// A required placeholder (Firebase keys, API base URL) has not been filled in.
+class ConfigurationFailure extends AppFailure {
+  const ConfigurationFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorAuthConfigMissing;
+}
+
+/// Identity-provider errors, normalized away from provider-specific codes.
+class AuthFailure extends AppFailure {
+  const AuthFailure(this.reason, {super.cause, super.stackTrace});
+
+  final AuthFailureReason reason;
+
+  @override
+  String describe(AppStrings strings) => switch (reason) {
+    AuthFailureReason.invalidCredentials => strings.errorInvalidCredentials,
+    AuthFailureReason.emailAlreadyInUse => strings.errorEmailInUse,
+    AuthFailureReason.weakPassword => strings.errorWeakPassword,
+    AuthFailureReason.userDisabled => strings.errorUserDisabled,
+    AuthFailureReason.tooManyRequests => strings.errorTooManyRequests,
+    AuthFailureReason.network => strings.errorNetwork,
+    AuthFailureReason.unknown => strings.errorUnknown,
+  };
+
+  @override
+  String toString() => 'AuthFailure(${reason.name}, cause: $cause)';
+}
+
+/// Provider-neutral reasons. A new [AuthService] implementation maps its own
+/// error codes onto these; nothing downstream changes.
+enum AuthFailureReason {
+  invalidCredentials,
+  emailAlreadyInUse,
+  weakPassword,
+  userDisabled,
+  tooManyRequests,
+  network,
+  unknown,
+}
+
+/// Anything we failed to classify.
+class UnknownFailure extends AppFailure {
+  const UnknownFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorUnknown;
+}
