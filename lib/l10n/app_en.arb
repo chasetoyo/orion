@@ -106,9 +106,78 @@
   "liveEmptyBody": "Opted-in drivers appear here in real time while a session is running.",
 
   "profileTitle": "Profile",
-  "profileDisplayNameLabel": "Display name",
   "profileVehicleLabel": "Vehicle",
   "profileSessionHistory": "Session history",
+
+  "profileEmptyTitle": "Set up your profile",
+  "profileEmptyBody": "Add your name and a few details so your lap times have someone attached to them.",
+  "profileEmptyAction": "Create profile",
+
+  "profileCreateTitle": "Create profile",
+  "profileEditTitle": "Edit profile",
+  "profileDetailsSection": "Details",
+  "profileMeasurementsSection": "Measurements",
+
+  "profileUsernameLabel": "Username",
+  "profileUsernameHint": "How other drivers see you",
+  "profileFirstNameLabel": "First name",
+  "profileLastNameLabel": "Last name",
+  "profileGenderLabel": "Gender",
+  "profileHeightLabel": "Height",
+  "profileWeightLabel": "Weight",
+  "profileBirthdayLabel": "Birthday",
+  "profileNotSetLabel": "Not set",
+
+  "profilePhotoLabel": "Photo",
+  "profilePhotoSheetTitle": "Profile photo",
+  "profilePhotoTakePhoto": "Take a photo",
+  "profilePhotoChooseFromLibrary": "Choose from library",
+  "profilePhotoRemove": "Remove photo",
+  "profilePhotoDeviceOnlyNotice": "Saved on this device. It won't sync until photo hosting is set up.",
+  "profilePhotoFailed": "That photo couldn't be used. Check the app's camera and photo permissions.",
+
+  "profileGenderMale": "Male",
+  "profileGenderFemale": "Female",
+  "profileGenderOther": "Other",
+  "profileGenderUnspecified": "Prefer not to say",
+
+  "profileHeightSheetTitle": "Your height",
+  "profileWeightSheetTitle": "Your weight",
+  "profileBirthdaySheetTitle": "Your birthday",
+  "profileGenderSheetTitle": "Gender",
+
+  "unitFeetShort": "ft",
+  "unitInchesShort": "in",
+  "unitCentimetresShort": "cm",
+  "unitPoundsShort": "lb",
+  "unitKilogramsShort": "kg",
+  "profileHeightImperial": "{feet}′ {inches}″",
+  "@profileHeightImperial": {
+    "placeholders": {
+      "feet": { "type": "int" },
+      "inches": { "type": "int" }
+    }
+  },
+  "profileHeightMetric": "{centimetres} cm",
+  "@profileHeightMetric": {
+    "placeholders": { "centimetres": { "type": "int" } }
+  },
+  "profileWeightImperial": "{pounds} lb",
+  "@profileWeightImperial": {
+    "placeholders": { "pounds": { "type": "int" } }
+  },
+  "profileWeightMetric": "{kilograms} kg",
+  "@profileWeightMetric": {
+    "placeholders": { "kilograms": { "type": "int" } }
+  },
+
+  "validationUsernameRequired": "Pick a username",
+  "validationUsernameTooShort": "Use at least 3 characters",
+  "validationUsernameTooLong": "Use 30 characters or fewer",
+  "validationFirstNameRequired": "Enter your first name",
+  "validationLastNameRequired": "Enter your last name",
+
+  "profileSavedNotice": "Profile saved.",
 
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
@@ -116,8 +185,8 @@
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
   "settingsUnits": "Units",
-  "settingsUnitsImperial": "mph",
-  "settingsUnitsMetric": "km/h",
+  "settingsUnitsImperial": "Imperial · mph, ft, lb",
+  "settingsUnitsMetric": "Metric · km/h, cm, kg",
   "settingsAccount": "Account",
 
   "comingSoonLabel": "Coming soon"

@@ -52,6 +52,16 @@ class AccountApi {
     );
   }
 
+  /// `PUT /api/v1/profile/photo` — points the profile at an already-hosted
+  /// image. The API takes a URL, never bytes.
+  Future<Result<ApiProfile>> updateProfilePhotoUrl(String url) {
+    return _http.put<ApiProfile>(
+      ApiEndpoints.profilePhoto,
+      body: <String, Object?>{'profile_photo_url': url},
+      decode: Decode.object<ApiProfile>(ApiProfile.fromJson),
+    );
+  }
+
   /// `DELETE /api/v1/users/{id}` — soft-deletes the account and cascades.
   Future<VoidResult> deleteAccount(String userId) {
     return _http.delete<void>(

@@ -59,13 +59,21 @@ The foundation, not the features:
   refresh-and-retry on 401 and automatic sign-out when a session can't be
   recovered; `Result<T>` / `AppFailure` error model.
 - **Shell** — title bar with hamburger drawer, four-tab bottom bar, settings.
+- **Profile** — fetch, create and edit against `/api/v1/profile(s)`; a 404 is
+  treated as "not set up yet" rather than an error. Photo, name, gender,
+  height, weight and birthday, with wheel pickers that follow the imperial or
+  metric preference.
 - **Design system** — light and dark themes, custom `Rl*` widget library,
   bottom sheets in place of dialogs, all strings in `lib/l10n/app_en.arb`.
 
-The four tabs (Tracks, Sessions, Live, Profile) are wired up with empty states.
-Profile exercises the full stack against `GET /api/v1/users/me`. Everything from
-the task list — track browsing, GPS, OBD2, the lap timer, analysis, MQTT live
+Tracks, Sessions and Live are wired up with empty states. Everything from the
+task list — track browsing, GPS, OBD2, the lap timer, analysis, MQTT live
 sharing — is still to come.
+
+One known gap: the API has no photo **upload** endpoint, only a
+`profile_photo_url` setter, so a chosen photo is stored on-device and not
+synced. `ProfilePhotoStore` is the seam for adding real hosting; see
+[`docs/app-flow.md`](docs/app-flow.md).
 
 ## Conventions
 

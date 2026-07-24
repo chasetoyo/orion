@@ -26,6 +26,11 @@ dependencies:
   intl: any
   shared_preferences: ^2.3.3
 
+  # Photo capture and on-device storage. Confined to
+  # lib/services/media — nothing else imports them.
+  image_picker: ^1.2.2
+  path_provider: ^2.1.5
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

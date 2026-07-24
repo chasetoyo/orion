@@ -568,12 +568,6 @@ abstract class AppStrings {
   /// **'Profile'**
   String get profileTitle;
 
-  /// No description provided for @profileDisplayNameLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Display name'**
-  String get profileDisplayNameLabel;
-
   /// No description provided for @profileVehicleLabel.
   ///
   /// In en, this message translates to:
@@ -585,6 +579,282 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Session history'**
   String get profileSessionHistory;
+
+  /// No description provided for @profileEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your profile'**
+  String get profileEmptyTitle;
+
+  /// No description provided for @profileEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your name and a few details so your lap times have someone attached to them.'**
+  String get profileEmptyBody;
+
+  /// No description provided for @profileEmptyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create profile'**
+  String get profileEmptyAction;
+
+  /// No description provided for @profileCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create profile'**
+  String get profileCreateTitle;
+
+  /// No description provided for @profileEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEditTitle;
+
+  /// No description provided for @profileDetailsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get profileDetailsSection;
+
+  /// No description provided for @profileMeasurementsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get profileMeasurementsSection;
+
+  /// No description provided for @profileUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get profileUsernameLabel;
+
+  /// No description provided for @profileUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How other drivers see you'**
+  String get profileUsernameHint;
+
+  /// No description provided for @profileFirstNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get profileFirstNameLabel;
+
+  /// No description provided for @profileLastNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get profileLastNameLabel;
+
+  /// No description provided for @profileGenderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get profileGenderLabel;
+
+  /// No description provided for @profileHeightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get profileHeightLabel;
+
+  /// No description provided for @profileWeightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get profileWeightLabel;
+
+  /// No description provided for @profileBirthdayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get profileBirthdayLabel;
+
+  /// No description provided for @profileNotSetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get profileNotSetLabel;
+
+  /// No description provided for @profilePhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get profilePhotoLabel;
+
+  /// No description provided for @profilePhotoSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get profilePhotoSheetTitle;
+
+  /// No description provided for @profilePhotoTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get profilePhotoTakePhoto;
+
+  /// No description provided for @profilePhotoChooseFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from library'**
+  String get profilePhotoChooseFromLibrary;
+
+  /// No description provided for @profilePhotoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get profilePhotoRemove;
+
+  /// No description provided for @profilePhotoDeviceOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It won\'t sync until photo hosting is set up.'**
+  String get profilePhotoDeviceOnlyNotice;
+
+  /// No description provided for @profilePhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo couldn\'t be used. Check the app\'s camera and photo permissions.'**
+  String get profilePhotoFailed;
+
+  /// No description provided for @profileGenderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get profileGenderMale;
+
+  /// No description provided for @profileGenderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get profileGenderFemale;
+
+  /// No description provided for @profileGenderOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get profileGenderOther;
+
+  /// No description provided for @profileGenderUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer not to say'**
+  String get profileGenderUnspecified;
+
+  /// No description provided for @profileHeightSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your height'**
+  String get profileHeightSheetTitle;
+
+  /// No description provided for @profileWeightSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weight'**
+  String get profileWeightSheetTitle;
+
+  /// No description provided for @profileBirthdaySheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your birthday'**
+  String get profileBirthdaySheetTitle;
+
+  /// No description provided for @profileGenderSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get profileGenderSheetTitle;
+
+  /// No description provided for @unitFeetShort.
+  ///
+  /// In en, this message translates to:
+  /// **'ft'**
+  String get unitFeetShort;
+
+  /// No description provided for @unitInchesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'in'**
+  String get unitInchesShort;
+
+  /// No description provided for @unitCentimetresShort.
+  ///
+  /// In en, this message translates to:
+  /// **'cm'**
+  String get unitCentimetresShort;
+
+  /// No description provided for @unitPoundsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'lb'**
+  String get unitPoundsShort;
+
+  /// No description provided for @unitKilogramsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get unitKilogramsShort;
+
+  /// No description provided for @profileHeightImperial.
+  ///
+  /// In en, this message translates to:
+  /// **'{feet}′ {inches}″'**
+  String profileHeightImperial(int feet, int inches);
+
+  /// No description provided for @profileHeightMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'{centimetres} cm'**
+  String profileHeightMetric(int centimetres);
+
+  /// No description provided for @profileWeightImperial.
+  ///
+  /// In en, this message translates to:
+  /// **'{pounds} lb'**
+  String profileWeightImperial(int pounds);
+
+  /// No description provided for @profileWeightMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'{kilograms} kg'**
+  String profileWeightMetric(int kilograms);
+
+  /// No description provided for @validationUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a username'**
+  String get validationUsernameRequired;
+
+  /// No description provided for @validationUsernameTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 3 characters'**
+  String get validationUsernameTooShort;
+
+  /// No description provided for @validationUsernameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 30 characters or fewer'**
+  String get validationUsernameTooLong;
+
+  /// No description provided for @validationFirstNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your first name'**
+  String get validationFirstNameRequired;
+
+  /// No description provided for @validationLastNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your last name'**
+  String get validationLastNameRequired;
+
+  /// No description provided for @profileSavedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved.'**
+  String get profileSavedNotice;
 
   /// No description provided for @settingsTitle.
   ///
@@ -625,13 +895,13 @@ abstract class AppStrings {
   /// No description provided for @settingsUnitsImperial.
   ///
   /// In en, this message translates to:
-  /// **'mph'**
+  /// **'Imperial · mph, ft, lb'**
   String get settingsUnitsImperial;
 
   /// No description provided for @settingsUnitsMetric.
   ///
   /// In en, this message translates to:
-  /// **'km/h'**
+  /// **'Metric · km/h, cm, kg'**
   String get settingsUnitsMetric;
 
   /// No description provided for @settingsAccount.

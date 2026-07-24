@@ -70,7 +70,8 @@ The app depends on **interfaces**, never on vendors.
   dependency on an HTTP client. `package:dio` may be imported **only** inside
   `services/http/dio/`. Same deal: one new class, one line in
   `services/http/http_providers.dart`.
-* `KeyValueStore` wraps persistence the same way.
+* `KeyValueStore` wraps persistence the same way, as do `PhotoPicker` and
+  `ProfilePhotoStore` (`package:image_picker` lives only in `services/media/`).
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
   dependency runs auth → http, never the other way.
@@ -143,6 +144,12 @@ AI generated it.**
   for anything else.
 * **Spacing and radii come from `AppSpacing` / `AppRadii`.** No loose numbers in
   layout code.
+* **Pickers are spinners, in a sheet.** `showRlSpinnerSheet` — never
+  `showDatePicker`, which is a dialog. Dependent columns go through
+  `columnsBuilder` so an impossible value can't be returned.
+* **Measurements are stored metric and displayed per `UnitSystem`.** Convert at
+  the edges through `Height` / `Weight`; never store a display unit, and never
+  default an unset field into the payload.
 * **Custom painting over assets** for marks and motifs, so they inherit the
   palette and scale cleanly.
 

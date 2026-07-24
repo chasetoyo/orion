@@ -265,13 +265,159 @@ class AppStringsEn extends AppStrings {
   String get profileTitle => 'Profile';
 
   @override
-  String get profileDisplayNameLabel => 'Display name';
-
-  @override
   String get profileVehicleLabel => 'Vehicle';
 
   @override
   String get profileSessionHistory => 'Session history';
+
+  @override
+  String get profileEmptyTitle => 'Set up your profile';
+
+  @override
+  String get profileEmptyBody =>
+      'Add your name and a few details so your lap times have someone attached to them.';
+
+  @override
+  String get profileEmptyAction => 'Create profile';
+
+  @override
+  String get profileCreateTitle => 'Create profile';
+
+  @override
+  String get profileEditTitle => 'Edit profile';
+
+  @override
+  String get profileDetailsSection => 'Details';
+
+  @override
+  String get profileMeasurementsSection => 'Measurements';
+
+  @override
+  String get profileUsernameLabel => 'Username';
+
+  @override
+  String get profileUsernameHint => 'How other drivers see you';
+
+  @override
+  String get profileFirstNameLabel => 'First name';
+
+  @override
+  String get profileLastNameLabel => 'Last name';
+
+  @override
+  String get profileGenderLabel => 'Gender';
+
+  @override
+  String get profileHeightLabel => 'Height';
+
+  @override
+  String get profileWeightLabel => 'Weight';
+
+  @override
+  String get profileBirthdayLabel => 'Birthday';
+
+  @override
+  String get profileNotSetLabel => 'Not set';
+
+  @override
+  String get profilePhotoLabel => 'Photo';
+
+  @override
+  String get profilePhotoSheetTitle => 'Profile photo';
+
+  @override
+  String get profilePhotoTakePhoto => 'Take a photo';
+
+  @override
+  String get profilePhotoChooseFromLibrary => 'Choose from library';
+
+  @override
+  String get profilePhotoRemove => 'Remove photo';
+
+  @override
+  String get profilePhotoDeviceOnlyNotice =>
+      'Saved on this device. It won\'t sync until photo hosting is set up.';
+
+  @override
+  String get profilePhotoFailed =>
+      'That photo couldn\'t be used. Check the app\'s camera and photo permissions.';
+
+  @override
+  String get profileGenderMale => 'Male';
+
+  @override
+  String get profileGenderFemale => 'Female';
+
+  @override
+  String get profileGenderOther => 'Other';
+
+  @override
+  String get profileGenderUnspecified => 'Prefer not to say';
+
+  @override
+  String get profileHeightSheetTitle => 'Your height';
+
+  @override
+  String get profileWeightSheetTitle => 'Your weight';
+
+  @override
+  String get profileBirthdaySheetTitle => 'Your birthday';
+
+  @override
+  String get profileGenderSheetTitle => 'Gender';
+
+  @override
+  String get unitFeetShort => 'ft';
+
+  @override
+  String get unitInchesShort => 'in';
+
+  @override
+  String get unitCentimetresShort => 'cm';
+
+  @override
+  String get unitPoundsShort => 'lb';
+
+  @override
+  String get unitKilogramsShort => 'kg';
+
+  @override
+  String profileHeightImperial(int feet, int inches) {
+    return '$feet′ $inches″';
+  }
+
+  @override
+  String profileHeightMetric(int centimetres) {
+    return '$centimetres cm';
+  }
+
+  @override
+  String profileWeightImperial(int pounds) {
+    return '$pounds lb';
+  }
+
+  @override
+  String profileWeightMetric(int kilograms) {
+    return '$kilograms kg';
+  }
+
+  @override
+  String get validationUsernameRequired => 'Pick a username';
+
+  @override
+  String get validationUsernameTooShort => 'Use at least 3 characters';
+
+  @override
+  String get validationUsernameTooLong => 'Use 30 characters or fewer';
+
+  @override
+  String get validationFirstNameRequired => 'Enter your first name';
+
+  @override
+  String get validationLastNameRequired => 'Enter your last name';
+
+  @override
+  String get profileSavedNotice => 'Profile saved.';
 
   @override
   String get settingsTitle => 'Settings';
@@ -292,10 +438,10 @@ class AppStringsEn extends AppStrings {
   String get settingsUnits => 'Units';
 
   @override
-  String get settingsUnitsImperial => 'mph';
+  String get settingsUnitsImperial => 'Imperial · mph, ft, lb';
 
   @override
-  String get settingsUnitsMetric => 'km/h';
+  String get settingsUnitsMetric => 'Metric · km/h, cm, kg';
 
   @override
   String get settingsAccount => 'Account';

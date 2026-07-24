@@ -5,6 +5,7 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_controller.dart';
+import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
@@ -47,14 +48,14 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _pickUnits(BuildContext context, WidgetRef ref) async {
     final AppStrings strings = context.strings;
-    final SpeedUnits current = ref.read(unitsProvider);
+    final UnitSystem current = ref.read(unitsProvider);
 
-    final SpeedUnits? picked = await showRlSheet<SpeedUnits>(
+    final UnitSystem? picked = await showRlSheet<UnitSystem>(
       context: context,
       builder: (BuildContext sheetContext) => RlSheet(
         title: strings.settingsUnits,
         children: <Widget>[
-          for (final SpeedUnits units in SpeedUnits.values)
+          for (final UnitSystem units in UnitSystem.values)
             _ChoiceRow(
               label: units.label(strings),
               selected: units == current,
@@ -95,7 +96,7 @@ class SettingsScreen extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final ThemeMode themeMode = ref.watch(themeModeProvider);
-    final SpeedUnits units = ref.watch(unitsProvider);
+    final UnitSystem units = ref.watch(unitsProvider);
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsTitle, showBackButton: true),

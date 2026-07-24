@@ -60,6 +60,10 @@ flowchart TD
     H --> T2[Sessions]
     H --> T3[Live]
     H --> T4[Profile]
+    T4 -->|404: no profile yet| PE[Set up your profile]
+    T4 -->|profile loaded| PD[Profile detail]
+    PE --> PF[ProfileEditorScreen<br/>create]
+    PD -->|Edit| PF2[ProfileEditorScreen<br/>edit]
     H -->|hamburger| D[AppDrawer]
     H -->|title bar / drawer| ST[SettingsScreen]
     D -->|Sign out sheet| SO
@@ -205,10 +209,11 @@ recovered on this device.
 | 1 | Local disk read | Firebase SDK | Persisted session restored from device storage |
 | 2 | `POST securetoken.googleapis.com/v1/token` | Firebase SDK | ID-token refresh, only if the cached one is stale. **Not** through `HttpService` |
 | 3 | `GET /api/v1/users/me` | `HttpService` | Fires when `HomeShell` builds |
+| 4 | `GET /api/v1/profiles/{user_id}` | `HttpService` | Chained off 3 — the internal UUID addresses the profile |
 
-**Perseus calls on launch: one.** Everything before the gate resolves is
-Firebase's own traffic on its own channel — it does not pass through
-`HttpService`, carries no `AppFailure` mapping, and is not affected by
+**Perseus calls on launch: two, in sequence.** Everything before the gate
+resolves is Firebase's own traffic on its own channel — it does not pass
+through `HttpService`, carries no `AppFailure` mapping, and is not affected by
 `API_BASE_URL`.
 
 If the user is signed out, or signed in but unconfirmed, **zero** Perseus
@@ -220,6 +225,16 @@ requests are made. The confirmation screen talks only to Firebase.
 |---|---|---|---|
 | 1 | `POST identitytoolkit.googleapis.com/…:signInWithPassword` | Firebase SDK | |
 | 2 | `GET /api/v1/users/me` | `HttpService` | Only if the account is confirmed, since the gate must reach `HomeShell` first |
+| 3 | `GET /api/v1/profiles/{user_id}` | `HttpService` | As above |
+
+### Saving a profile
+
+| # | Request | When |
+|---|---|---|
+| 1 | `POST /api/v1/profile` | No profile existed — the create case |
+| 1 | `PUT /api/v1/profile` | A profile existed — partial update, unset fields untouched |
+| 2 | `PUT /api/v1/profile/photo` | Only when the photo store produced a URL the backend can resolve. The device-local store does not, so this call does not currently fire |
+| 3 | `GET /api/v1/profiles/{user_id}` | The provider is invalidated after a save, so the detail screen reloads |
 
 ### Sign-up
 
@@ -233,17 +248,28 @@ The app never calls `POST /api/v1/users`. Per the API contract that route is
 admin-only and is called by a Cloud Function on Firebase user creation, so the
 backend user record already exists by the time the app asks for it.
 
-### Where `GET /api/v1/users/me` comes from
+### Where those two calls come from
 
-`ProfileScreen` watches `backendUserProvider`. `HomeShell` uses an `IndexedStack`
-so all four tabs build immediately — the call fires on entering the shell, not
-on tapping the Profile tab. It resolves the bearer token to the internal user
-UUID that every other Perseus route takes.
+`ProfileScreen` watches `profileProvider`, which awaits `backendUserProvider`.
+`HomeShell` uses an `IndexedStack` so all four tabs build immediately — the
+calls fire on entering the shell, not on tapping the Profile tab.
+`GET /users/me` resolves the bearer token to the internal user UUID, and
+`GET /profiles/{user_id}` needs that UUID, so the two are strictly sequential.
 
-It re-fires when `authStateProvider` emits a **different** user. Repeat
-emissions carrying an equal `AuthUser` — which token refreshes produce — are
-filtered by `distinct()` in `FirebaseAuthService` plus value equality on
-`AuthUser`, so a background token refresh does not cause a refetch.
+Neither re-fires on a token refresh. `backendUserProvider` watches
+`currentUserProvider` rather than `authStateProvider` — the latter starts as
+`AsyncLoading` and flips to `AsyncData`, which would rebuild the provider and
+fire a **second identical request on every launch**. The former reports the
+service's cached user during that window, so the value is stable. Repeat
+emissions carrying an equal `AuthUser` are filtered by `distinct()` in
+`FirebaseAuthService` plus value equality on `AuthUser`.
+
+### The 404 branch
+
+`GET /api/v1/profiles/{user_id}` returning 404 is the **normal state of a new
+account**, not a failure. `profileProvider` maps `NotFoundFailure` to null and
+rethrows everything else, so the screen has three states — loading, no profile
+yet, and a profile — and only the third and a genuine error look like errors.
 
 ### Endpoints wired but not yet called
 
@@ -268,10 +294,14 @@ lib/
 │   │   ├── app_config.dart         --dart-define values, typed
 │   │   └── firebase_options.dart   PLACEHOLDER — flutterfire configure
 │   ├── localization/
-│   │   └── strings_context.dart    context.strings
+│   │   ├── strings_context.dart    context.strings
+│   │   └── date_formatting.dart    locale-aware month and date labels
 │   ├── result/
 │   │   ├── result.dart             Ok / Err
 │   │   └── app_failure.dart        failure hierarchy + describe(strings)
+│   ├── units/
+│   │   ├── measurements.dart       Height/Weight value objects, spinner ranges
+│   │   └── measurement_labels.dart per-UnitSystem display strings
 │   ├── storage/
 │   │   ├── key_value_store.dart    interface + prefs and in-memory impls
 │   │   └── storage_providers.dart
@@ -303,6 +333,11 @@ lib/
 │   │   └── dio/
 │   │       ├── dio_http_service.dart          only files importing dio
 │   │       └── auth_interceptor.dart          bearer + 401 refresh-and-replay
+│   ├── media/
+│   │   ├── photo_picker.dart       ← the camera/library interface
+│   │   ├── profile_photo_store.dart← where a chosen photo is kept
+│   │   ├── image_picker_photo_picker.dart  only file importing image_picker
+│   │   └── media_providers.dart    ← SWAP POINTS
 │   └── api/
 │       ├── api_endpoints.dart      every Perseus path, in one place
 │       ├── account_api.dart        typed client for users/profile
@@ -331,7 +366,15 @@ lib/
 │   │       ├── home_shell.dart     title bar + IndexedStack + tab bar
 │   │       └── widgets/app_drawer.dart
 │   ├── tracks/ · sessions/ · live/     placeholder tabs with empty states
-│   ├── profile/                    exercises the full stack against Perseus
+│   ├── profile/
+│   │   ├── application/
+│   │   │   ├── profile_providers.dart      fetch, 404 → null
+│   │   │   ├── profile_editor_controller.dart  create/edit + photo
+│   │   │   └── gender.dart
+│   │   └── presentation/
+│   │       ├── profile_screen.dart         loading / none / detail
+│   │       ├── profile_editor_screen.dart  create and edit, one screen
+│   │       └── widgets/measurement_sheets.dart  the spinner sheets
 │   └── settings/                   theme, units, account — all via sheets
 │
 └── widgets/                        the shared Rl* library
@@ -339,16 +382,22 @@ lib/
     ├── rl_app_bar.dart · rl_tab_bar.dart · rl_icon_button.dart
     ├── rl_button.dart · rl_text_field.dart · rl_pressable.dart
     ├── rl_sheet.dart               showRlSheet — the app has no dialogs
+    ├── rl_spinner.dart             wheel pickers with fling momentum
+    ├── rl_avatar.dart              circular photo, local file wins over URL
     ├── rl_notice.dart · rl_empty_state.dart · rl_list_row.dart
     └── rl_logo.dart                custom-painted mark
 
 test/
 ├── support/fake_auth_service.dart  in-memory AuthService
 ├── core/result_test.dart
+├── support/scripted_http_service.dart  answers HttpService from a script
+├── core/measurements_test.dart
 ├── features/
 │   ├── auth_form_controller_test.dart
 │   ├── auth_gate_test.dart
-│   └── verify_email_test.dart
+│   ├── verify_email_test.dart
+│   ├── profile_test.dart           providers, models, 404 branch
+│   └── profile_screen_test.dart    the three states, units, spinners
 └── services/
     ├── dio_http_service_test.dart
     └── auth_token_provider_adapter_test.dart
@@ -379,3 +428,74 @@ final httpServiceProvider = Provider<HttpService>((ref) {
 `package:dio` only under `services/http/dio/`. The transport receives tokens
 through `AuthTokenProvider` and knows nothing about auth, so swapping the
 identity provider leaves the HTTP layer completely untouched — and vice versa.
+
+---
+
+## 8. The profile feature
+
+### Three states, one endpoint
+
+`GET /api/v1/profiles/{user_id}` decides what `ProfileScreen` shows:
+
+| Result | Screen |
+|---|---|
+| in flight | spinner |
+| **404** | "Set up your profile" — an empty state with a create action |
+| 2xx | photo, name, username, measurements, edit action |
+| any other failure | described inline, with a retry |
+
+`ProfileEditorScreen` serves create and edit alike; the only difference is
+`POST /api/v1/profile` versus `PUT /api/v1/profile` and the title. The screen
+itself does not branch.
+
+### Units
+
+One preference — `UnitSystem`, in Settings — governs speed, height and weight
+together. Canonical values are always metric, matching what the API stores
+(`height_cm`, `weight_kg`); conversion happens only at the display and picker
+edges, through the `Height` and `Weight` value objects.
+
+| Preference | Height | Weight |
+|---|---|---|
+| Imperial | two wheels — feet and inches | one wheel, lb |
+| Metric | one wheel, cm | one wheel, kg |
+
+Nothing is defaulted into the stored data: a field the user never set stays
+"Not set" and is omitted from the request. The **spinner** opens at a typical
+value instead — 5′10″ and 160 lb — so the wheels never start at the bottom of
+their range. An invented height is worse data than no height.
+
+### Spinners
+
+`RlSpinner` wraps `ListWheelScrollView` with `FixedExtentScrollPhysics`, which
+is what supplies the fling momentum and the snap to a whole item. On top of
+that: the palette, a shallow `diameterRatio` so the barrel doesn't read as a
+toy, an accent band marking the selection across all columns, and a
+`HapticFeedback.selectionClick` per row so the wheel is felt as well as seen.
+
+`showRlSpinnerSheet` takes a `columnsBuilder` rather than a fixed column list,
+so one column can depend on another. The birthday picker uses it: the day
+column is rebuilt from the selected month and year, and a wheel left out of
+range — 31 January, then February — animates back to the last valid entry
+rather than returning an impossible date.
+
+### Photo
+
+Circle preview, sourced from camera or library through the `PhotoPicker`
+interface (`image_picker` is confined to `services/media/`). The picked image
+is downsized on the way in — a 12-megapixel capture is pointless for a 96px
+avatar.
+
+**There is no upload endpoint.** `PUT /api/v1/profile/photo` takes a
+`profile_photo_url` — a URL to something already hosted — and the spec exposes
+nothing that accepts bytes. So the shipped `ProfilePhotoStore` is device-local:
+the photo is copied into app storage and shown, and the photo endpoint is
+**not** called, because a `file://` path on one handset is meaningless to the
+server and to every other client. The screen says so, in an inline notice.
+
+`ProfilePhotoStore` is the seam for fixing that. An implementation that PUTs to
+object storage — Firebase Storage, or an S3 presigned URL vended by Perseus —
+returns a real `StoredPhoto.remoteUrl`, and `ProfileEditorController` then
+calls the photo endpoint with no other change. `RlAvatar` already prefers the
+local file over the remote URL, so a just-chosen photo appears immediately
+either way.
