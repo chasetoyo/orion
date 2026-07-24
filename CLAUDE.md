@@ -94,6 +94,28 @@ the design is wrong, not the rule.
 * Screens do **not** navigate on sign-in or sign-out. They change auth state;
   `AuthGate` watches the stream and swaps the tree. One source of truth.
 
+## Auth invariants
+
+`docs/app-flow.md` has the diagrams. The rules that must not be broken:
+
+* **`AuthGate` is the only place that decides signed-out / unconfirmed /
+  signed-in.** Nothing else may push or pop a route in response to auth state.
+* **An unconfirmed email gets no further than `VerifyEmailScreen`.** There is no
+  "continue anyway", and no other screen may be reachable around it.
+* **`AuthService.refreshUser()` must emit on `authStateChanges` even when
+  nothing changed.** Email confirmation has no push hook — the controller polls
+  and the gate reacts to the emission, so a silent refresh would strand the user
+  on the confirmation screen.
+* **A session we cannot get a token for is signed out**, in
+  `AuthTokenProviderAdapter`. The one exception is a transport failure —
+  `NetworkFailure` and `TimeoutFailure` never sign anyone out, because being
+  offline is not a dead session.
+* **One retry on 401, never a loop.** Refresh, replay once, and if that is
+  rejected too, sign out.
+* Controllers that own a `Timer` must give their state value equality and skip
+  no-op writes. An idle tick that rebuilds the screen schedules a frame forever,
+  which burns battery and makes `pumpAndSettle` hang in tests.
+
 ---
 
 ## UI rules

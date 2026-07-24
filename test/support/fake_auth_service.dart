@@ -61,6 +61,36 @@ class FakeAuthService implements AuthService {
   }
 
   @override
+  Future<VoidResult> sendEmailVerification() async {
+    calls.add('sendEmailVerification');
+    final AppFailure? failure = _takeFailure();
+    return failure == null ? const Ok<void>(null) : Err<void>(failure);
+  }
+
+  @override
+  Future<Result<AuthUser?>> refreshUser() async {
+    calls.add('refreshUser');
+    final AppFailure? failure = _takeFailure();
+    if (failure != null) return Err<AuthUser?>(failure);
+    // Mirrors the real contract: emit even when nothing changed.
+    _controller.add(_user);
+    return Ok<AuthUser?>(_user);
+  }
+
+  /// Simulates the user clicking the link in their inbox. The emission is what
+  /// the confirmation screen and the auth gate are actually waiting on.
+  void confirmEmail() => setEmailVerified();
+
+  /// [silently] confirms the account without emitting, so a test can prove the
+  /// polling loop — not the write — is what surfaces the change.
+  void setEmailVerified({bool silently = false}) {
+    final AuthUser? user = _user;
+    if (user == null) return;
+    _user = user.copyWith(isEmailVerified: true);
+    if (!silently) _controller.add(_user);
+  }
+
+  @override
   Future<VoidResult> signOut() async {
     calls.add('signOut');
     _user = null;

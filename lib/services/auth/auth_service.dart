@@ -35,6 +35,20 @@ abstract interface class AuthService {
 
   Future<VoidResult> sendPasswordReset({required String email});
 
+  /// Dispatches (or re-dispatches) the confirmation email to the signed-in
+  /// user's address. Errors if nobody is signed in.
+  Future<VoidResult> sendEmailVerification();
+
+  /// Re-reads the user from the provider and emits the result on
+  /// [authStateChanges].
+  ///
+  /// This is how the app learns that an email was confirmed: no identity
+  /// provider pushes that event to the device, so the confirmation screen polls
+  /// this and the emission drives the gate forward. Implementations **must**
+  /// emit even when nothing changed, so callers can rely on the stream rather
+  /// than on the return value.
+  Future<Result<AuthUser?>> refreshUser();
+
   Future<VoidResult> signOut();
 
   /// A bearer token for the Perseus API.

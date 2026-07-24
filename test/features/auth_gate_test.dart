@@ -41,7 +41,11 @@ void main() {
     await tester.pumpWidget(
       _app(
         FakeAuthService(
-          initialUser: const AuthUser(id: 'uid-1', email: 'driver@example.com'),
+          initialUser: const AuthUser(
+            id: 'uid-1',
+            email: 'driver@example.com',
+            isEmailVerified: true,
+          ),
         ),
       ),
     );
@@ -55,7 +59,11 @@ void main() {
     WidgetTester tester,
   ) async {
     final FakeAuthService auth = FakeAuthService(
-      initialUser: const AuthUser(id: 'uid-1', email: 'driver@example.com'),
+      initialUser: const AuthUser(
+            id: 'uid-1',
+            email: 'driver@example.com',
+            isEmailVerified: true,
+          ),
     );
     await tester.pumpWidget(_app(auth));
     await tester.pumpAndSettle();
@@ -73,7 +81,11 @@ void main() {
     await tester.pumpWidget(
       _app(
         FakeAuthService(
-          initialUser: const AuthUser(id: 'uid-1', email: 'driver@example.com'),
+          initialUser: const AuthUser(
+            id: 'uid-1',
+            email: 'driver@example.com',
+            isEmailVerified: true,
+          ),
         ),
       ),
     );

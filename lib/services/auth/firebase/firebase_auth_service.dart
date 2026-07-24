@@ -14,7 +14,14 @@ import '../auth_user.dart';
 /// Firebase type is translated at this boundary: `User` becomes [AuthUser],
 /// `FirebaseAuthException` becomes an [AuthFailure].
 class FirebaseAuthService implements AuthService {
-  FirebaseAuthService(this._auth);
+  FirebaseAuthService(this._auth) {
+    // `userChanges` rather than `authStateChanges`: the latter fires only on
+    // sign-in and sign-out, and would not report a newly confirmed email.
+    _subscription = _auth.userChanges().listen(
+      (fb.User? user) => _emit(_toAuthUser(user)),
+      onError: _users.addError,
+    );
+  }
 
   /// Uses the default [fb.FirebaseApp], which must already be initialized.
   factory FirebaseAuthService.instance() =>
@@ -22,9 +29,24 @@ class FirebaseAuthService implements AuthService {
 
   final fb.FirebaseAuth _auth;
 
+  /// Merges Firebase's own emissions with the ones [refreshUser] forces, so a
+  /// confirmation picked up by polling reaches the gate either way.
+  final StreamController<AuthUser?> _users =
+      StreamController<AuthUser?>.broadcast();
+
+  late final StreamSubscription<fb.User?> _subscription;
+
   @override
-  Stream<AuthUser?> authStateChanges() =>
-      _auth.authStateChanges().map(_toAuthUser);
+  Stream<AuthUser?> authStateChanges() async* {
+    // Replay the current value so a new subscriber resolves without waiting for
+    // Firebase's first emission.
+    yield currentUser;
+    yield* _users.stream.distinct();
+  }
+
+  void _emit(AuthUser? user) {
+    if (!_users.isClosed) _users.add(user);
+  }
 
   @override
   AuthUser? get currentUser => _toAuthUser(_auth.currentUser);
@@ -62,6 +84,30 @@ class FirebaseAuthService implements AuthService {
   }
 
   @override
+  Future<VoidResult> sendEmailVerification() {
+    return _run(() async {
+      final fb.User? user = _auth.currentUser;
+      if (user == null) {
+        throw const AuthFailure(AuthFailureReason.invalidCredentials);
+      }
+      await user.sendEmailVerification();
+    });
+  }
+
+  @override
+  Future<Result<AuthUser?>> refreshUser() {
+    return _run(() async {
+      final fb.User? user = _auth.currentUser;
+      if (user == null) return null;
+      // `reload` mutates the cached User in place; re-read it afterwards.
+      await user.reload();
+      final AuthUser? refreshed = _toAuthUser(_auth.currentUser);
+      _emit(refreshed);
+      return refreshed;
+    });
+  }
+
+  @override
   Future<VoidResult> signOut() => _run(_auth.signOut);
 
   @override
@@ -86,8 +132,8 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> dispose() async {
-    // FirebaseAuth owns its own streams; nothing to release here. Kept so the
-    // interface stays honest for implementations that do hold resources.
+    await _subscription.cancel();
+    await _users.close();
   }
 
   /// Runs [action], converting Firebase errors into [AppFailure]s.

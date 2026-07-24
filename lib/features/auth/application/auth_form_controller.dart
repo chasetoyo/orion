@@ -67,9 +67,20 @@ class AuthFormController extends AutoDisposeNotifier<AuthFormState> {
   }
 
   Future<void> signUp({required String email, required String password}) {
-    return _submit(
-      () => _auth.signUp(email: email, password: password),
-    );
+    return _submit(() async {
+      final Result<AuthUser> result = await _auth.signUp(
+        email: email,
+        password: password,
+      );
+      if (result.isOk) {
+        // Send the confirmation immediately, so the screen the user lands on is
+        // already waiting on an email rather than asking them to request one.
+        // A failure here is not worth blocking sign-up over — the verification
+        // screen owns the retry, with a visible resend button.
+        await _auth.sendEmailVerification();
+      }
+      return result;
+    });
   }
 
   Future<void> sendPasswordReset({required String email}) async {

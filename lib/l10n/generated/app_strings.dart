@@ -274,6 +274,66 @@ abstract class AppStrings {
   /// **'Your recorded sessions stay on this device. You\'ll need to sign in again to sync them.'**
   String get authSignOutSheetBody;
 
+  /// No description provided for @authVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email'**
+  String get authVerifyTitle;
+
+  /// No description provided for @authVerifySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to {email}. Open it and you\'ll come straight back here.'**
+  String authVerifySubtitle(String email);
+
+  /// No description provided for @authVerifyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation…'**
+  String get authVerifyWaiting;
+
+  /// No description provided for @authVerifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your inbox? Check spam, or send it again.'**
+  String get authVerifyHint;
+
+  /// No description provided for @authVerifyResendAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it again'**
+  String get authVerifyResendAction;
+
+  /// No description provided for @authVerifyResendCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it again in {seconds}s'**
+  String authVerifyResendCooldown(int seconds);
+
+  /// No description provided for @authVerifyResentNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. It can take a minute to arrive.'**
+  String get authVerifyResentNotice;
+
+  /// No description provided for @authVerifyCheckAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve confirmed it'**
+  String get authVerifyCheckAction;
+
+  /// No description provided for @authVerifyNotConfirmedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed yet. Open the link, then try again.'**
+  String get authVerifyNotConfirmedYet;
+
+  /// No description provided for @authVerifyUseAnotherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different account'**
+  String get authVerifyUseAnotherAccount;
+
   /// No description provided for @validationEmailRequired.
   ///
   /// In en, this message translates to:

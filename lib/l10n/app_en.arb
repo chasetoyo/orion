@@ -40,6 +40,23 @@
   "authSignOutSheetTitle": "Sign out of RaceLine?",
   "authSignOutSheetBody": "Your recorded sessions stay on this device. You'll need to sign in again to sync them.",
 
+  "authVerifyTitle": "Confirm your email",
+  "authVerifySubtitle": "We sent a link to {email}. Open it and you'll come straight back here.",
+  "@authVerifySubtitle": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "authVerifyWaiting": "Waiting for confirmation…",
+  "authVerifyHint": "Nothing in your inbox? Check spam, or send it again.",
+  "authVerifyResendAction": "Send it again",
+  "authVerifyResendCooldown": "Send it again in {seconds}s",
+  "@authVerifyResendCooldown": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "authVerifyResentNotice": "Sent. It can take a minute to arrive.",
+  "authVerifyCheckAction": "I've confirmed it",
+  "authVerifyNotConfirmedYet": "Not confirmed yet. Open the link, then try again.",
+  "authVerifyUseAnotherAccount": "Use a different account",
+
   "validationEmailRequired": "Enter your email address",
   "validationEmailInvalid": "That doesn't look like an email address",
   "validationPasswordRequired": "Enter a password",

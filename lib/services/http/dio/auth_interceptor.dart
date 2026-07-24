@@ -51,21 +51,49 @@ class AuthInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) async {
-    // `validateStatus` lets non-2xx through as a normal response, so the 401
-    // retry is handled here rather than in onError.
-    final RequestOptions options = response.requestOptions;
-    if (response.statusCode != 401 ||
-        !_requiresAuth(options) ||
-        options.extra[_retriedFlag] == true) {
-      handler.next(response);
+    // `validateStatus` lets non-2xx through as a normal response, so this is
+    // the path a 401 usually takes.
+    final Response<dynamic>? retried = await _retryWithFreshToken(response);
+    handler.next(retried ?? response);
+  }
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    // A 401 can still arrive as an error — a caller overriding `validateStatus`,
+    // or a Dio version change. Same recovery, so the retry doesn't depend on
+    // which path the response took.
+    final Response<dynamic>? retried = await _retryWithFreshToken(err.response);
+    if (retried != null) {
+      handler.resolve(retried);
       return;
+    }
+    handler.next(err);
+  }
+
+  /// Refreshes the token and replays [response]'s request once.
+  ///
+  /// Returns the replayed response, or null when this isn't a recoverable 401
+  /// (wrong status, unauthenticated request, or already retried once).
+  Future<Response<dynamic>?> _retryWithFreshToken(
+    Response<dynamic>? response,
+  ) async {
+    if (response == null || response.statusCode != 401) return null;
+
+    final RequestOptions options = response.requestOptions;
+    if (!_requiresAuth(options) || options.extra[_retriedFlag] == true) {
+      return null;
     }
 
     final String? token = await _tokenProvider.token(forceRefresh: true);
     if (token == null) {
+      // No token to retry with: the refresh itself failed, so the session is
+      // over. (The token provider may already have signed out; this call is
+      // idempotent.)
       await _tokenProvider.onAuthenticationLost();
-      handler.next(response);
-      return;
+      return null;
     }
 
     try {
@@ -74,12 +102,14 @@ class AuthInterceptor extends Interceptor {
           ..headers[_header] = '$_scheme$token'
           ..extra[_retriedFlag] = true,
       );
+      // A fresh token that is still rejected means the account itself is gone
+      // or disabled — nothing left to recover.
       if (retried.statusCode == 401) {
         await _tokenProvider.onAuthenticationLost();
       }
-      handler.resolve(retried);
+      return retried;
     } on DioException catch (error) {
-      handler.next(error.response ?? response);
+      return error.response;
     }
   }
 

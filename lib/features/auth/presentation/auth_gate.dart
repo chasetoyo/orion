@@ -7,6 +7,7 @@ import '../../../services/auth/auth_user.dart';
 import '../../shell/presentation/home_shell.dart';
 import '../../splash/splash_screen.dart';
 import 'sign_in_screen.dart';
+import 'verify_email_screen.dart';
 
 /// Chooses the root of the tree from the auth stream.
 ///
@@ -29,9 +30,15 @@ class AuthGate extends ConsumerWidget {
         // failure surfaces again, described, when they submit.
         error: (Object _, StackTrace _) =>
             const SignInScreen(key: ValueKey<String>('auth')),
-        data: (AuthUser? user) => user == null
-            ? const SignInScreen(key: ValueKey<String>('auth'))
-            : const HomeShell(key: ValueKey<String>('home')),
+        data: (AuthUser? user) => switch (user) {
+          null => const SignInScreen(key: ValueKey<String>('auth')),
+          // An account that was never confirmed gets no further, whether it
+          // arrived here from sign-up or from signing in later.
+          AuthUser(isEmailVerified: false) => const VerifyEmailScreen(
+            key: ValueKey<String>('verify'),
+          ),
+          _ => const HomeShell(key: ValueKey<String>('home')),
+        },
       ),
     );
   }

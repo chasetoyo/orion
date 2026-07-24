@@ -104,6 +104,42 @@ class AppStringsEn extends AppStrings {
       'Your recorded sessions stay on this device. You\'ll need to sign in again to sync them.';
 
   @override
+  String get authVerifyTitle => 'Confirm your email';
+
+  @override
+  String authVerifySubtitle(String email) {
+    return 'We sent a link to $email. Open it and you\'ll come straight back here.';
+  }
+
+  @override
+  String get authVerifyWaiting => 'Waiting for confirmation…';
+
+  @override
+  String get authVerifyHint =>
+      'Nothing in your inbox? Check spam, or send it again.';
+
+  @override
+  String get authVerifyResendAction => 'Send it again';
+
+  @override
+  String authVerifyResendCooldown(int seconds) {
+    return 'Send it again in ${seconds}s';
+  }
+
+  @override
+  String get authVerifyResentNotice => 'Sent. It can take a minute to arrive.';
+
+  @override
+  String get authVerifyCheckAction => 'I\'ve confirmed it';
+
+  @override
+  String get authVerifyNotConfirmedYet =>
+      'Not confirmed yet. Open the link, then try again.';
+
+  @override
+  String get authVerifyUseAnotherAccount => 'Use a different account';
+
+  @override
   String get validationEmailRequired => 'Enter your email address';
 
   @override

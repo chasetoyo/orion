@@ -42,6 +42,13 @@ class UnconfiguredAuthService implements AuthService {
       const Err<void>(ConfigurationFailure());
 
   @override
+  Future<VoidResult> sendEmailVerification() async =>
+      const Err<void>(ConfigurationFailure());
+
+  @override
+  Future<Result<AuthUser?>> refreshUser() async => const Ok<AuthUser?>(null);
+
+  @override
   Future<VoidResult> signOut() async => const Ok<void>(null);
 
   @override

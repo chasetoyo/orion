@@ -52,11 +52,12 @@ points at Perseus — note that Android emulators reach the host machine at
 
 The foundation, not the features:
 
-- **Auth flow** — splash, sign in, sign up, password reset, persistent session,
-  sign out. Firebase-backed but behind an interface (see below).
+- **Auth flow** — splash, sign in, sign up, email confirmation, password reset,
+  persistent session, sign out. Firebase-backed but behind an interface.
 - **Services** — `AuthService` and `HttpService` as vendor-neutral interfaces
   with Firebase and Dio implementations; bearer-token injection with one
-  refresh-and-retry on 401; `Result<T>` / `AppFailure` error model.
+  refresh-and-retry on 401 and automatic sign-out when a session can't be
+  recovered; `Result<T>` / `AppFailure` error model.
 - **Shell** — title bar with hamburger drawer, four-tab bottom bar, settings.
 - **Design system** — light and dark themes, custom `Rl*` widget library,
   bottom sheets in place of dialogs, all strings in `lib/l10n/app_en.arb`.
@@ -69,8 +70,12 @@ sharing — is still to come.
 ## Conventions
 
 **Read [`CLAUDE.md`](CLAUDE.md) before contributing.** It covers the
-architecture, the vendor-swappability rule, the no-dialogs rule, theming,
-localization and Dart style — all of which are enforced by
+architecture, the vendor-swappability rule, the auth invariants, the no-dialogs
+rule, theming, localization and Dart style — all of which are enforced by
 `analysis_options.yaml` where they can be.
+
+[`docs/app-flow.md`](docs/app-flow.md) is the guided tour: screen flow, the
+email-confirmation loop, the 401 refresh-and-replay path, the annotated file
+tree, and exactly what goes over the wire on launch and sign-in.
 
 The backend contract lives in [`docs/perseus-swagger.json`](docs/perseus-swagger.json).

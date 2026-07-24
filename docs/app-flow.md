@@ -1,0 +1,381 @@
+# RaceLine — app flow, structure and network
+
+How the app decides what to show, where the code lives, and exactly what goes
+over the wire on launch and on sign-in.
+
+---
+
+## 1. Boot sequence
+
+`main.dart` does nothing but await `bootstrap()` and hand the resulting
+overrides to `ProviderScope`. Everything the widget tree assumes is already in
+place happens first:
+
+```
+main()
+ └─ bootstrap()
+     ├─ WidgetsFlutterBinding.ensureInitialized()
+     ├─ SystemChrome.setPreferredOrientations(portrait)
+     ├─ AppConfig.fromEnvironment()          ← --dart-define values
+     ├─ SharedPreferencesStore.open()        ← theme mode, units
+     └─ Firebase.initializeApp()             ← skipped if placeholders unset
+ └─ runApp(ProviderScope(overrides, RaceLineApp))
+```
+
+If the Firebase placeholders in `core/config/firebase_options.dart` are still
+empty, `firebaseReadyProvider` stays false and `authServiceProvider` returns
+`UnconfiguredAuthService` instead of `FirebaseAuthService`. The app boots
+normally; every auth action returns a `ConfigurationFailure` that the sign-in
+screen renders inline. **Startup never fails because configuration is missing.**
+
+---
+
+## 2. Screen flow
+
+`AuthGate` is the only thing that decides between signed-out, unconfirmed and
+signed-in. Screens never navigate on sign-in or sign-out — they change auth
+state, the gate rebuilds, and the tree swaps. There is no route stack to unwind.
+
+```mermaid
+flowchart TD
+    A[main] --> B[AuthGate<br/>watches authStateProvider]
+
+    B -->|AsyncLoading| S[SplashScreen]
+    B -->|data: null| I[SignInScreen]
+    B -->|data: user, email unconfirmed| V[VerifyEmailScreen]
+    B -->|data: user, email confirmed| H[HomeShell]
+    B -->|error| I
+
+    I -->|Create account| U[SignUpScreen]
+    I -->|Forgot password| F[ForgotPasswordScreen]
+    U -->|back| I
+    F -->|back| I
+
+    U -.->|sign-up succeeds<br/>+ verification email sent| B
+    I -.->|sign-in succeeds| B
+    V -.->|confirmation detected| B
+    V -->|Use a different account| SO([signOut]) -.-> B
+
+    H --> T1[Tracks]
+    H --> T2[Sessions]
+    H --> T3[Live]
+    H --> T4[Profile]
+    H -->|hamburger| D[AppDrawer]
+    H -->|title bar / drawer| ST[SettingsScreen]
+    D -->|Sign out sheet| SO
+    ST -->|Sign out sheet| SO
+```
+
+Dotted arrows are state changes, not navigation.
+
+### Auth states
+
+| `AsyncValue<AuthUser?>` | Screen | Notes |
+|---|---|---|
+| `loading` | `SplashScreen` | First frame only; usually well under a second |
+| `data(null)` | `SignInScreen` | Signed out |
+| `data(user)` with `isEmailVerified == false` | `VerifyEmailScreen` | No way past it but the emailed link |
+| `data(user)` with `isEmailVerified == true` | `HomeShell` | |
+| `error` | `SignInScreen` | Provider unreachable; the failure is described again on submit |
+
+---
+
+## 3. Email confirmation
+
+Sign-up sends the confirmation email immediately, so the screen the user lands
+on is already waiting rather than asking them to request one. Signing in with an
+account that was never confirmed lands on the same screen, without resending.
+
+**There is no push hook for this.** No identity provider tells a device that a
+link in an email was clicked, so the app asks:
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant V as VerifyEmailScreen
+    participant C as EmailVerificationController
+    participant A as AuthService
+    participant G as AuthGate
+
+    Note over C: 1s ticker starts with the screen
+    loop every 5s while the screen is open
+        C->>A: refreshUser()
+        A-->>G: emit AuthUser on authStateChanges
+    end
+
+    U->>U: opens the link in a mail app
+    U->>V: returns to RaceLine
+    Note over C: didChangeAppLifecycleState(resumed)
+    C->>A: refreshUser()
+    A->>A: user.reload()
+    A-->>G: emit AuthUser(isEmailVerified: true)
+    G->>G: rebuild → HomeShell
+```
+
+Three things trigger a check: the 5-second poll, app resume (the one that
+matters — the user has just come back from their inbox), and the **I've
+confirmed it** button. All three funnel into `AuthService.refreshUser()`, which
+is contractually required to emit on the auth stream even when nothing changed,
+so the gate is the single place that reacts.
+
+Resends are on a 60-second cooldown with a visible countdown, because providers
+rate-limit verification emails and a countdown is friendlier than a
+`too-many-requests` error.
+
+The controller never navigates.
+
+---
+
+## 4. Token lifecycle and the 401 path
+
+Perseus verifies a Firebase ID token on every `/api/v1` route. Those tokens are
+short-lived, so rather than tracking expiry the app lets a request fail once,
+refreshes, and replays it.
+
+```mermaid
+sequenceDiagram
+    participant F as Feature
+    participant H as HttpService (Dio)
+    participant I as AuthInterceptor
+    participant T as AuthTokenProvider
+    participant A as AuthService
+    participant P as Perseus
+
+    F->>H: get('/api/v1/users/me')
+    H->>I: onRequest
+    I->>T: token()
+    T->>A: idToken()
+    A-->>T: <token>
+    I->>P: GET + Authorization: Bearer <token>
+    P-->>I: 401
+
+    I->>T: token(forceRefresh: true)
+    T->>A: idToken(forceRefresh: true)
+    A-->>T: <fresh token>
+    I->>P: replay GET + Bearer <fresh token>
+
+    alt 2xx
+        P-->>F: decoded body
+    else 401 again
+        P-->>I: 401
+        I->>T: onAuthenticationLost()
+        T->>A: signOut()
+        A-->>F: auth stream emits null → SignInScreen
+    end
+```
+
+Details that matter:
+
+- The replay is marked in `Options.extra`, so `onRequest` skips token injection
+  on the way through — otherwise it would fetch a token again and could
+  overwrite the fresh one with a stale cached value.
+- Exactly one retry. There is no loop.
+- Both the response path (`onResponse`, the usual one, since `validateStatus`
+  lets non-2xx through) and the error path (`onError`) run the same recovery, so
+  the retry doesn't depend on which way the 401 arrived.
+- `authenticated: false` requests (`/health`, `/version`) are skipped entirely.
+
+### When the app signs you out automatically
+
+Handled in `AuthTokenProviderAdapter`. A session the app cannot produce a token
+for is not a session, so rather than sitting signed-in and failing every
+request, it signs out and the gate returns to the auth flow.
+
+| Situation | Signed out? |
+|---|---|
+| Token fetch fails — account disabled, credentials rejected, config missing | **Yes** |
+| A user is present but the provider returns no token | **Yes** |
+| A replay with a freshly refreshed token still returns 401 | **Yes** |
+| Token fetch fails with `NetworkFailure` | No — being offline is not a reason |
+| Token fetch fails with `TimeoutFailure` | No — same |
+| No token and nobody signed in | No — that's just an anonymous request |
+
+Being offline must not log anyone out: the token is very likely still valid and
+the next attempt will succeed. Everything else means the session cannot be
+recovered on this device.
+
+---
+
+## 5. What actually goes over the wire
+
+### Cold launch, already signed in
+
+| # | Request | Layer | Notes |
+|---|---|---|---|
+| 1 | Local disk read | Firebase SDK | Persisted session restored from device storage |
+| 2 | `POST securetoken.googleapis.com/v1/token` | Firebase SDK | ID-token refresh, only if the cached one is stale. **Not** through `HttpService` |
+| 3 | `GET /api/v1/users/me` | `HttpService` | Fires when `HomeShell` builds |
+
+**Perseus calls on launch: one.** Everything before the gate resolves is
+Firebase's own traffic on its own channel — it does not pass through
+`HttpService`, carries no `AppFailure` mapping, and is not affected by
+`API_BASE_URL`.
+
+If the user is signed out, or signed in but unconfirmed, **zero** Perseus
+requests are made. The confirmation screen talks only to Firebase.
+
+### Sign-in
+
+| # | Request | Layer | Notes |
+|---|---|---|---|
+| 1 | `POST identitytoolkit.googleapis.com/…:signInWithPassword` | Firebase SDK | |
+| 2 | `GET /api/v1/users/me` | `HttpService` | Only if the account is confirmed, since the gate must reach `HomeShell` first |
+
+### Sign-up
+
+| # | Request | Layer | Notes |
+|---|---|---|---|
+| 1 | `POST identitytoolkit.googleapis.com/…:signUp` | Firebase SDK | |
+| 2 | `POST identitytoolkit.googleapis.com/…:sendOobCode` | Firebase SDK | The confirmation email |
+| 3 | *(none to Perseus)* | — | See below |
+
+The app never calls `POST /api/v1/users`. Per the API contract that route is
+admin-only and is called by a Cloud Function on Firebase user creation, so the
+backend user record already exists by the time the app asks for it.
+
+### Where `GET /api/v1/users/me` comes from
+
+`ProfileScreen` watches `backendUserProvider`. `HomeShell` uses an `IndexedStack`
+so all four tabs build immediately — the call fires on entering the shell, not
+on tapping the Profile tab. It resolves the bearer token to the internal user
+UUID that every other Perseus route takes.
+
+It re-fires when `authStateProvider` emits a **different** user. Repeat
+emissions carrying an equal `AuthUser` — which token refreshes produce — are
+filtered by `distinct()` in `FirebaseAuthService` plus value equality on
+`AuthUser`, so a background token refresh does not cause a refetch.
+
+### Endpoints wired but not yet called
+
+`services/api/api_endpoints.dart` carries the full Perseus surface — tracks,
+track configs, sessions, laps, samples, summaries, profiles. Only the account
+endpoints have a typed client (`AccountApi`) so far. Adding a client is: name
+the path in `ApiEndpoints`, write a `fromJson` using the `JsonReader`
+extension, hand `HttpService` a decoder.
+
+---
+
+## 6. File structure
+
+```
+lib/
+├── main.dart                       runApp, nothing else
+├── bootstrap.dart                  pre-runApp setup → ProviderScope overrides
+├── app.dart                        MaterialApp: themes, l10n, AuthGate
+│
+├── core/                           cross-cutting, feature-agnostic
+│   ├── config/
+│   │   ├── app_config.dart         --dart-define values, typed
+│   │   └── firebase_options.dart   PLACEHOLDER — flutterfire configure
+│   ├── localization/
+│   │   └── strings_context.dart    context.strings
+│   ├── result/
+│   │   ├── result.dart             Ok / Err
+│   │   └── app_failure.dart        failure hierarchy + describe(strings)
+│   ├── storage/
+│   │   ├── key_value_store.dart    interface + prefs and in-memory impls
+│   │   └── storage_providers.dart
+│   └── theme/
+│       ├── app_colors.dart         raw palette + AppPalette (per brightness)
+│       ├── app_typography.dart     type scale, tabular-figure numerics
+│       ├── app_spacing.dart        AppSpacing / AppRadii / AppDurations
+│       ├── app_gradients.dart      two-stop gradients only
+│       ├── app_theme.dart          ThemeData, context.palette
+│       └── theme_controller.dart   light/dark/system, persisted
+│
+├── l10n/
+│   ├── app_en.arb                  every user-visible string
+│   └── generated/                  flutter gen-l10n output (committed)
+│
+├── services/                       the outside world, behind interfaces
+│   ├── auth/
+│   │   ├── auth_service.dart       ← the identity interface
+│   │   ├── auth_user.dart          provider-neutral user
+│   │   ├── auth_providers.dart     ← THE SWAP POINT
+│   │   ├── auth_token_provider_adapter.dart   auth → http bridge, auto sign-out
+│   │   ├── unconfigured_auth_service.dart     stands in without config
+│   │   └── firebase/
+│   │       └── firebase_auth_service.dart     only file importing firebase_auth
+│   ├── http/
+│   │   ├── http_service.dart       ← the transport interface + Decode helpers
+│   │   ├── auth_token_provider.dart           how transport asks for a token
+│   │   ├── http_providers.dart     ← THE SWAP POINT
+│   │   └── dio/
+│   │       ├── dio_http_service.dart          only files importing dio
+│   │       └── auth_interceptor.dart          bearer + 401 refresh-and-replay
+│   └── api/
+│       ├── api_endpoints.dart      every Perseus path, in one place
+│       ├── account_api.dart        typed client for users/profile
+│       └── models/
+│           ├── json.dart           null-tolerant readers (Go omits zero values)
+│           ├── api_user.dart
+│           └── api_profile.dart
+│
+├── features/
+│   ├── splash/splash_screen.dart
+│   ├── auth/
+│   │   ├── application/
+│   │   │   ├── auth_form_controller.dart          sign in / up / reset
+│   │   │   ├── email_verification_controller.dart poll + lifecycle watcher
+│   │   │   └── field_validators.dart
+│   │   └── presentation/
+│   │       ├── auth_gate.dart      ← the only signed-in/out decision
+│   │       ├── sign_in_screen.dart
+│   │       ├── sign_up_screen.dart
+│   │       ├── forgot_password_screen.dart
+│   │       ├── verify_email_screen.dart
+│   │       └── widgets/auth_layout.dart
+│   ├── shell/
+│   │   ├── shell_tab.dart          the four destinations
+│   │   └── presentation/
+│   │       ├── home_shell.dart     title bar + IndexedStack + tab bar
+│   │       └── widgets/app_drawer.dart
+│   ├── tracks/ · sessions/ · live/     placeholder tabs with empty states
+│   ├── profile/                    exercises the full stack against Perseus
+│   └── settings/                   theme, units, account — all via sheets
+│
+└── widgets/                        the shared Rl* library
+    ├── rl_scaffold.dart · rl_backdrop.dart
+    ├── rl_app_bar.dart · rl_tab_bar.dart · rl_icon_button.dart
+    ├── rl_button.dart · rl_text_field.dart · rl_pressable.dart
+    ├── rl_sheet.dart               showRlSheet — the app has no dialogs
+    ├── rl_notice.dart · rl_empty_state.dart · rl_list_row.dart
+    └── rl_logo.dart                custom-painted mark
+
+test/
+├── support/fake_auth_service.dart  in-memory AuthService
+├── core/result_test.dart
+├── features/
+│   ├── auth_form_controller_test.dart
+│   ├── auth_gate_test.dart
+│   └── verify_email_test.dart
+└── services/
+    ├── dio_http_service_test.dart
+    └── auth_token_provider_adapter_test.dart
+```
+
+**Dependency direction:** `features` → `services` → `core`. Never the reverse.
+
+---
+
+## 7. The two swap points
+
+Everything above depends on `AuthService` and `HttpService`, never on Firebase
+or Dio. Replacing either is one new class and one line:
+
+```dart
+// services/auth/auth_providers.dart
+final authServiceProvider = Provider<AuthService>((ref) {
+  return FirebaseAuthService.instance();   // ← the only line that names a vendor
+});
+
+// services/http/http_providers.dart
+final httpServiceProvider = Provider<HttpService>((ref) {
+  return DioHttpService.create(...);       // ← likewise
+});
+```
+
+`package:firebase_auth` is importable only under `services/auth/firebase/`;
+`package:dio` only under `services/http/dio/`. The transport receives tokens
+through `AuthTokenProvider` and knows nothing about auth, so swapping the
+identity provider leaves the HTTP layer completely untouched — and vice versa.
