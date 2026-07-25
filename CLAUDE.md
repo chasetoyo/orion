@@ -44,6 +44,9 @@ lib/
     auth/                AuthService + Firebase implementation
     http/                HttpService + Dio implementation
     api/                 typed Perseus clients and models
+    database/            TrackStore + drift implementation
+    location/            LocationService + geolocator implementation
+    media/               PhotoPicker + ProfilePhotoStore
 
   features/<name>/
     application/         controllers, providers, no widgets
@@ -70,8 +73,10 @@ The app depends on **interfaces**, never on vendors.
   dependency on an HTTP client. `package:dio` may be imported **only** inside
   `services/http/dio/`. Same deal: one new class, one line in
   `services/http/http_providers.dart`.
-* `KeyValueStore` wraps persistence the same way, as do `PhotoPicker` and
-  `ProfilePhotoStore` (`package:image_picker` lives only in `services/media/`).
+* `KeyValueStore` wraps preferences the same way, as do `PhotoPicker` and
+  `ProfilePhotoStore` (`package:image_picker` only in `services/media/`),
+  `TrackStore` (`package:drift` only in `services/database/drift/`) and
+  `LocationService` (`package:geolocator` only in `services/location/`).
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
   dependency runs auth → http, never the other way.
@@ -199,6 +204,7 @@ Neither file should ever be committed with real secrets.
 ```sh
 flutter pub get
 flutter gen-l10n                 # after editing lib/l10n/app_en.arb
+dart run build_runner build      # after editing drift tables
 flutter analyze                  # must be clean; warnings are not acceptable
 flutter test
 flutter run --dart-define-from-file=config/dev.json
@@ -216,3 +222,15 @@ sign-out on a second 401.
 
 Go omits zero values from JSON, so treat almost every field as absent-able and
 read it through the `JsonReader` extension in `services/api/models/json.dart`.
+
+The track geometry columns (`start_line`, `split_lines`, `corners`,
+`sample_driving_line`) are `json.RawMessage` passthroughs — the server never
+inspects them, so **their shape is a client-side contract**. Parse them
+defensively through `services/api/models/track_geometry.dart`, and keep the
+test fixtures copied from real seed rows so a shape change breaks a test rather
+than a screen.
+
+**The list endpoint never reports deletions** (it hard-filters `deleted =
+false`), so `updated_after` can only add or change rows. `TrackSyncController`
+compensates with a weekly full rebuild; drop it if Perseus starts sending
+tombstones.

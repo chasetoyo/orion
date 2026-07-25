@@ -3,6 +3,9 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - lib/l10n/generated/**
+    # drift's generated tables. Committed, like the l10n output, so a clean
+    # checkout builds without running codegen first.
+    - "**/*.g.dart"
   errors:
     # `const` is a house rule, not a suggestion.
     prefer_const_constructors: error

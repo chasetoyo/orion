@@ -87,6 +87,51 @@ class Weight implements Comparable<Weight> {
   String toString() => 'Weight(${kilograms.toStringAsFixed(1)}kg)';
 }
 
+/// A distance, stored in metres.
+///
+/// Serves both "how far away is this circuit" (miles or kilometres) and "how
+/// long is this lap" (feet or metres) — same quantity, different presentation,
+/// chosen by the call site rather than by the value.
+@immutable
+class Distance implements Comparable<Distance> {
+  const Distance.fromMetres(this.metres);
+
+  const Distance.fromKilometres(double kilometres)
+    : metres = kilometres * _metresPerKilometre;
+
+  const Distance.fromMiles(double miles) : metres = miles * _metresPerMile;
+
+  static const double _metresPerKilometre = 1000;
+  static const double _metresPerMile = 1609.344;
+  static const double _metresPerFoot = 0.3048;
+
+  final double metres;
+
+  double get kilometres => metres / _metresPerKilometre;
+
+  double get miles => metres / _metresPerMile;
+
+  double get feet => metres / _metresPerFoot;
+
+  int get wholeMetres => metres.round();
+
+  int get wholeFeet => feet.round();
+
+  @override
+  int compareTo(Distance other) => metres.compareTo(other.metres);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Distance && (other.metres - metres).abs() < 0.01;
+
+  @override
+  int get hashCode => (metres * 100).round();
+
+  @override
+  String toString() => 'Distance(${metres.toStringAsFixed(1)}m)';
+}
+
 /// The ranges the spinners offer, and the arithmetic for mapping a value to a
 /// wheel index and back.
 abstract final class MeasurementRanges {

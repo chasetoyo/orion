@@ -96,6 +96,61 @@
   "tracksEmptyTitle": "No tracks yet",
   "tracksEmptyBody": "Browse the catalog or draw your own start/finish line to get going.",
   "tracksSearchHint": "Search circuits",
+  "tracksSearchClear": "Clear search",
+
+  "tracksLoadingTitle": "Loading circuits",
+  "tracksLoadingBody": "Fetching the track catalog. This happens once.",
+  "tracksNoMatchTitle": "No circuits match",
+  "tracksNoMatchBody": "Try a different search, or clear the filters you've set.",
+  "tracksSyncFailed": "Couldn't refresh the catalog. Showing what's already on this device.",
+  "tracksLocationUnavailable": "Sorted A–Z. Allow location access to sort by distance.",
+
+  "tracksSortFilterAction": "Sort & filter",
+  "tracksSortFilterTitle": "Sort & filter",
+  "tracksFilterActiveCount": "{count, plural, =1{1 filter} other{{count} filters}}",
+  "@tracksFilterActiveCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "tracksSortSection": "Sort by",
+  "tracksSortDistance": "Distance",
+  "tracksSortAlphabetical": "Name (A–Z)",
+  "tracksFilterTypeSection": "Track type",
+  "tracksFilterClear": "Clear filters",
+  "tracksFilterApply": "Show results",
+
+  "trackTypeCar": "Car",
+  "trackTypeKart": "Kart",
+  "trackTypeRc": "RC",
+
+  "trackConfigsSection": "Layouts",
+  "trackConfigDefault": "Default",
+  "trackConfigsEmptyTitle": "No layouts",
+  "trackConfigsEmptyBody": "This track has no configurations yet.",
+
+  "trackDistanceMiles": "{miles} mi",
+  "@trackDistanceMiles": {
+    "placeholders": { "miles": { "type": "String" } }
+  },
+  "trackDistanceKilometres": "{kilometres} km",
+  "@trackDistanceKilometres": {
+    "placeholders": { "kilometres": { "type": "String" } }
+  },
+  "trackLengthMiles": "{miles} mi",
+  "@trackLengthMiles": {
+    "placeholders": { "miles": { "type": "String" } }
+  },
+  "trackLengthKilometres": "{kilometres} km",
+  "@trackLengthKilometres": {
+    "placeholders": { "kilometres": { "type": "String" } }
+  },
+  "trackLengthFeet": "{feet} ft",
+  "@trackLengthFeet": {
+    "placeholders": { "feet": { "type": "String" } }
+  },
+  "trackLengthMetres": "{metres} m",
+  "@trackLengthMetres": {
+    "placeholders": { "metres": { "type": "String" } }
+  },
 
   "sessionsTitle": "Sessions",
   "sessionsEmptyTitle": "No sessions recorded",

@@ -1,23 +1,207 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_search_field.dart';
+import '../../settings/application/units_controller.dart';
+import '../application/track_filters.dart';
+import '../application/track_listing.dart';
+import '../application/track_sync_controller.dart';
+import '../application/tracks_providers.dart';
+import 'track_detail_screen.dart';
+import 'widgets/track_filter_sheet.dart';
+import 'widgets/track_row.dart';
 
-/// Track browser.
+/// The track browser.
 ///
-/// Placeholder for TRACK-04: lists `GET /api/v1/tracks` with search and the
-/// custom-track entry point.
-class TracksScreen extends StatelessWidget {
+/// Everything on screen is served from the local database; the network only
+/// fills that database. So the list works at a paddock with no signal, and
+/// searching or re-sorting never waits on a request.
+class TracksScreen extends ConsumerStatefulWidget {
   const TracksScreen({super.key});
+
+  @override
+  ConsumerState<TracksScreen> createState() => _TracksScreenState();
+}
+
+class _TracksScreenState extends ConsumerState<TracksScreen>
+    with TickerProviderStateMixin {
+  @override
+  void initState() {
+    super.initState();
+    // Sync when the tab is first built rather than during bootstrap: these
+    // endpoints need a bearer token, and at bootstrap the auth gate hasn't
+    // decided whether anyone is signed in.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(trackSyncControllerProvider.notifier).sync());
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    return RlEmptyState(
-      icon: Icons.map_outlined,
-      title: strings.tracksEmptyTitle,
-      message: strings.tracksEmptyBody,
+    final UnitSystem units = ref.watch(unitsProvider);
+    final TrackFilters filters = ref.watch(trackFiltersProvider);
+    final TrackSyncState sync = ref.watch(trackSyncControllerProvider);
+    final AsyncValue<List<TrackListing>> listings = ref.watch(
+      visibleTracksProvider,
+    );
+
+    return CustomScrollView(
+      slivers: <Widget>[
+        SliverPersistentHeader(
+          floating: true,
+          delegate: RlFloatingHeaderDelegate(
+            height: 46,
+            vsync: this,
+            child: _SearchBar(filters: filters),
+          ),
+        ),
+
+        if (sync.failure != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.gutter,
+                AppSpacing.sm,
+                AppSpacing.gutter,
+                0,
+              ),
+              child: RlNotice(message: strings.tracksSyncFailed),
+            ),
+          ),
+
+        ...listings.when(
+          loading: () => <Widget>[const SliverFillRemaining(child: SizedBox())],
+          error: (Object error, StackTrace _) => <Widget>[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: RlEmptyState(
+                icon: Icons.map_outlined,
+                title: strings.errorTitle,
+                message: strings.errorUnknown,
+              ),
+            ),
+          ],
+          data: (List<TrackListing> tracks) => _slivers(
+            tracks: tracks,
+            filters: filters,
+            sync: sync,
+            units: units,
+            strings: strings,
+          ),
+        ),
+
+        const SliverPadding(padding: EdgeInsets.only(bottom: AppSpacing.xl)),
+      ],
+    );
+  }
+
+  List<Widget> _slivers({
+    required List<TrackListing> tracks,
+    required TrackFilters filters,
+    required TrackSyncState sync,
+    required UnitSystem units,
+    required AppStrings strings,
+  }) {
+    if (tracks.isNotEmpty) {
+      return <Widget>[
+        SliverList.separated(
+          itemCount: tracks.length,
+          separatorBuilder: (BuildContext context, int _) => Divider(
+            height: 1,
+            indent: AppSpacing.gutter,
+            endIndent: AppSpacing.gutter,
+            color: context.palette.hairline,
+          ),
+          itemBuilder: (BuildContext context, int index) {
+            final TrackListing listing = tracks[index];
+            return TrackRow(
+              listing: listing,
+              units: units,
+              onTap: () => Navigator.of(
+                context,
+              ).push(TrackDetailScreen.route(listing.track.id)),
+            );
+          },
+        ),
+      ];
+    }
+
+    // Nothing to show, but the two reasons are different and deserve different
+    // copy: an empty catalog is a sync problem, an empty result is a filter
+    // the user set and can undo.
+    final bool isFiltered = !filters.isDefault || filters.query.isNotEmpty;
+    return <Widget>[
+      SliverFillRemaining(
+        hasScrollBody: false,
+        child: isFiltered
+            ? RlEmptyState(
+                icon: Icons.search_off_rounded,
+                title: strings.tracksNoMatchTitle,
+                message: strings.tracksNoMatchBody,
+                actionLabel: strings.tracksFilterClear,
+                onAction: () {
+                  ref.read(trackFiltersProvider.notifier)
+                    ..setQuery('')
+                    ..clear();
+                },
+              )
+            : RlEmptyState(
+                icon: Icons.map_outlined,
+                title: sync.isSyncing
+                    ? strings.tracksLoadingTitle
+                    : strings.tracksEmptyTitle,
+                message: sync.isSyncing
+                    ? strings.tracksLoadingBody
+                    : strings.tracksEmptyBody,
+              ),
+      ),
+    ];
+  }
+}
+
+/// The floating header's content: search plus the sort/filter trigger.
+class _SearchBar extends ConsumerWidget {
+  const _SearchBar({required this.filters});
+
+  final TrackFilters filters;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: RlSearchField(
+            hint: strings.tracksSearchHint,
+            value: filters.query,
+            clearSemanticLabel: strings.tracksSearchClear,
+            onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        RlChip(
+          label: filters.activeCount == 0
+              ? strings.tracksSortFilterAction
+              : strings.tracksFilterActiveCount(filters.activeCount),
+          icon: Icons.tune_rounded,
+          selected: filters.activeCount > 0,
+          onTap: () => showTrackFilterSheet(context),
+        ),
+      ],
     );
   }
 }

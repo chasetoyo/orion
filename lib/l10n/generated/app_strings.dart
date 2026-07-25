@@ -526,6 +526,180 @@ abstract class AppStrings {
   /// **'Search circuits'**
   String get tracksSearchHint;
 
+  /// No description provided for @tracksSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get tracksSearchClear;
+
+  /// No description provided for @tracksLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading circuits'**
+  String get tracksLoadingTitle;
+
+  /// No description provided for @tracksLoadingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching the track catalog. This happens once.'**
+  String get tracksLoadingBody;
+
+  /// No description provided for @tracksNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No circuits match'**
+  String get tracksNoMatchTitle;
+
+  /// No description provided for @tracksNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different search, or clear the filters you\'ve set.'**
+  String get tracksNoMatchBody;
+
+  /// No description provided for @tracksSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh the catalog. Showing what\'s already on this device.'**
+  String get tracksSyncFailed;
+
+  /// No description provided for @tracksLocationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted A–Z. Allow location access to sort by distance.'**
+  String get tracksLocationUnavailable;
+
+  /// No description provided for @tracksSortFilterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter'**
+  String get tracksSortFilterAction;
+
+  /// No description provided for @tracksSortFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter'**
+  String get tracksSortFilterTitle;
+
+  /// No description provided for @tracksFilterActiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 filter} other{{count} filters}}'**
+  String tracksFilterActiveCount(int count);
+
+  /// No description provided for @tracksSortSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get tracksSortSection;
+
+  /// No description provided for @tracksSortDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get tracksSortDistance;
+
+  /// No description provided for @tracksSortAlphabetical.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (A–Z)'**
+  String get tracksSortAlphabetical;
+
+  /// No description provided for @tracksFilterTypeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Track type'**
+  String get tracksFilterTypeSection;
+
+  /// No description provided for @tracksFilterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get tracksFilterClear;
+
+  /// No description provided for @tracksFilterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results'**
+  String get tracksFilterApply;
+
+  /// No description provided for @trackTypeCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get trackTypeCar;
+
+  /// No description provided for @trackTypeKart.
+  ///
+  /// In en, this message translates to:
+  /// **'Kart'**
+  String get trackTypeKart;
+
+  /// No description provided for @trackTypeRc.
+  ///
+  /// In en, this message translates to:
+  /// **'RC'**
+  String get trackTypeRc;
+
+  /// No description provided for @trackConfigsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Layouts'**
+  String get trackConfigsSection;
+
+  /// No description provided for @trackConfigDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get trackConfigDefault;
+
+  /// No description provided for @trackConfigsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No layouts'**
+  String get trackConfigsEmptyTitle;
+
+  /// No description provided for @trackConfigsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This track has no configurations yet.'**
+  String get trackConfigsEmptyBody;
+
+  /// No description provided for @trackDistanceMiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{miles} mi'**
+  String trackDistanceMiles(String miles);
+
+  /// No description provided for @trackDistanceKilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'{kilometres} km'**
+  String trackDistanceKilometres(String kilometres);
+
+  /// No description provided for @trackLengthMiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{miles} mi'**
+  String trackLengthMiles(String miles);
+
+  /// No description provided for @trackLengthKilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'{kilometres} km'**
+  String trackLengthKilometres(String kilometres);
+
+  /// No description provided for @trackLengthFeet.
+  ///
+  /// In en, this message translates to:
+  /// **'{feet} ft'**
+  String trackLengthFeet(String feet);
+
+  /// No description provided for @trackLengthMetres.
+  ///
+  /// In en, this message translates to:
+  /// **'{metres} m'**
+  String trackLengthMetres(String metres);
+
   /// No description provided for @sessionsTitle.
   ///
   /// In en, this message translates to:

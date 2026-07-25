@@ -499,3 +499,118 @@ returns a real `StoredPhoto.remoteUrl`, and `ProfileEditorController` then
 calls the photo endpoint with no other change. `RlAvatar` already prefers the
 local file over the remote URL, so a just-chosen photo appears immediately
 either way.
+
+---
+
+## 9. The tracks feature
+
+### Local-first
+
+Sorting, searching and filtering all run against the **local database**, never
+the API. Two reasons, both forced: distance sorting needs the driver's position,
+which the server does not have; and the server's `track_type` filter is
+single-valued and ignores the `types[]` array, so multi-select could not work
+server-side anyway.
+
+```
+Tracks tab first build → sync (paged HTTP) → drift → filter/sort → UI
+                                               ↑
+                                        device position
+```
+
+The consequence is the point: the list works at a paddock with no signal, and
+no keystroke waits on a request.
+
+### Sync
+
+Runs when the Tracks tab first builds, **not** in `bootstrap` — the track
+endpoints are authenticated, and at bootstrap there is no token yet.
+
+| Condition | Action |
+|---|---|
+| Nothing stored | Full fetch, `replaceAll` |
+| Last full sync older than 7 days | Full fetch, `replaceAll` |
+| Otherwise | `?updated_after=<newest stored updated_at>`, `upsertTracks` |
+
+Both paths page with `limit=100` until a page comes back short — the response
+carries no total count. 295 seeded tracks is three requests.
+
+**The weekly rebuild exists because the API never reports deletions.**
+`ListWithConfigs` hard-codes `WHERE deleted = false`, so `updated_after` can
+only add or change rows; without a periodic rebuild a withdrawn track would
+live on the device forever. It goes away if Perseus starts sending tombstones —
+see the follow-up below.
+
+Two things sync deliberately gets right:
+
+- **Duplicates are collapsed.** Offset pagination over a name-ordered list can
+  return the same track on two pages if rows shift between requests. The
+  controller de-duplicates by id and the store inserts with `insertOrReplace`,
+  so a repeat can't abort a sync.
+- **A partial fetch is discarded.** If page three fails, pages one and two are
+  thrown away rather than written over a complete catalog. Sync failure is
+  never fatal: the list renders from what is already stored, under a quiet
+  `RlNotice`.
+
+### Layout drawing
+
+Layouts are **drawn from each configuration's own geometry**, not downloaded.
+
+`sample_driving_line` is a closed Bézier path — `points[]` with `prev`/`next`
+control handles — so the racing line renders exactly, via `Path.cubicTo`.
+Roughly half the seeded configurations have none, so there is a fallback chain:
+
+```
+sample_driving_line → closed polyline through corners → neutral placeholder
+```
+
+Coordinates are projected equirectangularly with a `cos(latitude)` correction
+(without it, a circuit at 46° north comes out a third too wide), then normalised
+into a 0..1 box with the aspect ratio preserved and the shape centred. That
+projection is memoised per configuration and each row sits in a
+`RepaintBoundary`, so flinging the list doesn't re-project anything.
+
+Cloud-rendered images were considered and rejected: they need object storage, a
+render pipeline and cache invalidation, they don't work offline, they can't
+follow the light/dark palette — and they hit the identical data gap, since a
+configuration with no geometry can't be rendered server-side either.
+
+### What the list shows
+
+Drawn layout, name, `country · type`, and distance from the driver.
+
+**There is no city** — `model.Track` stores `country` only. Country and type
+stand in until Perseus grows the column.
+
+Distance and lap length both resolve through `UnitSystem`, and length switches
+unit at a kilometre so a kart circuit reads "486 ft" rather than "0.09 mi".
+Default order is distance; with no position — denied, or still resolving — it
+falls back to alphabetical and the filter sheet says why, rather than
+presenting an arbitrary order and calling it distance.
+
+### A note on the floating header
+
+`RlFloatingHeaderDelegate` is a bare `SliverPersistentHeaderDelegate`, not a
+`SliverAppBar` — same mechanism, none of the Material app-bar chrome the house
+rules keep out of feature code.
+
+One trap worth recording: a floating header with a `snapConfiguration` **also
+needs a `vsync`**, which `SliverAppBar` supplies internally. Without it the
+header hides on scroll-down and silently never comes back. That is why `vsync`
+is a required constructor argument rather than an optional one.
+
+---
+
+## 10. Perseus follow-ups
+
+Neither blocks the app.
+
+1. **Surface deletions.** In `ListWithConfigs`
+   (`internal/repository/track_repository.go:224`), drop the `deleted = false`
+   predicate when `UpdatedAfter != nil` so tombstones reach clients. One
+   conditional, a handler test, and `make swagger`. Lets the weekly full
+   rebuild be deleted.
+2. **Add `city`.** A migration and model field are easy; backfilling 295 seeded
+   tracks with real city names is the actual work, and that data isn't in the
+   seed file today.
+3. **Photo upload.** Still no endpoint that accepts bytes — see section 8.

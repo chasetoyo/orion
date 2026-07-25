@@ -63,12 +63,15 @@ The foundation, not the features:
   treated as "not set up yet" rather than an error. Photo, name, gender,
   height, weight and birthday, with wheel pickers that follow the imperial or
   metric preference.
+- **Tracks** — the circuit catalog synced into a local drift database and
+  browsed offline: floating search, sort by distance or name, track-type
+  filters, and layouts drawn from each configuration's own geometry.
 - **Design system** — light and dark themes, custom `Rl*` widget library,
   bottom sheets in place of dialogs, all strings in `lib/l10n/app_en.arb`.
 
-Tracks, Sessions and Live are wired up with empty states. Everything from the
-task list — track browsing, GPS, OBD2, the lap timer, analysis, MQTT live
-sharing — is still to come.
+Sessions and Live are wired up with empty states. Everything else from the
+task list — GPS logging, OBD2, the lap timer, analysis, MQTT live sharing — is
+still to come.
 
 One known gap: the API has no photo **upload** endpoint, only a
 `profile_photo_url` setter, so a chosen photo is stored on-device and not

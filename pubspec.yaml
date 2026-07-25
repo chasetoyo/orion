@@ -31,11 +31,24 @@ dependencies:
   image_picker: ^1.2.2
   path_provider: ^2.1.5
 
+  # Local database. Confined to lib/services/database/drift — nothing else
+  # imports it. drift_flutter bundles the native sqlite3 libraries.
+  drift: ^2.31.0
+  drift_flutter: ^0.2.8
+
+  # Device position. Confined to lib/services/location — nothing else imports it.
+  geolocator: ^14.0.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
   mocktail: ^1.0.4
+
+  # drift's table classes are code-generated. Run:
+  #   dart run build_runner build --delete-conflicting-outputs
+  build_runner: ^2.15.1
+  drift_dev: ^2.31.0
 
 flutter:
   uses-material-design: true

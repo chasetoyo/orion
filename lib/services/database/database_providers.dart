@@ -1,0 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'drift/app_database.dart';
+import 'drift/drift_track_store.dart';
+import 'track_store.dart';
+
+/// The open database. Closed when the scope is torn down.
+final Provider<AppDatabase> appDatabaseProvider = Provider<AppDatabase>((
+  Ref ref,
+) {
+  final AppDatabase database = AppDatabase();
+  ref.onDispose(database.close);
+  return database;
+}, name: 'appDatabase');
+
+/// **The swap point.** Features depend on [TrackStore]; only this line knows
+/// the engine is drift. Tests override it with an in-memory implementation.
+final Provider<TrackStore> trackStoreProvider = Provider<TrackStore>(
+  (Ref ref) => DriftTrackStore(ref.watch(appDatabaseProvider)),
+  name: 'trackStore',
+);

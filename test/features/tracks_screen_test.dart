@@ -1,0 +1,348 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raceline/core/storage/key_value_store.dart';
+import 'package:raceline/core/storage/storage_providers.dart';
+import 'package:raceline/core/theme/app_theme.dart';
+import 'package:raceline/core/units/geo_point.dart';
+import 'package:raceline/core/units/measurements.dart';
+import 'package:raceline/features/tracks/presentation/track_detail_screen.dart';
+import 'package:raceline/features/tracks/presentation/tracks_screen.dart';
+import 'package:raceline/features/tracks/presentation/widgets/track_layout_mark.dart';
+import 'package:raceline/l10n/generated/app_strings.dart';
+import 'package:raceline/services/api/models/api_track.dart';
+import 'package:raceline/services/database/database_providers.dart';
+import 'package:raceline/services/database/stored_track.dart';
+import 'package:raceline/services/http/http_providers.dart';
+import 'package:raceline/services/location/location_providers.dart';
+import 'package:raceline/widgets/rl_chip.dart';
+import 'package:raceline/widgets/rl_empty_state.dart';
+import 'package:raceline/widgets/rl_search_field.dart';
+
+import '../support/fake_track_store.dart';
+import '../support/scripted_http_service.dart';
+
+/// Roughly Washington DC.
+const GeoPoint _origin = GeoPoint(latitude: 38.9072, longitude: -77.0369);
+
+StoredTrackConfig _config(String trackId, {String name = 'Default'}) {
+  return StoredTrackConfig(
+    id: '$trackId-$name',
+    trackId: trackId,
+    name: name,
+    isDefault: name == 'Default',
+    official: true,
+    length: const Distance.fromMetres(3219),
+    corners: '[[39.1,-77.9],[39.2,-77.95],[39.15,-77.8]]',
+  );
+}
+
+final List<StoredTrack> _catalog = <StoredTrack>[
+  storedTrack(
+    id: 'summit',
+    name: 'Summit Point',
+    center: const GeoPoint(latitude: 39.2360, longitude: -77.9713),
+    configs: <StoredTrackConfig>[
+      _config('summit'),
+      _config('summit', name: 'Short'),
+    ],
+  ),
+  storedTrack(
+    id: 'barber',
+    name: 'Barber Motorsports Park',
+    center: const GeoPoint(latitude: 33.5320, longitude: -86.6190),
+    configs: <StoredTrackConfig>[_config('barber')],
+  ),
+  storedTrack(
+    id: 'kart',
+    name: 'Allsports Grand Prix',
+    types: const <TrackType>[TrackType.kart],
+    center: const GeoPoint(latitude: 39.0, longitude: -77.5),
+    configs: <StoredTrackConfig>[_config('kart')],
+  ),
+];
+
+Widget _host({
+  List<StoredTrack>? tracks,
+  GeoPoint? position = _origin,
+  UnitSystem units = UnitSystem.imperial,
+}) {
+  return ProviderScope(
+    overrides: <Override>[
+      trackStoreProvider.overrideWithValue(
+        FakeTrackStore(tracks ?? _catalog),
+      ),
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(position: position),
+      ),
+      // The screen kicks off a sync on first build; give it something inert.
+      httpServiceProvider.overrideWithValue(
+        ScriptedHttpService(<Object?>[
+          <String, Object?>{'tracks': <Object?>[]},
+        ]),
+      ),
+      keyValueStoreProvider.overrideWithValue(
+        InMemoryKeyValueStore()..setString('settings.units', units.name),
+      ),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppStrings.localizationsDelegates,
+      supportedLocales: AppStrings.supportedLocales,
+      home: const Scaffold(body: TracksScreen()),
+    ),
+  );
+}
+
+void main() {
+  group('the list', () {
+    testWidgets('shows every stored track with a drawn layout', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Summit Point'), findsOneWidget);
+      expect(find.text('Barber Motorsports Park'), findsOneWidget);
+      expect(find.byType(TrackLayoutMark), findsNWidgets(3));
+    });
+
+    testWidgets('orders by distance from the driver by default', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      final List<String> names = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((Text t) => t.data ?? '')
+          .where(
+            (String s) => <String>[
+              'Summit Point',
+              'Barber Motorsports Park',
+              'Allsports Grand Prix',
+            ].contains(s),
+          )
+          .toList();
+
+      expect(names, <String>[
+        'Allsports Grand Prix',
+        'Summit Point',
+        'Barber Motorsports Park',
+      ]);
+    });
+
+    testWidgets('shows the distance in the preferred units', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('mi'), findsWidgets);
+
+      await tester.pumpWidget(_host(units: UnitSystem.metric));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('km'), findsWidgets);
+    });
+
+    testWidgets('shows country and type in place of the missing city', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('United States · Car'), findsWidgets);
+      expect(find.text('United States · Kart'), findsOneWidget);
+    });
+
+    testWidgets('omits distance entirely when there is no position', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(position: null));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(' mi'), findsNothing);
+      // And falls back to alphabetical rather than an arbitrary order.
+      expect(find.text('Allsports Grand Prix'), findsOneWidget);
+    });
+  });
+
+  group('search', () {
+    testWidgets('filters the list as you type', (WidgetTester tester) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(RlSearchField), 'barber');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Barber Motorsports Park'), findsOneWidget);
+      expect(find.text('Summit Point'), findsNothing);
+    });
+
+    testWidgets('a search with no matches offers to clear the filters', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(RlSearchField), 'nürburgring');
+      await tester.pumpAndSettle();
+
+      expect(find.text('No circuits match'), findsOneWidget);
+      expect(find.text('Clear filters'), findsOneWidget);
+    });
+
+    testWidgets('an empty catalog reads differently from an empty result', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(tracks: <StoredTrack>[]));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlEmptyState), findsOneWidget);
+      expect(find.text('No circuits match'), findsNothing);
+    });
+  });
+
+  group('the floating header', () {
+    testWidgets('hides on scroll down and returns on scroll up', (
+      WidgetTester tester,
+    ) async {
+      // Enough rows to scroll.
+      await tester.pumpWidget(
+        _host(
+          tracks: <StoredTrack>[
+            for (int i = 0; i < 40; i++)
+              storedTrack(id: 'track-$i', name: 'Circuit $i'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RlSearchField), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(RlSearchField),
+        findsNothing,
+        reason: 'scrolling down gets the header out of the way',
+      );
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 120));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(RlSearchField),
+        findsOneWidget,
+        reason: 'scrolling back up brings it straight back',
+      );
+    });
+  });
+
+  group('sort and filter', () {
+    testWidgets('the sheet filters by track type', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(RlChip, 'Kart'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Allsports Grand Prix'), findsOneWidget);
+      expect(find.text('Summit Point'), findsNothing);
+    });
+
+    testWidgets('the sheet switches to alphabetical order', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Name (A–Z)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      // The badge replaces the button label once a filter is active.
+      expect(find.text('1 filter'), findsOneWidget);
+    });
+
+    testWidgets('clearing restores the defaults', (WidgetTester tester) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(RlChip, 'Kart'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sort & filter'), findsOneWidget);
+      expect(find.text('Summit Point'), findsOneWidget);
+    });
+
+    testWidgets('explains why the order is alphabetical with no location', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(position: null));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Allow location access'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('the detail screen', () {
+    testWidgets('opens on tap and lists every layout', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TrackDetailScreen), findsOneWidget);
+      expect(find.text('Default'), findsWidgets);
+      expect(find.text('Short'), findsOneWidget);
+    });
+
+    testWidgets('shows layout length instead of distance', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      // 3219 m is just over two miles.
+      expect(find.text('2.00 mi'), findsWidgets);
+    });
+
+    testWidgets('draws a layout for each configuration', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TrackLayoutMark), findsNWidgets(2));
+    });
+  });
+}

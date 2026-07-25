@@ -26,6 +26,8 @@
 	<true/>
 	<!-- Both are mandatory: iOS terminates the app if a usage description is
 	     missing when the picker is presented. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>RaceLine uses your location to show how far away each track is.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>RaceLine uses the camera so you can take a profile photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

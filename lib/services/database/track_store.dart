@@ -1,0 +1,41 @@
+import '../api/models/api_track.dart';
+import 'stored_track.dart';
+
+/// The app's entire dependency on local persistence for tracks.
+///
+/// Same rule as auth, http, media and location: `package:drift` is importable
+/// only under `services/database/drift/`. Features take this interface, so the
+/// storage engine can be replaced — and so tests can run against an in-memory
+/// implementation without a native SQLite build.
+abstract interface class TrackStore {
+  /// Merges a synced page into whatever is already stored.
+  ///
+  /// Implementations must be transactional and idempotent, and must replace
+  /// each track's configurations wholesale rather than merging them — a layout
+  /// deleted upstream has to disappear locally, and the API sends no tombstone
+  /// for it.
+  Future<void> upsertTracks(List<ApiTrackWithConfigs> tracks);
+
+  /// Replaces the entire catalog atomically.
+  ///
+  /// Used by the periodic full resync, which is how deleted *tracks* get
+  /// removed — see `TrackSyncController`. Must not leave the table empty
+  /// partway through, or the list flickers into its empty state.
+  Future<void> replaceAll(List<ApiTrackWithConfigs> tracks);
+
+  /// Every stored track, re-emitting whenever the catalog changes.
+  Stream<List<StoredTrack>> watchTracks();
+
+  Future<List<StoredTrack>> allTracks();
+
+  Future<StoredTrack?> trackById(String id);
+
+  /// Used to tell a cold start from a warm one.
+  Future<int> count();
+
+  /// The newest `updated_at` held locally — the watermark for the next
+  /// incremental sync. Null when nothing is stored.
+  Future<DateTime?> latestUpdatedAt();
+
+  Future<void> clear();
+}

@@ -16,6 +16,10 @@ class ScriptedHttpService implements HttpService {
   /// Every path requested, in order, for assertions.
   final List<String> paths = <String>[];
 
+  /// Query parameters per request, with nulls already pruned — matching what
+  /// the real transport sends.
+  final List<Map<String, Object?>> queries = <Map<String, Object?>>[];
+
   /// Method and body of every request, for assertions on writes.
   final List<({String method, Object? body})> writes =
       <({String method, Object? body})>[];
@@ -28,7 +32,7 @@ class ScriptedHttpService implements HttpService {
     required ResponseDecoder<T> decode,
     Map<String, Object?>? query,
     bool authenticated = true,
-  }) async => _next<T>('GET', path, null, decode);
+  }) async => _next<T>('GET', path, null, query, decode);
 
   @override
   Future<Result<T>> post<T>(
@@ -37,7 +41,7 @@ class ScriptedHttpService implements HttpService {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated = true,
-  }) async => _next<T>('POST', path, body, decode);
+  }) async => _next<T>('POST', path, body, query, decode);
 
   @override
   Future<Result<T>> put<T>(
@@ -46,7 +50,7 @@ class ScriptedHttpService implements HttpService {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated = true,
-  }) async => _next<T>('PUT', path, body, decode);
+  }) async => _next<T>('PUT', path, body, query, decode);
 
   @override
   Future<Result<T>> delete<T>(
@@ -55,7 +59,7 @@ class ScriptedHttpService implements HttpService {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated = true,
-  }) async => _next<T>('DELETE', path, body, decode);
+  }) async => _next<T>('DELETE', path, body, query, decode);
 
   @override
   void close() => closed = true;
@@ -64,10 +68,16 @@ class ScriptedHttpService implements HttpService {
     String method,
     String path,
     Object? body,
+    Map<String, Object?>? query,
     ResponseDecoder<T> decode,
   ) {
     paths.add(path);
     writes.add((method: method, body: body));
+    queries.add(<String, Object?>{
+      for (final MapEntry<String, Object?> e
+          in (query ?? const <String, Object?>{}).entries)
+        if (e.value != null) e.key: e.value,
+    });
 
     if (script.isEmpty) {
       throw StateError('ScriptedHttpService ran out of responses at $path');

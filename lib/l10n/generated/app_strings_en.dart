@@ -242,6 +242,117 @@ class AppStringsEn extends AppStrings {
   String get tracksSearchHint => 'Search circuits';
 
   @override
+  String get tracksSearchClear => 'Clear search';
+
+  @override
+  String get tracksLoadingTitle => 'Loading circuits';
+
+  @override
+  String get tracksLoadingBody =>
+      'Fetching the track catalog. This happens once.';
+
+  @override
+  String get tracksNoMatchTitle => 'No circuits match';
+
+  @override
+  String get tracksNoMatchBody =>
+      'Try a different search, or clear the filters you\'ve set.';
+
+  @override
+  String get tracksSyncFailed =>
+      'Couldn\'t refresh the catalog. Showing what\'s already on this device.';
+
+  @override
+  String get tracksLocationUnavailable =>
+      'Sorted A–Z. Allow location access to sort by distance.';
+
+  @override
+  String get tracksSortFilterAction => 'Sort & filter';
+
+  @override
+  String get tracksSortFilterTitle => 'Sort & filter';
+
+  @override
+  String tracksFilterActiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filters',
+      one: '1 filter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tracksSortSection => 'Sort by';
+
+  @override
+  String get tracksSortDistance => 'Distance';
+
+  @override
+  String get tracksSortAlphabetical => 'Name (A–Z)';
+
+  @override
+  String get tracksFilterTypeSection => 'Track type';
+
+  @override
+  String get tracksFilterClear => 'Clear filters';
+
+  @override
+  String get tracksFilterApply => 'Show results';
+
+  @override
+  String get trackTypeCar => 'Car';
+
+  @override
+  String get trackTypeKart => 'Kart';
+
+  @override
+  String get trackTypeRc => 'RC';
+
+  @override
+  String get trackConfigsSection => 'Layouts';
+
+  @override
+  String get trackConfigDefault => 'Default';
+
+  @override
+  String get trackConfigsEmptyTitle => 'No layouts';
+
+  @override
+  String get trackConfigsEmptyBody => 'This track has no configurations yet.';
+
+  @override
+  String trackDistanceMiles(String miles) {
+    return '$miles mi';
+  }
+
+  @override
+  String trackDistanceKilometres(String kilometres) {
+    return '$kilometres km';
+  }
+
+  @override
+  String trackLengthMiles(String miles) {
+    return '$miles mi';
+  }
+
+  @override
+  String trackLengthKilometres(String kilometres) {
+    return '$kilometres km';
+  }
+
+  @override
+  String trackLengthFeet(String feet) {
+    return '$feet ft';
+  }
+
+  @override
+  String trackLengthMetres(String metres) {
+    return '$metres m';
+  }
+
+  @override
   String get sessionsTitle => 'Sessions';
 
   @override
