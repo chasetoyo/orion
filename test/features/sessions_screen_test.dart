@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raceline/core/storage/key_value_store.dart';
+import 'package:raceline/core/storage/storage_providers.dart';
+import 'package:raceline/core/theme/app_theme.dart';
+import 'package:raceline/features/sessions/presentation/session_summary_screen.dart';
+import 'package:raceline/features/sessions/presentation/sessions_screen.dart';
+import 'package:raceline/l10n/generated/app_strings.dart';
+import 'package:raceline/services/database/database_providers.dart';
+import 'package:raceline/services/database/stored_session.dart';
+import 'package:raceline/services/http/http_providers.dart';
+import 'package:raceline/widgets/rl_empty_state.dart';
+import 'package:raceline/widgets/rl_score_chip.dart';
+import 'package:raceline/widgets/rl_search_field.dart';
+
+import '../support/fake_session_store.dart';
+import '../support/scripted_http_service.dart';
+
+StoredSessionSummary _summary({int? bestLapMs, double? scoreOverall}) {
+  return StoredSessionSummary(bestLapMs: bestLapMs, scoreOverall: scoreOverall);
+}
+
+final List<StoredSession> _catalog = <StoredSession>[
+  storedSession(
+    id: 'summit-session',
+    startedAt: DateTime.utc(2026, 7, 20),
+    summary: _summary(bestLapMs: 88412, scoreOverall: 8.4),
+  ),
+  storedSession(
+    id: 'barber-session',
+    trackName: 'Barber Motorsports Park',
+    configName: 'Full Course',
+    startedAt: DateTime.utc(2026, 6),
+    summary: _summary(bestLapMs: 90000, scoreOverall: 6.2),
+  ),
+  storedSession(
+    id: 'low-score-session',
+    trackName: 'Allsports Grand Prix',
+    configName: 'Default',
+    startedAt: DateTime.utc(2026, 5),
+    summary: _summary(bestLapMs: 45231, scoreOverall: 3.1),
+  ),
+  storedSession(
+    id: 'unscored-session',
+    trackName: 'Willow Springs',
+    configName: 'Big Willow',
+    startedAt: DateTime.utc(2026, 4),
+  ),
+  storedSession(
+    id: 'unknown-track-session',
+    trackName: null,
+    configName: null,
+    startedAt: DateTime.utc(2026, 3),
+  ),
+];
+
+Widget _host({
+  List<StoredSession>? sessions,
+  ScriptedHttpService? http,
+}) {
+  return ProviderScope(
+    overrides: <Override>[
+      sessionStoreProvider.overrideWithValue(
+        FakeSessionStore(sessions ?? _catalog),
+      ),
+      // The screen kicks off a sync on first build; give it something inert.
+      httpServiceProvider.overrideWithValue(
+        http ??
+            ScriptedHttpService(<Object?>[
+              <String, Object?>{'sessions': <Object?>[]},
+            ]),
+      ),
+      keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppStrings.localizationsDelegates,
+      supportedLocales: AppStrings.supportedLocales,
+      home: const Scaffold(body: SessionsScreen()),
+    ),
+  );
+}
+
+/// Overscroll past the top and release, in small steps with a pump between
+/// each — `CupertinoSliverRefreshControl` resolves its drag/armed/refresh
+/// states against the gesture's progression, and a single teleporting
+/// `tester.drag` doesn't reliably walk it through those states the way a
+/// real, gradual pull does.
+Future<void> _pullToRefresh(WidgetTester tester) async {
+  final TestGesture gesture = await tester.startGesture(
+    tester.getCenter(find.byType(CustomScrollView)),
+  );
+  for (int i = 0; i < 10; i++) {
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+  }
+  await gesture.up();
+  await tester.pump();
+  await tester.pumpAndSettle();
+}
+
+Color _scoreChipColor(WidgetTester tester, Finder chip) {
+  final Container container = tester.widget<Container>(
+    find.descendant(of: chip, matching: find.byType(Container)),
+  );
+  final BoxDecoration decoration = container.decoration! as BoxDecoration;
+  return decoration.border!.top.color;
+}
+
+void main() {
+  group('the list', () {
+    testWidgets('shows track, config, date and best lap', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Summit Point'), findsOneWidget);
+      expect(find.textContaining('Club'), findsOneWidget);
+      expect(find.text('1:28.412'), findsOneWidget);
+    });
+
+    testWidgets('an unknown-track session reads as such, not blank', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unknown track'), findsOneWidget);
+    });
+
+    testWidgets('a session with no summary shows a scoring state', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      // "unscored-session" and "unknown-track-session" both have no summary.
+      expect(find.text('Scoring…'), findsNWidgets(2));
+    });
+
+    testWidgets('the score chip colour crosses at 8.0 and 5.0', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      final List<RlScoreChip> chips = tester
+          .widgetList<RlScoreChip>(find.byType(RlScoreChip))
+          .toList();
+      expect(chips, hasLength(3));
+
+      Color colorFor(double score) => _scoreChipColor(
+        tester,
+        find.byWidgetPredicate((Widget w) => w is RlScoreChip && w.score == score),
+      );
+
+      expect(colorFor(8.4), AppColors.scoreHigh);
+      expect(colorFor(6.2), AppColors.scoreMid);
+      expect(colorFor(3.1), AppColors.scoreLow);
+    });
+  });
+
+  group('search', () {
+    testWidgets('filters the list as you type', (WidgetTester tester) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(RlSearchField), 'barber');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Barber Motorsports Park'), findsOneWidget);
+      expect(find.text('Summit Point'), findsNothing);
+    });
+
+    testWidgets('a search with no matches offers to clear the filters', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(RlSearchField), 'nürburgring');
+      await tester.pumpAndSettle();
+
+      expect(find.text('No sessions match'), findsOneWidget);
+      expect(find.text('Clear filters'), findsOneWidget);
+    });
+
+    testWidgets('an empty catalog reads differently from an empty result', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(sessions: <StoredSession>[]));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlEmptyState), findsOneWidget);
+      expect(find.text('No sessions match'), findsNothing);
+    });
+  });
+
+  group('sort and filter', () {
+    testWidgets('the sheet sorts by track name', (WidgetTester tester) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Track name'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      // The badge replaces the button label once a filter is active.
+      expect(find.text('1 filter'), findsOneWidget);
+    });
+
+    testWidgets('the sheet filters by date range', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Last 30 days'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      // The exact set of matching sessions depends on the real wall clock —
+      // deterministic date-boundary behaviour is covered directly in
+      // session_filters_test.dart via an injected `now`. Here the only claim
+      // is that picking a preset actually activates a filter.
+      expect(find.text('1 filter'), findsOneWidget);
+    });
+
+    testWidgets('clearing restores the defaults', (WidgetTester tester) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sort & filter'), findsOneWidget);
+      expect(find.text('Summit Point'), findsOneWidget);
+    });
+  });
+
+  group('navigation', () {
+    testWidgets('tapping a session opens its summary', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionSummaryScreen), findsOneWidget);
+    });
+  });
+
+  group('pull to refresh', () {
+    testWidgets('triggers a manual sync', (WidgetTester tester) async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{'sessions': <Object?>[]}, // the automatic sync
+        <String, Object?>{'sessions': <Object?>[]}, // the pull
+      ]);
+
+      await tester.pumpWidget(_host(http: http));
+      await tester.pumpAndSettle();
+      expect(http.paths, hasLength(1));
+
+      await _pullToRefresh(tester);
+
+      expect(http.paths, hasLength(2));
+    });
+  });
+}

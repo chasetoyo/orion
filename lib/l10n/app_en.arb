@@ -156,6 +156,64 @@
   "sessionsEmptyTitle": "No sessions recorded",
   "sessionsEmptyBody": "Pick a track, connect your adapter and your first session will show up here.",
 
+  "sessionsSearchHint": "Search sessions",
+  "sessionsSearchClear": "Clear search",
+  "sessionsLoadingTitle": "Loading sessions",
+  "sessionsLoadingBody": "Fetching your session history. This happens once.",
+  "sessionsNoMatchTitle": "No sessions match",
+  "sessionsNoMatchBody": "Try a different search, or clear the filters you've set.",
+  "sessionsSyncFailed": "Couldn't refresh your sessions. Showing what's already on this device.",
+
+  "sessionsSortFilterAction": "Sort & filter",
+  "sessionsSortFilterTitle": "Sort & filter",
+  "sessionsFilterActiveCount": "{count, plural, =1{1 filter} other{{count} filters}}",
+  "@sessionsFilterActiveCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "sessionsSortSection": "Sort by",
+  "sessionsSortDate": "Date",
+  "sessionsSortTrackName": "Track name",
+  "sessionsDateRangeSection": "Date",
+  "sessionsDateRangeAny": "All time",
+  "sessionsDateRangeLast7Days": "Last 7 days",
+  "sessionsDateRangeLast30Days": "Last 30 days",
+  "sessionsDateRangeThisYear": "This year",
+  "sessionsDateRangeCustom": "Custom range",
+  "sessionsDateRangeFromSheetTitle": "From",
+  "sessionsDateRangeToSheetTitle": "To",
+  "sessionsFilterClear": "Clear filters",
+  "sessionsFilterApply": "Show results",
+
+  "sessionsUnknownTrack": "Unknown track",
+  "sessionsScoring": "Scoring…",
+
+  "sessionSummaryRatingSection": "Rating",
+  "sessionSummaryScoreOverall": "Overall",
+  "sessionSummaryScorePerformance": "Performance",
+  "sessionSummaryScoreConsistency": "Consistency",
+  "sessionSummaryScoreHandling": "Handling",
+  "sessionSummaryBestLap": "Best lap",
+  "sessionSummaryLapCount": "Laps",
+  "sessionSummaryTotalTime": "Total time",
+  "sessionSummaryTopSpeed": "Top speed",
+  "sessionSummaryTopSpeedMph": "{speed} mph",
+  "@sessionSummaryTopSpeedMph": {
+    "placeholders": { "speed": { "type": "String" } }
+  },
+  "sessionSummaryTopSpeedKph": "{speed} km/h",
+  "@sessionSummaryTopSpeedKph": {
+    "placeholders": { "speed": { "type": "String" } }
+  },
+  "sessionSummaryLapsSection": "Laps",
+  "sessionSummaryOptimalLap": "Optimal lap",
+  "sessionSummaryOutLap": "Out lap",
+  "sessionSummaryScoringTitle": "Scoring in progress",
+  "sessionSummaryScoringBody": "Check back shortly — this can take a minute right after a session closes.",
+  "sessionSummaryLapNumber": "Lap {number}",
+  "@sessionSummaryLapNumber": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+
   "liveTitle": "Live",
   "liveEmptyTitle": "Nobody on track",
   "liveEmptyBody": "Opted-in drivers appear here in real time while a session is running.",

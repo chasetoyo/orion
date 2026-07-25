@@ -278,4 +278,43 @@ void main() {
 
     expect(http.paths, hasLength(1));
   });
+
+  group('refreshManually', () {
+    test('issues a real request on the first call', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _page(<ApiTrackWithConfigs>[summitPoint()]),
+      ]);
+      final ProviderContainer container = containerFor(http);
+
+      await container
+          .read(trackSyncControllerProvider.notifier)
+          .refreshManually(now: DateTime.utc(2026, 7, 25));
+
+      expect(http.paths, <String>['/api/v1/tracks']);
+      expect(await store.count(), 1);
+    });
+
+    test(
+      'a second call inside the cooldown issues no request, but still completes',
+      () async {
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          _page(<ApiTrackWithConfigs>[summitPoint()]),
+        ]);
+        final ProviderContainer container = containerFor(http);
+        final TrackSyncController controller = container.read(
+          trackSyncControllerProvider.notifier,
+        );
+        final DateTime first = DateTime.utc(2026, 7, 25);
+
+        await controller.refreshManually(now: first);
+        await controller.refreshManually(
+          now: first.add(const Duration(seconds: 5)),
+        );
+
+        // The second pull faked it — no second HTTP call — but the call
+        // above still returned rather than hanging.
+        expect(http.paths, hasLength(1));
+      },
+    );
+  });
 }

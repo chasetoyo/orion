@@ -132,6 +132,38 @@ class Distance implements Comparable<Distance> {
   String toString() => 'Distance(${metres.toStringAsFixed(1)}m)';
 }
 
+/// A speed, stored in mph because that is what the API stores — Perseus never
+/// sends km/h or m/s, so mph is the canonical unit here rather than metric,
+/// unlike every other measurement in this file.
+@immutable
+class Speed implements Comparable<Speed> {
+  const Speed.fromMph(this.mph);
+
+  static const double _kphPerMph = 1.609344;
+
+  final double mph;
+
+  double get kph => mph * _kphPerMph;
+
+  int get wholeMph => mph.round();
+
+  int get wholeKph => kph.round();
+
+  @override
+  int compareTo(Speed other) => mph.compareTo(other.mph);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Speed && (other.mph - mph).abs() < 0.01;
+
+  @override
+  int get hashCode => (mph * 100).round();
+
+  @override
+  String toString() => 'Speed(${mph.toStringAsFixed(1)}mph)';
+}
+
 /// The ranges the spinners offer, and the arithmetic for mapping a value to a
 /// wheel index and back.
 abstract final class MeasurementRanges {

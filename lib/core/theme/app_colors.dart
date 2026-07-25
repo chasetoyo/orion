@@ -33,6 +33,14 @@ abstract final class AppColors {
   static const Color deltaBest = Color(0xFF8B5CF6);
 
   static const Color warning = Color(0xFFD98324);
+
+  // Session score band, deliberately shifted off the delta hues above —
+  // teal rather than pure green, coral rather than pure red — so a score
+  // chip never reads as a lap-time delta at a glance. Also identical in both
+  // themes; a score means the same thing regardless of brightness.
+  static const Color scoreHigh = Color(0xFF0EA5A5);
+  static const Color scoreMid = Color(0xFFD9A72C);
+  static const Color scoreLow = Color(0xFFE0553D);
 }
 
 /// Semantic colours resolved per brightness.
@@ -53,6 +61,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.success,
     required this.best,
     required this.warning,
+    required this.scoreHigh,
+    required this.scoreMid,
+    required this.scoreLow,
   });
 
   factory AppPalette.light() => const AppPalette(
@@ -70,6 +81,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     success: AppColors.deltaFaster,
     best: AppColors.deltaBest,
     warning: AppColors.warning,
+    scoreHigh: AppColors.scoreHigh,
+    scoreMid: AppColors.scoreMid,
+    scoreLow: AppColors.scoreLow,
   );
 
   factory AppPalette.dark() => const AppPalette(
@@ -87,6 +101,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     success: AppColors.deltaFaster,
     best: AppColors.deltaBest,
     warning: AppColors.warning,
+    scoreHigh: AppColors.scoreHigh,
+    scoreMid: AppColors.scoreMid,
+    scoreLow: AppColors.scoreLow,
   );
 
   final Brightness brightness;
@@ -117,6 +134,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color best;
   final Color warning;
 
+  /// Session score band — `RlScoreChip`, the rating radar. Deliberately
+  /// separate from [success]/[danger]/[best]: those are reserved for lap
+  /// deltas by the product spec, and a score is a different kind of judgment.
+  final Color scoreHigh;
+  final Color scoreMid;
+  final Color scoreLow;
+
   bool get isDark => brightness == Brightness.dark;
 
   @override
@@ -135,6 +159,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? success,
     Color? best,
     Color? warning,
+    Color? scoreHigh,
+    Color? scoreMid,
+    Color? scoreLow,
   }) {
     return AppPalette(
       brightness: brightness ?? this.brightness,
@@ -151,6 +178,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       success: success ?? this.success,
       best: best ?? this.best,
       warning: warning ?? this.warning,
+      scoreHigh: scoreHigh ?? this.scoreHigh,
+      scoreMid: scoreMid ?? this.scoreMid,
+      scoreLow: scoreLow ?? this.scoreLow,
     );
   }
 
@@ -172,6 +202,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       success: Color.lerp(success, other.success, t)!,
       best: Color.lerp(best, other.best, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      scoreHigh: Color.lerp(scoreHigh, other.scoreHigh, t)!,
+      scoreMid: Color.lerp(scoreMid, other.scoreMid, t)!,
+      scoreLow: Color.lerp(scoreLow, other.scoreLow, t)!,
     );
   }
 }

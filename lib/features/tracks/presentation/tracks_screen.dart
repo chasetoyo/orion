@@ -12,6 +12,7 @@ import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_floating_header.dart';
 import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/track_filters.dart';
@@ -59,7 +60,18 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
     );
 
     return CustomScrollView(
+      // RlRefreshControl needs genuine overscroll to trigger, which the
+      // default ClampingScrollPhysics on Android never produces — see the
+      // warning on RlRefreshControl itself.
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       slivers: <Widget>[
+        RlRefreshControl(
+          onRefresh: () =>
+              ref.read(trackSyncControllerProvider.notifier).refreshManually(),
+        ),
+
         SliverPersistentHeader(
           floating: true,
           delegate: RlFloatingHeaderDelegate(

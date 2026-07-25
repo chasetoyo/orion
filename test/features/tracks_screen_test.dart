@@ -66,6 +66,7 @@ Widget _host({
   List<StoredTrack>? tracks,
   GeoPoint? position = _origin,
   UnitSystem units = UnitSystem.imperial,
+  ScriptedHttpService? http,
 }) {
   return ProviderScope(
     overrides: <Override>[
@@ -77,9 +78,10 @@ Widget _host({
       ),
       // The screen kicks off a sync on first build; give it something inert.
       httpServiceProvider.overrideWithValue(
-        ScriptedHttpService(<Object?>[
-          <String, Object?>{'tracks': <Object?>[]},
-        ]),
+        http ??
+            ScriptedHttpService(<Object?>[
+              <String, Object?>{'tracks': <Object?>[]},
+            ]),
       ),
       keyValueStoreProvider.overrideWithValue(
         InMemoryKeyValueStore()..setString('settings.units', units.name),
@@ -92,6 +94,27 @@ Widget _host({
       home: const Scaffold(body: TracksScreen()),
     ),
   );
+}
+
+/// Overscroll past the top and release, in small steps with a pump between
+/// each. `CupertinoSliverRefreshControl` only fires from genuine overscroll
+/// — which only the enclosing scroll view's physics (`BouncingScrollPhysics`,
+/// set on `TracksScreen`) makes possible on Android's default
+/// `ClampingScrollPhysics` — and it resolves its drag/armed/refresh states
+/// against the gesture's progression, which a single teleporting
+/// `tester.drag` doesn't reliably walk it through the way a real, gradual
+/// pull does.
+Future<void> _pullToRefresh(WidgetTester tester) async {
+  final TestGesture gesture = await tester.startGesture(
+    tester.getCenter(find.byType(CustomScrollView)),
+  );
+  for (int i = 0; i < 10; i++) {
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+  }
+  await gesture.up();
+  await tester.pump();
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -234,6 +257,45 @@ void main() {
         reason: 'scrolling back up brings it straight back',
       );
     });
+  });
+
+  group('pull to refresh', () {
+    testWidgets('triggers a manual sync', (WidgetTester tester) async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{'tracks': <Object?>[]}, // the automatic sync
+        <String, Object?>{'tracks': <Object?>[]}, // the pull
+      ]);
+
+      await tester.pumpWidget(_host(http: http));
+      await tester.pumpAndSettle();
+      expect(http.paths, hasLength(1));
+
+      await _pullToRefresh(tester);
+
+      expect(http.paths, hasLength(2));
+    });
+
+    testWidgets(
+      'a second pull inside the cooldown does not refetch',
+      (WidgetTester tester) async {
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          <String, Object?>{'tracks': <Object?>[]}, // the automatic sync
+          <String, Object?>{'tracks': <Object?>[]}, // the first pull only
+        ]);
+
+        await tester.pumpWidget(_host(http: http));
+        await tester.pumpAndSettle();
+
+        await _pullToRefresh(tester);
+        expect(http.paths, hasLength(2));
+
+        // A second pull moments later must not touch the network — if it
+        // did, ScriptedHttpService would throw on running out of responses,
+        // which is itself proof the throttle held.
+        await _pullToRefresh(tester);
+        expect(http.paths, hasLength(2));
+      },
+    );
   });
 
   group('sort and filter', () {

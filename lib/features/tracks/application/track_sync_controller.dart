@@ -5,6 +5,7 @@ import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/storage/key_value_store.dart';
 import '../../../core/storage/storage_providers.dart';
+import '../../../core/sync/manual_refresh_throttle.dart';
 import '../../../services/api/models/api_track.dart';
 import '../../../services/api/tracks_api.dart';
 import '../../../services/database/database_providers.dart';
@@ -49,6 +50,7 @@ class TrackSyncController extends Notifier<TrackSyncState> {
   static const Duration fullResyncInterval = Duration(days: 7);
 
   bool _running = false;
+  final ManualRefreshThrottle _manualRefreshThrottle = ManualRefreshThrottle();
 
   TrackStore get _store => ref.read(trackStoreProvider);
 
@@ -98,6 +100,18 @@ class TrackSyncController extends Notifier<TrackSyncState> {
     } finally {
       _running = false;
     }
+  }
+
+  /// Pull-to-refresh's entry point. Same as [sync], but throttled: a pull
+  /// inside the cooldown still gives the gesture its usual feedback — it just
+  /// never touches the network the user hit moments ago.
+  Future<void> refreshManually({DateTime? now}) async {
+    final DateTime moment = now ?? DateTime.now().toUtc();
+    if (!_manualRefreshThrottle.admit(moment)) {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      return;
+    }
+    await sync(now: moment);
   }
 
   Future<bool> _needsFullSync(DateTime now) async {

@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../l10n/generated/app_strings.dart';
+import 'lap_time.dart';
 import 'measurements.dart';
 
 /// Display formatting for measurements.
@@ -75,5 +76,41 @@ extension DistanceLabels on Distance {
       decimalDigits: decimals,
     );
     return format.format(value);
+  }
+}
+
+extension SpeedLabels on Speed {
+  /// Whole units either way — a fraction of a mph or km/h at these speeds is
+  /// noise.
+  String label(UnitSystem system, AppStrings strings) => switch (system) {
+    UnitSystem.imperial => strings.sessionSummaryTopSpeedMph('$wholeMph'),
+    UnitSystem.metric => strings.sessionSummaryTopSpeedKph('$wholeKph'),
+  };
+}
+
+extension LapTimeLabels on LapTime {
+  /// `1:28.412`, or `45.231` under a minute — sector times on a short config
+  /// don't need a leading "0:".
+  ///
+  /// Deliberately not locale-formatted: a timing readout is read the same way
+  /// at every circuit, the same way a stopwatch is. Grouping separators and a
+  /// substituted decimal comma would only make a lap time harder to compare
+  /// at a glance, which is the one thing this string exists to make easy.
+  String get label {
+    final String millis = thousandths.toString().padLeft(3, '0');
+    final String secs = seconds.toString().padLeft(isUnderMinute ? 1 : 2, '0');
+    return isUnderMinute ? '$secs.$millis' : '$minutes:$secs.$millis';
+  }
+
+  /// Signed delta against a reference time (a best lap, an optimal lap):
+  /// `+1.43` / `−0.21`.
+  ///
+  /// Two decimal places in seconds — millisecond precision reads as noise at
+  /// delta scale — and the sign is never omitted, including for a dead-even
+  /// `0.00`, so a tie doesn't read as a missing value.
+  String deltaLabel(LapTime reference) {
+    final double deltaSeconds = differenceTo(reference) / 1000;
+    final String sign = deltaSeconds < 0 ? '−' : '+';
+    return '$sign${deltaSeconds.abs().toStringAsFixed(2)}';
   }
 }

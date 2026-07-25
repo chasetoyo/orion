@@ -1302,12 +1302,2828 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
   }
 }
 
+class $SessionRowsTable extends SessionRows
+    with TableInfo<$SessionRowsTable, SessionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SessionRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackConfigIdMeta = const VerificationMeta(
+    'trackConfigId',
+  );
+  @override
+  late final GeneratedColumn<String> trackConfigId = GeneratedColumn<String>(
+    'track_config_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    trackConfigId,
+    status,
+    startedAt,
+    endedAt,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'session_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SessionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('track_config_id')) {
+      context.handle(
+        _trackConfigIdMeta,
+        trackConfigId.isAcceptableOrUnknown(
+          data['track_config_id']!,
+          _trackConfigIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SessionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SessionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      trackConfigId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track_config_id'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      ),
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      ),
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
+    );
+  }
+
+  @override
+  $SessionRowsTable createAlias(String alias) {
+    return $SessionRowsTable(attachedDatabase, alias);
+  }
+}
+
+class SessionRow extends DataClass implements Insertable<SessionRow> {
+  final String id;
+  final String userId;
+
+  /// Nullable on the wire and here: the session manager only tags a session
+  /// with a config when GPS lands inside a known track's bounds, and the
+  /// column is `ON DELETE SET NULL` upstream.
+  final String? trackConfigId;
+
+  /// `staging` / `active` / `closed` / `historical`, stored denormalised so an
+  /// unrecognised future value round-trips through an older build untouched —
+  /// same reasoning as [TrackRows.trackType].
+  final String? status;
+  final DateTime? startedAt;
+
+  /// Null while the session is still open.
+  final DateTime? endedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  const SessionRow({
+    required this.id,
+    required this.userId,
+    this.trackConfigId,
+    this.status,
+    this.startedAt,
+    this.endedAt,
+    this.createdAt,
+    this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    if (!nullToAbsent || trackConfigId != null) {
+      map['track_config_id'] = Variable<String>(trackConfigId);
+    }
+    if (!nullToAbsent || status != null) {
+      map['status'] = Variable<String>(status);
+    }
+    if (!nullToAbsent || startedAt != null) {
+      map['started_at'] = Variable<DateTime>(startedAt);
+    }
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    return map;
+  }
+
+  SessionRowsCompanion toCompanion(bool nullToAbsent) {
+    return SessionRowsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      trackConfigId: trackConfigId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trackConfigId),
+      status: status == null && nullToAbsent
+          ? const Value.absent()
+          : Value(status),
+      startedAt: startedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
+    );
+  }
+
+  factory SessionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SessionRow(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      trackConfigId: serializer.fromJson<String?>(json['trackConfigId']),
+      status: serializer.fromJson<String?>(json['status']),
+      startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'trackConfigId': serializer.toJson<String?>(trackConfigId),
+      'status': serializer.toJson<String?>(status),
+      'startedAt': serializer.toJson<DateTime?>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+    };
+  }
+
+  SessionRow copyWith({
+    String? id,
+    String? userId,
+    Value<String?> trackConfigId = const Value.absent(),
+    Value<String?> status = const Value.absent(),
+    Value<DateTime?> startedAt = const Value.absent(),
+    Value<DateTime?> endedAt = const Value.absent(),
+    Value<DateTime?> createdAt = const Value.absent(),
+    Value<DateTime?> updatedAt = const Value.absent(),
+  }) => SessionRow(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    trackConfigId: trackConfigId.present
+        ? trackConfigId.value
+        : this.trackConfigId,
+    status: status.present ? status.value : this.status,
+    startedAt: startedAt.present ? startedAt.value : this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    createdAt: createdAt.present ? createdAt.value : this.createdAt,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+  );
+  SessionRow copyWithCompanion(SessionRowsCompanion data) {
+    return SessionRow(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      trackConfigId: data.trackConfigId.present
+          ? data.trackConfigId.value
+          : this.trackConfigId,
+      status: data.status.present ? data.status.value : this.status,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionRow(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('trackConfigId: $trackConfigId, ')
+          ..write('status: $status, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    trackConfigId,
+    status,
+    startedAt,
+    endedAt,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SessionRow &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.trackConfigId == this.trackConfigId &&
+          other.status == this.status &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String?> trackConfigId;
+  final Value<String?> status;
+  final Value<DateTime?> startedAt;
+  final Value<DateTime?> endedAt;
+  final Value<DateTime?> createdAt;
+  final Value<DateTime?> updatedAt;
+  final Value<int> rowid;
+  const SessionRowsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.trackConfigId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SessionRowsCompanion.insert({
+    required String id,
+    required String userId,
+    this.trackConfigId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId);
+  static Insertable<SessionRow> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? trackConfigId,
+    Expression<String>? status,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (trackConfigId != null) 'track_config_id': trackConfigId,
+      if (status != null) 'status': status,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SessionRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String?>? trackConfigId,
+    Value<String?>? status,
+    Value<DateTime?>? startedAt,
+    Value<DateTime?>? endedAt,
+    Value<DateTime?>? createdAt,
+    Value<DateTime?>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return SessionRowsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      trackConfigId: trackConfigId ?? this.trackConfigId,
+      status: status ?? this.status,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (trackConfigId.present) {
+      map['track_config_id'] = Variable<String>(trackConfigId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('trackConfigId: $trackConfigId, ')
+          ..write('status: $status, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SessionSummaryRowsTable extends SessionSummaryRows
+    with TableInfo<$SessionSummaryRowsTable, SessionSummaryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SessionSummaryRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES session_rows (id)',
+    ),
+  );
+  static const VerificationMeta _bestLapMsMeta = const VerificationMeta(
+    'bestLapMs',
+  );
+  @override
+  late final GeneratedColumn<int> bestLapMs = GeneratedColumn<int>(
+    'best_lap_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _avgLapMsMeta = const VerificationMeta(
+    'avgLapMs',
+  );
+  @override
+  late final GeneratedColumn<int> avgLapMs = GeneratedColumn<int>(
+    'avg_lap_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lapCountMeta = const VerificationMeta(
+    'lapCount',
+  );
+  @override
+  late final GeneratedColumn<int> lapCount = GeneratedColumn<int>(
+    'lap_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _totalTimeMsMeta = const VerificationMeta(
+    'totalTimeMs',
+  );
+  @override
+  late final GeneratedColumn<int> totalTimeMs = GeneratedColumn<int>(
+    'total_time_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _topSpeedMphMeta = const VerificationMeta(
+    'topSpeedMph',
+  );
+  @override
+  late final GeneratedColumn<double> topSpeedMph = GeneratedColumn<double>(
+    'top_speed_mph',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _topAccelGMeta = const VerificationMeta(
+    'topAccelG',
+  );
+  @override
+  late final GeneratedColumn<double> topAccelG = GeneratedColumn<double>(
+    'top_accel_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scoreOverallMeta = const VerificationMeta(
+    'scoreOverall',
+  );
+  @override
+  late final GeneratedColumn<double> scoreOverall = GeneratedColumn<double>(
+    'score_overall',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scorePerformanceMeta = const VerificationMeta(
+    'scorePerformance',
+  );
+  @override
+  late final GeneratedColumn<double> scorePerformance = GeneratedColumn<double>(
+    'score_performance',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scoreConsistencyMeta = const VerificationMeta(
+    'scoreConsistency',
+  );
+  @override
+  late final GeneratedColumn<double> scoreConsistency = GeneratedColumn<double>(
+    'score_consistency',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scoreHandlingMeta = const VerificationMeta(
+    'scoreHandling',
+  );
+  @override
+  late final GeneratedColumn<double> scoreHandling = GeneratedColumn<double>(
+    'score_handling',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _computedAtMeta = const VerificationMeta(
+    'computedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> computedAt = GeneratedColumn<DateTime>(
+    'computed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    bestLapMs,
+    avgLapMs,
+    lapCount,
+    totalTimeMs,
+    topSpeedMph,
+    topAccelG,
+    scoreOverall,
+    scorePerformance,
+    scoreConsistency,
+    scoreHandling,
+    computedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'session_summary_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SessionSummaryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('best_lap_ms')) {
+      context.handle(
+        _bestLapMsMeta,
+        bestLapMs.isAcceptableOrUnknown(data['best_lap_ms']!, _bestLapMsMeta),
+      );
+    }
+    if (data.containsKey('avg_lap_ms')) {
+      context.handle(
+        _avgLapMsMeta,
+        avgLapMs.isAcceptableOrUnknown(data['avg_lap_ms']!, _avgLapMsMeta),
+      );
+    }
+    if (data.containsKey('lap_count')) {
+      context.handle(
+        _lapCountMeta,
+        lapCount.isAcceptableOrUnknown(data['lap_count']!, _lapCountMeta),
+      );
+    }
+    if (data.containsKey('total_time_ms')) {
+      context.handle(
+        _totalTimeMsMeta,
+        totalTimeMs.isAcceptableOrUnknown(
+          data['total_time_ms']!,
+          _totalTimeMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('top_speed_mph')) {
+      context.handle(
+        _topSpeedMphMeta,
+        topSpeedMph.isAcceptableOrUnknown(
+          data['top_speed_mph']!,
+          _topSpeedMphMeta,
+        ),
+      );
+    }
+    if (data.containsKey('top_accel_g')) {
+      context.handle(
+        _topAccelGMeta,
+        topAccelG.isAcceptableOrUnknown(data['top_accel_g']!, _topAccelGMeta),
+      );
+    }
+    if (data.containsKey('score_overall')) {
+      context.handle(
+        _scoreOverallMeta,
+        scoreOverall.isAcceptableOrUnknown(
+          data['score_overall']!,
+          _scoreOverallMeta,
+        ),
+      );
+    }
+    if (data.containsKey('score_performance')) {
+      context.handle(
+        _scorePerformanceMeta,
+        scorePerformance.isAcceptableOrUnknown(
+          data['score_performance']!,
+          _scorePerformanceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('score_consistency')) {
+      context.handle(
+        _scoreConsistencyMeta,
+        scoreConsistency.isAcceptableOrUnknown(
+          data['score_consistency']!,
+          _scoreConsistencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('score_handling')) {
+      context.handle(
+        _scoreHandlingMeta,
+        scoreHandling.isAcceptableOrUnknown(
+          data['score_handling']!,
+          _scoreHandlingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('computed_at')) {
+      context.handle(
+        _computedAtMeta,
+        computedAt.isAcceptableOrUnknown(data['computed_at']!, _computedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sessionId};
+  @override
+  SessionSummaryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SessionSummaryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      bestLapMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}best_lap_ms'],
+      ),
+      avgLapMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}avg_lap_ms'],
+      ),
+      lapCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lap_count'],
+      ),
+      totalTimeMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_time_ms'],
+      ),
+      topSpeedMph: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}top_speed_mph'],
+      ),
+      topAccelG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}top_accel_g'],
+      ),
+      scoreOverall: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score_overall'],
+      ),
+      scorePerformance: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score_performance'],
+      ),
+      scoreConsistency: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score_consistency'],
+      ),
+      scoreHandling: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score_handling'],
+      ),
+      computedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}computed_at'],
+      ),
+    );
+  }
+
+  @override
+  $SessionSummaryRowsTable createAlias(String alias) {
+    return $SessionSummaryRowsTable(attachedDatabase, alias);
+  }
+}
+
+class SessionSummaryRow extends DataClass
+    implements Insertable<SessionSummaryRow> {
+  /// The summary row's own id, kept for parity with the wire model. Not the
+  /// primary key here.
+  final String id;
+  final String sessionId;
+  final int? bestLapMs;
+  final int? avgLapMs;
+  final int? lapCount;
+
+  /// Sum of racing-lap durations, not wall-clock session length.
+  final int? totalTimeMs;
+  final double? topSpeedMph;
+
+  /// 3-axis magnitude including gravity — see `ApiSessionSummary.topAccelG`.
+  final double? topAccelG;
+
+  /// All four scores are 0–10.
+  final double? scoreOverall;
+  final double? scorePerformance;
+  final double? scoreConsistency;
+  final double? scoreHandling;
+  final DateTime? computedAt;
+  const SessionSummaryRow({
+    required this.id,
+    required this.sessionId,
+    this.bestLapMs,
+    this.avgLapMs,
+    this.lapCount,
+    this.totalTimeMs,
+    this.topSpeedMph,
+    this.topAccelG,
+    this.scoreOverall,
+    this.scorePerformance,
+    this.scoreConsistency,
+    this.scoreHandling,
+    this.computedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_id'] = Variable<String>(sessionId);
+    if (!nullToAbsent || bestLapMs != null) {
+      map['best_lap_ms'] = Variable<int>(bestLapMs);
+    }
+    if (!nullToAbsent || avgLapMs != null) {
+      map['avg_lap_ms'] = Variable<int>(avgLapMs);
+    }
+    if (!nullToAbsent || lapCount != null) {
+      map['lap_count'] = Variable<int>(lapCount);
+    }
+    if (!nullToAbsent || totalTimeMs != null) {
+      map['total_time_ms'] = Variable<int>(totalTimeMs);
+    }
+    if (!nullToAbsent || topSpeedMph != null) {
+      map['top_speed_mph'] = Variable<double>(topSpeedMph);
+    }
+    if (!nullToAbsent || topAccelG != null) {
+      map['top_accel_g'] = Variable<double>(topAccelG);
+    }
+    if (!nullToAbsent || scoreOverall != null) {
+      map['score_overall'] = Variable<double>(scoreOverall);
+    }
+    if (!nullToAbsent || scorePerformance != null) {
+      map['score_performance'] = Variable<double>(scorePerformance);
+    }
+    if (!nullToAbsent || scoreConsistency != null) {
+      map['score_consistency'] = Variable<double>(scoreConsistency);
+    }
+    if (!nullToAbsent || scoreHandling != null) {
+      map['score_handling'] = Variable<double>(scoreHandling);
+    }
+    if (!nullToAbsent || computedAt != null) {
+      map['computed_at'] = Variable<DateTime>(computedAt);
+    }
+    return map;
+  }
+
+  SessionSummaryRowsCompanion toCompanion(bool nullToAbsent) {
+    return SessionSummaryRowsCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      bestLapMs: bestLapMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bestLapMs),
+      avgLapMs: avgLapMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avgLapMs),
+      lapCount: lapCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lapCount),
+      totalTimeMs: totalTimeMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalTimeMs),
+      topSpeedMph: topSpeedMph == null && nullToAbsent
+          ? const Value.absent()
+          : Value(topSpeedMph),
+      topAccelG: topAccelG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(topAccelG),
+      scoreOverall: scoreOverall == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreOverall),
+      scorePerformance: scorePerformance == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scorePerformance),
+      scoreConsistency: scoreConsistency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreConsistency),
+      scoreHandling: scoreHandling == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreHandling),
+      computedAt: computedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(computedAt),
+    );
+  }
+
+  factory SessionSummaryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SessionSummaryRow(
+      id: serializer.fromJson<String>(json['id']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      bestLapMs: serializer.fromJson<int?>(json['bestLapMs']),
+      avgLapMs: serializer.fromJson<int?>(json['avgLapMs']),
+      lapCount: serializer.fromJson<int?>(json['lapCount']),
+      totalTimeMs: serializer.fromJson<int?>(json['totalTimeMs']),
+      topSpeedMph: serializer.fromJson<double?>(json['topSpeedMph']),
+      topAccelG: serializer.fromJson<double?>(json['topAccelG']),
+      scoreOverall: serializer.fromJson<double?>(json['scoreOverall']),
+      scorePerformance: serializer.fromJson<double?>(json['scorePerformance']),
+      scoreConsistency: serializer.fromJson<double?>(json['scoreConsistency']),
+      scoreHandling: serializer.fromJson<double?>(json['scoreHandling']),
+      computedAt: serializer.fromJson<DateTime?>(json['computedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'bestLapMs': serializer.toJson<int?>(bestLapMs),
+      'avgLapMs': serializer.toJson<int?>(avgLapMs),
+      'lapCount': serializer.toJson<int?>(lapCount),
+      'totalTimeMs': serializer.toJson<int?>(totalTimeMs),
+      'topSpeedMph': serializer.toJson<double?>(topSpeedMph),
+      'topAccelG': serializer.toJson<double?>(topAccelG),
+      'scoreOverall': serializer.toJson<double?>(scoreOverall),
+      'scorePerformance': serializer.toJson<double?>(scorePerformance),
+      'scoreConsistency': serializer.toJson<double?>(scoreConsistency),
+      'scoreHandling': serializer.toJson<double?>(scoreHandling),
+      'computedAt': serializer.toJson<DateTime?>(computedAt),
+    };
+  }
+
+  SessionSummaryRow copyWith({
+    String? id,
+    String? sessionId,
+    Value<int?> bestLapMs = const Value.absent(),
+    Value<int?> avgLapMs = const Value.absent(),
+    Value<int?> lapCount = const Value.absent(),
+    Value<int?> totalTimeMs = const Value.absent(),
+    Value<double?> topSpeedMph = const Value.absent(),
+    Value<double?> topAccelG = const Value.absent(),
+    Value<double?> scoreOverall = const Value.absent(),
+    Value<double?> scorePerformance = const Value.absent(),
+    Value<double?> scoreConsistency = const Value.absent(),
+    Value<double?> scoreHandling = const Value.absent(),
+    Value<DateTime?> computedAt = const Value.absent(),
+  }) => SessionSummaryRow(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    bestLapMs: bestLapMs.present ? bestLapMs.value : this.bestLapMs,
+    avgLapMs: avgLapMs.present ? avgLapMs.value : this.avgLapMs,
+    lapCount: lapCount.present ? lapCount.value : this.lapCount,
+    totalTimeMs: totalTimeMs.present ? totalTimeMs.value : this.totalTimeMs,
+    topSpeedMph: topSpeedMph.present ? topSpeedMph.value : this.topSpeedMph,
+    topAccelG: topAccelG.present ? topAccelG.value : this.topAccelG,
+    scoreOverall: scoreOverall.present ? scoreOverall.value : this.scoreOverall,
+    scorePerformance: scorePerformance.present
+        ? scorePerformance.value
+        : this.scorePerformance,
+    scoreConsistency: scoreConsistency.present
+        ? scoreConsistency.value
+        : this.scoreConsistency,
+    scoreHandling: scoreHandling.present
+        ? scoreHandling.value
+        : this.scoreHandling,
+    computedAt: computedAt.present ? computedAt.value : this.computedAt,
+  );
+  SessionSummaryRow copyWithCompanion(SessionSummaryRowsCompanion data) {
+    return SessionSummaryRow(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      bestLapMs: data.bestLapMs.present ? data.bestLapMs.value : this.bestLapMs,
+      avgLapMs: data.avgLapMs.present ? data.avgLapMs.value : this.avgLapMs,
+      lapCount: data.lapCount.present ? data.lapCount.value : this.lapCount,
+      totalTimeMs: data.totalTimeMs.present
+          ? data.totalTimeMs.value
+          : this.totalTimeMs,
+      topSpeedMph: data.topSpeedMph.present
+          ? data.topSpeedMph.value
+          : this.topSpeedMph,
+      topAccelG: data.topAccelG.present ? data.topAccelG.value : this.topAccelG,
+      scoreOverall: data.scoreOverall.present
+          ? data.scoreOverall.value
+          : this.scoreOverall,
+      scorePerformance: data.scorePerformance.present
+          ? data.scorePerformance.value
+          : this.scorePerformance,
+      scoreConsistency: data.scoreConsistency.present
+          ? data.scoreConsistency.value
+          : this.scoreConsistency,
+      scoreHandling: data.scoreHandling.present
+          ? data.scoreHandling.value
+          : this.scoreHandling,
+      computedAt: data.computedAt.present
+          ? data.computedAt.value
+          : this.computedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionSummaryRow(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('bestLapMs: $bestLapMs, ')
+          ..write('avgLapMs: $avgLapMs, ')
+          ..write('lapCount: $lapCount, ')
+          ..write('totalTimeMs: $totalTimeMs, ')
+          ..write('topSpeedMph: $topSpeedMph, ')
+          ..write('topAccelG: $topAccelG, ')
+          ..write('scoreOverall: $scoreOverall, ')
+          ..write('scorePerformance: $scorePerformance, ')
+          ..write('scoreConsistency: $scoreConsistency, ')
+          ..write('scoreHandling: $scoreHandling, ')
+          ..write('computedAt: $computedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sessionId,
+    bestLapMs,
+    avgLapMs,
+    lapCount,
+    totalTimeMs,
+    topSpeedMph,
+    topAccelG,
+    scoreOverall,
+    scorePerformance,
+    scoreConsistency,
+    scoreHandling,
+    computedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SessionSummaryRow &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.bestLapMs == this.bestLapMs &&
+          other.avgLapMs == this.avgLapMs &&
+          other.lapCount == this.lapCount &&
+          other.totalTimeMs == this.totalTimeMs &&
+          other.topSpeedMph == this.topSpeedMph &&
+          other.topAccelG == this.topAccelG &&
+          other.scoreOverall == this.scoreOverall &&
+          other.scorePerformance == this.scorePerformance &&
+          other.scoreConsistency == this.scoreConsistency &&
+          other.scoreHandling == this.scoreHandling &&
+          other.computedAt == this.computedAt);
+}
+
+class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
+  final Value<String> id;
+  final Value<String> sessionId;
+  final Value<int?> bestLapMs;
+  final Value<int?> avgLapMs;
+  final Value<int?> lapCount;
+  final Value<int?> totalTimeMs;
+  final Value<double?> topSpeedMph;
+  final Value<double?> topAccelG;
+  final Value<double?> scoreOverall;
+  final Value<double?> scorePerformance;
+  final Value<double?> scoreConsistency;
+  final Value<double?> scoreHandling;
+  final Value<DateTime?> computedAt;
+  final Value<int> rowid;
+  const SessionSummaryRowsCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.bestLapMs = const Value.absent(),
+    this.avgLapMs = const Value.absent(),
+    this.lapCount = const Value.absent(),
+    this.totalTimeMs = const Value.absent(),
+    this.topSpeedMph = const Value.absent(),
+    this.topAccelG = const Value.absent(),
+    this.scoreOverall = const Value.absent(),
+    this.scorePerformance = const Value.absent(),
+    this.scoreConsistency = const Value.absent(),
+    this.scoreHandling = const Value.absent(),
+    this.computedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SessionSummaryRowsCompanion.insert({
+    required String id,
+    required String sessionId,
+    this.bestLapMs = const Value.absent(),
+    this.avgLapMs = const Value.absent(),
+    this.lapCount = const Value.absent(),
+    this.totalTimeMs = const Value.absent(),
+    this.topSpeedMph = const Value.absent(),
+    this.topAccelG = const Value.absent(),
+    this.scoreOverall = const Value.absent(),
+    this.scorePerformance = const Value.absent(),
+    this.scoreConsistency = const Value.absent(),
+    this.scoreHandling = const Value.absent(),
+    this.computedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionId = Value(sessionId);
+  static Insertable<SessionSummaryRow> custom({
+    Expression<String>? id,
+    Expression<String>? sessionId,
+    Expression<int>? bestLapMs,
+    Expression<int>? avgLapMs,
+    Expression<int>? lapCount,
+    Expression<int>? totalTimeMs,
+    Expression<double>? topSpeedMph,
+    Expression<double>? topAccelG,
+    Expression<double>? scoreOverall,
+    Expression<double>? scorePerformance,
+    Expression<double>? scoreConsistency,
+    Expression<double>? scoreHandling,
+    Expression<DateTime>? computedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (bestLapMs != null) 'best_lap_ms': bestLapMs,
+      if (avgLapMs != null) 'avg_lap_ms': avgLapMs,
+      if (lapCount != null) 'lap_count': lapCount,
+      if (totalTimeMs != null) 'total_time_ms': totalTimeMs,
+      if (topSpeedMph != null) 'top_speed_mph': topSpeedMph,
+      if (topAccelG != null) 'top_accel_g': topAccelG,
+      if (scoreOverall != null) 'score_overall': scoreOverall,
+      if (scorePerformance != null) 'score_performance': scorePerformance,
+      if (scoreConsistency != null) 'score_consistency': scoreConsistency,
+      if (scoreHandling != null) 'score_handling': scoreHandling,
+      if (computedAt != null) 'computed_at': computedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SessionSummaryRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionId,
+    Value<int?>? bestLapMs,
+    Value<int?>? avgLapMs,
+    Value<int?>? lapCount,
+    Value<int?>? totalTimeMs,
+    Value<double?>? topSpeedMph,
+    Value<double?>? topAccelG,
+    Value<double?>? scoreOverall,
+    Value<double?>? scorePerformance,
+    Value<double?>? scoreConsistency,
+    Value<double?>? scoreHandling,
+    Value<DateTime?>? computedAt,
+    Value<int>? rowid,
+  }) {
+    return SessionSummaryRowsCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      bestLapMs: bestLapMs ?? this.bestLapMs,
+      avgLapMs: avgLapMs ?? this.avgLapMs,
+      lapCount: lapCount ?? this.lapCount,
+      totalTimeMs: totalTimeMs ?? this.totalTimeMs,
+      topSpeedMph: topSpeedMph ?? this.topSpeedMph,
+      topAccelG: topAccelG ?? this.topAccelG,
+      scoreOverall: scoreOverall ?? this.scoreOverall,
+      scorePerformance: scorePerformance ?? this.scorePerformance,
+      scoreConsistency: scoreConsistency ?? this.scoreConsistency,
+      scoreHandling: scoreHandling ?? this.scoreHandling,
+      computedAt: computedAt ?? this.computedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (bestLapMs.present) {
+      map['best_lap_ms'] = Variable<int>(bestLapMs.value);
+    }
+    if (avgLapMs.present) {
+      map['avg_lap_ms'] = Variable<int>(avgLapMs.value);
+    }
+    if (lapCount.present) {
+      map['lap_count'] = Variable<int>(lapCount.value);
+    }
+    if (totalTimeMs.present) {
+      map['total_time_ms'] = Variable<int>(totalTimeMs.value);
+    }
+    if (topSpeedMph.present) {
+      map['top_speed_mph'] = Variable<double>(topSpeedMph.value);
+    }
+    if (topAccelG.present) {
+      map['top_accel_g'] = Variable<double>(topAccelG.value);
+    }
+    if (scoreOverall.present) {
+      map['score_overall'] = Variable<double>(scoreOverall.value);
+    }
+    if (scorePerformance.present) {
+      map['score_performance'] = Variable<double>(scorePerformance.value);
+    }
+    if (scoreConsistency.present) {
+      map['score_consistency'] = Variable<double>(scoreConsistency.value);
+    }
+    if (scoreHandling.present) {
+      map['score_handling'] = Variable<double>(scoreHandling.value);
+    }
+    if (computedAt.present) {
+      map['computed_at'] = Variable<DateTime>(computedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionSummaryRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('bestLapMs: $bestLapMs, ')
+          ..write('avgLapMs: $avgLapMs, ')
+          ..write('lapCount: $lapCount, ')
+          ..write('totalTimeMs: $totalTimeMs, ')
+          ..write('topSpeedMph: $topSpeedMph, ')
+          ..write('topAccelG: $topAccelG, ')
+          ..write('scoreOverall: $scoreOverall, ')
+          ..write('scorePerformance: $scorePerformance, ')
+          ..write('scoreConsistency: $scoreConsistency, ')
+          ..write('scoreHandling: $scoreHandling, ')
+          ..write('computedAt: $computedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LapRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES session_rows (id)',
+    ),
+  );
+  static const VerificationMeta _lapNumberMeta = const VerificationMeta(
+    'lapNumber',
+  );
+  @override
+  late final GeneratedColumn<int> lapNumber = GeneratedColumn<int>(
+    'lap_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    lapNumber,
+    startedAt,
+    endedAt,
+    durationMs,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lap_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LapRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('lap_number')) {
+      context.handle(
+        _lapNumberMeta,
+        lapNumber.isAcceptableOrUnknown(data['lap_number']!, _lapNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lapNumberMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LapRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LapRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      lapNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lap_number'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      ),
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      ),
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      ),
+    );
+  }
+
+  @override
+  $LapRowsTable createAlias(String alias) {
+    return $LapRowsTable(attachedDatabase, alias);
+  }
+}
+
+class LapRow extends DataClass implements Insertable<LapRow> {
+  final String id;
+  final String sessionId;
+  final int lapNumber;
+  final DateTime? startedAt;
+
+  /// Null until the lap closes.
+  final DateTime? endedAt;
+  final int? durationMs;
+  final DateTime? createdAt;
+  const LapRow({
+    required this.id,
+    required this.sessionId,
+    required this.lapNumber,
+    this.startedAt,
+    this.endedAt,
+    this.durationMs,
+    this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_id'] = Variable<String>(sessionId);
+    map['lap_number'] = Variable<int>(lapNumber);
+    if (!nullToAbsent || startedAt != null) {
+      map['started_at'] = Variable<DateTime>(startedAt);
+    }
+    if (!nullToAbsent || endedAt != null) {
+      map['ended_at'] = Variable<DateTime>(endedAt);
+    }
+    if (!nullToAbsent || durationMs != null) {
+      map['duration_ms'] = Variable<int>(durationMs);
+    }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
+    }
+    return map;
+  }
+
+  LapRowsCompanion toCompanion(bool nullToAbsent) {
+    return LapRowsCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      lapNumber: Value(lapNumber),
+      startedAt: startedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startedAt),
+      endedAt: endedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedAt),
+      durationMs: durationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMs),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
+    );
+  }
+
+  factory LapRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LapRow(
+      id: serializer.fromJson<String>(json['id']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      lapNumber: serializer.fromJson<int>(json['lapNumber']),
+      startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'lapNumber': serializer.toJson<int>(lapNumber),
+      'startedAt': serializer.toJson<DateTime?>(startedAt),
+      'endedAt': serializer.toJson<DateTime?>(endedAt),
+      'durationMs': serializer.toJson<int?>(durationMs),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
+    };
+  }
+
+  LapRow copyWith({
+    String? id,
+    String? sessionId,
+    int? lapNumber,
+    Value<DateTime?> startedAt = const Value.absent(),
+    Value<DateTime?> endedAt = const Value.absent(),
+    Value<int?> durationMs = const Value.absent(),
+    Value<DateTime?> createdAt = const Value.absent(),
+  }) => LapRow(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    lapNumber: lapNumber ?? this.lapNumber,
+    startedAt: startedAt.present ? startedAt.value : this.startedAt,
+    endedAt: endedAt.present ? endedAt.value : this.endedAt,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    createdAt: createdAt.present ? createdAt.value : this.createdAt,
+  );
+  LapRow copyWithCompanion(LapRowsCompanion data) {
+    return LapRow(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      lapNumber: data.lapNumber.present ? data.lapNumber.value : this.lapNumber,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LapRow(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('lapNumber: $lapNumber, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sessionId,
+    lapNumber,
+    startedAt,
+    endedAt,
+    durationMs,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LapRow &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.lapNumber == this.lapNumber &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.durationMs == this.durationMs &&
+          other.createdAt == this.createdAt);
+}
+
+class LapRowsCompanion extends UpdateCompanion<LapRow> {
+  final Value<String> id;
+  final Value<String> sessionId;
+  final Value<int> lapNumber;
+  final Value<DateTime?> startedAt;
+  final Value<DateTime?> endedAt;
+  final Value<int?> durationMs;
+  final Value<DateTime?> createdAt;
+  final Value<int> rowid;
+  const LapRowsCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.lapNumber = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LapRowsCompanion.insert({
+    required String id,
+    required String sessionId,
+    required int lapNumber,
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionId = Value(sessionId),
+       lapNumber = Value(lapNumber);
+  static Insertable<LapRow> custom({
+    Expression<String>? id,
+    Expression<String>? sessionId,
+    Expression<int>? lapNumber,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<int>? durationMs,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (lapNumber != null) 'lap_number': lapNumber,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LapRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionId,
+    Value<int>? lapNumber,
+    Value<DateTime?>? startedAt,
+    Value<DateTime?>? endedAt,
+    Value<int?>? durationMs,
+    Value<DateTime?>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return LapRowsCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      lapNumber: lapNumber ?? this.lapNumber,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      durationMs: durationMs ?? this.durationMs,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (lapNumber.present) {
+      map['lap_number'] = Variable<int>(lapNumber.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LapRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('lapNumber: $lapNumber, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SampleRowsTable extends SampleRows
+    with TableInfo<$SampleRowsTable, SampleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SampleRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES session_rows (id)',
+    ),
+  );
+  static const VerificationMeta _lapIdMeta = const VerificationMeta('lapId');
+  @override
+  late final GeneratedColumn<String> lapId = GeneratedColumn<String>(
+    'lap_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lapNumberMeta = const VerificationMeta(
+    'lapNumber',
+  );
+  @override
+  late final GeneratedColumn<int> lapNumber = GeneratedColumn<int>(
+    'lap_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _elapsedSMeta = const VerificationMeta(
+    'elapsedS',
+  );
+  @override
+  late final GeneratedColumn<double> elapsedS = GeneratedColumn<double>(
+    'elapsed_s',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gpsUpdateMeta = const VerificationMeta(
+    'gpsUpdate',
+  );
+  @override
+  late final GeneratedColumn<bool> gpsUpdate = GeneratedColumn<bool>(
+    'gps_update',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("gps_update" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _gpsDelaySecondsMeta = const VerificationMeta(
+    'gpsDelaySeconds',
+  );
+  @override
+  late final GeneratedColumn<double> gpsDelaySeconds = GeneratedColumn<double>(
+    'gps_delay_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _accuracyMMeta = const VerificationMeta(
+    'accuracyM',
+  );
+  @override
+  late final GeneratedColumn<double> accuracyM = GeneratedColumn<double>(
+    'accuracy_m',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _latMeta = const VerificationMeta('lat');
+  @override
+  late final GeneratedColumn<double> lat = GeneratedColumn<double>(
+    'lat',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lngMeta = const VerificationMeta('lng');
+  @override
+  late final GeneratedColumn<double> lng = GeneratedColumn<double>(
+    'lng',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _altitudeMMeta = const VerificationMeta(
+    'altitudeM',
+  );
+  @override
+  late final GeneratedColumn<double> altitudeM = GeneratedColumn<double>(
+    'altitude_m',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _speedMphMeta = const VerificationMeta(
+    'speedMph',
+  );
+  @override
+  late final GeneratedColumn<double> speedMph = GeneratedColumn<double>(
+    'speed_mph',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _headingMeta = const VerificationMeta(
+    'heading',
+  );
+  @override
+  late final GeneratedColumn<double> heading = GeneratedColumn<double>(
+    'heading',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _accelXMeta = const VerificationMeta('accelX');
+  @override
+  late final GeneratedColumn<double> accelX = GeneratedColumn<double>(
+    'accel_x',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _accelYMeta = const VerificationMeta('accelY');
+  @override
+  late final GeneratedColumn<double> accelY = GeneratedColumn<double>(
+    'accel_y',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _accelZMeta = const VerificationMeta('accelZ');
+  @override
+  late final GeneratedColumn<double> accelZ = GeneratedColumn<double>(
+    'accel_z',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _obdUpdateMeta = const VerificationMeta(
+    'obdUpdate',
+  );
+  @override
+  late final GeneratedColumn<bool> obdUpdate = GeneratedColumn<bool>(
+    'obd_update',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("obd_update" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
+    'recordedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
+    'recorded_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    lapId,
+    lapNumber,
+    elapsedS,
+    gpsUpdate,
+    gpsDelaySeconds,
+    accuracyM,
+    lat,
+    lng,
+    altitudeM,
+    speedMph,
+    heading,
+    accelX,
+    accelY,
+    accelZ,
+    obdUpdate,
+    recordedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sample_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SampleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('lap_id')) {
+      context.handle(
+        _lapIdMeta,
+        lapId.isAcceptableOrUnknown(data['lap_id']!, _lapIdMeta),
+      );
+    }
+    if (data.containsKey('lap_number')) {
+      context.handle(
+        _lapNumberMeta,
+        lapNumber.isAcceptableOrUnknown(data['lap_number']!, _lapNumberMeta),
+      );
+    }
+    if (data.containsKey('elapsed_s')) {
+      context.handle(
+        _elapsedSMeta,
+        elapsedS.isAcceptableOrUnknown(data['elapsed_s']!, _elapsedSMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_elapsedSMeta);
+    }
+    if (data.containsKey('gps_update')) {
+      context.handle(
+        _gpsUpdateMeta,
+        gpsUpdate.isAcceptableOrUnknown(data['gps_update']!, _gpsUpdateMeta),
+      );
+    }
+    if (data.containsKey('gps_delay_seconds')) {
+      context.handle(
+        _gpsDelaySecondsMeta,
+        gpsDelaySeconds.isAcceptableOrUnknown(
+          data['gps_delay_seconds']!,
+          _gpsDelaySecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('accuracy_m')) {
+      context.handle(
+        _accuracyMMeta,
+        accuracyM.isAcceptableOrUnknown(data['accuracy_m']!, _accuracyMMeta),
+      );
+    }
+    if (data.containsKey('lat')) {
+      context.handle(
+        _latMeta,
+        lat.isAcceptableOrUnknown(data['lat']!, _latMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_latMeta);
+    }
+    if (data.containsKey('lng')) {
+      context.handle(
+        _lngMeta,
+        lng.isAcceptableOrUnknown(data['lng']!, _lngMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lngMeta);
+    }
+    if (data.containsKey('altitude_m')) {
+      context.handle(
+        _altitudeMMeta,
+        altitudeM.isAcceptableOrUnknown(data['altitude_m']!, _altitudeMMeta),
+      );
+    }
+    if (data.containsKey('speed_mph')) {
+      context.handle(
+        _speedMphMeta,
+        speedMph.isAcceptableOrUnknown(data['speed_mph']!, _speedMphMeta),
+      );
+    }
+    if (data.containsKey('heading')) {
+      context.handle(
+        _headingMeta,
+        heading.isAcceptableOrUnknown(data['heading']!, _headingMeta),
+      );
+    }
+    if (data.containsKey('accel_x')) {
+      context.handle(
+        _accelXMeta,
+        accelX.isAcceptableOrUnknown(data['accel_x']!, _accelXMeta),
+      );
+    }
+    if (data.containsKey('accel_y')) {
+      context.handle(
+        _accelYMeta,
+        accelY.isAcceptableOrUnknown(data['accel_y']!, _accelYMeta),
+      );
+    }
+    if (data.containsKey('accel_z')) {
+      context.handle(
+        _accelZMeta,
+        accelZ.isAcceptableOrUnknown(data['accel_z']!, _accelZMeta),
+      );
+    }
+    if (data.containsKey('obd_update')) {
+      context.handle(
+        _obdUpdateMeta,
+        obdUpdate.isAcceptableOrUnknown(data['obd_update']!, _obdUpdateMeta),
+      );
+    }
+    if (data.containsKey('recorded_at')) {
+      context.handle(
+        _recordedAtMeta,
+        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SampleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SampleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      lapId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lap_id'],
+      ),
+      lapNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lap_number'],
+      ),
+      elapsedS: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}elapsed_s'],
+      )!,
+      gpsUpdate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}gps_update'],
+      )!,
+      gpsDelaySeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}gps_delay_seconds'],
+      )!,
+      accuracyM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}accuracy_m'],
+      )!,
+      lat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lat'],
+      )!,
+      lng: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lng'],
+      )!,
+      altitudeM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}altitude_m'],
+      )!,
+      speedMph: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}speed_mph'],
+      )!,
+      heading: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}heading'],
+      )!,
+      accelX: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}accel_x'],
+      )!,
+      accelY: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}accel_y'],
+      )!,
+      accelZ: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}accel_z'],
+      )!,
+      obdUpdate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}obd_update'],
+      )!,
+      recordedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}recorded_at'],
+      ),
+    );
+  }
+
+  @override
+  $SampleRowsTable createAlias(String alias) {
+    return $SampleRowsTable(attachedDatabase, alias);
+  }
+}
+
+class SampleRow extends DataClass implements Insertable<SampleRow> {
+  final String id;
+  final String sessionId;
+  final String? lapId;
+  final int? lapNumber;
+
+  /// Seconds since session start — the sample's position on the playback
+  /// timeline and the input to mini-sector division.
+  final double elapsedS;
+  final bool gpsUpdate;
+  final double gpsDelaySeconds;
+  final double accuracyM;
+  final double lat;
+  final double lng;
+  final double altitudeM;
+  final double speedMph;
+  final double heading;
+
+  /// Longitudinal G — braking and acceleration.
+  final double accelX;
+
+  /// Lateral G — cornering, the input to the racing-line colouring and the
+  /// max-lateral-G stat neither exists on the summary.
+  final double accelY;
+
+  /// Vertical G, includes gravity.
+  final double accelZ;
+  final bool obdUpdate;
+  final DateTime? recordedAt;
+  const SampleRow({
+    required this.id,
+    required this.sessionId,
+    this.lapId,
+    this.lapNumber,
+    required this.elapsedS,
+    required this.gpsUpdate,
+    required this.gpsDelaySeconds,
+    required this.accuracyM,
+    required this.lat,
+    required this.lng,
+    required this.altitudeM,
+    required this.speedMph,
+    required this.heading,
+    required this.accelX,
+    required this.accelY,
+    required this.accelZ,
+    required this.obdUpdate,
+    this.recordedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_id'] = Variable<String>(sessionId);
+    if (!nullToAbsent || lapId != null) {
+      map['lap_id'] = Variable<String>(lapId);
+    }
+    if (!nullToAbsent || lapNumber != null) {
+      map['lap_number'] = Variable<int>(lapNumber);
+    }
+    map['elapsed_s'] = Variable<double>(elapsedS);
+    map['gps_update'] = Variable<bool>(gpsUpdate);
+    map['gps_delay_seconds'] = Variable<double>(gpsDelaySeconds);
+    map['accuracy_m'] = Variable<double>(accuracyM);
+    map['lat'] = Variable<double>(lat);
+    map['lng'] = Variable<double>(lng);
+    map['altitude_m'] = Variable<double>(altitudeM);
+    map['speed_mph'] = Variable<double>(speedMph);
+    map['heading'] = Variable<double>(heading);
+    map['accel_x'] = Variable<double>(accelX);
+    map['accel_y'] = Variable<double>(accelY);
+    map['accel_z'] = Variable<double>(accelZ);
+    map['obd_update'] = Variable<bool>(obdUpdate);
+    if (!nullToAbsent || recordedAt != null) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt);
+    }
+    return map;
+  }
+
+  SampleRowsCompanion toCompanion(bool nullToAbsent) {
+    return SampleRowsCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      lapId: lapId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lapId),
+      lapNumber: lapNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lapNumber),
+      elapsedS: Value(elapsedS),
+      gpsUpdate: Value(gpsUpdate),
+      gpsDelaySeconds: Value(gpsDelaySeconds),
+      accuracyM: Value(accuracyM),
+      lat: Value(lat),
+      lng: Value(lng),
+      altitudeM: Value(altitudeM),
+      speedMph: Value(speedMph),
+      heading: Value(heading),
+      accelX: Value(accelX),
+      accelY: Value(accelY),
+      accelZ: Value(accelZ),
+      obdUpdate: Value(obdUpdate),
+      recordedAt: recordedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordedAt),
+    );
+  }
+
+  factory SampleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SampleRow(
+      id: serializer.fromJson<String>(json['id']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      lapId: serializer.fromJson<String?>(json['lapId']),
+      lapNumber: serializer.fromJson<int?>(json['lapNumber']),
+      elapsedS: serializer.fromJson<double>(json['elapsedS']),
+      gpsUpdate: serializer.fromJson<bool>(json['gpsUpdate']),
+      gpsDelaySeconds: serializer.fromJson<double>(json['gpsDelaySeconds']),
+      accuracyM: serializer.fromJson<double>(json['accuracyM']),
+      lat: serializer.fromJson<double>(json['lat']),
+      lng: serializer.fromJson<double>(json['lng']),
+      altitudeM: serializer.fromJson<double>(json['altitudeM']),
+      speedMph: serializer.fromJson<double>(json['speedMph']),
+      heading: serializer.fromJson<double>(json['heading']),
+      accelX: serializer.fromJson<double>(json['accelX']),
+      accelY: serializer.fromJson<double>(json['accelY']),
+      accelZ: serializer.fromJson<double>(json['accelZ']),
+      obdUpdate: serializer.fromJson<bool>(json['obdUpdate']),
+      recordedAt: serializer.fromJson<DateTime?>(json['recordedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'lapId': serializer.toJson<String?>(lapId),
+      'lapNumber': serializer.toJson<int?>(lapNumber),
+      'elapsedS': serializer.toJson<double>(elapsedS),
+      'gpsUpdate': serializer.toJson<bool>(gpsUpdate),
+      'gpsDelaySeconds': serializer.toJson<double>(gpsDelaySeconds),
+      'accuracyM': serializer.toJson<double>(accuracyM),
+      'lat': serializer.toJson<double>(lat),
+      'lng': serializer.toJson<double>(lng),
+      'altitudeM': serializer.toJson<double>(altitudeM),
+      'speedMph': serializer.toJson<double>(speedMph),
+      'heading': serializer.toJson<double>(heading),
+      'accelX': serializer.toJson<double>(accelX),
+      'accelY': serializer.toJson<double>(accelY),
+      'accelZ': serializer.toJson<double>(accelZ),
+      'obdUpdate': serializer.toJson<bool>(obdUpdate),
+      'recordedAt': serializer.toJson<DateTime?>(recordedAt),
+    };
+  }
+
+  SampleRow copyWith({
+    String? id,
+    String? sessionId,
+    Value<String?> lapId = const Value.absent(),
+    Value<int?> lapNumber = const Value.absent(),
+    double? elapsedS,
+    bool? gpsUpdate,
+    double? gpsDelaySeconds,
+    double? accuracyM,
+    double? lat,
+    double? lng,
+    double? altitudeM,
+    double? speedMph,
+    double? heading,
+    double? accelX,
+    double? accelY,
+    double? accelZ,
+    bool? obdUpdate,
+    Value<DateTime?> recordedAt = const Value.absent(),
+  }) => SampleRow(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    lapId: lapId.present ? lapId.value : this.lapId,
+    lapNumber: lapNumber.present ? lapNumber.value : this.lapNumber,
+    elapsedS: elapsedS ?? this.elapsedS,
+    gpsUpdate: gpsUpdate ?? this.gpsUpdate,
+    gpsDelaySeconds: gpsDelaySeconds ?? this.gpsDelaySeconds,
+    accuracyM: accuracyM ?? this.accuracyM,
+    lat: lat ?? this.lat,
+    lng: lng ?? this.lng,
+    altitudeM: altitudeM ?? this.altitudeM,
+    speedMph: speedMph ?? this.speedMph,
+    heading: heading ?? this.heading,
+    accelX: accelX ?? this.accelX,
+    accelY: accelY ?? this.accelY,
+    accelZ: accelZ ?? this.accelZ,
+    obdUpdate: obdUpdate ?? this.obdUpdate,
+    recordedAt: recordedAt.present ? recordedAt.value : this.recordedAt,
+  );
+  SampleRow copyWithCompanion(SampleRowsCompanion data) {
+    return SampleRow(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      lapId: data.lapId.present ? data.lapId.value : this.lapId,
+      lapNumber: data.lapNumber.present ? data.lapNumber.value : this.lapNumber,
+      elapsedS: data.elapsedS.present ? data.elapsedS.value : this.elapsedS,
+      gpsUpdate: data.gpsUpdate.present ? data.gpsUpdate.value : this.gpsUpdate,
+      gpsDelaySeconds: data.gpsDelaySeconds.present
+          ? data.gpsDelaySeconds.value
+          : this.gpsDelaySeconds,
+      accuracyM: data.accuracyM.present ? data.accuracyM.value : this.accuracyM,
+      lat: data.lat.present ? data.lat.value : this.lat,
+      lng: data.lng.present ? data.lng.value : this.lng,
+      altitudeM: data.altitudeM.present ? data.altitudeM.value : this.altitudeM,
+      speedMph: data.speedMph.present ? data.speedMph.value : this.speedMph,
+      heading: data.heading.present ? data.heading.value : this.heading,
+      accelX: data.accelX.present ? data.accelX.value : this.accelX,
+      accelY: data.accelY.present ? data.accelY.value : this.accelY,
+      accelZ: data.accelZ.present ? data.accelZ.value : this.accelZ,
+      obdUpdate: data.obdUpdate.present ? data.obdUpdate.value : this.obdUpdate,
+      recordedAt: data.recordedAt.present
+          ? data.recordedAt.value
+          : this.recordedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SampleRow(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('lapId: $lapId, ')
+          ..write('lapNumber: $lapNumber, ')
+          ..write('elapsedS: $elapsedS, ')
+          ..write('gpsUpdate: $gpsUpdate, ')
+          ..write('gpsDelaySeconds: $gpsDelaySeconds, ')
+          ..write('accuracyM: $accuracyM, ')
+          ..write('lat: $lat, ')
+          ..write('lng: $lng, ')
+          ..write('altitudeM: $altitudeM, ')
+          ..write('speedMph: $speedMph, ')
+          ..write('heading: $heading, ')
+          ..write('accelX: $accelX, ')
+          ..write('accelY: $accelY, ')
+          ..write('accelZ: $accelZ, ')
+          ..write('obdUpdate: $obdUpdate, ')
+          ..write('recordedAt: $recordedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sessionId,
+    lapId,
+    lapNumber,
+    elapsedS,
+    gpsUpdate,
+    gpsDelaySeconds,
+    accuracyM,
+    lat,
+    lng,
+    altitudeM,
+    speedMph,
+    heading,
+    accelX,
+    accelY,
+    accelZ,
+    obdUpdate,
+    recordedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SampleRow &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.lapId == this.lapId &&
+          other.lapNumber == this.lapNumber &&
+          other.elapsedS == this.elapsedS &&
+          other.gpsUpdate == this.gpsUpdate &&
+          other.gpsDelaySeconds == this.gpsDelaySeconds &&
+          other.accuracyM == this.accuracyM &&
+          other.lat == this.lat &&
+          other.lng == this.lng &&
+          other.altitudeM == this.altitudeM &&
+          other.speedMph == this.speedMph &&
+          other.heading == this.heading &&
+          other.accelX == this.accelX &&
+          other.accelY == this.accelY &&
+          other.accelZ == this.accelZ &&
+          other.obdUpdate == this.obdUpdate &&
+          other.recordedAt == this.recordedAt);
+}
+
+class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
+  final Value<String> id;
+  final Value<String> sessionId;
+  final Value<String?> lapId;
+  final Value<int?> lapNumber;
+  final Value<double> elapsedS;
+  final Value<bool> gpsUpdate;
+  final Value<double> gpsDelaySeconds;
+  final Value<double> accuracyM;
+  final Value<double> lat;
+  final Value<double> lng;
+  final Value<double> altitudeM;
+  final Value<double> speedMph;
+  final Value<double> heading;
+  final Value<double> accelX;
+  final Value<double> accelY;
+  final Value<double> accelZ;
+  final Value<bool> obdUpdate;
+  final Value<DateTime?> recordedAt;
+  final Value<int> rowid;
+  const SampleRowsCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.lapId = const Value.absent(),
+    this.lapNumber = const Value.absent(),
+    this.elapsedS = const Value.absent(),
+    this.gpsUpdate = const Value.absent(),
+    this.gpsDelaySeconds = const Value.absent(),
+    this.accuracyM = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lng = const Value.absent(),
+    this.altitudeM = const Value.absent(),
+    this.speedMph = const Value.absent(),
+    this.heading = const Value.absent(),
+    this.accelX = const Value.absent(),
+    this.accelY = const Value.absent(),
+    this.accelZ = const Value.absent(),
+    this.obdUpdate = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SampleRowsCompanion.insert({
+    required String id,
+    required String sessionId,
+    this.lapId = const Value.absent(),
+    this.lapNumber = const Value.absent(),
+    required double elapsedS,
+    this.gpsUpdate = const Value.absent(),
+    this.gpsDelaySeconds = const Value.absent(),
+    this.accuracyM = const Value.absent(),
+    required double lat,
+    required double lng,
+    this.altitudeM = const Value.absent(),
+    this.speedMph = const Value.absent(),
+    this.heading = const Value.absent(),
+    this.accelX = const Value.absent(),
+    this.accelY = const Value.absent(),
+    this.accelZ = const Value.absent(),
+    this.obdUpdate = const Value.absent(),
+    this.recordedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionId = Value(sessionId),
+       elapsedS = Value(elapsedS),
+       lat = Value(lat),
+       lng = Value(lng);
+  static Insertable<SampleRow> custom({
+    Expression<String>? id,
+    Expression<String>? sessionId,
+    Expression<String>? lapId,
+    Expression<int>? lapNumber,
+    Expression<double>? elapsedS,
+    Expression<bool>? gpsUpdate,
+    Expression<double>? gpsDelaySeconds,
+    Expression<double>? accuracyM,
+    Expression<double>? lat,
+    Expression<double>? lng,
+    Expression<double>? altitudeM,
+    Expression<double>? speedMph,
+    Expression<double>? heading,
+    Expression<double>? accelX,
+    Expression<double>? accelY,
+    Expression<double>? accelZ,
+    Expression<bool>? obdUpdate,
+    Expression<DateTime>? recordedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (lapId != null) 'lap_id': lapId,
+      if (lapNumber != null) 'lap_number': lapNumber,
+      if (elapsedS != null) 'elapsed_s': elapsedS,
+      if (gpsUpdate != null) 'gps_update': gpsUpdate,
+      if (gpsDelaySeconds != null) 'gps_delay_seconds': gpsDelaySeconds,
+      if (accuracyM != null) 'accuracy_m': accuracyM,
+      if (lat != null) 'lat': lat,
+      if (lng != null) 'lng': lng,
+      if (altitudeM != null) 'altitude_m': altitudeM,
+      if (speedMph != null) 'speed_mph': speedMph,
+      if (heading != null) 'heading': heading,
+      if (accelX != null) 'accel_x': accelX,
+      if (accelY != null) 'accel_y': accelY,
+      if (accelZ != null) 'accel_z': accelZ,
+      if (obdUpdate != null) 'obd_update': obdUpdate,
+      if (recordedAt != null) 'recorded_at': recordedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SampleRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionId,
+    Value<String?>? lapId,
+    Value<int?>? lapNumber,
+    Value<double>? elapsedS,
+    Value<bool>? gpsUpdate,
+    Value<double>? gpsDelaySeconds,
+    Value<double>? accuracyM,
+    Value<double>? lat,
+    Value<double>? lng,
+    Value<double>? altitudeM,
+    Value<double>? speedMph,
+    Value<double>? heading,
+    Value<double>? accelX,
+    Value<double>? accelY,
+    Value<double>? accelZ,
+    Value<bool>? obdUpdate,
+    Value<DateTime?>? recordedAt,
+    Value<int>? rowid,
+  }) {
+    return SampleRowsCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      lapId: lapId ?? this.lapId,
+      lapNumber: lapNumber ?? this.lapNumber,
+      elapsedS: elapsedS ?? this.elapsedS,
+      gpsUpdate: gpsUpdate ?? this.gpsUpdate,
+      gpsDelaySeconds: gpsDelaySeconds ?? this.gpsDelaySeconds,
+      accuracyM: accuracyM ?? this.accuracyM,
+      lat: lat ?? this.lat,
+      lng: lng ?? this.lng,
+      altitudeM: altitudeM ?? this.altitudeM,
+      speedMph: speedMph ?? this.speedMph,
+      heading: heading ?? this.heading,
+      accelX: accelX ?? this.accelX,
+      accelY: accelY ?? this.accelY,
+      accelZ: accelZ ?? this.accelZ,
+      obdUpdate: obdUpdate ?? this.obdUpdate,
+      recordedAt: recordedAt ?? this.recordedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (lapId.present) {
+      map['lap_id'] = Variable<String>(lapId.value);
+    }
+    if (lapNumber.present) {
+      map['lap_number'] = Variable<int>(lapNumber.value);
+    }
+    if (elapsedS.present) {
+      map['elapsed_s'] = Variable<double>(elapsedS.value);
+    }
+    if (gpsUpdate.present) {
+      map['gps_update'] = Variable<bool>(gpsUpdate.value);
+    }
+    if (gpsDelaySeconds.present) {
+      map['gps_delay_seconds'] = Variable<double>(gpsDelaySeconds.value);
+    }
+    if (accuracyM.present) {
+      map['accuracy_m'] = Variable<double>(accuracyM.value);
+    }
+    if (lat.present) {
+      map['lat'] = Variable<double>(lat.value);
+    }
+    if (lng.present) {
+      map['lng'] = Variable<double>(lng.value);
+    }
+    if (altitudeM.present) {
+      map['altitude_m'] = Variable<double>(altitudeM.value);
+    }
+    if (speedMph.present) {
+      map['speed_mph'] = Variable<double>(speedMph.value);
+    }
+    if (heading.present) {
+      map['heading'] = Variable<double>(heading.value);
+    }
+    if (accelX.present) {
+      map['accel_x'] = Variable<double>(accelX.value);
+    }
+    if (accelY.present) {
+      map['accel_y'] = Variable<double>(accelY.value);
+    }
+    if (accelZ.present) {
+      map['accel_z'] = Variable<double>(accelZ.value);
+    }
+    if (obdUpdate.present) {
+      map['obd_update'] = Variable<bool>(obdUpdate.value);
+    }
+    if (recordedAt.present) {
+      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SampleRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('lapId: $lapId, ')
+          ..write('lapNumber: $lapNumber, ')
+          ..write('elapsedS: $elapsedS, ')
+          ..write('gpsUpdate: $gpsUpdate, ')
+          ..write('gpsDelaySeconds: $gpsDelaySeconds, ')
+          ..write('accuracyM: $accuracyM, ')
+          ..write('lat: $lat, ')
+          ..write('lng: $lng, ')
+          ..write('altitudeM: $altitudeM, ')
+          ..write('speedMph: $speedMph, ')
+          ..write('heading: $heading, ')
+          ..write('accelX: $accelX, ')
+          ..write('accelY: $accelY, ')
+          ..write('accelZ: $accelZ, ')
+          ..write('obdUpdate: $obdUpdate, ')
+          ..write('recordedAt: $recordedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $TrackRowsTable trackRows = $TrackRowsTable(this);
   late final $TrackConfigRowsTable trackConfigRows = $TrackConfigRowsTable(
     this,
+  );
+  late final $SessionRowsTable sessionRows = $SessionRowsTable(this);
+  late final $SessionSummaryRowsTable sessionSummaryRows =
+      $SessionSummaryRowsTable(this);
+  late final $LapRowsTable lapRows = $LapRowsTable(this);
+  late final $SampleRowsTable sampleRows = $SampleRowsTable(this);
+  late final Index sampleSessionLapIdx = Index(
+    'sample_session_lap_idx',
+    'CREATE INDEX sample_session_lap_idx ON sample_rows (session_id, lap_number)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1316,6 +4132,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     trackRows,
     trackConfigRows,
+    sessionRows,
+    sessionSummaryRows,
+    lapRows,
+    sampleRows,
+    sampleSessionLapIdx,
   ];
 }
 
@@ -2170,6 +4991,2004 @@ typedef $$TrackConfigRowsTableProcessedTableManager =
       TrackConfigRow,
       PrefetchHooks Function({bool trackId})
     >;
+typedef $$SessionRowsTableCreateCompanionBuilder =
+    SessionRowsCompanion Function({
+      required String id,
+      required String userId,
+      Value<String?> trackConfigId,
+      Value<String?> status,
+      Value<DateTime?> startedAt,
+      Value<DateTime?> endedAt,
+      Value<DateTime?> createdAt,
+      Value<DateTime?> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$SessionRowsTableUpdateCompanionBuilder =
+    SessionRowsCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String?> trackConfigId,
+      Value<String?> status,
+      Value<DateTime?> startedAt,
+      Value<DateTime?> endedAt,
+      Value<DateTime?> createdAt,
+      Value<DateTime?> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$SessionRowsTableReferences
+    extends BaseReferences<_$AppDatabase, $SessionRowsTable, SessionRow> {
+  $$SessionRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$SessionSummaryRowsTable, List<SessionSummaryRow>>
+  _sessionSummaryRowsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.sessionSummaryRows,
+        aliasName: $_aliasNameGenerator(
+          db.sessionRows.id,
+          db.sessionSummaryRows.sessionId,
+        ),
+      );
+
+  $$SessionSummaryRowsTableProcessedTableManager get sessionSummaryRowsRefs {
+    final manager = $$SessionSummaryRowsTableTableManager(
+      $_db,
+      $_db.sessionSummaryRows,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _sessionSummaryRowsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LapRowsTable, List<LapRow>> _lapRowsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.lapRows,
+    aliasName: $_aliasNameGenerator(db.sessionRows.id, db.lapRows.sessionId),
+  );
+
+  $$LapRowsTableProcessedTableManager get lapRowsRefs {
+    final manager = $$LapRowsTableTableManager(
+      $_db,
+      $_db.lapRows,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_lapRowsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SampleRowsTable, List<SampleRow>>
+  _sampleRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.sampleRows,
+    aliasName: $_aliasNameGenerator(db.sessionRows.id, db.sampleRows.sessionId),
+  );
+
+  $$SampleRowsTableProcessedTableManager get sampleRowsRefs {
+    final manager = $$SampleRowsTableTableManager(
+      $_db,
+      $_db.sampleRows,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_sampleRowsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SessionRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $SessionRowsTable> {
+  $$SessionRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackConfigId => $composableBuilder(
+    column: $table.trackConfigId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> sessionSummaryRowsRefs(
+    Expression<bool> Function($$SessionSummaryRowsTableFilterComposer f) f,
+  ) {
+    final $$SessionSummaryRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sessionSummaryRows,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionSummaryRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.sessionSummaryRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> lapRowsRefs(
+    Expression<bool> Function($$LapRowsTableFilterComposer f) f,
+  ) {
+    final $$LapRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lapRows,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LapRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.lapRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> sampleRowsRefs(
+    Expression<bool> Function($$SampleRowsTableFilterComposer f) f,
+  ) {
+    final $$SampleRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sampleRows,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SampleRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.sampleRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SessionRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SessionRowsTable> {
+  $$SessionRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackConfigId => $composableBuilder(
+    column: $table.trackConfigId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SessionRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SessionRowsTable> {
+  $$SessionRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get trackConfigId => $composableBuilder(
+    column: $table.trackConfigId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> sessionSummaryRowsRefs<T extends Object>(
+    Expression<T> Function($$SessionSummaryRowsTableAnnotationComposer a) f,
+  ) {
+    final $$SessionSummaryRowsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.sessionSummaryRows,
+          getReferencedColumn: (t) => t.sessionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SessionSummaryRowsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.sessionSummaryRows,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> lapRowsRefs<T extends Object>(
+    Expression<T> Function($$LapRowsTableAnnotationComposer a) f,
+  ) {
+    final $$LapRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.lapRows,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LapRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.lapRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> sampleRowsRefs<T extends Object>(
+    Expression<T> Function($$SampleRowsTableAnnotationComposer a) f,
+  ) {
+    final $$SampleRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sampleRows,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SampleRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sampleRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SessionRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SessionRowsTable,
+          SessionRow,
+          $$SessionRowsTableFilterComposer,
+          $$SessionRowsTableOrderingComposer,
+          $$SessionRowsTableAnnotationComposer,
+          $$SessionRowsTableCreateCompanionBuilder,
+          $$SessionRowsTableUpdateCompanionBuilder,
+          (SessionRow, $$SessionRowsTableReferences),
+          SessionRow,
+          PrefetchHooks Function({
+            bool sessionSummaryRowsRefs,
+            bool lapRowsRefs,
+            bool sampleRowsRefs,
+          })
+        > {
+  $$SessionRowsTableTableManager(_$AppDatabase db, $SessionRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SessionRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SessionRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SessionRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String?> trackConfigId = const Value.absent(),
+                Value<String?> status = const Value.absent(),
+                Value<DateTime?> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SessionRowsCompanion(
+                id: id,
+                userId: userId,
+                trackConfigId: trackConfigId,
+                status: status,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                Value<String?> trackConfigId = const Value.absent(),
+                Value<String?> status = const Value.absent(),
+                Value<DateTime?> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SessionRowsCompanion.insert(
+                id: id,
+                userId: userId,
+                trackConfigId: trackConfigId,
+                status: status,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SessionRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                sessionSummaryRowsRefs = false,
+                lapRowsRefs = false,
+                sampleRowsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (sessionSummaryRowsRefs) db.sessionSummaryRows,
+                    if (lapRowsRefs) db.lapRows,
+                    if (sampleRowsRefs) db.sampleRows,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (sessionSummaryRowsRefs)
+                        await $_getPrefetchedData<
+                          SessionRow,
+                          $SessionRowsTable,
+                          SessionSummaryRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessionRowsTableReferences
+                              ._sessionSummaryRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessionRowsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sessionSummaryRowsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sessionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (lapRowsRefs)
+                        await $_getPrefetchedData<
+                          SessionRow,
+                          $SessionRowsTable,
+                          LapRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessionRowsTableReferences
+                              ._lapRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessionRowsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).lapRowsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sessionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (sampleRowsRefs)
+                        await $_getPrefetchedData<
+                          SessionRow,
+                          $SessionRowsTable,
+                          SampleRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessionRowsTableReferences
+                              ._sampleRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessionRowsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sampleRowsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sessionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$SessionRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SessionRowsTable,
+      SessionRow,
+      $$SessionRowsTableFilterComposer,
+      $$SessionRowsTableOrderingComposer,
+      $$SessionRowsTableAnnotationComposer,
+      $$SessionRowsTableCreateCompanionBuilder,
+      $$SessionRowsTableUpdateCompanionBuilder,
+      (SessionRow, $$SessionRowsTableReferences),
+      SessionRow,
+      PrefetchHooks Function({
+        bool sessionSummaryRowsRefs,
+        bool lapRowsRefs,
+        bool sampleRowsRefs,
+      })
+    >;
+typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
+    SessionSummaryRowsCompanion Function({
+      required String id,
+      required String sessionId,
+      Value<int?> bestLapMs,
+      Value<int?> avgLapMs,
+      Value<int?> lapCount,
+      Value<int?> totalTimeMs,
+      Value<double?> topSpeedMph,
+      Value<double?> topAccelG,
+      Value<double?> scoreOverall,
+      Value<double?> scorePerformance,
+      Value<double?> scoreConsistency,
+      Value<double?> scoreHandling,
+      Value<DateTime?> computedAt,
+      Value<int> rowid,
+    });
+typedef $$SessionSummaryRowsTableUpdateCompanionBuilder =
+    SessionSummaryRowsCompanion Function({
+      Value<String> id,
+      Value<String> sessionId,
+      Value<int?> bestLapMs,
+      Value<int?> avgLapMs,
+      Value<int?> lapCount,
+      Value<int?> totalTimeMs,
+      Value<double?> topSpeedMph,
+      Value<double?> topAccelG,
+      Value<double?> scoreOverall,
+      Value<double?> scorePerformance,
+      Value<double?> scoreConsistency,
+      Value<double?> scoreHandling,
+      Value<DateTime?> computedAt,
+      Value<int> rowid,
+    });
+
+final class $$SessionSummaryRowsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $SessionSummaryRowsTable,
+          SessionSummaryRow
+        > {
+  $$SessionSummaryRowsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
+      db.sessionRows.createAlias(
+        $_aliasNameGenerator(
+          db.sessionSummaryRows.sessionId,
+          db.sessionRows.id,
+        ),
+      );
+
+  $$SessionRowsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<String>('session_id')!;
+
+    final manager = $$SessionRowsTableTableManager(
+      $_db,
+      $_db.sessionRows,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SessionSummaryRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $SessionSummaryRowsTable> {
+  $$SessionSummaryRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bestLapMs => $composableBuilder(
+    column: $table.bestLapMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get avgLapMs => $composableBuilder(
+    column: $table.avgLapMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lapCount => $composableBuilder(
+    column: $table.lapCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalTimeMs => $composableBuilder(
+    column: $table.totalTimeMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get topSpeedMph => $composableBuilder(
+    column: $table.topSpeedMph,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get topAccelG => $composableBuilder(
+    column: $table.topAccelG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scoreOverall => $composableBuilder(
+    column: $table.scoreOverall,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scorePerformance => $composableBuilder(
+    column: $table.scorePerformance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scoreConsistency => $composableBuilder(
+    column: $table.scoreConsistency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scoreHandling => $composableBuilder(
+    column: $table.scoreHandling,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get computedAt => $composableBuilder(
+    column: $table.computedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SessionRowsTableFilterComposer get sessionId {
+    final $$SessionRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SessionSummaryRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SessionSummaryRowsTable> {
+  $$SessionSummaryRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bestLapMs => $composableBuilder(
+    column: $table.bestLapMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get avgLapMs => $composableBuilder(
+    column: $table.avgLapMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lapCount => $composableBuilder(
+    column: $table.lapCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalTimeMs => $composableBuilder(
+    column: $table.totalTimeMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get topSpeedMph => $composableBuilder(
+    column: $table.topSpeedMph,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get topAccelG => $composableBuilder(
+    column: $table.topAccelG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scoreOverall => $composableBuilder(
+    column: $table.scoreOverall,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scorePerformance => $composableBuilder(
+    column: $table.scorePerformance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scoreConsistency => $composableBuilder(
+    column: $table.scoreConsistency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scoreHandling => $composableBuilder(
+    column: $table.scoreHandling,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get computedAt => $composableBuilder(
+    column: $table.computedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SessionRowsTableOrderingComposer get sessionId {
+    final $$SessionRowsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableOrderingComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SessionSummaryRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SessionSummaryRowsTable> {
+  $$SessionSummaryRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get bestLapMs =>
+      $composableBuilder(column: $table.bestLapMs, builder: (column) => column);
+
+  GeneratedColumn<int> get avgLapMs =>
+      $composableBuilder(column: $table.avgLapMs, builder: (column) => column);
+
+  GeneratedColumn<int> get lapCount =>
+      $composableBuilder(column: $table.lapCount, builder: (column) => column);
+
+  GeneratedColumn<int> get totalTimeMs => $composableBuilder(
+    column: $table.totalTimeMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get topSpeedMph => $composableBuilder(
+    column: $table.topSpeedMph,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get topAccelG =>
+      $composableBuilder(column: $table.topAccelG, builder: (column) => column);
+
+  GeneratedColumn<double> get scoreOverall => $composableBuilder(
+    column: $table.scoreOverall,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get scorePerformance => $composableBuilder(
+    column: $table.scorePerformance,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get scoreConsistency => $composableBuilder(
+    column: $table.scoreConsistency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get scoreHandling => $composableBuilder(
+    column: $table.scoreHandling,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get computedAt => $composableBuilder(
+    column: $table.computedAt,
+    builder: (column) => column,
+  );
+
+  $$SessionRowsTableAnnotationComposer get sessionId {
+    final $$SessionRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SessionSummaryRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SessionSummaryRowsTable,
+          SessionSummaryRow,
+          $$SessionSummaryRowsTableFilterComposer,
+          $$SessionSummaryRowsTableOrderingComposer,
+          $$SessionSummaryRowsTableAnnotationComposer,
+          $$SessionSummaryRowsTableCreateCompanionBuilder,
+          $$SessionSummaryRowsTableUpdateCompanionBuilder,
+          (SessionSummaryRow, $$SessionSummaryRowsTableReferences),
+          SessionSummaryRow,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$SessionSummaryRowsTableTableManager(
+    _$AppDatabase db,
+    $SessionSummaryRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SessionSummaryRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SessionSummaryRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SessionSummaryRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<int?> bestLapMs = const Value.absent(),
+                Value<int?> avgLapMs = const Value.absent(),
+                Value<int?> lapCount = const Value.absent(),
+                Value<int?> totalTimeMs = const Value.absent(),
+                Value<double?> topSpeedMph = const Value.absent(),
+                Value<double?> topAccelG = const Value.absent(),
+                Value<double?> scoreOverall = const Value.absent(),
+                Value<double?> scorePerformance = const Value.absent(),
+                Value<double?> scoreConsistency = const Value.absent(),
+                Value<double?> scoreHandling = const Value.absent(),
+                Value<DateTime?> computedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SessionSummaryRowsCompanion(
+                id: id,
+                sessionId: sessionId,
+                bestLapMs: bestLapMs,
+                avgLapMs: avgLapMs,
+                lapCount: lapCount,
+                totalTimeMs: totalTimeMs,
+                topSpeedMph: topSpeedMph,
+                topAccelG: topAccelG,
+                scoreOverall: scoreOverall,
+                scorePerformance: scorePerformance,
+                scoreConsistency: scoreConsistency,
+                scoreHandling: scoreHandling,
+                computedAt: computedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sessionId,
+                Value<int?> bestLapMs = const Value.absent(),
+                Value<int?> avgLapMs = const Value.absent(),
+                Value<int?> lapCount = const Value.absent(),
+                Value<int?> totalTimeMs = const Value.absent(),
+                Value<double?> topSpeedMph = const Value.absent(),
+                Value<double?> topAccelG = const Value.absent(),
+                Value<double?> scoreOverall = const Value.absent(),
+                Value<double?> scorePerformance = const Value.absent(),
+                Value<double?> scoreConsistency = const Value.absent(),
+                Value<double?> scoreHandling = const Value.absent(),
+                Value<DateTime?> computedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SessionSummaryRowsCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                bestLapMs: bestLapMs,
+                avgLapMs: avgLapMs,
+                lapCount: lapCount,
+                totalTimeMs: totalTimeMs,
+                topSpeedMph: topSpeedMph,
+                topAccelG: topAccelG,
+                scoreOverall: scoreOverall,
+                scorePerformance: scorePerformance,
+                scoreConsistency: scoreConsistency,
+                scoreHandling: scoreHandling,
+                computedAt: computedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SessionSummaryRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.sessionId,
+                                referencedTable:
+                                    $$SessionSummaryRowsTableReferences
+                                        ._sessionIdTable(db),
+                                referencedColumn:
+                                    $$SessionSummaryRowsTableReferences
+                                        ._sessionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SessionSummaryRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SessionSummaryRowsTable,
+      SessionSummaryRow,
+      $$SessionSummaryRowsTableFilterComposer,
+      $$SessionSummaryRowsTableOrderingComposer,
+      $$SessionSummaryRowsTableAnnotationComposer,
+      $$SessionSummaryRowsTableCreateCompanionBuilder,
+      $$SessionSummaryRowsTableUpdateCompanionBuilder,
+      (SessionSummaryRow, $$SessionSummaryRowsTableReferences),
+      SessionSummaryRow,
+      PrefetchHooks Function({bool sessionId})
+    >;
+typedef $$LapRowsTableCreateCompanionBuilder =
+    LapRowsCompanion Function({
+      required String id,
+      required String sessionId,
+      required int lapNumber,
+      Value<DateTime?> startedAt,
+      Value<DateTime?> endedAt,
+      Value<int?> durationMs,
+      Value<DateTime?> createdAt,
+      Value<int> rowid,
+    });
+typedef $$LapRowsTableUpdateCompanionBuilder =
+    LapRowsCompanion Function({
+      Value<String> id,
+      Value<String> sessionId,
+      Value<int> lapNumber,
+      Value<DateTime?> startedAt,
+      Value<DateTime?> endedAt,
+      Value<int?> durationMs,
+      Value<DateTime?> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$LapRowsTableReferences
+    extends BaseReferences<_$AppDatabase, $LapRowsTable, LapRow> {
+  $$LapRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
+      db.sessionRows.createAlias(
+        $_aliasNameGenerator(db.lapRows.sessionId, db.sessionRows.id),
+      );
+
+  $$SessionRowsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<String>('session_id')!;
+
+    final manager = $$SessionRowsTableTableManager(
+      $_db,
+      $_db.sessionRows,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LapRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $LapRowsTable> {
+  $$LapRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lapNumber => $composableBuilder(
+    column: $table.lapNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SessionRowsTableFilterComposer get sessionId {
+    final $$SessionRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LapRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LapRowsTable> {
+  $$LapRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lapNumber => $composableBuilder(
+    column: $table.lapNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SessionRowsTableOrderingComposer get sessionId {
+    final $$SessionRowsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableOrderingComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LapRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LapRowsTable> {
+  $$LapRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get lapNumber =>
+      $composableBuilder(column: $table.lapNumber, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$SessionRowsTableAnnotationComposer get sessionId {
+    final $$SessionRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LapRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LapRowsTable,
+          LapRow,
+          $$LapRowsTableFilterComposer,
+          $$LapRowsTableOrderingComposer,
+          $$LapRowsTableAnnotationComposer,
+          $$LapRowsTableCreateCompanionBuilder,
+          $$LapRowsTableUpdateCompanionBuilder,
+          (LapRow, $$LapRowsTableReferences),
+          LapRow,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$LapRowsTableTableManager(_$AppDatabase db, $LapRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LapRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LapRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LapRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<int> lapNumber = const Value.absent(),
+                Value<DateTime?> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LapRowsCompanion(
+                id: id,
+                sessionId: sessionId,
+                lapNumber: lapNumber,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                durationMs: durationMs,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sessionId,
+                required int lapNumber,
+                Value<DateTime?> startedAt = const Value.absent(),
+                Value<DateTime?> endedAt = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LapRowsCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                lapNumber: lapNumber,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                durationMs: durationMs,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$LapRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.sessionId,
+                                referencedTable: $$LapRowsTableReferences
+                                    ._sessionIdTable(db),
+                                referencedColumn: $$LapRowsTableReferences
+                                    ._sessionIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LapRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LapRowsTable,
+      LapRow,
+      $$LapRowsTableFilterComposer,
+      $$LapRowsTableOrderingComposer,
+      $$LapRowsTableAnnotationComposer,
+      $$LapRowsTableCreateCompanionBuilder,
+      $$LapRowsTableUpdateCompanionBuilder,
+      (LapRow, $$LapRowsTableReferences),
+      LapRow,
+      PrefetchHooks Function({bool sessionId})
+    >;
+typedef $$SampleRowsTableCreateCompanionBuilder =
+    SampleRowsCompanion Function({
+      required String id,
+      required String sessionId,
+      Value<String?> lapId,
+      Value<int?> lapNumber,
+      required double elapsedS,
+      Value<bool> gpsUpdate,
+      Value<double> gpsDelaySeconds,
+      Value<double> accuracyM,
+      required double lat,
+      required double lng,
+      Value<double> altitudeM,
+      Value<double> speedMph,
+      Value<double> heading,
+      Value<double> accelX,
+      Value<double> accelY,
+      Value<double> accelZ,
+      Value<bool> obdUpdate,
+      Value<DateTime?> recordedAt,
+      Value<int> rowid,
+    });
+typedef $$SampleRowsTableUpdateCompanionBuilder =
+    SampleRowsCompanion Function({
+      Value<String> id,
+      Value<String> sessionId,
+      Value<String?> lapId,
+      Value<int?> lapNumber,
+      Value<double> elapsedS,
+      Value<bool> gpsUpdate,
+      Value<double> gpsDelaySeconds,
+      Value<double> accuracyM,
+      Value<double> lat,
+      Value<double> lng,
+      Value<double> altitudeM,
+      Value<double> speedMph,
+      Value<double> heading,
+      Value<double> accelX,
+      Value<double> accelY,
+      Value<double> accelZ,
+      Value<bool> obdUpdate,
+      Value<DateTime?> recordedAt,
+      Value<int> rowid,
+    });
+
+final class $$SampleRowsTableReferences
+    extends BaseReferences<_$AppDatabase, $SampleRowsTable, SampleRow> {
+  $$SampleRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
+      db.sessionRows.createAlias(
+        $_aliasNameGenerator(db.sampleRows.sessionId, db.sessionRows.id),
+      );
+
+  $$SessionRowsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<String>('session_id')!;
+
+    final manager = $$SessionRowsTableTableManager(
+      $_db,
+      $_db.sessionRows,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SampleRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $SampleRowsTable> {
+  $$SampleRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lapId => $composableBuilder(
+    column: $table.lapId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lapNumber => $composableBuilder(
+    column: $table.lapNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get elapsedS => $composableBuilder(
+    column: $table.elapsedS,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get gpsUpdate => $composableBuilder(
+    column: $table.gpsUpdate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get gpsDelaySeconds => $composableBuilder(
+    column: $table.gpsDelaySeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get accuracyM => $composableBuilder(
+    column: $table.accuracyM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lng => $composableBuilder(
+    column: $table.lng,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get altitudeM => $composableBuilder(
+    column: $table.altitudeM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get speedMph => $composableBuilder(
+    column: $table.speedMph,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get heading => $composableBuilder(
+    column: $table.heading,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get accelX => $composableBuilder(
+    column: $table.accelX,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get accelY => $composableBuilder(
+    column: $table.accelY,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get accelZ => $composableBuilder(
+    column: $table.accelZ,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get obdUpdate => $composableBuilder(
+    column: $table.obdUpdate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SessionRowsTableFilterComposer get sessionId {
+    final $$SessionRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SampleRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SampleRowsTable> {
+  $$SampleRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lapId => $composableBuilder(
+    column: $table.lapId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lapNumber => $composableBuilder(
+    column: $table.lapNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get elapsedS => $composableBuilder(
+    column: $table.elapsedS,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get gpsUpdate => $composableBuilder(
+    column: $table.gpsUpdate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get gpsDelaySeconds => $composableBuilder(
+    column: $table.gpsDelaySeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get accuracyM => $composableBuilder(
+    column: $table.accuracyM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lng => $composableBuilder(
+    column: $table.lng,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get altitudeM => $composableBuilder(
+    column: $table.altitudeM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get speedMph => $composableBuilder(
+    column: $table.speedMph,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get heading => $composableBuilder(
+    column: $table.heading,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get accelX => $composableBuilder(
+    column: $table.accelX,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get accelY => $composableBuilder(
+    column: $table.accelY,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get accelZ => $composableBuilder(
+    column: $table.accelZ,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get obdUpdate => $composableBuilder(
+    column: $table.obdUpdate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SessionRowsTableOrderingComposer get sessionId {
+    final $$SessionRowsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableOrderingComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SampleRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SampleRowsTable> {
+  $$SampleRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get lapId =>
+      $composableBuilder(column: $table.lapId, builder: (column) => column);
+
+  GeneratedColumn<int> get lapNumber =>
+      $composableBuilder(column: $table.lapNumber, builder: (column) => column);
+
+  GeneratedColumn<double> get elapsedS =>
+      $composableBuilder(column: $table.elapsedS, builder: (column) => column);
+
+  GeneratedColumn<bool> get gpsUpdate =>
+      $composableBuilder(column: $table.gpsUpdate, builder: (column) => column);
+
+  GeneratedColumn<double> get gpsDelaySeconds => $composableBuilder(
+    column: $table.gpsDelaySeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get accuracyM =>
+      $composableBuilder(column: $table.accuracyM, builder: (column) => column);
+
+  GeneratedColumn<double> get lat =>
+      $composableBuilder(column: $table.lat, builder: (column) => column);
+
+  GeneratedColumn<double> get lng =>
+      $composableBuilder(column: $table.lng, builder: (column) => column);
+
+  GeneratedColumn<double> get altitudeM =>
+      $composableBuilder(column: $table.altitudeM, builder: (column) => column);
+
+  GeneratedColumn<double> get speedMph =>
+      $composableBuilder(column: $table.speedMph, builder: (column) => column);
+
+  GeneratedColumn<double> get heading =>
+      $composableBuilder(column: $table.heading, builder: (column) => column);
+
+  GeneratedColumn<double> get accelX =>
+      $composableBuilder(column: $table.accelX, builder: (column) => column);
+
+  GeneratedColumn<double> get accelY =>
+      $composableBuilder(column: $table.accelY, builder: (column) => column);
+
+  GeneratedColumn<double> get accelZ =>
+      $composableBuilder(column: $table.accelZ, builder: (column) => column);
+
+  GeneratedColumn<bool> get obdUpdate =>
+      $composableBuilder(column: $table.obdUpdate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
+    column: $table.recordedAt,
+    builder: (column) => column,
+  );
+
+  $$SessionRowsTableAnnotationComposer get sessionId {
+    final $$SessionRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessionRows,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sessionRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SampleRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SampleRowsTable,
+          SampleRow,
+          $$SampleRowsTableFilterComposer,
+          $$SampleRowsTableOrderingComposer,
+          $$SampleRowsTableAnnotationComposer,
+          $$SampleRowsTableCreateCompanionBuilder,
+          $$SampleRowsTableUpdateCompanionBuilder,
+          (SampleRow, $$SampleRowsTableReferences),
+          SampleRow,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$SampleRowsTableTableManager(_$AppDatabase db, $SampleRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SampleRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SampleRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SampleRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<String?> lapId = const Value.absent(),
+                Value<int?> lapNumber = const Value.absent(),
+                Value<double> elapsedS = const Value.absent(),
+                Value<bool> gpsUpdate = const Value.absent(),
+                Value<double> gpsDelaySeconds = const Value.absent(),
+                Value<double> accuracyM = const Value.absent(),
+                Value<double> lat = const Value.absent(),
+                Value<double> lng = const Value.absent(),
+                Value<double> altitudeM = const Value.absent(),
+                Value<double> speedMph = const Value.absent(),
+                Value<double> heading = const Value.absent(),
+                Value<double> accelX = const Value.absent(),
+                Value<double> accelY = const Value.absent(),
+                Value<double> accelZ = const Value.absent(),
+                Value<bool> obdUpdate = const Value.absent(),
+                Value<DateTime?> recordedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SampleRowsCompanion(
+                id: id,
+                sessionId: sessionId,
+                lapId: lapId,
+                lapNumber: lapNumber,
+                elapsedS: elapsedS,
+                gpsUpdate: gpsUpdate,
+                gpsDelaySeconds: gpsDelaySeconds,
+                accuracyM: accuracyM,
+                lat: lat,
+                lng: lng,
+                altitudeM: altitudeM,
+                speedMph: speedMph,
+                heading: heading,
+                accelX: accelX,
+                accelY: accelY,
+                accelZ: accelZ,
+                obdUpdate: obdUpdate,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sessionId,
+                Value<String?> lapId = const Value.absent(),
+                Value<int?> lapNumber = const Value.absent(),
+                required double elapsedS,
+                Value<bool> gpsUpdate = const Value.absent(),
+                Value<double> gpsDelaySeconds = const Value.absent(),
+                Value<double> accuracyM = const Value.absent(),
+                required double lat,
+                required double lng,
+                Value<double> altitudeM = const Value.absent(),
+                Value<double> speedMph = const Value.absent(),
+                Value<double> heading = const Value.absent(),
+                Value<double> accelX = const Value.absent(),
+                Value<double> accelY = const Value.absent(),
+                Value<double> accelZ = const Value.absent(),
+                Value<bool> obdUpdate = const Value.absent(),
+                Value<DateTime?> recordedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SampleRowsCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                lapId: lapId,
+                lapNumber: lapNumber,
+                elapsedS: elapsedS,
+                gpsUpdate: gpsUpdate,
+                gpsDelaySeconds: gpsDelaySeconds,
+                accuracyM: accuracyM,
+                lat: lat,
+                lng: lng,
+                altitudeM: altitudeM,
+                speedMph: speedMph,
+                heading: heading,
+                accelX: accelX,
+                accelY: accelY,
+                accelZ: accelZ,
+                obdUpdate: obdUpdate,
+                recordedAt: recordedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SampleRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.sessionId,
+                                referencedTable: $$SampleRowsTableReferences
+                                    ._sessionIdTable(db),
+                                referencedColumn: $$SampleRowsTableReferences
+                                    ._sessionIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SampleRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SampleRowsTable,
+      SampleRow,
+      $$SampleRowsTableFilterComposer,
+      $$SampleRowsTableOrderingComposer,
+      $$SampleRowsTableAnnotationComposer,
+      $$SampleRowsTableCreateCompanionBuilder,
+      $$SampleRowsTableUpdateCompanionBuilder,
+      (SampleRow, $$SampleRowsTableReferences),
+      SampleRow,
+      PrefetchHooks Function({bool sessionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2178,4 +6997,12 @@ class $AppDatabaseManager {
       $$TrackRowsTableTableManager(_db, _db.trackRows);
   $$TrackConfigRowsTableTableManager get trackConfigRows =>
       $$TrackConfigRowsTableTableManager(_db, _db.trackConfigRows);
+  $$SessionRowsTableTableManager get sessionRows =>
+      $$SessionRowsTableTableManager(_db, _db.sessionRows);
+  $$SessionSummaryRowsTableTableManager get sessionSummaryRows =>
+      $$SessionSummaryRowsTableTableManager(_db, _db.sessionSummaryRows);
+  $$LapRowsTableTableManager get lapRows =>
+      $$LapRowsTableTableManager(_db, _db.lapRows);
+  $$SampleRowsTableTableManager get sampleRows =>
+      $$SampleRowsTableTableManager(_db, _db.sampleRows);
 }

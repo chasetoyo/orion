@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/localization/date_formatting.dart';
+import '../../../../core/localization/strings_context.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/generated/app_strings.dart';
+import '../../../../widgets/rl_button.dart';
+import '../../../../widgets/rl_chip.dart';
+import '../../../../widgets/rl_list_row.dart';
+import '../../../../widgets/rl_sheet.dart';
+import '../../application/session_filters.dart';
+import '../../application/sessions_providers.dart';
+import 'session_date_sheets.dart';
+
+/// Sort and filter, in a sheet — the app has no dialogs.
+///
+/// Changes apply live to the list behind the sheet rather than on dismissal,
+/// same as the tracks equivalent, so the effect of a choice — including a
+/// custom date range as it's built up — is visible while still deciding.
+Future<void> showSessionFilterSheet(BuildContext context) {
+  return showRlSheet<void>(
+    context: context,
+    builder: (BuildContext sheetContext) => const _SessionFilterSheet(),
+  );
+}
+
+class _SessionFilterSheet extends ConsumerWidget {
+  const _SessionFilterSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final SessionFilters filters = ref.watch(sessionFiltersProvider);
+    final SessionFiltersController controller = ref.read(
+      sessionFiltersProvider.notifier,
+    );
+
+    return RlSheet(
+      title: strings.sessionsSortFilterTitle,
+      children: <Widget>[
+        RlSectionHeader(label: strings.sessionsSortSection),
+        for (final SessionSort sort in SessionSort.values)
+          RlListRow(
+            label: sort.label(strings),
+            tone: sort == filters.sort ? palette.accent : null,
+            trailing: Icon(
+              sort == filters.sort
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 20,
+              color: sort == filters.sort ? palette.accent : palette.inkFaint,
+            ),
+            onTap: () => controller.setSort(sort),
+          ),
+
+        RlSectionHeader(label: strings.sessionsDateRangeSection),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: <Widget>[
+            for (final SessionDateRange range in SessionDateRange.values)
+              RlChip(
+                label: range.label(strings),
+                selected: filters.range == range,
+                onTap: () => _selectRange(context, controller, filters, range),
+              ),
+          ],
+        ),
+        if (filters.range == SessionDateRange.custom &&
+            filters.from != null &&
+            filters.to != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '${DateFormatting.mediumDate(filters.from!, strings.localeName)}'
+            ' – '
+            '${DateFormatting.mediumDate(filters.to!, strings.localeName)}',
+            style: context.typography.bodySmall,
+          ),
+        ],
+
+        const SizedBox(height: AppSpacing.xl),
+        RlButton(
+          label: strings.sessionsFilterApply,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        RlButton(
+          label: strings.sessionsFilterClear,
+          variant: RlButtonVariant.ghost,
+          // Nothing to clear is a disabled button, not a no-op tap.
+          onPressed: filters.isDefault ? null : controller.clear,
+        ),
+      ],
+    );
+  }
+
+  /// A preset applies immediately. Custom opens two sequential date pickers
+  /// — the second bounded by whatever the first returned, so an end date
+  /// before the start is never offerable.
+  Future<void> _selectRange(
+    BuildContext context,
+    SessionFiltersController controller,
+    SessionFilters filters,
+    SessionDateRange range,
+  ) async {
+    if (range != SessionDateRange.custom) {
+      controller.setDateRange(range);
+      return;
+    }
+
+    final AppStrings strings = context.strings;
+    final DateTime? from = await SessionDateSheets.pick(
+      context: context,
+      title: strings.sessionsDateRangeFromSheetTitle,
+      current: filters.from,
+    );
+    if (from == null || !context.mounted) return;
+
+    final DateTime? to = await SessionDateSheets.pick(
+      context: context,
+      title: strings.sessionsDateRangeToSheetTitle,
+      current: filters.to,
+      earliest: from,
+    );
+    if (to == null || !context.mounted) return;
+
+    controller.setCustomRange(from, to);
+  }
+}

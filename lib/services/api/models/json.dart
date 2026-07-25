@@ -34,6 +34,12 @@ extension JsonReader on Map<String, Object?> {
     return null;
   }
 
+  /// For fields Go always emits (no `omitempty`) but that are still worth
+  /// reading defensively — a telemetry sample's `lat`/`accel_x` and friends.
+  double doubleValue(String key, {double fallback = 0.0}) {
+    return doubleOrNull(key) ?? fallback;
+  }
+
   double? doubleOrNull(String key) {
     final Object? value = this[key];
     if (value is num) return value.toDouble();

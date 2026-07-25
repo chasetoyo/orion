@@ -1,0 +1,298 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raceline/features/sessions/application/session_filters.dart';
+import 'package:raceline/features/sessions/application/session_listing.dart';
+import 'package:raceline/services/database/stored_session.dart';
+
+StoredSession _session({
+  required String id,
+  String? trackName,
+  String? configName,
+  DateTime? startedAt,
+}) {
+  return StoredSession(
+    id: id,
+    userId: 'user-1',
+    trackName: trackName,
+    configName: configName,
+    startedAt: startedAt,
+  );
+}
+
+final DateTime _now = DateTime.utc(2026, 7, 25, 12);
+
+final StoredSession _summitToday = _session(
+  id: 'summit-today',
+  trackName: 'Summit Point',
+  configName: 'Club',
+  startedAt: DateTime.utc(2026, 7, 25, 9),
+);
+final StoredSession _barberLastWeek = _session(
+  id: 'barber-last-week',
+  trackName: 'Barber Motorsports Park',
+  configName: 'Full Course',
+  startedAt: _now.subtract(const Duration(days: 5)),
+);
+final StoredSession _summitLastMonth = _session(
+  id: 'summit-last-month',
+  trackName: 'Summit Point',
+  configName: 'Short',
+  startedAt: _now.subtract(const Duration(days: 20)),
+);
+final StoredSession _kartLastYear = _session(
+  id: 'kart-last-year',
+  trackName: 'Allsports Grand Prix',
+  configName: 'Default',
+  startedAt: DateTime.utc(2025, 3),
+);
+final StoredSession _unknownTrack = _session(id: 'no-track');
+
+final List<StoredSession> _all = <StoredSession>[
+  _summitToday,
+  _barberLastWeek,
+  _summitLastMonth,
+  _kartLastYear,
+  _unknownTrack,
+];
+
+List<String> _ids(List<SessionListing> listings) =>
+    <String>[for (final SessionListing l in listings) l.session.id];
+
+void main() {
+  group('sorting', () {
+    test('date puts the newest session first by default', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(),
+        now: _now,
+      );
+
+      expect(_ids(listings), <String>[
+        'summit-today',
+        'barber-last-week',
+        'summit-last-month',
+        'kart-last-year',
+        'no-track', // no date, sorts last
+      ]);
+    });
+
+    test('trackName sorts alphabetically, unknown tracks last', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(sort: SessionSort.trackName),
+        now: _now,
+      );
+
+      expect(_ids(listings).take(4), <String>[
+        'kart-last-year', // Allsports
+        'barber-last-week', // Barber
+        'summit-today', // Summit Point, newer of the two Summit sessions
+        'summit-last-month',
+      ]);
+      expect(_ids(listings).last, 'no-track');
+    });
+  });
+
+  group('date range', () {
+    test('any shows everything, including sessions with no date', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(),
+        now: _now,
+      );
+
+      expect(listings, hasLength(_all.length));
+    });
+
+    test('last7Days excludes anything older, and the dateless session', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(range: SessionDateRange.last7Days),
+        now: _now,
+      );
+
+      expect(_ids(listings), unorderedEquals(<String>[
+        'summit-today',
+        'barber-last-week',
+      ]));
+    });
+
+    test('last30Days is a wider window than last7Days', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(range: SessionDateRange.last30Days),
+        now: _now,
+      );
+
+      expect(_ids(listings), unorderedEquals(<String>[
+        'summit-today',
+        'barber-last-week',
+        'summit-last-month',
+      ]));
+    });
+
+    test('thisYear excludes last year', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(range: SessionDateRange.thisYear),
+        now: _now,
+      );
+
+      expect(_ids(listings), isNot(contains('kart-last-year')));
+      expect(_ids(listings), contains('summit-today'));
+    });
+
+    test('custom uses the explicit from/to bounds', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: SessionFilters(
+          range: SessionDateRange.custom,
+          from: _now.subtract(const Duration(days: 25)),
+          to: _now.subtract(const Duration(days: 10)),
+        ),
+        now: _now,
+      );
+
+      expect(_ids(listings), <String>['summit-last-month']);
+    });
+
+    test('a boundary date is inclusive on both ends', () {
+      final DateTime exact = _now.subtract(const Duration(days: 5));
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: SessionFilters(
+          range: SessionDateRange.custom,
+          from: exact,
+          to: exact,
+        ),
+        now: _now,
+      );
+
+      expect(_ids(listings), <String>['barber-last-week']);
+    });
+
+    test(
+      'presets are relative to now, not frozen at filter-creation time',
+      () {
+        const SessionFilters filters = SessionFilters(
+          range: SessionDateRange.last7Days,
+        );
+
+        // A week later, "last 7 days" has moved — the session that used to
+        // qualify no longer does, evaluated against the same filters object.
+        final List<SessionListing> aWeekLater = applySessionFilters(
+          sessions: _all,
+          filters: filters,
+          now: _now.add(const Duration(days: 7)),
+        );
+
+        expect(_ids(aWeekLater), isNot(contains('summit-today')));
+      },
+    );
+  });
+
+  group('search', () {
+    test('matches the track name', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(query: 'barber'),
+        now: _now,
+      );
+
+      expect(_ids(listings), <String>['barber-last-week']);
+    });
+
+    test('matches the config name', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(query: 'short'),
+        now: _now,
+      );
+
+      expect(_ids(listings), <String>['summit-last-month']);
+    });
+
+    test('ignores case and surrounding space', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(query: '  SUMMIT  '),
+        now: _now,
+      );
+
+      expect(_ids(listings), <String>['summit-today', 'summit-last-month']);
+    });
+
+    test('a session with no track name never matches a search', () {
+      final List<SessionListing> listings = applySessionFilters(
+        sessions: _all,
+        filters: const SessionFilters(query: 'no-track'),
+        now: _now,
+      );
+
+      expect(listings, isEmpty);
+    });
+  });
+
+  group('SessionFilters', () {
+    test('is default only when nothing has been set', () {
+      expect(const SessionFilters().isDefault, isTrue);
+      expect(const SessionFilters(query: 'x').isDefault, isFalse);
+      expect(
+        const SessionFilters(range: SessionDateRange.last7Days).isDefault,
+        isFalse,
+      );
+      expect(
+        const SessionFilters(sort: SessionSort.trackName).isDefault,
+        isFalse,
+      );
+    });
+
+    test('activeCount counts the date range and a non-default sort, not the search box', () {
+      expect(const SessionFilters().activeCount, 0);
+      expect(const SessionFilters(query: 'x').activeCount, 0);
+      expect(
+        const SessionFilters(range: SessionDateRange.last7Days).activeCount,
+        1,
+      );
+      expect(
+        const SessionFilters(sort: SessionSort.trackName).activeCount,
+        1,
+      );
+      expect(
+        const SessionFilters(
+          range: SessionDateRange.last7Days,
+          sort: SessionSort.trackName,
+        ).activeCount,
+        2,
+      );
+    });
+
+    test('cleared keeps the search text the user typed', () {
+      const SessionFilters filters = SessionFilters(
+        query: 'barber',
+        range: SessionDateRange.last7Days,
+        sort: SessionSort.trackName,
+      );
+
+      final SessionFilters cleared = filters.cleared();
+
+      expect(cleared.query, 'barber');
+      expect(cleared.range, SessionDateRange.any);
+      expect(cleared.sort, SessionSort.date);
+    });
+
+    test('has value equality, including from/to', () {
+      final DateTime from = DateTime.utc(2026);
+      final DateTime to = DateTime.utc(2026, 6);
+
+      expect(
+        SessionFilters(range: SessionDateRange.custom, from: from, to: to),
+        SessionFilters(range: SessionDateRange.custom, from: from, to: to),
+      );
+      expect(
+        const SessionFilters() ==
+            const SessionFilters(sort: SessionSort.trackName),
+        isFalse,
+      );
+    });
+  });
+}

@@ -363,6 +363,150 @@ class AppStringsEn extends AppStrings {
       'Pick a track, connect your adapter and your first session will show up here.';
 
   @override
+  String get sessionsSearchHint => 'Search sessions';
+
+  @override
+  String get sessionsSearchClear => 'Clear search';
+
+  @override
+  String get sessionsLoadingTitle => 'Loading sessions';
+
+  @override
+  String get sessionsLoadingBody =>
+      'Fetching your session history. This happens once.';
+
+  @override
+  String get sessionsNoMatchTitle => 'No sessions match';
+
+  @override
+  String get sessionsNoMatchBody =>
+      'Try a different search, or clear the filters you\'ve set.';
+
+  @override
+  String get sessionsSyncFailed =>
+      'Couldn\'t refresh your sessions. Showing what\'s already on this device.';
+
+  @override
+  String get sessionsSortFilterAction => 'Sort & filter';
+
+  @override
+  String get sessionsSortFilterTitle => 'Sort & filter';
+
+  @override
+  String sessionsFilterActiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filters',
+      one: '1 filter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sessionsSortSection => 'Sort by';
+
+  @override
+  String get sessionsSortDate => 'Date';
+
+  @override
+  String get sessionsSortTrackName => 'Track name';
+
+  @override
+  String get sessionsDateRangeSection => 'Date';
+
+  @override
+  String get sessionsDateRangeAny => 'All time';
+
+  @override
+  String get sessionsDateRangeLast7Days => 'Last 7 days';
+
+  @override
+  String get sessionsDateRangeLast30Days => 'Last 30 days';
+
+  @override
+  String get sessionsDateRangeThisYear => 'This year';
+
+  @override
+  String get sessionsDateRangeCustom => 'Custom range';
+
+  @override
+  String get sessionsDateRangeFromSheetTitle => 'From';
+
+  @override
+  String get sessionsDateRangeToSheetTitle => 'To';
+
+  @override
+  String get sessionsFilterClear => 'Clear filters';
+
+  @override
+  String get sessionsFilterApply => 'Show results';
+
+  @override
+  String get sessionsUnknownTrack => 'Unknown track';
+
+  @override
+  String get sessionsScoring => 'Scoring…';
+
+  @override
+  String get sessionSummaryRatingSection => 'Rating';
+
+  @override
+  String get sessionSummaryScoreOverall => 'Overall';
+
+  @override
+  String get sessionSummaryScorePerformance => 'Performance';
+
+  @override
+  String get sessionSummaryScoreConsistency => 'Consistency';
+
+  @override
+  String get sessionSummaryScoreHandling => 'Handling';
+
+  @override
+  String get sessionSummaryBestLap => 'Best lap';
+
+  @override
+  String get sessionSummaryLapCount => 'Laps';
+
+  @override
+  String get sessionSummaryTotalTime => 'Total time';
+
+  @override
+  String get sessionSummaryTopSpeed => 'Top speed';
+
+  @override
+  String sessionSummaryTopSpeedMph(String speed) {
+    return '$speed mph';
+  }
+
+  @override
+  String sessionSummaryTopSpeedKph(String speed) {
+    return '$speed km/h';
+  }
+
+  @override
+  String get sessionSummaryLapsSection => 'Laps';
+
+  @override
+  String get sessionSummaryOptimalLap => 'Optimal lap';
+
+  @override
+  String get sessionSummaryOutLap => 'Out lap';
+
+  @override
+  String get sessionSummaryScoringTitle => 'Scoring in progress';
+
+  @override
+  String get sessionSummaryScoringBody =>
+      'Check back shortly — this can take a minute right after a session closes.';
+
+  @override
+  String sessionSummaryLapNumber(int number) {
+    return 'Lap $number';
+  }
+
+  @override
   String get liveTitle => 'Live';
 
   @override

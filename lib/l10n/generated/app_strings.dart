@@ -718,6 +718,258 @@ abstract class AppStrings {
   /// **'Pick a track, connect your adapter and your first session will show up here.'**
   String get sessionsEmptyBody;
 
+  /// No description provided for @sessionsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search sessions'**
+  String get sessionsSearchHint;
+
+  /// No description provided for @sessionsSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get sessionsSearchClear;
+
+  /// No description provided for @sessionsLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading sessions'**
+  String get sessionsLoadingTitle;
+
+  /// No description provided for @sessionsLoadingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching your session history. This happens once.'**
+  String get sessionsLoadingBody;
+
+  /// No description provided for @sessionsNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions match'**
+  String get sessionsNoMatchTitle;
+
+  /// No description provided for @sessionsNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different search, or clear the filters you\'ve set.'**
+  String get sessionsNoMatchBody;
+
+  /// No description provided for @sessionsSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh your sessions. Showing what\'s already on this device.'**
+  String get sessionsSyncFailed;
+
+  /// No description provided for @sessionsSortFilterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter'**
+  String get sessionsSortFilterAction;
+
+  /// No description provided for @sessionsSortFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter'**
+  String get sessionsSortFilterTitle;
+
+  /// No description provided for @sessionsFilterActiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 filter} other{{count} filters}}'**
+  String sessionsFilterActiveCount(int count);
+
+  /// No description provided for @sessionsSortSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get sessionsSortSection;
+
+  /// No description provided for @sessionsSortDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get sessionsSortDate;
+
+  /// No description provided for @sessionsSortTrackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name'**
+  String get sessionsSortTrackName;
+
+  /// No description provided for @sessionsDateRangeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get sessionsDateRangeSection;
+
+  /// No description provided for @sessionsDateRangeAny.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get sessionsDateRangeAny;
+
+  /// No description provided for @sessionsDateRangeLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get sessionsDateRangeLast7Days;
+
+  /// No description provided for @sessionsDateRangeLast30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get sessionsDateRangeLast30Days;
+
+  /// No description provided for @sessionsDateRangeThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get sessionsDateRangeThisYear;
+
+  /// No description provided for @sessionsDateRangeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom range'**
+  String get sessionsDateRangeCustom;
+
+  /// No description provided for @sessionsDateRangeFromSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get sessionsDateRangeFromSheetTitle;
+
+  /// No description provided for @sessionsDateRangeToSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get sessionsDateRangeToSheetTitle;
+
+  /// No description provided for @sessionsFilterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get sessionsFilterClear;
+
+  /// No description provided for @sessionsFilterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results'**
+  String get sessionsFilterApply;
+
+  /// No description provided for @sessionsUnknownTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown track'**
+  String get sessionsUnknownTrack;
+
+  /// No description provided for @sessionsScoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoring…'**
+  String get sessionsScoring;
+
+  /// No description provided for @sessionSummaryRatingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get sessionSummaryRatingSection;
+
+  /// No description provided for @sessionSummaryScoreOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get sessionSummaryScoreOverall;
+
+  /// No description provided for @sessionSummaryScorePerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get sessionSummaryScorePerformance;
+
+  /// No description provided for @sessionSummaryScoreConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency'**
+  String get sessionSummaryScoreConsistency;
+
+  /// No description provided for @sessionSummaryScoreHandling.
+  ///
+  /// In en, this message translates to:
+  /// **'Handling'**
+  String get sessionSummaryScoreHandling;
+
+  /// No description provided for @sessionSummaryBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get sessionSummaryBestLap;
+
+  /// No description provided for @sessionSummaryLapCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Laps'**
+  String get sessionSummaryLapCount;
+
+  /// No description provided for @sessionSummaryTotalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Total time'**
+  String get sessionSummaryTotalTime;
+
+  /// No description provided for @sessionSummaryTopSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Top speed'**
+  String get sessionSummaryTopSpeed;
+
+  /// No description provided for @sessionSummaryTopSpeedMph.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} mph'**
+  String sessionSummaryTopSpeedMph(String speed);
+
+  /// No description provided for @sessionSummaryTopSpeedKph.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} km/h'**
+  String sessionSummaryTopSpeedKph(String speed);
+
+  /// No description provided for @sessionSummaryLapsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Laps'**
+  String get sessionSummaryLapsSection;
+
+  /// No description provided for @sessionSummaryOptimalLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Optimal lap'**
+  String get sessionSummaryOptimalLap;
+
+  /// No description provided for @sessionSummaryOutLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Out lap'**
+  String get sessionSummaryOutLap;
+
+  /// No description provided for @sessionSummaryScoringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoring in progress'**
+  String get sessionSummaryScoringTitle;
+
+  /// No description provided for @sessionSummaryScoringBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check back shortly — this can take a minute right after a session closes.'**
+  String get sessionSummaryScoringBody;
+
+  /// No description provided for @sessionSummaryLapNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number}'**
+  String sessionSummaryLapNumber(int number);
+
   /// No description provided for @liveTitle.
   ///
   /// In en, this message translates to:
