@@ -87,6 +87,7 @@ class DioHttpService implements HttpService {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated = true,
+    Duration? timeout,
   }) {
     return _send<T>(
       method: 'POST',
@@ -95,6 +96,7 @@ class DioHttpService implements HttpService {
       query: query,
       decode: decode,
       authenticated: authenticated,
+      timeout: timeout,
     );
   }
 
@@ -144,6 +146,7 @@ class DioHttpService implements HttpService {
     required bool authenticated,
     Object? body,
     Map<String, Object?>? query,
+    Duration? timeout,
   }) async {
     try {
       final Response<Object?> response = await _dio.request<Object?>(
@@ -152,6 +155,11 @@ class DioHttpService implements HttpService {
         queryParameters: _pruneNulls(query),
         options: Options(
           method: method,
+          // Null leaves the client's configured timeouts alone. Both are
+          // widened together: a large upload needs time to go out as well as
+          // time for the answer to come back.
+          sendTimeout: timeout,
+          receiveTimeout: timeout,
           extra: <String, Object?>{
             AuthInterceptor.authenticatedFlag: authenticated,
           },

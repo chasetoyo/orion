@@ -6,6 +6,7 @@ import '../http/http_providers.dart';
 import '../http/http_service.dart';
 import 'api_endpoints.dart';
 import 'models/api_session.dart';
+import 'models/backfill_request.dart';
 
 /// Typed access to recorded sessions, laps and telemetry.
 class SessionsApi {
@@ -54,6 +55,35 @@ class SessionsApi {
       Err<ApiSessionSummary?>(:final AppFailure failure) =>
         failure is NotFoundFailure ? const Ok<ApiSessionSummary?>(null) : result,
     };
+  }
+
+  /// How long to allow a backfill upload.
+  ///
+  /// Generous because the server does a great deal inside this one request:
+  /// it inserts every sample one row at a time, closes each lap, then computes
+  /// the whole summary — all before responding. A twenty-minute session at
+  /// 10 Hz is around twelve thousand rows. The default thirty seconds is not
+  /// close.
+  static const Duration backfillTimeout = Duration(minutes: 5);
+
+  /// `POST /api/v1/sessions/backfill` — uploads a session recorded offline.
+  ///
+  /// Returns the created session. A `201` means a new `historical` session; a
+  /// `200` means the samples were appended to an existing overlapping session
+  /// the server already knew about, which both come back the same way here.
+  ///
+  /// **Not idempotent, and not safely retryable.** The server's overlap check
+  /// excludes `historical` sessions, so calling this twice with the same body
+  /// creates two sessions rather than deduplicating. A caller that cannot tell
+  /// whether a request arrived — a timeout — must ask the user rather than
+  /// retry.
+  Future<Result<ApiSession>> backfill(BackfillRequest request) {
+    return _http.post<ApiSession>(
+      ApiEndpoints.sessionBackfill,
+      body: request.toJson(),
+      timeout: backfillTimeout,
+      decode: Decode.object<ApiSession>(ApiSession.fromJson),
+    );
   }
 
   /// `GET /api/v1/sessions/{id}/laps` — a bare JSON array, unpaginated.

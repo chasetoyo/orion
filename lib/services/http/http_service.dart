@@ -19,12 +19,21 @@ abstract interface class HttpService {
     bool authenticated,
   });
 
+  /// [timeout] overrides the client's configured send and receive timeouts
+  /// for this one request.
+  ///
+  /// Exists for session backfill, which is a single unchunkable upload of
+  /// every sample in a session — thousands of rows that the server inserts
+  /// one at a time and then summarises, all inside the request. The default
+  /// thirty seconds is nowhere near enough, and raising it globally would
+  /// make every ordinary call hang for minutes when the network is bad.
   Future<Result<T>> post<T>(
     String path, {
     required ResponseDecoder<T> decode,
     Object? body,
     Map<String, Object?>? query,
     bool authenticated,
+    Duration? timeout,
   });
 
   Future<Result<T>> put<T>(

@@ -34,6 +34,10 @@ class ScriptedHttpService implements HttpService {
     bool authenticated = true,
   }) async => _next<T>('GET', path, null, query, decode);
 
+  /// Timeouts requested per request, in order, so a test can assert that a
+  /// large upload asked for more than the client's default.
+  final List<Duration?> timeouts = <Duration?>[];
+
   @override
   Future<Result<T>> post<T>(
     String path, {
@@ -41,7 +45,11 @@ class ScriptedHttpService implements HttpService {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated = true,
-  }) async => _next<T>('POST', path, body, query, decode);
+    Duration? timeout,
+  }) async {
+    timeouts.add(timeout);
+    return _next<T>('POST', path, body, query, decode);
+  }
 
   @override
   Future<Result<T>> put<T>(

@@ -7,7 +7,10 @@ import '../../../core/units/position_fix.dart';
 /// Cornering and braking load in G, derived from GPS alone.
 @immutable
 class DerivedAcceleration {
-  const DerivedAcceleration({required this.lateralG, required this.longitudinalG});
+  const DerivedAcceleration({
+    required this.lateralG,
+    required this.longitudinalG,
+  });
 
   static const DerivedAcceleration zero = DerivedAcceleration(
     lateralG: 0,
@@ -66,15 +69,12 @@ DerivedAcceleration derivedAcceleration({
   if (heading != null &&
       previousHeading != null &&
       speedMs >= _minimumSpeedForHeadingMs) {
-    final double turnRate = _headingDeltaRadians(previousHeading, heading) /
-        seconds;
+    final double turnRate =
+        _headingDeltaRadians(previousHeading, heading) / seconds;
     lateral = speedMs * turnRate / _gravity;
   }
 
-  return DerivedAcceleration(
-    lateralG: lateral,
-    longitudinalG: longitudinal,
-  );
+  return DerivedAcceleration(lateralG: lateral, longitudinalG: longitudinal);
 }
 
 const double _gravity = 9.80665;

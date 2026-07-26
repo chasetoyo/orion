@@ -91,8 +91,7 @@ class LapTimerState {
   bool get hasStartedTiming => phase == LapTimerPhase.running;
 
   /// Racing laps completed. The out-lap is not one.
-  int get completedLaps =>
-      currentLapNumber > 0 ? currentLapNumber - 1 : 0;
+  int get completedLaps => currentLapNumber > 0 ? currentLapNumber - 1 : 0;
 
   LapTimerState copyWith({
     LapTimerPhase? phase,
