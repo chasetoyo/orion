@@ -10,38 +10,32 @@ import 'package:raceline/features/sessions/presentation/widgets/rating_radar.dar
 import 'package:raceline/l10n/generated/app_strings.dart';
 import 'package:raceline/services/api/models/api_session.dart';
 import 'package:raceline/services/database/database_providers.dart';
-import 'package:raceline/services/database/drift/app_database.dart';
-import 'package:raceline/services/database/drift/drift_session_store.dart';
-import 'package:raceline/services/database/session_store.dart';
+import 'package:raceline/services/database/stored_session.dart';
 import 'package:raceline/services/http/http_providers.dart';
 import 'package:raceline/widgets/rl_stat_tile.dart';
 
+import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
 void main() {
-  late AppDatabase database;
-  late SessionStore store;
+  late FakeSessionStore store;
 
   setUp(() {
-    database = AppDatabase.memory();
-    store = DriftSessionStore(database);
-    addTearDown(database.close);
+    store = FakeSessionStore(<StoredSession>[storedSession(id: sessionId)]);
   });
 
-  // A real DriftSessionStore against AppDatabase.memory(), not a fake — the
-  // providers under test (sessionLapsProvider, sessionOptimalLapProvider)
-  // depend on genuine store semantics (a lap-cache miss falling through to
-  // the network, samples accumulating per lap) that a hand-rolled fake would
-  // have to reimplement anyway. Pre-seeding through the store's own upsert
-  // methods means every case starts from a cache hit, so the scripted HTTP
-  // service is only ever a safety net, matching the rest of the suite.
-  Widget host({String id = sessionId, ScriptedHttpService? http}) {
+  Widget host({ScriptedHttpService? http}) {
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
+        // sessionSummaryFetchProvider fires on every open where the store
+        // doesn't already have a summary — a "still computing" response
+        // keeps that a no-op rather than an error for every test that isn't
+        // specifically about a scored session (which never issues the
+        // request at all, since the store already has one).
         httpServiceProvider.overrideWithValue(
-          http ?? ScriptedHttpService(<Object?>[]),
+          http ?? ScriptedHttpService(<Object?>[summaryComputingJson]),
         ),
         keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       ],
@@ -49,7 +43,7 @@ void main() {
         theme: AppTheme.light(),
         localizationsDelegates: AppStrings.localizationsDelegates,
         supportedLocales: AppStrings.supportedLocales,
-        home: SessionSummaryScreen(sessionId: id),
+        home: SessionSummaryScreen(sessionId: sessionId),
       ),
     );
   }
@@ -57,7 +51,6 @@ void main() {
   testWidgets('a scored session shows the rating radar and stat tiles', (
     WidgetTester tester,
   ) async {
-    await store.upsertSessions(<ApiSession>[session()]);
     await store.upsertSummary(sessionId, summary());
 
     await tester.pumpWidget(host());
@@ -79,8 +72,6 @@ void main() {
   testWidgets('an unscored session shows the scoring-in-progress state', (
     WidgetTester tester,
   ) async {
-    await store.upsertSessions(<ApiSession>[session()]);
-
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
@@ -91,7 +82,6 @@ void main() {
   testWidgets('the best lap is tinted best and the worst is tinted danger', (
     WidgetTester tester,
   ) async {
-    await store.upsertSessions(<ApiSession>[session()]);
     await store.upsertLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
       ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 95000)),
@@ -111,7 +101,6 @@ void main() {
   testWidgets(
     'the optimal lap row appears once two laps have cached samples',
     (WidgetTester tester) async {
-      await store.upsertSessions(<ApiSession>[session()]);
       await store.upsertLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
         ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000)),
@@ -137,7 +126,6 @@ void main() {
   testWidgets(
     'the optimal lap row is absent with fewer than two sampled laps',
     (WidgetTester tester) async {
-      await store.upsertSessions(<ApiSession>[session()]);
       await store.upsertLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
       ]);
@@ -152,7 +140,6 @@ void main() {
   testWidgets('tapping a closed lap pushes lap playback', (
     WidgetTester tester,
   ) async {
-    await store.upsertSessions(<ApiSession>[session()]);
     await store.upsertLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
     ]);
@@ -169,7 +156,6 @@ void main() {
   testWidgets('an unclosed lap is shown but is not tappable', (
     WidgetTester tester,
   ) async {
-    await store.upsertSessions(<ApiSession>[session()]);
     await store.upsertLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1')), // no duration
     ]);
