@@ -406,6 +406,18 @@ abstract class AppStrings {
   /// **'An unexpected error occurred.'**
   String get errorUnknown;
 
+  /// No description provided for @errorLocationPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'RaceLine needs location access to time your laps.'**
+  String get errorLocationPermission;
+
+  /// No description provided for @errorStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save to this device. Free up some space — your session is still being recorded.'**
+  String get errorStorage;
+
   /// No description provided for @errorInvalidCredentials.
   ///
   /// In en, this message translates to:

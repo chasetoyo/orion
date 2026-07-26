@@ -177,6 +177,14 @@ class AppStringsEn extends AppStrings {
   String get errorUnknown => 'An unexpected error occurred.';
 
   @override
+  String get errorLocationPermission =>
+      'RaceLine needs location access to time your laps.';
+
+  @override
+  String get errorStorage =>
+      'Couldn\'t save to this device. Free up some space — your session is still being recorded.';
+
+  @override
   String get errorInvalidCredentials => 'That email and password don\'t match.';
 
   @override

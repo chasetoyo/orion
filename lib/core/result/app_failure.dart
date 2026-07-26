@@ -114,6 +114,29 @@ enum AuthFailureReason {
   unknown,
 }
 
+/// The OS refused something the user has to grant — location, most of all.
+///
+/// Distinct from [UnauthorizedFailure], which is about a bearer token: this
+/// one is fixed by the user changing their mind, not by signing in again.
+class PermissionFailure extends AppFailure {
+  const PermissionFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorLocationPermission;
+}
+
+/// The local database refused a write.
+///
+/// Rare, and almost always a full disk. Worth its own case because the thing
+/// at risk is a recording that exists nowhere else, so the message has to say
+/// what is in danger rather than shrugging.
+class StorageFailure extends AppFailure {
+  const StorageFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorStorage;
+}
+
 /// Anything we failed to classify.
 class UnknownFailure extends AppFailure {
   const UnknownFailure({super.cause, super.stackTrace});

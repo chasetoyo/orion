@@ -70,6 +70,8 @@
   "errorUnauthorized": "Your session expired. Sign in again.",
   "errorNotFound": "We couldn't find what you were looking for.",
   "errorUnknown": "An unexpected error occurred.",
+  "errorLocationPermission": "RaceLine needs location access to time your laps.",
+  "errorStorage": "Couldn't save to this device. Free up some space — your session is still being recorded.",
   "errorInvalidCredentials": "That email and password don't match.",
   "errorEmailInUse": "An account already uses that email.",
   "errorWeakPassword": "Pick a stronger password.",

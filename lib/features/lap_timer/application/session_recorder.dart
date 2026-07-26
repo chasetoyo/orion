@@ -1,0 +1,379 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/result/app_failure.dart';
+import '../../../core/units/geo_bounds.dart';
+import '../../../core/units/lap_time.dart';
+import '../../../core/units/position_fix.dart';
+import '../../../services/api/models/track_geometry.dart';
+import '../../../services/database/database_providers.dart';
+import '../../../services/database/recorded_session.dart';
+import '../../../services/database/recording_store.dart';
+import '../../../services/location/location_providers.dart';
+import '../../../services/location/location_service.dart';
+import 'derived_acceleration.dart';
+import 'lap_crossing_detector.dart';
+import 'lap_timer_state.dart';
+import 'live_delta.dart';
+
+/// Everything the recorder needs to know about where it is.
+@immutable
+class LapTimerSetup {
+  const LapTimerSetup({
+    required this.trackConfigId,
+    required this.startLine,
+    this.bounds,
+  });
+
+  final String trackConfigId;
+  final GeoSegment startLine;
+
+  /// Null when the track's geometry doesn't locate it well enough to tell
+  /// when the car has left. Sessions then simply run until stopped by hand.
+  final GeoBounds? bounds;
+}
+
+/// Records a session and times its laps.
+///
+/// Headless on purpose: it owns no widgets, holds no `BuildContext`, and
+/// nothing about it assumes a phone screen. A CarPlay or Android Auto surface
+/// would attach to this same state rather than needing a second
+/// implementation.
+class SessionRecorder extends Notifier<LapTimerState> {
+  /// Samples buffered before a write. At 10 Hz this is ten seconds of data,
+  /// which bounds what a crash costs without keeping the disk busy for a
+  /// whole session.
+  static const int flushSampleThreshold = 100;
+
+  /// …and a time limit for the same, so a 1 Hz receiver doesn't hold a
+  /// hundred seconds of driving in memory.
+  static const Duration flushInterval = Duration(seconds: 5);
+
+  /// How long the car must be continuously outside the track's bounds before
+  /// the session ends itself. Long enough to survive a wrong turn, a stray
+  /// fix or a lap that runs wide onto the grass; short enough that driving
+  /// home doesn't record the journey.
+  static const Duration boundsExitGrace = Duration(seconds: 90);
+
+  /// The smallest `elapsed_s` the backend will accept. Go's
+  /// `binding:"required"` on a float64 rejects an exact `0.0` and fails the
+  /// entire upload with an opaque 400, so the first sample of every session
+  /// is floored to this.
+  static const double minimumElapsedSeconds = 0.001;
+
+  StreamSubscription<PositionFix>? _subscription;
+  LapCrossingDetector? _detector;
+  LapTimerSetup? _setup;
+
+  final List<RecordedSample> _pending = <RecordedSample>[];
+  DateTime? _lastFlushAt;
+  bool _isFlushing = false;
+
+  PositionFix? _previousFix;
+  DateTime? _lastInsideAt;
+
+  LapTrace? _referenceLap;
+  LapTrace _currentLap = LapTrace();
+
+  bool _disposed = false;
+
+  RecordingStore get _store => ref.read(recordingStoreProvider);
+
+  LocationService get _location => ref.read(locationServiceProvider);
+
+  @override
+  LapTimerState build() {
+    ref.onDispose(() {
+      _disposed = true;
+      unawaited(_subscription?.cancel());
+    });
+    return const LapTimerState();
+  }
+
+  /// Arms the timer and begins recording the out-lap.
+  ///
+  /// Timing does not start here — that waits for the first crossing of the
+  /// start line, which is what makes the out-lap lap 0 and the first timed
+  /// lap lap 1, exactly as the backend expects.
+  /// [now] is injectable for the same reason as on the sync controllers: a
+  /// test needs the session's start instant to sit in the same timeline as
+  /// the fixes it feeds in, and a real clock puts them decades apart.
+  Future<void> start(LapTimerSetup setup, {DateTime? now}) async {
+    if (state.phase.isRecording) return;
+
+    final LocationAvailability availability = await _location.availability();
+    if (!availability.isGranted) {
+      _set(
+        state.copyWith(
+          phase: LapTimerPhase.idle,
+          failure: const PermissionFailure(),
+        ),
+      );
+      return;
+    }
+
+    final DateTime startedAt = now ?? DateTime.now().toUtc();
+    final String id = _generateRecordingId(startedAt);
+
+    try {
+      await _store.startRecording(
+        id: id,
+        trackConfigId: setup.trackConfigId,
+        startedAt: startedAt,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('RaceLine: could not open a recording: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      _set(state.copyWith(failure: const StorageFailure()));
+      return;
+    }
+
+    _setup = setup;
+    _detector = LapCrossingDetector(startLine: setup.startLine);
+    _pending.clear();
+    _lastFlushAt = startedAt;
+    _previousFix = null;
+    _lastInsideAt = startedAt;
+    _referenceLap = null;
+    _currentLap = LapTrace();
+
+    _set(
+      LapTimerState(
+        phase: LapTimerPhase.awaitingFix,
+        recordingId: id,
+        sessionStartedAt: startedAt,
+        currentLapStartedAt: startedAt,
+      ),
+    );
+
+    _subscription = _location.watch().listen(
+      _onFix,
+      onError: (Object error) {
+        debugPrint('RaceLine: position stream failed: $error');
+        _set(state.copyWith(failure: const UnknownFailure()));
+      },
+    );
+  }
+
+  /// Ends the session, flushes what's left and closes the recording.
+  Future<void> stop({DateTime? now}) async {
+    if (!state.phase.isRecording) return;
+
+    await _subscription?.cancel();
+    _subscription = null;
+
+    final String? id = state.recordingId;
+    _set(state.copyWith(phase: LapTimerPhase.finished));
+    if (id == null) return;
+
+    await _flush(force: true);
+    try {
+      // The last fix's time, not the wall clock: a session that ended because
+      // the car left the track ended when it left, not when the grace period
+      // happened to expire.
+      final DateTime endedAt =
+          now ?? _previousFix?.timestamp ?? DateTime.now().toUtc();
+      await _store.finishRecording(id, endedAt);
+    } catch (error) {
+      debugPrint('RaceLine: could not close the recording: $error');
+      _set(state.copyWith(failure: const StorageFailure()));
+    }
+  }
+
+  /// Returns to idle once the driver has seen the finished session.
+  void reset() {
+    if (state.phase == LapTimerPhase.idle) return;
+    _set(const LapTimerState());
+  }
+
+  Future<void> _onFix(PositionFix fix) async {
+    if (_disposed || !state.phase.isRecording) return;
+
+    final DateTime? sessionStart = state.sessionStartedAt;
+    if (sessionStart == null) return;
+
+    // A cached fix delivered after the stream opens can predate the session.
+    // Recording it would give the sample a negative elapsed_s, which the
+    // backend rejects outright.
+    if (fix.timestamp.isBefore(sessionStart)) return;
+
+    LapTimerState next = state;
+    if (next.phase == LapTimerPhase.awaitingFix) {
+      next = next.copyWith(phase: LapTimerPhase.armed, clearFailure: true);
+    }
+
+    final DateTime? crossing = _detector?.offer(fix);
+    if (crossing != null) {
+      next = _applyCrossing(next, crossing);
+    }
+
+    next = _applyBounds(next, fix);
+    _recordSample(fix, sessionStart, next.currentLapNumber);
+
+    final Duration? delta = _updateTraces(fix, next);
+    next = next.copyWith(
+      sampleCount: next.sampleCount + 1,
+      liveDelta: delta,
+      clearLiveDelta: delta == null,
+    );
+
+    _set(next);
+    await _flush();
+
+    if (next.isOutsideBounds && _hasLeftForGood(fix.timestamp)) {
+      await stop();
+    }
+  }
+
+  /// Closes the lap that was running and opens the next one.
+  LapTimerState _applyCrossing(LapTimerState current, DateTime crossing) {
+    final DateTime? lapStart = current.currentLapStartedAt;
+
+    // The out-lap has no time worth reporting — it started when the driver
+    // pressed go, not at a line — so crossing out of it only starts the clock.
+    if (current.phase != LapTimerPhase.running || lapStart == null) {
+      _referenceLap = null;
+      _currentLap = LapTrace();
+      return current.copyWith(
+        phase: LapTimerPhase.running,
+        currentLapNumber: 1,
+        currentLapStartedAt: crossing,
+        clearLiveDelta: true,
+      );
+    }
+
+    final LapTime lap = LapTime.fromMilliseconds(
+      crossing.difference(lapStart).inMilliseconds,
+    );
+    final LapTime? best = current.bestLap;
+    final bool isBest = best == null || lap.milliseconds < best.milliseconds;
+
+    _referenceLap = _currentLap;
+    _currentLap = LapTrace();
+
+    return current.copyWith(
+      currentLapNumber: current.currentLapNumber + 1,
+      currentLapStartedAt: crossing,
+      lastLap: lap,
+      bestLap: isBest ? lap : best,
+      sessionBestSetAt: isBest ? crossing : current.sessionBestSetAt,
+      clearLiveDelta: true,
+    );
+  }
+
+  LapTimerState _applyBounds(LapTimerState current, PositionFix fix) {
+    final GeoBounds? bounds = _setup?.bounds;
+    if (bounds == null) return current;
+
+    final bool inside = bounds.contains(fix.position);
+    if (inside) _lastInsideAt = fix.timestamp;
+    return current.copyWith(isOutsideBounds: !inside);
+  }
+
+  bool _hasLeftForGood(DateTime now) {
+    final DateTime? lastInside = _lastInsideAt;
+    if (lastInside == null) return false;
+    return now.difference(lastInside) >= boundsExitGrace;
+  }
+
+  void _recordSample(PositionFix fix, DateTime sessionStart, int lapNumber) {
+    final PositionFix? previous = _previousFix;
+    _previousFix = fix;
+
+    final DerivedAcceleration g = previous == null
+        ? DerivedAcceleration.zero
+        : derivedAcceleration(previous: previous, current: fix);
+
+    final double elapsed = math.max(
+      minimumElapsedSeconds,
+      fix.timestamp.difference(sessionStart).inMicroseconds / 1e6,
+    );
+
+    _pending.add(
+      RecordedSample(
+        lapNumber: lapNumber,
+        elapsedS: elapsed,
+        lat: fix.latitude,
+        lng: fix.longitude,
+        accuracyM: fix.accuracyM ?? 0,
+        altitudeM: fix.altitudeM ?? 0,
+        speedMph: fix.speedMph ?? 0,
+        heading: fix.heading ?? 0,
+        accelX: g.longitudinalG,
+        accelY: g.lateralG,
+        // Vertical stays at its default of 1: no accelerometer, so gravity
+        // and nothing else.
+        recordedAt: fix.timestamp,
+      ),
+    );
+  }
+
+  /// Extends the current lap's trace and returns the live gap to the previous
+  /// lap, or null while there is nothing honest to compare against.
+  Duration? _updateTraces(PositionFix fix, LapTimerState current) {
+    final DateTime? lapStart = current.currentLapStartedAt;
+    if (lapStart == null) return null;
+
+    _currentLap.add(fix.position, fix.timestamp.difference(lapStart));
+    if (current.phase != LapTimerPhase.running) return null;
+
+    return liveDelta(reference: _referenceLap, current: _currentLap);
+  }
+
+  Future<void> _flush({bool force = false}) async {
+    if (_isFlushing || _pending.isEmpty) return;
+
+    final DateTime newest = _pending.last.recordedAt;
+    final DateTime? lastFlush = _lastFlushAt;
+    final bool dueByTime =
+        lastFlush == null || newest.difference(lastFlush) >= flushInterval;
+    if (!force && _pending.length < flushSampleThreshold && !dueByTime) {
+      return;
+    }
+
+    final String? id = state.recordingId;
+    if (id == null) return;
+
+    final List<RecordedSample> batch = List<RecordedSample>.of(_pending);
+    _pending.clear();
+    _lastFlushAt = newest;
+    _isFlushing = true;
+    try {
+      await _store.appendSamples(id, batch);
+    } catch (error) {
+      debugPrint('RaceLine: could not flush samples: $error');
+      // Put them back rather than losing the driving. The next flush tries
+      // again, and a full disk surfaces as a failure the screen can show.
+      _pending.insertAll(0, batch);
+      _set(state.copyWith(failure: const StorageFailure()));
+    } finally {
+      _isFlushing = false;
+    }
+  }
+
+  /// Riverpod throws on a write after disposal, and a fix can land in that
+  /// window. The equality check keeps an unchanged tick from waking the
+  /// screen.
+  void _set(LapTimerState next) {
+    if (_disposed || next == state) return;
+    state = next;
+  }
+
+  /// Unique enough without pulling in a UUID package: the start instant to
+  /// the microsecond, plus randomness in case two sessions somehow begin in
+  /// the same one.
+  static String _generateRecordingId(DateTime startedAt) {
+    final int suffix = math.Random().nextInt(0xFFFFFF);
+    return 'rec-${startedAt.microsecondsSinceEpoch}-'
+        '${suffix.toRadixString(16).padLeft(6, '0')}';
+  }
+}
+
+final NotifierProvider<SessionRecorder, LapTimerState> sessionRecorderProvider =
+    NotifierProvider<SessionRecorder, LapTimerState>(
+      SessionRecorder.new,
+      name: 'sessionRecorder',
+    );
