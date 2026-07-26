@@ -48,11 +48,11 @@ void main() {
     });
 
     test('the first point anchors elapsed time without adding distance', () {
-      final LapTrace trace = LapTrace();
       // A lap begins at an interpolated line crossing, so its first fix
       // arrives a fraction of a second later — not at zero.
-      trace.add(at(0), const Duration(milliseconds: 120));
-      trace.add(at(1), const Duration(milliseconds: 1120));
+      final LapTrace trace = LapTrace()
+        ..add(at(0), const Duration(milliseconds: 120))
+        ..add(at(1), const Duration(milliseconds: 1120));
 
       expect(trace.distanceMetres, greaterThan(0));
       expect(trace.timeAtDistance(0), const Duration(milliseconds: 120));

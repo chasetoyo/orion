@@ -34,18 +34,20 @@ void main() {
     });
 
     test('is positive under acceleration', () {
-      // 0 to 60 mph in one second is 26.8 m/s², about 2.7 G.
+      // 0 to 60 mph in one second is 26.8 m/s², about 2.7 G. 60 is the
+      // helper's default speed.
       final DerivedAcceleration g = derivedAcceleration(
         previous: fix(seconds: 0, speedMph: 0),
-        current: fix(seconds: 1, speedMph: 60),
+        current: fix(seconds: 1),
       );
 
       expect(g.longitudinalG, closeTo(2.73, 0.02));
     });
 
     test('is negative under braking', () {
+      // From the helper's default 60 mph to a standstill in one second.
       final DerivedAcceleration g = derivedAcceleration(
-        previous: fix(seconds: 0, speedMph: 60),
+        previous: fix(seconds: 0),
         current: fix(seconds: 1, speedMph: 0),
       );
 
@@ -72,8 +74,9 @@ void main() {
       const double turnRate = 30 * math.pi / 180;
       const double expectedG = speedMs * turnRate / 9.80665;
 
+      // The helper's default heading is 0, i.e. due north.
       final DerivedAcceleration g = derivedAcceleration(
-        previous: fix(seconds: 0, heading: 0),
+        previous: fix(seconds: 0),
         current: fix(seconds: 1, heading: 30),
       );
 
@@ -83,12 +86,12 @@ void main() {
 
     test('a left turn is the negative of a right turn', () {
       final DerivedAcceleration right = derivedAcceleration(
-        previous: fix(seconds: 0, heading: 0),
+        previous: fix(seconds: 0),
         current: fix(seconds: 1, heading: 30),
       );
       final DerivedAcceleration left = derivedAcceleration(
         previous: fix(seconds: 0, heading: 30),
-        current: fix(seconds: 1, heading: 0),
+        current: fix(seconds: 1),
       );
 
       expect(left.lateralG, closeTo(-right.lateralG, 1e-9));
@@ -111,7 +114,7 @@ void main() {
       // A stationary phone swings its reported heading through tens of
       // degrees a second.
       final DerivedAcceleration g = derivedAcceleration(
-        previous: fix(seconds: 0, speedMph: 1, heading: 0),
+        previous: fix(seconds: 0, speedMph: 1),
         current: fix(seconds: 1, speedMph: 1, heading: 90),
       );
 
@@ -133,7 +136,7 @@ void main() {
     test('is zero when no time passed', () {
       final DerivedAcceleration g = derivedAcceleration(
         previous: fix(seconds: 1, speedMph: 0),
-        current: fix(seconds: 1, speedMph: 60),
+        current: fix(seconds: 1),
       );
 
       expect(g.longitudinalG, 0);
@@ -143,7 +146,7 @@ void main() {
     test('lateral is zero when heading is unreported, longitudinal is not', () {
       final DerivedAcceleration g = derivedAcceleration(
         previous: fix(seconds: 0, speedMph: 40, heading: null),
-        current: fix(seconds: 1, speedMph: 60, heading: null),
+        current: fix(seconds: 1, heading: null),
       );
 
       expect(g.lateralG, 0);
