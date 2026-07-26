@@ -41,6 +41,20 @@ abstract final class AppColors {
   static const Color scoreHigh = Color(0xFF0EA5A5);
   static const Color scoreMid = Color(0xFFD9A72C);
   static const Color scoreLow = Color(0xFFE0553D);
+
+  // Full-bleed variants of the delta hues above, for the stopwatch
+  // background. The same signal — ahead, behind, session best — just deeper,
+  // because [deltaFaster]/[deltaSlower]/[deltaBest] are calibrated as mid-tone
+  // text colours on a light or dark surface, not as a fill white digits sit on
+  // top of; used directly, the mid-tone reads as barely more than 2.5:1
+  // contrast against white.
+  static const Color timerAhead = Color(0xFF1E7D4B);
+  static const Color timerBehind = Color(0xFFB23B33);
+  static const Color timerBest = Color(0xFF6D28D9);
+
+  // Neutral fill for the stopwatch before there's anything to compare
+  // against — the out-lap, or a first lap with no reference yet.
+  static const Color timerNeutral = Color(0xFF2A2E34);
 }
 
 /// Semantic colours resolved per brightness.
@@ -64,6 +78,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.scoreHigh,
     required this.scoreMid,
     required this.scoreLow,
+    required this.timerAhead,
+    required this.timerBehind,
+    required this.timerBest,
+    required this.timerNeutral,
+    required this.onTimer,
   });
 
   factory AppPalette.light() => const AppPalette(
@@ -84,6 +103,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     scoreHigh: AppColors.scoreHigh,
     scoreMid: AppColors.scoreMid,
     scoreLow: AppColors.scoreLow,
+    timerAhead: AppColors.timerAhead,
+    timerBehind: AppColors.timerBehind,
+    timerBest: AppColors.timerBest,
+    timerNeutral: AppColors.timerNeutral,
+    onTimer: AppColors.white,
   );
 
   factory AppPalette.dark() => const AppPalette(
@@ -104,6 +128,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     scoreHigh: AppColors.scoreHigh,
     scoreMid: AppColors.scoreMid,
     scoreLow: AppColors.scoreLow,
+    timerAhead: AppColors.timerAhead,
+    timerBehind: AppColors.timerBehind,
+    timerBest: AppColors.timerBest,
+    timerNeutral: AppColors.timerNeutral,
+    onTimer: AppColors.white,
   );
 
   final Brightness brightness;
@@ -141,6 +170,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color scoreMid;
   final Color scoreLow;
 
+  /// Full-screen stopwatch fills. Same meaning as [success]/[danger]/[best] —
+  /// ahead, behind, session best — deepened for a background rather than
+  /// text, and [timerNeutral] for before there's a lap to compare against.
+  final Color timerAhead;
+  final Color timerBehind;
+  final Color timerBest;
+  final Color timerNeutral;
+
+  /// Text and icon colour atop any of the four timer fills above. One slot
+  /// because all four are dark and saturated enough for the same white to sit
+  /// on top of every one of them.
+  final Color onTimer;
+
   bool get isDark => brightness == Brightness.dark;
 
   @override
@@ -162,6 +204,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? scoreHigh,
     Color? scoreMid,
     Color? scoreLow,
+    Color? timerAhead,
+    Color? timerBehind,
+    Color? timerBest,
+    Color? timerNeutral,
+    Color? onTimer,
   }) {
     return AppPalette(
       brightness: brightness ?? this.brightness,
@@ -181,6 +228,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
       scoreHigh: scoreHigh ?? this.scoreHigh,
       scoreMid: scoreMid ?? this.scoreMid,
       scoreLow: scoreLow ?? this.scoreLow,
+      timerAhead: timerAhead ?? this.timerAhead,
+      timerBehind: timerBehind ?? this.timerBehind,
+      timerBest: timerBest ?? this.timerBest,
+      timerNeutral: timerNeutral ?? this.timerNeutral,
+      onTimer: onTimer ?? this.onTimer,
     );
   }
 
@@ -205,6 +257,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
       scoreHigh: Color.lerp(scoreHigh, other.scoreHigh, t)!,
       scoreMid: Color.lerp(scoreMid, other.scoreMid, t)!,
       scoreLow: Color.lerp(scoreLow, other.scoreLow, t)!,
+      timerAhead: Color.lerp(timerAhead, other.timerAhead, t)!,
+      timerBehind: Color.lerp(timerBehind, other.timerBehind, t)!,
+      timerBest: Color.lerp(timerBest, other.timerBest, t)!,
+      timerNeutral: Color.lerp(timerNeutral, other.timerNeutral, t)!,
+      onTimer: Color.lerp(onTimer, other.onTimer, t)!,
     );
   }
 }

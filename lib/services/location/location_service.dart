@@ -74,4 +74,17 @@ abstract interface class LocationService {
   ///
   /// Listening starts the hardware; cancelling stops it. Nothing else does.
   Stream<PositionFix> watch();
+
+  /// Sends the driver to this app's entry in system settings.
+  ///
+  /// The only way out of [LocationAvailability.deniedForever] — neither
+  /// platform will show a permission prompt again once denied twice.
+  Future<void> openAppSettings();
+
+  /// Sends the driver to the device's location-services toggle.
+  ///
+  /// Separate from [openAppSettings]: [LocationAvailability.serviceDisabled]
+  /// is the whole device's GPS being off, which no per-app permission screen
+  /// can fix.
+  Future<void> openLocationSettings();
 }

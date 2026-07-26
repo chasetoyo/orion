@@ -1,0 +1,373 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/units/lap_time.dart';
+import '../../../core/units/measurement_labels.dart';
+import '../../../l10n/generated/app_strings.dart';
+import '../../../services/screen/screen_providers.dart';
+import '../../../services/screen/screen_wake_service.dart';
+import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_pressable.dart';
+import '../../../widgets/rl_sheet.dart';
+import '../application/lap_timer_state.dart';
+import '../application/session_recorder.dart';
+
+/// The running session, full screen.
+///
+/// No app bar, no tab bar, no back gesture — the only way out is [End],
+/// confirmed. A glance at the colour is the whole interface: everything else
+/// is secondary to "am I ahead or behind, right now".
+class StopwatchScreen extends ConsumerStatefulWidget {
+  const StopwatchScreen({required this.setup, super.key});
+
+  static Route<void> route(LapTimerSetup setup) {
+    return MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => StopwatchScreen(setup: setup),
+    );
+  }
+
+  final LapTimerSetup setup;
+
+  @override
+  ConsumerState<StopwatchScreen> createState() => _StopwatchScreenState();
+}
+
+class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
+    with SingleTickerProviderStateMixin {
+  /// Recomputed from wall time on every tick, so this doesn't hold — and
+  /// can't drift from — anything the recorder itself owns.
+  late final Ticker _ticker;
+
+  /// Tapping the big readout swaps it between the live delta and the
+  /// current lap's own elapsed time.
+  bool _showDelta = true;
+
+  /// Read once in [initState] and held rather than fetched again in
+  /// [dispose]: Riverpod's `ref` refuses reads once the element has started
+  /// unmounting, and `dispose` runs after that point.
+  late final ScreenWakeService _screenWake;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((Duration _) => setState(() {}))..start();
+    _screenWake = ref.read(screenWakeServiceProvider);
+
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    _screenWake.enable();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(sessionRecorderProvider.notifier).start(widget.setup);
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
+      DeviceOrientation.portraitUp,
+    ]);
+    _screenWake.disable();
+    super.dispose();
+  }
+
+  Future<void> _confirmEnd() async {
+    final AppStrings strings = context.strings;
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.stopwatchEndConfirmTitle,
+      message: strings.stopwatchEndConfirmBody,
+      confirmLabel: strings.stopwatchEndConfirmAction,
+      cancelLabel: strings.actionCancel,
+    );
+    if (confirmed != true) return;
+
+    await ref.read(sessionRecorderProvider.notifier).stop();
+    ref.read(sessionRecorderProvider.notifier).reset();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final LapTimerState state = ref.watch(sessionRecorderProvider);
+    final DateTime now = DateTime.now().toUtc();
+
+    final _TimerTone tone = _toneFor(state, now);
+    final Color background = switch (tone) {
+      _TimerTone.ahead => palette.timerAhead,
+      _TimerTone.behind => palette.timerBehind,
+      _TimerTone.best => palette.timerBest,
+      _TimerTone.neutral => palette.timerNeutral,
+    };
+
+    return PopScope(
+      // The only exit is the confirmed End button — an accidental system
+      // back gesture must not silently drop a running session.
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          child: Column(
+            children: <Widget>[
+              Expanded(
+                flex: 2,
+                child: _ReadoutArea(
+                  state: state,
+                  now: now,
+                  showDelta: _showDelta,
+                  onTap: () => setState(() => _showDelta = !_showDelta),
+                ),
+              ),
+              Expanded(
+                child: _StatusArea(
+                  state: state,
+                  now: now,
+                  onEnd: _confirmEnd,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  _TimerTone _toneFor(LapTimerState state, DateTime now) {
+    // A best lap flashes for a few seconds after it's set, regardless of
+    // what the ongoing comparison says — the moment is worth calling out on
+    // its own.
+    final DateTime? bestSetAt = state.sessionBestSetAt;
+    if (bestSetAt != null && now.difference(bestSetAt) < _bestFlashDuration) {
+      return _TimerTone.best;
+    }
+
+    final Duration? delta = state.liveDelta;
+    if (state.phase != LapTimerPhase.running || delta == null) {
+      return _TimerTone.neutral;
+    }
+    if (delta.isNegative) return _TimerTone.ahead;
+    if (delta > Duration.zero) return _TimerTone.behind;
+    return _TimerTone.neutral;
+  }
+
+  static const Duration _bestFlashDuration = Duration(seconds: 3);
+}
+
+enum _TimerTone { ahead, behind, best, neutral }
+
+/// The top two-thirds: one enormous number.
+class _ReadoutArea extends StatelessWidget {
+  const _ReadoutArea({
+    required this.state,
+    required this.now,
+    required this.showDelta,
+    required this.onTap,
+  });
+
+  final LapTimerState state;
+  final DateTime now;
+  final bool showDelta;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+
+    final Widget content = switch (state.phase) {
+      LapTimerPhase.idle || LapTimerPhase.finished => const SizedBox.shrink(),
+      LapTimerPhase.awaitingFix => _Caption(
+        text: strings.stopwatchWaitingForFix,
+      ),
+      LapTimerPhase.armed => _Caption(text: strings.stopwatchOutLap),
+      LapTimerPhase.running => Text(
+        _readout(strings),
+        style: AppTypography.numeric(
+          size: 88,
+          color: palette.onTimer,
+        ).copyWith(fontWeight: FontWeight.w800),
+      ),
+    };
+
+    return GestureDetector(
+      onTap: state.phase == LapTimerPhase.running ? onTap : null,
+      behavior: HitTestBehavior.opaque,
+      child: Center(child: content),
+    );
+  }
+
+  String _readout(AppStrings strings) {
+    final DateTime? lapStart = state.currentLapStartedAt;
+    if (lapStart == null) return '—';
+
+    if (showDelta) {
+      final Duration? delta = state.liveDelta;
+      if (delta == null) return '—';
+      return LapTime.fromMilliseconds(
+        delta.inMilliseconds,
+      ).deltaLabel(const LapTime.zero());
+    }
+
+    final int elapsedMs = now.difference(lapStart).inMilliseconds;
+    return LapTime.fromMilliseconds(elapsedMs < 0 ? 0 : elapsedMs).label;
+  }
+}
+
+class _Caption extends StatelessWidget {
+  const _Caption({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: context.typography.titleLarge?.copyWith(
+          color: context.palette.onTimer,
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottom third: lap number, last/best, session total, End.
+class _StatusArea extends StatelessWidget {
+  const _StatusArea({
+    required this.state,
+    required this.now,
+    required this.onEnd,
+  });
+
+  final LapTimerState state;
+  final DateTime now;
+  final VoidCallback onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final DateTime? sessionStart = state.sessionStartedAt;
+    final String total = sessionStart == null
+        ? '—'
+        : LapTime.fromMilliseconds(
+            now.difference(sessionStart).inMilliseconds,
+          ).label;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.gutter,
+        vertical: AppSpacing.lg,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: <Widget>[
+          if (state.failure != null) ...<Widget>[
+            RlNotice(message: state.failure!.describe(strings)),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _Readout(
+                  label: strings.sessionSummaryLapNumber(
+                    state.currentLapNumber,
+                  ),
+                  value: '',
+                ),
+                _Readout(
+                  label: strings.stopwatchLastLap,
+                  value: state.lastLap?.label ?? '—',
+                ),
+                _Readout(
+                  label: strings.stopwatchBestLap,
+                  value: state.bestLap?.label ?? '—',
+                ),
+                _Readout(label: strings.stopwatchSessionTotal, value: total),
+              ],
+            ),
+          ),
+          _EndButton(label: strings.stopwatchEnd, onPressed: onEnd),
+        ],
+      ),
+    );
+  }
+}
+
+class _Readout extends StatelessWidget {
+  const _Readout({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (value.isNotEmpty)
+            Text(
+              value,
+              style: AppTypography.numeric(size: 20, color: palette.onTimer),
+            ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.typography.labelSmall?.copyWith(
+              color: palette.onTimer.withValues(alpha: 0.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A hairline-outlined button rather than [RlButton]: the fill has to be the
+/// screen's own colour, which changes underneath it, so a solid button
+/// wouldn't read against every tone.
+class _EndButton extends StatelessWidget {
+  const _EndButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return RlPressable(
+      onPressed: onPressed,
+      semanticLabel: label,
+      child: Container(
+        width: double.infinity,
+        height: 54,
+        decoration: BoxDecoration(
+          border: Border.all(color: palette.onTimer.withValues(alpha: 0.5)),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: context.typography.labelLarge?.copyWith(
+            color: palette.onTimer,
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -130,6 +130,16 @@ class GeolocatorLocationService implements LocationService {
     );
   }
 
+  @override
+  Future<void> openAppSettings() async {
+    await geo.Geolocator.openAppSettings();
+  }
+
+  @override
+  Future<void> openLocationSettings() async {
+    await geo.Geolocator.openLocationSettings();
+  }
+
   GeoPoint _toGeoPoint(geo.Position position) =>
       GeoPoint(latitude: position.latitude, longitude: position.longitude);
 

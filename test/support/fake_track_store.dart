@@ -78,6 +78,10 @@ class FakeLocationService implements LocationService {
   /// Set by [requestAlways], so a test can assert the escalation happened.
   bool didRequestAlways = false;
 
+  /// Set by [openAppSettings] / [openLocationSettings].
+  bool didOpenAppSettings = false;
+  bool didOpenLocationSettings = false;
+
   @override
   Future<LocationAvailability> availability() async => state;
 
@@ -95,6 +99,16 @@ class FakeLocationService implements LocationService {
 
   @override
   Stream<PositionFix> watch() => _fixes ?? const Stream<PositionFix>.empty();
+
+  @override
+  Future<void> openAppSettings() async {
+    didOpenAppSettings = true;
+  }
+
+  @override
+  Future<void> openLocationSettings() async {
+    didOpenLocationSettings = true;
+  }
 }
 
 /// Builds a [StoredTrack] without going through the API models.
