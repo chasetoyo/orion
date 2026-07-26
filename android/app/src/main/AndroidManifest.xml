@@ -1,8 +1,28 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Coarse is enough to say how far away a circuit is. The lap timer will
-         need ACCESS_FINE_LOCATION; that request belongs to that feature, not
-         to browsing a track list. -->
+    <!-- Coarse is enough to say how far away a circuit is, and it is all the
+         track list ever asks for. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+
+    <!-- The lap timer needs metre-level fixes: a start/finish line is about
+         25 m across, and coarse location cannot tell which side of it the car
+         is on. Requested by that feature, not at launch. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+
+    <!-- A session keeps recording with the phone locked in a cradle, so the
+         timer escalates to background location once the user has granted the
+         foreground tier. Android 11+ only grants this from Settings, which is
+         why the feature explains itself before sending anyone there. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+
+    <!-- geolocator raises a foreground service to keep the process and the
+         Dart position stream alive while recording. FOREGROUND_SERVICE_LOCATION
+         is mandatory from API 34; minSdk here is 30, so both are declared. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+
+    <!-- The stopwatch holds the screen on: a display that sleeps mid-session
+         is useless in a cradle, and waking it at speed is worse. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
     <application
         android:label="raceline"

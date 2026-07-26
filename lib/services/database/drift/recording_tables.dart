@@ -1,0 +1,103 @@
+import 'package:drift/drift.dart';
+
+/// A session recorded on this device and not yet accepted by the server.
+///
+/// **The first tables in this database that are not a cache.** Every other
+/// table holds a copy of something the server owns and can re-send; these hold
+/// the only copy of a drive that happened. Nothing re-fetches them, so
+/// `AppDatabase.onUpgrade` must never drop them — see the migration comment
+/// there, which this file is the reason for.
+///
+/// A recording is deleted only after the server has confirmed it: once
+/// `POST /sessions/backfill` returns, the session arrives back through the
+/// ordinary sessions sync and this row has nothing left to say.
+@DataClassName('RecordedSessionRow')
+class RecordedSessionRows extends Table {
+  /// Generated on-device. Not the server's session id — that arrives later, as
+  /// [remoteSessionId], and only if the upload succeeds.
+  TextColumn get id => text()();
+
+  /// The layout the driver picked before arming the timer. Nullable for the
+  /// same reason as on the wire: the server permits a session with no config,
+  /// and a track deleted upstream shouldn't strand a recording locally.
+  TextColumn get trackConfigId => text().nullable()();
+
+  DateTimeColumn get startedAt => dateTime()();
+
+  /// Null while recording is still in progress. A row in this state on app
+  /// start is a crashed session, and its samples are still worth uploading.
+  DateTimeColumn get endedAt => dateTime().nullable()();
+
+  /// One of [RecordingUploadState]'s names. Stored as text so an unrecognised
+  /// future value round-trips through an older build rather than crashing it,
+  /// the same reasoning as `SessionRows.status`.
+  TextColumn get uploadState => text()();
+
+  /// The server's session id, set once backfill has returned.
+  TextColumn get remoteSessionId => text().nullable()();
+
+  /// Why the last upload attempt failed, for the retry affordance to explain
+  /// itself. Not an [AppFailure] — this crosses a process restart, and only
+  /// the already-localised message survives that.
+  TextColumn get failureMessage => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// One GPS fix, as recorded. The shape mirrors `SampleRows` because the upload
+/// payload and the playback cache describe the same thing — but these are
+/// keyed to a local recording, not to a server session.
+@TableIndex(
+  name: 'recorded_sample_recording_lap_idx',
+  columns: <Symbol>{#recordingId, #lapNumber},
+)
+@DataClassName('RecordedSampleRow')
+class RecordedSampleRows extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get recordingId =>
+      text().references(RecordedSessionRows, #id)();
+
+  /// `0` is the out-lap, matching the backend's own convention: Perseus
+  /// excludes lap 0 from every summary statistic, so arming the timer starts
+  /// lap 0 and the first start-line crossing starts lap 1.
+  IntColumn get lapNumber => integer()();
+
+  /// Seconds since the session started. Floored just above zero on upload —
+  /// Go's `binding:"required"` on a float64 rejects an exact 0.0 and fails the
+  /// whole request.
+  RealColumn get elapsedS => real()();
+
+  RealColumn get lat => real()();
+
+  RealColumn get lng => real()();
+
+  RealColumn get accuracyM => real().withDefault(const Constant(0))();
+
+  RealColumn get altitudeM => real().withDefault(const Constant(0))();
+
+  RealColumn get speedMph => real().withDefault(const Constant(0))();
+
+  RealColumn get heading => real().withDefault(const Constant(0))();
+
+  /// Longitudinal G, derived from the rate of change of speed. The device has
+  /// no IMU input, so this is computed rather than measured — see
+  /// `derived_acceleration.dart`.
+  RealColumn get accelX => real().withDefault(const Constant(0))();
+
+  /// Lateral G, derived from speed and the rate of change of heading. Perseus
+  /// scores handling from this, so sending zeros would zero a quarter of the
+  /// overall score.
+  RealColumn get accelY => real().withDefault(const Constant(0))();
+
+  /// Vertical G. Always 1.0 — gravity and nothing else, since there is no
+  /// accelerometer to report anything better.
+  RealColumn get accelZ => real().withDefault(const Constant(1))();
+
+  /// The provider's timestamp, not the moment Dart saw the fix. The server
+  /// derives lap durations from these, so they are the authority.
+  DateTimeColumn get recordedAt => dateTime()();
+}

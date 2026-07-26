@@ -1,0 +1,134 @@
+import 'package:flutter/foundation.dart';
+
+import '../../core/units/geo_point.dart';
+
+/// Where a recording is on its way to the server.
+///
+/// Stored by name, and read back tolerantly, so a state added by a later build
+/// doesn't crash an older one.
+enum RecordingUploadState {
+  /// Still being written to by a running session.
+  recording,
+
+  /// Finished and waiting for a network. The normal state at a track.
+  pending,
+
+  /// A request is in flight. Nothing else may start a second one.
+  uploading,
+
+  /// Accepted by the server. The row is deleted immediately afterwards, so
+  /// this state is only ever seen briefly — it exists so a crash mid-cleanup
+  /// doesn't look like a session that still needs uploading.
+  uploaded,
+
+  /// Needs the user to decide.
+  ///
+  /// Reached only when an attempt failed *ambiguously* — a timeout, where the
+  /// request may well have been accepted. Backfill has no idempotency key, so
+  /// retrying automatically is how you end up with the same session twice.
+  /// Ordinary network failures go back to [pending] and retry on their own.
+  failed;
+
+  static RecordingUploadState fromName(String? value) {
+    for (final RecordingUploadState state in RecordingUploadState.values) {
+      if (state.name == value) return state;
+    }
+    // An unrecognised state is safest read as "needs a human": it will not be
+    // uploaded automatically and cannot silently duplicate anything.
+    return RecordingUploadState.failed;
+  }
+
+  bool get isFinished =>
+      this != RecordingUploadState.recording &&
+      this != RecordingUploadState.uploading;
+}
+
+/// A session recorded on this device, as the app holds it.
+@immutable
+class RecordedSession {
+  const RecordedSession({
+    required this.id,
+    required this.startedAt,
+    required this.uploadState,
+    required this.createdAt,
+    this.trackConfigId,
+    this.endedAt,
+    this.remoteSessionId,
+    this.failureMessage,
+    this.sampleCount = 0,
+    this.lapCount = 0,
+  });
+
+  final String id;
+  final String? trackConfigId;
+  final DateTime startedAt;
+
+  /// Null while recording, or if the app died mid-session.
+  final DateTime? endedAt;
+
+  final RecordingUploadState uploadState;
+  final String? remoteSessionId;
+  final String? failureMessage;
+  final DateTime createdAt;
+
+  /// Filled by the queries that join the sample table; zero elsewhere rather
+  /// than nullable, since "no samples yet" and "didn't ask" mean the same
+  /// thing to every caller.
+  final int sampleCount;
+
+  /// Completed racing laps — the out-lap is excluded, matching how the
+  /// backend scores.
+  final int lapCount;
+
+  /// A recording the app died in the middle of. Its samples are still worth
+  /// uploading: an interrupted session is a real drive.
+  bool get isInterrupted =>
+      endedAt == null && uploadState == RecordingUploadState.recording;
+
+  Duration? get duration => endedAt?.difference(startedAt);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is RecordedSession && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// One recorded GPS fix.
+@immutable
+class RecordedSample {
+  const RecordedSample({
+    required this.lapNumber,
+    required this.elapsedS,
+    required this.lat,
+    required this.lng,
+    required this.recordedAt,
+    this.accuracyM = 0,
+    this.altitudeM = 0,
+    this.speedMph = 0,
+    this.heading = 0,
+    this.accelX = 0,
+    this.accelY = 0,
+    this.accelZ = 1,
+  });
+
+  /// `0` is the out-lap.
+  final int lapNumber;
+  final double elapsedS;
+  final double lat;
+  final double lng;
+  final double accuracyM;
+  final double altitudeM;
+  final double speedMph;
+  final double heading;
+
+  /// Derived, not measured — see `derived_acceleration.dart`.
+  final double accelX;
+  final double accelY;
+  final double accelZ;
+
+  final DateTime recordedAt;
+
+  GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);
+}

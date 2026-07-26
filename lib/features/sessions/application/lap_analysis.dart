@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/units/geo_geometry.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../services/api/models/track_geometry.dart';
@@ -326,51 +327,25 @@ abstract final class LapAnalysis {
   /// The elapsed time of the first point where consecutive samples cross
   /// [line], interpolated between the two straddling samples. Null if the lap
   /// never crosses it.
+  /// Direction is deliberately ignored here, unlike live timing: these samples
+  /// are a lap that already happened, so a split can only have been crossed
+  /// the right way round.
   static double? _crossingTime(List<StoredSample> samples, GeoSegment line) {
     for (int i = 0; i < samples.length - 1; i++) {
       final StoredSample s1 = samples[i];
       final StoredSample s2 = samples[i + 1];
-      final double? t = _segmentIntersectionFraction(
+      final SegmentCrossing? crossing = segmentCrossing(
         a: s1.position,
         b: s2.position,
         c: line.a,
         d: line.b,
       );
-      if (t != null) {
-        return s1.elapsedS + (s2.elapsedS - s1.elapsedS) * t;
+      if (crossing != null) {
+        return s1.elapsedS +
+            (s2.elapsedS - s1.elapsedS) * crossing.fraction;
       }
     }
     return null;
-  }
-
-  /// Standard 2D segment-segment intersection, treating lat/lng as flat
-  /// coordinates — the same assumption the track layout painter makes, and
-  /// just as valid here: this only needs to detect a topological crossing at
-  /// track scale, not measure a distance.
-  ///
-  /// Returns the fraction along `a→b` where the segments cross, or null if
-  /// they're parallel or don't cross within both segments' bounds.
-  static double? _segmentIntersectionFraction({
-    required GeoPoint a,
-    required GeoPoint b,
-    required GeoPoint c,
-    required GeoPoint d,
-  }) {
-    final double x1 = a.longitude, y1 = a.latitude;
-    final double x2 = b.longitude, y2 = b.latitude;
-    final double x3 = c.longitude, y3 = c.latitude;
-    final double x4 = d.longitude, y4 = d.latitude;
-
-    final double denominator = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
-    if (denominator.abs() < 1e-12) return null;
-
-    final double t =
-        ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denominator;
-    final double u =
-        ((x1 - x3) * (y1 - y2) - (y1 - y3) * (x1 - x2)) / denominator;
-
-    if (t < 0 || t > 1 || u < 0 || u > 1) return null;
-    return t;
   }
 
   /// Elapsed time at each of `divisions + 1` equal fractions of cumulative

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:raceline/core/units/geo_point.dart';
+import 'package:raceline/core/units/position_fix.dart';
 import 'package:raceline/services/api/models/api_track.dart';
 import 'package:raceline/services/database/stored_track.dart';
 import 'package:raceline/services/database/track_store.dart';
@@ -59,11 +60,23 @@ class FakeTrackStore implements TrackStore {
 }
 
 /// A [LocationService] that reports whatever the test wants.
+///
+/// [fixes] drives [watch]: hand it a controller's stream to feed a synthetic
+/// drive through the recorder one fix at a time, or leave it null for the
+/// screens that only ever ask for a single position.
 class FakeLocationService implements LocationService {
-  FakeLocationService({this.position, this.state = LocationAvailability.granted});
+  FakeLocationService({
+    this.position,
+    this.state = LocationAvailability.grantedAlways,
+    Stream<PositionFix>? fixes,
+  }) : _fixes = fixes;
 
   final GeoPoint? position;
   final LocationAvailability state;
+  final Stream<PositionFix>? _fixes;
+
+  /// Set by [requestAlways], so a test can assert the escalation happened.
+  bool didRequestAlways = false;
 
   @override
   Future<LocationAvailability> availability() async => state;
@@ -72,7 +85,16 @@ class FakeLocationService implements LocationService {
   Future<LocationAvailability> request() async => state;
 
   @override
+  Future<LocationAvailability> requestAlways() async {
+    didRequestAlways = true;
+    return state;
+  }
+
+  @override
   Future<GeoPoint?> current() async => state.isGranted ? position : null;
+
+  @override
+  Stream<PositionFix> watch() => _fixes ?? const Stream<PositionFix>.empty();
 }
 
 /// Builds a [StoredTrack] without going through the API models.

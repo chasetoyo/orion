@@ -39,6 +39,10 @@ dependencies:
   # Device position. Confined to lib/services/location — nothing else imports it.
   geolocator: ^14.0.2
 
+  # Keeps the screen lit while the lap timer is up. Confined to
+  # lib/services/screen — nothing else imports it.
+  wakelock_plus: ^1.2.10
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

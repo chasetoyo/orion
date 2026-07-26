@@ -15,21 +15,6 @@ import 'package:raceline/services/database/track_store.dart';
 import '../support/session_fixtures.dart';
 import '../support/track_fixtures.dart';
 
-/// Opens against the real six-table v2 schema but reports schema version 1,
-/// so a file it creates simulates "a device that installed the app before
-/// sessions existed" without hand-writing the old two-table DDL by hand.
-///
-/// This still exercises the real risk in `AppDatabase.migration.onUpgrade` —
-/// six `DROP TABLE` statements across three foreign-key relationships,
-/// followed by `createAll()` — rather than the exact historical schema, which
-/// `onUpgrade`'s unconditional drop-and-rebuild makes irrelevant anyway.
-class _LegacySchemaDatabase extends AppDatabase {
-  _LegacySchemaDatabase(super.executor);
-
-  @override
-  int get schemaVersion => 1;
-}
-
 void main() {
   late AppDatabase database;
   late SessionStore store;
@@ -320,7 +305,7 @@ void main() {
   });
 
   group('schema migration', () {
-    test('a schema-2 open on a schema-1 file rebuilds without throwing', () async {
+    test('a current open on a schema-1 file rebuilds without throwing', () async {
       // Two AppDatabase instances, sequentially against the same file, is
       // exactly what this test needs to do — drift's multi-instance warning
       // assumes concurrent use of one QueryExecutor, which this isn't.
@@ -340,12 +325,27 @@ void main() {
         if (tempDir.existsSync()) await tempDir.delete(recursive: true);
       });
 
-      final _LegacySchemaDatabase legacy = _LegacySchemaDatabase(
-        NativeDatabase(dbFile),
-      );
-      // Forces the lazy connection open, running onCreate and stamping the
-      // file at schema version 1.
-      await legacy.select(legacy.sessionRows).get();
+      // A genuine schema-1 file: tracks only, stamped 1. Built by stripping a
+      // real file rather than by subclassing `AppDatabase` with a lower
+      // `schemaVersion`, which would still run `onCreate` for every current
+      // table and leave the file holding tables its stamped version says
+      // cannot exist — an impossible state that the migration is entitled to
+      // trip over.
+      final AppDatabase legacy = AppDatabase(NativeDatabase(dbFile));
+      await legacy.customStatement('SELECT 1');
+      for (final String statement in const <String>[
+        'DROP INDEX IF EXISTS recorded_sample_recording_lap_idx',
+        'DROP TABLE IF EXISTS recorded_sample_rows',
+        'DROP TABLE IF EXISTS recorded_session_rows',
+        'DROP INDEX IF EXISTS sample_session_lap_idx',
+        'DROP TABLE IF EXISTS sample_rows',
+        'DROP TABLE IF EXISTS lap_rows',
+        'DROP TABLE IF EXISTS session_summary_rows',
+        'DROP TABLE IF EXISTS session_rows',
+        'PRAGMA user_version = 1',
+      ]) {
+        await legacy.customStatement(statement);
+      }
       await legacy.close();
 
       final AppDatabase upgraded = AppDatabase(NativeDatabase(dbFile));
@@ -353,7 +353,8 @@ void main() {
       final DriftSessionStore upgradedStore = DriftSessionStore(upgraded);
 
       // The point of the assertion isn't the number — it's that opening at
-      // version 2 against a version-1 file didn't throw getting here.
+      // the current version against a version-1 file didn't throw getting
+      // here.
       expect(await upgradedStore.count(), 0);
     });
   });
