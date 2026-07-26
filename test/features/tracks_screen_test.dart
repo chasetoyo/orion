@@ -6,6 +6,8 @@ import 'package:raceline/core/storage/storage_providers.dart';
 import 'package:raceline/core/theme/app_theme.dart';
 import 'package:raceline/core/units/geo_point.dart';
 import 'package:raceline/core/units/measurements.dart';
+import 'package:raceline/features/lap_timer/application/selected_track_controller.dart';
+import 'package:raceline/features/shell/shell_tab.dart';
 import 'package:raceline/features/tracks/presentation/track_detail_screen.dart';
 import 'package:raceline/features/tracks/presentation/tracks_screen.dart';
 import 'package:raceline/features/tracks/presentation/widgets/track_layout_mark.dart';
@@ -25,7 +27,11 @@ import '../support/scripted_http_service.dart';
 /// Roughly Washington DC.
 const GeoPoint _origin = GeoPoint(latitude: 38.9072, longitude: -77.0369);
 
-StoredTrackConfig _config(String trackId, {String name = 'Default'}) {
+StoredTrackConfig _config(
+  String trackId, {
+  String name = 'Default',
+  bool withStartLine = true,
+}) {
   return StoredTrackConfig(
     id: '$trackId-$name',
     trackId: trackId,
@@ -34,6 +40,7 @@ StoredTrackConfig _config(String trackId, {String name = 'Default'}) {
     official: true,
     length: const Distance.fromMetres(3219),
     corners: '[[39.1,-77.9],[39.2,-77.95],[39.15,-77.8]]',
+    startLine: withStartLine ? '[39.1,-77.9,39.11,-77.91]' : null,
   );
 }
 
@@ -405,6 +412,52 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TrackLayoutMark), findsNWidgets(2));
+    });
+
+    testWidgets('selecting a layout marks it and switches to the Timer tab', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Default').first);
+      await tester.pumpAndSettle();
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(TracksScreen)),
+      );
+      expect(container.read(selectedTrackConfigIdProvider), 'summit-Default');
+      expect(container.read(shellTabProvider), ShellTab.lapTimer);
+      // Popped back to the tracks list, not left on the detail screen.
+      expect(find.byType(TrackDetailScreen), findsNothing);
+    });
+
+    testWidgets("a layout with no start line explains why it can't be timed", (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          tracks: <StoredTrack>[
+            storedTrack(
+              id: 'kart',
+              name: 'Allsports Grand Prix',
+              types: const <TrackType>[TrackType.kart],
+              configs: <StoredTrackConfig>[
+                _config('kart', withStartLine: false),
+              ],
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Allsports Grand Prix'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('no start line recorded'), findsOneWidget);
     });
   });
 }

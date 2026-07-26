@@ -460,6 +460,12 @@ abstract class AppStrings {
   /// **'Tracks'**
   String get tabTracks;
 
+  /// No description provided for @tabTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get tabTimer;
+
   /// No description provided for @tabSessions.
   ///
   /// In en, this message translates to:
@@ -1023,6 +1029,174 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'This lap doesn\'t have recorded position data to play back.'**
   String get lapPlaybackEmptyBody;
+
+  /// No description provided for @lapTimerEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No track selected'**
+  String get lapTimerEmptyTitle;
+
+  /// No description provided for @lapTimerEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a track and layout from the Tracks tab to start timing laps.'**
+  String get lapTimerEmptyBody;
+
+  /// No description provided for @lapTimerChangeTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Change track'**
+  String get lapTimerChangeTrack;
+
+  /// No description provided for @lapTimerNoStartLine.
+  ///
+  /// In en, this message translates to:
+  /// **'no start line recorded'**
+  String get lapTimerNoStartLine;
+
+  /// No description provided for @lapTimerNoStartLineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout can\'t be timed'**
+  String get lapTimerNoStartLineTitle;
+
+  /// No description provided for @lapTimerNoStartLineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no recorded start/finish line for this layout, so the timer has nothing to trigger against.'**
+  String get lapTimerNoStartLineBody;
+
+  /// No description provided for @lapTimerPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access needed'**
+  String get lapTimerPermissionTitle;
+
+  /// No description provided for @lapTimerPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'RaceLine times your laps from your position, and keeps recording if the phone locks or you switch apps.'**
+  String get lapTimerPermissionBody;
+
+  /// No description provided for @lapTimerPermissionAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location access'**
+  String get lapTimerPermissionAllow;
+
+  /// No description provided for @lapTimerPermissionSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get lapTimerPermissionSettings;
+
+  /// No description provided for @lapTimerStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start session'**
+  String get lapTimerStart;
+
+  /// No description provided for @lapTimerPendingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet uploaded'**
+  String get lapTimerPendingSection;
+
+  /// No description provided for @lapTimerPendingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} laps, {samples} points'**
+  String lapTimerPendingSubtitle(int count, int samples);
+
+  /// No description provided for @lapTimerUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get lapTimerUploading;
+
+  /// No description provided for @lapTimerUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed — {reason}'**
+  String lapTimerUploadFailed(String reason);
+
+  /// No description provided for @lapTimerRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get lapTimerRetry;
+
+  /// No description provided for @lapTimerDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this session?'**
+  String get lapTimerDiscardTitle;
+
+  /// No description provided for @lapTimerDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This recording hasn\'t been uploaded. Discarding it can\'t be undone.'**
+  String get lapTimerDiscardBody;
+
+  /// No description provided for @lapTimerDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get lapTimerDiscardConfirm;
+
+  /// No description provided for @stopwatchWaitingForFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for GPS…'**
+  String get stopwatchWaitingForFix;
+
+  /// No description provided for @stopwatchOutLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Out lap — cross the line to start timing'**
+  String get stopwatchOutLap;
+
+  /// No description provided for @stopwatchLastLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Last lap'**
+  String get stopwatchLastLap;
+
+  /// No description provided for @stopwatchBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get stopwatchBestLap;
+
+  /// No description provided for @stopwatchSessionTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get stopwatchSessionTotal;
+
+  /// No description provided for @stopwatchEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get stopwatchEnd;
+
+  /// No description provided for @stopwatchEndConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End this session?'**
+  String get stopwatchEndConfirmTitle;
+
+  /// No description provided for @stopwatchEndConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your laps so far will be saved and uploaded when you have a connection.'**
+  String get stopwatchEndConfirmBody;
+
+  /// No description provided for @stopwatchEndConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'End session'**
+  String get stopwatchEndConfirmAction;
 
   /// No description provided for @liveTitle.
   ///

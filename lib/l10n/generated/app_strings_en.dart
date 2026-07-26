@@ -208,6 +208,9 @@ class AppStringsEn extends AppStrings {
   String get tabTracks => 'Tracks';
 
   @override
+  String get tabTimer => 'Timer';
+
+  @override
   String get tabSessions => 'Sessions';
 
   @override
@@ -535,6 +538,99 @@ class AppStringsEn extends AppStrings {
   @override
   String get lapPlaybackEmptyBody =>
       'This lap doesn\'t have recorded position data to play back.';
+
+  @override
+  String get lapTimerEmptyTitle => 'No track selected';
+
+  @override
+  String get lapTimerEmptyBody =>
+      'Pick a track and layout from the Tracks tab to start timing laps.';
+
+  @override
+  String get lapTimerChangeTrack => 'Change track';
+
+  @override
+  String get lapTimerNoStartLine => 'no start line recorded';
+
+  @override
+  String get lapTimerNoStartLineTitle => 'This layout can\'t be timed';
+
+  @override
+  String get lapTimerNoStartLineBody =>
+      'There\'s no recorded start/finish line for this layout, so the timer has nothing to trigger against.';
+
+  @override
+  String get lapTimerPermissionTitle => 'Location access needed';
+
+  @override
+  String get lapTimerPermissionBody =>
+      'RaceLine times your laps from your position, and keeps recording if the phone locks or you switch apps.';
+
+  @override
+  String get lapTimerPermissionAllow => 'Allow location access';
+
+  @override
+  String get lapTimerPermissionSettings => 'Open settings';
+
+  @override
+  String get lapTimerStart => 'Start session';
+
+  @override
+  String get lapTimerPendingSection => 'Not yet uploaded';
+
+  @override
+  String lapTimerPendingSubtitle(int count, int samples) {
+    return '$count laps, $samples points';
+  }
+
+  @override
+  String get lapTimerUploading => 'Uploading…';
+
+  @override
+  String lapTimerUploadFailed(String reason) {
+    return 'Upload failed — $reason';
+  }
+
+  @override
+  String get lapTimerRetry => 'Retry';
+
+  @override
+  String get lapTimerDiscardTitle => 'Discard this session?';
+
+  @override
+  String get lapTimerDiscardBody =>
+      'This recording hasn\'t been uploaded. Discarding it can\'t be undone.';
+
+  @override
+  String get lapTimerDiscardConfirm => 'Discard';
+
+  @override
+  String get stopwatchWaitingForFix => 'Waiting for GPS…';
+
+  @override
+  String get stopwatchOutLap => 'Out lap — cross the line to start timing';
+
+  @override
+  String get stopwatchLastLap => 'Last lap';
+
+  @override
+  String get stopwatchBestLap => 'Best lap';
+
+  @override
+  String get stopwatchSessionTotal => 'Session';
+
+  @override
+  String get stopwatchEnd => 'End';
+
+  @override
+  String get stopwatchEndConfirmTitle => 'End this session?';
+
+  @override
+  String get stopwatchEndConfirmBody =>
+      'Your laps so far will be saved and uploaded when you have a connection.';
+
+  @override
+  String get stopwatchEndConfirmAction => 'End session';
 
   @override
   String get liveTitle => 'Live';

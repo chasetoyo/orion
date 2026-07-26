@@ -80,6 +80,7 @@
   "errorAuthConfigMissing": "Auth isn't configured yet. Fill in the Firebase placeholders.",
 
   "tabTracks": "Tracks",
+  "tabTimer": "Timer",
   "tabSessions": "Sessions",
   "tabLive": "Live",
   "tabProfile": "Profile",
@@ -223,6 +224,45 @@
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",
   "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
+
+  "lapTimerEmptyTitle": "No track selected",
+  "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",
+  "lapTimerChangeTrack": "Change track",
+  "lapTimerNoStartLine": "no start line recorded",
+  "lapTimerNoStartLineTitle": "This layout can't be timed",
+  "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
+  "lapTimerPermissionTitle": "Location access needed",
+  "lapTimerPermissionBody": "RaceLine times your laps from your position, and keeps recording if the phone locks or you switch apps.",
+  "lapTimerPermissionAllow": "Allow location access",
+  "lapTimerPermissionSettings": "Open settings",
+  "lapTimerStart": "Start session",
+  "lapTimerPendingSection": "Not yet uploaded",
+  "lapTimerPendingSubtitle": "{count} laps, {samples} points",
+  "@lapTimerPendingSubtitle": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "samples": { "type": "int" }
+    }
+  },
+  "lapTimerUploading": "Uploading…",
+  "lapTimerUploadFailed": "Upload failed — {reason}",
+  "@lapTimerUploadFailed": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
+  "lapTimerRetry": "Retry",
+  "lapTimerDiscardTitle": "Discard this session?",
+  "lapTimerDiscardBody": "This recording hasn't been uploaded. Discarding it can't be undone.",
+  "lapTimerDiscardConfirm": "Discard",
+
+  "stopwatchWaitingForFix": "Waiting for GPS…",
+  "stopwatchOutLap": "Out lap — cross the line to start timing",
+  "stopwatchLastLap": "Last lap",
+  "stopwatchBestLap": "Best lap",
+  "stopwatchSessionTotal": "Session",
+  "stopwatchEnd": "End",
+  "stopwatchEndConfirmTitle": "End this session?",
+  "stopwatchEndConfirmBody": "Your laps so far will be saved and uploaded when you have a connection.",
+  "stopwatchEndConfirmAction": "End session",
 
   "liveTitle": "Live",
   "liveEmptyTitle": "Nobody on track",

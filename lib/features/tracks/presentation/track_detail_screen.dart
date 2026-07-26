@@ -8,12 +8,16 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_track.dart';
+import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/stored_track.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../lap_timer/application/selected_track_controller.dart';
 import '../../settings/application/units_controller.dart';
+import '../../shell/shell_tab.dart';
 import '../application/track_filters.dart';
 import '../application/tracks_providers.dart';
 import 'widgets/track_layout_mark.dart';
@@ -110,22 +114,34 @@ class _Layouts extends StatelessWidget {
   }
 }
 
-class _ConfigRow extends StatelessWidget {
+class _ConfigRow extends ConsumerWidget {
   const _ConfigRow({required this.config, required this.units});
 
   final StoredTrackConfig config;
   final UnitSystem units;
 
+  /// Picks this layout for the lap timer and takes the driver there.
+  ///
+  /// The obvious thing to do with a layout, now that there is somewhere for
+  /// it to go — this row spent the whole Tracks feature being deliberately
+  /// inert because there wasn't.
+  Future<void> _select(BuildContext context, WidgetRef ref) async {
+    await ref.read(selectedTrackConfigIdProvider.notifier).select(config.id);
+    ref.read(shellTabProvider.notifier).select(ShellTab.lapTimer);
+    if (context.mounted) Navigator.of(context).popUntil((Route<void> r) => r.isFirst);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
+    final bool isSelected =
+        ref.watch(selectedTrackConfigIdProvider) == config.id;
 
-    // Not an RlPressable: selecting a layout would start a session, which
-    // doesn't exist yet. A row that looks tappable and isn't is worse than a
-    // row that plainly isn't.
-    return Semantics(
-      label: config.name,
+    return RlPressable(
+      onPressed: () => _select(context, ref),
+      scale: 0.99,
+      semanticLabel: config.name,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.gutter,
@@ -155,21 +171,38 @@ class _ConfigRow extends StatelessWidget {
                       ],
                     ],
                   ),
-                  if (config.length case final Distance length) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      length.lengthLabel(units, strings),
-                      style: context.typography.bodySmall?.copyWith(
-                        color: palette.inkFaint,
-                      ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    _subtitle(strings),
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.inkFaint,
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
+            if (isSelected) ...<Widget>[
+              const SizedBox(width: AppSpacing.md),
+              Icon(Icons.check_rounded, size: 18, color: palette.accent),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  /// Length, plus a warning when this layout has no start line — picking it
+  /// is allowed, but nothing will ever trigger the timer, and saying so here
+  /// beats letting the driver find out on the grid.
+  String _subtitle(AppStrings strings) {
+    final Distance? length = config.length;
+    final bool timeable =
+        TrackGeometry.parseSegment(config.startLine ?? config.finishLine) !=
+        null;
+
+    return <String>[
+      if (length != null) length.lengthLabel(units, strings),
+      if (!timeable) strings.lapTimerNoStartLine,
+    ].join(' · ');
   }
 }
