@@ -36,8 +36,12 @@ abstract final class SessionDateSheets {
 
     List<int> monthsFor(int year) {
       Iterable<int> months = MeasurementRanges.months;
-      if (year == lower.year) months = months.where((int m) => m >= lower.month);
-      if (year == upper.year) months = months.where((int m) => m <= upper.month);
+      if (year == lower.year) {
+        months = months.where((int m) => m >= lower.month);
+      }
+      if (year == upper.year) {
+        months = months.where((int m) => m <= upper.month);
+      }
       return months.toList();
     }
 
@@ -65,10 +69,7 @@ abstract final class SessionDateSheets {
       startYear,
       startMonths[startMonthIndex],
     );
-    final int startDayIndex = (rawStart.day - 1).clamp(
-      0,
-      startDays.length - 1,
-    );
+    final int startDayIndex = (rawStart.day - 1).clamp(0, startDays.length - 1);
 
     const int monthColumn = 0;
     const int dayColumn = 1;

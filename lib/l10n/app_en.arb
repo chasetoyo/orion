@@ -214,6 +214,14 @@
     "placeholders": { "number": { "type": "int" } }
   },
 
+  "lapPlaybackPlay": "Play",
+  "lapPlaybackPause": "Pause",
+  "lapPlaybackSpeed": "Speed",
+  "lapPlaybackGap": "Gap",
+  "lapPlaybackTimelineLabel": "Lap timeline",
+  "lapPlaybackEmptyTitle": "No telemetry for this lap",
+  "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
+
   "liveTitle": "Live",
   "liveEmptyTitle": "Nobody on track",
   "liveEmptyBody": "Opted-in drivers appear here in real time while a session is running.",

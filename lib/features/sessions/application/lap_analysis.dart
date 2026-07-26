@@ -35,6 +35,17 @@ class MiniSector {
 /// aren't any yet.
 typedef BestAndWorstLap = ({StoredLap? best, StoredLap? worst});
 
+/// How one mini-sector of the lap being played back compares to the best
+/// recorded through that same mini-sector on every *other* cached lap.
+///
+/// [best] means this mini-sector is the fastest recorded anywhere, including
+/// itself — the purple "session best" from the product spec, which takes
+/// precedence over a plain [faster] reading. [neutral] covers both "no other
+/// lap has been cached yet to compare against" and "within the noise band" —
+/// a played-back lap on its first-ever view has nothing to compare to, and
+/// reads as neutral rather than a false green.
+enum MiniSectorTone { faster, slower, best, neutral }
+
 abstract final class LapAnalysis {
   /// How many mini-sectors a lap is split into for colouring. Fixed rather
   /// than configurable: comparing two laps' mini-sector arrays only makes
@@ -102,6 +113,147 @@ abstract final class LapAnalysis {
                   a.milliseconds <= b.milliseconds ? a : b,
             ),
     ];
+  }
+
+  /// Fraction of the noise band around a reference time within which a
+  /// mini-sector reads as [MiniSectorTone.neutral] rather than faster or
+  /// slower — GPS jitter alone can shift a boundary crossing by a tenth of a
+  /// second, and colouring that as a real gain or loss would strobe.
+  static const double _neutralBandFraction = 0.01;
+
+  /// One [MiniSectorTone] per mini-sector of [current], comparing it against
+  /// [otherLaps] — every other racing lap whose samples happen to be cached
+  /// locally already, never a fetch of its own. The result only improves as
+  /// more laps get visited in playback; it is never wrong, just less
+  /// discriminating the first time a lap is played back with nothing else
+  /// cached yet.
+  static List<MiniSectorTone> miniSectorTones({
+    required List<MiniSector> current,
+    required List<List<MiniSector>> otherLaps,
+  }) {
+    if (current.length != miniSectorDivisions) return const <MiniSectorTone>[];
+
+    final List<LapTime> overallBest = bestMiniSectorTimes(<List<MiniSector>>[
+      current,
+      ...otherLaps,
+    ]);
+    final List<LapTime> othersBest = bestMiniSectorTimes(otherLaps);
+
+    return <MiniSectorTone>[
+      for (int i = 0; i < current.length; i++)
+        _toneFor(
+          current: current[i].duration,
+          overallBest: overallBest[i],
+          othersBest: othersBest.length == miniSectorDivisions
+              ? othersBest[i]
+              : null,
+        ),
+    ];
+  }
+
+  static MiniSectorTone _toneFor({
+    required LapTime current,
+    required LapTime overallBest,
+    required LapTime? othersBest,
+  }) {
+    // Nothing to compare against yet — even though `current` is trivially
+    // its own "best" with no other lap cached, showing that as a record
+    // would be a false signal rather than a real one.
+    if (othersBest == null) return MiniSectorTone.neutral;
+
+    if (current.milliseconds <= overallBest.milliseconds) {
+      return MiniSectorTone.best;
+    }
+
+    final int deltaMs = current.differenceTo(othersBest);
+    final double band = othersBest.milliseconds * _neutralBandFraction;
+    if (deltaMs < -band) return MiniSectorTone.faster;
+    if (deltaMs > band) return MiniSectorTone.slower;
+    return MiniSectorTone.neutral;
+  }
+
+  /// Running total, at each of [current]'s mini-sector boundaries, of how
+  /// much time this lap has gained or lost against [otherLaps]' best —
+  /// milliseconds, positive meaning behind. Empty wherever [miniSectorTones]
+  /// would also have nothing to say (a lap too short to divide, or no other
+  /// lap cached yet to compare against).
+  static List<int> cumulativeDeltaMs({
+    required List<MiniSector> current,
+    required List<List<MiniSector>> otherLaps,
+  }) {
+    if (current.length != miniSectorDivisions) return const <int>[];
+    final List<LapTime> othersBest = bestMiniSectorTimes(otherLaps);
+    if (othersBest.length != miniSectorDivisions) return const <int>[];
+
+    final List<int> result = <int>[];
+    int running = 0;
+    for (int i = 0; i < current.length; i++) {
+      running += current[i].duration.differenceTo(othersBest[i]);
+      result.add(running);
+    }
+    return result;
+  }
+
+  /// Elapsed time at each of [miniSectorDivisions] + 1 distance boundaries —
+  /// the same division [miniSectorsFor] uses, exposed directly so playback
+  /// can tell which mini-sector a live elapsed time currently falls in.
+  static List<double> miniSectorBoundaryTimes(List<StoredSample> samples) {
+    if (samples.length < 2) return const <double>[];
+    return _distanceBoundaryTimes(samples, miniSectorDivisions);
+  }
+
+  /// Which of the [miniSectorDivisions] buckets each sample falls in, by
+  /// cumulative distance — the per-sample counterpart to
+  /// [miniSectorBoundaryTimes], so a racing line can be drawn one colour per
+  /// bucket instead of only knowing the boundary crossings.
+  static List<int> miniSectorIndexForSamples(List<StoredSample> samples) {
+    if (samples.length < 2) return List<int>.filled(samples.length, 0);
+
+    final List<double> cumulative = <double>[0];
+    for (int i = 1; i < samples.length; i++) {
+      cumulative.add(
+        cumulative.last +
+            haversineBetween(
+              samples[i - 1].position,
+              samples[i].position,
+            ).metres,
+      );
+    }
+    final double total = cumulative.last;
+    if (total <= 0) return List<int>.filled(samples.length, 0);
+
+    return <int>[
+      for (final double d in cumulative)
+        (d / total * miniSectorDivisions).floor().clamp(
+          0,
+          miniSectorDivisions - 1,
+        ),
+    ];
+  }
+
+  /// The bracketing index and interpolation fraction for [elapsedS] within
+  /// [times] (non-decreasing) — shared by the racing-line's live position and
+  /// the live speed readout during lap playback, both of which need to
+  /// interpolate a per-sample value at an arbitrary point in time.
+  ///
+  /// [times] must have at least two entries; the index returned always leaves
+  /// room for a `index + 1` lookup.
+  static (int index, double fraction) bracketFor(
+    List<double> times,
+    double elapsedS,
+  ) {
+    if (elapsedS <= times.first) return (0, 0);
+    if (elapsedS >= times.last) return (times.length - 2, 1);
+    for (int i = 1; i < times.length; i++) {
+      if (times[i] >= elapsedS) {
+        final double span = times[i] - times[i - 1];
+        final double fraction = span <= 0
+            ? 0
+            : (elapsedS - times[i - 1]) / span;
+        return (i - 1, fraction);
+      }
+    }
+    return (times.length - 2, 1);
   }
 
   /// Sector durations for one lap, derived from the track config's
@@ -237,8 +389,10 @@ abstract final class LapAnalysis {
     for (int i = 1; i < samples.length; i++) {
       cumulative.add(
         cumulative.last +
-            haversineBetween(samples[i - 1].position, samples[i].position)
-                .metres,
+            haversineBetween(
+              samples[i - 1].position,
+              samples[i].position,
+            ).metres,
       );
     }
     final double total = cumulative.last;

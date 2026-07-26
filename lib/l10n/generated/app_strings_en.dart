@@ -507,6 +507,28 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get lapPlaybackPlay => 'Play';
+
+  @override
+  String get lapPlaybackPause => 'Pause';
+
+  @override
+  String get lapPlaybackSpeed => 'Speed';
+
+  @override
+  String get lapPlaybackGap => 'Gap';
+
+  @override
+  String get lapPlaybackTimelineLabel => 'Lap timeline';
+
+  @override
+  String get lapPlaybackEmptyTitle => 'No telemetry for this lap';
+
+  @override
+  String get lapPlaybackEmptyBody =>
+      'This lap doesn\'t have recorded position data to play back.';
+
+  @override
   String get liveTitle => 'Live';
 
   @override

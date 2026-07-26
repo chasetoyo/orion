@@ -27,11 +27,7 @@ List<StoredSample> _straightSamples({
   ];
 }
 
-StoredLap _lap({
-  required int lapNumber,
-  int? durationMs,
-  String id = 'lap',
-}) {
+StoredLap _lap({required int lapNumber, int? durationMs, String id = 'lap'}) {
   return StoredLap(
     id: id,
     sessionId: 'session',
@@ -63,10 +59,7 @@ void main() {
 
     test('is empty for fewer than two samples', () {
       expect(LapAnalysis.miniSectorsFor(const <StoredSample>[]), isEmpty);
-      expect(
-        LapAnalysis.miniSectorsFor(_straightSamples(count: 0)),
-        isEmpty,
-      );
+      expect(LapAnalysis.miniSectorsFor(_straightSamples(count: 0)), isEmpty);
     });
 
     test('divides by distance, not time', () {
@@ -95,7 +88,10 @@ void main() {
       // well before that.
       final double halfwayTime = sectors
           .take(LapAnalysis.miniSectorDivisions ~/ 2)
-          .fold(0.0, (double sum, MiniSector s) => sum + s.duration.milliseconds)
+          .fold(
+            0.0,
+            (double sum, MiniSector s) => sum + s.duration.milliseconds,
+          )
           .toDouble();
       expect(halfwayTime, lessThan(10000));
     });
@@ -109,7 +105,10 @@ void main() {
       final List<MiniSector> sectors = LapAnalysis.miniSectorsFor(stationary);
 
       expect(sectors, hasLength(LapAnalysis.miniSectorDivisions));
-      expect(sectors.every((MiniSector s) => s.duration.milliseconds == 0), isTrue);
+      expect(
+        sectors.every((MiniSector s) => s.duration.milliseconds == 0),
+        isTrue,
+      );
     });
   });
 
@@ -118,7 +117,10 @@ void main() {
     /// [LapAnalysis.miniSectorDivisions] long, or empty) lap where every
     /// mini-sector takes [baseMs], except for two indices set explicitly —
     /// so a test only has to reason about the indices it cares about.
-    List<MiniSector> lapWith(int baseMs, {Map<int, int> overrides = const <int, int>{}}) {
+    List<MiniSector> lapWith(
+      int baseMs, {
+      Map<int, int> overrides = const <int, int>{},
+    }) {
       return List<MiniSector>.generate(
         LapAnalysis.miniSectorDivisions,
         (int i) => MiniSector(
@@ -138,34 +140,44 @@ void main() {
         overrides: <int, int>{0: 1100, 1: 1000},
       );
 
-      final List<LapTime> best = LapAnalysis.bestMiniSectorTimes(<
-        List<MiniSector>
-      >[lapA, lapB]);
+      final List<LapTime> best = LapAnalysis.bestMiniSectorTimes(
+        <List<MiniSector>>[lapA, lapB],
+      );
 
       expect(best[0].milliseconds, 900);
       expect(best[1].milliseconds, 1000);
-      expect(best[2].milliseconds, 1000, reason: 'unchanged indices still compare');
+      expect(
+        best[2].milliseconds,
+        1000,
+        reason: 'unchanged indices still compare',
+      );
     });
 
     test('skips laps whose mini-sector count does not match', () {
       final List<MiniSector> full = List<MiniSector>.generate(
         LapAnalysis.miniSectorDivisions,
-        (int i) => MiniSector(index: i, duration: const LapTime.fromMilliseconds(1000)),
+        (int i) => MiniSector(
+          index: i,
+          duration: const LapTime.fromMilliseconds(1000),
+        ),
       );
       const List<MiniSector> short = <MiniSector>[
         MiniSector(index: 0, duration: LapTime.fromMilliseconds(1)),
       ];
 
-      final List<LapTime> best = LapAnalysis.bestMiniSectorTimes(<
-        List<MiniSector>
-      >[full, short]);
+      final List<LapTime> best = LapAnalysis.bestMiniSectorTimes(
+        <List<MiniSector>>[full, short],
+      );
 
       expect(best, hasLength(LapAnalysis.miniSectorDivisions));
       expect(best.first.milliseconds, 1000);
     });
 
     test('is empty with no comparable laps', () {
-      expect(LapAnalysis.bestMiniSectorTimes(const <List<MiniSector>>[]), isEmpty);
+      expect(
+        LapAnalysis.bestMiniSectorTimes(const <List<MiniSector>>[]),
+        isEmpty,
+      );
     });
   });
 
@@ -187,7 +199,10 @@ void main() {
       expect(sectors[1].milliseconds, closeTo(10000, 5));
       expect(sectors[2].milliseconds, closeTo(5500, 5));
       // The three sectors still sum to the whole lap.
-      final int total = sectors.fold(0, (int sum, LapTime t) => sum + t.milliseconds);
+      final int total = sectors.fold(
+        0,
+        (int sum, LapTime t) => sum + t.milliseconds,
+      );
       expect(total, closeTo(20000, 10));
     });
 
@@ -326,6 +341,185 @@ void main() {
     });
   });
 
+  group('LapAnalysis.miniSectorTones', () {
+    /// A full-length lap where every mini-sector takes [baseMs], except for
+    /// indices set explicitly.
+    List<MiniSector> lapWith(
+      int baseMs, {
+      Map<int, int> overrides = const <int, int>{},
+    }) {
+      return List<MiniSector>.generate(
+        LapAnalysis.miniSectorDivisions,
+        (int i) => MiniSector(
+          index: i,
+          duration: LapTime.fromMilliseconds(overrides[i] ?? baseMs),
+        ),
+      );
+    }
+
+    test('is neutral everywhere with no other laps to compare against', () {
+      final List<MiniSectorTone> tones = LapAnalysis.miniSectorTones(
+        current: lapWith(1000),
+        otherLaps: const <List<MiniSector>>[],
+      );
+
+      expect(tones, hasLength(LapAnalysis.miniSectorDivisions));
+      expect(
+        tones.every((MiniSectorTone t) => t == MiniSectorTone.neutral),
+        isTrue,
+      );
+    });
+
+    test('reads faster, slower, and best against the fastest other lap', () {
+      final List<MiniSector> current = lapWith(
+        1000,
+        overrides: <int, int>{0: 800, 1: 1200, 2: 1000},
+      );
+      final List<MiniSector> other = lapWith(1000);
+
+      final List<MiniSectorTone> tones = LapAnalysis.miniSectorTones(
+        current: current,
+        otherLaps: <List<MiniSector>>[other],
+      );
+
+      expect(tones[0], MiniSectorTone.best); // beats the only other lap
+      expect(tones[1], MiniSectorTone.slower);
+      expect(tones[2], MiniSectorTone.best); // tied — still the session best
+    });
+
+    test('a tiny difference reads as neutral, not a false green or red', () {
+      final List<MiniSector> current = lapWith(
+        1000,
+        overrides: <int, int>{0: 1002},
+      );
+      final List<MiniSector> other = lapWith(1000);
+
+      final List<MiniSectorTone> tones = LapAnalysis.miniSectorTones(
+        current: current,
+        otherLaps: <List<MiniSector>>[other],
+      );
+
+      expect(tones[0], MiniSectorTone.neutral);
+    });
+
+    test('is empty for a lap too short to divide', () {
+      expect(
+        LapAnalysis.miniSectorTones(
+          current: const <MiniSector>[],
+          otherLaps: const <List<MiniSector>>[],
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('LapAnalysis.cumulativeDeltaMs', () {
+    List<MiniSector> lapWith(
+      int baseMs, {
+      Map<int, int> overrides = const <int, int>{},
+    }) {
+      return List<MiniSector>.generate(
+        LapAnalysis.miniSectorDivisions,
+        (int i) => MiniSector(
+          index: i,
+          duration: LapTime.fromMilliseconds(overrides[i] ?? baseMs),
+        ),
+      );
+    }
+
+    test('accumulates the gap against the best other lap', () {
+      final List<MiniSector> current = lapWith(
+        1000,
+        overrides: <int, int>{0: 1100, 1: 900},
+      );
+      final List<MiniSector> other = lapWith(1000);
+
+      final List<int> deltas = LapAnalysis.cumulativeDeltaMs(
+        current: current,
+        otherLaps: <List<MiniSector>>[other],
+      );
+
+      expect(deltas, hasLength(LapAnalysis.miniSectorDivisions));
+      expect(deltas[0], 100); // 100ms behind
+      expect(deltas[1], 0); // clawed the 100ms back
+      expect(deltas[2], 0); // unchanged thereafter
+    });
+
+    test('is empty with no other laps to compare against', () {
+      expect(
+        LapAnalysis.cumulativeDeltaMs(
+          current: lapWith(1000),
+          otherLaps: const <List<MiniSector>>[],
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('LapAnalysis.miniSectorBoundaryTimes', () {
+    test('has one more entry than there are divisions', () {
+      final List<double> boundaries = LapAnalysis.miniSectorBoundaryTimes(
+        _straightSamples(count: 20),
+      );
+
+      expect(boundaries, hasLength(LapAnalysis.miniSectorDivisions + 1));
+      expect(boundaries.first, 0);
+      expect(boundaries.last, 20);
+    });
+
+    test('is empty for fewer than two samples', () {
+      expect(
+        LapAnalysis.miniSectorBoundaryTimes(const <StoredSample>[]),
+        isEmpty,
+      );
+    });
+  });
+
+  group('LapAnalysis.miniSectorIndexForSamples', () {
+    test('buckets samples in non-decreasing order across the full range', () {
+      final List<StoredSample> samples = _straightSamples(count: 20);
+
+      final List<int> buckets = LapAnalysis.miniSectorIndexForSamples(samples);
+
+      expect(buckets, hasLength(samples.length));
+      expect(buckets.first, 0);
+      expect(buckets.last, LapAnalysis.miniSectorDivisions - 1);
+      for (int i = 1; i < buckets.length; i++) {
+        expect(buckets[i], greaterThanOrEqualTo(buckets[i - 1]));
+      }
+    });
+
+    test('a lap with no distance buckets every sample at zero', () {
+      final List<StoredSample> stationary = <StoredSample>[
+        StoredSample(id: 'a', sessionId: 's', elapsedS: 0, lat: 0, lng: 0),
+        StoredSample(id: 'b', sessionId: 's', elapsedS: 5, lat: 0, lng: 0),
+      ];
+
+      expect(LapAnalysis.miniSectorIndexForSamples(stationary), <int>[0, 0]);
+    });
+  });
+
+  group('LapAnalysis.bracketFor', () {
+    const List<double> times = <double>[0, 1, 2, 3, 4];
+
+    test('interpolates between the two straddling entries', () {
+      final (int index, double fraction) = LapAnalysis.bracketFor(times, 2.25);
+
+      expect(index, 2);
+      expect(fraction, closeTo(0.25, 1e-9));
+    });
+
+    test('clamps at or before the first entry', () {
+      expect(LapAnalysis.bracketFor(times, -5), (0, 0.0));
+      expect(LapAnalysis.bracketFor(times, 0), (0, 0.0));
+    });
+
+    test('clamps at or after the last entry', () {
+      expect(LapAnalysis.bracketFor(times, 99), (3, 1.0));
+      expect(LapAnalysis.bracketFor(times, 4), (3, 1.0));
+    });
+  });
+
   group('LapAnalysis.bestAndWorstLap', () {
     test('picks the fastest and slowest completed racing laps', () {
       final List<StoredLap> laps = <StoredLap>[
@@ -371,9 +565,9 @@ void main() {
       expect(empty.best, isNull);
       expect(empty.worst, isNull);
 
-      final BestAndWorstLap onlyOutLap = LapAnalysis.bestAndWorstLap(<
-        StoredLap
-      >[_lap(lapNumber: 0, durationMs: 40000)]);
+      final BestAndWorstLap onlyOutLap = LapAnalysis.bestAndWorstLap(
+        <StoredLap>[_lap(lapNumber: 0, durationMs: 40000)],
+      );
       expect(onlyOutLap.best, isNull);
       expect(onlyOutLap.worst, isNull);
     });

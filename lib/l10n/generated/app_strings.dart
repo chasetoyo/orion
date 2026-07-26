@@ -970,6 +970,48 @@ abstract class AppStrings {
   /// **'Lap {number}'**
   String sessionSummaryLapNumber(int number);
 
+  /// No description provided for @lapPlaybackPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get lapPlaybackPlay;
+
+  /// No description provided for @lapPlaybackPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get lapPlaybackPause;
+
+  /// No description provided for @lapPlaybackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get lapPlaybackSpeed;
+
+  /// No description provided for @lapPlaybackGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap'**
+  String get lapPlaybackGap;
+
+  /// No description provided for @lapPlaybackTimelineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap timeline'**
+  String get lapPlaybackTimelineLabel;
+
+  /// No description provided for @lapPlaybackEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No telemetry for this lap'**
+  String get lapPlaybackEmptyTitle;
+
+  /// No description provided for @lapPlaybackEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This lap doesn\'t have recorded position data to play back.'**
+  String get lapPlaybackEmptyBody;
+
   /// No description provided for @liveTitle.
   ///
   /// In en, this message translates to:
