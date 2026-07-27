@@ -186,6 +186,7 @@ class FirebaseAuthService implements AuthService {
     'user-disabled' => AuthFailureReason.userDisabled,
     'too-many-requests' => AuthFailureReason.tooManyRequests,
     'network-request-failed' => AuthFailureReason.network,
+    'requires-recent-login' => AuthFailureReason.requiresRecentLogin,
     _ => AuthFailureReason.unknown,
   };
 }

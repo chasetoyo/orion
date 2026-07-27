@@ -43,6 +43,14 @@ dependencies:
   # lib/services/screen — nothing else imports it.
   wakelock_plus: ^1.2.10
 
+  # Opens external URLs (About section links). Confined to
+  # lib/services/links — nothing else imports it.
+  url_launcher: ^6.3.1
+
+  # Reads the installed app's version for the About section. Confined to
+  # lib/services/app_info — nothing else imports it.
+  package_info_plus: ^9.0.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

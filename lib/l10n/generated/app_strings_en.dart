@@ -201,6 +201,10 @@ class AppStringsEn extends AppStrings {
       'Too many attempts. Wait a moment and try again.';
 
   @override
+  String get errorRequiresRecentLogin =>
+      'For your security, sign out and back in, then try again.';
+
+  @override
   String get errorAuthConfigMissing =>
       'Auth isn\'t configured yet. Fill in the Firebase placeholders.';
 
@@ -813,6 +817,57 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAccount => 'Account';
+
+  @override
+  String get settingsAccountEmailLabel => 'Email';
+
+  @override
+  String get settingsChangePassword => 'Change password';
+
+  @override
+  String get settingsChangePasswordSentTitle => 'Check your inbox';
+
+  @override
+  String settingsChangePasswordSentBody(String email) {
+    return 'We sent a link to $email to set a new password.';
+  }
+
+  @override
+  String get settingsDeleteAccount => 'Delete account';
+
+  @override
+  String get settingsDeleteAccountSheetTitle => 'Delete your account?';
+
+  @override
+  String get settingsDeleteAccountSheetBody =>
+      'This permanently removes your RaceLine account and everything tied to it. This can\'t be undone.';
+
+  @override
+  String get settingsDeleteAccountConfirm => 'Delete account';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsAboutLegalNotice => 'Legal Notice';
+
+  @override
+  String get settingsAboutTermsOfService => 'Terms of Service';
+
+  @override
+  String get settingsAboutPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get settingsAboutCaliforniaPrivacyNotice =>
+      'California Privacy Notice';
+
+  @override
+  String get settingsAboutLinkFailed => 'Couldn\'t open that link.';
+
+  @override
+  String settingsAboutVersionLabel(String version, String buildNumber) {
+    return 'Version $version ($buildNumber)';
+  }
 
   @override
   String get comingSoonLabel => 'Coming soon';

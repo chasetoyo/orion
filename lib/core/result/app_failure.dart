@@ -95,6 +95,7 @@ class AuthFailure extends AppFailure {
     AuthFailureReason.userDisabled => strings.errorUserDisabled,
     AuthFailureReason.tooManyRequests => strings.errorTooManyRequests,
     AuthFailureReason.network => strings.errorNetwork,
+    AuthFailureReason.requiresRecentLogin => strings.errorRequiresRecentLogin,
     AuthFailureReason.unknown => strings.errorUnknown,
   };
 
@@ -111,6 +112,12 @@ enum AuthFailureReason {
   userDisabled,
   tooManyRequests,
   network,
+
+  /// A sensitive action (deleting the account) needs a session younger than
+  /// the provider will accept without a fresh sign-in. There's no
+  /// reauthentication flow in the app, so the fix is: sign out, sign back
+  /// in, try again.
+  requiresRecentLogin,
   unknown,
 }
 

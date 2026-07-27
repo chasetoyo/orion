@@ -448,6 +448,12 @@ abstract class AppStrings {
   /// **'Too many attempts. Wait a moment and try again.'**
   String get errorTooManyRequests;
 
+  /// No description provided for @errorRequiresRecentLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'For your security, sign out and back in, then try again.'**
+  String get errorRequiresRecentLogin;
+
   /// No description provided for @errorAuthConfigMissing.
   ///
   /// In en, this message translates to:
@@ -1539,6 +1545,96 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Account'**
   String get settingsAccount;
+
+  /// No description provided for @settingsAccountEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get settingsAccountEmailLabel;
+
+  /// No description provided for @settingsChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get settingsChangePassword;
+
+  /// No description provided for @settingsChangePasswordSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox'**
+  String get settingsChangePasswordSentTitle;
+
+  /// No description provided for @settingsChangePasswordSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to {email} to set a new password.'**
+  String settingsChangePasswordSentBody(String email);
+
+  /// No description provided for @settingsDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccount;
+
+  /// No description provided for @settingsDeleteAccountSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get settingsDeleteAccountSheetTitle;
+
+  /// No description provided for @settingsDeleteAccountSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently removes your RaceLine account and everything tied to it. This can\'t be undone.'**
+  String get settingsDeleteAccountSheetBody;
+
+  /// No description provided for @settingsDeleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccountConfirm;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsAboutLegalNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal Notice'**
+  String get settingsAboutLegalNotice;
+
+  /// No description provided for @settingsAboutTermsOfService.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get settingsAboutTermsOfService;
+
+  /// No description provided for @settingsAboutPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get settingsAboutPrivacyPolicy;
+
+  /// No description provided for @settingsAboutCaliforniaPrivacyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'California Privacy Notice'**
+  String get settingsAboutCaliforniaPrivacyNotice;
+
+  /// No description provided for @settingsAboutLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open that link.'**
+  String get settingsAboutLinkFailed;
+
+  /// No description provided for @settingsAboutVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} ({buildNumber})'**
+  String settingsAboutVersionLabel(String version, String buildNumber);
 
   /// No description provided for @comingSoonLabel.
   ///
