@@ -472,23 +472,17 @@ abstract class AppStrings {
   /// **'Sessions'**
   String get tabSessions;
 
-  /// No description provided for @tabLive.
-  ///
-  /// In en, this message translates to:
-  /// **'Live'**
-  String get tabLive;
-
-  /// No description provided for @tabProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile'**
-  String get tabProfile;
-
   /// No description provided for @menuTitle.
   ///
   /// In en, this message translates to:
   /// **'Menu'**
   String get menuTitle;
+
+  /// No description provided for @menuProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get menuProfile;
 
   /// No description provided for @menuSettings.
   ///
@@ -1197,24 +1191,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'End session'**
   String get stopwatchEndConfirmAction;
-
-  /// No description provided for @liveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Live'**
-  String get liveTitle;
-
-  /// No description provided for @liveEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Nobody on track'**
-  String get liveEmptyTitle;
-
-  /// No description provided for @liveEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Opted-in drivers appear here in real time while a session is running.'**
-  String get liveEmptyBody;
 
   /// No description provided for @profileTitle.
   ///

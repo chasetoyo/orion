@@ -12,11 +12,13 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_profile.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
+import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_avatar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_scaffold.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/gender.dart';
 import '../application/profile_providers.dart';
@@ -27,8 +29,24 @@ import 'profile_editor_screen.dart';
 /// Three states, decided by `GET /api/v1/profiles/{user_id}`: still loading,
 /// no profile yet (a 404, which is the normal state of a new account), or a
 /// profile to show.
+///
+/// Reached from the drawer rather than a tab — it doesn't have its own
+/// [RlScaffold], so [route] supplies one; nothing about the widget itself
+/// assumes a back button.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  static Route<void> route() {
+    return MaterialPageRoute<void>(
+      builder: (BuildContext context) => RlScaffold(
+        appBar: RlAppBar(
+          title: context.strings.profileTitle,
+          showBackButton: true,
+        ),
+        body: const ProfileScreen(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

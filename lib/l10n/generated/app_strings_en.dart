@@ -214,13 +214,10 @@ class AppStringsEn extends AppStrings {
   String get tabSessions => 'Sessions';
 
   @override
-  String get tabLive => 'Live';
-
-  @override
-  String get tabProfile => 'Profile';
-
-  @override
   String get menuTitle => 'Menu';
+
+  @override
+  String get menuProfile => 'Profile';
 
   @override
   String get menuSettings => 'Settings';
@@ -631,16 +628,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get stopwatchEndConfirmAction => 'End session';
-
-  @override
-  String get liveTitle => 'Live';
-
-  @override
-  String get liveEmptyTitle => 'Nobody on track';
-
-  @override
-  String get liveEmptyBody =>
-      'Opted-in drivers appear here in real time while a session is running.';
 
   @override
   String get profileTitle => 'Profile';

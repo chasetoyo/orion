@@ -8,8 +8,6 @@ import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_tab_bar.dart';
 import '../../lap_timer/presentation/lap_timer_screen.dart';
-import '../../live/presentation/live_screen.dart';
-import '../../profile/presentation/profile_screen.dart';
 import '../../sessions/presentation/sessions_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../tracks/presentation/tracks_screen.dart';
@@ -59,8 +57,6 @@ class HomeShell extends ConsumerWidget {
           TracksScreen(),
           LapTimerScreen(),
           SessionsScreen(),
-          LiveScreen(),
-          ProfileScreen(),
         ],
       ),
     );

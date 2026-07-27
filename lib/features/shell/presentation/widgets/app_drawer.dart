@@ -10,12 +10,13 @@ import '../../../../services/auth/auth_user.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_logo.dart';
 import '../../../../widgets/rl_sheet.dart';
+import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
 
 /// The hamburger menu.
 ///
-/// Holds the destinations that don't earn a tab: leaderboard, vehicle setup,
-/// settings, and the account actions.
+/// Holds the destinations that don't earn a tab: profile, leaderboard,
+/// vehicle setup, settings, and the account actions.
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
@@ -67,6 +68,15 @@ class AppDrawer extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               Divider(color: palette.hairline),
+              RlListRow(
+                label: strings.menuProfile,
+                icon: Icons.person_outline_rounded,
+                onTap: () {
+                  Navigator.of(context)
+                    ..pop()
+                    ..push(ProfileScreen.route());
+                },
+              ),
               RlListRow(
                 label: strings.menuLeaderboard,
                 icon: Icons.leaderboard_outlined,

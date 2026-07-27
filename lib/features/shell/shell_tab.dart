@@ -3,20 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/generated/app_strings.dart';
 
-/// The five top-level destinations, in tab-bar order.
+/// The three top-level destinations, in tab-bar order.
 ///
 /// Titles resolve through [AppStrings] rather than being stored on the enum, so
 /// they stay in the translation file.
 ///
 /// Declaration order is load-bearing twice over: it is the tab-bar order, and
 /// [index] positions each screen in the shell's `IndexedStack`. Adding a case
-/// means adding a screen at the matching position.
+/// means adding a screen at the matching position. Destinations that don't
+/// earn a tab — profile, settings, leaderboard, vehicle — live in
+/// [AppDrawer] instead.
 enum ShellTab {
   tracks(Icons.map_outlined),
   lapTimer(Icons.timer_outlined),
-  sessions(Icons.flag_outlined),
-  live(Icons.podcasts_outlined),
-  profile(Icons.person_outline_rounded);
+  sessions(Icons.flag_outlined);
 
   const ShellTab(this.icon);
 
@@ -26,8 +26,6 @@ enum ShellTab {
     ShellTab.tracks => strings.tabTracks,
     ShellTab.lapTimer => strings.tabTimer,
     ShellTab.sessions => strings.tabSessions,
-    ShellTab.live => strings.tabLive,
-    ShellTab.profile => strings.tabProfile,
   };
 }
 

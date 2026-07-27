@@ -82,10 +82,9 @@
   "tabTracks": "Tracks",
   "tabTimer": "Timer",
   "tabSessions": "Sessions",
-  "tabLive": "Live",
-  "tabProfile": "Profile",
 
   "menuTitle": "Menu",
+  "menuProfile": "Profile",
   "menuSettings": "Settings",
   "menuLeaderboard": "Leaderboard",
   "menuVehicle": "Vehicle & OBD2",
@@ -263,10 +262,6 @@
   "stopwatchEndConfirmTitle": "End this session?",
   "stopwatchEndConfirmBody": "Your laps so far will be saved and uploaded when you have a connection.",
   "stopwatchEndConfirmAction": "End session",
-
-  "liveTitle": "Live",
-  "liveEmptyTitle": "Nobody on track",
-  "liveEmptyBody": "Opted-in drivers appear here in real time while a session is running.",
 
   "profileTitle": "Profile",
   "profileVehicleLabel": "Vehicle",
