@@ -61,9 +61,7 @@ class AuthFormController extends AutoDisposeNotifier<AuthFormState> {
   }
 
   Future<void> signIn({required String email, required String password}) {
-    return _submit(
-      () => _auth.signIn(email: email, password: password),
-    );
+    return _submit(() => _auth.signIn(email: email, password: password));
   }
 
   Future<void> signUp({required String email, required String password}) {

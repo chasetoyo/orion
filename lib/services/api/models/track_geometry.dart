@@ -82,10 +82,7 @@ abstract final class TrackGeometry {
     // Two points is the minimum that describes anything drawable.
     if (points.length < 2) return null;
 
-    return TrackPath(
-      points: points,
-      closed: decoded['closed'] == true,
-    );
+    return TrackPath(points: points, closed: decoded['closed'] == true);
   }
 
   static TrackPathPoint? _parsePathPoint(Object? raw) {
@@ -171,6 +168,7 @@ class TrackPath {
 
   /// Every vertex, ignoring the handles — used for bounds and for the
   /// straight-line fallback.
-  List<GeoPoint> get vertices =>
-      <GeoPoint>[for (final TrackPathPoint p in points) p.point];
+  List<GeoPoint> get vertices => <GeoPoint>[
+    for (final TrackPathPoint p in points) p.point,
+  ];
 }

@@ -40,41 +40,37 @@ class DriftRecordingStore implements RecordingStore {
     if (samples.isEmpty) return;
 
     await _db.batch((Batch batch) {
-      batch.insertAll(
-        _db.recordedSampleRows,
-        <RecordedSampleRowsCompanion>[
-          for (final RecordedSample sample in samples)
-            RecordedSampleRowsCompanion.insert(
-              recordingId: recordingId,
-              lapNumber: sample.lapNumber,
-              elapsedS: sample.elapsedS,
-              lat: sample.lat,
-              lng: sample.lng,
-              accuracyM: Value<double>(sample.accuracyM),
-              altitudeM: Value<double>(sample.altitudeM),
-              speedMph: Value<double>(sample.speedMph),
-              heading: Value<double>(sample.heading),
-              accelX: Value<double>(sample.accelX),
-              accelY: Value<double>(sample.accelY),
-              accelZ: Value<double>(sample.accelZ),
-              recordedAt: sample.recordedAt,
-            ),
-        ],
-      );
+      batch.insertAll(_db.recordedSampleRows, <RecordedSampleRowsCompanion>[
+        for (final RecordedSample sample in samples)
+          RecordedSampleRowsCompanion.insert(
+            recordingId: recordingId,
+            lapNumber: sample.lapNumber,
+            elapsedS: sample.elapsedS,
+            lat: sample.lat,
+            lng: sample.lng,
+            accuracyM: Value<double>(sample.accuracyM),
+            altitudeM: Value<double>(sample.altitudeM),
+            speedMph: Value<double>(sample.speedMph),
+            heading: Value<double>(sample.heading),
+            accelX: Value<double>(sample.accelX),
+            accelY: Value<double>(sample.accelY),
+            accelZ: Value<double>(sample.accelZ),
+            recordedAt: sample.recordedAt,
+          ),
+      ]);
     });
   }
 
   @override
   Future<void> finishRecording(String recordingId, DateTime endedAt) async {
-    await (_db.update(_db.recordedSessionRows)..where(
-          ($RecordedSessionRowsTable t) => t.id.equals(recordingId),
-        ))
-        .write(
-          RecordedSessionRowsCompanion(
-            endedAt: Value<DateTime?>(endedAt),
-            uploadState: Value<String>(RecordingUploadState.pending.name),
-          ),
-        );
+    await (_db.update(
+      _db.recordedSessionRows,
+    )..where(($RecordedSessionRowsTable t) => t.id.equals(recordingId))).write(
+      RecordedSessionRowsCompanion(
+        endedAt: Value<DateTime?>(endedAt),
+        uploadState: Value<String>(RecordingUploadState.pending.name),
+      ),
+    );
   }
 
   @override
@@ -84,18 +80,17 @@ class DriftRecordingStore implements RecordingStore {
     String? remoteSessionId,
     String? failureMessage,
   }) async {
-    await (_db.update(_db.recordedSessionRows)..where(
-          ($RecordedSessionRowsTable t) => t.id.equals(recordingId),
-        ))
-        .write(
-          RecordedSessionRowsCompanion(
-            uploadState: Value<String>(state.name),
-            remoteSessionId: Value<String?>(remoteSessionId),
-            // Always written, so a retry that succeeds clears the message a
-            // previous failure left behind.
-            failureMessage: Value<String?>(failureMessage),
-          ),
-        );
+    await (_db.update(
+      _db.recordedSessionRows,
+    )..where(($RecordedSessionRowsTable t) => t.id.equals(recordingId))).write(
+      RecordedSessionRowsCompanion(
+        uploadState: Value<String>(state.name),
+        remoteSessionId: Value<String?>(remoteSessionId),
+        // Always written, so a retry that succeeds clears the message a
+        // previous failure left behind.
+        failureMessage: Value<String?>(failureMessage),
+      ),
+    );
   }
 
   @override
@@ -186,10 +181,9 @@ class DriftRecordingStore implements RecordingStore {
             ($RecordedSampleRowsTable t) => t.recordingId.equals(recordingId),
           ))
           .go();
-      await (_db.delete(_db.recordedSessionRows)..where(
-            ($RecordedSessionRowsTable t) => t.id.equals(recordingId),
-          ))
-          .go();
+      await (_db.delete(
+        _db.recordedSessionRows,
+      )..where(($RecordedSessionRowsTable t) => t.id.equals(recordingId))).go();
     });
   }
 

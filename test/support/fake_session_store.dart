@@ -58,7 +58,10 @@ class FakeSessionStore implements SessionStore {
   Future<void> replaceAll(List<ApiSession> sessions) async {}
 
   @override
-  Future<void> upsertSummary(String sessionId, ApiSessionSummary summary) async {
+  Future<void> upsertSummary(
+    String sessionId,
+    ApiSessionSummary summary,
+  ) async {
     final int index = _sessions.indexWhere(
       (StoredSession session) => session.id == sessionId,
     );
@@ -118,29 +121,32 @@ class FakeSessionStore implements SessionStore {
       sessionId,
       () => <int, List<StoredSample>>{},
     );
-    forSession[lapNumber] = <StoredSample>[
-      for (final ApiTelemetrySample sample in samples)
-        StoredSample(
-          id: sample.id,
-          sessionId: sessionId,
-          lapId: sample.lapId,
-          lapNumber: sample.lapNumber,
-          elapsedS: sample.elapsedS,
-          gpsUpdate: sample.gpsUpdate,
-          gpsDelaySeconds: sample.gpsDelaySeconds,
-          accuracyM: sample.accuracyM,
-          lat: sample.lat,
-          lng: sample.lng,
-          altitudeM: sample.altitudeM,
-          speedMph: sample.speedMph,
-          heading: sample.heading,
-          accelX: sample.accelX,
-          accelY: sample.accelY,
-          accelZ: sample.accelZ,
-          obdUpdate: sample.obdUpdate,
-          recordedAt: sample.recordedAt,
-        ),
-    ]..sort((StoredSample a, StoredSample b) => a.elapsedS.compareTo(b.elapsedS));
+    forSession[lapNumber] =
+        <StoredSample>[
+          for (final ApiTelemetrySample sample in samples)
+            StoredSample(
+              id: sample.id,
+              sessionId: sessionId,
+              lapId: sample.lapId,
+              lapNumber: sample.lapNumber,
+              elapsedS: sample.elapsedS,
+              gpsUpdate: sample.gpsUpdate,
+              gpsDelaySeconds: sample.gpsDelaySeconds,
+              accuracyM: sample.accuracyM,
+              lat: sample.lat,
+              lng: sample.lng,
+              altitudeM: sample.altitudeM,
+              speedMph: sample.speedMph,
+              heading: sample.heading,
+              accelX: sample.accelX,
+              accelY: sample.accelY,
+              accelZ: sample.accelZ,
+              obdUpdate: sample.obdUpdate,
+              recordedAt: sample.recordedAt,
+            ),
+        ]..sort(
+          (StoredSample a, StoredSample b) => a.elapsedS.compareTo(b.elapsedS),
+        );
   }
 
   @override
@@ -148,8 +154,10 @@ class FakeSessionStore implements SessionStore {
       _laps[sessionId] ?? const <StoredLap>[];
 
   @override
-  Future<List<StoredSample>> samplesFor(String sessionId, int lapNumber) async =>
-      _samples[sessionId]?[lapNumber] ?? const <StoredSample>[];
+  Future<List<StoredSample>> samplesFor(
+    String sessionId,
+    int lapNumber,
+  ) async => _samples[sessionId]?[lapNumber] ?? const <StoredSample>[];
 
   @override
   Future<Set<String>> sessionIdsMissingSummary() async => const <String>{};

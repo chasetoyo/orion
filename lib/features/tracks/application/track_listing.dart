@@ -53,13 +53,12 @@ List<TrackListing> applyTrackFilters({
         ),
   ];
 
-  return listings
-    ..sort(switch (filters.sort) {
-      TrackSort.alphabetical => _byName,
-      // With no position there is nothing to sort by, so fall back rather than
-      // present an arbitrary order and call it "distance".
-      TrackSort.distance => origin == null ? _byName : _byDistance,
-    });
+  return listings..sort(switch (filters.sort) {
+    TrackSort.alphabetical => _byName,
+    // With no position there is nothing to sort by, so fall back rather than
+    // present an arbitrary order and call it "distance".
+    TrackSort.distance => origin == null ? _byName : _byDistance,
+  });
 }
 
 bool _matchesQuery(StoredTrack track, String needle) {

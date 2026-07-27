@@ -71,7 +71,9 @@ class VerifyEmailScreen extends ConsumerWidget {
         RlButton(
           label: state.resendCooldown == Duration.zero
               ? strings.authVerifyResendAction
-              : strings.authVerifyResendCooldown(state.resendCooldown.inSeconds),
+              : strings.authVerifyResendCooldown(
+                  state.resendCooldown.inSeconds,
+                ),
           variant: RlButtonVariant.secondary,
           isBusy: state.isSending,
           onPressed: state.canResend ? controller.resend : null,

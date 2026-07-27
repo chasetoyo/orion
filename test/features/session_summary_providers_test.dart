@@ -35,7 +35,9 @@ void main() {
 
   group('sessionSummaryFetchProvider', () {
     test('makes no request when a summary is already cached', () async {
-      await store.upsertSessions(<ApiSession>[ApiSession.fromJson(sessionJson())]);
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(sessionJson()),
+      ]);
       await store.upsertSummary(sessionId, summary());
 
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
@@ -47,9 +49,13 @@ void main() {
     });
 
     test('fetches on a genuine cache miss', () async {
-      await store.upsertSessions(<ApiSession>[ApiSession.fromJson(sessionJson())]);
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(sessionJson()),
+      ]);
 
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[summaryJson()]);
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        summaryJson(),
+      ]);
       final ProviderContainer container = containerFor(http);
 
       await container.read(sessionSummaryFetchProvider(sessionId).future);
@@ -58,18 +64,23 @@ void main() {
       expect((await store.sessionById(sessionId))!.hasSummary, isTrue);
     });
 
-    test('a still-computing response leaves the store untouched, no throw', () async {
-      await store.upsertSessions(<ApiSession>[ApiSession.fromJson(sessionJson())]);
+    test(
+      'a still-computing response leaves the store untouched, no throw',
+      () async {
+        await store.upsertSessions(<ApiSession>[
+          ApiSession.fromJson(sessionJson()),
+        ]);
 
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        summaryComputingJson,
-      ]);
-      final ProviderContainer container = containerFor(http);
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          summaryComputingJson,
+        ]);
+        final ProviderContainer container = containerFor(http);
 
-      await container.read(sessionSummaryFetchProvider(sessionId).future);
+        await container.read(sessionSummaryFetchProvider(sessionId).future);
 
-      expect((await store.sessionById(sessionId))!.hasSummary, isFalse);
-    });
+        expect((await store.sessionById(sessionId))!.hasSummary, isFalse);
+      },
+    );
   });
 
   group('sessionLapsProvider', () {

@@ -73,10 +73,7 @@ void main() {
 
   group('replaceAll', () {
     test('swaps the catalog wholesale', () async {
-      await store.upsertTracks(<ApiTrackWithConfigs>[
-        summitPoint(),
-        barber(),
-      ]);
+      await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint(), barber()]);
       expect(await store.count(), 2);
 
       await store.replaceAll(<ApiTrackWithConfigs>[barber()]);
@@ -117,15 +114,21 @@ void main() {
       expect(await store.latestUpdatedAt(), DateTime.utc(2026, 5, 20));
     });
 
-    test('trackById returns the track with only its own configurations', () async {
-      await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint(), barber()]);
+    test(
+      'trackById returns the track with only its own configurations',
+      () async {
+        await store.upsertTracks(<ApiTrackWithConfigs>[
+          summitPoint(),
+          barber(),
+        ]);
 
-      final StoredTrack? track = await store.trackById(summitPointId);
+        final StoredTrack? track = await store.trackById(summitPointId);
 
-      expect(track, isNotNull);
-      expect(track!.name, 'Summit Point');
-      expect(track.configs, hasLength(2));
-    });
+        expect(track, isNotNull);
+        expect(track!.name, 'Summit Point');
+        expect(track.configs, hasLength(2));
+      },
+    );
 
     test('trackById returns null for an unknown id', () async {
       expect(await store.trackById('nope'), isNull);

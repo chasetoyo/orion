@@ -115,10 +115,11 @@ void main() {
 
       // Not cosmetic: the server takes each lap's start from whichever sample
       // for that lap comes first in the uploaded array.
-      expect(
-        samples.map((RecordedSample s) => s.elapsedS),
-        <double>[10, 20, 30],
-      );
+      expect(samples.map((RecordedSample s) => s.elapsedS), <double>[
+        10,
+        20,
+        30,
+      ]);
     });
 
     test('the lap count excludes the out-lap', () async {
@@ -235,8 +236,8 @@ void main() {
         _sample(lapNumber: 1, second: 1),
       ]);
 
-      final List<RecordedSession> interrupted =
-          await store.interruptedRecordings();
+      final List<RecordedSession> interrupted = await store
+          .interruptedRecordings();
 
       expect(interrupted, hasLength(1));
       expect(interrupted.single.id, 'rec-1');
@@ -269,10 +270,10 @@ void main() {
         startedAt: _at(500),
       );
 
-      expect(
-        (await populated).map((RecordedSession r) => r.id),
-        <String>['newer', 'older'],
-      );
+      expect((await populated).map((RecordedSession r) => r.id), <String>[
+        'newer',
+        'older',
+      ]);
     });
   });
 
@@ -297,39 +298,44 @@ void main() {
       return File('${dir.path}/orion.sqlite');
     }
 
-    test('a v2 file gains the recording tables without losing tracks', () async {
-      silenceMultiInstanceWarning();
-      final File file = await temporaryDatabaseFile();
+    test(
+      'a v2 file gains the recording tables without losing tracks',
+      () async {
+        silenceMultiInstanceWarning();
+        final File file = await temporaryDatabaseFile();
 
-      // A genuine schema-2 file: the six cache tables and neither recording
-      // table. Built by removing them from a real v3 file rather than by
-      // subclassing, because a subclass still declares every v3 entity and
-      // `onCreate` would create the very tables this is meant to lack.
-      final AppDatabase legacy = AppDatabase(NativeDatabase(file));
-      await legacy.customStatement('SELECT 1');
-      await legacy.customStatement(
-        'DROP INDEX IF EXISTS recorded_sample_recording_lap_idx',
-      );
-      await legacy.customStatement('DROP TABLE IF EXISTS recorded_sample_rows');
-      await legacy.customStatement(
-        'DROP TABLE IF EXISTS recorded_session_rows',
-      );
-      await legacy.customStatement('PRAGMA user_version = 2');
-      await legacy.close();
+        // A genuine schema-2 file: the six cache tables and neither recording
+        // table. Built by removing them from a real v3 file rather than by
+        // subclassing, because a subclass still declares every v3 entity and
+        // `onCreate` would create the very tables this is meant to lack.
+        final AppDatabase legacy = AppDatabase(NativeDatabase(file));
+        await legacy.customStatement('SELECT 1');
+        await legacy.customStatement(
+          'DROP INDEX IF EXISTS recorded_sample_recording_lap_idx',
+        );
+        await legacy.customStatement(
+          'DROP TABLE IF EXISTS recorded_sample_rows',
+        );
+        await legacy.customStatement(
+          'DROP TABLE IF EXISTS recorded_session_rows',
+        );
+        await legacy.customStatement('PRAGMA user_version = 2');
+        await legacy.close();
 
-      final AppDatabase upgraded = AppDatabase(NativeDatabase(file));
-      addTearDown(upgraded.close);
-      final RecordingStore upgradedStore = DriftRecordingStore(upgraded);
+        final AppDatabase upgraded = AppDatabase(NativeDatabase(file));
+        addTearDown(upgraded.close);
+        final RecordingStore upgradedStore = DriftRecordingStore(upgraded);
 
-      // The tables didn't exist a moment ago; the point is that opening at
-      // v3 created them rather than throwing.
-      await upgradedStore.startRecording(
-        id: 'after-upgrade',
-        trackConfigId: null,
-        startedAt: _at(0),
-      );
-      expect(await upgradedStore.recordingById('after-upgrade'), isNotNull);
-    });
+        // The tables didn't exist a moment ago; the point is that opening at
+        // v3 created them rather than throwing.
+        await upgradedStore.startRecording(
+          id: 'after-upgrade',
+          trackConfigId: null,
+          startedAt: _at(0),
+        );
+        expect(await upgradedStore.recordingById('after-upgrade'), isNotNull);
+      },
+    );
 
     test('the next schema bump does NOT destroy a recorded session', () async {
       silenceMultiInstanceWarning();

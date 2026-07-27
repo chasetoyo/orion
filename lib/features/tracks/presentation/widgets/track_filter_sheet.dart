@@ -36,9 +36,7 @@ class _TrackFilterSheet extends ConsumerWidget {
     final TrackFiltersController controller = ref.read(
       trackFiltersProvider.notifier,
     );
-    final bool distanceUnavailable = ref.watch(
-      distanceSortUnavailableProvider,
-    );
+    final bool distanceUnavailable = ref.watch(distanceSortUnavailableProvider);
 
     return RlSheet(
       title: strings.tracksSortFilterTitle,

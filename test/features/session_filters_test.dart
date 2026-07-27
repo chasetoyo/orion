@@ -54,8 +54,9 @@ final List<StoredSession> _all = <StoredSession>[
   _unknownTrack,
 ];
 
-List<String> _ids(List<SessionListing> listings) =>
-    <String>[for (final SessionListing l in listings) l.session.id];
+List<String> _ids(List<SessionListing> listings) => <String>[
+  for (final SessionListing l in listings) l.session.id,
+];
 
 void main() {
   group('sorting', () {
@@ -110,10 +111,10 @@ void main() {
         now: _now,
       );
 
-      expect(_ids(listings), unorderedEquals(<String>[
-        'summit-today',
-        'barber-last-week',
-      ]));
+      expect(
+        _ids(listings),
+        unorderedEquals(<String>['summit-today', 'barber-last-week']),
+      );
     });
 
     test('last30Days is a wider window than last7Days', () {
@@ -123,11 +124,14 @@ void main() {
         now: _now,
       );
 
-      expect(_ids(listings), unorderedEquals(<String>[
-        'summit-today',
-        'barber-last-week',
-        'summit-last-month',
-      ]));
+      expect(
+        _ids(listings),
+        unorderedEquals(<String>[
+          'summit-today',
+          'barber-last-week',
+          'summit-last-month',
+        ]),
+      );
     });
 
     test('thisYear excludes last year', () {
@@ -170,24 +174,21 @@ void main() {
       expect(_ids(listings), <String>['barber-last-week']);
     });
 
-    test(
-      'presets are relative to now, not frozen at filter-creation time',
-      () {
-        const SessionFilters filters = SessionFilters(
-          range: SessionDateRange.last7Days,
-        );
+    test('presets are relative to now, not frozen at filter-creation time', () {
+      const SessionFilters filters = SessionFilters(
+        range: SessionDateRange.last7Days,
+      );
 
-        // A week later, "last 7 days" has moved — the session that used to
-        // qualify no longer does, evaluated against the same filters object.
-        final List<SessionListing> aWeekLater = applySessionFilters(
-          sessions: _all,
-          filters: filters,
-          now: _now.add(const Duration(days: 7)),
-        );
+      // A week later, "last 7 days" has moved — the session that used to
+      // qualify no longer does, evaluated against the same filters object.
+      final List<SessionListing> aWeekLater = applySessionFilters(
+        sessions: _all,
+        filters: filters,
+        now: _now.add(const Duration(days: 7)),
+      );
 
-        expect(_ids(aWeekLater), isNot(contains('summit-today')));
-      },
-    );
+      expect(_ids(aWeekLater), isNot(contains('summit-today')));
+    });
   });
 
   group('search', () {
@@ -246,25 +247,28 @@ void main() {
       );
     });
 
-    test('activeCount counts the date range and a non-default sort, not the search box', () {
-      expect(const SessionFilters().activeCount, 0);
-      expect(const SessionFilters(query: 'x').activeCount, 0);
-      expect(
-        const SessionFilters(range: SessionDateRange.last7Days).activeCount,
-        1,
-      );
-      expect(
-        const SessionFilters(sort: SessionSort.trackName).activeCount,
-        1,
-      );
-      expect(
-        const SessionFilters(
-          range: SessionDateRange.last7Days,
-          sort: SessionSort.trackName,
-        ).activeCount,
-        2,
-      );
-    });
+    test(
+      'activeCount counts the date range and a non-default sort, not the search box',
+      () {
+        expect(const SessionFilters().activeCount, 0);
+        expect(const SessionFilters(query: 'x').activeCount, 0);
+        expect(
+          const SessionFilters(range: SessionDateRange.last7Days).activeCount,
+          1,
+        );
+        expect(
+          const SessionFilters(sort: SessionSort.trackName).activeCount,
+          1,
+        );
+        expect(
+          const SessionFilters(
+            range: SessionDateRange.last7Days,
+            sort: SessionSort.trackName,
+          ).activeCount,
+          2,
+        );
+      },
+    );
 
     test('cleared keeps the search text the user typed', () {
       const SessionFilters filters = SessionFilters(

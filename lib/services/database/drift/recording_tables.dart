@@ -58,8 +58,7 @@ class RecordedSessionRows extends Table {
 class RecordedSampleRows extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  TextColumn get recordingId =>
-      text().references(RecordedSessionRows, #id)();
+  TextColumn get recordingId => text().references(RecordedSessionRows, #id)();
 
   /// `0` is the out-lap, matching the backend's own convention: Perseus
   /// excludes lap 0 from every summary statistic, so arming the timer starts

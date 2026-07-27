@@ -145,18 +145,15 @@ class DriftSessionStore implements SessionStore {
     final List<LapRow> rows =
         await (_db.select(_db.lapRows)
               ..where(($LapRowsTable t) => t.sessionId.equals(sessionId))
-              ..orderBy(<
-                OrderingTerm Function($LapRowsTable)
-              >[($LapRowsTable t) => OrderingTerm(expression: t.lapNumber)]))
+              ..orderBy(<OrderingTerm Function($LapRowsTable)>[
+                ($LapRowsTable t) => OrderingTerm(expression: t.lapNumber),
+              ]))
             .get();
     return rows.map(_toStoredLap).toList();
   }
 
   @override
-  Future<List<StoredSample>> samplesFor(
-    String sessionId,
-    int lapNumber,
-  ) async {
+  Future<List<StoredSample>> samplesFor(String sessionId, int lapNumber) async {
     final List<SampleRow> rows =
         await (_db.select(_db.sampleRows)
               ..where(
@@ -164,9 +161,9 @@ class DriftSessionStore implements SessionStore {
                     t.sessionId.equals(sessionId) &
                     t.lapNumber.equals(lapNumber),
               )
-              ..orderBy(<
-                OrderingTerm Function($SampleRowsTable)
-              >[($SampleRowsTable t) => OrderingTerm(expression: t.elapsedS)]))
+              ..orderBy(<OrderingTerm Function($SampleRowsTable)>[
+                ($SampleRowsTable t) => OrderingTerm(expression: t.elapsedS),
+              ]))
             .get();
     return rows.map(_toStoredSample).toList();
   }

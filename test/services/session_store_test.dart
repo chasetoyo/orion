@@ -82,50 +82,44 @@ void main() {
       expect(stored.configName, isNull);
     });
 
-    test(
-      'a config not yet in the local cache lists with null names',
-      () async {
-        // Track sync hasn't run — the config the session points at simply
-        // isn't in TrackConfigRows yet.
-        await store.upsertSessions(<ApiSession>[
-          session(configId: 'not-cached-config'),
-        ]);
+    test('a config not yet in the local cache lists with null names', () async {
+      // Track sync hasn't run — the config the session points at simply
+      // isn't in TrackConfigRows yet.
+      await store.upsertSessions(<ApiSession>[
+        session(configId: 'not-cached-config'),
+      ]);
 
-        final StoredSession? stored = await store.sessionById(sessionId);
+      final StoredSession? stored = await store.sessionById(sessionId);
 
-        expect(stored, isNotNull);
-        expect(stored!.trackName, isNull);
-        expect(stored.configName, isNull);
-      },
-    );
+      expect(stored, isNotNull);
+      expect(stored!.trackName, isNull);
+      expect(stored.configName, isNull);
+    });
 
-    test(
-      'a cached config whose own track is missing still lists',
-      () async {
-        // The config exists locally but its parent track doesn't — a gap the
-        // outer join must survive independently of the two cases above.
-        await database
-            .into(database.trackConfigRows)
-            .insert(
-              TrackConfigRowsCompanion.insert(
-                id: 'orphan-config',
-                trackId: 'missing-track',
-                name: 'Orphan Layout',
-                isDefault: const Value(true),
-                official: const Value(true),
-              ),
-            );
-        await store.upsertSessions(<ApiSession>[
-          session(configId: 'orphan-config'),
-        ]);
+    test('a cached config whose own track is missing still lists', () async {
+      // The config exists locally but its parent track doesn't — a gap the
+      // outer join must survive independently of the two cases above.
+      await database
+          .into(database.trackConfigRows)
+          .insert(
+            TrackConfigRowsCompanion.insert(
+              id: 'orphan-config',
+              trackId: 'missing-track',
+              name: 'Orphan Layout',
+              isDefault: const Value(true),
+              official: const Value(true),
+            ),
+          );
+      await store.upsertSessions(<ApiSession>[
+        session(configId: 'orphan-config'),
+      ]);
 
-        final StoredSession? stored = await store.sessionById(sessionId);
+      final StoredSession? stored = await store.sessionById(sessionId);
 
-        expect(stored, isNotNull);
-        expect(stored!.configName, 'Orphan Layout');
-        expect(stored.trackName, isNull);
-      },
-    );
+      expect(stored, isNotNull);
+      expect(stored!.configName, 'Orphan Layout');
+      expect(stored.trackName, isNull);
+    });
 
     test('attaches the summary once one is upserted', () async {
       await store.upsertSessions(<ApiSession>[session()]);
@@ -252,14 +246,17 @@ void main() {
       expect(await store.sessionIdsMissingSummary(), isEmpty);
     });
 
-    test('excludes active and staging sessions — nothing to score yet', () async {
-      await store.upsertSessions(<ApiSession>[
-        session(id: 'active-session', status: 'active'),
-        session(id: 'staging-session', status: 'staging'),
-      ]);
+    test(
+      'excludes active and staging sessions — nothing to score yet',
+      () async {
+        await store.upsertSessions(<ApiSession>[
+          session(id: 'active-session', status: 'active'),
+          session(id: 'staging-session', status: 'staging'),
+        ]);
 
-      expect(await store.sessionIdsMissingSummary(), isEmpty);
-    });
+        expect(await store.sessionIdsMissingSummary(), isEmpty);
+      },
+    );
   });
 
   group('queries', () {
@@ -305,57 +302,60 @@ void main() {
   });
 
   group('schema migration', () {
-    test('a current open on a schema-1 file rebuilds without throwing', () async {
-      // Two AppDatabase instances, sequentially against the same file, is
-      // exactly what this test needs to do — drift's multi-instance warning
-      // assumes concurrent use of one QueryExecutor, which this isn't.
-      final bool previousWarningSetting =
-          driftRuntimeOptions.dontWarnAboutMultipleDatabases;
-      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-      addTearDown(() {
-        driftRuntimeOptions.dontWarnAboutMultipleDatabases =
-            previousWarningSetting;
-      });
+    test(
+      'a current open on a schema-1 file rebuilds without throwing',
+      () async {
+        // Two AppDatabase instances, sequentially against the same file, is
+        // exactly what this test needs to do — drift's multi-instance warning
+        // assumes concurrent use of one QueryExecutor, which this isn't.
+        final bool previousWarningSetting =
+            driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+        addTearDown(() {
+          driftRuntimeOptions.dontWarnAboutMultipleDatabases =
+              previousWarningSetting;
+        });
 
-      final Directory tempDir = await Directory.systemTemp.createTemp(
-        'orion_migration_test_',
-      );
-      final File dbFile = File('${tempDir.path}/legacy.sqlite');
-      addTearDown(() async {
-        if (tempDir.existsSync()) await tempDir.delete(recursive: true);
-      });
+        final Directory tempDir = await Directory.systemTemp.createTemp(
+          'orion_migration_test_',
+        );
+        final File dbFile = File('${tempDir.path}/legacy.sqlite');
+        addTearDown(() async {
+          if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+        });
 
-      // A genuine schema-1 file: tracks only, stamped 1. Built by stripping a
-      // real file rather than by subclassing `AppDatabase` with a lower
-      // `schemaVersion`, which would still run `onCreate` for every current
-      // table and leave the file holding tables its stamped version says
-      // cannot exist — an impossible state that the migration is entitled to
-      // trip over.
-      final AppDatabase legacy = AppDatabase(NativeDatabase(dbFile));
-      await legacy.customStatement('SELECT 1');
-      for (final String statement in const <String>[
-        'DROP INDEX IF EXISTS recorded_sample_recording_lap_idx',
-        'DROP TABLE IF EXISTS recorded_sample_rows',
-        'DROP TABLE IF EXISTS recorded_session_rows',
-        'DROP INDEX IF EXISTS sample_session_lap_idx',
-        'DROP TABLE IF EXISTS sample_rows',
-        'DROP TABLE IF EXISTS lap_rows',
-        'DROP TABLE IF EXISTS session_summary_rows',
-        'DROP TABLE IF EXISTS session_rows',
-        'PRAGMA user_version = 1',
-      ]) {
-        await legacy.customStatement(statement);
-      }
-      await legacy.close();
+        // A genuine schema-1 file: tracks only, stamped 1. Built by stripping a
+        // real file rather than by subclassing `AppDatabase` with a lower
+        // `schemaVersion`, which would still run `onCreate` for every current
+        // table and leave the file holding tables its stamped version says
+        // cannot exist — an impossible state that the migration is entitled to
+        // trip over.
+        final AppDatabase legacy = AppDatabase(NativeDatabase(dbFile));
+        await legacy.customStatement('SELECT 1');
+        for (final String statement in const <String>[
+          'DROP INDEX IF EXISTS recorded_sample_recording_lap_idx',
+          'DROP TABLE IF EXISTS recorded_sample_rows',
+          'DROP TABLE IF EXISTS recorded_session_rows',
+          'DROP INDEX IF EXISTS sample_session_lap_idx',
+          'DROP TABLE IF EXISTS sample_rows',
+          'DROP TABLE IF EXISTS lap_rows',
+          'DROP TABLE IF EXISTS session_summary_rows',
+          'DROP TABLE IF EXISTS session_rows',
+          'PRAGMA user_version = 1',
+        ]) {
+          await legacy.customStatement(statement);
+        }
+        await legacy.close();
 
-      final AppDatabase upgraded = AppDatabase(NativeDatabase(dbFile));
-      addTearDown(upgraded.close);
-      final DriftSessionStore upgradedStore = DriftSessionStore(upgraded);
+        final AppDatabase upgraded = AppDatabase(NativeDatabase(dbFile));
+        addTearDown(upgraded.close);
+        final DriftSessionStore upgradedStore = DriftSessionStore(upgraded);
 
-      // The point of the assertion isn't the number — it's that opening at
-      // the current version against a version-1 file didn't throw getting
-      // here.
-      expect(await upgradedStore.count(), 0);
-    });
+        // The point of the assertion isn't the number — it's that opening at
+        // the current version against a version-1 file didn't throw getting
+        // here.
+        expect(await upgradedStore.count(), 0);
+      },
+    );
   });
 }

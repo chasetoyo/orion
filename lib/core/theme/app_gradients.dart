@@ -12,7 +12,10 @@ abstract final class AppGradients {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: <Color>[
-        Color.alphaBlend(palette.accent.withValues(alpha: 0.05), palette.canvas),
+        Color.alphaBlend(
+          palette.accent.withValues(alpha: 0.05),
+          palette.canvas,
+        ),
         palette.canvas,
       ],
     );

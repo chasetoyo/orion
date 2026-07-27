@@ -86,16 +86,16 @@ final Provider<AsyncValue<SelectedTrack?>> selectedTrackProvider =
         return const AsyncData<SelectedTrack?>(null);
       }
 
-      return ref
-          .watch(storedTracksProvider)
-          .whenData((List<StoredTrack> tracks) {
-            for (final StoredTrack track in tracks) {
-              for (final StoredTrackConfig config in track.configs) {
-                if (config.id == configId) {
-                  return SelectedTrack(track: track, config: config);
-                }
-              }
+      return ref.watch(storedTracksProvider).whenData((
+        List<StoredTrack> tracks,
+      ) {
+        for (final StoredTrack track in tracks) {
+          for (final StoredTrackConfig config in track.configs) {
+            if (config.id == configId) {
+              return SelectedTrack(track: track, config: config);
             }
-            return null;
-          });
+          }
+        }
+        return null;
+      });
     }, name: 'selectedTrack');

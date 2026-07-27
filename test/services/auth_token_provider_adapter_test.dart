@@ -60,17 +60,20 @@ void main() {
       expect(auth.calls, contains('signOut'));
     });
 
-    test('stays signed in when the failure is only a lost connection', () async {
-      final _TokenFailingAuthService auth = _TokenFailingAuthService(
-        initialUser: _user,
-        failure: const NetworkFailure(),
-      );
-      final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
+    test(
+      'stays signed in when the failure is only a lost connection',
+      () async {
+        final _TokenFailingAuthService auth = _TokenFailingAuthService(
+          initialUser: _user,
+          failure: const NetworkFailure(),
+        );
+        final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), isNull);
-      expect(auth.calls, isNot(contains('signOut')));
-      expect(auth.currentUser, isNotNull);
-    });
+        expect(await adapter.token(), isNull);
+        expect(auth.calls, isNot(contains('signOut')));
+        expect(auth.currentUser, isNotNull);
+      },
+    );
 
     test('stays signed in when a timeout is what failed', () async {
       final _TokenFailingAuthService auth = _TokenFailingAuthService(

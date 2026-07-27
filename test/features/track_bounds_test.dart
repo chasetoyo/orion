@@ -85,9 +85,7 @@ void main() {
         east: -77.95,
       );
 
-      final GeoBounds padded = bounds.padded(
-        const Distance.fromMetres(1000),
-      );
+      final GeoBounds padded = bounds.padded(const Distance.fromMetres(1000));
 
       final Distance northward = haversineBetween(
         GeoPoint(latitude: bounds.north, longitude: bounds.centre.longitude),
@@ -200,9 +198,7 @@ void main() {
 
       // Central London, which is not Summit Point.
       expect(
-        bounds!.contains(
-          const GeoPoint(latitude: 51.5072, longitude: -0.1276),
-        ),
+        bounds!.contains(const GeoPoint(latitude: 51.5072, longitude: -0.1276)),
         isFalse,
       );
     });

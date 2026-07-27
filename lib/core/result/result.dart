@@ -46,13 +46,11 @@ sealed class Result<T> {
     Err<T>(:final AppFailure failure) => Err<R>(failure),
   };
 
-  R fold<R>(
-    R Function(T value) onOk,
-    R Function(AppFailure failure) onErr,
-  ) => switch (this) {
-    Ok<T>(:final T value) => onOk(value),
-    Err<T>(:final AppFailure failure) => onErr(failure),
-  };
+  R fold<R>(R Function(T value) onOk, R Function(AppFailure failure) onErr) =>
+      switch (this) {
+        Ok<T>(:final T value) => onOk(value),
+        Err<T>(:final AppFailure failure) => onErr(failure),
+      };
 }
 
 final class Ok<T> extends Result<T> {

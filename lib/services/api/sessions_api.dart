@@ -53,7 +53,9 @@ class SessionsApi {
     return switch (result) {
       Ok<ApiSessionSummary?>() => result,
       Err<ApiSessionSummary?>(:final AppFailure failure) =>
-        failure is NotFoundFailure ? const Ok<ApiSessionSummary?>(null) : result,
+        failure is NotFoundFailure
+            ? const Ok<ApiSessionSummary?>(null)
+            : result,
     };
   }
 

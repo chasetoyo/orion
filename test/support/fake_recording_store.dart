@@ -52,9 +52,7 @@ class FakeRecordingStore implements RecordingStore {
     String recordingId,
     List<RecordedSample> samples,
   ) async {
-    _samples.putIfAbsent(recordingId, () => <RecordedSample>[]).addAll(
-      samples,
-    );
+    _samples.putIfAbsent(recordingId, () => <RecordedSample>[]).addAll(samples);
     _touch(recordingId);
     _emit();
   }

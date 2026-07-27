@@ -28,9 +28,9 @@ class TrackFiltersController extends Notifier<TrackFilters> {
   TrackFilters build() {
     // Only the sort preference persists. A search string or a type filter
     // restored from a previous session would look like a broken catalog.
-    final String? storedSort = ref.watch(keyValueStoreProvider).getString(
-      _sortKey,
-    );
+    final String? storedSort = ref
+        .watch(keyValueStoreProvider)
+        .getString(_sortKey);
     return TrackFilters(
       sort: TrackSort.values.firstWhere(
         (TrackSort sort) => sort.name == storedSort,
@@ -75,9 +75,7 @@ trackFiltersProvider = NotifierProvider<TrackFiltersController, TrackFilters>(
 final Provider<AsyncValue<List<TrackListing>>> visibleTracksProvider =
     Provider<AsyncValue<List<TrackListing>>>((Ref ref) {
       final TrackFilters filters = ref.watch(trackFiltersProvider);
-      final GeoPoint? origin = ref
-          .watch(currentPositionProvider)
-          .valueOrNull;
+      final GeoPoint? origin = ref.watch(currentPositionProvider).valueOrNull;
 
       return ref
           .watch(storedTracksProvider)
@@ -92,7 +90,9 @@ final Provider<AsyncValue<List<TrackListing>>> visibleTracksProvider =
 
 /// True when the distance sort is asked for but there is no position to
 /// measure from, so the screen can explain why the order looks alphabetical.
-final Provider<bool> distanceSortUnavailableProvider = Provider<bool>((Ref ref) {
+final Provider<bool> distanceSortUnavailableProvider = Provider<bool>((
+  Ref ref,
+) {
   if (ref.watch(trackFiltersProvider).sort != TrackSort.distance) return false;
   return ref.watch(currentPositionProvider).valueOrNull == null;
 }, name: 'distanceSortUnavailable');

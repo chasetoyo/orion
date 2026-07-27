@@ -49,9 +49,7 @@ void main() {
 
   group('ApiSessionSummary.fromJson', () {
     test('reads every scored field', () {
-      final ApiSessionSummary value = ApiSessionSummary.fromJson(
-        summaryJson(),
-      );
+      final ApiSessionSummary value = ApiSessionSummary.fromJson(summaryJson());
 
       expect(value.bestLapMs, 88412);
       expect(value.lapCount, 8);
@@ -92,9 +90,7 @@ void main() {
     });
 
     test('an unclosed lap has no duration or end time', () {
-      final ApiLap lap = ApiLap.fromJson(
-        lapJson(lapNumber: 2, id: 'lap-2'),
-      );
+      final ApiLap lap = ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2'));
 
       expect(lap.durationMs, isNull);
       expect(lap.endedAt, isNull);

@@ -37,10 +37,7 @@ void main() {
 
     test('reads the same array as a JSON string', () {
       // The database hands geometry back as text; HTTP hands it back decoded.
-      expect(
-        TrackGeometry.parseSegment(jsonEncode(startLineJson)),
-        isNotNull,
-      );
+      expect(TrackGeometry.parseSegment(jsonEncode(startLineJson)), isNotNull);
     });
 
     test('returns null rather than throwing on a bad shape', () {
@@ -153,10 +150,12 @@ void main() {
       // Two corners do not make a shape.
       expect(
         TrackLayoutGeometry.resolve(
-          _config(corners: <List<double>>[
-            <double>[1, 2],
-            <double>[3, 4],
-          ]),
+          _config(
+            corners: <List<double>>[
+              <double>[1, 2],
+              <double>[3, 4],
+            ],
+          ),
         ),
         isNull,
       );
@@ -177,12 +176,14 @@ void main() {
       // A shape twice as wide as it is tall, at the equator where the
       // longitude correction is 1.
       final TrackLayoutGeometry layout = TrackLayoutGeometry.resolve(
-        _config(corners: <List<double>>[
-          <double>[0.0, 0.0],
-          <double>[0.0, 2.0],
-          <double>[1.0, 2.0],
-          <double>[1.0, 0.0],
-        ]),
+        _config(
+          corners: <List<double>>[
+            <double>[0.0, 0.0],
+            <double>[0.0, 2.0],
+            <double>[1.0, 2.0],
+            <double>[1.0, 0.0],
+          ],
+        ),
       )!;
 
       final double width = _span(layout.points, (Offset o) => o.dx);
@@ -194,12 +195,14 @@ void main() {
 
     test('centres the short axis', () {
       final TrackLayoutGeometry layout = TrackLayoutGeometry.resolve(
-        _config(corners: <List<double>>[
-          <double>[0.0, 0.0],
-          <double>[0.0, 2.0],
-          <double>[1.0, 2.0],
-          <double>[1.0, 0.0],
-        ]),
+        _config(
+          corners: <List<double>>[
+            <double>[0.0, 0.0],
+            <double>[0.0, 2.0],
+            <double>[1.0, 2.0],
+            <double>[1.0, 0.0],
+          ],
+        ),
       )!;
 
       final double minY = layout.points
@@ -212,12 +215,14 @@ void main() {
       // The same degree box at 60° north is half as wide on the ground, so the
       // drawing must be taller than it is wide.
       final TrackLayoutGeometry layout = TrackLayoutGeometry.resolve(
-        _config(corners: <List<double>>[
-          <double>[60.0, 0.0],
-          <double>[60.0, 1.0],
-          <double>[61.0, 1.0],
-          <double>[61.0, 0.0],
-        ]),
+        _config(
+          corners: <List<double>>[
+            <double>[60.0, 0.0],
+            <double>[60.0, 1.0],
+            <double>[61.0, 1.0],
+            <double>[61.0, 0.0],
+          ],
+        ),
       )!;
 
       final double width = _span(layout.points, (Offset o) => o.dx);
@@ -229,11 +234,13 @@ void main() {
     test('survives geometry with no extent', () {
       expect(
         TrackLayoutGeometry.resolve(
-          _config(corners: <List<double>>[
-            <double>[1, 1],
-            <double>[1, 1],
-            <double>[1, 1],
-          ]),
+          _config(
+            corners: <List<double>>[
+              <double>[1, 1],
+              <double>[1, 1],
+              <double>[1, 1],
+            ],
+          ),
         ),
         isNull,
       );

@@ -56,10 +56,7 @@ final List<StoredSession> _catalog = <StoredSession>[
   ),
 ];
 
-Widget _host({
-  List<StoredSession>? sessions,
-  ScriptedHttpService? http,
-}) {
+Widget _host({List<StoredSession>? sessions, ScriptedHttpService? http}) {
   return ProviderScope(
     overrides: <Override>[
       sessionStoreProvider.overrideWithValue(
@@ -154,7 +151,9 @@ void main() {
 
       Color colorFor(double score) => _scoreChipColor(
         tester,
-        find.byWidgetPredicate((Widget w) => w is RlScoreChip && w.score == score),
+        find.byWidgetPredicate(
+          (Widget w) => w is RlScoreChip && w.score == score,
+        ),
       );
 
       expect(colorFor(8.4), AppColors.scoreHigh);
@@ -215,9 +214,7 @@ void main() {
       expect(find.text('1 filter'), findsOneWidget);
     });
 
-    testWidgets('the sheet filters by date range', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('the sheet filters by date range', (WidgetTester tester) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 

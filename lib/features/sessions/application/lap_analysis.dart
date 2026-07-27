@@ -341,8 +341,7 @@ abstract final class LapAnalysis {
         d: line.b,
       );
       if (crossing != null) {
-        return s1.elapsedS +
-            (s2.elapsedS - s1.elapsedS) * crossing.fraction;
+        return s1.elapsedS + (s2.elapsedS - s1.elapsedS) * crossing.fraction;
       }
     }
     return null;

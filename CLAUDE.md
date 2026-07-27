@@ -205,12 +205,18 @@ Neither file should ever be committed with real secrets.
 flutter pub get
 flutter gen-l10n                 # after editing lib/l10n/app_en.arb
 dart run build_runner build      # after editing drift tables
+dart format .                    # before every flutter test / flutter analyze / commit
 flutter analyze                  # must be clean; warnings are not acceptable
 flutter test
 flutter run --dart-define-from-file=config/dev.json
 ```
 
 `flutter analyze` clean and `flutter test` green are the bar for any change.
+Run `dart format .` first, every time — not just on files you touched. A
+partial-repo `dart format` reformats whatever else has drifted since the last
+run and buries the real diff in whitespace noise; formatting the whole tree
+on every pass keeps that drift at zero instead of letting it accumulate for
+someone else to trip over.
 
 ## Backend contract
 

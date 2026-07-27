@@ -98,30 +98,29 @@ void main() {
     );
   });
 
-  testWidgets(
-    'the optimal lap row appears once two laps have cached samples',
-    (WidgetTester tester) async {
-      await store.upsertLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
-        ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000)),
+  testWidgets('the optimal lap row appears once two laps have cached samples', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
+      ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000)),
+    ]);
+    for (final int lap in <int>[1, 2]) {
+      await store.upsertSamples(sessionId, lap, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: lap),
+        ),
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 90, lat: 39.24, lng: -77.96, lapNumber: lap),
+        ),
       ]);
-      for (final int lap in <int>[1, 2]) {
-        await store.upsertSamples(sessionId, lap, <ApiTelemetrySample>[
-          ApiTelemetrySample.fromJson(
-            sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: lap),
-          ),
-          ApiTelemetrySample.fromJson(
-            sampleJson(elapsedS: 90, lat: 39.24, lng: -77.96, lapNumber: lap),
-          ),
-        ]);
-      }
+    }
 
-      await tester.pumpWidget(host());
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
 
-      expect(find.text('Optimal lap'), findsOneWidget);
-    },
-  );
+    expect(find.text('Optimal lap'), findsOneWidget);
+  });
 
   testWidgets(
     'the optimal lap row is absent with fewer than two sampled laps',

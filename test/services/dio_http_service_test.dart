@@ -68,9 +68,10 @@ const AppConfig _config = AppConfig(
 
 /// The production client, with the network swapped for [adapter].
 DioHttpService _service(_ScriptedAdapter adapter, _StubTokenProvider tokens) {
-  final Dio dio =
-      DioHttpService.buildClient(config: _config, tokenProvider: tokens)
-        ..httpClientAdapter = adapter;
+  final Dio dio = DioHttpService.buildClient(
+    config: _config,
+    tokenProvider: tokens,
+  )..httpClientAdapter = adapter;
   return DioHttpService(dio);
 }
 
@@ -295,25 +296,27 @@ void main() {
 
   group('Decode', () {
     test('list decodes a bare JSON array', () {
-      final List<int> decoded = Decode.list<int>(
-        (Map<String, Object?> json) => json.length,
-      )(<Object?>[
-        <String, Object?>{},
-        <String, Object?>{'a': 1},
-      ]);
+      final List<int> decoded =
+          Decode.list<int>((Map<String, Object?> json) => json.length)(
+            <Object?>[
+              <String, Object?>{},
+              <String, Object?>{'a': 1},
+            ],
+          );
 
       expect(decoded, <int>[0, 1]);
     });
 
     test('listAt decodes an array nested under a key', () {
-      final List<String> decoded = Decode.listAt<String>(
-        'tracks',
-        (Map<String, Object?> json) => json['name']! as String,
-      )(<String, Object?>{
-        'tracks': <Object?>[
-          <String, Object?>{'name': 'Laguna Seca'},
-        ],
-      });
+      final List<String> decoded =
+          Decode.listAt<String>(
+            'tracks',
+            (Map<String, Object?> json) => json['name']! as String,
+          )(<String, Object?>{
+            'tracks': <Object?>[
+              <String, Object?>{'name': 'Laguna Seca'},
+            ],
+          });
 
       expect(decoded, <String>['Laguna Seca']);
     });

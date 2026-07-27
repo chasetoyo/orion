@@ -50,26 +50,50 @@ const Map<String, Object?> sampleDrivingLineJson = <String, Object?>{
     <String, Object?>{
       'lat': 39.231102490151244,
       'lng': -77.97079991650212,
-      'prev': <String, double>{'lat': 39.23134765154328, 'lng': -77.9706899459325},
-      'next': <String, double>{'lat': 39.2308573279027, 'lng': -77.97090988707173},
+      'prev': <String, double>{
+        'lat': 39.23134765154328,
+        'lng': -77.9706899459325,
+      },
+      'next': <String, double>{
+        'lat': 39.2308573279027,
+        'lng': -77.97090988707173,
+      },
     },
     <String, Object?>{
       'lat': 39.23053944676282,
       'lng': -77.97153215956318,
-      'prev': <String, double>{'lat': 39.23042517541296, 'lng': -77.97105204414952},
-      'next': <String, double>{'lat': 39.2306537179266, 'lng': -77.97201227497685},
+      'prev': <String, double>{
+        'lat': 39.23042517541296,
+        'lng': -77.97105204414952,
+      },
+      'next': <String, double>{
+        'lat': 39.2306537179266,
+        'lng': -77.97201227497685,
+      },
     },
     <String, Object?>{
       'lat': 39.23121052748039,
       'lng': -77.97210615229237,
-      'prev': <String, double>{'lat': 39.231021462045206, 'lng': -77.97208201241124},
-      'next': <String, double>{'lat': 39.231399592406206, 'lng': -77.9721302921735},
+      'prev': <String, double>{
+        'lat': 39.231021462045206,
+        'lng': -77.97208201241124,
+      },
+      'next': <String, double>{
+        'lat': 39.231399592406206,
+        'lng': -77.9721302921735,
+      },
     },
     <String, Object?>{
       'lat': 39.2319563960417,
       'lng': -77.9720072165751,
-      'prev': <String, double>{'lat': 39.231663173732315, 'lng': -77.97209860971101},
-      'next': <String, double>{'lat': 39.2322031440613, 'lng': -77.97193030850454},
+      'prev': <String, double>{
+        'lat': 39.231663173732315,
+        'lng': -77.97209860971101,
+      },
+      'next': <String, double>{
+        'lat': 39.2322031440613,
+        'lng': -77.97193030850454,
+      },
     },
   ],
   'closed': true,
@@ -134,10 +158,7 @@ ApiTrackWithConfigs summitPoint({
 }
 
 /// A second track, further south, for distance-ordering assertions.
-ApiTrackWithConfigs barber({
-  DateTime? updatedAt,
-  bool withDrivingLine = true,
-}) {
+ApiTrackWithConfigs barber({DateTime? updatedAt, bool withDrivingLine = true}) {
   return ApiTrackWithConfigs.fromJson(<String, Object?>{
     'track': <String, Object?>{
       'id': barberId,

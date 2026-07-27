@@ -62,7 +62,10 @@ class SessionRow extends StatelessWidget {
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       bestLap.label,
-                      style: AppTypography.numeric(size: 17, color: palette.ink),
+                      style: AppTypography.numeric(
+                        size: 17,
+                        color: palette.ink,
+                      ),
                     ),
                   ],
                 ],

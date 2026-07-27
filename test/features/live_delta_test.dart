@@ -6,8 +6,7 @@ import 'package:orion/features/lap_timer/application/live_delta.dart';
 /// "about 11 metres further on".
 const double stepDegrees = 0.0001;
 
-GeoPoint at(int step) =>
-    GeoPoint(latitude: 0, longitude: step * stepDegrees);
+GeoPoint at(int step) => GeoPoint(latitude: 0, longitude: step * stepDegrees);
 
 /// A trace covering [steps] equal distances, one per [secondsPerStep].
 LapTrace uniformLap({
@@ -62,10 +61,7 @@ void main() {
       final LapTrace trace = uniformLap(steps: 10);
       final double halfway = trace.distanceMetres / 2;
 
-      expect(
-        trace.timeAtDistance(halfway)!.inMilliseconds,
-        closeTo(5000, 20),
-      );
+      expect(trace.timeAtDistance(halfway)!.inMilliseconds, closeTo(5000, 20));
     });
 
     test('clamps below the start and past the end', () {
@@ -84,10 +80,7 @@ void main() {
 
   group('liveDelta', () {
     test('is null with no reference lap', () {
-      expect(
-        liveDelta(reference: null, current: uniformLap(steps: 5)),
-        isNull,
-      );
+      expect(liveDelta(reference: null, current: uniformLap(steps: 5)), isNull);
     });
 
     test('is null before the current lap has moved', () {
@@ -142,10 +135,7 @@ void main() {
       final LapTrace current = uniformLap(steps: 5);
 
       // Reference reached step 5 at 7.5 s; current is there at 5 s.
-      final Duration? delta = liveDelta(
-        reference: reference,
-        current: current,
-      );
+      final Duration? delta = liveDelta(reference: reference, current: current);
       expect(delta!.inMilliseconds, closeTo(-2500, 20));
     });
 
@@ -154,10 +144,7 @@ void main() {
       // Twice the distance, so well past where the reference ended.
       final LapTrace current = uniformLap(steps: 10);
 
-      final Duration? delta = liveDelta(
-        reference: reference,
-        current: current,
-      );
+      final Duration? delta = liveDelta(reference: reference, current: current);
 
       // Reference finished at 5 s; the current lap has been going 10 s and is
       // still out there.

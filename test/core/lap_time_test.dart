@@ -24,10 +24,11 @@ void main() {
         const LapTime.fromMilliseconds(90000),
       ]..sort();
 
-      expect(
-        times.map((LapTime t) => t.milliseconds),
-        <int>[45231, 88412, 90000],
-      );
+      expect(times.map((LapTime t) => t.milliseconds), <int>[
+        45231,
+        88412,
+        90000,
+      ]);
     });
 
     test('has value equality', () {

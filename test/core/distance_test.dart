@@ -38,10 +38,7 @@ void main() {
     });
 
     test('treats a centimetre of difference as the same distance', () {
-      expect(
-        const Distance.fromMetres(1000),
-        const Distance.fromKilometres(1),
-      );
+      expect(const Distance.fromMetres(1000), const Distance.fromKilometres(1));
     });
   });
 
@@ -57,10 +54,7 @@ void main() {
       const GeoPoint london = GeoPoint(latitude: 51.5074, longitude: -0.1278);
       const GeoPoint paris = GeoPoint(latitude: 48.8566, longitude: 2.3522);
 
-      expect(
-        haversineBetween(london, paris).kilometres,
-        closeTo(344, 3),
-      );
+      expect(haversineBetween(london, paris).kilometres, closeTo(344, 3));
     });
 
     test('matches a second known pair across a wide longitude span', () {

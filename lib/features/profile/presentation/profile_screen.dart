@@ -76,8 +76,7 @@ class _NoProfileYet extends StatelessWidget {
       title: strings.profileEmptyTitle,
       message: strings.profileEmptyBody,
       actionLabel: strings.profileEmptyAction,
-      onAction: () =>
-          Navigator.of(context).push(ProfileEditorScreen.route()),
+      onAction: () => Navigator.of(context).push(ProfileEditorScreen.route()),
     );
   }
 }
@@ -129,9 +128,7 @@ class _ProfileDetail extends ConsumerWidget {
     final AppPalette palette = context.palette;
     final UnitSystem units = ref.watch(unitsProvider);
     final AuthUser? user = ref.watch(currentUserProvider);
-    final String? localPhoto = ref
-        .watch(localProfilePhotoProvider)
-        .valueOrNull;
+    final String? localPhoto = ref.watch(localProfilePhotoProvider).valueOrNull;
 
     final Height? height = profile.heightCm == null
         ? null

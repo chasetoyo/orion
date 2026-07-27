@@ -154,10 +154,9 @@ void main() {
     testWidgets('a session that is too old explains what to do', (
       WidgetTester tester,
     ) async {
-      final FakeAuthService auth = FakeAuthService(initialUser: _user)
-        ..nextFailure = const AuthFailure(
-          AuthFailureReason.requiresRecentLogin,
-        );
+      final FakeAuthService auth = FakeAuthService(
+        initialUser: _user,
+      )..nextFailure = const AuthFailure(AuthFailureReason.requiresRecentLogin);
       await tester.pumpWidget(_host(auth: auth));
       await tester.pumpAndSettle();
 
@@ -192,15 +191,12 @@ void main() {
       }
 
       expect(links.opened, hasLength(4));
-      expect(
-        links.opened.map((Uri uri) => uri.toString()),
-        <String>[
-          'https://example.com/legal-notice',
-          'https://example.com/terms',
-          'https://example.com/privacy',
-          'https://example.com/privacy/california',
-        ],
-      );
+      expect(links.opened.map((Uri uri) => uri.toString()), <String>[
+        'https://example.com/legal-notice',
+        'https://example.com/terms',
+        'https://example.com/privacy',
+        'https://example.com/privacy/california',
+      ]);
     });
 
     testWidgets('a link that fails to open says so', (

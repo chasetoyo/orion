@@ -126,10 +126,14 @@ class _RadarPainter extends CustomPainter {
 
   /// Top, then clockwise — matches a compass, and keeps the reading order
   /// (performance, consistency, handling) visually stable top-to-bottom.
-  static double angleFor(int index) =>
-      -math.pi / 2 + index * (2 * math.pi / 3);
+  static double angleFor(int index) => -math.pi / 2 + index * (2 * math.pi / 3);
 
-  static Offset _pointAt(int index, double value, Offset center, double radius) {
+  static Offset _pointAt(
+    int index,
+    double value,
+    Offset center,
+    double radius,
+  ) {
     final double angle = angleFor(index);
     final double r = radius * (value.clamp(0, _maxValue) / _maxValue);
     return center + Offset(r * math.cos(angle), r * math.sin(angle));

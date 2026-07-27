@@ -208,11 +208,8 @@ class DioHttpService implements HttpService {
         cause: error,
         stackTrace: stackTrace,
       ),
-      DioExceptionType.connectionError ||
-      DioExceptionType.cancel => NetworkFailure(
-        cause: error,
-        stackTrace: stackTrace,
-      ),
+      DioExceptionType.connectionError || DioExceptionType.cancel =>
+        NetworkFailure(cause: error, stackTrace: stackTrace),
       DioExceptionType.badCertificate => NetworkFailure(
         cause: error,
         stackTrace: stackTrace,

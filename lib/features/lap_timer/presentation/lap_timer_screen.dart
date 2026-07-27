@@ -58,9 +58,7 @@ class _LapTimerScreenState extends ConsumerState<LapTimerScreen> {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final SelectedTrack? track = ref
-        .watch(selectedTrackProvider)
-        .valueOrNull;
+    final SelectedTrack? track = ref.watch(selectedTrackProvider).valueOrNull;
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.tabTimer),
@@ -87,8 +85,7 @@ class _TrackReady extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final List<RecordedSession> pending =
-        ref.watch(recordingsProvider).valueOrNull ??
-        const <RecordedSession>[];
+        ref.watch(recordingsProvider).valueOrNull ?? const <RecordedSession>[];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -385,8 +382,8 @@ class _PendingRow extends ConsumerWidget {
       cancelLabel: strings.actionCancel,
     );
     if (confirmed != true) return;
-    await ref.read(recordingUploadControllerProvider.notifier).discard(
-      recording.id,
-    );
+    await ref
+        .read(recordingUploadControllerProvider.notifier)
+        .discard(recording.id);
   }
 }

@@ -77,9 +77,7 @@ Widget _host({
 }) {
   return ProviderScope(
     overrides: <Override>[
-      trackStoreProvider.overrideWithValue(
-        FakeTrackStore(tracks ?? _catalog),
-      ),
+      trackStoreProvider.overrideWithValue(FakeTrackStore(tracks ?? _catalog)),
       locationServiceProvider.overrideWithValue(
         FakeLocationService(position: position),
       ),
@@ -282,33 +280,30 @@ void main() {
       expect(http.paths, hasLength(2));
     });
 
-    testWidgets(
-      'a second pull inside the cooldown does not refetch',
-      (WidgetTester tester) async {
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          <String, Object?>{'tracks': <Object?>[]}, // the automatic sync
-          <String, Object?>{'tracks': <Object?>[]}, // the first pull only
-        ]);
+    testWidgets('a second pull inside the cooldown does not refetch', (
+      WidgetTester tester,
+    ) async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{'tracks': <Object?>[]}, // the automatic sync
+        <String, Object?>{'tracks': <Object?>[]}, // the first pull only
+      ]);
 
-        await tester.pumpWidget(_host(http: http));
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(_host(http: http));
+      await tester.pumpAndSettle();
 
-        await _pullToRefresh(tester);
-        expect(http.paths, hasLength(2));
+      await _pullToRefresh(tester);
+      expect(http.paths, hasLength(2));
 
-        // A second pull moments later must not touch the network — if it
-        // did, ScriptedHttpService would throw on running out of responses,
-        // which is itself proof the throttle held.
-        await _pullToRefresh(tester);
-        expect(http.paths, hasLength(2));
-      },
-    );
+      // A second pull moments later must not touch the network — if it
+      // did, ScriptedHttpService would throw on running out of responses,
+      // which is itself proof the throttle held.
+      await _pullToRefresh(tester);
+      expect(http.paths, hasLength(2));
+    });
   });
 
   group('sort and filter', () {
-    testWidgets('the sheet filters by track type', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('the sheet filters by track type', (WidgetTester tester) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
@@ -367,10 +362,7 @@ void main() {
       await tester.tap(find.text('Sort & filter'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.textContaining('Allow location access'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Allow location access'), findsOneWidget);
     });
   });
 

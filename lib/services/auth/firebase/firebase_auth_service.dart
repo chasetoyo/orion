@@ -145,7 +145,11 @@ class FirebaseAuthService implements AuthService {
       return Ok<T>(await action());
     } on fb.FirebaseAuthException catch (error, stackTrace) {
       return Err<T>(
-        AuthFailure(_reasonFor(error.code), cause: error, stackTrace: stackTrace),
+        AuthFailure(
+          _reasonFor(error.code),
+          cause: error,
+          stackTrace: stackTrace,
+        ),
       );
     } on AppFailure catch (failure) {
       return Err<T>(failure);

@@ -59,10 +59,7 @@ Widget _host({
   final StoredTrack? track = withTrack ? (overrideTrack ?? _summit) : null;
   final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
   if (track != null) {
-    keyValueStore.setString(
-      'lapTimer.trackConfigId',
-      track.configs.first.id,
-    );
+    keyValueStore.setString('lapTimer.trackConfigId', track.configs.first.id);
   }
 
   return ProviderScope(
@@ -133,10 +130,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(
-      find.byType(StopwatchScreen, skipOffstage: false),
-      findsOneWidget,
-    );
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
 
     // The recorder is headless and outlives the screen by design — leaving
     // it running would leak into the next test, so stop it explicitly
@@ -175,9 +169,7 @@ void main() {
   testWidgets('a denied permission explains itself and offers to ask again', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      _host(availability: LocationAvailability.denied),
-    );
+    await tester.pumpWidget(_host(availability: LocationAvailability.denied));
     await tester.pumpAndSettle();
 
     expect(find.text('Location access needed'), findsOneWidget);
@@ -196,18 +188,17 @@ void main() {
     expect(service.didRequestAlways, isTrue);
   });
 
-  testWidgets(
-    'foreground-only access still asks for the background tier',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        _host(availability: LocationAvailability.grantedWhileInUse),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('foreground-only access still asks for the background tier', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(availability: LocationAvailability.grantedWhileInUse),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Allow location access'), findsOneWidget);
-      expect(find.text('Start session'), findsNothing);
-    },
-  );
+    expect(find.text('Allow location access'), findsOneWidget);
+    expect(find.text('Start session'), findsNothing);
+  });
 
   testWidgets('a permanent denial routes to system settings instead', (
     WidgetTester tester,

@@ -35,7 +35,11 @@ Map<String, Object?> _page(List<Map<String, Object?>> sessions) {
 List<Map<String, Object?>> _fullPage() {
   return <Map<String, Object?>>[
     for (int i = 0; i < SessionsApi.pageSize; i++)
-      sessionJson(id: 'generated-session-$i', trackConfigId: null, status: 'active'),
+      sessionJson(
+        id: 'generated-session-$i',
+        trackConfigId: null,
+        status: 'active',
+      ),
   ];
 }
 
@@ -83,10 +87,7 @@ void main() {
 
     await container.read(sessionSyncControllerProvider.notifier).sync();
 
-    expect(
-      http.queries.single.containsKey('updated_after'),
-      isFalse,
-    );
+    expect(http.queries.single.containsKey('updated_after'), isFalse);
   });
 
   test('pages until a short page comes back', () async {
@@ -115,8 +116,7 @@ void main() {
       _page(<Map<String, Object?>>[
         ...List<Map<String, Object?>>.generate(
           SessionsApi.pageSize - 1,
-          (int i) =>
-              sessionJson(id: 'generated-session-$i', status: 'active'),
+          (int i) => sessionJson(id: 'generated-session-$i', status: 'active'),
         ),
         sessionJson(id: 'repeat-session', status: 'active'),
       ]),
@@ -129,10 +129,7 @@ void main() {
 
     await container.read(sessionSyncControllerProvider.notifier).sync();
 
-    expect(
-      container.read(sessionSyncControllerProvider).failure,
-      isNull,
-    );
+    expect(container.read(sessionSyncControllerProvider).failure, isNull);
     // The repeat is collapsed, not stored twice.
     expect(await store.count(), SessionsApi.pageSize + 1);
   });
@@ -232,19 +229,22 @@ void main() {
   });
 
   group('summary backfill', () {
-    test('fetches a summary for every closed session with none cached', () async {
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[sessionJson()]),
-        summaryJson(),
-      ]);
-      final ProviderContainer container = containerFor(http);
+    test(
+      'fetches a summary for every closed session with none cached',
+      () async {
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          _page(<Map<String, Object?>>[sessionJson()]),
+          summaryJson(),
+        ]);
+        final ProviderContainer container = containerFor(http);
 
-      await container.read(sessionSyncControllerProvider.notifier).sync();
+        await container.read(sessionSyncControllerProvider.notifier).sync();
 
-      final StoredSession? stored = await store.sessionById(sessionId);
-      expect(stored!.hasSummary, isTrue);
-      expect(stored.summary!.bestLapMs, 88412);
-    });
+        final StoredSession? stored = await store.sessionById(sessionId);
+        expect(stored!.hasSummary, isTrue);
+        expect(stored.summary!.bestLapMs, 88412);
+      },
+    );
 
     test('makes no /summary calls when nothing is missing', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
@@ -257,21 +257,24 @@ void main() {
       expect(http.paths, <String>['/api/v1/sessions']);
     });
 
-    test('backfills every missing session across more than one batch', () async {
-      const int missingCount = 8; // more than the concurrency cap of 6
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[
-          for (int i = 0; i < missingCount; i++)
-            sessionJson(id: 'session-$i'),
-        ]),
-        for (int i = 0; i < missingCount; i++) summaryJson(id: 'session-$i'),
-      ]);
-      final ProviderContainer container = containerFor(http);
+    test(
+      'backfills every missing session across more than one batch',
+      () async {
+        const int missingCount = 8; // more than the concurrency cap of 6
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          _page(<Map<String, Object?>>[
+            for (int i = 0; i < missingCount; i++)
+              sessionJson(id: 'session-$i'),
+          ]),
+          for (int i = 0; i < missingCount; i++) summaryJson(id: 'session-$i'),
+        ]);
+        final ProviderContainer container = containerFor(http);
 
-      await container.read(sessionSyncControllerProvider.notifier).sync();
+        await container.read(sessionSyncControllerProvider.notifier).sync();
 
-      expect(await store.sessionIdsMissingSummary(), isEmpty);
-    });
+        expect(await store.sessionIdsMissingSummary(), isEmpty);
+      },
+    );
 
     test(
       'a still-computing summary leaves the session summary-less, not failed',
@@ -284,39 +287,27 @@ void main() {
 
         await container.read(sessionSyncControllerProvider.notifier).sync();
 
-        expect(
-          container.read(sessionSyncControllerProvider).failure,
-          isNull,
-        );
-        expect(
-          await store.sessionIdsMissingSummary(),
-          contains(sessionId),
-        );
+        expect(container.read(sessionSyncControllerProvider).failure, isNull);
+        expect(await store.sessionIdsMissingSummary(), contains(sessionId));
       },
     );
 
-    test(
-      'a failed summary request does not fail the overall sync',
-      () async {
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          _page(<Map<String, Object?>>[sessionJson()]),
-          const ServerFailure(statusCode: 500),
-        ]);
-        final ProviderContainer container = containerFor(http);
+    test('a failed summary request does not fail the overall sync', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _page(<Map<String, Object?>>[sessionJson()]),
+        const ServerFailure(statusCode: 500),
+      ]);
+      final ProviderContainer container = containerFor(http);
 
-        await container.read(sessionSyncControllerProvider.notifier).sync();
+      await container.read(sessionSyncControllerProvider.notifier).sync();
 
-        expect(
-          container.read(sessionSyncControllerProvider).failure,
-          isNull,
-        );
-        expect(
-          await store.sessionIdsMissingSummary(),
-          contains(sessionId),
-          reason: 'left for the next sync to retry',
-        );
-      },
-    );
+      expect(container.read(sessionSyncControllerProvider).failure, isNull);
+      expect(
+        await store.sessionIdsMissingSummary(),
+        contains(sessionId),
+        reason: 'left for the next sync to retry',
+      );
+    });
   });
 
   group('refreshManually', () {

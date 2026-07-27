@@ -103,7 +103,10 @@ class LapRows extends Table {
 /// Telemetry samples, roughly 10 Hz. Fetched and stored per lap — never a
 /// whole session eagerly — so the index matters: every read is scoped to one
 /// `(sessionId, lapNumber)` pair.
-@TableIndex(name: 'sample_session_lap_idx', columns: <Symbol>{#sessionId, #lapNumber})
+@TableIndex(
+  name: 'sample_session_lap_idx',
+  columns: <Symbol>{#sessionId, #lapNumber},
+)
 @DataClassName('SampleRow')
 class SampleRows extends Table {
   TextColumn get id => text()();

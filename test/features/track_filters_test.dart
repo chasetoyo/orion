@@ -54,8 +54,9 @@ final List<StoredTrack> _all = <StoredTrack>[
   _placeless,
 ];
 
-List<String> _names(List<TrackListing> listings) =>
-    <String>[for (final TrackListing l in listings) l.track.name];
+List<String> _names(List<TrackListing> listings) => <String>[
+  for (final TrackListing l in listings) l.track.name,
+];
 
 void main() {
   group('sorting', () {

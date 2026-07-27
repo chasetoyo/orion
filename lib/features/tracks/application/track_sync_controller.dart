@@ -85,10 +85,7 @@ class TrackSyncController extends Notifier<TrackSyncState> {
         ):
           if (wantsFull) {
             await _store.replaceAll(value);
-            await _prefs.setString(
-              _lastFullSyncKey,
-              moment.toIso8601String(),
-            );
+            await _prefs.setString(_lastFullSyncKey, moment.toIso8601String());
           } else if (value.isNotEmpty) {
             // An empty incremental response means nothing changed; writing
             // anything at all would churn the stream for no reason.

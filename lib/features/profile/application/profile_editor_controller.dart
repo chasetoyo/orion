@@ -78,9 +78,7 @@ class ProfileFormState {
       weight: weight ?? this.weight,
       birthday: birthday ?? this.birthday,
       photoPath: clearPhoto ? null : photoPath ?? this.photoPath,
-      photoRemoteUrl: clearPhoto
-          ? null
-          : photoRemoteUrl ?? this.photoRemoteUrl,
+      photoRemoteUrl: clearPhoto ? null : photoRemoteUrl ?? this.photoRemoteUrl,
       isSaving: isSaving ?? this.isSaving,
       isPickingPhoto: isPickingPhoto ?? this.isPickingPhoto,
       failure: clearFailure ? null : failure ?? this.failure,

@@ -89,9 +89,7 @@ class _RlSpinnerState extends State<RlSpinner> {
             return Align(
               alignment: widget.column.alignment,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                 child: Text(
                   widget.column.labels[index],
                   style: AppTypography.numeric(size: 21, color: palette.ink),

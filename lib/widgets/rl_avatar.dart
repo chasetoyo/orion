@@ -92,7 +92,10 @@ class RlAvatar extends StatelessWidget {
       return Center(
         child: SizedBox.square(
           dimension: diameter * 0.25,
-          child: CircularProgressIndicator(strokeWidth: 2, color: palette.accent),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: palette.accent,
+          ),
         ),
       );
     }

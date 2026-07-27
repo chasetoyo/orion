@@ -75,9 +75,7 @@ void main() {
         ]);
         final SessionsApi api = SessionsApi(http);
 
-        final Result<ApiSessionSummary?> result = await api.summary(
-          sessionId,
-        );
+        final Result<ApiSessionSummary?> result = await api.summary(sessionId);
 
         expect(result, isA<Ok<ApiSessionSummary?>>());
         expect((result as Ok<ApiSessionSummary?>).value, isNull);

@@ -48,10 +48,13 @@ class TrackFilters {
 
   /// How many filters to show on the badge. The search box is visible on its
   /// own, so it doesn't count; a non-default sort does.
-  int get activeCount =>
-      types.length + (sort == TrackSort.distance ? 0 : 1);
+  int get activeCount => types.length + (sort == TrackSort.distance ? 0 : 1);
 
-  TrackFilters copyWith({String? query, Set<TrackType>? types, TrackSort? sort}) {
+  TrackFilters copyWith({
+    String? query,
+    Set<TrackType>? types,
+    TrackSort? sort,
+  }) {
     return TrackFilters(
       query: query ?? this.query,
       types: types ?? this.types,
@@ -78,9 +81,5 @@ class TrackFilters {
           setEquals(other.types, types);
 
   @override
-  int get hashCode => Object.hash(
-    query,
-    sort,
-    Object.hashAllUnordered(types),
-  );
+  int get hashCode => Object.hash(query, sort, Object.hashAllUnordered(types));
 }

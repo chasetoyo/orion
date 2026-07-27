@@ -26,10 +26,8 @@ class GeoPoint {
           (other.longitude - longitude).abs() < 1e-9;
 
   @override
-  int get hashCode => Object.hash(
-    (latitude * 1e9).round(),
-    (longitude * 1e9).round(),
-  );
+  int get hashCode =>
+      Object.hash((latitude * 1e9).round(), (longitude * 1e9).round());
 
   @override
   String toString() =>

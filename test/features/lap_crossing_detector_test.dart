@@ -64,7 +64,10 @@ void main() {
       );
 
       expect(crossings, hasLength(1));
-      expect(crossings.single.difference(origin).inMilliseconds, closeTo(250, 2));
+      expect(
+        crossings.single.difference(origin).inMilliseconds,
+        closeTo(250, 2),
+      );
     });
 
     test('the first fix alone never produces a crossing', () {
@@ -102,10 +105,7 @@ void main() {
       // Driving south-west to north-east across the line's midpoint.
       final List<DateTime> crossings = feed(
         LapCrossingDetector(startLine: realStartLine),
-        <PositionFix>[
-          at(39.23516, -77.96916, 0),
-          at(39.23529, -77.96891, 1),
-        ],
+        <PositionFix>[at(39.23516, -77.96916, 0), at(39.23529, -77.96891, 1)],
       );
 
       expect(crossings, hasLength(1));
@@ -129,15 +129,13 @@ void main() {
     });
 
     test('a crossing after the interval has elapsed is accepted', () {
-      final List<DateTime> crossings = feed(
-        LapCrossingDetector(startLine: equatorGate),
-        <PositionFix>[
-          fixAt(lng: -0.001, seconds: 0),
-          fixAt(lng: 0.001, seconds: 1),
-          fixAt(lng: -0.001, seconds: 30),
-          fixAt(lng: 0.001, seconds: 31),
-        ],
-      );
+      final List<DateTime> crossings =
+          feed(LapCrossingDetector(startLine: equatorGate), <PositionFix>[
+            fixAt(lng: -0.001, seconds: 0),
+            fixAt(lng: 0.001, seconds: 1),
+            fixAt(lng: -0.001, seconds: 30),
+            fixAt(lng: 0.001, seconds: 31),
+          ]);
 
       expect(crossings, hasLength(2));
     });
@@ -174,25 +172,21 @@ void main() {
 
     test('a crossing on a low-accuracy fix is rejected', () {
       // A 60 m error can put the car on the wrong side of a 25 m line.
-      final List<DateTime> crossings = feed(
-        LapCrossingDetector(startLine: equatorGate),
-        <PositionFix>[
-          fixAt(lng: -0.001, seconds: 0, accuracyM: 60),
-          fixAt(lng: 0.001, seconds: 1, accuracyM: 60),
-        ],
-      );
+      final List<DateTime> crossings =
+          feed(LapCrossingDetector(startLine: equatorGate), <PositionFix>[
+            fixAt(lng: -0.001, seconds: 0, accuracyM: 60),
+            fixAt(lng: 0.001, seconds: 1, accuracyM: 60),
+          ]);
 
       expect(crossings, isEmpty);
     });
 
     test('an unreported accuracy is trusted rather than discarded', () {
-      final List<DateTime> crossings = feed(
-        LapCrossingDetector(startLine: equatorGate),
-        <PositionFix>[
-          fixAt(lng: -0.001, seconds: 0, accuracyM: null),
-          fixAt(lng: 0.001, seconds: 1, accuracyM: null),
-        ],
-      );
+      final List<DateTime> crossings =
+          feed(LapCrossingDetector(startLine: equatorGate), <PositionFix>[
+            fixAt(lng: -0.001, seconds: 0, accuracyM: null),
+            fixAt(lng: 0.001, seconds: 1, accuracyM: null),
+          ]);
 
       expect(crossings, hasLength(1));
     });

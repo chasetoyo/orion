@@ -96,7 +96,8 @@ abstract final class Decode {
     if (body is Map<String, Object?>) return body;
     if (body is Map<Object?, Object?>) {
       return body.map(
-        (Object? key, Object? value) => MapEntry<String, Object?>('$key', value),
+        (Object? key, Object? value) =>
+            MapEntry<String, Object?>('$key', value),
       );
     }
     throw FormatException('Expected a JSON object, got ${body.runtimeType}');

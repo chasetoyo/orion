@@ -57,7 +57,9 @@ class SessionFilters {
 
   /// Drives the "Clear filters" action and the badge on the sort button.
   bool get isDefault =>
-      query.isEmpty && range == SessionDateRange.any && sort == SessionSort.date;
+      query.isEmpty &&
+      range == SessionDateRange.any &&
+      sort == SessionSort.date;
 
   /// How many filters to show on the badge. The search box is visible on its
   /// own, so it doesn't count; a non-default sort does.

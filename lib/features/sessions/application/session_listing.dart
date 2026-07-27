@@ -49,11 +49,10 @@ List<SessionListing> applySessionFilters({
         SessionListing(session: session),
   ];
 
-  return listings
-    ..sort(switch (filters.sort) {
-      SessionSort.date => _byDateDescending,
-      SessionSort.trackName => _byTrackName,
-    });
+  return listings..sort(switch (filters.sort) {
+    SessionSort.date => _byDateDescending,
+    SessionSort.trackName => _byTrackName,
+  });
 }
 
 /// Presets are computed relative to [now] rather than stored as concrete

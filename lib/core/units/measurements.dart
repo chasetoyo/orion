@@ -182,8 +182,9 @@ abstract final class MeasurementRanges {
   static const int minAgeYears = 13;
   static const int maxAgeYears = 100;
 
-  static List<int> get feet =>
-      <int>[for (int f = minFeet; f <= maxFeet; f++) f];
+  static List<int> get feet => <int>[
+    for (int f = minFeet; f <= maxFeet; f++) f,
+  ];
 
   static const List<int> inches = <int>[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 

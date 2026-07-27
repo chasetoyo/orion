@@ -153,9 +153,9 @@ class SessionSyncController extends Notifier<SessionSyncState> {
 
     final List<String> ids = missing.toList();
     for (int i = 0; i < ids.length; i += _maxConcurrentSummaryFetches) {
-      final Iterable<String> batch = ids.skip(i).take(
-        _maxConcurrentSummaryFetches,
-      );
+      final Iterable<String> batch = ids
+          .skip(i)
+          .take(_maxConcurrentSummaryFetches);
       await Future.wait(batch.map(_fetchSummary));
     }
   }

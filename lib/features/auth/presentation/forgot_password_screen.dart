@@ -60,7 +60,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final String? sentTo = formState.passwordResetSentTo;
 
     return AuthLayout(
-      title: sentTo == null ? strings.authResetTitle : strings.authResetSentTitle,
+      title: sentTo == null
+          ? strings.authResetTitle
+          : strings.authResetSentTitle,
       subtitle: strings.authResetSubtitle,
       onBack: Navigator.of(context).pop,
       children: <Widget>[

@@ -71,7 +71,6 @@ SegmentCrossing? segmentCrossing({
   // Cross product of the line's direction with the direction of travel. Its
   // sign is the side the path came from, and it cannot be zero here: a zero
   // means the two are parallel, which the denominator check already rejected.
-  final double cross =
-      (x4 - x3) * (y2 - y1) - (y4 - y3) * (x2 - x1);
+  final double cross = (x4 - x3) * (y2 - y1) - (y4 - y3) * (x2 - x1);
   return SegmentCrossing(fraction: t, side: cross < 0 ? -1 : 1);
 }

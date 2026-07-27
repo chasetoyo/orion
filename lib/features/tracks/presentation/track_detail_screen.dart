@@ -106,10 +106,8 @@ class _Layouts extends StatelessWidget {
         endIndent: AppSpacing.gutter,
         color: palette.hairline,
       ),
-      itemBuilder: (BuildContext context, int index) => _ConfigRow(
-        config: track.configs[index],
-        units: units,
-      ),
+      itemBuilder: (BuildContext context, int index) =>
+          _ConfigRow(config: track.configs[index], units: units),
     );
   }
 }
@@ -128,7 +126,9 @@ class _ConfigRow extends ConsumerWidget {
   Future<void> _select(BuildContext context, WidgetRef ref) async {
     await ref.read(selectedTrackConfigIdProvider.notifier).select(config.id);
     ref.read(shellTabProvider.notifier).select(ShellTab.lapTimer);
-    if (context.mounted) Navigator.of(context).popUntil((Route<void> r) => r.isFirst);
+    if (context.mounted) {
+      Navigator.of(context).popUntil((Route<void> r) => r.isFirst);
+    }
   }
 
   @override

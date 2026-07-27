@@ -119,9 +119,7 @@ class _SummaryBody extends ConsumerWidget {
         ),
 
         ...laps.when(
-          loading: () => const <Widget>[
-            SliverToBoxAdapter(child: SizedBox()),
-          ],
+          loading: () => const <Widget>[SliverToBoxAdapter(child: SizedBox())],
           error: (Object error, StackTrace _) => <Widget>[
             SliverToBoxAdapter(
               child: RlEmptyState(
@@ -254,9 +252,7 @@ class _ScoredSummary extends StatelessWidget {
               value: summary.bestLap?.label ?? '—',
               label: strings.sessionSummaryBestLap,
               subLabel: switch ((summary.bestLap, summary.avgLap)) {
-                (final LapTime best, final LapTime avg) => best.deltaLabel(
-                  avg,
-                ),
+                (final LapTime best, final LapTime avg) => best.deltaLabel(avg),
                 _ => null,
               },
             ),
@@ -316,7 +312,8 @@ class _LapRow extends StatelessWidget {
     // The best lap is the reference everything else is measured against, so
     // showing its own delta ("+0.00") next to it would be noise, not
     // information.
-    final String? delta = (!isBest && lap.duration != null && best?.duration != null)
+    final String? delta =
+        (!isBest && lap.duration != null && best?.duration != null)
         ? lap.duration!.deltaLabel(best!.duration!)
         : null;
 

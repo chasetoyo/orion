@@ -43,9 +43,7 @@ class RlChip extends StatelessWidget {
             ? palette.accent.withValues(alpha: 0.10)
             : palette.surfaceRaised,
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
-        border: Border.all(
-          color: selected ? palette.accent : palette.hairline,
-        ),
+        border: Border.all(color: selected ? palette.accent : palette.hairline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

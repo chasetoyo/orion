@@ -98,9 +98,7 @@ abstract final class MeasurementSheets {
       columnsBuilder: (List<int> _) => <RlSpinnerColumn>[
         RlSpinnerColumn(
           labels: <String>[for (final int v in values) '$v'],
-          suffix: metric
-              ? strings.unitKilogramsShort
-              : strings.unitPoundsShort,
+          suffix: metric ? strings.unitKilogramsShort : strings.unitPoundsShort,
         ),
       ],
     );

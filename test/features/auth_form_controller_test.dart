@@ -28,18 +28,27 @@ void main() {
     expect(state().failure, isNull);
   });
 
-  test('a successful sign-in clears submitting and reports no failure', () async {
-    await controller().signIn(email: 'driver@example.com', password: 'hunter22');
+  test(
+    'a successful sign-in clears submitting and reports no failure',
+    () async {
+      await controller().signIn(
+        email: 'driver@example.com',
+        password: 'hunter22',
+      );
 
-    expect(auth.calls, contains('signIn:driver@example.com'));
-    expect(state().isSubmitting, isFalse);
-    expect(state().failure, isNull);
-  });
+      expect(auth.calls, contains('signIn:driver@example.com'));
+      expect(state().isSubmitting, isFalse);
+      expect(state().failure, isNull);
+    },
+  );
 
   test('a failed sign-in surfaces the failure', () async {
     auth.nextFailure = const AuthFailure(AuthFailureReason.invalidCredentials);
 
-    await controller().signIn(email: 'driver@example.com', password: 'wrong123');
+    await controller().signIn(
+      email: 'driver@example.com',
+      password: 'wrong123',
+    );
 
     expect(state().isSubmitting, isFalse);
     expect(state().failure, isA<AuthFailure>());
@@ -59,16 +68,19 @@ void main() {
     expect(state().failure, isNull);
   });
 
-  test('a sent reset records the address and clears any prior failure', () async {
-    auth.nextFailure = const NetworkFailure();
-    await controller().sendPasswordReset(email: 'driver@example.com');
-    expect(state().failure, isA<NetworkFailure>());
+  test(
+    'a sent reset records the address and clears any prior failure',
+    () async {
+      auth.nextFailure = const NetworkFailure();
+      await controller().sendPasswordReset(email: 'driver@example.com');
+      expect(state().failure, isA<NetworkFailure>());
 
-    await controller().sendPasswordReset(email: 'driver@example.com');
+      await controller().sendPasswordReset(email: 'driver@example.com');
 
-    expect(state().failure, isNull);
-    expect(state().passwordResetSentTo, 'driver@example.com');
-  });
+      expect(state().failure, isNull);
+      expect(state().passwordResetSentTo, 'driver@example.com');
+    },
+  );
 
   test('sign-up delegates to the service and signs the user in', () async {
     await controller().signUp(email: 'new@example.com', password: 'password1');

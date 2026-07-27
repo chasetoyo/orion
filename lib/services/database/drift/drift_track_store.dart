@@ -31,9 +31,9 @@ class DriftTrackStore implements TrackStore {
 
         // Replace rather than merge: a layout removed upstream sends no
         // tombstone, so anything not in this payload no longer exists.
-        await (_db.delete(
-          _db.trackConfigRows,
-        )..where(($TrackConfigRowsTable t) => t.trackId.equals(entry.track.id)))
+        await (_db.delete(_db.trackConfigRows)..where(
+              ($TrackConfigRowsTable t) => t.trackId.equals(entry.track.id),
+            ))
             .go();
 
         await _db.batch((Batch batch) {
@@ -61,9 +61,7 @@ class DriftTrackStore implements TrackStore {
         batch
           ..insertAll(
             _db.trackRows,
-            tracks.map(
-              (ApiTrackWithConfigs e) => _trackCompanion(e.track),
-            ),
+            tracks.map((ApiTrackWithConfigs e) => _trackCompanion(e.track)),
             mode: InsertMode.insertOrReplace,
           )
           ..insertAll(
@@ -104,9 +102,7 @@ class DriftTrackStore implements TrackStore {
   @override
   Future<StoredTrack?> trackById(String id) async {
     final List<StoredTrack> tracks = _assembleJoined(
-      await (_catalogQuery()
-            ..where(_db.trackRows.id.equals(id)))
-          .get(),
+      await (_catalogQuery()..where(_db.trackRows.id.equals(id))).get(),
     );
     return tracks.isEmpty ? null : tracks.first;
   }

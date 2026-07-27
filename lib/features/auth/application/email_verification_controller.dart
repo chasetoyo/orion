@@ -95,7 +95,8 @@ class EmailVerificationState {
 /// The controller never navigates. [AuthService.refreshUser] emits on the auth
 /// stream, `AuthGate` sees a confirmed [AuthUser], and the tree swaps — the
 /// same single source of truth that governs sign-in and sign-out.
-class EmailVerificationController extends AutoDisposeNotifier<EmailVerificationState>
+class EmailVerificationController
+    extends AutoDisposeNotifier<EmailVerificationState>
     with WidgetsBindingObserver {
   /// How often to ask the provider while the screen is open. Firebase throttles
   /// aggressive polling, and the lifecycle hook covers the common case, so this
@@ -153,19 +154,17 @@ class EmailVerificationController extends AutoDisposeNotifier<EmailVerificationS
     );
 
     final VoidResult result = await _auth.sendEmailVerification();
-    _set(
-      switch (result) {
-        Ok<void>() => state.copyWith(
-          isSending: false,
-          justResent: true,
-          resendCooldown: resendCooldown,
-        ),
-        Err<void>(:final AppFailure failure) => state.copyWith(
-          isSending: false,
-          failure: failure,
-        ),
-      },
-    );
+    _set(switch (result) {
+      Ok<void>() => state.copyWith(
+        isSending: false,
+        justResent: true,
+        resendCooldown: resendCooldown,
+      ),
+      Err<void>(:final AppFailure failure) => state.copyWith(
+        isSending: false,
+        failure: failure,
+      ),
+    });
   }
 
   /// The "I've confirmed it" button.
@@ -207,19 +206,17 @@ class EmailVerificationController extends AutoDisposeNotifier<EmailVerificationS
     // On success there is nothing to do with the value: refreshUser emitted on
     // the auth stream, and the gate is watching it. Only the "still not
     // confirmed" case needs saying, and only when the user asked.
-    _set(
-      switch (result) {
-        Ok<AuthUser?>(:final AuthUser? value) => state.copyWith(
-          isChecking: false,
-          checkedAndStillUnconfirmed:
-              userInitiated && !(value?.isEmailVerified ?? false),
-        ),
-        Err<AuthUser?>(:final AppFailure failure) => state.copyWith(
-          isChecking: false,
-          failure: userInitiated ? failure : null,
-        ),
-      },
-    );
+    _set(switch (result) {
+      Ok<AuthUser?>(:final AuthUser? value) => state.copyWith(
+        isChecking: false,
+        checkedAndStillUnconfirmed:
+            userInitiated && !(value?.isEmailVerified ?? false),
+      ),
+      Err<AuthUser?>(:final AppFailure failure) => state.copyWith(
+        isChecking: false,
+        failure: userInitiated ? failure : null,
+      ),
+    });
   }
 
   /// Riverpod throws if state is written after disposal, and the timer and

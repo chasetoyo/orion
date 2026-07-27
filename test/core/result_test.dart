@@ -29,12 +29,14 @@ void main() {
     });
 
     test('fold selects the matching branch', () {
-      expect(const Ok<int>(1).fold<String>((int v) => 'ok', (_) => 'err'), 'ok');
       expect(
-        const Err<int>(UnknownFailure()).fold<String>(
-          (int v) => 'ok',
-          (AppFailure _) => 'err',
-        ),
+        const Ok<int>(1).fold<String>((int v) => 'ok', (_) => 'err'),
+        'ok',
+      );
+      expect(
+        const Err<int>(
+          UnknownFailure(),
+        ).fold<String>((int v) => 'ok', (AppFailure _) => 'err'),
         'err',
       );
     });

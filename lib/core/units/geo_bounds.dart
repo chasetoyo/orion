@@ -70,10 +70,8 @@ class GeoBounds {
   final double west;
   final double east;
 
-  GeoPoint get centre => GeoPoint(
-    latitude: (south + north) / 2,
-    longitude: (west + east) / 2,
-  );
+  GeoPoint get centre =>
+      GeoPoint(latitude: (south + north) / 2, longitude: (west + east) / 2);
 
   bool contains(GeoPoint point) =>
       point.latitude >= south &&

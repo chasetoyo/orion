@@ -112,8 +112,8 @@ class _RlTextFieldState extends State<RlTextField> {
                   cursorWidth: 1.5,
                   cursorRadius: Radius.zero,
                   style: context.typography.bodyLarge,
-                  inputFormatters: widget.keyboardType ==
-                          TextInputType.emailAddress
+                  inputFormatters:
+                      widget.keyboardType == TextInputType.emailAddress
                       ? <TextInputFormatter>[
                           FilteringTextInputFormatter.deny(RegExp(r'\s')),
                         ]
