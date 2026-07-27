@@ -1,6 +1,6 @@
-# Orion — RaceLine
+# Orion
 
-The Flutter client for **RaceLine**, a lap-timing and telemetry app for
+The Flutter client for **Orion**, a lap-timing and telemetry app for
 track-day drivers. Android and iOS only.
 
 Part of a three-repo system:

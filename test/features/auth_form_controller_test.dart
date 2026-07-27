@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/result/app_failure.dart';
-import 'package:raceline/features/auth/application/auth_form_controller.dart';
-import 'package:raceline/services/auth/auth_providers.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/features/auth/application/auth_form_controller.dart';
+import 'package:orion/services/auth/auth_providers.dart';
 
 import '../support/fake_auth_service.dart';
 

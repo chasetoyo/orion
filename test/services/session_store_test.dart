@@ -3,14 +3,14 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/services/api/models/api_session.dart';
-import 'package:raceline/services/api/models/api_track.dart';
-import 'package:raceline/services/database/drift/app_database.dart';
-import 'package:raceline/services/database/drift/drift_session_store.dart';
-import 'package:raceline/services/database/drift/drift_track_store.dart';
-import 'package:raceline/services/database/session_store.dart';
-import 'package:raceline/services/database/stored_session.dart';
-import 'package:raceline/services/database/track_store.dart';
+import 'package:orion/services/api/models/api_session.dart';
+import 'package:orion/services/api/models/api_track.dart';
+import 'package:orion/services/database/drift/app_database.dart';
+import 'package:orion/services/database/drift/drift_session_store.dart';
+import 'package:orion/services/database/drift/drift_track_store.dart';
+import 'package:orion/services/database/session_store.dart';
+import 'package:orion/services/database/stored_session.dart';
+import 'package:orion/services/database/track_store.dart';
 
 import '../support/session_fixtures.dart';
 import '../support/track_fixtures.dart';
@@ -318,7 +318,7 @@ void main() {
       });
 
       final Directory tempDir = await Directory.systemTemp.createTemp(
-        'raceline_migration_test_',
+        'orion_migration_test_',
       );
       final File dbFile = File('${tempDir.path}/legacy.sqlite');
       addTearDown(() async {

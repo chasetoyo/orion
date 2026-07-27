@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 
 /// PLACEHOLDER — replace before running against a real Firebase project.
 ///
@@ -30,7 +31,7 @@ abstract final class DefaultFirebaseOptions {
     messagingSenderId: '', // TODO(config): project number.
     projectId: '', // TODO(config): Firebase project id.
     storageBucket: '', // TODO(config): e.g. <project-id>.appspot.com
-    iosBundleId: 'com.chasetoyo.raceline',
+    iosBundleId: 'com.chasetoyo.orion',
   );
 
   /// The options for the platform the app is currently running on.
@@ -45,7 +46,7 @@ abstract final class DefaultFirebaseOptions {
       case TargetPlatform.macOS:
       case TargetPlatform.windows:
         throw UnsupportedError(
-          'RaceLine targets Android and iOS only; '
+          'Orion targets Android and iOS only; '
           '$defaultTargetPlatform is not configured.',
         );
     }

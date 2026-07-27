@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/services/database/drift/app_database.dart';
-import 'package:raceline/services/database/drift/drift_recording_store.dart';
-import 'package:raceline/services/database/recorded_session.dart';
-import 'package:raceline/services/database/recording_store.dart';
+import 'package:orion/services/database/drift/app_database.dart';
+import 'package:orion/services/database/drift/drift_recording_store.dart';
+import 'package:orion/services/database/recorded_session.dart';
+import 'package:orion/services/database/recording_store.dart';
 
 /// Reports schema version 4 against the real v3 schema, so opening it on a
 /// file a normal build created simulates the *next* version bump.
@@ -289,12 +289,12 @@ void main() {
 
     Future<File> temporaryDatabaseFile() async {
       final Directory dir = await Directory.systemTemp.createTemp(
-        'raceline_recording_migration_',
+        'orion_recording_migration_',
       );
       addTearDown(() async {
         if (dir.existsSync()) await dir.delete(recursive: true);
       });
-      return File('${dir.path}/raceline.sqlite');
+      return File('${dir.path}/orion.sqlite');
     }
 
     test('a v2 file gains the recording tables without losing tracks', () async {

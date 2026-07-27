@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/result/app_failure.dart';
-import 'package:raceline/core/storage/key_value_store.dart';
-import 'package:raceline/core/storage/storage_providers.dart';
-import 'package:raceline/core/theme/app_theme.dart';
-import 'package:raceline/features/settings/presentation/settings_screen.dart';
-import 'package:raceline/l10n/generated/app_strings.dart';
-import 'package:raceline/services/app_info/app_info_providers.dart';
-import 'package:raceline/services/auth/auth_providers.dart';
-import 'package:raceline/services/auth/auth_user.dart';
-import 'package:raceline/services/links/link_providers.dart';
-import 'package:raceline/widgets/rl_sheet.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/settings/presentation/settings_screen.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/app_info/app_info_providers.dart';
+import 'package:orion/services/auth/auth_providers.dart';
+import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/services/links/link_providers.dart';
+import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_app_info_service.dart';
 import '../support/fake_auth_service.dart';
@@ -70,9 +70,9 @@ void main() {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('RaceLine'), 200);
+    await tester.scrollUntilVisible(find.text('Orion'), 200);
     await tester.pumpAndSettle();
-    expect(find.text('RaceLine'), findsOneWidget);
+    expect(find.text('Orion'), findsOneWidget);
     expect(find.text('Version 1.2.3 (45)'), findsOneWidget);
   });
 

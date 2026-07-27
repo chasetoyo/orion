@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/theme/app_haptics.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_typography.dart';
@@ -64,7 +64,7 @@ class _RlSpinnerState extends State<RlSpinner> {
     if (index == _lastReported) return;
     _lastReported = index;
     // The click is what makes a wheel feel mechanical rather than like a list.
-    unawaited(HapticFeedback.selectionClick());
+    AppHaptics.selection();
     widget.onSelected(index);
   }
 

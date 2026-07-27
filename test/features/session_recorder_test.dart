@@ -2,20 +2,20 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/result/app_failure.dart';
-import 'package:raceline/core/units/geo_bounds.dart';
-import 'package:raceline/core/units/geo_point.dart';
-import 'package:raceline/core/units/position_fix.dart';
-import 'package:raceline/features/lap_timer/application/lap_timer_state.dart';
-import 'package:raceline/features/lap_timer/application/session_recorder.dart';
-import 'package:raceline/services/api/models/track_geometry.dart';
-import 'package:raceline/services/database/database_providers.dart';
-import 'package:raceline/services/database/drift/app_database.dart';
-import 'package:raceline/services/database/drift/drift_recording_store.dart';
-import 'package:raceline/services/database/recorded_session.dart';
-import 'package:raceline/services/database/recording_store.dart';
-import 'package:raceline/services/location/location_providers.dart';
-import 'package:raceline/services/location/location_service.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/units/geo_bounds.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
+import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/services/api/models/track_geometry.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/drift/app_database.dart';
+import 'package:orion/services/database/drift/drift_recording_store.dart';
+import 'package:orion/services/database/recorded_session.dart';
+import 'package:orion/services/database/recording_store.dart';
+import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/location/location_service.dart';
 
 import '../support/fake_track_store.dart';
 

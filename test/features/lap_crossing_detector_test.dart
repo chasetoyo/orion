@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/units/geo_point.dart';
-import 'package:raceline/core/units/measurements.dart';
-import 'package:raceline/core/units/position_fix.dart';
-import 'package:raceline/features/lap_timer/application/lap_crossing_detector.dart';
-import 'package:raceline/services/api/models/track_geometry.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/measurements.dart';
+import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/lap_timer/application/lap_crossing_detector.dart';
+import 'package:orion/services/api/models/track_geometry.dart';
 
 /// Summit Point's real start/finish line, copied from the seed migration via
 /// `track_fixtures.dart` — about 25 m across, running roughly north-west.

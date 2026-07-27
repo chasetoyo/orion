@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_gradients.dart';
+import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import 'rl_motion.dart';
 import 'rl_pressable.dart';
 
 enum RlButtonVariant {
@@ -62,8 +64,12 @@ class RlButton extends StatelessWidget {
 
     return RlPressable(
       onPressed: enabled ? onPressed : null,
+      // A button is a commitment, not a browse — it gets the heavier tick.
+      feedback: RlPressFeedback.action,
       semanticLabel: label,
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppDurations.quick,
+        curve: AppCurves.standard,
         height: height,
         width: expand ? double.infinity : null,
         padding: EdgeInsets.symmetric(
@@ -81,39 +87,46 @@ class RlButton extends StatelessWidget {
         ),
         child: Center(
           widthFactor: expand ? null : 1,
-          child: isBusy
-              ? SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: foreground,
-                  ),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (icon != null) ...<Widget>[
-                      Icon(icon, size: 18, color: foreground),
-                      const SizedBox(width: AppSpacing.sm),
-                    ],
-                    Text(
-                      label,
-                      style: context.typography.labelLarge?.copyWith(
-                        color: foreground,
-                        fontSize: size == RlButtonSize.regular ? 15 : 13.5,
-                      ),
+          // Cross-fade rather than swap: a submit button that blinks between
+          // its label and a spinner reads as a glitch, especially on the fast
+          // requests where the busy state is only up for a few frames.
+          child: RlSwap(
+            alignment: Alignment.center,
+            child: isBusy
+                ? SizedBox.square(
+                    key: const ValueKey<String>('busy'),
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: foreground,
                     ),
-                  ],
-                ),
+                  )
+                : Row(
+                    key: const ValueKey<String>('label'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (icon != null) ...<Widget>[
+                        Icon(icon, size: 18, color: foreground),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      Text(
+                        label,
+                        style: context.typography.labelLarge?.copyWith(
+                          color: foreground,
+                          fontSize: size == RlButtonSize.regular ? 15 : 13.5,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
   }
 
   Color _foreground(AppPalette palette) => switch (variant) {
-    RlButtonVariant.primary => palette.isDark
-        ? AppColors.asphalt900
-        : AppColors.white,
+    RlButtonVariant.primary =>
+      palette.isDark ? AppColors.asphalt900 : AppColors.white,
     RlButtonVariant.secondary => palette.ink,
     RlButtonVariant.ghost => palette.accent,
     RlButtonVariant.danger => palette.danger,

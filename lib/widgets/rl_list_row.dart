@@ -39,8 +39,20 @@ class RlListRow extends StatelessWidget {
     return RlPressable(
       onPressed: onTap,
       scale: 0.99,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      // A row is too big for a 1% scale to register on its own, so it gets a
+      // wash as well. The tint is pulled in from the row's own tone, which
+      // makes a destructive row flash red rather than neutral.
+      highlight: onTap == null
+          ? null
+          : (tone ?? palette.ink).withValues(alpha: 0.05),
+      child: Container(
+        // 44pt is the smallest target Apple's HIG will sign off on; the
+        // padding alone gets close, but a row with no icon and a short label
+        // used to come in under it.
+        constraints: const BoxConstraints(minHeight: 52),
+        // Vertical only: horizontal inset here would push labels out of line
+        // with the section headers above them, which share the page gutter.
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
           children: <Widget>[
             if (icon != null) ...<Widget>[
@@ -89,14 +101,8 @@ class RlSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(
-        top: AppSpacing.xl,
-        bottom: AppSpacing.sm,
-      ),
-      child: Text(
-        label.toUpperCase(),
-        style: context.typography.labelSmall,
-      ),
+      padding: const EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+      child: Text(label.toUpperCase(), style: context.typography.labelSmall),
     );
   }
 }

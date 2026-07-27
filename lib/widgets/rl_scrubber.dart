@@ -1,8 +1,7 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../core/theme/app_haptics.dart';
 import '../core/theme/app_theme.dart';
 
 /// The lap-playback timeline.
@@ -68,7 +67,7 @@ class RlScrubber extends StatelessWidget {
           final double width = constraints.maxWidth;
 
           void handleStart(DragStartDetails details) {
-            unawaited(HapticFeedback.selectionClick());
+            AppHaptics.selection();
             onScrubStart();
             onScrub(_fractionForDx(details.localPosition.dx, width));
           }
@@ -78,7 +77,7 @@ class RlScrubber extends StatelessWidget {
           }
 
           void handleEnd(DragEndDetails details) {
-            unawaited(HapticFeedback.selectionClick());
+            AppHaptics.selection();
             onScrubEnd();
           }
 

@@ -97,7 +97,7 @@ abstract class AppStrings {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'RaceLine'**
+  /// **'Orion'**
   String get appName;
 
   /// No description provided for @appTagline.
@@ -265,7 +265,7 @@ abstract class AppStrings {
   /// No description provided for @authSignOutSheetTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign out of RaceLine?'**
+  /// **'Sign out of Orion?'**
   String get authSignOutSheetTitle;
 
   /// No description provided for @authSignOutSheetBody.
@@ -409,7 +409,7 @@ abstract class AppStrings {
   /// No description provided for @errorLocationPermission.
   ///
   /// In en, this message translates to:
-  /// **'RaceLine needs location access to time your laps.'**
+  /// **'Orion needs location access to time your laps.'**
   String get errorLocationPermission;
 
   /// No description provided for @errorStorage.
@@ -1075,7 +1075,7 @@ abstract class AppStrings {
   /// No description provided for @lapTimerPermissionBody.
   ///
   /// In en, this message translates to:
-  /// **'RaceLine times your laps from your position, and keeps recording if the phone locks or you switch apps.'**
+  /// **'Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.'**
   String get lapTimerPermissionBody;
 
   /// No description provided for @lapTimerPermissionAllow.
@@ -1585,7 +1585,7 @@ abstract class AppStrings {
   /// No description provided for @settingsDeleteAccountSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'This permanently removes your RaceLine account and everything tied to it. This can\'t be undone.'**
+  /// **'This permanently removes your Orion account and everything tied to it. This can\'t be undone.'**
   String get settingsDeleteAccountSheetBody;
 
   /// No description provided for @settingsDeleteAccountConfirm.

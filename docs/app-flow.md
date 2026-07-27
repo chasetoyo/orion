@@ -1,4 +1,4 @@
-# RaceLine — app flow, structure and network
+# Orion — app flow, structure and network
 
 How the app decides what to show, where the code lives, and exactly what goes
 over the wire on launch and on sign-in.
@@ -19,7 +19,7 @@ main()
      ├─ AppConfig.fromEnvironment()          ← --dart-define values
      ├─ SharedPreferencesStore.open()        ← theme mode, units
      └─ Firebase.initializeApp()             ← skipped if placeholders unset
- └─ runApp(ProviderScope(overrides, RaceLineApp))
+ └─ runApp(ProviderScope(overrides, OrionApp))
 ```
 
 If the Firebase placeholders in `core/config/firebase_options.dart` are still
@@ -108,7 +108,7 @@ sequenceDiagram
     end
 
     U->>U: opens the link in a mail app
-    U->>V: returns to RaceLine
+    U->>V: returns to Orion
     Note over C: didChangeAppLifecycleState(resumed)
     C->>A: refreshUser()
     A->>A: user.reload()

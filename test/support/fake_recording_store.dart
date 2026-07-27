@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:raceline/services/database/recorded_session.dart';
-import 'package:raceline/services/database/recording_store.dart';
+import 'package:orion/services/database/recorded_session.dart';
+import 'package:orion/services/database/recording_store.dart';
 
 /// Pure in-memory [RecordingStore], for widget tests.
 ///

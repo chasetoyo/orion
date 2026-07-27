@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_haptics.dart';
+import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 
@@ -78,7 +80,12 @@ class _Tab extends StatelessWidget {
       label: item.label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTap: () {
+          // Only on an actual change. Ticking when the user taps the tab they
+          // are already on is noise, and it is a common mis-tap.
+          if (!selected) AppHaptics.selection();
+          onTap();
+        },
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
@@ -86,23 +93,41 @@ class _Tab extends StatelessWidget {
             // it is visible, so nothing shifts on selection.
             AnimatedContainer(
               duration: AppDurations.quick,
-              curve: Curves.easeOut,
+              curve: AppCurves.standard,
               height: 2,
               width: selected ? 20 : 0,
               color: palette.accent,
             ),
             const SizedBox(height: AppSpacing.md),
-            Icon(item.icon, size: 21, color: tint),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              item.label,
-              style: context.typography.labelMedium?.copyWith(
-                color: tint,
-                fontSize: 11,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            // The icon lifts and grows very slightly when its tab takes over.
+            // Small enough to feel rather than watch.
+            AnimatedScale(
+              scale: selected ? 1.08 : 1,
+              duration: AppDurations.quick,
+              curve: AppCurves.settle,
+              child: AnimatedSlide(
+                offset: selected ? const Offset(0, -0.05) : Offset.zero,
+                duration: AppDurations.quick,
+                curve: AppCurves.standard,
+                child: Icon(item.icon, size: 21, color: tint),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            AnimatedDefaultTextStyle(
+              duration: AppDurations.quick,
+              curve: AppCurves.standard,
+              style:
+                  context.typography.labelMedium?.copyWith(
+                    color: tint,
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ) ??
+                  const TextStyle(),
+              child: Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),

@@ -6,5 +6,5 @@ import 'bootstrap.dart';
 
 Future<void> main() async {
   final List<Override> overrides = await bootstrap();
-  runApp(ProviderScope(overrides: overrides, child: const RaceLineApp()));
+  runApp(ProviderScope(overrides: overrides, child: const OrionApp()));
 }

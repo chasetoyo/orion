@@ -1,4 +1,4 @@
-# Orion — RaceLine Flutter app
+# Orion — Flutter app
 
 Rules of the house. Read before writing code; these are not suggestions, and a
 change that breaks one of them should be argued for explicitly rather than
@@ -6,7 +6,7 @@ slipped in.
 
 ## What this is
 
-The Flutter client for **RaceLine**, a lap-timing and telemetry app for
+The Flutter client for **Orion**, a lap-timing and telemetry app for
 track-day drivers. Targets **Android and iOS only** — no web, macOS, Windows or
 Linux. Do not add those platform folders.
 

@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/storage/key_value_store.dart';
-import 'package:raceline/core/storage/storage_providers.dart';
-import 'package:raceline/core/theme/app_theme.dart';
-import 'package:raceline/features/sessions/presentation/session_summary_screen.dart';
-import 'package:raceline/features/sessions/presentation/sessions_screen.dart';
-import 'package:raceline/l10n/generated/app_strings.dart';
-import 'package:raceline/services/database/database_providers.dart';
-import 'package:raceline/services/database/stored_session.dart';
-import 'package:raceline/services/http/http_providers.dart';
-import 'package:raceline/widgets/rl_empty_state.dart';
-import 'package:raceline/widgets/rl_score_chip.dart';
-import 'package:raceline/widgets/rl_search_field.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/sessions_screen.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_session.dart';
+import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_score_chip.dart';
+import 'package:orion/widgets/rl_search_field.dart';
+import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
@@ -242,7 +243,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last 7 days'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Clear filters'));
+      // Scoped to the sheet: narrowing to a preset can empty the list, and the
+      // empty state offers a "Clear filters" action of its own, so a bare
+      // find.text matches both it and the sheet's button.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RlSheet),
+          matching: find.text('Clear filters'),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();

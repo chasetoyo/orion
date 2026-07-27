@@ -3,12 +3,12 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart' hide ResponseDecoder;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/config/app_config.dart';
-import 'package:raceline/core/result/app_failure.dart';
-import 'package:raceline/core/result/result.dart';
-import 'package:raceline/services/http/auth_token_provider.dart';
-import 'package:raceline/services/http/dio/dio_http_service.dart';
-import 'package:raceline/services/http/http_service.dart';
+import 'package:orion/core/config/app_config.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
+import 'package:orion/services/http/auth_token_provider.dart';
+import 'package:orion/services/http/dio/dio_http_service.dart';
+import 'package:orion/services/http/http_service.dart';
 
 /// Answers requests from a scripted list, so the transport can be exercised
 /// without a server.

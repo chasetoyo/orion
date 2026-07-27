@@ -10,7 +10,9 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
 import '../application/session_filters.dart';
@@ -125,23 +127,28 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
   }) {
     if (sessions.isNotEmpty) {
       return <Widget>[
-        SliverList.separated(
-          itemCount: sessions.length,
-          separatorBuilder: (BuildContext context, int _) => Divider(
-            height: 1,
-            indent: AppSpacing.gutter,
-            endIndent: AppSpacing.gutter,
-            color: context.palette.hairline,
+        RlSliverPageWidth(
+          sliver: SliverList.separated(
+            itemCount: sessions.length,
+            separatorBuilder: (BuildContext context, int _) => Divider(
+              height: 1,
+              indent: AppSpacing.gutter,
+              endIndent: AppSpacing.gutter,
+              color: context.palette.hairline,
+            ),
+            itemBuilder: (BuildContext context, int index) {
+              final SessionListing listing = sessions[index];
+              return RlEntrance(
+                index: index,
+                child: SessionRow(
+                  listing: listing,
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(SessionSummaryScreen.route(listing.session.id)),
+                ),
+              );
+            },
           ),
-          itemBuilder: (BuildContext context, int index) {
-            final SessionListing listing = sessions[index];
-            return SessionRow(
-              listing: listing,
-              onTap: () => Navigator.of(
-                context,
-              ).push(SessionSummaryScreen.route(listing.session.id)),
-            );
-          },
         ),
       ];
     }

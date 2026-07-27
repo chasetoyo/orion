@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/result/app_failure.dart';
-import 'package:raceline/core/result/result.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
 
 void main() {
   group('Result', () {

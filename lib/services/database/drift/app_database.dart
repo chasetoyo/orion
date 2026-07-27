@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   /// `flutter test`.
   AppDatabase.memory() : super(NativeDatabase.memory());
 
-  static const String _databaseName = 'raceline';
+  static const String _databaseName = 'orion';
 
   @override
   int get schemaVersion => 3;

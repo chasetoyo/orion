@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/app.dart';
-import 'package:raceline/core/result/app_failure.dart';
-import 'package:raceline/core/storage/key_value_store.dart';
-import 'package:raceline/core/storage/storage_providers.dart';
-import 'package:raceline/features/auth/application/email_verification_controller.dart';
-import 'package:raceline/features/auth/presentation/sign_in_screen.dart';
-import 'package:raceline/features/auth/presentation/verify_email_screen.dart';
-import 'package:raceline/features/shell/presentation/home_shell.dart';
-import 'package:raceline/services/auth/auth_providers.dart';
-import 'package:raceline/services/auth/auth_user.dart';
+import 'package:orion/app.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/features/auth/application/email_verification_controller.dart';
+import 'package:orion/features/auth/presentation/sign_in_screen.dart';
+import 'package:orion/features/auth/presentation/verify_email_screen.dart';
+import 'package:orion/features/shell/presentation/home_shell.dart';
+import 'package:orion/services/auth/auth_providers.dart';
+import 'package:orion/services/auth/auth_user.dart';
 
 import '../support/fake_auth_service.dart';
 
@@ -25,7 +25,7 @@ Widget _app(FakeAuthService auth) {
       authServiceProvider.overrideWithValue(auth),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
     ],
-    child: const RaceLineApp(),
+    child: const OrionApp(),
   );
 }
 

@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/result/app_failure.dart';
-import 'package:raceline/features/profile/application/gender.dart';
-import 'package:raceline/features/profile/application/profile_providers.dart';
-import 'package:raceline/services/api/models/api_profile.dart';
-import 'package:raceline/services/auth/auth_providers.dart';
-import 'package:raceline/services/auth/auth_user.dart';
-import 'package:raceline/services/http/http_providers.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/features/profile/application/gender.dart';
+import 'package:orion/features/profile/application/profile_providers.dart';
+import 'package:orion/services/api/models/api_profile.dart';
+import 'package:orion/services/auth/auth_providers.dart';
+import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/services/http/http_providers.dart';
 
 import '../support/fake_auth_service.dart';
 import '../support/scripted_http_service.dart';

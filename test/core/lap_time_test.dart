@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/units/lap_time.dart';
-import 'package:raceline/core/units/measurement_labels.dart';
+import 'package:orion/core/units/lap_time.dart';
+import 'package:orion/core/units/measurement_labels.dart';
 
 void main() {
   group('LapTime', () {

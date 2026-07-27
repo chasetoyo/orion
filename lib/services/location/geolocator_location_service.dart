@@ -74,7 +74,7 @@ class GeolocatorLocationService implements LocationService {
     } catch (error) {
       // Timeouts, a revoked permission mid-call, an emulator with no fix. None
       // of it is worth surfacing — the list just sorts alphabetically instead.
-      debugPrint('RaceLine: could not read device location: $error');
+      debugPrint('Orion: could not read device location: $error');
       return null;
     }
   }
@@ -111,7 +111,7 @@ class GeolocatorLocationService implements LocationService {
         // can — 10 Hz from an external receiver, ~1 Hz from a phone.
         intervalDuration: const Duration(milliseconds: 100),
         foregroundNotificationConfig: const geo.ForegroundNotificationConfig(
-          notificationTitle: 'RaceLine is timing your session',
+          notificationTitle: 'Orion is timing your session',
           notificationText: 'Recording lap times and position.',
           enableWakeLock: true,
         ),

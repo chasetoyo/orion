@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/units/geo_point.dart';
-import 'package:raceline/core/units/lap_time.dart';
-import 'package:raceline/features/sessions/application/lap_analysis.dart';
-import 'package:raceline/services/api/models/track_geometry.dart';
-import 'package:raceline/services/database/stored_session.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/lap_time.dart';
+import 'package:orion/features/sessions/application/lap_analysis.dart';
+import 'package:orion/services/api/models/track_geometry.dart';
+import 'package:orion/services/database/stored_session.dart';
 
 /// A straight path along the equator, `count + 1` samples, one per second,
 /// each [stepDegreesLongitude] further east than the last. Uniform speed by

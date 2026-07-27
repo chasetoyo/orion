@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/units/geo_point.dart';
-import 'package:raceline/core/units/position_fix.dart';
-import 'package:raceline/features/lap_timer/application/derived_acceleration.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/lap_timer/application/derived_acceleration.dart';
 
 final DateTime origin = DateTime.utc(2026, 7, 26, 12);
 

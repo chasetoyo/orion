@@ -22,7 +22,7 @@ class WakelockScreenWakeService implements ScreenWakeService {
       // A refused wakelock means the screen dims after the usual timeout,
       // which is a worse stopwatch but a working one. Not worth surfacing,
       // and certainly not worth failing a session start over.
-      debugPrint('RaceLine: could not set the screen wakelock: $error');
+      debugPrint('Orion: could not set the screen wakelock: $error');
     }
   }
 }

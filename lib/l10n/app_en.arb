@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
 
-  "appName": "RaceLine",
+  "appName": "Orion",
   "appTagline": "A pocket race engineer",
 
   "actionContinue": "Continue",
@@ -37,7 +37,7 @@
     "placeholders": { "email": { "type": "String" } }
   },
 
-  "authSignOutSheetTitle": "Sign out of RaceLine?",
+  "authSignOutSheetTitle": "Sign out of Orion?",
   "authSignOutSheetBody": "Your recorded sessions stay on this device. You'll need to sign in again to sync them.",
 
   "authVerifyTitle": "Confirm your email",
@@ -70,7 +70,7 @@
   "errorUnauthorized": "Your session expired. Sign in again.",
   "errorNotFound": "We couldn't find what you were looking for.",
   "errorUnknown": "An unexpected error occurred.",
-  "errorLocationPermission": "RaceLine needs location access to time your laps.",
+  "errorLocationPermission": "Orion needs location access to time your laps.",
   "errorStorage": "Couldn't save to this device. Free up some space — your session is still being recorded.",
   "errorInvalidCredentials": "That email and password don't match.",
   "errorEmailInUse": "An account already uses that email.",
@@ -232,7 +232,7 @@
   "lapTimerNoStartLineTitle": "This layout can't be timed",
   "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
   "lapTimerPermissionTitle": "Location access needed",
-  "lapTimerPermissionBody": "RaceLine times your laps from your position, and keeps recording if the phone locks or you switch apps.",
+  "lapTimerPermissionBody": "Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.",
   "lapTimerPermissionAllow": "Allow location access",
   "lapTimerPermissionSettings": "Open settings",
   "lapTimerStart": "Start session",
@@ -357,7 +357,7 @@
   },
   "settingsDeleteAccount": "Delete account",
   "settingsDeleteAccountSheetTitle": "Delete your account?",
-  "settingsDeleteAccountSheetBody": "This permanently removes your RaceLine account and everything tied to it. This can't be undone.",
+  "settingsDeleteAccountSheetBody": "This permanently removes your Orion account and everything tied to it. This can't be undone.",
   "settingsDeleteAccountConfirm": "Delete account",
 
   "settingsAbout": "About",

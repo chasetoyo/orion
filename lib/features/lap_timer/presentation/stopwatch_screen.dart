@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_haptics.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -99,6 +101,21 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+
+    // Crossing the line is the one event on this screen the driver should not
+    // have to look down to notice, so it gets a haptic of its own. Fired from
+    // a listener rather than the build body: the ticker rebuilds this widget
+    // every frame, and a naive comparison would buzz continuously.
+    ref.listen<LapTimerState>(sessionRecorderProvider, (
+      LapTimerState? previous,
+      LapTimerState next,
+    ) {
+      if (previous == null) return;
+      if (next.currentLapNumber > previous.currentLapNumber) {
+        AppHaptics.event();
+      }
+    });
+
     final LapTimerState state = ref.watch(sessionRecorderProvider);
     final DateTime now = DateTime.now().toUtc();
 
@@ -114,28 +131,36 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       // The only exit is the confirmed End button — an accidental system
       // back gesture must not silently drop a running session.
       canPop: false,
-      child: Scaffold(
-        backgroundColor: background,
-        body: SafeArea(
-          child: Column(
-            children: <Widget>[
-              Expanded(
-                flex: 2,
-                child: _ReadoutArea(
-                  state: state,
-                  now: now,
-                  showDelta: _showDelta,
-                  onTap: () => setState(() => _showDelta = !_showDelta),
+      child: AnimatedContainer(
+        // Ahead-to-behind is a change of judgment, not a strobe. Crossfading
+        // the full-bleed fill over a beat keeps a delta hovering around zero
+        // from flickering red/green at the edge of the driver's vision.
+        duration: AppDurations.standard,
+        curve: AppCurves.standard,
+        color: background,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Column(
+              children: <Widget>[
+                Expanded(
+                  flex: 2,
+                  child: _ReadoutArea(
+                    state: state,
+                    now: now,
+                    showDelta: _showDelta,
+                    onTap: () => setState(() => _showDelta = !_showDelta),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: _StatusArea(
-                  state: state,
-                  now: now,
-                  onEnd: _confirmEnd,
+                Expanded(
+                  child: _StatusArea(
+                    state: state,
+                    now: now,
+                    onEnd: _confirmEnd,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

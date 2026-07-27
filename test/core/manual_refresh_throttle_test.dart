@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/sync/manual_refresh_throttle.dart';
+import 'package:orion/core/sync/manual_refresh_throttle.dart';
 
 void main() {
   group('ManualRefreshThrottle', () {

@@ -18,6 +18,7 @@ import '../../../services/links/link_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../application/units_controller.dart';
@@ -102,7 +103,10 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmDeleteAccount(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
     final AppStrings strings = context.strings;
     final bool? confirmed = await RlSheet.confirm(
       context: context,
@@ -114,7 +118,9 @@ class SettingsScreen extends ConsumerWidget {
     );
     if (confirmed != true) return;
 
-    final VoidResult result = await ref.read(authServiceProvider).deleteAccount();
+    final VoidResult result = await ref
+        .read(authServiceProvider)
+        .deleteAccount();
     // A success needs nothing here: deleting the account signs it out at
     // the provider, `authStateChanges` emits null, and AuthGate swaps the
     // tree on its own — this screen never navigates itself.
@@ -142,9 +148,15 @@ class SettingsScreen extends ConsumerWidget {
     await ref.read(authServiceProvider).signOut();
   }
 
-  Future<void> _openLink(BuildContext context, WidgetRef ref, String url) async {
+  Future<void> _openLink(
+    BuildContext context,
+    WidgetRef ref,
+    String url,
+  ) async {
     final AppStrings strings = context.strings;
-    final bool opened = await ref.read(linkServiceProvider).open(Uri.parse(url));
+    final bool opened = await ref
+        .read(linkServiceProvider)
+        .open(Uri.parse(url));
     if (!opened && context.mounted) {
       await _showOutcomeSheet(
         context,
@@ -196,83 +208,85 @@ class SettingsScreen extends ConsumerWidget {
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsTitle, showBackButton: true),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.sm,
+      body: RlPageWidth(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.gutter,
+            vertical: AppSpacing.sm,
+          ),
+          children: <Widget>[
+            RlSectionHeader(label: strings.settingsAppearance),
+            RlListRow(
+              label: strings.settingsAppearance,
+              icon: Icons.contrast_rounded,
+              value: _themeModeLabel(themeMode, strings),
+              onTap: () => _pickThemeMode(context, ref),
+            ),
+            Divider(color: palette.hairline),
+            RlListRow(
+              label: strings.settingsUnits,
+              icon: Icons.speed_rounded,
+              value: units.label(strings),
+              onTap: () => _pickUnits(context, ref),
+            ),
+
+            RlSectionHeader(label: strings.settingsAccount),
+            RlListRow(
+              label: strings.settingsAccountEmailLabel,
+              icon: Icons.email_outlined,
+              value: user?.email ?? strings.profileNotSetLabel,
+            ),
+            Divider(color: palette.hairline),
+            RlListRow(
+              label: strings.settingsChangePassword,
+              icon: Icons.lock_reset_rounded,
+              onTap: () => _changePassword(context, ref),
+            ),
+            Divider(color: palette.hairline),
+            RlListRow(
+              label: strings.authSignOutAction,
+              icon: Icons.logout_rounded,
+              tone: palette.danger,
+              onTap: () => _confirmSignOut(context, ref),
+            ),
+            Divider(color: palette.hairline),
+            RlListRow(
+              label: strings.settingsDeleteAccount,
+              icon: Icons.delete_outline_rounded,
+              tone: palette.danger,
+              onTap: () => _confirmDeleteAccount(context, ref),
+            ),
+
+            RlSectionHeader(label: strings.settingsAbout),
+            _LinkRow(
+              label: strings.settingsAboutLegalNotice,
+              icon: Icons.description_outlined,
+              onTap: () => _openLink(context, ref, LegalLinks.legalNotice),
+            ),
+            Divider(color: palette.hairline),
+            _LinkRow(
+              label: strings.settingsAboutTermsOfService,
+              icon: Icons.gavel_rounded,
+              onTap: () => _openLink(context, ref, LegalLinks.termsOfService),
+            ),
+            Divider(color: palette.hairline),
+            _LinkRow(
+              label: strings.settingsAboutPrivacyPolicy,
+              icon: Icons.privacy_tip_outlined,
+              onTap: () => _openLink(context, ref, LegalLinks.privacyPolicy),
+            ),
+            Divider(color: palette.hairline),
+            _LinkRow(
+              label: strings.settingsAboutCaliforniaPrivacyNotice,
+              icon: Icons.shield_outlined,
+              onTap: () =>
+                  _openLink(context, ref, LegalLinks.californiaPrivacyNotice),
+            ),
+
+            const SizedBox(height: AppSpacing.xl),
+            _AboutFooter(appInfo: appInfo),
+          ],
         ),
-        children: <Widget>[
-          RlSectionHeader(label: strings.settingsAppearance),
-          RlListRow(
-            label: strings.settingsAppearance,
-            icon: Icons.contrast_rounded,
-            value: _themeModeLabel(themeMode, strings),
-            onTap: () => _pickThemeMode(context, ref),
-          ),
-          Divider(color: palette.hairline),
-          RlListRow(
-            label: strings.settingsUnits,
-            icon: Icons.speed_rounded,
-            value: units.label(strings),
-            onTap: () => _pickUnits(context, ref),
-          ),
-
-          RlSectionHeader(label: strings.settingsAccount),
-          RlListRow(
-            label: strings.settingsAccountEmailLabel,
-            icon: Icons.email_outlined,
-            value: user?.email ?? strings.profileNotSetLabel,
-          ),
-          Divider(color: palette.hairline),
-          RlListRow(
-            label: strings.settingsChangePassword,
-            icon: Icons.lock_reset_rounded,
-            onTap: () => _changePassword(context, ref),
-          ),
-          Divider(color: palette.hairline),
-          RlListRow(
-            label: strings.authSignOutAction,
-            icon: Icons.logout_rounded,
-            tone: palette.danger,
-            onTap: () => _confirmSignOut(context, ref),
-          ),
-          Divider(color: palette.hairline),
-          RlListRow(
-            label: strings.settingsDeleteAccount,
-            icon: Icons.delete_outline_rounded,
-            tone: palette.danger,
-            onTap: () => _confirmDeleteAccount(context, ref),
-          ),
-
-          RlSectionHeader(label: strings.settingsAbout),
-          _LinkRow(
-            label: strings.settingsAboutLegalNotice,
-            icon: Icons.description_outlined,
-            onTap: () => _openLink(context, ref, LegalLinks.legalNotice),
-          ),
-          Divider(color: palette.hairline),
-          _LinkRow(
-            label: strings.settingsAboutTermsOfService,
-            icon: Icons.gavel_rounded,
-            onTap: () => _openLink(context, ref, LegalLinks.termsOfService),
-          ),
-          Divider(color: palette.hairline),
-          _LinkRow(
-            label: strings.settingsAboutPrivacyPolicy,
-            icon: Icons.privacy_tip_outlined,
-            onTap: () => _openLink(context, ref, LegalLinks.privacyPolicy),
-          ),
-          Divider(color: palette.hairline),
-          _LinkRow(
-            label: strings.settingsAboutCaliforniaPrivacyNotice,
-            icon: Icons.shield_outlined,
-            onTap: () =>
-                _openLink(context, ref, LegalLinks.californiaPrivacyNotice),
-          ),
-
-          const SizedBox(height: AppSpacing.xl),
-          _AboutFooter(appInfo: appInfo),
-        ],
       ),
     );
   }
@@ -308,7 +322,11 @@ class _ChoiceRow extends StatelessWidget {
 
 /// A row that leaves the app rather than navigating within it.
 class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.label, required this.icon, required this.onTap});
+  const _LinkRow({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
 
   final String label;
   final IconData icon;

@@ -125,7 +125,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
         startedAt: startedAt,
       );
     } catch (error, stackTrace) {
-      debugPrint('RaceLine: could not open a recording: $error');
+      debugPrint('Orion: could not open a recording: $error');
       debugPrintStack(stackTrace: stackTrace);
       _set(state.copyWith(failure: const StorageFailure()));
       return;
@@ -152,7 +152,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _subscription = _location.watch().listen(
       _onFix,
       onError: (Object error) {
-        debugPrint('RaceLine: position stream failed: $error');
+        debugPrint('Orion: position stream failed: $error');
         _set(state.copyWith(failure: const UnknownFailure()));
       },
     );
@@ -178,7 +178,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
           now ?? _previousFix?.timestamp ?? DateTime.now().toUtc();
       await _store.finishRecording(id, endedAt);
     } catch (error) {
-      debugPrint('RaceLine: could not close the recording: $error');
+      debugPrint('Orion: could not close the recording: $error');
       _set(state.copyWith(failure: const StorageFailure()));
     }
   }
@@ -344,7 +344,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     try {
       await _store.appendSamples(id, batch);
     } catch (error) {
-      debugPrint('RaceLine: could not flush samples: $error');
+      debugPrint('Orion: could not flush samples: $error');
       // Put them back rather than losing the driving. The next flush tries
       // again, and a full disk surfaces as a failure the screen can show.
       _pending.insertAll(0, batch);

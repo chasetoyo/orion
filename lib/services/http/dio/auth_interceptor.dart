@@ -16,10 +16,10 @@ class AuthInterceptor extends Interceptor {
 
   /// `Options.extra` key marking a request as needing a token. Set by
   /// `DioHttpService`; absent means authenticated, matching the API's default.
-  static const String authenticatedFlag = 'raceline.authenticated';
+  static const String authenticatedFlag = 'orion.authenticated';
 
   /// `Options.extra` key marking a request as already retried once.
-  static const String _retriedFlag = 'raceline.retried';
+  static const String _retriedFlag = 'orion.retried';
 
   static const String _header = 'Authorization';
   static const String _scheme = 'Bearer ';

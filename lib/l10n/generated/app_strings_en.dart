@@ -9,7 +9,7 @@ class AppStringsEn extends AppStrings {
   AppStringsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'RaceLine';
+  String get appName => 'Orion';
 
   @override
   String get appTagline => 'A pocket race engineer';
@@ -97,7 +97,7 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get authSignOutSheetTitle => 'Sign out of RaceLine?';
+  String get authSignOutSheetTitle => 'Sign out of Orion?';
 
   @override
   String get authSignOutSheetBody =>
@@ -178,7 +178,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get errorLocationPermission =>
-      'RaceLine needs location access to time your laps.';
+      'Orion needs location access to time your laps.';
 
   @override
   String get errorStorage =>
@@ -565,7 +565,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapTimerPermissionBody =>
-      'RaceLine times your laps from your position, and keeps recording if the phone locks or you switch apps.';
+      'Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.';
 
   @override
   String get lapTimerPermissionAllow => 'Allow location access';
@@ -840,7 +840,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsDeleteAccountSheetBody =>
-      'This permanently removes your RaceLine account and everything tied to it. This can\'t be undone.';
+      'This permanently removes your Orion account and everything tied to it. This can\'t be undone.';
 
   @override
   String get settingsDeleteAccountConfirm => 'Delete account';

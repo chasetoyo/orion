@@ -19,7 +19,7 @@ class UrlLauncherLinkService implements LinkService {
         mode: launcher.LaunchMode.externalApplication,
       );
     } catch (error) {
-      debugPrint('RaceLine: could not open $url: $error');
+      debugPrint('Orion: could not open $url: $error');
       return false;
     }
   }

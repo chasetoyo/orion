@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/units/geo_point.dart';
-import 'package:raceline/features/lap_timer/application/live_delta.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/features/lap_timer/application/live_delta.dart';
 
 /// Roughly 11.1 m at the equator, so a step of one is a convenient
 /// "about 11 metres further on".

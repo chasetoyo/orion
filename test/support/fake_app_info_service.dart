@@ -1,4 +1,4 @@
-import 'package:raceline/services/app_info/app_info_service.dart';
+import 'package:orion/services/app_info/app_info_service.dart';
 
 class FakeAppInfoService implements AppInfoService {
   const FakeAppInfoService({

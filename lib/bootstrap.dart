@@ -42,7 +42,7 @@ Future<List<Override>> bootstrap() async {
 Future<bool> _initializeFirebase() async {
   if (!DefaultFirebaseOptions.isConfigured) {
     debugPrint(
-      'RaceLine: Firebase placeholders are unset — running without auth. '
+      'Orion: Firebase placeholders are unset — running without auth. '
       'Fill in lib/core/config/firebase_options.dart.',
     );
     return false;
@@ -53,7 +53,7 @@ Future<bool> _initializeFirebase() async {
     );
     return true;
   } catch (error, stackTrace) {
-    debugPrint('RaceLine: Firebase failed to initialize: $error');
+    debugPrint('Orion: Firebase failed to initialize: $error');
     debugPrintStack(stackTrace: stackTrace);
     return false;
   }

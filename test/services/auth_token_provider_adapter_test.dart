@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raceline/core/result/app_failure.dart';
-import 'package:raceline/core/result/result.dart';
-import 'package:raceline/services/auth/auth_service.dart';
-import 'package:raceline/services/auth/auth_token_provider_adapter.dart';
-import 'package:raceline/services/auth/auth_user.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
+import 'package:orion/services/auth/auth_service.dart';
+import 'package:orion/services/auth/auth_token_provider_adapter.dart';
+import 'package:orion/services/auth/auth_user.dart';
 
 import '../support/fake_auth_service.dart';
 

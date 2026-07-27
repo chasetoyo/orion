@@ -35,8 +35,10 @@ class RlIconButton extends StatelessWidget {
       scale: 0.9,
       semanticLabel: semanticLabel,
       child: Container(
-        width: 42,
-        height: 42,
+        // Apple's 44pt minimum target. Below it, a title-bar control is
+        // genuinely harder to hit one-handed in a moving car.
+        width: 44,
+        height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: bordered ? palette.surfaceRaised : null,

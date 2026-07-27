@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.chasetoyo.raceline"
+    namespace = "com.chasetoyo.orion"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.chasetoyo.raceline"
+        applicationId = "com.chasetoyo.orion"
         // Android 11+, per the product's platform-support requirement. Also
         // comfortably above the API 23 floor that Firebase Auth needs.
         minSdk = 30
