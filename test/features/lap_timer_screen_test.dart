@@ -1,0 +1,296 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/measurements.dart';
+import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
+import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
+import 'package:orion/features/shell/shell_tab.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/recorded_session.dart';
+import 'package:orion/services/database/recording_store.dart';
+import 'package:orion/services/database/stored_track.dart';
+import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/screen/screen_providers.dart';
+import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_sheet.dart';
+
+import '../support/fake_recording_store.dart';
+import '../support/fake_screen_wake_service.dart';
+import '../support/fake_track_store.dart';
+import '../support/scripted_http_service.dart';
+
+StoredTrackConfig _config({
+  String trackId = 'summit',
+  bool withStartLine = true,
+}) {
+  return StoredTrackConfig(
+    id: '$trackId-club',
+    trackId: trackId,
+    name: 'Club',
+    isDefault: true,
+    official: true,
+    length: const Distance.fromMetres(3219),
+    corners: '[[39.1,-77.9],[39.2,-77.95],[39.15,-77.8]]',
+    startLine: withStartLine ? '[39.1,-77.9,39.11,-77.91]' : null,
+  );
+}
+
+final StoredTrack _summit = storedTrack(
+  id: 'summit',
+  name: 'Summit Point',
+  configs: <StoredTrackConfig>[_config()],
+);
+
+Widget _host({
+  bool withTrack = true,
+  StoredTrack? overrideTrack,
+  RecordingStore? recordingStore,
+  LocationAvailability availability = LocationAvailability.grantedAlways,
+  ScriptedHttpService? http,
+}) {
+  final StoredTrack? track = withTrack ? (overrideTrack ?? _summit) : null;
+  final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
+  if (track != null) {
+    keyValueStore.setString('lapTimer.trackConfigId', track.configs.first.id);
+  }
+
+  return ProviderScope(
+    overrides: <Override>[
+      trackStoreProvider.overrideWithValue(
+        FakeTrackStore(
+          track == null ? const <StoredTrack>[] : <StoredTrack>[track],
+        ),
+      ),
+      recordingStoreProvider.overrideWithValue(
+        recordingStore ?? FakeRecordingStore(),
+      ),
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(state: availability),
+      ),
+      httpServiceProvider.overrideWithValue(
+        http ?? ScriptedHttpService(<Object?>[]),
+      ),
+      screenWakeServiceProvider.overrideWithValue(FakeScreenWakeService()),
+      keyValueStoreProvider.overrideWithValue(keyValueStore),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppStrings.localizationsDelegates,
+      supportedLocales: AppStrings.supportedLocales,
+      home: const LapTimerScreen(),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('shows an empty state and points at the Tracks tab', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(withTrack: false));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RlEmptyState), findsOneWidget);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    expect(container.read(shellTabProvider), ShellTab.tracks);
+
+    await tester.tap(find.text('Tracks'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(shellTabProvider), ShellTab.tracks);
+  });
+
+  testWidgets('shows the selected track and a working Start button', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Summit Point'), findsOneWidget);
+    expect(find.text('Start session'), findsOneWidget);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+
+    await tester.tap(find.text('Start session'));
+    // A fullscreen route's content starts out offstage while the platform
+    // transition measures it, so the default `find.byType` — which skips
+    // offstage widgets — misses it on the very first pump.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
+
+    // The recorder is headless and outlives the screen by design — leaving
+    // it running would leak into the next test, so stop it explicitly
+    // before the widget tree is torn down.
+    //
+    // `runAsync` matters here even with a pure in-memory store: `stop()`
+    // cancels the location subscription and awaits a chain of Futures that,
+    // under `testWidgets`, only resolves while a pump is actively running —
+    // a bare `await` outside one never completes.
+    await tester.runAsync(
+      () => container.read(sessionRecorderProvider.notifier).stop(),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('a layout with no start line explains why it cannot be timed', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        overrideTrack: storedTrack(
+          id: 'kart',
+          name: 'Allsports Grand Prix',
+          configs: <StoredTrackConfig>[
+            _config(trackId: 'kart', withStartLine: false),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text("This layout can't be timed"), findsOneWidget);
+    expect(find.text('Start session'), findsNothing);
+  });
+
+  testWidgets('a denied permission explains itself and offers to ask again', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(availability: LocationAvailability.denied));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Location access needed'), findsOneWidget);
+    expect(find.text('Allow location access'), findsOneWidget);
+    expect(find.text('Start session'), findsNothing);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    final FakeLocationService service =
+        container.read(locationServiceProvider) as FakeLocationService;
+
+    await tester.tap(find.text('Allow location access'));
+    await tester.pumpAndSettle();
+
+    expect(service.didRequestAlways, isTrue);
+  });
+
+  testWidgets('foreground-only access still asks for the background tier', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(availability: LocationAvailability.grantedWhileInUse),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Allow location access'), findsOneWidget);
+    expect(find.text('Start session'), findsNothing);
+  });
+
+  testWidgets('a permanent denial routes to system settings instead', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(availability: LocationAvailability.deniedForever),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open settings'), findsOneWidget);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    final FakeLocationService service =
+        container.read(locationServiceProvider) as FakeLocationService;
+
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+
+    expect(service.didOpenAppSettings, isTrue);
+  });
+
+  testWidgets('lists a recording waiting to upload', (
+    WidgetTester tester,
+  ) async {
+    final RecordingStore store = FakeRecordingStore();
+    await store.startRecording(
+      id: 'rec-1',
+      trackConfigId: 'summit-club',
+      startedAt: DateTime.utc(2026, 7, 20, 10),
+    );
+    await store.appendSamples('rec-1', <RecordedSample>[
+      RecordedSample(
+        lapNumber: 1,
+        elapsedS: 60,
+        lat: 39.1,
+        lng: -77.9,
+        recordedAt: DateTime.utc(2026, 7, 20, 10, 1),
+      ),
+    ]);
+    await store.finishRecording('rec-1', DateTime.utc(2026, 7, 20, 10, 20));
+
+    // A `pending` recording gets swept up by the upload the screen kicks
+    // off on open — offline is the ordinary case at a track, so it needs a
+    // scripted network failure rather than an empty script, which throws
+    // instead of failing the request cleanly.
+    await tester.pumpWidget(
+      _host(
+        recordingStore: store,
+        http: ScriptedHttpService(<Object?>[const NetworkFailure()]),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The section header is rendered upper-cased by RlSectionHeader.
+    expect(find.text('NOT YET UPLOADED'), findsOneWidget);
+  });
+
+  testWidgets('a failed upload offers retry and discard', (
+    WidgetTester tester,
+  ) async {
+    final RecordingStore store = FakeRecordingStore();
+    await store.startRecording(
+      id: 'rec-1',
+      trackConfigId: 'summit-club',
+      startedAt: DateTime.utc(2026, 7, 20, 10),
+    );
+    await store.finishRecording('rec-1', DateTime.utc(2026, 7, 20, 10, 20));
+    await store.setUploadState(
+      'rec-1',
+      RecordingUploadState.failed,
+      failureMessage: 'a duplicate session already exists',
+    );
+
+    await tester.pumpWidget(_host(recordingStore: store));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Upload failed'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Discard'), findsOneWidget);
+
+    // The row's own button opens a confirm sheet, which repeats the same
+    // "Discard" label on its confirm action — so the second tap has to be
+    // scoped to the sheet to avoid hitting the (still-present) row button.
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(RlSheet), matching: find.text('Discard')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(await store.recordingById('rec-1'), isNull);
+  });
+}

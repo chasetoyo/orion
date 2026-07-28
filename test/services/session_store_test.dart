@@ -1,0 +1,361 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/services/api/models/api_session.dart';
+import 'package:orion/services/api/models/api_track.dart';
+import 'package:orion/services/database/drift/app_database.dart';
+import 'package:orion/services/database/drift/drift_session_store.dart';
+import 'package:orion/services/database/drift/drift_track_store.dart';
+import 'package:orion/services/database/session_store.dart';
+import 'package:orion/services/database/stored_session.dart';
+import 'package:orion/services/database/track_store.dart';
+
+import '../support/session_fixtures.dart';
+import '../support/track_fixtures.dart';
+
+void main() {
+  late AppDatabase database;
+  late SessionStore store;
+  late TrackStore trackStore;
+
+  setUp(() {
+    database = AppDatabase.memory();
+    store = DriftSessionStore(database);
+    trackStore = DriftTrackStore(database);
+    addTearDown(database.close);
+  });
+
+  group('upsertSessions', () {
+    test('stores a session', () async {
+      await store.upsertSessions(<ApiSession>[session()]);
+
+      expect(await store.count(), 1);
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored, isNotNull);
+      expect(stored!.status, SessionStatus.closed);
+    });
+
+    test('is idempotent across a repeated page', () async {
+      await store.upsertSessions(<ApiSession>[session()]);
+      await store.upsertSessions(<ApiSession>[session()]);
+
+      expect(await store.count(), 1);
+    });
+  });
+
+  group('replaceAll', () {
+    test('swaps the catalog wholesale', () async {
+      await store.upsertSessions(<ApiSession>[
+        session(),
+        session(id: 'other-session'),
+      ]);
+      expect(await store.count(), 2);
+
+      await store.replaceAll(<ApiSession>[session()]);
+
+      expect(await store.count(), 1);
+    });
+  });
+
+  group('the four-table join', () {
+    test('resolves track and config name when the config is cached', () async {
+      await trackStore.upsertTracks(<ApiTrackWithConfigs>[summitPoint()]);
+      await store.upsertSessions(<ApiSession>[
+        session(configId: '$summitPointId-config-0'),
+      ]);
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+
+      expect(stored!.trackName, 'Summit Point');
+      expect(stored.configName, 'Club');
+    });
+
+    test('a null track_config_id lists with null names, not dropped', () async {
+      await store.upsertSessions(<ApiSession>[session(configId: null)]);
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+
+      expect(stored, isNotNull);
+      expect(stored!.trackName, isNull);
+      expect(stored.configName, isNull);
+    });
+
+    test('a config not yet in the local cache lists with null names', () async {
+      // Track sync hasn't run — the config the session points at simply
+      // isn't in TrackConfigRows yet.
+      await store.upsertSessions(<ApiSession>[
+        session(configId: 'not-cached-config'),
+      ]);
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+
+      expect(stored, isNotNull);
+      expect(stored!.trackName, isNull);
+      expect(stored.configName, isNull);
+    });
+
+    test('a cached config whose own track is missing still lists', () async {
+      // The config exists locally but its parent track doesn't — a gap the
+      // outer join must survive independently of the two cases above.
+      await database
+          .into(database.trackConfigRows)
+          .insert(
+            TrackConfigRowsCompanion.insert(
+              id: 'orphan-config',
+              trackId: 'missing-track',
+              name: 'Orphan Layout',
+              isDefault: const Value(true),
+              official: const Value(true),
+            ),
+          );
+      await store.upsertSessions(<ApiSession>[
+        session(configId: 'orphan-config'),
+      ]);
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+
+      expect(stored, isNotNull);
+      expect(stored!.configName, 'Orphan Layout');
+      expect(stored.trackName, isNull);
+    });
+
+    test('attaches the summary once one is upserted', () async {
+      await store.upsertSessions(<ApiSession>[session()]);
+      expect((await store.sessionById(sessionId))!.hasSummary, isFalse);
+
+      await store.upsertSummary(sessionId, summary());
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored!.hasSummary, isTrue);
+      expect(stored.summary!.bestLap!.milliseconds, 88412);
+      expect(stored.summary!.scoreOverall, 7.6);
+    });
+
+    test('re-upserting a summary replaces it in place', () async {
+      await store.upsertSessions(<ApiSession>[session()]);
+      await store.upsertSummary(sessionId, summary());
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(<String, Object?>{
+          ...summaryJson(),
+          'score_overall': 9.1,
+        }),
+      );
+
+      expect((await store.sessionById(sessionId))!.summary!.scoreOverall, 9.1);
+    });
+  });
+
+  group('laps', () {
+    test('replaces wholesale and orders by lap number', () async {
+      await store.upsertLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
+        ApiLap.fromJson(lapJson(lapNumber: 0, id: 'lap-0', durationMs: 41000)),
+      ]);
+
+      final List<StoredLap> laps = await store.lapsFor(sessionId);
+
+      expect(laps.map((StoredLap l) => l.lapNumber), <int>[0, 1]);
+      expect(laps.first.isOutLap, isTrue);
+    });
+
+    test('a re-sync drops laps no longer sent', () async {
+      await store.upsertLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 0, id: 'lap-0', durationMs: 41000)),
+        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
+      ]);
+
+      await store.upsertLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 0, id: 'lap-0', durationMs: 41000)),
+      ]);
+
+      expect(await store.lapsFor(sessionId), hasLength(1));
+    });
+  });
+
+  group('samples', () {
+    test('round-trips through one lap, ordered by elapsed time', () async {
+      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 2, lat: 39.24, lng: -77.96, lapNumber: 1),
+        ),
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
+        ),
+      ]);
+
+      final List<StoredSample> samples = await store.samplesFor(sessionId, 1);
+
+      expect(samples.map((StoredSample s) => s.elapsedS), <double>[1, 2]);
+    });
+
+    test('samples for a different lap do not collide', () async {
+      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
+        ),
+      ]);
+      await store.upsertSamples(sessionId, 2, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 1, lat: 39.25, lng: -77.95, lapNumber: 2),
+        ),
+      ]);
+
+      expect(await store.samplesFor(sessionId, 1), hasLength(1));
+      expect(await store.samplesFor(sessionId, 2), hasLength(1));
+    });
+
+    test('re-upserting the same lap replaces it, not appends', () async {
+      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
+        ),
+      ]);
+      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
+        ),
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 2, lat: 39.24, lng: -77.96, lapNumber: 1),
+        ),
+      ]);
+
+      expect(await store.samplesFor(sessionId, 1), hasLength(2));
+    });
+  });
+
+  group('sessionIdsMissingSummary', () {
+    test('finds closed and historical sessions with no summary', () async {
+      await store.upsertSessions(<ApiSession>[
+        session(id: 'closed-no-summary'),
+        session(id: 'historical-no-summary', status: 'historical'),
+      ]);
+
+      expect(await store.sessionIdsMissingSummary(), <String>{
+        'closed-no-summary',
+        'historical-no-summary',
+      });
+    });
+
+    test('excludes a session that already has a summary', () async {
+      await store.upsertSessions(<ApiSession>[session()]);
+      await store.upsertSummary(sessionId, summary());
+
+      expect(await store.sessionIdsMissingSummary(), isEmpty);
+    });
+
+    test(
+      'excludes active and staging sessions — nothing to score yet',
+      () async {
+        await store.upsertSessions(<ApiSession>[
+          session(id: 'active-session', status: 'active'),
+          session(id: 'staging-session', status: 'staging'),
+        ]);
+
+        expect(await store.sessionIdsMissingSummary(), isEmpty);
+      },
+    );
+  });
+
+  group('queries', () {
+    test('count distinguishes a cold start from a warm one', () async {
+      expect(await store.count(), 0);
+      await store.upsertSessions(<ApiSession>[session()]);
+      expect(await store.count(), 1);
+    });
+
+    test('sessionById returns null for an unknown id', () async {
+      expect(await store.sessionById('nope'), isNull);
+    });
+
+    test('watchSessions re-emits when the catalog changes', () async {
+      final Future<List<StoredSession>> populated = store
+          .watchSessions()
+          .firstWhere((List<StoredSession> sessions) => sessions.isNotEmpty)
+          .timeout(const Duration(seconds: 5));
+
+      await store.upsertSessions(<ApiSession>[session()]);
+
+      expect(await populated, hasLength(1));
+    });
+
+    test('clear empties every table', () async {
+      await store.upsertSessions(<ApiSession>[session()]);
+      await store.upsertSummary(sessionId, summary());
+      await store.upsertLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 0, id: 'lap-0', durationMs: 41000)),
+      ]);
+      await store.upsertSamples(sessionId, 0, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 0),
+        ),
+      ]);
+
+      await store.clear();
+
+      expect(await store.count(), 0);
+      expect(await store.lapsFor(sessionId), isEmpty);
+      expect(await store.samplesFor(sessionId, 0), isEmpty);
+    });
+  });
+
+  group('schema migration', () {
+    test(
+      'a current open on a schema-1 file rebuilds without throwing',
+      () async {
+        // Two AppDatabase instances, sequentially against the same file, is
+        // exactly what this test needs to do — drift's multi-instance warning
+        // assumes concurrent use of one QueryExecutor, which this isn't.
+        final bool previousWarningSetting =
+            driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+        addTearDown(() {
+          driftRuntimeOptions.dontWarnAboutMultipleDatabases =
+              previousWarningSetting;
+        });
+
+        final Directory tempDir = await Directory.systemTemp.createTemp(
+          'orion_migration_test_',
+        );
+        final File dbFile = File('${tempDir.path}/legacy.sqlite');
+        addTearDown(() async {
+          if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+        });
+
+        // A genuine schema-1 file: tracks only, stamped 1. Built by stripping a
+        // real file rather than by subclassing `AppDatabase` with a lower
+        // `schemaVersion`, which would still run `onCreate` for every current
+        // table and leave the file holding tables its stamped version says
+        // cannot exist — an impossible state that the migration is entitled to
+        // trip over.
+        final AppDatabase legacy = AppDatabase(NativeDatabase(dbFile));
+        await legacy.customStatement('SELECT 1');
+        for (final String statement in const <String>[
+          'DROP INDEX IF EXISTS recorded_sample_recording_lap_idx',
+          'DROP TABLE IF EXISTS recorded_sample_rows',
+          'DROP TABLE IF EXISTS recorded_session_rows',
+          'DROP INDEX IF EXISTS sample_session_lap_idx',
+          'DROP TABLE IF EXISTS sample_rows',
+          'DROP TABLE IF EXISTS lap_rows',
+          'DROP TABLE IF EXISTS session_summary_rows',
+          'DROP TABLE IF EXISTS session_rows',
+          'PRAGMA user_version = 1',
+        ]) {
+          await legacy.customStatement(statement);
+        }
+        await legacy.close();
+
+        final AppDatabase upgraded = AppDatabase(NativeDatabase(dbFile));
+        addTearDown(upgraded.close);
+        final DriftSessionStore upgradedStore = DriftSessionStore(upgraded);
+
+        // The point of the assertion isn't the number — it's that opening at
+        // the current version against a version-1 file didn't throw getting
+        // here.
+        expect(await upgradedStore.count(), 0);
+      },
+    );
+  });
+}

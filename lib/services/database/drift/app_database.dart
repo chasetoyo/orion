@@ -1,0 +1,93 @@
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+import 'recording_tables.dart';
+import 'session_tables.dart';
+import 'track_tables.dart';
+
+part 'app_database.g.dart';
+
+/// The on-device database.
+///
+/// It holds two kinds of table, and they are governed by opposite rules:
+///
+/// * **Cache** — [TrackRows], [TrackConfigRows], [SessionRows],
+///   [SessionSummaryRows], [LapRows], [SampleRows]. Copies of server-owned
+///   rows, all re-fetchable. Dropping them costs one re-sync.
+/// * **Locally authored** — [RecordedSessionRows], [RecordedSampleRows]. A
+///   session recorded at a track and not yet uploaded exists *only* here.
+///   Dropping them destroys a drive that cannot be recovered from anywhere.
+///
+/// Schema v2 and earlier were cache-only, and `onUpgrade` was allowed to drop
+/// and rebuild everything. Schema v3 introduced the recording tables and ended
+/// that: the migration below now names the cache tables it drops rather than
+/// rebuilding wholesale, so every future version bump is safe for user data by
+/// construction rather than by remembering.
+@DriftDatabase(
+  tables: <Type>[
+    TrackRows,
+    TrackConfigRows,
+    SessionRows,
+    SessionSummaryRows,
+    LapRows,
+    SampleRows,
+    RecordedSessionRows,
+    RecordedSampleRows,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor])
+    : super(executor ?? driftDatabase(name: _databaseName));
+
+  /// In-memory, for tests. Still needs a native SQLite on the host running
+  /// `flutter test`.
+  AppDatabase.memory() : super(NativeDatabase.memory());
+
+  static const String _databaseName = 'orion';
+
+  @override
+  int get schemaVersion => 3;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (Migrator m) => m.createAll(),
+    onUpgrade: (Migrator m, int from, int to) async {
+      // Rebuild the caches. Cheap, and it means a column added to any synced
+      // table needs no bespoke migration step — the next sync refills it.
+      await m.drop(sampleSessionLapIdx);
+      await m.drop(sampleRows);
+      await m.drop(lapRows);
+      await m.drop(sessionSummaryRows);
+      await m.drop(sessionRows);
+      await m.drop(trackConfigRows);
+      await m.drop(trackRows);
+
+      // Recreated one by one rather than with `createAll()`. `createAll` walks
+      // every schema entity including the recording tables' index, and
+      // `CREATE INDEX` has no "if not exists" here — so once a table survives
+      // a migration instead of being dropped, `createAll` throws on open and
+      // bricks the app. Naming what is recreated is what makes the two halves
+      // of this database independent.
+      await m.createTable(trackRows);
+      await m.createTable(trackConfigRows);
+      await m.createTable(sessionRows);
+      await m.createTable(sessionSummaryRows);
+      await m.createTable(lapRows);
+      await m.createTable(sampleRows);
+      await m.create(sampleSessionLapIdx);
+
+      // The recording tables arrive here only for a device coming from a
+      // schema that predates them. On any later hop they already exist, hold
+      // the only copy of a drive, and are left strictly alone.
+      //
+      // Nothing above may ever drop them. If one needs a new column, add an
+      // `m.addColumn` step guarded on `from` — never a drop-and-recreate.
+      if (from < 3) {
+        await m.createTable(recordedSessionRows);
+        await m.createTable(recordedSampleRows);
+        await m.create(recordedSampleRecordingLapIdx);
+      }
+    },
+  );
+}

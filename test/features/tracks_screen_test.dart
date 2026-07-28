@@ -1,0 +1,455 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/measurements.dart';
+import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
+import 'package:orion/features/shell/shell_tab.dart';
+import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
+import 'package:orion/features/tracks/presentation/tracks_screen.dart';
+import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_track.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_track.dart';
+import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/widgets/rl_chip.dart';
+import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_search_field.dart';
+
+import '../support/fake_track_store.dart';
+import '../support/scripted_http_service.dart';
+
+/// Roughly Washington DC.
+const GeoPoint _origin = GeoPoint(latitude: 38.9072, longitude: -77.0369);
+
+StoredTrackConfig _config(
+  String trackId, {
+  String name = 'Default',
+  bool withStartLine = true,
+}) {
+  return StoredTrackConfig(
+    id: '$trackId-$name',
+    trackId: trackId,
+    name: name,
+    isDefault: name == 'Default',
+    official: true,
+    length: const Distance.fromMetres(3219),
+    corners: '[[39.1,-77.9],[39.2,-77.95],[39.15,-77.8]]',
+    startLine: withStartLine ? '[39.1,-77.9,39.11,-77.91]' : null,
+  );
+}
+
+final List<StoredTrack> _catalog = <StoredTrack>[
+  storedTrack(
+    id: 'summit',
+    name: 'Summit Point',
+    center: const GeoPoint(latitude: 39.2360, longitude: -77.9713),
+    configs: <StoredTrackConfig>[
+      _config('summit'),
+      _config('summit', name: 'Short'),
+    ],
+  ),
+  storedTrack(
+    id: 'barber',
+    name: 'Barber Motorsports Park',
+    center: const GeoPoint(latitude: 33.5320, longitude: -86.6190),
+    configs: <StoredTrackConfig>[_config('barber')],
+  ),
+  storedTrack(
+    id: 'kart',
+    name: 'Allsports Grand Prix',
+    types: const <TrackType>[TrackType.kart],
+    center: const GeoPoint(latitude: 39.0, longitude: -77.5),
+    configs: <StoredTrackConfig>[_config('kart')],
+  ),
+];
+
+Widget _host({
+  List<StoredTrack>? tracks,
+  GeoPoint? position = _origin,
+  UnitSystem units = UnitSystem.imperial,
+  ScriptedHttpService? http,
+}) {
+  return ProviderScope(
+    overrides: <Override>[
+      trackStoreProvider.overrideWithValue(FakeTrackStore(tracks ?? _catalog)),
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(position: position),
+      ),
+      // The screen kicks off a sync on first build; give it something inert.
+      httpServiceProvider.overrideWithValue(
+        http ??
+            ScriptedHttpService(<Object?>[
+              <String, Object?>{'tracks': <Object?>[]},
+            ]),
+      ),
+      keyValueStoreProvider.overrideWithValue(
+        InMemoryKeyValueStore()..setString('settings.units', units.name),
+      ),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppStrings.localizationsDelegates,
+      supportedLocales: AppStrings.supportedLocales,
+      home: const Scaffold(body: TracksScreen()),
+    ),
+  );
+}
+
+/// Overscroll past the top and release, in small steps with a pump between
+/// each. `CupertinoSliverRefreshControl` only fires from genuine overscroll
+/// — which only the enclosing scroll view's physics (`BouncingScrollPhysics`,
+/// set on `TracksScreen`) makes possible on Android's default
+/// `ClampingScrollPhysics` — and it resolves its drag/armed/refresh states
+/// against the gesture's progression, which a single teleporting
+/// `tester.drag` doesn't reliably walk it through the way a real, gradual
+/// pull does.
+Future<void> _pullToRefresh(WidgetTester tester) async {
+  final TestGesture gesture = await tester.startGesture(
+    tester.getCenter(find.byType(CustomScrollView)),
+  );
+  for (int i = 0; i < 10; i++) {
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+  }
+  await gesture.up();
+  await tester.pump();
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('the list', () {
+    testWidgets('shows every stored track with a drawn layout', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Summit Point'), findsOneWidget);
+      expect(find.text('Barber Motorsports Park'), findsOneWidget);
+      expect(find.byType(TrackLayoutMark), findsNWidgets(3));
+    });
+
+    testWidgets('orders by distance from the driver by default', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      final List<String> names = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((Text t) => t.data ?? '')
+          .where(
+            (String s) => <String>[
+              'Summit Point',
+              'Barber Motorsports Park',
+              'Allsports Grand Prix',
+            ].contains(s),
+          )
+          .toList();
+
+      expect(names, <String>[
+        'Allsports Grand Prix',
+        'Summit Point',
+        'Barber Motorsports Park',
+      ]);
+    });
+
+    testWidgets('shows the distance in the preferred units', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('mi'), findsWidgets);
+
+      await tester.pumpWidget(_host(units: UnitSystem.metric));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('km'), findsWidgets);
+    });
+
+    testWidgets('shows country and type in place of the missing city', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('United States · Car'), findsWidgets);
+      expect(find.text('United States · Kart'), findsOneWidget);
+    });
+
+    testWidgets('omits distance entirely when there is no position', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(position: null));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(' mi'), findsNothing);
+      // And falls back to alphabetical rather than an arbitrary order.
+      expect(find.text('Allsports Grand Prix'), findsOneWidget);
+    });
+  });
+
+  group('search', () {
+    testWidgets('filters the list as you type', (WidgetTester tester) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(RlSearchField), 'barber');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Barber Motorsports Park'), findsOneWidget);
+      expect(find.text('Summit Point'), findsNothing);
+    });
+
+    testWidgets('a search with no matches offers to clear the filters', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(RlSearchField), 'nürburgring');
+      await tester.pumpAndSettle();
+
+      expect(find.text('No circuits match'), findsOneWidget);
+      expect(find.text('Clear filters'), findsOneWidget);
+    });
+
+    testWidgets('an empty catalog reads differently from an empty result', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(tracks: <StoredTrack>[]));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlEmptyState), findsOneWidget);
+      expect(find.text('No circuits match'), findsNothing);
+    });
+  });
+
+  group('the floating header', () {
+    testWidgets('hides on scroll down and returns on scroll up', (
+      WidgetTester tester,
+    ) async {
+      // Enough rows to scroll.
+      await tester.pumpWidget(
+        _host(
+          tracks: <StoredTrack>[
+            for (int i = 0; i < 40; i++)
+              storedTrack(id: 'track-$i', name: 'Circuit $i'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RlSearchField), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(RlSearchField),
+        findsNothing,
+        reason: 'scrolling down gets the header out of the way',
+      );
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 120));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(RlSearchField),
+        findsOneWidget,
+        reason: 'scrolling back up brings it straight back',
+      );
+    });
+  });
+
+  group('pull to refresh', () {
+    testWidgets('triggers a manual sync', (WidgetTester tester) async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{'tracks': <Object?>[]}, // the automatic sync
+        <String, Object?>{'tracks': <Object?>[]}, // the pull
+      ]);
+
+      await tester.pumpWidget(_host(http: http));
+      await tester.pumpAndSettle();
+      expect(http.paths, hasLength(1));
+
+      await _pullToRefresh(tester);
+
+      expect(http.paths, hasLength(2));
+    });
+
+    testWidgets('a second pull inside the cooldown does not refetch', (
+      WidgetTester tester,
+    ) async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{'tracks': <Object?>[]}, // the automatic sync
+        <String, Object?>{'tracks': <Object?>[]}, // the first pull only
+      ]);
+
+      await tester.pumpWidget(_host(http: http));
+      await tester.pumpAndSettle();
+
+      await _pullToRefresh(tester);
+      expect(http.paths, hasLength(2));
+
+      // A second pull moments later must not touch the network — if it
+      // did, ScriptedHttpService would throw on running out of responses,
+      // which is itself proof the throttle held.
+      await _pullToRefresh(tester);
+      expect(http.paths, hasLength(2));
+    });
+  });
+
+  group('sort and filter', () {
+    testWidgets('the sheet filters by track type', (WidgetTester tester) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(RlChip, 'Kart'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Allsports Grand Prix'), findsOneWidget);
+      expect(find.text('Summit Point'), findsNothing);
+    });
+
+    testWidgets('the sheet switches to alphabetical order', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Name (A–Z)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      // The badge replaces the button label once a filter is active.
+      expect(find.text('1 filter'), findsOneWidget);
+    });
+
+    testWidgets('clearing restores the defaults', (WidgetTester tester) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(RlChip, 'Kart'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sort & filter'), findsOneWidget);
+      expect(find.text('Summit Point'), findsOneWidget);
+    });
+
+    testWidgets('explains why the order is alphabetical with no location', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(position: null));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sort & filter'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Allow location access'), findsOneWidget);
+    });
+  });
+
+  group('the detail screen', () {
+    testWidgets('opens on tap and lists every layout', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TrackDetailScreen), findsOneWidget);
+      expect(find.text('Default'), findsWidgets);
+      expect(find.text('Short'), findsOneWidget);
+    });
+
+    testWidgets('shows layout length instead of distance', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      // 3219 m is just over two miles.
+      expect(find.text('2.00 mi'), findsWidgets);
+    });
+
+    testWidgets('draws a layout for each configuration', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TrackLayoutMark), findsNWidgets(2));
+    });
+
+    testWidgets('selecting a layout marks it and switches to the Timer tab', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Summit Point'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Default').first);
+      await tester.pumpAndSettle();
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(TracksScreen)),
+      );
+      expect(container.read(selectedTrackConfigIdProvider), 'summit-Default');
+      expect(container.read(shellTabProvider), ShellTab.lapTimer);
+      // Popped back to the tracks list, not left on the detail screen.
+      expect(find.byType(TrackDetailScreen), findsNothing);
+    });
+
+    testWidgets("a layout with no start line explains why it can't be timed", (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          tracks: <StoredTrack>[
+            storedTrack(
+              id: 'kart',
+              name: 'Allsports Grand Prix',
+              types: const <TrackType>[TrackType.kart],
+              configs: <StoredTrackConfig>[
+                _config('kart', withStartLine: false),
+              ],
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Allsports Grand Prix'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('no start line recorded'), findsOneWidget);
+    });
+  });
+}

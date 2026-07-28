@@ -1,0 +1,376 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/services/database/drift/app_database.dart';
+import 'package:orion/services/database/drift/drift_recording_store.dart';
+import 'package:orion/services/database/recorded_session.dart';
+import 'package:orion/services/database/recording_store.dart';
+
+/// Reports schema version 4 against the real v3 schema, so opening it on a
+/// file a normal build created simulates the *next* version bump.
+///
+/// This is the regression that matters: schema v2 and earlier were pure cache
+/// and `onUpgrade` dropped everything, which would now destroy a recorded
+/// session that exists nowhere else.
+class _NextSchemaDatabase extends AppDatabase {
+  _NextSchemaDatabase(super.executor);
+
+  @override
+  int get schemaVersion => 4;
+}
+
+DateTime _at(int second) => DateTime.utc(2026, 7, 26, 10, 0, second);
+
+RecordedSample _sample({
+  required int lapNumber,
+  required int second,
+  double lat = 39.235,
+  double lng = -77.968,
+}) {
+  return RecordedSample(
+    lapNumber: lapNumber,
+    elapsedS: second.toDouble(),
+    lat: lat,
+    lng: lng,
+    recordedAt: _at(second),
+  );
+}
+
+void main() {
+  late AppDatabase database;
+  late RecordingStore store;
+
+  setUp(() {
+    database = AppDatabase.memory();
+    store = DriftRecordingStore(database);
+    addTearDown(database.close);
+  });
+
+  Future<String> startOne({String id = 'rec-1'}) async {
+    return store.startRecording(
+      id: id,
+      trackConfigId: 'summit-point-club',
+      startedAt: _at(0),
+    );
+  }
+
+  group('recording lifecycle', () {
+    test('a new recording starts in the recording state, still open', () async {
+      await startOne();
+
+      final RecordedSession? recording = await store.recordingById('rec-1');
+
+      expect(recording, isNotNull);
+      expect(recording!.uploadState, RecordingUploadState.recording);
+      expect(recording.endedAt, isNull);
+      expect(recording.isInterrupted, isTrue);
+    });
+
+    test('finishing moves it to pending and stamps the end', () async {
+      await startOne();
+
+      await store.finishRecording('rec-1', _at(600));
+
+      final RecordedSession recording = (await store.recordingById('rec-1'))!;
+      expect(recording.uploadState, RecordingUploadState.pending);
+      expect(recording.endedAt, _at(600));
+      expect(recording.duration, const Duration(minutes: 10));
+      expect(recording.isInterrupted, isFalse);
+    });
+
+    test('appended samples accumulate across flushes', () async {
+      await startOne();
+
+      await store.appendSamples('rec-1', <RecordedSample>[
+        _sample(lapNumber: 0, second: 1),
+        _sample(lapNumber: 0, second: 2),
+      ]);
+      await store.appendSamples('rec-1', <RecordedSample>[
+        _sample(lapNumber: 1, second: 3),
+      ]);
+
+      expect(await store.samplesFor('rec-1'), hasLength(3));
+    });
+
+    test('an empty flush is a no-op, not an error', () async {
+      await startOne();
+
+      await store.appendSamples('rec-1', const <RecordedSample>[]);
+
+      expect(await store.samplesFor('rec-1'), isEmpty);
+    });
+
+    test('samples come back ordered by recorded time', () async {
+      await startOne();
+      // Written out of order, as a late-delivered fix would arrive.
+      await store.appendSamples('rec-1', <RecordedSample>[
+        _sample(lapNumber: 1, second: 30),
+        _sample(lapNumber: 0, second: 10),
+        _sample(lapNumber: 1, second: 20),
+      ]);
+
+      final List<RecordedSample> samples = await store.samplesFor('rec-1');
+
+      // Not cosmetic: the server takes each lap's start from whichever sample
+      // for that lap comes first in the uploaded array.
+      expect(samples.map((RecordedSample s) => s.elapsedS), <double>[
+        10,
+        20,
+        30,
+      ]);
+    });
+
+    test('the lap count excludes the out-lap', () async {
+      await startOne();
+      await store.appendSamples('rec-1', <RecordedSample>[
+        _sample(lapNumber: 0, second: 1),
+        _sample(lapNumber: 0, second: 2),
+        _sample(lapNumber: 1, second: 3),
+        _sample(lapNumber: 2, second: 4),
+        _sample(lapNumber: 2, second: 5),
+      ]);
+
+      final RecordedSession recording = (await store.recordingById('rec-1'))!;
+
+      expect(recording.sampleCount, 5);
+      expect(recording.lapCount, 2, reason: 'lap 0 is the out-lap');
+    });
+
+    test('deleting removes the samples too', () async {
+      await startOne();
+      await store.appendSamples('rec-1', <RecordedSample>[
+        _sample(lapNumber: 1, second: 1),
+      ]);
+
+      await store.deleteRecording('rec-1');
+
+      expect(await store.recordingById('rec-1'), isNull);
+      expect(await store.samplesFor('rec-1'), isEmpty);
+    });
+  });
+
+  group('upload state', () {
+    test('a successful upload records the remote id', () async {
+      await startOne();
+      await store.finishRecording('rec-1', _at(600));
+
+      await store.setUploadState(
+        'rec-1',
+        RecordingUploadState.uploaded,
+        remoteSessionId: 'server-session-9',
+      );
+
+      final RecordedSession recording = (await store.recordingById('rec-1'))!;
+      expect(recording.uploadState, RecordingUploadState.uploaded);
+      expect(recording.remoteSessionId, 'server-session-9');
+    });
+
+    test('a retry clears the previous failure message', () async {
+      await startOne();
+      await store.finishRecording('rec-1', _at(600));
+      await store.setUploadState(
+        'rec-1',
+        RecordingUploadState.pending,
+        failureMessage: 'no network',
+      );
+
+      await store.setUploadState('rec-1', RecordingUploadState.uploading);
+
+      expect((await store.recordingById('rec-1'))!.failureMessage, isNull);
+    });
+
+    test('nextPendingUpload takes the oldest pending recording', () async {
+      await store.startRecording(
+        id: 'newer',
+        trackConfigId: null,
+        startedAt: _at(500),
+      );
+      await store.startRecording(
+        id: 'older',
+        trackConfigId: null,
+        startedAt: _at(100),
+      );
+      await store.finishRecording('newer', _at(600));
+      await store.finishRecording('older', _at(200));
+
+      expect((await store.nextPendingUpload())!.id, 'older');
+    });
+
+    test('nextPendingUpload skips a recording still being written', () async {
+      await startOne();
+
+      expect(await store.nextPendingUpload(), isNull);
+    });
+
+    test('nextPendingUpload skips an ambiguous failure', () async {
+      await startOne();
+      await store.finishRecording('rec-1', _at(600));
+      // A timeout: the request may well have landed, and backfill has no
+      // idempotency key, so an automatic retry could duplicate the session.
+      await store.setUploadState(
+        'rec-1',
+        RecordingUploadState.failed,
+        failureMessage: 'timed out',
+      );
+
+      expect(await store.nextPendingUpload(), isNull);
+    });
+
+    test('an unrecognised stored state reads as failed, never as pending', () {
+      // A state written by a newer build must not be picked up and uploaded
+      // by an older one that doesn't understand it.
+      expect(
+        RecordingUploadState.fromName('some_future_state'),
+        RecordingUploadState.failed,
+      );
+      expect(RecordingUploadState.fromName(null), RecordingUploadState.failed);
+    });
+  });
+
+  group('interrupted recordings', () {
+    test('a recording left open by a crash is recoverable', () async {
+      await startOne();
+      await store.appendSamples('rec-1', <RecordedSample>[
+        _sample(lapNumber: 1, second: 1),
+      ]);
+
+      final List<RecordedSession> interrupted = await store
+          .interruptedRecordings();
+
+      expect(interrupted, hasLength(1));
+      expect(interrupted.single.id, 'rec-1');
+      expect(interrupted.single.sampleCount, 1);
+    });
+
+    test('a finished recording is not interrupted', () async {
+      await startOne();
+      await store.finishRecording('rec-1', _at(600));
+
+      expect(await store.interruptedRecordings(), isEmpty);
+    });
+  });
+
+  group('watchRecordings', () {
+    test('emits newest first and re-emits on change', () async {
+      final Future<List<RecordedSession>> populated = store
+          .watchRecordings()
+          .firstWhere((List<RecordedSession> rows) => rows.length == 2)
+          .timeout(const Duration(seconds: 5));
+
+      await store.startRecording(
+        id: 'older',
+        trackConfigId: null,
+        startedAt: _at(100),
+      );
+      await store.startRecording(
+        id: 'newer',
+        trackConfigId: null,
+        startedAt: _at(500),
+      );
+
+      expect((await populated).map((RecordedSession r) => r.id), <String>[
+        'newer',
+        'older',
+      ]);
+    });
+  });
+
+  group('schema migration', () {
+    /// Both cases open two `AppDatabase` instances sequentially against one
+    /// file, which is not the concurrent misuse drift's warning is about.
+    void silenceMultiInstanceWarning() {
+      final bool previous = driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      addTearDown(() {
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = previous;
+      });
+    }
+
+    Future<File> temporaryDatabaseFile() async {
+      final Directory dir = await Directory.systemTemp.createTemp(
+        'orion_recording_migration_',
+      );
+      addTearDown(() async {
+        if (dir.existsSync()) await dir.delete(recursive: true);
+      });
+      return File('${dir.path}/orion.sqlite');
+    }
+
+    test(
+      'a v2 file gains the recording tables without losing tracks',
+      () async {
+        silenceMultiInstanceWarning();
+        final File file = await temporaryDatabaseFile();
+
+        // A genuine schema-2 file: the six cache tables and neither recording
+        // table. Built by removing them from a real v3 file rather than by
+        // subclassing, because a subclass still declares every v3 entity and
+        // `onCreate` would create the very tables this is meant to lack.
+        final AppDatabase legacy = AppDatabase(NativeDatabase(file));
+        await legacy.customStatement('SELECT 1');
+        await legacy.customStatement(
+          'DROP INDEX IF EXISTS recorded_sample_recording_lap_idx',
+        );
+        await legacy.customStatement(
+          'DROP TABLE IF EXISTS recorded_sample_rows',
+        );
+        await legacy.customStatement(
+          'DROP TABLE IF EXISTS recorded_session_rows',
+        );
+        await legacy.customStatement('PRAGMA user_version = 2');
+        await legacy.close();
+
+        final AppDatabase upgraded = AppDatabase(NativeDatabase(file));
+        addTearDown(upgraded.close);
+        final RecordingStore upgradedStore = DriftRecordingStore(upgraded);
+
+        // The tables didn't exist a moment ago; the point is that opening at
+        // v3 created them rather than throwing.
+        await upgradedStore.startRecording(
+          id: 'after-upgrade',
+          trackConfigId: null,
+          startedAt: _at(0),
+        );
+        expect(await upgradedStore.recordingById('after-upgrade'), isNotNull);
+      },
+    );
+
+    test('the next schema bump does NOT destroy a recorded session', () async {
+      silenceMultiInstanceWarning();
+      final File file = await temporaryDatabaseFile();
+
+      final AppDatabase v3 = AppDatabase(NativeDatabase(file));
+      final RecordingStore v3Store = DriftRecordingStore(v3);
+      await v3Store.startRecording(
+        id: 'survives',
+        trackConfigId: 'summit-point-club',
+        startedAt: _at(0),
+      );
+      await v3Store.appendSamples('survives', <RecordedSample>[
+        _sample(lapNumber: 0, second: 1),
+        _sample(lapNumber: 1, second: 2),
+      ]);
+      await v3Store.finishRecording('survives', _at(600));
+      await v3.close();
+
+      final _NextSchemaDatabase upgraded = _NextSchemaDatabase(
+        NativeDatabase(file),
+      );
+      addTearDown(upgraded.close);
+      final RecordingStore upgradedStore = DriftRecordingStore(upgraded);
+
+      // This is the whole reason the migration names the cache tables it drops
+      // instead of rebuilding everything: an unuploaded session exists nowhere
+      // else, and a version bump must not be able to take it.
+      final RecordedSession? survivor = await upgradedStore.recordingById(
+        'survives',
+      );
+      expect(survivor, isNotNull);
+      expect(survivor!.uploadState, RecordingUploadState.pending);
+      expect(await upgradedStore.samplesFor('survives'), hasLength(2));
+      expect(await upgradedStore.nextPendingUpload(), isNotNull);
+    });
+  });
+}

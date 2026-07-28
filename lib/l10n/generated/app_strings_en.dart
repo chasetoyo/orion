@@ -1,0 +1,919 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_strings.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppStringsEn extends AppStrings {
+  AppStringsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'Orion';
+
+  @override
+  String get appTagline => 'A pocket race engineer';
+
+  @override
+  String get actionContinue => 'Continue';
+
+  @override
+  String get actionCancel => 'Cancel';
+
+  @override
+  String get actionRetry => 'Retry';
+
+  @override
+  String get actionDone => 'Done';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get actionClose => 'Close';
+
+  @override
+  String get authSignInTitle => 'Welcome back';
+
+  @override
+  String get authSignInSubtitle => 'Sign in to pick up where you left off.';
+
+  @override
+  String get authSignUpTitle => 'Create your account';
+
+  @override
+  String get authSignUpSubtitle =>
+      'Track days, laps and telemetry — all in one place.';
+
+  @override
+  String get authResetTitle => 'Reset your password';
+
+  @override
+  String get authResetSubtitle =>
+      'We\'ll email you a link to set a new password.';
+
+  @override
+  String get authEmailLabel => 'Email';
+
+  @override
+  String get authEmailHint => 'you@example.com';
+
+  @override
+  String get authPasswordLabel => 'Password';
+
+  @override
+  String get authPasswordHint => 'At least 8 characters';
+
+  @override
+  String get authConfirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get authSignInAction => 'Sign in';
+
+  @override
+  String get authSignUpAction => 'Create account';
+
+  @override
+  String get authResetAction => 'Send reset link';
+
+  @override
+  String get authSignOutAction => 'Sign out';
+
+  @override
+  String get authForgotPasswordAction => 'Forgot password?';
+
+  @override
+  String get authNoAccountPrompt => 'No account yet?';
+
+  @override
+  String get authHasAccountPrompt => 'Already have an account?';
+
+  @override
+  String get authResetSentTitle => 'Check your inbox';
+
+  @override
+  String authResetSentBody(String email) {
+    return 'If an account exists for $email, a reset link is on its way.';
+  }
+
+  @override
+  String get authSignOutSheetTitle => 'Sign out of Orion?';
+
+  @override
+  String get authSignOutSheetBody =>
+      'Your recorded sessions stay on this device. You\'ll need to sign in again to sync them.';
+
+  @override
+  String get authVerifyTitle => 'Confirm your email';
+
+  @override
+  String authVerifySubtitle(String email) {
+    return 'We sent a link to $email. Open it and you\'ll come straight back here.';
+  }
+
+  @override
+  String get authVerifyWaiting => 'Waiting for confirmation…';
+
+  @override
+  String get authVerifyHint =>
+      'Nothing in your inbox? Check spam, or send it again.';
+
+  @override
+  String get authVerifyResendAction => 'Send it again';
+
+  @override
+  String authVerifyResendCooldown(int seconds) {
+    return 'Send it again in ${seconds}s';
+  }
+
+  @override
+  String get authVerifyResentNotice => 'Sent. It can take a minute to arrive.';
+
+  @override
+  String get authVerifyCheckAction => 'I\'ve confirmed it';
+
+  @override
+  String get authVerifyNotConfirmedYet =>
+      'Not confirmed yet. Open the link, then try again.';
+
+  @override
+  String get authVerifyUseAnotherAccount => 'Use a different account';
+
+  @override
+  String get validationEmailRequired => 'Enter your email address';
+
+  @override
+  String get validationEmailInvalid =>
+      'That doesn\'t look like an email address';
+
+  @override
+  String get validationPasswordRequired => 'Enter a password';
+
+  @override
+  String get validationPasswordTooShort => 'Use at least 8 characters';
+
+  @override
+  String get validationPasswordMismatch => 'Passwords don\'t match';
+
+  @override
+  String get errorTitle => 'Something went wrong';
+
+  @override
+  String get errorNetwork => 'No connection. Check your network and try again.';
+
+  @override
+  String get errorTimeout => 'The request took too long. Try again.';
+
+  @override
+  String get errorServer => 'The server had a problem. Try again shortly.';
+
+  @override
+  String get errorUnauthorized => 'Your session expired. Sign in again.';
+
+  @override
+  String get errorNotFound => 'We couldn\'t find what you were looking for.';
+
+  @override
+  String get errorUnknown => 'An unexpected error occurred.';
+
+  @override
+  String get errorLocationPermission =>
+      'Orion needs location access to time your laps.';
+
+  @override
+  String get errorStorage =>
+      'Couldn\'t save to this device. Free up some space — your session is still being recorded.';
+
+  @override
+  String get errorInvalidCredentials => 'That email and password don\'t match.';
+
+  @override
+  String get errorEmailInUse => 'An account already uses that email.';
+
+  @override
+  String get errorWeakPassword => 'Pick a stronger password.';
+
+  @override
+  String get errorUserDisabled => 'This account has been disabled.';
+
+  @override
+  String get errorTooManyRequests =>
+      'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String get errorRequiresRecentLogin =>
+      'For your security, sign out and back in, then try again.';
+
+  @override
+  String get errorAuthConfigMissing =>
+      'Auth isn\'t configured yet. Fill in the Firebase placeholders.';
+
+  @override
+  String get tabTracks => 'Tracks';
+
+  @override
+  String get tabTimer => 'Timer';
+
+  @override
+  String get tabSessions => 'Sessions';
+
+  @override
+  String get menuTitle => 'Menu';
+
+  @override
+  String get menuProfile => 'Profile';
+
+  @override
+  String get menuSettings => 'Settings';
+
+  @override
+  String get menuLeaderboard => 'Leaderboard';
+
+  @override
+  String get menuVehicle => 'Vehicle & OBD2';
+
+  @override
+  String get menuAbout => 'About';
+
+  @override
+  String menuSignedInAs(String email) {
+    return 'Signed in as $email';
+  }
+
+  @override
+  String get tracksTitle => 'Tracks';
+
+  @override
+  String get tracksEmptyTitle => 'No tracks yet';
+
+  @override
+  String get tracksEmptyBody =>
+      'Browse the catalog or draw your own start/finish line to get going.';
+
+  @override
+  String get tracksSearchHint => 'Search circuits';
+
+  @override
+  String get tracksSearchClear => 'Clear search';
+
+  @override
+  String get tracksLoadingTitle => 'Loading circuits';
+
+  @override
+  String get tracksLoadingBody =>
+      'Fetching the track catalog. This happens once.';
+
+  @override
+  String get tracksNoMatchTitle => 'No circuits match';
+
+  @override
+  String get tracksNoMatchBody =>
+      'Try a different search, or clear the filters you\'ve set.';
+
+  @override
+  String get tracksSyncFailed =>
+      'Couldn\'t refresh the catalog. Showing what\'s already on this device.';
+
+  @override
+  String get tracksLocationUnavailable =>
+      'Sorted A–Z. Allow location access to sort by distance.';
+
+  @override
+  String get tracksSortFilterAction => 'Sort & filter';
+
+  @override
+  String get tracksSortFilterTitle => 'Sort & filter';
+
+  @override
+  String tracksFilterActiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filters',
+      one: '1 filter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tracksSortSection => 'Sort by';
+
+  @override
+  String get tracksSortDistance => 'Distance';
+
+  @override
+  String get tracksSortAlphabetical => 'Name (A–Z)';
+
+  @override
+  String get tracksFilterTypeSection => 'Track type';
+
+  @override
+  String get tracksFilterClear => 'Clear filters';
+
+  @override
+  String get tracksFilterApply => 'Show results';
+
+  @override
+  String get trackTypeCar => 'Car';
+
+  @override
+  String get trackTypeKart => 'Kart';
+
+  @override
+  String get trackTypeRc => 'RC';
+
+  @override
+  String get trackConfigsSection => 'Layouts';
+
+  @override
+  String get trackConfigDefault => 'Default';
+
+  @override
+  String get trackConfigsEmptyTitle => 'No layouts';
+
+  @override
+  String get trackConfigsEmptyBody => 'This track has no configurations yet.';
+
+  @override
+  String trackDistanceMiles(String miles) {
+    return '$miles mi';
+  }
+
+  @override
+  String trackDistanceKilometres(String kilometres) {
+    return '$kilometres km';
+  }
+
+  @override
+  String trackLengthMiles(String miles) {
+    return '$miles mi';
+  }
+
+  @override
+  String trackLengthKilometres(String kilometres) {
+    return '$kilometres km';
+  }
+
+  @override
+  String trackLengthFeet(String feet) {
+    return '$feet ft';
+  }
+
+  @override
+  String trackLengthMetres(String metres) {
+    return '$metres m';
+  }
+
+  @override
+  String get sessionsTitle => 'Sessions';
+
+  @override
+  String get sessionsEmptyTitle => 'No sessions recorded';
+
+  @override
+  String get sessionsEmptyBody =>
+      'Pick a track, connect your adapter and your first session will show up here.';
+
+  @override
+  String get sessionsSearchHint => 'Search sessions';
+
+  @override
+  String get sessionsSearchClear => 'Clear search';
+
+  @override
+  String get sessionsLoadingTitle => 'Loading sessions';
+
+  @override
+  String get sessionsLoadingBody =>
+      'Fetching your session history. This happens once.';
+
+  @override
+  String get sessionsNoMatchTitle => 'No sessions match';
+
+  @override
+  String get sessionsNoMatchBody =>
+      'Try a different search, or clear the filters you\'ve set.';
+
+  @override
+  String get sessionsSyncFailed =>
+      'Couldn\'t refresh your sessions. Showing what\'s already on this device.';
+
+  @override
+  String get sessionsSortFilterAction => 'Sort & filter';
+
+  @override
+  String get sessionsSortFilterTitle => 'Sort & filter';
+
+  @override
+  String sessionsFilterActiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filters',
+      one: '1 filter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sessionsSortSection => 'Sort by';
+
+  @override
+  String get sessionsSortDate => 'Date';
+
+  @override
+  String get sessionsSortTrackName => 'Track name';
+
+  @override
+  String get sessionsDateRangeSection => 'Date';
+
+  @override
+  String get sessionsDateRangeAny => 'All time';
+
+  @override
+  String get sessionsDateRangeLast7Days => 'Last 7 days';
+
+  @override
+  String get sessionsDateRangeLast30Days => 'Last 30 days';
+
+  @override
+  String get sessionsDateRangeThisYear => 'This year';
+
+  @override
+  String get sessionsDateRangeCustom => 'Custom range';
+
+  @override
+  String get sessionsDateRangeFromSheetTitle => 'From';
+
+  @override
+  String get sessionsDateRangeToSheetTitle => 'To';
+
+  @override
+  String get sessionsFilterClear => 'Clear filters';
+
+  @override
+  String get sessionsFilterApply => 'Show results';
+
+  @override
+  String get sessionsUnknownTrack => 'Unknown track';
+
+  @override
+  String get sessionsScoring => 'Scoring…';
+
+  @override
+  String get sessionsPendingWaiting => 'Waiting';
+
+  @override
+  String get sessionsPendingUploading => 'Uploading';
+
+  @override
+  String get sessionsPendingProcessing => 'Processing';
+
+  @override
+  String sessionsPendingLaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count laps',
+      one: '1 lap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sessionsPendingSheetTitle => 'Not uploaded yet';
+
+  @override
+  String get sessionsPendingSheetBody =>
+      'This session is saved on your phone. It\'ll upload on its own once you\'re back online.';
+
+  @override
+  String get sessionsPendingSheetFailedBody =>
+      'Something about this recording the server wouldn\'t accept. Retrying may not help, but the session is still safely on your phone.';
+
+  @override
+  String get sessionsPendingSheetProcessingBody =>
+      'Uploaded. It\'ll appear with your lap times once scoring finishes.';
+
+  @override
+  String sessionsPendingRecorded(String date) {
+    return 'Recorded $date';
+  }
+
+  @override
+  String sessionsPendingPoints(int count) {
+    return '$count data points';
+  }
+
+  @override
+  String get sessionSummaryRatingSection => 'Rating';
+
+  @override
+  String get sessionSummaryScoreOverall => 'Overall';
+
+  @override
+  String get sessionSummaryScorePerformance => 'Performance';
+
+  @override
+  String get sessionSummaryScoreConsistency => 'Consistency';
+
+  @override
+  String get sessionSummaryScoreHandling => 'Handling';
+
+  @override
+  String get sessionSummaryBestLap => 'Best lap';
+
+  @override
+  String get sessionSummaryLapCount => 'Laps';
+
+  @override
+  String get sessionSummaryTotalTime => 'Total time';
+
+  @override
+  String get sessionSummaryTopSpeed => 'Top speed';
+
+  @override
+  String sessionSummaryTopSpeedMph(String speed) {
+    return '$speed mph';
+  }
+
+  @override
+  String sessionSummaryTopSpeedKph(String speed) {
+    return '$speed km/h';
+  }
+
+  @override
+  String get sessionSummaryLapsSection => 'Laps';
+
+  @override
+  String get sessionSummaryOptimalLap => 'Optimal lap';
+
+  @override
+  String get sessionSummaryOutLap => 'Out lap';
+
+  @override
+  String get sessionSummaryScoringTitle => 'Scoring in progress';
+
+  @override
+  String get sessionSummaryScoringBody =>
+      'Check back shortly — this can take a minute right after a session closes.';
+
+  @override
+  String sessionSummaryLapNumber(int number) {
+    return 'Lap $number';
+  }
+
+  @override
+  String get lapPlaybackPlay => 'Play';
+
+  @override
+  String get lapPlaybackPause => 'Pause';
+
+  @override
+  String get lapPlaybackSpeed => 'Speed';
+
+  @override
+  String get lapPlaybackGap => 'Gap';
+
+  @override
+  String get lapPlaybackTimelineLabel => 'Lap timeline';
+
+  @override
+  String get lapPlaybackEmptyTitle => 'No telemetry for this lap';
+
+  @override
+  String get lapPlaybackEmptyBody =>
+      'This lap doesn\'t have recorded position data to play back.';
+
+  @override
+  String get lapTimerEmptyTitle => 'No track selected';
+
+  @override
+  String get lapTimerEmptyBody =>
+      'Pick a track and layout from the Tracks tab to start timing laps.';
+
+  @override
+  String get lapTimerChangeTrack => 'Change track';
+
+  @override
+  String get lapTimerNoStartLine => 'no start line recorded';
+
+  @override
+  String get lapTimerNoStartLineTitle => 'This layout can\'t be timed';
+
+  @override
+  String get lapTimerNoStartLineBody =>
+      'There\'s no recorded start/finish line for this layout, so the timer has nothing to trigger against.';
+
+  @override
+  String get lapTimerPermissionTitle => 'Location access needed';
+
+  @override
+  String get lapTimerPermissionBody =>
+      'Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.';
+
+  @override
+  String get lapTimerPermissionAllow => 'Allow location access';
+
+  @override
+  String get lapTimerPermissionSettings => 'Open settings';
+
+  @override
+  String get lapTimerStart => 'Start session';
+
+  @override
+  String get lapTimerPendingSection => 'Not yet uploaded';
+
+  @override
+  String lapTimerPendingSubtitle(int count, int samples) {
+    return '$count laps, $samples points';
+  }
+
+  @override
+  String get lapTimerUploading => 'Uploading…';
+
+  @override
+  String lapTimerUploadFailed(String reason) {
+    return 'Upload failed — $reason';
+  }
+
+  @override
+  String get lapTimerRetry => 'Retry';
+
+  @override
+  String get lapTimerDiscardTitle => 'Discard this session?';
+
+  @override
+  String get lapTimerDiscardBody =>
+      'This recording hasn\'t been uploaded. Discarding it can\'t be undone.';
+
+  @override
+  String get lapTimerDiscardConfirm => 'Discard';
+
+  @override
+  String get stopwatchWaitingForFix => 'Waiting for GPS…';
+
+  @override
+  String get stopwatchOutLap => 'Out lap — cross the line to start timing';
+
+  @override
+  String get stopwatchLastLap => 'Last lap';
+
+  @override
+  String get stopwatchBestLap => 'Best lap';
+
+  @override
+  String get stopwatchSessionTotal => 'Session';
+
+  @override
+  String get stopwatchEnd => 'End';
+
+  @override
+  String get stopwatchEndConfirmTitle => 'End this session?';
+
+  @override
+  String get stopwatchEndConfirmBody =>
+      'Your laps so far will be saved and uploaded when you have a connection.';
+
+  @override
+  String get stopwatchEndConfirmAction => 'End session';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileVehicleLabel => 'Vehicle';
+
+  @override
+  String get profileSessionHistory => 'Session history';
+
+  @override
+  String get profileEmptyTitle => 'Set up your profile';
+
+  @override
+  String get profileEmptyBody =>
+      'Add your name and a few details so your lap times have someone attached to them.';
+
+  @override
+  String get profileEmptyAction => 'Create profile';
+
+  @override
+  String get profileCreateTitle => 'Create profile';
+
+  @override
+  String get profileEditTitle => 'Edit profile';
+
+  @override
+  String get profileDetailsSection => 'Details';
+
+  @override
+  String get profileMeasurementsSection => 'Measurements';
+
+  @override
+  String get profileUsernameLabel => 'Username';
+
+  @override
+  String get profileUsernameHint => 'How other drivers see you';
+
+  @override
+  String get profileFirstNameLabel => 'First name';
+
+  @override
+  String get profileLastNameLabel => 'Last name';
+
+  @override
+  String get profileGenderLabel => 'Gender';
+
+  @override
+  String get profileHeightLabel => 'Height';
+
+  @override
+  String get profileWeightLabel => 'Weight';
+
+  @override
+  String get profileBirthdayLabel => 'Birthday';
+
+  @override
+  String get profileNotSetLabel => 'Not set';
+
+  @override
+  String get profilePhotoLabel => 'Photo';
+
+  @override
+  String get profilePhotoSheetTitle => 'Profile photo';
+
+  @override
+  String get profilePhotoTakePhoto => 'Take a photo';
+
+  @override
+  String get profilePhotoChooseFromLibrary => 'Choose from library';
+
+  @override
+  String get profilePhotoRemove => 'Remove photo';
+
+  @override
+  String get profilePhotoDeviceOnlyNotice =>
+      'Saved on this device. It won\'t sync until photo hosting is set up.';
+
+  @override
+  String get profilePhotoFailed =>
+      'That photo couldn\'t be used. Check the app\'s camera and photo permissions.';
+
+  @override
+  String get profileGenderMale => 'Male';
+
+  @override
+  String get profileGenderFemale => 'Female';
+
+  @override
+  String get profileGenderOther => 'Other';
+
+  @override
+  String get profileGenderUnspecified => 'Prefer not to say';
+
+  @override
+  String get profileHeightSheetTitle => 'Your height';
+
+  @override
+  String get profileWeightSheetTitle => 'Your weight';
+
+  @override
+  String get profileBirthdaySheetTitle => 'Your birthday';
+
+  @override
+  String get profileGenderSheetTitle => 'Gender';
+
+  @override
+  String get unitFeetShort => 'ft';
+
+  @override
+  String get unitInchesShort => 'in';
+
+  @override
+  String get unitCentimetresShort => 'cm';
+
+  @override
+  String get unitPoundsShort => 'lb';
+
+  @override
+  String get unitKilogramsShort => 'kg';
+
+  @override
+  String profileHeightImperial(int feet, int inches) {
+    return '$feet′ $inches″';
+  }
+
+  @override
+  String profileHeightMetric(int centimetres) {
+    return '$centimetres cm';
+  }
+
+  @override
+  String profileWeightImperial(int pounds) {
+    return '$pounds lb';
+  }
+
+  @override
+  String profileWeightMetric(int kilograms) {
+    return '$kilograms kg';
+  }
+
+  @override
+  String get validationUsernameRequired => 'Pick a username';
+
+  @override
+  String get validationUsernameTooShort => 'Use at least 3 characters';
+
+  @override
+  String get validationUsernameTooLong => 'Use 30 characters or fewer';
+
+  @override
+  String get validationFirstNameRequired => 'Enter your first name';
+
+  @override
+  String get validationLastNameRequired => 'Enter your last name';
+
+  @override
+  String get profileSavedNotice => 'Profile saved.';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsThemeSystem => 'Match system';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsUnits => 'Units';
+
+  @override
+  String get settingsUnitsImperial => 'Imperial · mph, ft, lb';
+
+  @override
+  String get settingsUnitsMetric => 'Metric · km/h, cm, kg';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsAccountEmailLabel => 'Email';
+
+  @override
+  String get settingsChangePassword => 'Change password';
+
+  @override
+  String get settingsChangePasswordSentTitle => 'Check your inbox';
+
+  @override
+  String settingsChangePasswordSentBody(String email) {
+    return 'We sent a link to $email to set a new password.';
+  }
+
+  @override
+  String get settingsDeleteAccount => 'Delete account';
+
+  @override
+  String get settingsDeleteAccountSheetTitle => 'Delete your account?';
+
+  @override
+  String get settingsDeleteAccountSheetBody =>
+      'This permanently removes your Orion account and everything tied to it. This can\'t be undone.';
+
+  @override
+  String get settingsDeleteAccountConfirm => 'Delete account';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsAboutLegalNotice => 'Legal Notice';
+
+  @override
+  String get settingsAboutTermsOfService => 'Terms of Service';
+
+  @override
+  String get settingsAboutPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get settingsAboutCaliforniaPrivacyNotice =>
+      'California Privacy Notice';
+
+  @override
+  String get settingsAboutLinkFailed => 'Couldn\'t open that link.';
+
+  @override
+  String settingsAboutVersionLabel(String version, String buildNumber) {
+    return 'Version $version ($buildNumber)';
+  }
+
+  @override
+  String get comingSoonLabel => 'Coming soon';
+}

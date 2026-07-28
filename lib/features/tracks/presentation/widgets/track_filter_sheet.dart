@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/localization/strings_context.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/generated/app_strings.dart';
+import '../../../../services/api/models/api_track.dart';
+import '../../../../widgets/rl_button.dart';
+import '../../../../widgets/rl_chip.dart';
+import '../../../../widgets/rl_list_row.dart';
+import '../../../../widgets/rl_notice.dart';
+import '../../../../widgets/rl_sheet.dart';
+import '../../application/track_filters.dart';
+import '../../application/tracks_providers.dart';
+
+/// Sort and filter, in a sheet — the app has no dialogs.
+///
+/// Changes apply live to the list behind the sheet rather than on dismissal,
+/// so the effect of a choice is visible while still deciding.
+Future<void> showTrackFilterSheet(BuildContext context) {
+  return showRlSheet<void>(
+    context: context,
+    builder: (BuildContext sheetContext) => const _TrackFilterSheet(),
+  );
+}
+
+class _TrackFilterSheet extends ConsumerWidget {
+  const _TrackFilterSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final TrackFilters filters = ref.watch(trackFiltersProvider);
+    final TrackFiltersController controller = ref.read(
+      trackFiltersProvider.notifier,
+    );
+    final bool distanceUnavailable = ref.watch(distanceSortUnavailableProvider);
+
+    return RlSheet(
+      title: strings.tracksSortFilterTitle,
+      children: <Widget>[
+        RlSectionHeader(label: strings.tracksSortSection),
+        for (final TrackSort sort in TrackSort.values)
+          RlListRow(
+            label: sort.label(strings),
+            tone: sort == filters.sort ? palette.accent : null,
+            trailing: Icon(
+              sort == filters.sort
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 20,
+              color: sort == filters.sort ? palette.accent : palette.inkFaint,
+            ),
+            onTap: () => controller.setSort(sort),
+          ),
+
+        if (distanceUnavailable) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          RlNotice(
+            message: strings.tracksLocationUnavailable,
+            tone: RlNoticeTone.info,
+          ),
+        ],
+
+        RlSectionHeader(label: strings.tracksFilterTypeSection),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: <Widget>[
+            for (final TrackType type in TrackType.values)
+              RlChip(
+                label: type.label(strings),
+                selected: filters.types.contains(type),
+                onTap: () => controller.toggleType(type),
+              ),
+          ],
+        ),
+
+        const SizedBox(height: AppSpacing.xl),
+        RlButton(
+          label: strings.tracksFilterApply,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        RlButton(
+          label: strings.tracksFilterClear,
+          variant: RlButtonVariant.ghost,
+          // Nothing to clear is a disabled button, not a no-op tap.
+          onPressed: filters.isDefault ? null : controller.clear,
+        ),
+      ],
+    );
+  }
+}

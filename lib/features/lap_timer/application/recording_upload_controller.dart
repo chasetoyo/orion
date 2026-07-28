@@ -1,0 +1,195 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/result/app_failure.dart';
+import '../../../core/result/result.dart';
+import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_session.dart';
+import '../../../services/api/models/backfill_request.dart';
+import '../../../services/api/sessions_api.dart';
+import '../../../services/database/database_providers.dart';
+import '../../../services/database/recorded_session.dart';
+import '../../../services/database/recording_store.dart';
+
+/// Everything stored locally that hasn't reached the server, newest first.
+final StreamProvider<List<RecordedSession>> recordingsProvider =
+    StreamProvider<List<RecordedSession>>((Ref ref) {
+      return ref.watch(recordingStoreProvider).watchRecordings();
+    }, name: 'recordings');
+
+/// Uploads finished recordings to Perseus, one at a time.
+///
+/// Track days have no signal, so a recording normally sits on the device for
+/// hours before this gets anywhere. That is the expected path, not an error
+/// state.
+class RecordingUploadController extends Notifier<bool> {
+  RecordingStore get _store => ref.read(recordingStoreProvider);
+
+  SessionsApi get _api => ref.read(sessionsApiProvider);
+
+  /// True while a request is in flight.
+  @override
+  bool build() => false;
+
+  /// Closes any recording a crash left open, so its samples can be uploaded
+  /// rather than sitting in a session that never ends.
+  Future<void> recoverInterrupted({DateTime? now}) async {
+    final List<RecordedSession> interrupted = await _store
+        .interruptedRecordings();
+    for (final RecordedSession recording in interrupted) {
+      await _store.finishRecording(recording.id, now ?? DateTime.now().toUtc());
+    }
+  }
+
+  /// Uploads pending recordings until none are left or one fails, and reports
+  /// how many the server accepted.
+  ///
+  /// The count is what tells a caller whether anything changed server-side and
+  /// a session sync is worth running. Zero is the overwhelmingly common answer
+  /// — most triggers fire with an empty queue — so it is worth checking before
+  /// spending a request.
+  ///
+  /// Serial on purpose: these payloads are large, so two at once would compete
+  /// for the same request budget and make both slower.
+  Future<int> uploadPending({AppStrings? strings}) async {
+    if (state) return 0;
+    state = true;
+    int uploaded = 0;
+    try {
+      RecordedSession? next = await _store.nextPendingUpload();
+      while (next != null) {
+        final bool succeeded = await _upload(next, strings: strings);
+        if (!succeeded) break;
+        uploaded++;
+        next = await _store.nextPendingUpload();
+      }
+    } finally {
+      state = false;
+    }
+    return uploaded;
+  }
+
+  /// Retries a recording the user was asked about.
+  ///
+  /// The only way out of [RecordingUploadState.failed], which is where an
+  /// ambiguous attempt lands. Re-attempting is the user's call because it may
+  /// duplicate a session the server already accepted.
+  Future<void> retry(String recordingId, {AppStrings? strings}) async {
+    final RecordedSession? recording = await _store.recordingById(recordingId);
+    if (recording == null || state) return;
+
+    state = true;
+    try {
+      await _upload(recording, strings: strings);
+    } finally {
+      state = false;
+    }
+  }
+
+  /// Gives up on a recording and deletes it.
+  Future<void> discard(String recordingId) =>
+      _store.deleteRecording(recordingId);
+
+  /// Deletes the local copies of recordings the server has accepted.
+  ///
+  /// Called once a session sync has succeeded, so the handoff from local
+  /// placeholder to real session happens with no gap in between. Deleting is
+  /// unconditional rather than checking the row actually came back: the server
+  /// acknowledged the upload and we hold its session id, so keeping the
+  /// samples locally buys nothing and risks a second upload.
+  Future<void> reapUploaded() async {
+    final List<RecordedSession> recordings = await _store
+        .watchRecordings()
+        .first;
+    for (final RecordedSession recording in recordings) {
+      if (recording.uploadState == RecordingUploadState.uploaded) {
+        await _store.deleteRecording(recording.id);
+      }
+    }
+  }
+
+  Future<bool> _upload(RecordedSession recording, {AppStrings? strings}) async {
+    await _store.setUploadState(recording.id, RecordingUploadState.uploading);
+
+    final List<RecordedSample> samples = await _store.samplesFor(recording.id);
+    if (samples.isEmpty) {
+      // Nothing happened. The server rejects an empty sample array anyway,
+      // and keeping an empty recording around would offer the user a retry
+      // that can never succeed.
+      await _store.deleteRecording(recording.id);
+      return true;
+    }
+
+    final Result<ApiSession> result = await _api.backfill(
+      BackfillRequest.fromRecording(
+        recording: recording,
+        samples: samples,
+        endedAt: DateTime.now().toUtc(),
+      ),
+    );
+
+    switch (result) {
+      case Ok<ApiSession>(:final ApiSession value):
+        // Marked, deliberately not deleted. The server has it, but the
+        // Sessions list won't until the next sync completes — and a recording
+        // deleted now would leave the session existing nowhere at all for the
+        // length of a round trip, which on a paddock connection is not a
+        // blink. It stays as a "processing" card until the real row lands, and
+        // `reapUploaded` clears it then.
+        await _store.setUploadState(
+          recording.id,
+          RecordingUploadState.uploaded,
+          remoteSessionId: value.id,
+        );
+        return true;
+
+      case Err<ApiSession>(:final AppFailure failure):
+        await _store.setUploadState(
+          recording.id,
+          _stateFor(failure),
+          failureMessage: strings == null ? null : failure.describe(strings),
+        );
+        debugPrint('Orion: backfill failed: $failure');
+        return false;
+    }
+  }
+
+  /// Routes a failure by whether retrying could ever help.
+  ///
+  /// Timeouts used to be terminal: the request might already have been
+  /// accepted, and with no idempotency key an automatic retry was how one
+  /// drive became two sessions. Now that every request carries an
+  /// [BackfillRequest.uploadId] the server recognises a repeat and returns the
+  /// original session, so a timeout is just another transient failure.
+  ///
+  /// What's left is permanence, and it does not map cleanly onto status
+  /// classes:
+  ///
+  /// * 401/403 arrive as [UnauthorizedFailure], never [ServerFailure]. They
+  ///   stay pending — the interceptor already refreshed and replayed once, so
+  ///   a surviving 401 means the session ended, and this recording should wait
+  ///   for the next sign-in rather than demand a tap.
+  /// * 408 and 429 are 4xx but plainly transient. A rate limit hit with six
+  ///   recordings queued must not park all six.
+  /// * 413 is the one permanent 4xx worth expecting from a long session, and
+  ///   only until chunked upload lands.
+  static RecordingUploadState _stateFor(AppFailure failure) {
+    if (failure case ServerFailure(:final int statusCode)
+        when statusCode >= 400 &&
+            statusCode < 500 &&
+            statusCode != 408 &&
+            statusCode != 429) {
+      return RecordingUploadState.failed;
+    }
+    return RecordingUploadState.pending;
+  }
+}
+
+final NotifierProvider<RecordingUploadController, bool>
+recordingUploadControllerProvider =
+    NotifierProvider<RecordingUploadController, bool>(
+      RecordingUploadController.new,
+      name: 'recordingUpload',
+    );

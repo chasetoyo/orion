@@ -1,0 +1,285 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/units/geo_point.dart';
+import 'json.dart';
+
+/// `model.SessionStatus`.
+enum SessionStatus {
+  staging('staging'),
+  active('active'),
+  closed('closed'),
+  historical('historical');
+
+  const SessionStatus(this.apiValue);
+
+  final String apiValue;
+
+  /// Unrecognised values map to null rather than throwing, so a status added
+  /// server-side doesn't break an older build.
+  static SessionStatus? fromApi(String? value) {
+    if (value == null || value.isEmpty) return null;
+    final String normalized = value.trim().toLowerCase();
+    for (final SessionStatus status in SessionStatus.values) {
+      if (status.apiValue == normalized) return status;
+    }
+    return null;
+  }
+}
+
+/// `model.Session`.
+///
+/// There is no track name here, no best lap, no score — those all live on
+/// [ApiSessionSummary], one call away. [trackConfigId] is nullable: the
+/// session manager only tags a session with a config when GPS lands inside a
+/// known track's bounds, and the column is `ON DELETE SET NULL`, so a config
+/// deleted later orphans the session rather than the row disappearing.
+@immutable
+class ApiSession {
+  const ApiSession({
+    required this.id,
+    required this.userId,
+    this.trackConfigId,
+    this.status,
+    this.startedAt,
+    this.endedAt,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ApiSession.fromJson(Map<String, Object?> json) {
+    return ApiSession(
+      id: json.string('id'),
+      userId: json.string('user_id'),
+      trackConfigId: json.stringOrNull('track_config_id'),
+      status: SessionStatus.fromApi(json.stringOrNull('status')),
+      startedAt: json.dateTimeOrNull('started_at'),
+      endedAt: json.dateTimeOrNull('ended_at'),
+      createdAt: json.dateTimeOrNull('created_at'),
+      updatedAt: json.dateTimeOrNull('updated_at'),
+    );
+  }
+
+  final String id;
+  final String userId;
+  final String? trackConfigId;
+  final SessionStatus? status;
+
+  /// `started_at`/`created_at`/`updated_at` have no `omitempty` on the wire —
+  /// they are always sent — but are modelled nullable anyway, matching the
+  /// rest of this layer: a parser that trusts a guarantee it can't verify is
+  /// one malformed response away from crashing the list.
+  final DateTime? startedAt;
+  final DateTime? endedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  /// Null while the session is still `active`/`staging` — there is no
+  /// wall-clock end yet.
+  bool get isOpen => endedAt == null;
+}
+
+/// `model.SessionSummary` — the scored, aggregated view of a closed session.
+///
+/// Every field here is nullable in the wire model, including the four scores:
+/// the server sets them unconditionally once a summary row exists, but
+/// nothing stops a future response from omitting one, and a summary that's
+/// half-missing should degrade a stat tile, not the whole screen.
+///
+/// `sector_times_ms` is deliberately not modelled: it exists in the schema and
+/// is selected by the repository, but nothing in Perseus ever writes it, so it
+/// is always null and its shape is undefined. Sector times are derived
+/// client-side instead — see `lap_analysis.dart`.
+@immutable
+class ApiSessionSummary {
+  const ApiSessionSummary({
+    required this.id,
+    required this.sessionId,
+    this.bestLapMs,
+    this.avgLapMs,
+    this.lapCount,
+    this.totalTimeMs,
+    this.topSpeedMph,
+    this.topAccelG,
+    this.scoreOverall,
+    this.scorePerformance,
+    this.scoreConsistency,
+    this.scoreHandling,
+    this.computedAt,
+  });
+
+  factory ApiSessionSummary.fromJson(Map<String, Object?> json) {
+    return ApiSessionSummary(
+      id: json.string('id'),
+      sessionId: json.string('session_id'),
+      bestLapMs: json.integerOrNull('best_lap_ms'),
+      avgLapMs: json.integerOrNull('avg_lap_ms'),
+      lapCount: json.integerOrNull('lap_count'),
+      totalTimeMs: json.integerOrNull('total_time_ms'),
+      topSpeedMph: json.doubleOrNull('top_speed_mph'),
+      topAccelG: json.doubleOrNull('top_accel_g'),
+      scoreOverall: json.doubleOrNull('score_overall'),
+      scorePerformance: json.doubleOrNull('score_performance'),
+      scoreConsistency: json.doubleOrNull('score_consistency'),
+      scoreHandling: json.doubleOrNull('score_handling'),
+      computedAt: json.dateTimeOrNull('computed_at'),
+    );
+  }
+
+  final String id;
+  final String sessionId;
+  final int? bestLapMs;
+  final int? avgLapMs;
+  final int? lapCount;
+
+  /// Sum of racing-lap durations — **not** wall-clock session length. Compare
+  /// against `endedAt - startedAt` deliberately if the wall-clock figure is
+  /// what's wanted; they measure different things.
+  final int? totalTimeMs;
+  final double? topSpeedMph;
+
+  /// 3-axis magnitude **including gravity** (`sqrt(x²+y²+z²)`), so it reads
+  /// ~1.0 at a dead stop. Not a cornering figure — see `lap_analysis.dart` for
+  /// the client-derived lateral/longitudinal peaks.
+  final double? topAccelG;
+
+  /// All four scores are 0–10, matching the product spec exactly.
+  final double? scoreOverall;
+  final double? scorePerformance;
+  final double? scoreConsistency;
+  final double? scoreHandling;
+  final DateTime? computedAt;
+}
+
+/// `model.Lap`.
+///
+/// There is no validity flag anywhere in the API — `lapNumber == 0` is the
+/// only convention, marking the out-lap, and it is excluded from every summary
+/// stat server-side. Treat it the same way client-side rather than inventing
+/// an `isValid` concept with nowhere to persist it.
+@immutable
+class ApiLap {
+  const ApiLap({
+    required this.id,
+    required this.sessionId,
+    required this.lapNumber,
+    this.startedAt,
+    this.endedAt,
+    this.durationMs,
+    this.createdAt,
+  });
+
+  factory ApiLap.fromJson(Map<String, Object?> json) {
+    return ApiLap(
+      id: json.string('id'),
+      sessionId: json.string('session_id'),
+      // Always present, including a legitimate 0 — the out-lap, not a missing
+      // value, so this must not be nullable the way durationMs is.
+      lapNumber: json.integer('lap_number'),
+      startedAt: json.dateTimeOrNull('started_at'),
+      endedAt: json.dateTimeOrNull('ended_at'),
+      durationMs: json.integerOrNull('duration_ms'),
+      createdAt: json.dateTimeOrNull('created_at'),
+    );
+  }
+
+  final String id;
+  final String sessionId;
+  final int lapNumber;
+  final DateTime? startedAt;
+
+  /// Null until the lap closes.
+  final DateTime? endedAt;
+  final int? durationMs;
+  final DateTime? createdAt;
+
+  /// The out-lap: excluded from best/worst/optimal, matching how the backend
+  /// scores a session.
+  bool get isOutLap => lapNumber == 0;
+
+  bool get isClosed => durationMs != null;
+}
+
+/// `model.TelemetrySample` — one GPS/IMU fix, roughly 10 Hz.
+///
+/// Every float here lacks `omitempty` on the wire — they're always sent,
+/// including a legitimate `0.0` — but `doubleOrNull`-with-fallback is used
+/// anyway rather than a bare cast, for the same reason as [ApiSession]'s
+/// timestamps: a guarantee the client can't verify shouldn't be trusted with a
+/// crash.
+@immutable
+class ApiTelemetrySample {
+  const ApiTelemetrySample({
+    required this.id,
+    required this.sessionId,
+    required this.elapsedS,
+    required this.lat,
+    required this.lng,
+    this.lapId,
+    this.lapNumber,
+    this.gpsUpdate = false,
+    this.gpsDelaySeconds = 0,
+    this.accuracyM = 0,
+    this.altitudeM = 0,
+    this.speedMph = 0,
+    this.heading = 0,
+    this.accelX = 0,
+    this.accelY = 0,
+    this.accelZ = 0,
+    this.obdUpdate = false,
+    this.recordedAt,
+  });
+
+  factory ApiTelemetrySample.fromJson(Map<String, Object?> json) {
+    return ApiTelemetrySample(
+      id: json.string('id'),
+      sessionId: json.string('session_id'),
+      lapId: json.stringOrNull('lap_id'),
+      lapNumber: json.integerOrNull('lap_number'),
+      elapsedS: json.doubleValue('elapsed_s'),
+      gpsUpdate: json.boolean('gps_update'),
+      gpsDelaySeconds: json.doubleValue('gps_delay_s'),
+      accuracyM: json.doubleValue('accuracy_m'),
+      lat: json.doubleValue('lat'),
+      lng: json.doubleValue('lng'),
+      altitudeM: json.doubleValue('altitude_m'),
+      speedMph: json.doubleValue('speed_mph'),
+      heading: json.doubleValue('heading'),
+      accelX: json.doubleValue('accel_x'),
+      accelY: json.doubleValue('accel_y'),
+      accelZ: json.doubleValue('accel_z'),
+      obdUpdate: json.boolean('obd_update'),
+      recordedAt: json.dateTimeOrNull('recorded_at'),
+    );
+  }
+
+  final String id;
+  final String sessionId;
+  final String? lapId;
+  final int? lapNumber;
+
+  /// Seconds since session start — the sample's position on the timeline for
+  /// playback and mini-sector division.
+  final double elapsedS;
+  final bool gpsUpdate;
+  final double gpsDelaySeconds;
+  final double accuracyM;
+  final double lat;
+  final double lng;
+  final double altitudeM;
+  final double speedMph;
+  final double heading;
+
+  /// Longitudinal G — braking and acceleration.
+  final double accelX;
+
+  /// Lateral G — cornering. The figure `top_accel_g` on the summary can't
+  /// isolate; use this directly for a max-lateral-G stat.
+  final double accelY;
+
+  /// Vertical G, includes gravity.
+  final double accelZ;
+  final bool obdUpdate;
+  final DateTime? recordedAt;
+
+  GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);
+}

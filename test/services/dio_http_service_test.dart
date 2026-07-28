@@ -1,0 +1,333 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart' hide ResponseDecoder;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/config/app_config.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
+import 'package:orion/services/http/auth_token_provider.dart';
+import 'package:orion/services/http/dio/dio_http_service.dart';
+import 'package:orion/services/http/http_service.dart';
+
+/// Answers requests from a scripted list, so the transport can be exercised
+/// without a server.
+class _ScriptedAdapter implements HttpClientAdapter {
+  _ScriptedAdapter(this.responses, {this.error});
+
+  /// One entry per expected request, in order.
+  final List<ResponseBody> responses;
+
+  /// Thrown instead of answering, to exercise the transport-error paths.
+  final DioException? error;
+
+  final List<RequestOptions> received = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    received.add(options);
+    if (error != null) throw error!;
+    return responses.removeAt(0);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _StubTokenProvider implements AuthTokenProvider {
+  _StubTokenProvider(this.tokens);
+
+  /// Returned in order; running out means "no token available".
+  final List<String?> tokens;
+
+  final List<bool> refreshRequests = <bool>[];
+  bool authenticationLost = false;
+
+  @override
+  Future<String?> token({bool forceRefresh = false}) async {
+    refreshRequests.add(forceRefresh);
+    return tokens.isEmpty ? null : tokens.removeAt(0);
+  }
+
+  @override
+  Future<void> onAuthenticationLost() async => authenticationLost = true;
+}
+
+const AppConfig _config = AppConfig(
+  environment: AppEnvironment.dev,
+  apiBaseUrl: 'https://perseus.test',
+  connectTimeout: Duration(seconds: 1),
+  receiveTimeout: Duration(seconds: 1),
+  mqttHost: '',
+  mqttPort: 8883,
+);
+
+/// The production client, with the network swapped for [adapter].
+DioHttpService _service(_ScriptedAdapter adapter, _StubTokenProvider tokens) {
+  final Dio dio = DioHttpService.buildClient(
+    config: _config,
+    tokenProvider: tokens,
+  )..httpClientAdapter = adapter;
+  return DioHttpService(dio);
+}
+
+ResponseBody _json(Object? body, int status) {
+  return ResponseBody.fromString(
+    jsonEncode(body),
+    status,
+    headers: <String, List<String>>{
+      Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+    },
+  );
+}
+
+String _id(Map<String, Object?> json) => json['id']! as String;
+
+void main() {
+  group('DioHttpService', () {
+    test('decodes a 200 body into the requested type', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[
+          _json(<String, Object?>{'id': 'abc'}, 200),
+        ]),
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      final Result<String> result = await http.get<String>(
+        '/api/v1/users/me',
+        decode: Decode.object<String>(_id),
+      );
+
+      expect(result.valueOrNull, 'abc');
+    });
+
+    test('attaches the bearer token to authenticated requests', () async {
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        _json(<String, Object?>{}, 200),
+      ]);
+      final DioHttpService http = _service(
+        adapter,
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      await http.get<void>('/api/v1/users/me', decode: Decode.nothing);
+
+      expect(adapter.received.single.headers['Authorization'], 'Bearer t0');
+    });
+
+    test('omits the token when the request opts out of auth', () async {
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        _json(<String, Object?>{'status': 'ok'}, 200),
+      ]);
+      final DioHttpService http = _service(
+        adapter,
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      await http.get<void>(
+        '/health',
+        decode: Decode.nothing,
+        authenticated: false,
+      );
+
+      expect(
+        adapter.received.single.headers.containsKey('Authorization'),
+        isFalse,
+      );
+    });
+
+    test('drops null query parameters', () async {
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        _json(<String, Object?>{}, 200),
+      ]);
+      final DioHttpService http = _service(
+        adapter,
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      await http.get<void>(
+        '/api/v1/sessions',
+        decode: Decode.nothing,
+        query: <String, Object?>{'limit': 20, 'status': null},
+      );
+
+      expect(adapter.received.single.queryParameters, <String, Object?>{
+        'limit': 20,
+      });
+    });
+
+    test('retries once with a refreshed token after a 401', () async {
+      final _StubTokenProvider tokens = _StubTokenProvider(<String?>[
+        'stale',
+        'fresh',
+      ]);
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        _json(<String, Object?>{'error': 'expired'}, 401),
+        _json(<String, Object?>{'id': 'abc'}, 200),
+      ]);
+      final DioHttpService http = _service(adapter, tokens);
+
+      final Result<String> result = await http.get<String>(
+        '/api/v1/users/me',
+        decode: Decode.object<String>(_id),
+      );
+
+      expect(result.valueOrNull, 'abc');
+      expect(tokens.refreshRequests, <bool>[false, true]);
+      expect(adapter.received.last.headers['Authorization'], 'Bearer fresh');
+      expect(tokens.authenticationLost, isFalse);
+    });
+
+    test('gives up and reports the session lost after a second 401', () async {
+      final _StubTokenProvider tokens = _StubTokenProvider(<String?>[
+        'stale',
+        'also-stale',
+      ]);
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[
+          _json(<String, Object?>{'error': 'expired'}, 401),
+          _json(<String, Object?>{'error': 'expired'}, 401),
+        ]),
+        tokens,
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/users/me',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<UnauthorizedFailure>());
+      expect(tokens.authenticationLost, isTrue);
+    });
+
+    test('maps 404 to NotFoundFailure', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[
+          _json(<String, Object?>{'error': 'no such track'}, 404),
+        ]),
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/tracks/nope',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<NotFoundFailure>());
+    });
+
+    test('carries the server message on a 5xx', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[
+          _json(<String, Object?>{'error': 'db down'}, 503),
+        ]),
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/tracks',
+        decode: Decode.nothing,
+      );
+
+      final AppFailure? failure = result.failureOrNull;
+      expect(failure, isA<ServerFailure>());
+      expect((failure! as ServerFailure).statusCode, 503);
+      expect((failure as ServerFailure).serverMessage, 'db down');
+    });
+
+    test('maps a connection error to NetworkFailure', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(
+          <ResponseBody>[],
+          error: DioException.connectionError(
+            requestOptions: RequestOptions(),
+            reason: 'offline',
+          ),
+        ),
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/tracks',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
+    });
+
+    test('maps a receive timeout to TimeoutFailure', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(
+          <ResponseBody>[],
+          error: DioException.receiveTimeout(
+            timeout: const Duration(seconds: 1),
+            requestOptions: RequestOptions(),
+          ),
+        ),
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/tracks',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<TimeoutFailure>());
+    });
+
+    test('reports an unexpected body shape as a ServerFailure', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[_json(<Object?>[], 200)]),
+        _StubTokenProvider(<String?>['t0']),
+      );
+
+      final Result<String> result = await http.get<String>(
+        '/api/v1/users/me',
+        decode: Decode.object<String>(_id),
+      );
+
+      expect(result.failureOrNull, isA<ServerFailure>());
+    });
+  });
+
+  group('Decode', () {
+    test('list decodes a bare JSON array', () {
+      final List<int> decoded =
+          Decode.list<int>((Map<String, Object?> json) => json.length)(
+            <Object?>[
+              <String, Object?>{},
+              <String, Object?>{'a': 1},
+            ],
+          );
+
+      expect(decoded, <int>[0, 1]);
+    });
+
+    test('listAt decodes an array nested under a key', () {
+      final List<String> decoded =
+          Decode.listAt<String>(
+            'tracks',
+            (Map<String, Object?> json) => json['name']! as String,
+          )(<String, Object?>{
+            'tracks': <Object?>[
+              <String, Object?>{'name': 'Laguna Seca'},
+            ],
+          });
+
+      expect(decoded, <String>['Laguna Seca']);
+    });
+
+    test('listAt yields an empty list when the key is absent', () {
+      final List<String> decoded = Decode.listAt<String>(
+        'tracks',
+        (Map<String, Object?> json) => json['name']! as String,
+      )(<String, Object?>{});
+
+      expect(decoded, isEmpty);
+    });
+  });
+}

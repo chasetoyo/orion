@@ -1,0 +1,112 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
+import 'package:orion/services/auth/auth_service.dart';
+import 'package:orion/services/auth/auth_token_provider_adapter.dart';
+import 'package:orion/services/auth/auth_user.dart';
+
+import '../support/fake_auth_service.dart';
+
+/// Wraps [FakeAuthService] so a token lookup fails, or comes back empty while a
+/// user is still nominally signed in.
+class _TokenFailingAuthService extends FakeAuthService {
+  _TokenFailingAuthService({super.initialUser, this.failure});
+
+  final AppFailure? failure;
+
+  @override
+  Future<Result<String?>> idToken({bool forceRefresh = false}) async {
+    calls.add('idToken:$forceRefresh');
+    if (failure != null) return Err<String?>(failure!);
+    return const Ok<String?>(null);
+  }
+}
+
+const AuthUser _user = AuthUser(
+  id: 'uid-1',
+  email: 'driver@example.com',
+  isEmailVerified: true,
+);
+
+void main() {
+  group('AuthTokenProviderAdapter', () {
+    test('returns the token when one is available', () async {
+      final AuthService auth = FakeAuthService(initialUser: _user);
+      final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
+
+      expect(await adapter.token(), 'token-uid-1');
+      expect(auth.currentUser, isNotNull);
+    });
+
+    test('signs out when the token cannot be produced at all', () async {
+      final _TokenFailingAuthService auth = _TokenFailingAuthService(
+        initialUser: _user,
+        failure: const AuthFailure(AuthFailureReason.userDisabled),
+      );
+      final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
+
+      expect(await adapter.token(), isNull);
+      expect(auth.calls, contains('signOut'));
+      expect(auth.currentUser, isNull);
+    });
+
+    test('signs out when a signed-in user yields no token', () async {
+      final _TokenFailingAuthService auth = _TokenFailingAuthService(
+        initialUser: _user,
+      );
+      final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
+
+      expect(await adapter.token(), isNull);
+      expect(auth.calls, contains('signOut'));
+    });
+
+    test(
+      'stays signed in when the failure is only a lost connection',
+      () async {
+        final _TokenFailingAuthService auth = _TokenFailingAuthService(
+          initialUser: _user,
+          failure: const NetworkFailure(),
+        );
+        final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
+
+        expect(await adapter.token(), isNull);
+        expect(auth.calls, isNot(contains('signOut')));
+        expect(auth.currentUser, isNotNull);
+      },
+    );
+
+    test('stays signed in when a timeout is what failed', () async {
+      final _TokenFailingAuthService auth = _TokenFailingAuthService(
+        initialUser: _user,
+        failure: const TimeoutFailure(),
+      );
+      final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
+
+      await adapter.token();
+
+      expect(auth.calls, isNot(contains('signOut')));
+    });
+
+    test('a null token with nobody signed in is not a sign-out', () async {
+      final _TokenFailingAuthService auth = _TokenFailingAuthService();
+      final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
+
+      expect(await adapter.token(), isNull);
+      expect(auth.calls, isNot(contains('signOut')));
+    });
+
+    test('onAuthenticationLost runs the hook before signing out', () async {
+      final FakeAuthService auth = FakeAuthService(initialUser: _user);
+      final List<String> order = <String>[];
+      final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(
+        auth,
+        onLost: () async => order.add('hook'),
+      );
+
+      await adapter.onAuthenticationLost();
+
+      expect(order, <String>['hook']);
+      expect(auth.currentUser, isNull);
+    });
+  });
+}

@@ -1,0 +1,58 @@
+import '../../core/result/app_failure.dart';
+import '../../core/result/result.dart';
+import '../http/auth_token_provider.dart';
+import 'auth_service.dart';
+
+/// Bridges [AuthService] to the HTTP layer's [AuthTokenProvider].
+///
+/// The dependency runs one way only — auth knows about the transport's token
+/// interface, transport knows nothing about auth. Replacing the identity
+/// provider leaves the HTTP layer untouched.
+///
+/// This is also where "we cannot authenticate" becomes "you are signed out".
+/// A session we can't produce a token for is not a session, so rather than
+/// letting the app sit in a signed-in state that fails every request, it signs
+/// out and the gate returns to the auth flow.
+class AuthTokenProviderAdapter implements AuthTokenProvider {
+  AuthTokenProviderAdapter(this._authService, {Future<void> Function()? onLost})
+    : _onLost = onLost;
+
+  final AuthService _authService;
+  final Future<void> Function()? _onLost;
+
+  @override
+  Future<String?> token({bool forceRefresh = false}) async {
+    final Result<String?> result = await _authService.idToken(
+      forceRefresh: forceRefresh,
+    );
+
+    switch (result) {
+      case Err<String?>(:final AppFailure failure):
+        if (_isUnrecoverable(failure)) await onAuthenticationLost();
+        return null;
+
+      case Ok<String?>(:final String? value):
+        // Null with nobody signed in is normal — an anonymous request. Null
+        // while a user is present means the provider disowned the session.
+        if (value == null && _authService.currentUser != null) {
+          await onAuthenticationLost();
+        }
+        return value;
+    }
+  }
+
+  @override
+  Future<void> onAuthenticationLost() async {
+    await _onLost?.call();
+    // Signing out flips the auth stream, which drops the UI back to the auth
+    // flow through the normal gate rather than by imperative navigation.
+    await _authService.signOut();
+  }
+
+  /// Being offline is not a reason to sign anyone out — the token is very
+  /// likely still valid and the next attempt will succeed. Everything else
+  /// (rejected credentials, a disabled account, missing configuration) means
+  /// the session cannot be recovered on this device.
+  bool _isUnrecoverable(AppFailure failure) =>
+      failure is! NetworkFailure && failure is! TimeoutFailure;
+}

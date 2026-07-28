@@ -1,0 +1,350 @@
+import 'package:drift/drift.dart';
+
+import '../../api/models/api_session.dart';
+import '../session_store.dart';
+import '../stored_session.dart';
+import 'app_database.dart';
+
+/// [SessionStore] backed by drift.
+///
+/// One of the files allowed to import `package:drift`. Everything drift-shaped
+/// — companions, joins, row classes — is converted here into the app's own
+/// [StoredSession].
+class DriftSessionStore implements SessionStore {
+  const DriftSessionStore(this._db);
+
+  final AppDatabase _db;
+
+  @override
+  Future<void> upsertSessions(List<ApiSession> sessions) async {
+    if (sessions.isEmpty) return;
+
+    // insertOrReplace, not insertOnConflictUpdate: offset pagination can hand
+    // back the same row twice across a sync, and a duplicate must not abort
+    // the whole thing — same reasoning as tracks.
+    await _db.batch((Batch batch) {
+      batch.insertAll(
+        _db.sessionRows,
+        sessions.map(_sessionCompanion),
+        mode: InsertMode.insertOrReplace,
+      );
+    });
+  }
+
+  @override
+  Future<void> replaceAll(List<ApiSession> sessions) async {
+    await _db.transaction(() async {
+      await _db.delete(_db.sessionRows).go();
+      await _db.batch((Batch batch) {
+        batch.insertAll(
+          _db.sessionRows,
+          sessions.map(_sessionCompanion),
+          mode: InsertMode.insertOrReplace,
+        );
+      });
+    });
+  }
+
+  @override
+  Future<void> upsertSummary(String sessionId, ApiSessionSummary summary) {
+    return _db
+        .into(_db.sessionSummaryRows)
+        .insertOnConflictUpdate(_summaryCompanion(sessionId, summary));
+  }
+
+  @override
+  Future<void> upsertLaps(String sessionId, List<ApiLap> laps) async {
+    // Replace wholesale, same as track configs: laps have no tombstone, so
+    // anything not in this payload no longer exists.
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.lapRows,
+      )..where(($LapRowsTable t) => t.sessionId.equals(sessionId))).go();
+      await _db.batch((Batch batch) {
+        batch.insertAll(
+          _db.lapRows,
+          laps.map(_lapCompanion),
+          mode: InsertMode.insertOrReplace,
+        );
+      });
+    });
+  }
+
+  @override
+  Future<void> upsertSamples(
+    String sessionId,
+    int lapNumber,
+    List<ApiTelemetrySample> samples,
+  ) async {
+    await _db.transaction(() async {
+      await (_db.delete(_db.sampleRows)..where(
+            ($SampleRowsTable t) =>
+                t.sessionId.equals(sessionId) & t.lapNumber.equals(lapNumber),
+          ))
+          .go();
+      await _db.batch((Batch batch) {
+        batch.insertAll(
+          _db.sampleRows,
+          samples.map(_sampleCompanion),
+          mode: InsertMode.insertOrReplace,
+        );
+      });
+    });
+  }
+
+  /// `SessionRows ⟕ SessionSummaryRows ⟕ TrackConfigRows ⟕ TrackRows`, so a
+  /// card's track name and score come from one query, not a request per row.
+  ///
+  /// Unlike the tracks join, this one needs no grouping step: a session has at
+  /// most one summary (keyed by `sessionId`), at most one config (its own
+  /// `trackConfigId`), and that config points at exactly one track, so every
+  /// result row is already one full session — no `Map`-and-collect required.
+  JoinedSelectStatement<HasResultSet, dynamic> _sessionQuery() {
+    return _db.select(_db.sessionRows).join(<Join<HasResultSet, dynamic>>[
+      leftOuterJoin(
+        _db.sessionSummaryRows,
+        _db.sessionSummaryRows.sessionId.equalsExp(_db.sessionRows.id),
+      ),
+      leftOuterJoin(
+        _db.trackConfigRows,
+        _db.trackConfigRows.id.equalsExp(_db.sessionRows.trackConfigId),
+      ),
+      leftOuterJoin(
+        _db.trackRows,
+        _db.trackRows.id.equalsExp(_db.trackConfigRows.trackId),
+      ),
+    ]);
+  }
+
+  @override
+  Stream<List<StoredSession>> watchSessions() =>
+      _sessionQuery().watch().map(_assembleJoined);
+
+  @override
+  Future<StoredSession?> sessionById(String id) async {
+    final List<StoredSession> sessions = _assembleJoined(
+      await (_sessionQuery()..where(_db.sessionRows.id.equals(id))).get(),
+    );
+    return sessions.isEmpty ? null : sessions.first;
+  }
+
+  List<StoredSession> _assembleJoined(List<TypedResult> results) {
+    return <StoredSession>[
+      for (final TypedResult result in results)
+        _toStoredSession(
+          result.readTable(_db.sessionRows),
+          result.readTableOrNull(_db.sessionSummaryRows),
+          result.readTableOrNull(_db.trackConfigRows),
+          result.readTableOrNull(_db.trackRows),
+        ),
+    ];
+  }
+
+  @override
+  Future<List<StoredLap>> lapsFor(String sessionId) async {
+    final List<LapRow> rows =
+        await (_db.select(_db.lapRows)
+              ..where(($LapRowsTable t) => t.sessionId.equals(sessionId))
+              ..orderBy(<OrderingTerm Function($LapRowsTable)>[
+                ($LapRowsTable t) => OrderingTerm(expression: t.lapNumber),
+              ]))
+            .get();
+    return rows.map(_toStoredLap).toList();
+  }
+
+  @override
+  Future<List<StoredSample>> samplesFor(String sessionId, int lapNumber) async {
+    final List<SampleRow> rows =
+        await (_db.select(_db.sampleRows)
+              ..where(
+                ($SampleRowsTable t) =>
+                    t.sessionId.equals(sessionId) &
+                    t.lapNumber.equals(lapNumber),
+              )
+              ..orderBy(<OrderingTerm Function($SampleRowsTable)>[
+                ($SampleRowsTable t) => OrderingTerm(expression: t.elapsedS),
+              ]))
+            .get();
+    return rows.map(_toStoredSample).toList();
+  }
+
+  @override
+  Future<Set<String>> sessionIdsMissingSummary() async {
+    // Anti-join: a session row with no matching summary row leaves the
+    // summary's columns null, including its (non-null-in-the-table) key.
+    final JoinedSelectStatement<HasResultSet, dynamic> query =
+        _db.select(_db.sessionRows).join(<Join<HasResultSet, dynamic>>[
+          leftOuterJoin(
+            _db.sessionSummaryRows,
+            _db.sessionSummaryRows.sessionId.equalsExp(_db.sessionRows.id),
+          ),
+        ])..where(
+          _db.sessionSummaryRows.sessionId.isNull() &
+              _db.sessionRows.status.isIn(<String>[
+                SessionStatus.closed.apiValue,
+                SessionStatus.historical.apiValue,
+              ]),
+        );
+
+    final List<TypedResult> results = await query.get();
+    return <String>{
+      for (final TypedResult result in results)
+        result.readTable(_db.sessionRows).id,
+    };
+  }
+
+  @override
+  Future<int> count() async {
+    final Expression<int> total = _db.sessionRows.id.count();
+    final TypedResult row = await (_db.selectOnly(
+      _db.sessionRows,
+    )..addColumns(<Expression<Object>>[total])).getSingle();
+    return row.read(total) ?? 0;
+  }
+
+  @override
+  Future<void> clear() async {
+    await _db.transaction(() async {
+      await _db.delete(_db.sampleRows).go();
+      await _db.delete(_db.lapRows).go();
+      await _db.delete(_db.sessionSummaryRows).go();
+      await _db.delete(_db.sessionRows).go();
+    });
+  }
+
+  StoredSession _toStoredSession(
+    SessionRow session,
+    SessionSummaryRow? summaryRow,
+    TrackConfigRow? config,
+    TrackRow? track,
+  ) {
+    return StoredSession(
+      id: session.id,
+      userId: session.userId,
+      trackConfigId: session.trackConfigId,
+      status: SessionStatus.fromApi(session.status),
+      // SQLite has no timezone; drift hands back local time.
+      startedAt: session.startedAt?.toUtc(),
+      endedAt: session.endedAt?.toUtc(),
+      createdAt: session.createdAt?.toUtc(),
+      updatedAt: session.updatedAt?.toUtc(),
+      trackName: track?.name,
+      configName: config?.name,
+      summary: summaryRow == null
+          ? null
+          : StoredSessionSummary(
+              bestLapMs: summaryRow.bestLapMs,
+              avgLapMs: summaryRow.avgLapMs,
+              lapCount: summaryRow.lapCount,
+              totalTimeMs: summaryRow.totalTimeMs,
+              topSpeedMph: summaryRow.topSpeedMph,
+              topAccelG: summaryRow.topAccelG,
+              scoreOverall: summaryRow.scoreOverall,
+              scorePerformance: summaryRow.scorePerformance,
+              scoreConsistency: summaryRow.scoreConsistency,
+              scoreHandling: summaryRow.scoreHandling,
+              computedAt: summaryRow.computedAt?.toUtc(),
+            ),
+    );
+  }
+
+  StoredLap _toStoredLap(LapRow row) => StoredLap(
+    id: row.id,
+    sessionId: row.sessionId,
+    lapNumber: row.lapNumber,
+    startedAt: row.startedAt?.toUtc(),
+    endedAt: row.endedAt?.toUtc(),
+    durationMs: row.durationMs,
+    createdAt: row.createdAt?.toUtc(),
+  );
+
+  StoredSample _toStoredSample(SampleRow row) => StoredSample(
+    id: row.id,
+    sessionId: row.sessionId,
+    lapId: row.lapId,
+    lapNumber: row.lapNumber,
+    elapsedS: row.elapsedS,
+    gpsUpdate: row.gpsUpdate,
+    gpsDelaySeconds: row.gpsDelaySeconds,
+    accuracyM: row.accuracyM,
+    lat: row.lat,
+    lng: row.lng,
+    altitudeM: row.altitudeM,
+    speedMph: row.speedMph,
+    heading: row.heading,
+    accelX: row.accelX,
+    accelY: row.accelY,
+    accelZ: row.accelZ,
+    obdUpdate: row.obdUpdate,
+    recordedAt: row.recordedAt?.toUtc(),
+  );
+
+  SessionRowsCompanion _sessionCompanion(ApiSession session) {
+    return SessionRowsCompanion.insert(
+      id: session.id,
+      userId: session.userId,
+      trackConfigId: Value<String?>(session.trackConfigId),
+      status: Value<String?>(session.status?.apiValue),
+      startedAt: Value<DateTime?>(session.startedAt),
+      endedAt: Value<DateTime?>(session.endedAt),
+      createdAt: Value<DateTime?>(session.createdAt),
+      updatedAt: Value<DateTime?>(session.updatedAt),
+    );
+  }
+
+  SessionSummaryRowsCompanion _summaryCompanion(
+    String sessionId,
+    ApiSessionSummary summary,
+  ) {
+    return SessionSummaryRowsCompanion.insert(
+      id: summary.id,
+      sessionId: sessionId,
+      bestLapMs: Value<int?>(summary.bestLapMs),
+      avgLapMs: Value<int?>(summary.avgLapMs),
+      lapCount: Value<int?>(summary.lapCount),
+      totalTimeMs: Value<int?>(summary.totalTimeMs),
+      topSpeedMph: Value<double?>(summary.topSpeedMph),
+      topAccelG: Value<double?>(summary.topAccelG),
+      scoreOverall: Value<double?>(summary.scoreOverall),
+      scorePerformance: Value<double?>(summary.scorePerformance),
+      scoreConsistency: Value<double?>(summary.scoreConsistency),
+      scoreHandling: Value<double?>(summary.scoreHandling),
+      computedAt: Value<DateTime?>(summary.computedAt),
+    );
+  }
+
+  LapRowsCompanion _lapCompanion(ApiLap lap) {
+    return LapRowsCompanion.insert(
+      id: lap.id,
+      sessionId: lap.sessionId,
+      lapNumber: lap.lapNumber,
+      startedAt: Value<DateTime?>(lap.startedAt),
+      endedAt: Value<DateTime?>(lap.endedAt),
+      durationMs: Value<int?>(lap.durationMs),
+      createdAt: Value<DateTime?>(lap.createdAt),
+    );
+  }
+
+  SampleRowsCompanion _sampleCompanion(ApiTelemetrySample sample) {
+    return SampleRowsCompanion.insert(
+      id: sample.id,
+      sessionId: sample.sessionId,
+      lapId: Value<String?>(sample.lapId),
+      lapNumber: Value<int?>(sample.lapNumber),
+      elapsedS: sample.elapsedS,
+      gpsUpdate: Value<bool>(sample.gpsUpdate),
+      gpsDelaySeconds: Value<double>(sample.gpsDelaySeconds),
+      accuracyM: Value<double>(sample.accuracyM),
+      lat: sample.lat,
+      lng: sample.lng,
+      altitudeM: Value<double>(sample.altitudeM),
+      speedMph: Value<double>(sample.speedMph),
+      heading: Value<double>(sample.heading),
+      accelX: Value<double>(sample.accelX),
+      accelY: Value<double>(sample.accelY),
+      accelZ: Value<double>(sample.accelZ),
+      obdUpdate: Value<bool>(sample.obdUpdate),
+      recordedAt: Value<DateTime?>(sample.recordedAt),
+    );
+  }
+}

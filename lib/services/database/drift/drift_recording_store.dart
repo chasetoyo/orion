@@ -1,0 +1,234 @@
+import 'package:drift/drift.dart';
+
+import '../recorded_session.dart';
+import '../recording_store.dart';
+import 'app_database.dart';
+
+/// [RecordingStore] backed by drift.
+///
+/// One of the files allowed to import `package:drift`.
+class DriftRecordingStore implements RecordingStore {
+  const DriftRecordingStore(this._db);
+
+  final AppDatabase _db;
+
+  @override
+  Future<String> startRecording({
+    required String id,
+    required String? trackConfigId,
+    required DateTime startedAt,
+  }) async {
+    await _db
+        .into(_db.recordedSessionRows)
+        .insert(
+          RecordedSessionRowsCompanion.insert(
+            id: id,
+            trackConfigId: Value<String?>(trackConfigId),
+            startedAt: startedAt,
+            uploadState: RecordingUploadState.recording.name,
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+    return id;
+  }
+
+  @override
+  Future<void> appendSamples(
+    String recordingId,
+    List<RecordedSample> samples,
+  ) async {
+    if (samples.isEmpty) return;
+
+    await _db.batch((Batch batch) {
+      batch.insertAll(_db.recordedSampleRows, <RecordedSampleRowsCompanion>[
+        for (final RecordedSample sample in samples)
+          RecordedSampleRowsCompanion.insert(
+            recordingId: recordingId,
+            lapNumber: sample.lapNumber,
+            elapsedS: sample.elapsedS,
+            lat: sample.lat,
+            lng: sample.lng,
+            accuracyM: Value<double>(sample.accuracyM),
+            altitudeM: Value<double>(sample.altitudeM),
+            speedMph: Value<double>(sample.speedMph),
+            heading: Value<double>(sample.heading),
+            accelX: Value<double>(sample.accelX),
+            accelY: Value<double>(sample.accelY),
+            accelZ: Value<double>(sample.accelZ),
+            recordedAt: sample.recordedAt,
+          ),
+      ]);
+    });
+  }
+
+  @override
+  Future<void> finishRecording(String recordingId, DateTime endedAt) async {
+    await (_db.update(
+      _db.recordedSessionRows,
+    )..where(($RecordedSessionRowsTable t) => t.id.equals(recordingId))).write(
+      RecordedSessionRowsCompanion(
+        endedAt: Value<DateTime?>(endedAt),
+        uploadState: Value<String>(RecordingUploadState.pending.name),
+      ),
+    );
+  }
+
+  @override
+  Future<void> setUploadState(
+    String recordingId,
+    RecordingUploadState state, {
+    String? remoteSessionId,
+    String? failureMessage,
+  }) async {
+    await (_db.update(
+      _db.recordedSessionRows,
+    )..where(($RecordedSessionRowsTable t) => t.id.equals(recordingId))).write(
+      RecordedSessionRowsCompanion(
+        uploadState: Value<String>(state.name),
+        remoteSessionId: Value<String?>(remoteSessionId),
+        // Always written, so a retry that succeeds clears the message a
+        // previous failure left behind.
+        failureMessage: Value<String?>(failureMessage),
+      ),
+    );
+  }
+
+  @override
+  Stream<List<RecordedSession>> watchRecordings() {
+    final SimpleSelectStatement<$RecordedSessionRowsTable, RecordedSessionRow>
+    query = _db.select(_db.recordedSessionRows)
+      ..orderBy(<OrderClauseGenerator<$RecordedSessionRowsTable>>[
+        ($RecordedSessionRowsTable t) =>
+            OrderingTerm(expression: t.startedAt, mode: OrderingMode.desc),
+      ]);
+
+    // Counts come from a second query per emission rather than a join: a
+    // recording in progress gains rows continuously, and a joined aggregate
+    // would re-emit the whole list on every flush.
+    return query.watch().asyncMap((List<RecordedSessionRow> rows) async {
+      return <RecordedSession>[
+        for (final RecordedSessionRow row in rows) await _withCounts(row),
+      ];
+    });
+  }
+
+  @override
+  Future<RecordedSession?> recordingById(String id) async {
+    final RecordedSessionRow? row =
+        await (_db.select(_db.recordedSessionRows)
+              ..where(($RecordedSessionRowsTable t) => t.id.equals(id)))
+            .getSingleOrNull();
+    return row == null ? null : _withCounts(row);
+  }
+
+  @override
+  Future<RecordedSession?> nextPendingUpload() async {
+    final RecordedSessionRow? row =
+        await (_db.select(_db.recordedSessionRows)
+              ..where(
+                ($RecordedSessionRowsTable t) =>
+                    t.uploadState.equals(RecordingUploadState.pending.name),
+              )
+              ..orderBy(<OrderClauseGenerator<$RecordedSessionRowsTable>>[
+                ($RecordedSessionRowsTable t) =>
+                    OrderingTerm(expression: t.startedAt),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return row == null ? null : _withCounts(row);
+  }
+
+  @override
+  Future<List<RecordedSample>> samplesFor(String recordingId) async {
+    final List<RecordedSampleRow> rows =
+        await (_db.select(_db.recordedSampleRows)
+              ..where(
+                ($RecordedSampleRowsTable t) =>
+                    t.recordingId.equals(recordingId),
+              )
+              ..orderBy(<OrderClauseGenerator<$RecordedSampleRowsTable>>[
+                ($RecordedSampleRowsTable t) =>
+                    OrderingTerm(expression: t.recordedAt),
+                // Fixes can share a millisecond after a clock adjustment;
+                // the insert order breaks the tie so the result is stable.
+                ($RecordedSampleRowsTable t) => OrderingTerm(expression: t.id),
+              ]))
+            .get();
+
+    return <RecordedSample>[
+      for (final RecordedSampleRow row in rows)
+        RecordedSample(
+          lapNumber: row.lapNumber,
+          elapsedS: row.elapsedS,
+          lat: row.lat,
+          lng: row.lng,
+          accuracyM: row.accuracyM,
+          altitudeM: row.altitudeM,
+          speedMph: row.speedMph,
+          heading: row.heading,
+          accelX: row.accelX,
+          accelY: row.accelY,
+          accelZ: row.accelZ,
+          recordedAt: row.recordedAt.toUtc(),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> deleteRecording(String recordingId) async {
+    await _db.transaction(() async {
+      await (_db.delete(_db.recordedSampleRows)..where(
+            ($RecordedSampleRowsTable t) => t.recordingId.equals(recordingId),
+          ))
+          .go();
+      await (_db.delete(
+        _db.recordedSessionRows,
+      )..where(($RecordedSessionRowsTable t) => t.id.equals(recordingId))).go();
+    });
+  }
+
+  @override
+  Future<List<RecordedSession>> interruptedRecordings() async {
+    final List<RecordedSessionRow> rows =
+        await (_db.select(_db.recordedSessionRows)..where(
+              ($RecordedSessionRowsTable t) =>
+                  t.uploadState.equals(RecordingUploadState.recording.name),
+            ))
+            .get();
+    return <RecordedSession>[
+      for (final RecordedSessionRow row in rows) await _withCounts(row),
+    ];
+  }
+
+  /// Sample and completed-racing-lap counts for one recording.
+  ///
+  /// `lapNumber > 0` excludes the out-lap, matching how the backend counts
+  /// laps — a card claiming four laps for three timed ones plus an out-lap
+  /// would disagree with the session the server sends back.
+  Future<RecordedSession> _withCounts(RecordedSessionRow row) async {
+    final Expression<int> samples = _db.recordedSampleRows.id.count();
+    final Expression<int> laps = _db.recordedSampleRows.lapNumber.count(
+      distinct: true,
+      filter: _db.recordedSampleRows.lapNumber.isBiggerThanValue(0),
+    );
+
+    final TypedResult result =
+        await (_db.selectOnly(_db.recordedSampleRows)
+              ..addColumns(<Expression<Object>>[samples, laps])
+              ..where(_db.recordedSampleRows.recordingId.equals(row.id)))
+            .getSingle();
+
+    return RecordedSession(
+      id: row.id,
+      trackConfigId: row.trackConfigId,
+      startedAt: row.startedAt.toUtc(),
+      endedAt: row.endedAt?.toUtc(),
+      uploadState: RecordingUploadState.fromName(row.uploadState),
+      remoteSessionId: row.remoteSessionId,
+      failureMessage: row.failureMessage,
+      createdAt: row.createdAt.toUtc(),
+      sampleCount: result.read(samples) ?? 0,
+      lapCount: result.read(laps) ?? 0,
+    );
+  }
+}

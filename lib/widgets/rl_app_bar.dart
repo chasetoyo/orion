@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_theme.dart';
+import 'rl_icon_button.dart';
+
+/// The title bar.
+///
+/// Transparent, no elevation, no Material tint — it sits on the page backdrop
+/// with a hairline underneath. The leading slot holds either the drawer trigger
+/// or a back affordance, never both.
+class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const RlAppBar({
+    required this.title,
+    this.eyebrow,
+    this.actions = const <Widget>[],
+    this.showMenuButton = false,
+    this.showBackButton = false,
+    this.onBack,
+    this.showHairline = true,
+    super.key,
+  });
+
+  final String title;
+
+  /// Small uppercase line above the title — screen context, not decoration.
+  final String? eyebrow;
+
+  final List<Widget> actions;
+
+  /// Opens the enclosing [Scaffold]'s drawer.
+  final bool showMenuButton;
+
+  final bool showBackButton;
+  final VoidCallback? onBack;
+  final bool showHairline;
+
+  static const double _height = 64;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(_height);
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: showHairline
+            ? Border(bottom: BorderSide(color: palette.hairline))
+            : null,
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: _height,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+            child: Row(
+              children: <Widget>[
+                if (showMenuButton) ...<Widget>[
+                  RlIconButton(
+                    icon: const RlMenuIcon(),
+                    semanticLabel: MaterialLocalizations.of(
+                      context,
+                    ).openAppDrawerTooltip,
+                    onPressed: Scaffold.of(context).openDrawer,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                ] else if (showBackButton) ...<Widget>[
+                  RlIconButton(
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 20,
+                      color: palette.ink,
+                    ),
+                    semanticLabel: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
+                    onPressed: onBack ?? Navigator.of(context).maybePop,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (eyebrow != null)
+                        Text(
+                          eyebrow!.toUpperCase(),
+                          style: context.typography.labelSmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      Text(
+                        title,
+                        style: context.typography.titleLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                for (final Widget action in actions) ...<Widget>[
+                  const SizedBox(width: AppSpacing.sm),
+                  action,
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

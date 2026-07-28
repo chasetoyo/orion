@@ -1,0 +1,1735 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_strings_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppStrings
+/// returned by `AppStrings.of(context)`.
+///
+/// Applications need to include `AppStrings.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_strings.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppStrings.localizationsDelegates,
+///   supportedLocales: AppStrings.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppStrings.supportedLocales
+/// property.
+abstract class AppStrings {
+  AppStrings(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppStrings of(BuildContext context) {
+    return Localizations.of<AppStrings>(context, AppStrings)!;
+  }
+
+  static const LocalizationsDelegate<AppStrings> delegate =
+      _AppStringsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion'**
+  String get appName;
+
+  /// No description provided for @appTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'A pocket race engineer'**
+  String get appTagline;
+
+  /// No description provided for @actionContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get actionContinue;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get actionRetry;
+
+  /// No description provided for @actionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get actionDone;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// No description provided for @actionClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// No description provided for @authSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get authSignInTitle;
+
+  /// No description provided for @authSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to pick up where you left off.'**
+  String get authSignInSubtitle;
+
+  /// No description provided for @authSignUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get authSignUpTitle;
+
+  /// No description provided for @authSignUpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track days, laps and telemetry — all in one place.'**
+  String get authSignUpSubtitle;
+
+  /// No description provided for @authResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get authResetTitle;
+
+  /// No description provided for @authResetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll email you a link to set a new password.'**
+  String get authResetSubtitle;
+
+  /// No description provided for @authEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authEmailLabel;
+
+  /// No description provided for @authEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'you@example.com'**
+  String get authEmailHint;
+
+  /// No description provided for @authPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authPasswordLabel;
+
+  /// No description provided for @authPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get authPasswordHint;
+
+  /// No description provided for @authConfirmPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get authConfirmPasswordLabel;
+
+  /// No description provided for @authSignInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authSignInAction;
+
+  /// No description provided for @authSignUpAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authSignUpAction;
+
+  /// No description provided for @authResetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset link'**
+  String get authResetAction;
+
+  /// No description provided for @authSignOutAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get authSignOutAction;
+
+  /// No description provided for @authForgotPasswordAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPasswordAction;
+
+  /// No description provided for @authNoAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'No account yet?'**
+  String get authNoAccountPrompt;
+
+  /// No description provided for @authHasAccountPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get authHasAccountPrompt;
+
+  /// No description provided for @authResetSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox'**
+  String get authResetSentTitle;
+
+  /// No description provided for @authResetSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists for {email}, a reset link is on its way.'**
+  String authResetSentBody(String email);
+
+  /// No description provided for @authSignOutSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of Orion?'**
+  String get authSignOutSheetTitle;
+
+  /// No description provided for @authSignOutSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recorded sessions stay on this device. You\'ll need to sign in again to sync them.'**
+  String get authSignOutSheetBody;
+
+  /// No description provided for @authVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your email'**
+  String get authVerifyTitle;
+
+  /// No description provided for @authVerifySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to {email}. Open it and you\'ll come straight back here.'**
+  String authVerifySubtitle(String email);
+
+  /// No description provided for @authVerifyWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation…'**
+  String get authVerifyWaiting;
+
+  /// No description provided for @authVerifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your inbox? Check spam, or send it again.'**
+  String get authVerifyHint;
+
+  /// No description provided for @authVerifyResendAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it again'**
+  String get authVerifyResendAction;
+
+  /// No description provided for @authVerifyResendCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it again in {seconds}s'**
+  String authVerifyResendCooldown(int seconds);
+
+  /// No description provided for @authVerifyResentNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. It can take a minute to arrive.'**
+  String get authVerifyResentNotice;
+
+  /// No description provided for @authVerifyCheckAction.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve confirmed it'**
+  String get authVerifyCheckAction;
+
+  /// No description provided for @authVerifyNotConfirmedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed yet. Open the link, then try again.'**
+  String get authVerifyNotConfirmedYet;
+
+  /// No description provided for @authVerifyUseAnotherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different account'**
+  String get authVerifyUseAnotherAccount;
+
+  /// No description provided for @validationEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address'**
+  String get validationEmailRequired;
+
+  /// No description provided for @validationEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn\'t look like an email address'**
+  String get validationEmailInvalid;
+
+  /// No description provided for @validationPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a password'**
+  String get validationPasswordRequired;
+
+  /// No description provided for @validationPasswordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters'**
+  String get validationPasswordTooShort;
+
+  /// No description provided for @validationPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords don\'t match'**
+  String get validationPasswordMismatch;
+
+  /// No description provided for @errorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorTitle;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your network and try again.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The request took too long. Try again.'**
+  String get errorTimeout;
+
+  /// No description provided for @errorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server had a problem. Try again shortly.'**
+  String get errorServer;
+
+  /// No description provided for @errorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Sign in again.'**
+  String get errorUnauthorized;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find what you were looking for.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred.'**
+  String get errorUnknown;
+
+  /// No description provided for @errorLocationPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion needs location access to time your laps.'**
+  String get errorLocationPermission;
+
+  /// No description provided for @errorStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save to this device. Free up some space — your session is still being recorded.'**
+  String get errorStorage;
+
+  /// No description provided for @errorInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'That email and password don\'t match.'**
+  String get errorInvalidCredentials;
+
+  /// No description provided for @errorEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account already uses that email.'**
+  String get errorEmailInUse;
+
+  /// No description provided for @errorWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a stronger password.'**
+  String get errorWeakPassword;
+
+  /// No description provided for @errorUserDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has been disabled.'**
+  String get errorUserDisabled;
+
+  /// No description provided for @errorTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a moment and try again.'**
+  String get errorTooManyRequests;
+
+  /// No description provided for @errorRequiresRecentLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'For your security, sign out and back in, then try again.'**
+  String get errorRequiresRecentLogin;
+
+  /// No description provided for @errorAuthConfigMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Auth isn\'t configured yet. Fill in the Firebase placeholders.'**
+  String get errorAuthConfigMissing;
+
+  /// No description provided for @tabTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get tabTracks;
+
+  /// No description provided for @tabTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get tabTimer;
+
+  /// No description provided for @tabSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get tabSessions;
+
+  /// No description provided for @menuTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menuTitle;
+
+  /// No description provided for @menuProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get menuProfile;
+
+  /// No description provided for @menuSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get menuSettings;
+
+  /// No description provided for @menuLeaderboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get menuLeaderboard;
+
+  /// No description provided for @menuVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle & OBD2'**
+  String get menuVehicle;
+
+  /// No description provided for @menuAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get menuAbout;
+
+  /// No description provided for @menuSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {email}'**
+  String menuSignedInAs(String email);
+
+  /// No description provided for @tracksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get tracksTitle;
+
+  /// No description provided for @tracksEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No tracks yet'**
+  String get tracksEmptyTitle;
+
+  /// No description provided for @tracksEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse the catalog or draw your own start/finish line to get going.'**
+  String get tracksEmptyBody;
+
+  /// No description provided for @tracksSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search circuits'**
+  String get tracksSearchHint;
+
+  /// No description provided for @tracksSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get tracksSearchClear;
+
+  /// No description provided for @tracksLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading circuits'**
+  String get tracksLoadingTitle;
+
+  /// No description provided for @tracksLoadingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching the track catalog. This happens once.'**
+  String get tracksLoadingBody;
+
+  /// No description provided for @tracksNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No circuits match'**
+  String get tracksNoMatchTitle;
+
+  /// No description provided for @tracksNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different search, or clear the filters you\'ve set.'**
+  String get tracksNoMatchBody;
+
+  /// No description provided for @tracksSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh the catalog. Showing what\'s already on this device.'**
+  String get tracksSyncFailed;
+
+  /// No description provided for @tracksLocationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted A–Z. Allow location access to sort by distance.'**
+  String get tracksLocationUnavailable;
+
+  /// No description provided for @tracksSortFilterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter'**
+  String get tracksSortFilterAction;
+
+  /// No description provided for @tracksSortFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter'**
+  String get tracksSortFilterTitle;
+
+  /// No description provided for @tracksFilterActiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 filter} other{{count} filters}}'**
+  String tracksFilterActiveCount(int count);
+
+  /// No description provided for @tracksSortSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get tracksSortSection;
+
+  /// No description provided for @tracksSortDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get tracksSortDistance;
+
+  /// No description provided for @tracksSortAlphabetical.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (A–Z)'**
+  String get tracksSortAlphabetical;
+
+  /// No description provided for @tracksFilterTypeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Track type'**
+  String get tracksFilterTypeSection;
+
+  /// No description provided for @tracksFilterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get tracksFilterClear;
+
+  /// No description provided for @tracksFilterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results'**
+  String get tracksFilterApply;
+
+  /// No description provided for @trackTypeCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get trackTypeCar;
+
+  /// No description provided for @trackTypeKart.
+  ///
+  /// In en, this message translates to:
+  /// **'Kart'**
+  String get trackTypeKart;
+
+  /// No description provided for @trackTypeRc.
+  ///
+  /// In en, this message translates to:
+  /// **'RC'**
+  String get trackTypeRc;
+
+  /// No description provided for @trackConfigsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Layouts'**
+  String get trackConfigsSection;
+
+  /// No description provided for @trackConfigDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get trackConfigDefault;
+
+  /// No description provided for @trackConfigsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No layouts'**
+  String get trackConfigsEmptyTitle;
+
+  /// No description provided for @trackConfigsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This track has no configurations yet.'**
+  String get trackConfigsEmptyBody;
+
+  /// No description provided for @trackDistanceMiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{miles} mi'**
+  String trackDistanceMiles(String miles);
+
+  /// No description provided for @trackDistanceKilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'{kilometres} km'**
+  String trackDistanceKilometres(String kilometres);
+
+  /// No description provided for @trackLengthMiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{miles} mi'**
+  String trackLengthMiles(String miles);
+
+  /// No description provided for @trackLengthKilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'{kilometres} km'**
+  String trackLengthKilometres(String kilometres);
+
+  /// No description provided for @trackLengthFeet.
+  ///
+  /// In en, this message translates to:
+  /// **'{feet} ft'**
+  String trackLengthFeet(String feet);
+
+  /// No description provided for @trackLengthMetres.
+  ///
+  /// In en, this message translates to:
+  /// **'{metres} m'**
+  String trackLengthMetres(String metres);
+
+  /// No description provided for @sessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get sessionsTitle;
+
+  /// No description provided for @sessionsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions recorded'**
+  String get sessionsEmptyTitle;
+
+  /// No description provided for @sessionsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a track, connect your adapter and your first session will show up here.'**
+  String get sessionsEmptyBody;
+
+  /// No description provided for @sessionsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search sessions'**
+  String get sessionsSearchHint;
+
+  /// No description provided for @sessionsSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get sessionsSearchClear;
+
+  /// No description provided for @sessionsLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading sessions'**
+  String get sessionsLoadingTitle;
+
+  /// No description provided for @sessionsLoadingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching your session history. This happens once.'**
+  String get sessionsLoadingBody;
+
+  /// No description provided for @sessionsNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions match'**
+  String get sessionsNoMatchTitle;
+
+  /// No description provided for @sessionsNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different search, or clear the filters you\'ve set.'**
+  String get sessionsNoMatchBody;
+
+  /// No description provided for @sessionsSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh your sessions. Showing what\'s already on this device.'**
+  String get sessionsSyncFailed;
+
+  /// No description provided for @sessionsSortFilterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter'**
+  String get sessionsSortFilterAction;
+
+  /// No description provided for @sessionsSortFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter'**
+  String get sessionsSortFilterTitle;
+
+  /// No description provided for @sessionsFilterActiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 filter} other{{count} filters}}'**
+  String sessionsFilterActiveCount(int count);
+
+  /// No description provided for @sessionsSortSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get sessionsSortSection;
+
+  /// No description provided for @sessionsSortDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get sessionsSortDate;
+
+  /// No description provided for @sessionsSortTrackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name'**
+  String get sessionsSortTrackName;
+
+  /// No description provided for @sessionsDateRangeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get sessionsDateRangeSection;
+
+  /// No description provided for @sessionsDateRangeAny.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get sessionsDateRangeAny;
+
+  /// No description provided for @sessionsDateRangeLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get sessionsDateRangeLast7Days;
+
+  /// No description provided for @sessionsDateRangeLast30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get sessionsDateRangeLast30Days;
+
+  /// No description provided for @sessionsDateRangeThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get sessionsDateRangeThisYear;
+
+  /// No description provided for @sessionsDateRangeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom range'**
+  String get sessionsDateRangeCustom;
+
+  /// No description provided for @sessionsDateRangeFromSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get sessionsDateRangeFromSheetTitle;
+
+  /// No description provided for @sessionsDateRangeToSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get sessionsDateRangeToSheetTitle;
+
+  /// No description provided for @sessionsFilterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get sessionsFilterClear;
+
+  /// No description provided for @sessionsFilterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results'**
+  String get sessionsFilterApply;
+
+  /// No description provided for @sessionsUnknownTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown track'**
+  String get sessionsUnknownTrack;
+
+  /// No description provided for @sessionsScoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoring…'**
+  String get sessionsScoring;
+
+  /// No description provided for @sessionsPendingWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get sessionsPendingWaiting;
+
+  /// No description provided for @sessionsPendingUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading'**
+  String get sessionsPendingUploading;
+
+  /// No description provided for @sessionsPendingProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get sessionsPendingProcessing;
+
+  /// No description provided for @sessionsPendingLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lap} other{{count} laps}}'**
+  String sessionsPendingLaps(int count);
+
+  /// No description provided for @sessionsPendingSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded yet'**
+  String get sessionsPendingSheetTitle;
+
+  /// No description provided for @sessionsPendingSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This session is saved on your phone. It\'ll upload on its own once you\'re back online.'**
+  String get sessionsPendingSheetBody;
+
+  /// No description provided for @sessionsPendingSheetFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something about this recording the server wouldn\'t accept. Retrying may not help, but the session is still safely on your phone.'**
+  String get sessionsPendingSheetFailedBody;
+
+  /// No description provided for @sessionsPendingSheetProcessingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded. It\'ll appear with your lap times once scoring finishes.'**
+  String get sessionsPendingSheetProcessingBody;
+
+  /// No description provided for @sessionsPendingRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded {date}'**
+  String sessionsPendingRecorded(String date);
+
+  /// No description provided for @sessionsPendingPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} data points'**
+  String sessionsPendingPoints(int count);
+
+  /// No description provided for @sessionSummaryRatingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get sessionSummaryRatingSection;
+
+  /// No description provided for @sessionSummaryScoreOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get sessionSummaryScoreOverall;
+
+  /// No description provided for @sessionSummaryScorePerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get sessionSummaryScorePerformance;
+
+  /// No description provided for @sessionSummaryScoreConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency'**
+  String get sessionSummaryScoreConsistency;
+
+  /// No description provided for @sessionSummaryScoreHandling.
+  ///
+  /// In en, this message translates to:
+  /// **'Handling'**
+  String get sessionSummaryScoreHandling;
+
+  /// No description provided for @sessionSummaryBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get sessionSummaryBestLap;
+
+  /// No description provided for @sessionSummaryLapCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Laps'**
+  String get sessionSummaryLapCount;
+
+  /// No description provided for @sessionSummaryTotalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Total time'**
+  String get sessionSummaryTotalTime;
+
+  /// No description provided for @sessionSummaryTopSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Top speed'**
+  String get sessionSummaryTopSpeed;
+
+  /// No description provided for @sessionSummaryTopSpeedMph.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} mph'**
+  String sessionSummaryTopSpeedMph(String speed);
+
+  /// No description provided for @sessionSummaryTopSpeedKph.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} km/h'**
+  String sessionSummaryTopSpeedKph(String speed);
+
+  /// No description provided for @sessionSummaryLapsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Laps'**
+  String get sessionSummaryLapsSection;
+
+  /// No description provided for @sessionSummaryOptimalLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Optimal lap'**
+  String get sessionSummaryOptimalLap;
+
+  /// No description provided for @sessionSummaryOutLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Out lap'**
+  String get sessionSummaryOutLap;
+
+  /// No description provided for @sessionSummaryScoringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoring in progress'**
+  String get sessionSummaryScoringTitle;
+
+  /// No description provided for @sessionSummaryScoringBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check back shortly — this can take a minute right after a session closes.'**
+  String get sessionSummaryScoringBody;
+
+  /// No description provided for @sessionSummaryLapNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number}'**
+  String sessionSummaryLapNumber(int number);
+
+  /// No description provided for @lapPlaybackPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get lapPlaybackPlay;
+
+  /// No description provided for @lapPlaybackPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get lapPlaybackPause;
+
+  /// No description provided for @lapPlaybackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get lapPlaybackSpeed;
+
+  /// No description provided for @lapPlaybackGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap'**
+  String get lapPlaybackGap;
+
+  /// No description provided for @lapPlaybackTimelineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap timeline'**
+  String get lapPlaybackTimelineLabel;
+
+  /// No description provided for @lapPlaybackEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No telemetry for this lap'**
+  String get lapPlaybackEmptyTitle;
+
+  /// No description provided for @lapPlaybackEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This lap doesn\'t have recorded position data to play back.'**
+  String get lapPlaybackEmptyBody;
+
+  /// No description provided for @lapTimerEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No track selected'**
+  String get lapTimerEmptyTitle;
+
+  /// No description provided for @lapTimerEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a track and layout from the Tracks tab to start timing laps.'**
+  String get lapTimerEmptyBody;
+
+  /// No description provided for @lapTimerChangeTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Change track'**
+  String get lapTimerChangeTrack;
+
+  /// No description provided for @lapTimerNoStartLine.
+  ///
+  /// In en, this message translates to:
+  /// **'no start line recorded'**
+  String get lapTimerNoStartLine;
+
+  /// No description provided for @lapTimerNoStartLineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout can\'t be timed'**
+  String get lapTimerNoStartLineTitle;
+
+  /// No description provided for @lapTimerNoStartLineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no recorded start/finish line for this layout, so the timer has nothing to trigger against.'**
+  String get lapTimerNoStartLineBody;
+
+  /// No description provided for @lapTimerPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access needed'**
+  String get lapTimerPermissionTitle;
+
+  /// No description provided for @lapTimerPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.'**
+  String get lapTimerPermissionBody;
+
+  /// No description provided for @lapTimerPermissionAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location access'**
+  String get lapTimerPermissionAllow;
+
+  /// No description provided for @lapTimerPermissionSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get lapTimerPermissionSettings;
+
+  /// No description provided for @lapTimerStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start session'**
+  String get lapTimerStart;
+
+  /// No description provided for @lapTimerPendingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet uploaded'**
+  String get lapTimerPendingSection;
+
+  /// No description provided for @lapTimerPendingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} laps, {samples} points'**
+  String lapTimerPendingSubtitle(int count, int samples);
+
+  /// No description provided for @lapTimerUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get lapTimerUploading;
+
+  /// No description provided for @lapTimerUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed — {reason}'**
+  String lapTimerUploadFailed(String reason);
+
+  /// No description provided for @lapTimerRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get lapTimerRetry;
+
+  /// No description provided for @lapTimerDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this session?'**
+  String get lapTimerDiscardTitle;
+
+  /// No description provided for @lapTimerDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This recording hasn\'t been uploaded. Discarding it can\'t be undone.'**
+  String get lapTimerDiscardBody;
+
+  /// No description provided for @lapTimerDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get lapTimerDiscardConfirm;
+
+  /// No description provided for @stopwatchWaitingForFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for GPS…'**
+  String get stopwatchWaitingForFix;
+
+  /// No description provided for @stopwatchOutLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Out lap — cross the line to start timing'**
+  String get stopwatchOutLap;
+
+  /// No description provided for @stopwatchLastLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Last lap'**
+  String get stopwatchLastLap;
+
+  /// No description provided for @stopwatchBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get stopwatchBestLap;
+
+  /// No description provided for @stopwatchSessionTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get stopwatchSessionTotal;
+
+  /// No description provided for @stopwatchEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get stopwatchEnd;
+
+  /// No description provided for @stopwatchEndConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'End this session?'**
+  String get stopwatchEndConfirmTitle;
+
+  /// No description provided for @stopwatchEndConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your laps so far will be saved and uploaded when you have a connection.'**
+  String get stopwatchEndConfirmBody;
+
+  /// No description provided for @stopwatchEndConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'End session'**
+  String get stopwatchEndConfirmAction;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileVehicleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get profileVehicleLabel;
+
+  /// No description provided for @profileSessionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Session history'**
+  String get profileSessionHistory;
+
+  /// No description provided for @profileEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your profile'**
+  String get profileEmptyTitle;
+
+  /// No description provided for @profileEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your name and a few details so your lap times have someone attached to them.'**
+  String get profileEmptyBody;
+
+  /// No description provided for @profileEmptyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create profile'**
+  String get profileEmptyAction;
+
+  /// No description provided for @profileCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create profile'**
+  String get profileCreateTitle;
+
+  /// No description provided for @profileEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEditTitle;
+
+  /// No description provided for @profileDetailsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get profileDetailsSection;
+
+  /// No description provided for @profileMeasurementsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get profileMeasurementsSection;
+
+  /// No description provided for @profileUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get profileUsernameLabel;
+
+  /// No description provided for @profileUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How other drivers see you'**
+  String get profileUsernameHint;
+
+  /// No description provided for @profileFirstNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get profileFirstNameLabel;
+
+  /// No description provided for @profileLastNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get profileLastNameLabel;
+
+  /// No description provided for @profileGenderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get profileGenderLabel;
+
+  /// No description provided for @profileHeightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get profileHeightLabel;
+
+  /// No description provided for @profileWeightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get profileWeightLabel;
+
+  /// No description provided for @profileBirthdayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get profileBirthdayLabel;
+
+  /// No description provided for @profileNotSetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get profileNotSetLabel;
+
+  /// No description provided for @profilePhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get profilePhotoLabel;
+
+  /// No description provided for @profilePhotoSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo'**
+  String get profilePhotoSheetTitle;
+
+  /// No description provided for @profilePhotoTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get profilePhotoTakePhoto;
+
+  /// No description provided for @profilePhotoChooseFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from library'**
+  String get profilePhotoChooseFromLibrary;
+
+  /// No description provided for @profilePhotoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get profilePhotoRemove;
+
+  /// No description provided for @profilePhotoDeviceOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device. It won\'t sync until photo hosting is set up.'**
+  String get profilePhotoDeviceOnlyNotice;
+
+  /// No description provided for @profilePhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo couldn\'t be used. Check the app\'s camera and photo permissions.'**
+  String get profilePhotoFailed;
+
+  /// No description provided for @profileGenderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get profileGenderMale;
+
+  /// No description provided for @profileGenderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get profileGenderFemale;
+
+  /// No description provided for @profileGenderOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get profileGenderOther;
+
+  /// No description provided for @profileGenderUnspecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer not to say'**
+  String get profileGenderUnspecified;
+
+  /// No description provided for @profileHeightSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your height'**
+  String get profileHeightSheetTitle;
+
+  /// No description provided for @profileWeightSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your weight'**
+  String get profileWeightSheetTitle;
+
+  /// No description provided for @profileBirthdaySheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your birthday'**
+  String get profileBirthdaySheetTitle;
+
+  /// No description provided for @profileGenderSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get profileGenderSheetTitle;
+
+  /// No description provided for @unitFeetShort.
+  ///
+  /// In en, this message translates to:
+  /// **'ft'**
+  String get unitFeetShort;
+
+  /// No description provided for @unitInchesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'in'**
+  String get unitInchesShort;
+
+  /// No description provided for @unitCentimetresShort.
+  ///
+  /// In en, this message translates to:
+  /// **'cm'**
+  String get unitCentimetresShort;
+
+  /// No description provided for @unitPoundsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'lb'**
+  String get unitPoundsShort;
+
+  /// No description provided for @unitKilogramsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get unitKilogramsShort;
+
+  /// No description provided for @profileHeightImperial.
+  ///
+  /// In en, this message translates to:
+  /// **'{feet}′ {inches}″'**
+  String profileHeightImperial(int feet, int inches);
+
+  /// No description provided for @profileHeightMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'{centimetres} cm'**
+  String profileHeightMetric(int centimetres);
+
+  /// No description provided for @profileWeightImperial.
+  ///
+  /// In en, this message translates to:
+  /// **'{pounds} lb'**
+  String profileWeightImperial(int pounds);
+
+  /// No description provided for @profileWeightMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'{kilograms} kg'**
+  String profileWeightMetric(int kilograms);
+
+  /// No description provided for @validationUsernameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a username'**
+  String get validationUsernameRequired;
+
+  /// No description provided for @validationUsernameTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 3 characters'**
+  String get validationUsernameTooShort;
+
+  /// No description provided for @validationUsernameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 30 characters or fewer'**
+  String get validationUsernameTooLong;
+
+  /// No description provided for @validationFirstNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your first name'**
+  String get validationFirstNameRequired;
+
+  /// No description provided for @validationLastNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your last name'**
+  String get validationLastNameRequired;
+
+  /// No description provided for @profileSavedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved.'**
+  String get profileSavedNotice;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Match system'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// No description provided for @settingsUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get settingsUnits;
+
+  /// No description provided for @settingsUnitsImperial.
+  ///
+  /// In en, this message translates to:
+  /// **'Imperial · mph, ft, lb'**
+  String get settingsUnitsImperial;
+
+  /// No description provided for @settingsUnitsMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric · km/h, cm, kg'**
+  String get settingsUnitsMetric;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @settingsAccountEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get settingsAccountEmailLabel;
+
+  /// No description provided for @settingsChangePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get settingsChangePassword;
+
+  /// No description provided for @settingsChangePasswordSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox'**
+  String get settingsChangePasswordSentTitle;
+
+  /// No description provided for @settingsChangePasswordSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to {email} to set a new password.'**
+  String settingsChangePasswordSentBody(String email);
+
+  /// No description provided for @settingsDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccount;
+
+  /// No description provided for @settingsDeleteAccountSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get settingsDeleteAccountSheetTitle;
+
+  /// No description provided for @settingsDeleteAccountSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently removes your Orion account and everything tied to it. This can\'t be undone.'**
+  String get settingsDeleteAccountSheetBody;
+
+  /// No description provided for @settingsDeleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccountConfirm;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsAboutLegalNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal Notice'**
+  String get settingsAboutLegalNotice;
+
+  /// No description provided for @settingsAboutTermsOfService.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Service'**
+  String get settingsAboutTermsOfService;
+
+  /// No description provided for @settingsAboutPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get settingsAboutPrivacyPolicy;
+
+  /// No description provided for @settingsAboutCaliforniaPrivacyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'California Privacy Notice'**
+  String get settingsAboutCaliforniaPrivacyNotice;
+
+  /// No description provided for @settingsAboutLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open that link.'**
+  String get settingsAboutLinkFailed;
+
+  /// No description provided for @settingsAboutVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} ({buildNumber})'**
+  String settingsAboutVersionLabel(String version, String buildNumber);
+
+  /// No description provided for @comingSoonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get comingSoonLabel;
+}
+
+class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
+  const _AppStringsDelegate();
+
+  @override
+  Future<AppStrings> load(Locale locale) {
+    return SynchronousFuture<AppStrings>(lookupAppStrings(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppStringsDelegate old) => false;
+}
+
+AppStrings lookupAppStrings(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppStringsEn();
+  }
+
+  throw FlutterError(
+    'AppStrings.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

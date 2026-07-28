@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../l10n/generated/app_strings.dart';
+
+/// The three top-level destinations, in tab-bar order.
+///
+/// Titles resolve through [AppStrings] rather than being stored on the enum, so
+/// they stay in the translation file.
+///
+/// Declaration order is load-bearing twice over: it is the tab-bar order, and
+/// [index] positions each screen in the shell's `IndexedStack`. Adding a case
+/// means adding a screen at the matching position. Destinations that don't
+/// earn a tab — profile, settings, leaderboard, vehicle — live in
+/// [AppDrawer] instead.
+enum ShellTab {
+  tracks(Icons.map_outlined),
+  lapTimer(Icons.timer_outlined),
+  sessions(Icons.flag_outlined);
+
+  const ShellTab(this.icon);
+
+  final IconData icon;
+
+  String title(AppStrings strings) => switch (this) {
+    ShellTab.tracks => strings.tabTracks,
+    ShellTab.lapTimer => strings.tabTimer,
+    ShellTab.sessions => strings.tabSessions,
+  };
+}
+
+/// Which tab is showing.
+///
+/// Held here rather than in the shell's own `State` because selecting a track
+/// on the Tracks tab has to be able to move the user to the lap timer. A
+/// screen reaching into another screen's state to do that would be worse than
+/// a provider both can read.
+class ShellTabController extends Notifier<ShellTab> {
+  @override
+  ShellTab build() => ShellTab.tracks;
+
+  void select(ShellTab tab) {
+    if (tab == state) return;
+    state = tab;
+  }
+}
+
+final NotifierProvider<ShellTabController, ShellTab> shellTabProvider =
+    NotifierProvider<ShellTabController, ShellTab>(
+      ShellTabController.new,
+      name: 'shellTab',
+    );

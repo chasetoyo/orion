@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/sync/manual_refresh_throttle.dart';
+import '../../../services/auth/auth_providers.dart';
+import '../../../services/connectivity/connectivity_providers.dart';
+import '../../lap_timer/application/recording_upload_controller.dart';
+import '../../sessions/application/session_sync_controller.dart';
+
+/// Decides *when* recorded sessions try to upload.
+///
+/// [RecordingUploadController] stays the mechanism — it knows how to send a
+/// recording and what to do when that fails. This owns the schedule, and the
+/// split is what keeps either half comprehensible.
+///
+/// Before this existed the app made exactly one upload attempt per launch: the
+/// post-frame callback in `LapTimerScreen.initState`. That reads like a
+/// per-tab trigger, but `HomeShell` keeps all three tabs alive in an
+/// `IndexedStack`, so it fires once when the shell mounts and never again.
+/// Finish a session with no signal and nothing retried until the app was
+/// restarted.
+///
+/// Lives in `features/shell` because it coordinates two features — uploads and
+/// session sync — and the shell is already where cross-tab coordination lives
+/// (`shellTabProvider` is here for the same reason).
+class UploadScheduler extends AutoDisposeNotifier<void>
+    with WidgetsBindingObserver {
+  late final ManualRefreshThrottle _throttle = ManualRefreshThrottle(
+    cooldown: ref.read(uploadCooldownProvider),
+  );
+
+  StreamSubscription<bool>? _connectivity;
+
+  @override
+  void build() {
+    final WidgetsBinding binding = WidgetsBinding.instance..addObserver(this);
+
+    // Only the false → true edge is worth acting on. The service never emits
+    // an initial value, so subscribing does not itself trigger an upload.
+    _connectivity = ref
+        .read(connectivityServiceProvider)
+        .onOnlineChanged()
+        .listen((bool online) {
+          if (online) unawaited(_attempt());
+        });
+
+    ref.onDispose(() {
+      binding.removeObserver(this);
+      unawaited(_connectivity?.cancel());
+    });
+
+    // Catch up on anything a previous run left behind: a recording the app
+    // died in the middle of, and whatever is already queued.
+    unawaited(_catchUp());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The common case this exists for: the phone was in a pocket on the drive
+    // home and found a network somewhere along the way.
+    if (state == AppLifecycleState.resumed) unawaited(_attempt());
+  }
+
+  /// A user asked directly — a pull-to-refresh, or a session they just
+  /// finished. Skips the cooldown, because waiting would look broken.
+  Future<void> uploadNow() => _attempt(userInitiated: true);
+
+  Future<void> _catchUp() async {
+    await ref
+        .read(recordingUploadControllerProvider.notifier)
+        .recoverInterrupted();
+    await _attempt(userInitiated: true);
+  }
+
+  /// One entry point for every trigger.
+  ///
+  /// [userInitiated] bypasses the cooldown. Automatic triggers go through it
+  /// so a flapping connection can't re-send a multi-megabyte body every few
+  /// seconds; `admit` measures from the last *admitted* call, so repeated
+  /// denials can't push the next real attempt further out.
+  Future<void> _attempt({bool userInitiated = false}) async {
+    // Signed out, there is no bearer token and every request would 401.
+    // `HomeShell` lingers inside AuthGate's switcher for a beat after sign-out,
+    // which is exactly when a resume or connectivity edge could land.
+    if (ref.read(currentUserProvider) == null) return;
+
+    // Always consult the throttle, even when the answer can't stop us: a
+    // user-initiated attempt still marks the clock, so an automatic trigger
+    // arriving seconds later spaces itself from the upload that just ran
+    // rather than treating it as never having happened.
+    final bool admitted = _throttle.admit(DateTime.now());
+    if (!userInitiated && !admitted) return;
+
+    final int uploaded = await ref
+        .read(recordingUploadControllerProvider.notifier)
+        .uploadPending();
+    if (uploaded == 0) return;
+
+    // Something new exists server-side. Sync so it arrives in the Sessions
+    // list — the upload controller deliberately doesn't do this itself, which
+    // would make lap_timer depend on sessions.
+    await ref.read(sessionSyncControllerProvider.notifier).sync();
+
+    // Only once the real session is on this device is the local copy
+    // redundant. A failed sync leaves the recordings marked `uploaded`, and
+    // the next successful one reaps them.
+    if (ref.read(sessionSyncControllerProvider).failure != null) return;
+    await ref.read(recordingUploadControllerProvider.notifier).reapUploaded();
+  }
+}
+
+/// How long an automatic upload attempt waits after the last one.
+///
+/// Longer than the sync throttle's 20s: a backfill body carries every sample
+/// of a session, so a wasted attempt costs megabytes rather than a small JSON
+/// list. A provider rather than a constant so tests can collapse it instead of
+/// waiting out a real minute.
+final Provider<Duration> uploadCooldownProvider = Provider<Duration>(
+  (Ref ref) => const Duration(seconds: 60),
+  name: 'uploadCooldown',
+);
+
+final AutoDisposeNotifierProvider<UploadScheduler, void>
+uploadSchedulerProvider = AutoDisposeNotifierProvider<UploadScheduler, void>(
+  UploadScheduler.new,
+  name: 'uploadScheduler',
+);

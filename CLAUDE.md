@@ -1,0 +1,242 @@
+# Orion — Flutter app
+
+Rules of the house. Read before writing code; these are not suggestions, and a
+change that breaks one of them should be argued for explicitly rather than
+slipped in.
+
+## What this is
+
+The Flutter client for **Orion**, a lap-timing and telemetry app for
+track-day drivers. Targets **Android and iOS only** — no web, macOS, Windows or
+Linux. Do not add those platform folders.
+
+Sibling repositories:
+
+| Repo | Role |
+|---|---|
+| `chasetoyo/orion` | this app |
+| `chasetoyo/perseus` | Go + Echo backend, PostgreSQL, Firebase token verification |
+| `chasetoyo/spring` | ELM327 / OBD-II Dart library (`elm327_obd`, `elm327_obd_bluetooth`) |
+
+The OBD2 layer is **not** reimplemented here. When OBD work starts, depend on
+Spring's packages via a git or path dependency.
+
+---
+
+## Architecture
+
+```
+lib/
+  main.dart              entry point; nothing but bootstrap + runApp
+  bootstrap.dart         pre-runApp setup, returns ProviderScope overrides
+  app.dart               MaterialApp: themes, l10n, AuthGate
+
+  core/                  cross-cutting, feature-agnostic
+    config/              AppConfig (dart-defines), firebase_options (placeholder)
+    localization/        context.strings extension
+    result/              Result<T>, AppFailure hierarchy
+    storage/             KeyValueStore interface + implementations
+    theme/               palette, typography, spacing, gradients, ThemeData
+
+  l10n/                  app_en.arb + generated/ (do not hand-edit generated/)
+
+  services/              the outside world, always behind an interface
+    auth/                AuthService + Firebase implementation
+    http/                HttpService + Dio implementation
+    api/                 typed Perseus clients and models
+    database/            TrackStore + drift implementation
+    location/            LocationService + geolocator implementation
+    media/               PhotoPicker + ProfilePhotoStore
+
+  features/<name>/
+    application/         controllers, providers, no widgets
+    presentation/        screens and feature-local widgets
+
+  widgets/               the shared `Rl*` widget library
+```
+
+**Dependency direction:** `features` → `services` → `core`. Never the reverse.
+`core` imports nothing from `features` or `services` except the generated
+strings.
+
+---
+
+## The swappability rule
+
+The app depends on **interfaces**, never on vendors.
+
+* `AuthService` (`services/auth/auth_service.dart`) is the app's entire
+  dependency on an identity provider. `package:firebase_auth` may be imported
+  **only** inside `services/auth/firebase/`. Replacing Firebase means writing
+  one new class and changing one line in `services/auth/auth_providers.dart`.
+* `HttpService` (`services/http/http_service.dart`) is the app's entire
+  dependency on an HTTP client. `package:dio` may be imported **only** inside
+  `services/http/dio/`. Same deal: one new class, one line in
+  `services/http/http_providers.dart`.
+* `KeyValueStore` wraps preferences the same way, as do `PhotoPicker` and
+  `ProfilePhotoStore` (`package:image_picker` only in `services/media/`),
+  `TrackStore` (`package:drift` only in `services/database/drift/`) and
+  `LocationService` (`package:geolocator` only in `services/location/`).
+* The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
+  nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
+  dependency runs auth → http, never the other way.
+
+If you find yourself importing a vendor package outside its designated folder,
+the design is wrong, not the rule.
+
+## Errors
+
+* Services **never throw across their boundary.** They return `Result<T>`
+  (`Ok` / `Err`) carrying an `AppFailure`.
+* `AppFailure.describe(strings)` produces the user-facing message. Widgets call
+  that; they never switch on the failure type to pick copy.
+* Provider-specific error codes are mapped to the neutral `AuthFailureReason`
+  enum at the vendor boundary.
+
+## State
+
+* **Riverpod.** Services and controllers are exposed as providers so tests can
+  override them; see `test/support/fake_auth_service.dart`.
+* Screens do **not** navigate on sign-in or sign-out. They change auth state;
+  `AuthGate` watches the stream and swaps the tree. One source of truth.
+
+## Auth invariants
+
+`docs/app-flow.md` has the diagrams. The rules that must not be broken:
+
+* **`AuthGate` is the only place that decides signed-out / unconfirmed /
+  signed-in.** Nothing else may push or pop a route in response to auth state.
+* **An unconfirmed email gets no further than `VerifyEmailScreen`.** There is no
+  "continue anyway", and no other screen may be reachable around it.
+* **`AuthService.refreshUser()` must emit on `authStateChanges` even when
+  nothing changed.** Email confirmation has no push hook — the controller polls
+  and the gate reacts to the emission, so a silent refresh would strand the user
+  on the confirmation screen.
+* **A session we cannot get a token for is signed out**, in
+  `AuthTokenProviderAdapter`. The one exception is a transport failure —
+  `NetworkFailure` and `TimeoutFailure` never sign anyone out, because being
+  offline is not a dead session.
+* **One retry on 401, never a loop.** Refresh, replay once, and if that is
+  rejected too, sign out.
+* Controllers that own a `Timer` must give their state value equality and skip
+  no-op writes. An idle tick that rebuilds the screen schedules a frame forever,
+  which burns battery and makes `pumpAndSettle` hang in tests.
+
+---
+
+## UI rules
+
+**Do not make it look like a default Flutter app, and do not make it look like
+AI generated it.**
+
+* **Custom widgets first.** Use the `Rl*` library in `lib/widgets/`. Do not use
+  `ElevatedButton`, `TextButton`, `OutlinedButton`, `ListTile`,
+  `BottomNavigationBar`, `NavigationBar` or a stock `AppBar` in feature code. If
+  a shared widget is missing, add it to `lib/widgets/` rather than styling
+  Material inline.
+* **No dialogs.** No `showDialog`, no `AlertDialog`. Confirmations, pickers and
+  detail overlays go through `showRlSheet` / `RlSheet` in
+  `lib/widgets/rl_sheet.dart`. Errors appear inline as an `RlNotice`, next to
+  whatever produced them.
+* **Gradients stay simple.** Two stops, one hue family, low contrast — see
+  `AppGradients`. No multi-colour washes, no glassmorphism, no neon.
+* **Both themes are first-class.** Every colour comes from `context.palette`
+  (`AppPalette`), which resolves per brightness. Never hard-code a `Color` in a
+  widget; add a semantic slot to `AppPalette` instead. Check both themes before
+  calling a screen done.
+* **Delta colours are fixed by the product spec:** green faster, red slower,
+  purple session best. They are identical in light and dark. Don't reuse them
+  for anything else.
+* **Spacing and radii come from `AppSpacing` / `AppRadii`.** No loose numbers in
+  layout code.
+* **Pickers are spinners, in a sheet.** `showRlSpinnerSheet` — never
+  `showDatePicker`, which is a dialog. Dependent columns go through
+  `columnsBuilder` so an impossible value can't be returned.
+* **Measurements are stored metric and displayed per `UnitSystem`.** Convert at
+  the edges through `Height` / `Weight`; never store a display unit, and never
+  default an unset field into the payload.
+* **Custom painting over assets** for marks and motifs, so they inherit the
+  palette and scale cleanly.
+
+## Strings
+
+* **Every user-visible string lives in `lib/l10n/app_en.arb`.** No exceptions,
+  including error copy, empty states and button labels.
+* Read them as `context.strings.<key>` (the `StringsContextX` extension).
+* After editing the ARB, run `flutter gen-l10n`. The generated output in
+  `lib/l10n/generated/` is committed and excluded from analysis; never edit it
+  by hand.
+
+## Dart style
+
+* **`const` wherever possible.** `prefer_const_*` are configured as **errors**,
+  not hints. Constructors are `const` unless they can't be.
+* Explicit types on locals and collection literals (`<Widget>[…]`) — this
+  codebase favours legibility over inference.
+* Single quotes, trailing commas, relative imports within `lib/`.
+* Constructors first in a class; `always_declare_return_types` on.
+* Widgets stay small. A `build` longer than a screenful should be split into
+  private widget classes, not helper methods returning `Widget`.
+* Comments explain **why**, not what. Don't narrate the code.
+
+---
+
+## Configuration placeholders
+
+Two things are intentionally unfilled, and the app is built to boot without
+them rather than crash:
+
+1. **`lib/core/config/firebase_options.dart`** — empty API keys. Replace with
+   `flutterfire configure --platforms=android,ios`. Until then
+   `DefaultFirebaseOptions.isConfigured` is false, `bootstrap` skips Firebase,
+   and `UnconfiguredAuthService` stands in — the sign-in screen loads and
+   reports a clear configuration error on submit.
+2. **`AppConfig`** — build-time values from `--dart-define`. Copy
+   `config/dev.json.example` to `config/dev.json` and run with
+   `--dart-define-from-file=config/dev.json`. `config/*.json` is gitignored.
+
+Neither file should ever be committed with real secrets.
+
+---
+
+## Commands
+
+```sh
+flutter pub get
+flutter gen-l10n                 # after editing lib/l10n/app_en.arb
+dart run build_runner build      # after editing drift tables
+dart format .                    # before every flutter test / flutter analyze / commit
+flutter analyze                  # must be clean; warnings are not acceptable
+flutter test
+flutter run --dart-define-from-file=config/dev.json
+```
+
+`flutter analyze` clean and `flutter test` green are the bar for any change.
+Run `dart format .` first, every time — not just on files you touched. A
+partial-repo `dart format` reformats whatever else has drifted since the last
+run and buries the real diff in whitespace noise; formatting the whole tree
+on every pass keeps that drift at zero instead of letting it accumulate for
+someone else to trip over.
+
+## Backend contract
+
+Perseus is documented by `docs/perseus-swagger.json` (a copy of the backend's
+generated spec). Route paths live in `services/api/api_endpoints.dart` — add
+there, not inline. Auth is `Authorization: Bearer <ID token>` on every `/api/v1`
+route; the interceptor handles attachment, one refresh-and-retry on 401, and
+sign-out on a second 401.
+
+Go omits zero values from JSON, so treat almost every field as absent-able and
+read it through the `JsonReader` extension in `services/api/models/json.dart`.
+
+The track geometry columns (`start_line`, `split_lines`, `corners`,
+`sample_driving_line`) are `json.RawMessage` passthroughs — the server never
+inspects them, so **their shape is a client-side contract**. Parse them
+defensively through `services/api/models/track_geometry.dart`, and keep the
+test fixtures copied from real seed rows so a shape change breaks a test rather
+than a screen.
+
+**The list endpoint never reports deletions** (it hard-filters `deleted =
+false`), so `updated_after` can only add or change rows. `TrackSyncController`
+compensates with a weekly full rebuild; drop it if Perseus starts sending
+tombstones.

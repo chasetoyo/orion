@@ -1,0 +1,398 @@
+{
+  "@@locale": "en",
+
+  "appName": "Orion",
+  "appTagline": "A pocket race engineer",
+
+  "actionContinue": "Continue",
+  "actionCancel": "Cancel",
+  "actionRetry": "Retry",
+  "actionDone": "Done",
+  "actionSave": "Save",
+  "actionClose": "Close",
+
+  "authSignInTitle": "Welcome back",
+  "authSignInSubtitle": "Sign in to pick up where you left off.",
+  "authSignUpTitle": "Create your account",
+  "authSignUpSubtitle": "Track days, laps and telemetry — all in one place.",
+  "authResetTitle": "Reset your password",
+  "authResetSubtitle": "We'll email you a link to set a new password.",
+
+  "authEmailLabel": "Email",
+  "authEmailHint": "you@example.com",
+  "authPasswordLabel": "Password",
+  "authPasswordHint": "At least 8 characters",
+  "authConfirmPasswordLabel": "Confirm password",
+
+  "authSignInAction": "Sign in",
+  "authSignUpAction": "Create account",
+  "authResetAction": "Send reset link",
+  "authSignOutAction": "Sign out",
+  "authForgotPasswordAction": "Forgot password?",
+  "authNoAccountPrompt": "No account yet?",
+  "authHasAccountPrompt": "Already have an account?",
+  "authResetSentTitle": "Check your inbox",
+  "authResetSentBody": "If an account exists for {email}, a reset link is on its way.",
+  "@authResetSentBody": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+
+  "authSignOutSheetTitle": "Sign out of Orion?",
+  "authSignOutSheetBody": "Your recorded sessions stay on this device. You'll need to sign in again to sync them.",
+
+  "authVerifyTitle": "Confirm your email",
+  "authVerifySubtitle": "We sent a link to {email}. Open it and you'll come straight back here.",
+  "@authVerifySubtitle": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "authVerifyWaiting": "Waiting for confirmation…",
+  "authVerifyHint": "Nothing in your inbox? Check spam, or send it again.",
+  "authVerifyResendAction": "Send it again",
+  "authVerifyResendCooldown": "Send it again in {seconds}s",
+  "@authVerifyResendCooldown": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "authVerifyResentNotice": "Sent. It can take a minute to arrive.",
+  "authVerifyCheckAction": "I've confirmed it",
+  "authVerifyNotConfirmedYet": "Not confirmed yet. Open the link, then try again.",
+  "authVerifyUseAnotherAccount": "Use a different account",
+
+  "validationEmailRequired": "Enter your email address",
+  "validationEmailInvalid": "That doesn't look like an email address",
+  "validationPasswordRequired": "Enter a password",
+  "validationPasswordTooShort": "Use at least 8 characters",
+  "validationPasswordMismatch": "Passwords don't match",
+
+  "errorTitle": "Something went wrong",
+  "errorNetwork": "No connection. Check your network and try again.",
+  "errorTimeout": "The request took too long. Try again.",
+  "errorServer": "The server had a problem. Try again shortly.",
+  "errorUnauthorized": "Your session expired. Sign in again.",
+  "errorNotFound": "We couldn't find what you were looking for.",
+  "errorUnknown": "An unexpected error occurred.",
+  "errorLocationPermission": "Orion needs location access to time your laps.",
+  "errorStorage": "Couldn't save to this device. Free up some space — your session is still being recorded.",
+  "errorInvalidCredentials": "That email and password don't match.",
+  "errorEmailInUse": "An account already uses that email.",
+  "errorWeakPassword": "Pick a stronger password.",
+  "errorUserDisabled": "This account has been disabled.",
+  "errorTooManyRequests": "Too many attempts. Wait a moment and try again.",
+  "errorRequiresRecentLogin": "For your security, sign out and back in, then try again.",
+  "errorAuthConfigMissing": "Auth isn't configured yet. Fill in the Firebase placeholders.",
+
+  "tabTracks": "Tracks",
+  "tabTimer": "Timer",
+  "tabSessions": "Sessions",
+
+  "menuTitle": "Menu",
+  "menuProfile": "Profile",
+  "menuSettings": "Settings",
+  "menuLeaderboard": "Leaderboard",
+  "menuVehicle": "Vehicle & OBD2",
+  "menuAbout": "About",
+  "menuSignedInAs": "Signed in as {email}",
+  "@menuSignedInAs": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+
+  "tracksTitle": "Tracks",
+  "tracksEmptyTitle": "No tracks yet",
+  "tracksEmptyBody": "Browse the catalog or draw your own start/finish line to get going.",
+  "tracksSearchHint": "Search circuits",
+  "tracksSearchClear": "Clear search",
+
+  "tracksLoadingTitle": "Loading circuits",
+  "tracksLoadingBody": "Fetching the track catalog. This happens once.",
+  "tracksNoMatchTitle": "No circuits match",
+  "tracksNoMatchBody": "Try a different search, or clear the filters you've set.",
+  "tracksSyncFailed": "Couldn't refresh the catalog. Showing what's already on this device.",
+  "tracksLocationUnavailable": "Sorted A–Z. Allow location access to sort by distance.",
+
+  "tracksSortFilterAction": "Sort & filter",
+  "tracksSortFilterTitle": "Sort & filter",
+  "tracksFilterActiveCount": "{count, plural, =1{1 filter} other{{count} filters}}",
+  "@tracksFilterActiveCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "tracksSortSection": "Sort by",
+  "tracksSortDistance": "Distance",
+  "tracksSortAlphabetical": "Name (A–Z)",
+  "tracksFilterTypeSection": "Track type",
+  "tracksFilterClear": "Clear filters",
+  "tracksFilterApply": "Show results",
+
+  "trackTypeCar": "Car",
+  "trackTypeKart": "Kart",
+  "trackTypeRc": "RC",
+
+  "trackConfigsSection": "Layouts",
+  "trackConfigDefault": "Default",
+  "trackConfigsEmptyTitle": "No layouts",
+  "trackConfigsEmptyBody": "This track has no configurations yet.",
+
+  "trackDistanceMiles": "{miles} mi",
+  "@trackDistanceMiles": {
+    "placeholders": { "miles": { "type": "String" } }
+  },
+  "trackDistanceKilometres": "{kilometres} km",
+  "@trackDistanceKilometres": {
+    "placeholders": { "kilometres": { "type": "String" } }
+  },
+  "trackLengthMiles": "{miles} mi",
+  "@trackLengthMiles": {
+    "placeholders": { "miles": { "type": "String" } }
+  },
+  "trackLengthKilometres": "{kilometres} km",
+  "@trackLengthKilometres": {
+    "placeholders": { "kilometres": { "type": "String" } }
+  },
+  "trackLengthFeet": "{feet} ft",
+  "@trackLengthFeet": {
+    "placeholders": { "feet": { "type": "String" } }
+  },
+  "trackLengthMetres": "{metres} m",
+  "@trackLengthMetres": {
+    "placeholders": { "metres": { "type": "String" } }
+  },
+
+  "sessionsTitle": "Sessions",
+  "sessionsEmptyTitle": "No sessions recorded",
+  "sessionsEmptyBody": "Pick a track, connect your adapter and your first session will show up here.",
+
+  "sessionsSearchHint": "Search sessions",
+  "sessionsSearchClear": "Clear search",
+  "sessionsLoadingTitle": "Loading sessions",
+  "sessionsLoadingBody": "Fetching your session history. This happens once.",
+  "sessionsNoMatchTitle": "No sessions match",
+  "sessionsNoMatchBody": "Try a different search, or clear the filters you've set.",
+  "sessionsSyncFailed": "Couldn't refresh your sessions. Showing what's already on this device.",
+
+  "sessionsSortFilterAction": "Sort & filter",
+  "sessionsSortFilterTitle": "Sort & filter",
+  "sessionsFilterActiveCount": "{count, plural, =1{1 filter} other{{count} filters}}",
+  "@sessionsFilterActiveCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "sessionsSortSection": "Sort by",
+  "sessionsSortDate": "Date",
+  "sessionsSortTrackName": "Track name",
+  "sessionsDateRangeSection": "Date",
+  "sessionsDateRangeAny": "All time",
+  "sessionsDateRangeLast7Days": "Last 7 days",
+  "sessionsDateRangeLast30Days": "Last 30 days",
+  "sessionsDateRangeThisYear": "This year",
+  "sessionsDateRangeCustom": "Custom range",
+  "sessionsDateRangeFromSheetTitle": "From",
+  "sessionsDateRangeToSheetTitle": "To",
+  "sessionsFilterClear": "Clear filters",
+  "sessionsFilterApply": "Show results",
+
+  "sessionsUnknownTrack": "Unknown track",
+  "sessionsScoring": "Scoring…",
+
+  "sessionsPendingWaiting": "Waiting",
+  "sessionsPendingUploading": "Uploading",
+  "sessionsPendingProcessing": "Processing",
+  "sessionsPendingLaps": "{count, plural, =1{1 lap} other{{count} laps}}",
+  "@sessionsPendingLaps": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "sessionsPendingSheetTitle": "Not uploaded yet",
+  "sessionsPendingSheetBody": "This session is saved on your phone. It'll upload on its own once you're back online.",
+  "sessionsPendingSheetFailedBody": "Something about this recording the server wouldn't accept. Retrying may not help, but the session is still safely on your phone.",
+  "sessionsPendingSheetProcessingBody": "Uploaded. It'll appear with your lap times once scoring finishes.",
+  "sessionsPendingRecorded": "Recorded {date}",
+  "@sessionsPendingRecorded": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "sessionsPendingPoints": "{count} data points",
+  "@sessionsPendingPoints": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "sessionSummaryRatingSection": "Rating",
+  "sessionSummaryScoreOverall": "Overall",
+  "sessionSummaryScorePerformance": "Performance",
+  "sessionSummaryScoreConsistency": "Consistency",
+  "sessionSummaryScoreHandling": "Handling",
+  "sessionSummaryBestLap": "Best lap",
+  "sessionSummaryLapCount": "Laps",
+  "sessionSummaryTotalTime": "Total time",
+  "sessionSummaryTopSpeed": "Top speed",
+  "sessionSummaryTopSpeedMph": "{speed} mph",
+  "@sessionSummaryTopSpeedMph": {
+    "placeholders": { "speed": { "type": "String" } }
+  },
+  "sessionSummaryTopSpeedKph": "{speed} km/h",
+  "@sessionSummaryTopSpeedKph": {
+    "placeholders": { "speed": { "type": "String" } }
+  },
+  "sessionSummaryLapsSection": "Laps",
+  "sessionSummaryOptimalLap": "Optimal lap",
+  "sessionSummaryOutLap": "Out lap",
+  "sessionSummaryScoringTitle": "Scoring in progress",
+  "sessionSummaryScoringBody": "Check back shortly — this can take a minute right after a session closes.",
+  "sessionSummaryLapNumber": "Lap {number}",
+  "@sessionSummaryLapNumber": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+
+  "lapPlaybackPlay": "Play",
+  "lapPlaybackPause": "Pause",
+  "lapPlaybackSpeed": "Speed",
+  "lapPlaybackGap": "Gap",
+  "lapPlaybackTimelineLabel": "Lap timeline",
+  "lapPlaybackEmptyTitle": "No telemetry for this lap",
+  "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
+
+  "lapTimerEmptyTitle": "No track selected",
+  "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",
+  "lapTimerChangeTrack": "Change track",
+  "lapTimerNoStartLine": "no start line recorded",
+  "lapTimerNoStartLineTitle": "This layout can't be timed",
+  "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
+  "lapTimerPermissionTitle": "Location access needed",
+  "lapTimerPermissionBody": "Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.",
+  "lapTimerPermissionAllow": "Allow location access",
+  "lapTimerPermissionSettings": "Open settings",
+  "lapTimerStart": "Start session",
+  "lapTimerPendingSection": "Not yet uploaded",
+  "lapTimerPendingSubtitle": "{count} laps, {samples} points",
+  "@lapTimerPendingSubtitle": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "samples": { "type": "int" }
+    }
+  },
+  "lapTimerUploading": "Uploading…",
+  "lapTimerUploadFailed": "Upload failed — {reason}",
+  "@lapTimerUploadFailed": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
+  "lapTimerRetry": "Retry",
+  "lapTimerDiscardTitle": "Discard this session?",
+  "lapTimerDiscardBody": "This recording hasn't been uploaded. Discarding it can't be undone.",
+  "lapTimerDiscardConfirm": "Discard",
+
+  "stopwatchWaitingForFix": "Waiting for GPS…",
+  "stopwatchOutLap": "Out lap — cross the line to start timing",
+  "stopwatchLastLap": "Last lap",
+  "stopwatchBestLap": "Best lap",
+  "stopwatchSessionTotal": "Session",
+  "stopwatchEnd": "End",
+  "stopwatchEndConfirmTitle": "End this session?",
+  "stopwatchEndConfirmBody": "Your laps so far will be saved and uploaded when you have a connection.",
+  "stopwatchEndConfirmAction": "End session",
+
+  "profileTitle": "Profile",
+  "profileVehicleLabel": "Vehicle",
+  "profileSessionHistory": "Session history",
+
+  "profileEmptyTitle": "Set up your profile",
+  "profileEmptyBody": "Add your name and a few details so your lap times have someone attached to them.",
+  "profileEmptyAction": "Create profile",
+
+  "profileCreateTitle": "Create profile",
+  "profileEditTitle": "Edit profile",
+  "profileDetailsSection": "Details",
+  "profileMeasurementsSection": "Measurements",
+
+  "profileUsernameLabel": "Username",
+  "profileUsernameHint": "How other drivers see you",
+  "profileFirstNameLabel": "First name",
+  "profileLastNameLabel": "Last name",
+  "profileGenderLabel": "Gender",
+  "profileHeightLabel": "Height",
+  "profileWeightLabel": "Weight",
+  "profileBirthdayLabel": "Birthday",
+  "profileNotSetLabel": "Not set",
+
+  "profilePhotoLabel": "Photo",
+  "profilePhotoSheetTitle": "Profile photo",
+  "profilePhotoTakePhoto": "Take a photo",
+  "profilePhotoChooseFromLibrary": "Choose from library",
+  "profilePhotoRemove": "Remove photo",
+  "profilePhotoDeviceOnlyNotice": "Saved on this device. It won't sync until photo hosting is set up.",
+  "profilePhotoFailed": "That photo couldn't be used. Check the app's camera and photo permissions.",
+
+  "profileGenderMale": "Male",
+  "profileGenderFemale": "Female",
+  "profileGenderOther": "Other",
+  "profileGenderUnspecified": "Prefer not to say",
+
+  "profileHeightSheetTitle": "Your height",
+  "profileWeightSheetTitle": "Your weight",
+  "profileBirthdaySheetTitle": "Your birthday",
+  "profileGenderSheetTitle": "Gender",
+
+  "unitFeetShort": "ft",
+  "unitInchesShort": "in",
+  "unitCentimetresShort": "cm",
+  "unitPoundsShort": "lb",
+  "unitKilogramsShort": "kg",
+  "profileHeightImperial": "{feet}′ {inches}″",
+  "@profileHeightImperial": {
+    "placeholders": {
+      "feet": { "type": "int" },
+      "inches": { "type": "int" }
+    }
+  },
+  "profileHeightMetric": "{centimetres} cm",
+  "@profileHeightMetric": {
+    "placeholders": { "centimetres": { "type": "int" } }
+  },
+  "profileWeightImperial": "{pounds} lb",
+  "@profileWeightImperial": {
+    "placeholders": { "pounds": { "type": "int" } }
+  },
+  "profileWeightMetric": "{kilograms} kg",
+  "@profileWeightMetric": {
+    "placeholders": { "kilograms": { "type": "int" } }
+  },
+
+  "validationUsernameRequired": "Pick a username",
+  "validationUsernameTooShort": "Use at least 3 characters",
+  "validationUsernameTooLong": "Use 30 characters or fewer",
+  "validationFirstNameRequired": "Enter your first name",
+  "validationLastNameRequired": "Enter your last name",
+
+  "profileSavedNotice": "Profile saved.",
+
+  "settingsTitle": "Settings",
+  "settingsAppearance": "Appearance",
+  "settingsThemeSystem": "Match system",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsUnits": "Units",
+  "settingsUnitsImperial": "Imperial · mph, ft, lb",
+  "settingsUnitsMetric": "Metric · km/h, cm, kg",
+
+  "settingsAccount": "Account",
+  "settingsAccountEmailLabel": "Email",
+  "settingsChangePassword": "Change password",
+  "settingsChangePasswordSentTitle": "Check your inbox",
+  "settingsChangePasswordSentBody": "We sent a link to {email} to set a new password.",
+  "@settingsChangePasswordSentBody": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "settingsDeleteAccount": "Delete account",
+  "settingsDeleteAccountSheetTitle": "Delete your account?",
+  "settingsDeleteAccountSheetBody": "This permanently removes your Orion account and everything tied to it. This can't be undone.",
+  "settingsDeleteAccountConfirm": "Delete account",
+
+  "settingsAbout": "About",
+  "settingsAboutLegalNotice": "Legal Notice",
+  "settingsAboutTermsOfService": "Terms of Service",
+  "settingsAboutPrivacyPolicy": "Privacy Policy",
+  "settingsAboutCaliforniaPrivacyNotice": "California Privacy Notice",
+  "settingsAboutLinkFailed": "Couldn't open that link.",
+  "settingsAboutVersionLabel": "Version {version} ({buildNumber})",
+  "@settingsAboutVersionLabel": {
+    "placeholders": {
+      "version": { "type": "String" },
+      "buildNumber": { "type": "String" }
+    }
+  },
+
+  "comingSoonLabel": "Coming soon"
+}
