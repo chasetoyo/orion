@@ -16,17 +16,24 @@ enum RecordingUploadState {
   /// A request is in flight. Nothing else may start a second one.
   uploading,
 
-  /// Accepted by the server. The row is deleted immediately afterwards, so
-  /// this state is only ever seen briefly — it exists so a crash mid-cleanup
-  /// doesn't look like a session that still needs uploading.
+  /// Accepted by the server, but not yet synced back to this device.
+  ///
+  /// A real state with a real duration, not a bookkeeping flicker: the row is
+  /// kept — and shown as a session still processing — until a session sync
+  /// succeeds and the server's own copy arrives. Deleting at the moment of
+  /// upload instead would make the session exist nowhere for the length of a
+  /// round trip. It is never uploaded again, because the server already has
+  /// it.
   uploaded,
 
-  /// Needs the user to decide.
+  /// Rejected in a way that retrying cannot fix — a malformed payload, or one
+  /// the server refuses outright.
   ///
-  /// Reached only when an attempt failed *ambiguously* — a timeout, where the
-  /// request may well have been accepted. Backfill has no idempotency key, so
-  /// retrying automatically is how you end up with the same session twice.
-  /// Ordinary network failures go back to [pending] and retry on their own.
+  /// Every recoverable failure, including a timeout, goes back to [pending]
+  /// and retries on its own: each upload carries an id the server recognises,
+  /// so a repeat returns the original session rather than creating a second.
+  /// Reaching this state means something is genuinely wrong and worth a human
+  /// deciding whether to retry or discard.
   failed;
 
   static RecordingUploadState fromName(String? value) {

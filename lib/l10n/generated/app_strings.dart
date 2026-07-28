@@ -886,6 +886,66 @@ abstract class AppStrings {
   /// **'Scoring…'**
   String get sessionsScoring;
 
+  /// No description provided for @sessionsPendingWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get sessionsPendingWaiting;
+
+  /// No description provided for @sessionsPendingUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading'**
+  String get sessionsPendingUploading;
+
+  /// No description provided for @sessionsPendingProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get sessionsPendingProcessing;
+
+  /// No description provided for @sessionsPendingLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lap} other{{count} laps}}'**
+  String sessionsPendingLaps(int count);
+
+  /// No description provided for @sessionsPendingSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded yet'**
+  String get sessionsPendingSheetTitle;
+
+  /// No description provided for @sessionsPendingSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This session is saved on your phone. It\'ll upload on its own once you\'re back online.'**
+  String get sessionsPendingSheetBody;
+
+  /// No description provided for @sessionsPendingSheetFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something about this recording the server wouldn\'t accept. Retrying may not help, but the session is still safely on your phone.'**
+  String get sessionsPendingSheetFailedBody;
+
+  /// No description provided for @sessionsPendingSheetProcessingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded. It\'ll appear with your lap times once scoring finishes.'**
+  String get sessionsPendingSheetProcessingBody;
+
+  /// No description provided for @sessionsPendingRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded {date}'**
+  String sessionsPendingRecorded(String date);
+
+  /// No description provided for @sessionsPendingPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} data points'**
+  String sessionsPendingPoints(int count);
+
   /// No description provided for @sessionSummaryRatingSection.
   ///
   /// In en, this message translates to:

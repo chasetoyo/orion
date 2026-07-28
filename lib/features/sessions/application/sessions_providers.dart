@@ -11,8 +11,11 @@ import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/api/sessions_api.dart';
 import '../../../services/database/database_providers.dart';
+import '../../../services/database/recorded_session.dart';
 import '../../../services/database/session_store.dart';
 import '../../../services/database/stored_session.dart';
+import '../../lap_timer/application/recording_upload_controller.dart';
+import '../../tracks/application/track_config_names.dart';
 import 'lap_analysis.dart';
 import 'session_filters.dart';
 import 'session_listing.dart';
@@ -112,16 +115,57 @@ sessionFiltersProvider =
       name: 'sessionFilters',
     );
 
-/// The list the screen renders.
+/// Local recordings that belong in the sessions list.
+///
+/// Everything finished but not yet confirmed back from the server. `recording`
+/// is excluded because that drive is still happening and the driver is looking
+/// at the stopwatch, not this list; `uploaded` is included because the server
+/// has it but this device hasn't synced it down yet, and dropping the row
+/// during that window is exactly the gap the placeholder exists to cover.
+final Provider<List<PendingSessionListing>> pendingSessionsProvider =
+    Provider<List<PendingSessionListing>>((Ref ref) {
+      final List<RecordedSession> recordings =
+          ref.watch(recordingsProvider).valueOrNull ??
+          const <RecordedSession>[];
+      final Map<String, TrackConfigNames> names = ref.watch(
+        trackConfigNamesProvider,
+      );
+
+      return <PendingSessionListing>[
+        for (final RecordedSession recording in recordings)
+          if (recording.uploadState != RecordingUploadState.recording)
+            PendingSessionListing(
+              recording: recording,
+              trackName: names[recording.trackConfigId]?.trackName,
+              configName: names[recording.trackConfigId]?.configName,
+            ),
+      ];
+    }, name: 'pendingSessions');
+
+/// The list the screen renders: synced sessions plus anything still on its way.
+///
+/// The outer [AsyncValue] follows the stored sessions alone. Recordings are
+/// best-effort — a list that waited for both streams would show its loading
+/// state longer than it does today, and an error reading local recordings must
+/// not blank out a session history that loaded perfectly well.
 final Provider<AsyncValue<List<SessionListing>>> visibleSessionsProvider =
     Provider<AsyncValue<List<SessionListing>>>((Ref ref) {
       final SessionFilters filters = ref.watch(sessionFiltersProvider);
+      final List<PendingSessionListing> pending = ref.watch(
+        pendingSessionsProvider,
+      );
 
       return ref
           .watch(storedSessionsProvider)
           .whenData(
-            (List<StoredSession> sessions) =>
-                applySessionFilters(sessions: sessions, filters: filters),
+            (List<StoredSession> sessions) => applySessionFilters(
+              listings: <SessionListing>[
+                ...pending,
+                for (final StoredSession session in sessions)
+                  SyncedSessionListing(session: session),
+              ],
+              filters: filters,
+            ),
           );
     }, name: 'visibleSessions');
 

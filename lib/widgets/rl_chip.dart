@@ -15,22 +15,39 @@ class RlChip extends StatelessWidget {
     this.onTap,
     this.icon,
     super.key,
-  });
+  }) : tone = null;
 
   /// Read-only variant for metadata that isn't a control.
   const RlChip.static({required this.label, this.icon, super.key})
     : selected = false,
-      onTap = null;
+      onTap = null,
+      tone = null;
+
+  /// Read-only, in a colour of its own — for a state the row is *in* rather
+  /// than a filter the user picked. [tone] carries the whole meaning, so it is
+  /// required here where it is optional nowhere else.
+  const RlChip.status({
+    required this.label,
+    required Color this.tone,
+    this.icon,
+    super.key,
+  }) : selected = false,
+       onTap = null;
 
   final String label;
   final bool selected;
   final VoidCallback? onTap;
   final IconData? icon;
 
+  /// Overrides the selected/unselected colouring entirely. Null everywhere
+  /// except [RlChip.status].
+  final Color? tone;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color foreground = selected ? palette.accent : palette.inkMuted;
+    final Color foreground =
+        tone ?? (selected ? palette.accent : palette.inkMuted);
 
     final Widget body = AnimatedContainer(
       duration: AppDurations.instant,
@@ -39,11 +56,15 @@ class RlChip extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: selected
-            ? palette.accent.withValues(alpha: 0.10)
-            : palette.surfaceRaised,
+        color: switch (tone) {
+          final Color tone => tone.withValues(alpha: 0.10),
+          _ when selected => palette.accent.withValues(alpha: 0.10),
+          _ => palette.surfaceRaised,
+        },
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
-        border: Border.all(color: selected ? palette.accent : palette.hairline),
+        border: Border.all(
+          color: tone ?? (selected ? palette.accent : palette.hairline),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

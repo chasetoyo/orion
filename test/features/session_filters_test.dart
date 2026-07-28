@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/features/sessions/application/session_filters.dart';
 import 'package:orion/features/sessions/application/session_listing.dart';
+import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
 
 StoredSession _session({
@@ -54,15 +55,21 @@ final List<StoredSession> _all = <StoredSession>[
   _unknownTrack,
 ];
 
+/// Wraps the stored fixtures the way the provider layer does.
+List<SessionListing> _synced(List<StoredSession> sessions) => <SessionListing>[
+  for (final StoredSession session in sessions)
+    SyncedSessionListing(session: session),
+];
+
 List<String> _ids(List<SessionListing> listings) => <String>[
-  for (final SessionListing l in listings) l.session.id,
+  for (final SessionListing l in listings) l.id,
 ];
 
 void main() {
   group('sorting', () {
     test('date puts the newest session first by default', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(),
         now: _now,
       );
@@ -78,7 +85,7 @@ void main() {
 
     test('trackName sorts alphabetically, unknown tracks last', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(sort: SessionSort.trackName),
         now: _now,
       );
@@ -96,7 +103,7 @@ void main() {
   group('date range', () {
     test('any shows everything, including sessions with no date', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(),
         now: _now,
       );
@@ -106,7 +113,7 @@ void main() {
 
     test('last7Days excludes anything older, and the dateless session', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(range: SessionDateRange.last7Days),
         now: _now,
       );
@@ -119,7 +126,7 @@ void main() {
 
     test('last30Days is a wider window than last7Days', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(range: SessionDateRange.last30Days),
         now: _now,
       );
@@ -136,7 +143,7 @@ void main() {
 
     test('thisYear excludes last year', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(range: SessionDateRange.thisYear),
         now: _now,
       );
@@ -147,7 +154,7 @@ void main() {
 
     test('custom uses the explicit from/to bounds', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: SessionFilters(
           range: SessionDateRange.custom,
           from: _now.subtract(const Duration(days: 25)),
@@ -162,7 +169,7 @@ void main() {
     test('a boundary date is inclusive on both ends', () {
       final DateTime exact = _now.subtract(const Duration(days: 5));
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: SessionFilters(
           range: SessionDateRange.custom,
           from: exact,
@@ -182,7 +189,7 @@ void main() {
       // A week later, "last 7 days" has moved — the session that used to
       // qualify no longer does, evaluated against the same filters object.
       final List<SessionListing> aWeekLater = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: filters,
         now: _now.add(const Duration(days: 7)),
       );
@@ -194,7 +201,7 @@ void main() {
   group('search', () {
     test('matches the track name', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(query: 'barber'),
         now: _now,
       );
@@ -204,7 +211,7 @@ void main() {
 
     test('matches the config name', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(query: 'short'),
         now: _now,
       );
@@ -214,7 +221,7 @@ void main() {
 
     test('ignores case and surrounding space', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(query: '  SUMMIT  '),
         now: _now,
       );
@@ -224,7 +231,7 @@ void main() {
 
     test('a session with no track name never matches a search', () {
       final List<SessionListing> listings = applySessionFilters(
-        sessions: _all,
+        listings: _synced(_all),
         filters: const SessionFilters(query: 'no-track'),
         now: _now,
       );
@@ -297,6 +304,77 @@ void main() {
             const SessionFilters(sort: SessionSort.trackName),
         isFalse,
       );
+    });
+  });
+
+  group('pending recordings', () {
+    PendingSessionListing pending({
+      String id = 'rec-1',
+      String? trackName,
+      DateTime? startedAt,
+    }) {
+      return PendingSessionListing(
+        recording: RecordedSession(
+          id: id,
+          startedAt: startedAt ?? DateTime.utc(2020),
+          uploadState: RecordingUploadState.pending,
+          createdAt: DateTime.utc(2020),
+        ),
+        trackName: trackName,
+      );
+    }
+
+    test('sort above synced sessions even when older', () {
+      // Dated years before everything else, and still first: a session the
+      // driver just finished must not be buried under their history.
+      final List<SessionListing> listings = applySessionFilters(
+        listings: <SessionListing>[..._synced(_all), pending()],
+        filters: const SessionFilters(),
+        now: _now,
+      );
+
+      expect(_ids(listings).first, 'rec-1');
+    });
+
+    test('stay pinned under the track-name sort', () {
+      // The case that motivates pinning: an unresolved layout has no track
+      // name, and _byTrackName sorts nameless rows last — straight back to
+      // the session appearing to have vanished.
+      final List<SessionListing> listings = applySessionFilters(
+        listings: <SessionListing>[..._synced(_all), pending()],
+        filters: const SessionFilters(sort: SessionSort.trackName),
+        now: _now,
+      );
+
+      expect(_ids(listings).first, 'rec-1');
+    });
+
+    test('a search still filters them by resolved name', () {
+      final List<SessionListing> listings = applySessionFilters(
+        listings: <SessionListing>[
+          ..._synced(_all),
+          pending(trackName: 'Summit Point'),
+          pending(id: 'rec-2', trackName: 'Barber Motorsports Park'),
+        ],
+        filters: const SessionFilters(query: 'summit'),
+        now: _now,
+      );
+
+      expect(_ids(listings), contains('rec-1'));
+      expect(_ids(listings), isNot(contains('rec-2')));
+    });
+
+    test('newest first among themselves', () {
+      final List<SessionListing> listings = applySessionFilters(
+        listings: <SessionListing>[
+          pending(startedAt: DateTime.utc(2026, 7, 20)),
+          pending(id: 'rec-2', startedAt: DateTime.utc(2026, 7, 24)),
+        ],
+        filters: const SessionFilters(),
+        now: _now,
+      );
+
+      expect(_ids(listings), <String>['rec-2', 'rec-1']);
     });
   });
 }

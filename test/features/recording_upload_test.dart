@@ -88,6 +88,7 @@ void main() {
   group('BackfillRequest', () {
     test('sorts samples ascending by recorded time', () {
       final BackfillRequest request = BackfillRequest(
+        uploadId: 'rec-1',
         trackConfigId: 'config',
         startedAt: at(0),
         endedAt: at(600),
@@ -101,8 +102,9 @@ void main() {
       final List<Object?> samples =
           request.toJson()['samples']! as List<Object?>;
 
-      // The server reads each lap's start from the first entry carrying that
-      // lap number, so order here decides every duration_ms.
+      // The server derives lap bounds from recorded_at now, so this is a
+      // guard for older deployments rather than the load-bearing thing it
+      // once was — an unsorted payload used to yield wrong durations silently.
       expect(
         samples.cast<Map<String, Object?>>().map(
           (Map<String, Object?> s) => s['recorded_at'],
@@ -117,6 +119,7 @@ void main() {
 
     test('never emits an elapsed_s of exactly zero', () {
       final BackfillRequest request = BackfillRequest(
+        uploadId: 'rec-1',
         trackConfigId: 'config',
         startedAt: at(0),
         endedAt: at(600),
@@ -128,13 +131,15 @@ void main() {
       final double elapsed =
           (samples.single as Map<String, Object?>)['elapsed_s']! as double;
 
-      // Go's binding:"required" on a float64 treats zero as absent and fails
-      // the entire upload with an opaque 400.
+      // Older servers tagged elapsed_s binding:"required", and Go reads a
+      // required numeric zero as absent — one such sample failed the whole
+      // upload with an opaque 400.
       expect(elapsed, greaterThan(0));
     });
 
     test('carries the out-lap as lap 0', () {
       final BackfillRequest request = BackfillRequest(
+        uploadId: 'rec-1',
         trackConfigId: 'config',
         startedAt: at(0),
         endedAt: at(600),
@@ -156,6 +161,7 @@ void main() {
 
     test('omits a null track config rather than sending null', () {
       final BackfillRequest request = BackfillRequest(
+        uploadId: 'rec-1',
         trackConfigId: null,
         startedAt: at(0),
         endedAt: at(600),
@@ -167,7 +173,7 @@ void main() {
   });
 
   group('uploading', () {
-    test('a success deletes the local recording', () async {
+    test('a success marks the recording but keeps it', () async {
       await seedFinishedRecording();
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
         sessionJson(),
@@ -179,8 +185,46 @@ void main() {
           .uploadPending();
 
       expect(http.paths, <String>['/api/v1/sessions/backfill']);
+
+      // Deleting here would leave the session existing nowhere until a sync
+      // brought the server's copy down. It waits to be reaped instead.
+      final RecordedSession recording = (await store.recordingById('rec-1'))!;
+      expect(recording.uploadState, RecordingUploadState.uploaded);
+      expect(recording.remoteSessionId, 'server-session-1');
+      expect(await store.nextPendingUpload(), isNull);
+    });
+
+    test('reaping clears recordings the server already has', () async {
+      await seedFinishedRecording();
+      await seedFinishedRecording(id: 'rec-2');
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionJson(),
+        sessionJson(id: 'server-session-2'),
+      ]);
+      final ProviderContainer container = containerWith(http);
+      final RecordingUploadController controller = container.read(
+        recordingUploadControllerProvider.notifier,
+      );
+
+      await controller.uploadPending();
+      await controller.reapUploaded();
+
       expect(await store.recordingById('rec-1'), isNull);
+      expect(await store.recordingById('rec-2'), isNull);
       expect(await store.samplesFor('rec-1'), isEmpty);
+    });
+
+    test('reaping leaves anything still waiting alone', () async {
+      await seedFinishedRecording();
+      final ProviderContainer container = containerWith(
+        ScriptedHttpService(<Object?>[]),
+      );
+
+      await container
+          .read(recordingUploadControllerProvider.notifier)
+          .reapUploaded();
+
+      expect(await store.recordingById('rec-1'), isNotNull);
     });
 
     test('asks for a longer timeout than the client default', () async {
@@ -258,28 +302,82 @@ void main() {
       },
     );
 
-    test(
-      'a timeout leaves it failed, not pending, and does not re-post',
-      () async {
-        await seedFinishedRecording();
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          const TimeoutFailure(),
-        ]);
-        final ProviderContainer container = containerWith(http);
+    test('a timeout stays pending and is retried on its own', () async {
+      await seedFinishedRecording();
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        const TimeoutFailure(),
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+      final RecordingUploadController controller = container.read(
+        recordingUploadControllerProvider.notifier,
+      );
+
+      await controller.uploadPending();
+
+      // A slow success and a lost request still look identical from here, but
+      // the upload id makes that harmless: the server recognises the repeat
+      // and hands back the session it already created, so no human is needed.
+      final RecordedSession recording = (await store.recordingById('rec-1'))!;
+      expect(recording.uploadState, RecordingUploadState.pending);
+      expect(await store.nextPendingUpload(), isNotNull);
+
+      await controller.uploadPending();
+
+      expect(
+        (await store.recordingById('rec-1'))!.uploadState,
+        RecordingUploadState.uploaded,
+      );
+      expect(http.paths, hasLength(2));
+    });
+
+    test('a rejected payload is parked rather than retried forever', () async {
+      await seedFinishedRecording();
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        const ServerFailure(statusCode: 400),
+      ]);
+      final ProviderContainer container = containerWith(http);
+
+      await container
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+
+      // A 400 will fail identically forever; retrying would only hide a bug.
+      expect(
+        (await store.recordingById('rec-1'))!.uploadState,
+        RecordingUploadState.failed,
+      );
+      expect(await store.nextPendingUpload(), isNull);
+    });
+
+    test('a rate limit, a server error and a 401 all stay pending', () async {
+      // 408 and 429 are 4xx but transient; a 401 means the session ended and
+      // the recording should wait for the next sign-in rather than ask for a
+      // tap. None of the three is the caller's fault.
+      for (final AppFailure failure in <AppFailure>[
+        const ServerFailure(statusCode: 429),
+        const ServerFailure(statusCode: 408),
+        const ServerFailure(statusCode: 503),
+        const UnauthorizedFailure(),
+      ]) {
+        final String id = 'rec-${failure.hashCode}';
+        await seedFinishedRecording(id: id);
+        final ProviderContainer container = containerWith(
+          ScriptedHttpService(<Object?>[failure]),
+        );
 
         await container
             .read(recordingUploadControllerProvider.notifier)
             .uploadPending();
 
-        // The server does its work before responding, so a slow success and a
-        // lost request look identical from here — and backfill has no
-        // idempotency key, so retrying is how one drive becomes two sessions.
-        final RecordedSession recording = (await store.recordingById('rec-1'))!;
-        expect(recording.uploadState, RecordingUploadState.failed);
-        expect(await store.nextPendingUpload(), isNull);
-        expect(http.paths, hasLength(1));
-      },
-    );
+        expect(
+          (await store.recordingById(id))!.uploadState,
+          RecordingUploadState.pending,
+          reason: '$failure should be retried, not parked',
+        );
+        await store.deleteRecording(id);
+      }
+    });
 
     test(
       'a failure stops the queue rather than hammering a dead network',
@@ -299,10 +397,10 @@ void main() {
       },
     );
 
-    test('an explicit retry can rescue an ambiguous failure', () async {
+    test('an explicit retry can rescue a parked recording', () async {
       await seedFinishedRecording();
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const TimeoutFailure(),
+        const ServerFailure(statusCode: 400),
         sessionJson(),
       ]);
       final ProviderContainer container = containerWith(http);
@@ -316,11 +414,31 @@ void main() {
         RecordingUploadState.failed,
       );
 
-      // The user asked, having decided a duplicate is the lesser risk.
+      // Automatic attempts skip a parked recording; asking is the way out.
       await controller.retry('rec-1');
 
-      expect(await store.recordingById('rec-1'), isNull);
+      expect(
+        (await store.recordingById('rec-1'))!.uploadState,
+        RecordingUploadState.uploaded,
+      );
       expect(http.paths, hasLength(2));
+    });
+
+    test('the request carries the recording id as its upload id', () async {
+      await seedFinishedRecording();
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+
+      await container
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+
+      // This is what makes a retry safe rather than duplicating the drive.
+      final Map<String, Object?> body =
+          http.writes.single.body! as Map<String, Object?>;
+      expect(body['upload_id'], 'rec-1');
     });
 
     test('discarding removes a recording the user gave up on', () async {

@@ -24,15 +24,16 @@ second session.
 recording, is unique per user, and a repeat returns the session already created
 instead of a new one.
 
-**Client workaround, still in place:** the recorder never retries automatically
-after a `TimeoutFailure` — the one failure where the original request may
-already have been accepted. It parks in `RecordingUploadState.failed` and waits
-for an explicit tap (`RecordingUploadController.retry`).
+**Client change: done.** `BackfillRequest` sends `RecordedSession.id` as
+`upload_id`, and `RecordingUploadController._stateFor` no longer treats a
+timeout as terminal. It now routes by permanence instead: a `ServerFailure` in
+400–499 other than 408 and 429 parks in `RecordingUploadState.failed`;
+everything else — timeouts, network failures, 5xx, and a 401 that survived the
+interceptor's refresh-and-replay — goes back to `pending` and retries on its
+own.
 
-**Client change still to make:** send `RecordedSession.id` as `upload_id`, then
-let a timeout retry automatically like every other transport failure. This is
-the user-visible payoff — an upload that currently needs a manual tap would
-just complete.
+**Left:** nothing. `RecordingUploadState.failed` is now reached only when the
+server rejected the payload in a way retrying cannot fix.
 
 ---
 

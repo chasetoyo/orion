@@ -7,6 +7,8 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/database/recorded_session.dart';
+import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_floating_header.dart';
@@ -15,11 +17,13 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
+import '../../shell/application/upload_scheduler.dart';
 import '../application/session_filters.dart';
 import '../application/session_listing.dart';
 import '../application/session_sync_controller.dart';
 import '../application/sessions_providers.dart';
 import 'session_summary_screen.dart';
+import 'widgets/pending_session_sheet.dart';
 import 'widgets/session_filter_sheet.dart';
 import 'widgets/session_row.dart';
 
@@ -67,9 +71,15 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
       ),
       slivers: <Widget>[
         RlRefreshControl(
-          onRefresh: () => ref
-              .read(sessionSyncControllerProvider.notifier)
-              .refreshManually(),
+          // A pull means "get me up to date", which includes anything still
+          // waiting to go up — so it flushes the upload queue first, and
+          // bypasses the scheduler's cooldown because the user asked.
+          onRefresh: () async {
+            await ref.read(uploadSchedulerProvider.notifier).uploadNow();
+            await ref
+                .read(sessionSyncControllerProvider.notifier)
+                .refreshManually();
+          },
         ),
 
         SliverPersistentHeader(
@@ -139,12 +149,24 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
             itemBuilder: (BuildContext context, int index) {
               final SessionListing listing = sessions[index];
               return RlEntrance(
+                // Keyed by identity, not position: a pending row sits at the
+                // top until it is reaped, and without a key Flutter would
+                // reuse its element for whatever synced row shifts up into
+                // that slot — two different row shapes at one index.
+                key: ValueKey<String>(listing.id),
                 index: index,
                 child: SessionRow(
                   listing: listing,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(SessionSummaryScreen.route(listing.session.id)),
+                  onTap: () => switch (listing) {
+                    SyncedSessionListing(:final StoredSession session) =>
+                      Navigator.of(
+                        context,
+                      ).push(SessionSummaryScreen.route(session.id)),
+                    // No server session to open yet, so the sheet is the
+                    // detail view: what was recorded, and why it is waiting.
+                    PendingSessionListing(:final RecordedSession recording) =>
+                      showPendingSessionSheet(context, recording),
+                  },
                 ),
               );
             },

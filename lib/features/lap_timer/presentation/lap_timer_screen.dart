@@ -37,23 +37,12 @@ class LapTimerScreen extends ConsumerStatefulWidget {
 }
 
 class _LapTimerScreenState extends ConsumerState<LapTimerScreen> {
-  @override
-  void initState() {
-    super.initState();
-    // A crash mid-session leaves a recording open with nothing waiting to
-    // finish it; opening this tab is the first reliable chance to catch up on
-    // that and on anything already queued for upload.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final RecordingUploadController uploads = ref.read(
-        recordingUploadControllerProvider.notifier,
-      );
-      final AppStrings strings = context.strings;
-      await uploads.recoverInterrupted();
-      if (!mounted) return;
-      unawaited(uploads.uploadPending(strings: strings));
-    });
-  }
+  // Crash recovery and the first upload attempt used to run from a post-frame
+  // callback here. They live in `UploadScheduler` now: this screen is built
+  // eagerly by the shell's IndexedStack, so a callback here fired once per
+  // launch rather than once per visit, and racing it against the scheduler
+  // would have meant one of the two silently losing to `uploadPending`'s
+  // in-flight guard.
 
   @override
   Widget build(BuildContext context) {

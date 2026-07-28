@@ -461,6 +461,51 @@ class AppStringsEn extends AppStrings {
   String get sessionsScoring => 'Scoring…';
 
   @override
+  String get sessionsPendingWaiting => 'Waiting';
+
+  @override
+  String get sessionsPendingUploading => 'Uploading';
+
+  @override
+  String get sessionsPendingProcessing => 'Processing';
+
+  @override
+  String sessionsPendingLaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count laps',
+      one: '1 lap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sessionsPendingSheetTitle => 'Not uploaded yet';
+
+  @override
+  String get sessionsPendingSheetBody =>
+      'This session is saved on your phone. It\'ll upload on its own once you\'re back online.';
+
+  @override
+  String get sessionsPendingSheetFailedBody =>
+      'Something about this recording the server wouldn\'t accept. Retrying may not help, but the session is still safely on your phone.';
+
+  @override
+  String get sessionsPendingSheetProcessingBody =>
+      'Uploaded. It\'ll appear with your lap times once scoring finishes.';
+
+  @override
+  String sessionsPendingRecorded(String date) {
+    return 'Recorded $date';
+  }
+
+  @override
+  String sessionsPendingPoints(int count) {
+    return '$count data points';
+  }
+
+  @override
   String get sessionSummaryRatingSection => 'Rating';
 
   @override

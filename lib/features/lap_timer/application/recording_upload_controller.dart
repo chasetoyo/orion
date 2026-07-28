@@ -43,24 +43,32 @@ class RecordingUploadController extends Notifier<bool> {
     }
   }
 
-  /// Uploads pending recordings until none are left or one fails.
+  /// Uploads pending recordings until none are left or one fails, and reports
+  /// how many the server accepted.
   ///
-  /// Serial on purpose: these payloads are large and the server processes
-  /// them synchronously, so two at once would compete for the same request
-  /// budget and make both slower.
-  Future<void> uploadPending({AppStrings? strings}) async {
-    if (state) return;
+  /// The count is what tells a caller whether anything changed server-side and
+  /// a session sync is worth running. Zero is the overwhelmingly common answer
+  /// — most triggers fire with an empty queue — so it is worth checking before
+  /// spending a request.
+  ///
+  /// Serial on purpose: these payloads are large, so two at once would compete
+  /// for the same request budget and make both slower.
+  Future<int> uploadPending({AppStrings? strings}) async {
+    if (state) return 0;
     state = true;
+    int uploaded = 0;
     try {
       RecordedSession? next = await _store.nextPendingUpload();
       while (next != null) {
         final bool succeeded = await _upload(next, strings: strings);
-        if (!succeeded) return;
+        if (!succeeded) break;
+        uploaded++;
         next = await _store.nextPendingUpload();
       }
     } finally {
       state = false;
     }
+    return uploaded;
   }
 
   /// Retries a recording the user was asked about.
@@ -84,6 +92,24 @@ class RecordingUploadController extends Notifier<bool> {
   Future<void> discard(String recordingId) =>
       _store.deleteRecording(recordingId);
 
+  /// Deletes the local copies of recordings the server has accepted.
+  ///
+  /// Called once a session sync has succeeded, so the handoff from local
+  /// placeholder to real session happens with no gap in between. Deleting is
+  /// unconditional rather than checking the row actually came back: the server
+  /// acknowledged the upload and we hold its session id, so keeping the
+  /// samples locally buys nothing and risks a second upload.
+  Future<void> reapUploaded() async {
+    final List<RecordedSession> recordings = await _store
+        .watchRecordings()
+        .first;
+    for (final RecordedSession recording in recordings) {
+      if (recording.uploadState == RecordingUploadState.uploaded) {
+        await _store.deleteRecording(recording.id);
+      }
+    }
+  }
+
   Future<bool> _upload(RecordedSession recording, {AppStrings? strings}) async {
     await _store.setUploadState(recording.id, RecordingUploadState.uploading);
 
@@ -106,19 +132,17 @@ class RecordingUploadController extends Notifier<bool> {
 
     switch (result) {
       case Ok<ApiSession>(:final ApiSession value):
+        // Marked, deliberately not deleted. The server has it, but the
+        // Sessions list won't until the next sync completes — and a recording
+        // deleted now would leave the session existing nowhere at all for the
+        // length of a round trip, which on a paddock connection is not a
+        // blink. It stays as a "processing" card until the real row lands, and
+        // `reapUploaded` clears it then.
         await _store.setUploadState(
           recording.id,
           RecordingUploadState.uploaded,
           remoteSessionId: value.id,
         );
-        // The session now arrives through the ordinary sessions sync, so the
-        // local copy has nothing left to say.
-        //
-        // No sync is kicked from here. The Sessions tab already syncs when it
-        // opens, which is exactly when anyone looks for the session that just
-        // uploaded — and firing one from a background upload would leave a
-        // request in flight with nothing waiting on it.
-        await _store.deleteRecording(recording.id);
         return true;
 
       case Err<ApiSession>(:final AppFailure failure):
@@ -132,17 +156,34 @@ class RecordingUploadController extends Notifier<bool> {
     }
   }
 
-  /// A timeout is the one failure that cannot be retried automatically.
+  /// Routes a failure by whether retrying could ever help.
   ///
-  /// The request may well have been accepted — the server does its work
-  /// before responding, so a slow success and a lost request look identical
-  /// from here — and backfill has no idempotency key, so an automatic retry
-  /// is how one drive becomes two sessions. Everything else is safely
-  /// transient and goes back in the queue.
+  /// Timeouts used to be terminal: the request might already have been
+  /// accepted, and with no idempotency key an automatic retry was how one
+  /// drive became two sessions. Now that every request carries an
+  /// [BackfillRequest.uploadId] the server recognises a repeat and returns the
+  /// original session, so a timeout is just another transient failure.
+  ///
+  /// What's left is permanence, and it does not map cleanly onto status
+  /// classes:
+  ///
+  /// * 401/403 arrive as [UnauthorizedFailure], never [ServerFailure]. They
+  ///   stay pending — the interceptor already refreshed and replayed once, so
+  ///   a surviving 401 means the session ended, and this recording should wait
+  ///   for the next sign-in rather than demand a tap.
+  /// * 408 and 429 are 4xx but plainly transient. A rate limit hit with six
+  ///   recordings queued must not park all six.
+  /// * 413 is the one permanent 4xx worth expecting from a long session, and
+  ///   only until chunked upload lands.
   static RecordingUploadState _stateFor(AppFailure failure) {
-    return failure is TimeoutFailure
-        ? RecordingUploadState.failed
-        : RecordingUploadState.pending;
+    if (failure case ServerFailure(:final int statusCode)
+        when statusCode >= 400 &&
+            statusCode < 500 &&
+            statusCode != 408 &&
+            statusCode != 429) {
+      return RecordingUploadState.failed;
+    }
+    return RecordingUploadState.pending;
   }
 }
 

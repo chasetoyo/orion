@@ -50,6 +50,7 @@ dependencies:
   # Reads the installed app's version for the About section. Confined to
   # lib/services/app_info — nothing else imports it.
   package_info_plus: ^9.0.1
+  connectivity_plus: ^7.3.1
 
 dev_dependencies:
   flutter_test:

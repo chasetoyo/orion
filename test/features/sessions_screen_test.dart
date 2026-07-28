@@ -8,6 +8,7 @@ import 'package:orion/features/sessions/presentation/session_summary_screen.dart
 import 'package:orion/features/sessions/presentation/sessions_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
@@ -15,6 +16,7 @@ import 'package:orion/widgets/rl_score_chip.dart';
 import 'package:orion/widgets/rl_search_field.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
+import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
 
@@ -56,11 +58,21 @@ final List<StoredSession> _catalog = <StoredSession>[
   ),
 ];
 
-Widget _host({List<StoredSession>? sessions, ScriptedHttpService? http}) {
+Widget _host({
+  List<StoredSession>? sessions,
+  ScriptedHttpService? http,
+  FakeRecordingStore? recordings,
+}) {
   return ProviderScope(
     overrides: <Override>[
       sessionStoreProvider.overrideWithValue(
         FakeSessionStore(sessions ?? _catalog),
+      ),
+      // Without this the list reaches the real drift database looking for
+      // local recordings. It survives that today only because recordings are
+      // read best-effort, which is not a thing to rely on in a test.
+      recordingStoreProvider.overrideWithValue(
+        recordings ?? FakeRecordingStore(),
       ),
       // The screen kicks off a sync on first build; give it something inert.
       httpServiceProvider.overrideWithValue(
@@ -286,6 +298,132 @@ void main() {
       await _pullToRefresh(tester);
 
       expect(http.paths, hasLength(2));
+    });
+  });
+
+  group('pending recordings', () {
+    /// A finished local recording that hasn't reached the server.
+    Future<FakeRecordingStore> pendingStore({
+      RecordingUploadState state = RecordingUploadState.pending,
+    }) async {
+      final FakeRecordingStore store = FakeRecordingStore();
+      await store.startRecording(
+        id: 'rec-1',
+        trackConfigId: 'summit-point-club',
+        startedAt: DateTime.utc(2026, 7, 27),
+      );
+      await store.appendSamples('rec-1', <RecordedSample>[
+        RecordedSample(
+          lapNumber: 1,
+          elapsedS: 1,
+          lat: 39.235,
+          lng: -77.968,
+          recordedAt: DateTime.utc(2026, 7, 27),
+        ),
+      ]);
+      await store.finishRecording('rec-1', DateTime.utc(2026, 7, 27, 1));
+      if (state != RecordingUploadState.pending) {
+        await store.setUploadState('rec-1', state);
+      }
+      return store;
+    }
+
+    testWidgets('show as a waiting card above the synced sessions', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(recordings: await pendingStore()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Waiting'), findsOneWidget);
+      // Pinned above a session from a week earlier.
+      final double pendingY = tester.getTopLeft(find.text('Waiting')).dy;
+      final double syncedY = tester.getTopLeft(find.text('Summit Point')).dy;
+      expect(pendingY, lessThan(syncedY));
+    });
+
+    testWidgets('a first-ever session suppresses the empty state', (
+      WidgetTester tester,
+    ) async {
+      // The exact case this feature exists for: nothing synced yet, one
+      // session just recorded. "No sessions recorded" would be a lie.
+      await tester.pumpWidget(
+        _host(sessions: <StoredSession>[], recordings: await pendingStore()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlEmptyState), findsNothing);
+      expect(find.text('Waiting'), findsOneWidget);
+    });
+
+    testWidgets('an uploaded-but-unsynced recording reads as processing', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          recordings: await pendingStore(state: RecordingUploadState.uploaded),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Processing'), findsOneWidget);
+    });
+
+    testWidgets('a session still being driven is not listed', (
+      WidgetTester tester,
+    ) async {
+      final FakeRecordingStore store = FakeRecordingStore();
+      await store.startRecording(
+        id: 'rec-live',
+        trackConfigId: 'summit-point-club',
+        startedAt: DateTime.utc(2026, 7, 27),
+      );
+
+      await tester.pumpWidget(_host(recordings: store));
+      await tester.pumpAndSettle();
+
+      // The driver is looking at the stopwatch, not this list.
+      expect(find.text('Waiting'), findsNothing);
+    });
+
+    testWidgets('tapping one opens the sheet rather than a summary', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(recordings: await pendingStore()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Waiting'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlSheet), findsOneWidget);
+      expect(find.text('Not uploaded yet'), findsOneWidget);
+      expect(find.byType(SessionSummaryScreen), findsNothing);
+    });
+
+    testWidgets('only a rejected one offers retry and discard', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(recordings: await pendingStore()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Waiting'));
+      await tester.pumpAndSettle();
+
+      // Merely waiting: it will sort itself out, so offering Discard here
+      // would invite throwing away a real drive for no reason.
+      expect(find.text('Discard'), findsNothing);
+      await tester.tapAt(const Offset(200, 20));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        _host(
+          recordings: await pendingStore(state: RecordingUploadState.failed),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Waiting'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Discard'), findsOneWidget);
     });
   });
 }

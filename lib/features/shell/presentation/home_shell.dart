@@ -11,6 +11,7 @@ import '../../lap_timer/presentation/lap_timer_screen.dart';
 import '../../sessions/presentation/sessions_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../tracks/presentation/tracks_screen.dart';
+import '../application/upload_scheduler.dart';
 import '../shell_tab.dart';
 import 'widgets/app_drawer.dart';
 
@@ -25,6 +26,12 @@ class HomeShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final ShellTab current = ref.watch(shellTabProvider);
+
+    // Starts the background upload schedule and ties its lifetime to the
+    // signed-in frame: AuthGate only builds this shell once someone is signed
+    // in, and disposes it on sign-out, so the scheduler can't outlive the
+    // token it needs.
+    ref.watch(uploadSchedulerProvider);
 
     return RlScaffold(
       drawer: const AppDrawer(),

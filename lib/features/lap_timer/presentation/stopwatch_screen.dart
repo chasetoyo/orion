@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,7 @@ import '../../../services/screen/screen_wake_service.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_sheet.dart';
+import '../../shell/application/upload_scheduler.dart';
 import '../application/lap_timer_state.dart';
 import '../application/session_recorder.dart';
 
@@ -95,6 +98,13 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
 
     await ref.read(sessionRecorderProvider.notifier).stop();
     ref.read(sessionRecorderProvider.notifier).reset();
+
+    // Try immediately rather than waiting for a scheduled trigger. Plenty of
+    // tracks have signal in the paddock, and a session that uploads before the
+    // driver has taken their helmet off never needs explaining. Unawaited: the
+    // upload is minutes of work and nothing here should block on it.
+    unawaited(ref.read(uploadSchedulerProvider.notifier).uploadNow());
+
     if (mounted) Navigator.of(context).pop();
   }
 

@@ -42,8 +42,9 @@ abstract interface class RecordingStore {
 
   /// The next recording eligible for an automatic upload attempt, or null.
   ///
-  /// Excludes [RecordingUploadState.failed] — those failed ambiguously and
-  /// need the user to ask again, because backfill cannot deduplicate.
+  /// Excludes [RecordingUploadState.failed] — a recording only reaches that
+  /// state when the server rejected it in a way that retrying cannot fix, so
+  /// re-sending it would fail identically forever.
   Future<RecordedSession?> nextPendingUpload();
 
   /// Every sample, ordered by [RecordedSample.recordedAt] ascending.

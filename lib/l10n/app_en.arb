@@ -190,6 +190,26 @@
   "sessionsUnknownTrack": "Unknown track",
   "sessionsScoring": "Scoring…",
 
+  "sessionsPendingWaiting": "Waiting",
+  "sessionsPendingUploading": "Uploading",
+  "sessionsPendingProcessing": "Processing",
+  "sessionsPendingLaps": "{count, plural, =1{1 lap} other{{count} laps}}",
+  "@sessionsPendingLaps": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "sessionsPendingSheetTitle": "Not uploaded yet",
+  "sessionsPendingSheetBody": "This session is saved on your phone. It'll upload on its own once you're back online.",
+  "sessionsPendingSheetFailedBody": "Something about this recording the server wouldn't accept. Retrying may not help, but the session is still safely on your phone.",
+  "sessionsPendingSheetProcessingBody": "Uploaded. It'll appear with your lap times once scoring finishes.",
+  "sessionsPendingRecorded": "Recorded {date}",
+  "@sessionsPendingRecorded": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "sessionsPendingPoints": "{count} data points",
+  "@sessionsPendingPoints": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
   "sessionSummaryRatingSection": "Rating",
   "sessionSummaryScoreOverall": "Overall",
   "sessionSummaryScorePerformance": "Performance",

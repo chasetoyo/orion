@@ -61,11 +61,11 @@ class SessionsApi {
 
   /// How long to allow a backfill upload.
   ///
-  /// Generous because the server does a great deal inside this one request:
-  /// it inserts every sample one row at a time, closes each lap, then computes
-  /// the whole summary — all before responding. A twenty-minute session at
-  /// 10 Hz is around twelve thousand rows. The default thirty seconds is not
-  /// close.
+  /// Generous because the request still carries every sample of a session — a
+  /// twenty-minute run at 10 Hz is around twelve thousand rows, and the server
+  /// inserts them all before responding. It no longer waits on scoring, which
+  /// happens in the background, so this is more headroom than it needs; the
+  /// cost of being wrong is a session parked for one retry, so it stays.
   static const Duration backfillTimeout = Duration(minutes: 5);
 
   /// `POST /api/v1/sessions/backfill` — uploads a session recorded offline.
@@ -74,11 +74,14 @@ class SessionsApi {
   /// `200` means the samples were appended to an existing overlapping session
   /// the server already knew about, which both come back the same way here.
   ///
-  /// **Not idempotent, and not safely retryable.** The server's overlap check
-  /// excludes `historical` sessions, so calling this twice with the same body
-  /// creates two sessions rather than deduplicating. A caller that cannot tell
-  /// whether a request arrived — a timeout — must ask the user rather than
-  /// retry.
+  /// **Idempotent, given a [BackfillRequest.uploadId].** The server keys that
+  /// id per user, so a repeat after a timeout returns the session it already
+  /// created rather than recording the drive twice — which is what makes an
+  /// automatic retry safe. Without one it falls back to matching overlapping
+  /// time ranges, and that check cannot see `historical` sessions.
+  ///
+  /// The returned session usually has **no summary yet**: scoring runs in the
+  /// background. `SessionSyncController` fills it in on a later sync.
   Future<Result<ApiSession>> backfill(BackfillRequest request) {
     return _http.post<ApiSession>(
       ApiEndpoints.sessionBackfill,

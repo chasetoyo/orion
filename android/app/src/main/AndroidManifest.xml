@@ -24,6 +24,11 @@
          is useless in a cradle, and waking it at speed is worse. -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
+    <!-- Recorded sessions upload themselves when a network appears, so the app
+         watches for that transition rather than waiting to be reopened. Read
+         only: this reports whether an interface is up, never who is on it. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
     <application
         android:label="Orion"
         android:name="${applicationName}"
