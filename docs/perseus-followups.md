@@ -1,106 +1,117 @@
 # Perseus follow-ups — backfill
 
-Everything the lap timer needs from `POST /api/v1/sessions/backfill` already
-works. This is not a list of bugs; it's a list of behaviours the client
-currently works around, written up so a future change to Perseus itself can
-retire the workaround rather than add a second one on top of it.
+All five items below are **implemented server-side**. They were never bugs;
+they were behaviours this client worked around, written up so the workaround
+could be retired rather than have a second one grow on top of it.
 
-None of this is implemented server-side by this change. The client-side
-workaround for each item is named so the two stay linked.
+What that means for Orion: **nothing is broken by the change, and nothing here
+is done yet on the client.** Every new field is optional and the response shape
+is unchanged, so the app keeps working exactly as it does today. Adopting them
+is a separate piece of work, listed under each item as *client change still to
+make*.
+
+Server side: `chasetoyo/perseus`, migration `20260728000001_backfill_idempotency`.
 
 ---
 
-## 1. No idempotency key
+## 1. No idempotency key — **fixed**
 
 `FindOverlappingSession` excludes sessions with `status = historical`, so a
-retried backfill POST is indistinguishable from a second drive and creates a
-second session. There's nothing in the request or response to detect a
-duplicate after the fact.
+retried backfill POST was indistinguishable from a second drive and created a
+second session.
 
-**Client workaround:** the recorder never retries automatically after a
-`TimeoutFailure` — that's the one failure where the original request may have
-already been accepted. It's parked in `RecordingUploadState.failed` and only
-retried on an explicit user tap (`RecordingUploadController.retry`). Every
-other transport failure is safely retried, because a real connection refusal
-or DNS failure means the server never saw the request.
+**Now:** the request accepts an optional `upload_id`. It identifies one
+recording, is unique per user, and a repeat returns the session already created
+instead of a new one.
 
-**Fix:** accept a client-generated idempotency key (the recorder's local
-`RecordedSession.id` is already a good candidate) on the backfill route, keyed
-per-user, so a retried request with the same key returns the original
-session rather than creating another one.
+**Client workaround, still in place:** the recorder never retries automatically
+after a `TimeoutFailure` — the one failure where the original request may
+already have been accepted. It parks in `RecordingUploadState.failed` and waits
+for an explicit tap (`RecordingUploadController.retry`).
 
----
-
-## 2. Lap duration comes from array order, not timestamps
-
-`closeBackfilledLaps` takes a lap's start time from whichever sample for that
-`lap_number` appears **first in the uploaded array** — not the sample with the
-earliest `recorded_at`. An unsorted payload silently produces wrong lap
-durations with no error.
-
-**Client workaround:** `BackfillRequest` sorts every sample by `recorded_at`
-ascending in its constructor (`_sortedByRecordedAt`), unconditionally. There is
-no path from a recording to a request that skips this.
-
-**Fix:** derive lap boundaries from `recorded_at`, not array position. The
-client already sends a timestamp on every sample; the server should trust it
-over ordering.
+**Client change still to make:** send `RecordedSession.id` as `upload_id`, then
+let a timeout retry automatically like every other transport failure. This is
+the user-visible payoff — an upload that currently needs a manual tap would
+just complete.
 
 ---
 
-## 3. One session per POST, and it can't be chunked
+## 2. Lap duration came from array order — **fixed**
 
-Splitting a large session across multiple backfill calls doesn't work for two
-independent reasons: `FindOverlappingSession` (see #1) would create one session
-per chunk instead of appending to the first, and `closeBackfilledLaps` skips
-any lap that already has `ended_at` set — so a lap split across a chunk
-boundary freezes at whatever duration the first chunk gave it.
+`closeBackfilledLaps` took a lap's start from whichever sample for that
+`lap_number` appeared **first in the uploaded array**, not the earliest
+`recorded_at`. An unsorted payload silently produced wrong durations with no
+error.
 
-**Client workaround:** the whole session goes up in a single request. At 10 Hz
-a 20-minute track session is on the order of 10–15k samples (a few MB), and the
-request carries a five-minute timeout (`SessionsApi.backfillTimeout`) instead
-of the transport's ordinary 30-second one, since the server inserts every
-sample and computes the summary synchronously before responding.
+**Now:** lap bounds are derived from `recorded_at` throughout — the earliest
+sample in the batch when the lap row is created, then recomputed from the
+stored rows when the upload finalizes. Array order no longer affects the result.
 
-**Fix:** either a bulk insert path that accepts multiple requests for the same
-session (needs #1 to identify "the same session" in the first place), or a
-streaming/chunked upload endpoint that assembles the samples server-side
-before running lap closure and summary computation once, at the end.
+**Client workaround, still in place:** `BackfillRequest` sorts every sample by
+`recorded_at` ascending in its constructor (`_sortedByRecordedAt`).
 
----
-
-## 4. The summary is computed synchronously inside the request
-
-Backfill inserts every sample, closes every lap, and computes the session
-summary all inside the HTTP request. For a session at the top of the size
-range in #3, that's thousands of row inserts plus the scoring pass before the
-response can return.
-
-**Client workaround:** none beyond the extended timeout in #3. If the request
-fails partway through, the app has no way to know how much of it landed.
-
-**Fix:** insert and return quickly (202-style), and compute the summary in the
-background the way it already works for live sessions — `SessionSyncController`
-already backfills summaries for sessions that don't have one yet, so a
-historical session missing its summary at first is a state the client already
-knows how to handle.
+**Client change still to make:** none required. The sort is now belt and
+braces, and it is worth keeping — it costs nothing and the server no longer
+depends on it.
 
 ---
 
-## 5. `elapsed_s` rejects an honest zero
+## 3. One session per POST, and it couldn't be chunked — **fixed**
 
-`elapsed_s` has `binding:"required"` on a `float64` field. Go's binding
-validator treats the zero value of any type as "absent" for a `required` tag,
-so a session's first sample — genuinely zero seconds in — fails Go's binding
-validation, and the whole request comes back as an opaque `400 {"error":
-"invalid payload"}` with nothing pointing at which field or sample caused it.
+Splitting a large session across calls failed twice over: the overlap check
+created one session per chunk, and `closeBackfilledLaps` skipped laps that
+already had `ended_at`, freezing a boundary-spanning lap at the first chunk's
+duration.
 
-**Client workaround:** `BackfillRequest` and `SessionRecorder` both floor
-`elapsed_s` at `minimumElapsedSeconds` (0.001s) rather than ever sending an
-exact `0.0`.
+**Now:** requests sharing an `upload_id` and numbered with `chunk_index`
+accumulate into one session. Laps close and the summary dispatches only when a
+request arrives with `final: true`. A `backfill_chunks` row per accepted chunk
+makes a replayed chunk a no-op rather than a double insert. Because lap bounds
+come from the stored samples rather than the request body, a lap split across
+two chunks reports the duration it actually had.
 
-**Fix:** drop `binding:"required"` from `elapsed_s` — a sample's position is
-guarded by its own required tags, and an absent `elapsed_s` versus an honest
-zero are already distinguishable by the field simply being present in the
-JSON body either way. Bulk-insert bugs are painful enough to debug without an
-error message that doesn't say which sample or field failed validation.
+**Client workaround, still in place:** the whole session goes up in one request
+with a five-minute timeout (`SessionsApi.backfillTimeout`).
+
+**Client change still to make:** split large recordings into chunks. Worth
+doing for the size range this was written about — a 20-minute session at 10 Hz
+is 10–15k samples and a few MB, on a paddock connection.
+
+---
+
+## 4. The summary was computed inside the request — **fixed**
+
+Backfill inserted every sample, closed every lap and computed the summary
+before responding, which is what made the extended timeout necessary.
+
+**Now:** backfill calls `DispatchIfAbsent` instead of `Compute`, so scoring
+runs in the background under the same redis lock a live session uses when the
+sweeper closes it. The request returns once the samples are durable.
+
+**Consequence worth knowing:** the session returned from a backfill now
+usually has **no summary yet**. `SessionSyncController` already backfills
+summaries for sessions missing one, so this needs no client change — but a
+screen that reads a summary straight off the backfill response would see null
+where it used to see a value. Nothing does that today.
+
+**Client change still to make:** none. The five-minute timeout could come down
+once chunking lands, but it is harmless as is.
+
+---
+
+## 5. `elapsed_s` rejected an honest zero — **fixed**
+
+`binding:"required"` on a `float64` meant Go's validator read a genuine `0.0`
+— a session's very first sample — as absent, failing the whole request with an
+opaque `400 {"error": "invalid payload"}` naming neither field nor sample.
+
+**Now:** the tag is gone. A sample's position is guarded by its own required
+tags, and zero round-trips correctly.
+
+**Client workaround, still in place:** `BackfillRequest` and `SessionRecorder`
+floor `elapsed_s` at `minimumElapsedSeconds` (0.001s).
+
+**Client change still to make:** drop the floor and send the true elapsed time.
+Low priority — a millisecond of error on the out-lap's first sample changes
+nothing anyone can measure — but it is a lie in the data that no longer needs
+telling.
