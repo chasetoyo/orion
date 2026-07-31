@@ -5,10 +5,13 @@ import 'dart:io';
 // from exactly one of them rather than ambiguously from both.
 import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
 import 'package:racebox_ble/racebox_ble.dart'
-    show raceBoxProfile, raceBoxSerialFrom;
+    show RaceBoxClient, RaceBoxData, raceBoxProfile, raceBoxSerialFrom;
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/units/geo_point.dart';
+import '../../../core/units/measured_acceleration.dart';
+import '../../../core/units/position_fix.dart';
 import '../../api/models/api_device.dart';
 import '../bluetooth_service.dart';
 import '../device_link.dart';
@@ -115,6 +118,85 @@ class SpringBluetoothService implements BluetoothService {
         ),
       );
     }
+  }
+
+  @override
+  Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
+    // Scan rather than reconnect by a remembered handle: the platform id is
+    // not stable on iOS, and a scan also proves the device is actually here
+    // before a session starts depending on it.
+    final BleDevice? found = await _findRaceBox(hardwareId);
+    if (found == null) {
+      throw const BluetoothFailure(BluetoothFailureReason.connectionFailed);
+    }
+
+    final RaceBoxClient client = RaceBoxClient(
+      backend: _backend,
+      deviceId: found.id,
+    );
+    _setLink(hardwareId, DeviceLinkState.connecting);
+
+    try {
+      await client.connect();
+      _platformIds[hardwareId] = found.id;
+      _setLink(hardwareId, DeviceLinkState.connected);
+
+      await for (final RaceBoxData reading in client.data) {
+        // The device's own verdict on its solution. Recording a position it
+        // has disowned would put the car somewhere it never was.
+        if (!reading.hasValidPosition) continue;
+        yield _toPositionFix(reading);
+      }
+    } finally {
+      _links.remove(hardwareId);
+      _platformIds.remove(hardwareId);
+      _publish();
+      await client.dispose();
+    }
+  }
+
+  Future<BleDevice?> _findRaceBox(String hardwareId) async {
+    try {
+      await for (final BleDevice device in _backend.scan(
+        profile: raceBoxProfile,
+        timeout: _raceBoxScanTimeout,
+      )) {
+        final String? serial = raceBoxSerialFrom(device.name);
+        if (serial != null && 'RACEBOX-$serial' == hardwareId) return device;
+      }
+    } on BleException {
+      return null;
+    }
+    return null;
+  }
+
+  /// Long enough for a device that is powered on but was advertising slowly,
+  /// short enough that a driver who left it at home is not held at the start
+  /// line indefinitely.
+  static const Duration _raceBoxScanTimeout = Duration(seconds: 12);
+
+  static PositionFix _toPositionFix(RaceBoxData reading) {
+    return PositionFix(
+      position: GeoPoint(
+        latitude: reading.latitude,
+        longitude: reading.longitude,
+      ),
+      // The device's clock, not the phone's. It is GNSS-disciplined, and it
+      // is what makes 25 Hz samples evenly spaced rather than jittered by
+      // however long the BLE stack sat on a notification.
+      timestamp: reading.timestampUtc ?? DateTime.now().toUtc(),
+      accuracyM: reading.horizontalAccuracyM,
+      // MSL rather than WGS: it is the figure that matches a map, and the one
+      // an exported data file is expected to carry.
+      altitudeM: reading.mslAltitudeM,
+      speedMph: reading.speedMph,
+      heading: reading.headingDegrees,
+      acceleration: MeasuredAcceleration(
+        longitudinalG: reading.gForceX,
+        lateralG: reading.gForceY,
+        verticalG: reading.gForceZ,
+      ),
+    );
   }
 
   @override

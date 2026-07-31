@@ -1,4 +1,5 @@
 import '../../core/result/result.dart';
+import '../../core/units/position_fix.dart';
 import '../api/models/api_device.dart';
 import 'device_link.dart';
 import 'discovered_device.dart';
@@ -57,6 +58,21 @@ abstract interface class BluetoothService {
   /// success so the caller can register it and hand it to the link registry
   /// without a second connect; call [disconnect] if registration then fails.
   Future<Result<VerifiedDevice>> verify(DiscoveredDevice device);
+
+  /// Live position fixes from the RaceBox recorded under [hardwareId].
+  ///
+  /// Scans for the device, connects, and emits only readings the receiver
+  /// vouches for — a 3D fix with its OK bit set and coordinates it has not
+  /// flagged invalid. Readings that fail that test are dropped rather than
+  /// recorded, because a position the device disowns is worse than a gap.
+  ///
+  /// **Ends when the link drops.** It does not reconnect and does not fall
+  /// back to the phone: a session that silently switched from 25 Hz measured
+  /// data to 1 Hz derived data halfway through would produce one file with
+  /// two incompatible halves and nothing to say which was which.
+  ///
+  /// Errors with a [BluetoothFailure] if no matching device can be found.
+  Stream<PositionFix> raceBoxFixes(String hardwareId);
 
   /// Drops the link to [hardwareId], if this app holds one.
   Future<void> disconnect(String hardwareId);

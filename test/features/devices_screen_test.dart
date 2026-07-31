@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/devices/presentation/devices_screen.dart';
 import 'package:orion/features/devices/presentation/widgets/device_card.dart';
@@ -40,6 +42,9 @@ Widget _host({required List<Object?> script, FakeBluetoothService? bluetooth}) {
       bluetoothServiceProvider.overrideWithValue(
         bluetooth ?? FakeBluetoothService(),
       ),
+      // The controller mirrors a paired RaceBox into local storage on every
+      // change to the list.
+      keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),

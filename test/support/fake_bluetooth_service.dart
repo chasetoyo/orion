@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
+import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
@@ -78,6 +79,28 @@ class FakeBluetoothService implements BluetoothService {
       setLink(value.hardwareId, DeviceLinkState.connected);
     }
     return result;
+  }
+
+  /// Fixes [raceBoxFixes] will emit, in order, before the stream ends.
+  ///
+  /// Ending the stream is how a test says the link dropped — the real service
+  /// does exactly that rather than reconnecting.
+  List<PositionFix> raceBoxFixes_ = <PositionFix>[];
+
+  /// Set to make [raceBoxFixes] fail, standing in for a device that is not
+  /// present.
+  AppFailure? raceBoxFailure;
+
+  final List<String> raceBoxRequests = <String>[];
+
+  @override
+  Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
+    raceBoxRequests.add(hardwareId);
+    final AppFailure? failure = raceBoxFailure;
+    if (failure != null) throw failure;
+    for (final PositionFix fix in raceBoxFixes_) {
+      yield fix;
+    }
   }
 
   @override

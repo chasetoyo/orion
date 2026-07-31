@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/devices/application/devices_controller.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/telemetry/telemetry_providers.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/scripted_http_service.dart';
@@ -27,6 +30,7 @@ Map<String, Object?> deviceJson({
 ProviderContainer makeContainer({
   required List<Object?> script,
   FakeBluetoothService? bluetooth,
+  KeyValueStore? prefs,
 }) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
@@ -34,6 +38,7 @@ ProviderContainer makeContainer({
       bluetoothServiceProvider.overrideWithValue(
         bluetooth ?? FakeBluetoothService(),
       ),
+      keyValueStoreProvider.overrideWithValue(prefs ?? InMemoryKeyValueStore()),
     ],
   );
   addTearDown(container.dispose);
@@ -170,6 +175,7 @@ void main() {
       overrides: <Override>[
         httpServiceProvider.overrideWithValue(http),
         bluetoothServiceProvider.overrideWithValue(FakeBluetoothService()),
+        keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       ],
     );
     addTearDown(container.dispose);
@@ -195,12 +201,117 @@ void main() {
     );
     await controller.load();
 
-    controller.addPaired(ApiDevice.fromJson(deviceJson()));
+    await controller.addPaired(ApiDevice.fromJson(deviceJson()));
 
     expect(container.read(devicesControllerProvider).devices, hasLength(1));
     // Idempotent: a stray second call must not duplicate the card.
-    controller.addPaired(ApiDevice.fromJson(deviceJson()));
+    await controller.addPaired(ApiDevice.fromJson(deviceJson()));
     expect(container.read(devicesControllerProvider).devices, hasLength(1));
+  });
+
+  // The recorder reads this at a track, where the devices endpoint is
+  // unreachable, so the list has to leave a usable trace behind it.
+  group('remembering the paired RaceBox', () {
+    test('a loaded RaceBox is written to local storage', () async {
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[
+          <Object?>[
+            deviceJson(id: 'rb', type: 1, name: 'RaceBox', mac: 'RB-123456'),
+          ],
+        ],
+        prefs: prefs,
+      );
+
+      await container.read(devicesControllerProvider.notifier).load();
+
+      expect(prefs.getString(pairedRaceBoxKey), 'RB-123456');
+    });
+
+    test('a list with no RaceBox clears it', () async {
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
+        ..setString(pairedRaceBoxKey, 'RB-STALE');
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[
+          <Object?>[deviceJson()],
+        ],
+        prefs: prefs,
+      );
+
+      await container.read(devicesControllerProvider.notifier).load();
+
+      // Unpaired on another phone: the recorder must stop waiting for a box
+      // this account no longer owns.
+      expect(prefs.getString(pairedRaceBoxKey), isNull);
+    });
+
+    test('removing the RaceBox forgets it', () async {
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[
+          <Object?>[
+            deviceJson(id: 'rb', type: 1, name: 'RaceBox', mac: 'RB-123456'),
+          ],
+          null,
+        ],
+        prefs: prefs,
+      );
+      final DevicesController controller = container.read(
+        devicesControllerProvider.notifier,
+      );
+      await controller.load();
+
+      await controller.remove(
+        container.read(devicesControllerProvider).devices.single,
+      );
+
+      expect(prefs.getString(pairedRaceBoxKey), isNull);
+    });
+
+    test('a refused removal keeps it remembered', () async {
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[
+          <Object?>[
+            deviceJson(id: 'rb', type: 1, name: 'RaceBox', mac: 'RB-123456'),
+          ],
+          const ServerFailure(statusCode: 500),
+        ],
+        prefs: prefs,
+      );
+      final DevicesController controller = container.read(
+        devicesControllerProvider.notifier,
+      );
+      await controller.load();
+
+      await controller.remove(
+        container.read(devicesControllerProvider).devices.single,
+      );
+
+      // The account still holds the device, so the next session should still
+      // record from it.
+      expect(prefs.getString(pairedRaceBoxKey), 'RB-123456');
+    });
+
+    test('pairing one remembers it without a round trip', () async {
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[<Object?>[]],
+        prefs: prefs,
+      );
+      final DevicesController controller = container.read(
+        devicesControllerProvider.notifier,
+      );
+      await controller.load();
+
+      await controller.addPaired(
+        ApiDevice.fromJson(
+          deviceJson(id: 'rb', type: 1, name: 'RaceBox', mac: 'RB-123456'),
+        ),
+      );
+
+      expect(prefs.getString(pairedRaceBoxKey), 'RB-123456');
+    });
   });
 
   group('ApiDevice', () {

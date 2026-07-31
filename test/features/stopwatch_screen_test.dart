@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/position_fix.dart';
@@ -65,6 +67,8 @@ Widget _host(StreamController<PositionFix> fixes) {
   return ProviderScope(
     overrides: <Override>[
       recordingStoreProvider.overrideWithValue(FakeRecordingStore()),
+      // No RaceBox remembered, so the recorder chooses the phone.
+      keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       locationServiceProvider.overrideWithValue(
         FakeLocationService(fixes: fixes.stream),
       ),

@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/storage/key_value_store.dart';
+import '../../../core/storage/storage_providers.dart';
 import '../../../core/sync/manual_refresh_throttle.dart';
 import '../../../services/api/devices_api.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
+import '../../../services/telemetry/telemetry_providers.dart';
 
 @immutable
 class DevicesState {
@@ -93,6 +96,20 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
 
   BluetoothService get _bluetooth => ref.read(bluetoothServiceProvider);
 
+  KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
+
+  /// Mirrors the paired RaceBox into local storage so the recorder can find
+  /// it at a track with no signal.
+  ///
+  /// Called on every change to the list rather than only on pairing, so a
+  /// device removed on another phone stops being remembered here too.
+  Future<void> _rememberRaceBox(List<ApiDevice> devices) async {
+    final ApiDevice? raceBox = devices
+        .where((ApiDevice d) => d.deviceType == ApiDeviceType.raceBoxMini)
+        .firstOrNull;
+    await rememberPairedRaceBox(_prefs, raceBox?.hardwareId);
+  }
+
   @override
   DevicesState build() => const DevicesState();
 
@@ -105,6 +122,7 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
     try {
       switch (await _api.listDevices()) {
         case Ok<List<ApiDevice>>(:final List<ApiDevice> value):
+          await _rememberRaceBox(value);
           state = state.copyWith(
             devices: value,
             isLoading: false,
@@ -155,13 +173,12 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
         // Only now is the device really gone, so only now do we drop the link
         // and the row.
         final bool bondCleared = await _bluetooth.forget(device.hardwareId);
-        state = state.copyWith(
-          devices: <ApiDevice>[
-            for (final ApiDevice existing in state.devices)
-              if (existing.id != device.id) existing,
-          ],
-          clearRemovalFailure: true,
-        );
+        final List<ApiDevice> remaining = <ApiDevice>[
+          for (final ApiDevice existing in state.devices)
+            if (existing.id != device.id) existing,
+        ];
+        await _rememberRaceBox(remaining);
+        state = state.copyWith(devices: remaining, clearRemovalFailure: true);
         return DeviceRemoval.removed(bondCleared: bondCleared);
     }
   }
@@ -171,14 +188,13 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
   /// The pairing screen already holds the created device, so re-fetching just
   /// to show it would put a spinner between the driver and the card they just
   /// made.
-  void addPaired(ApiDevice device) {
+  Future<void> addPaired(ApiDevice device) async {
     if (state.devices.any((ApiDevice existing) => existing.id == device.id)) {
       return;
     }
-    state = state.copyWith(
-      devices: <ApiDevice>[device, ...state.devices],
-      hasLoaded: true,
-    );
+    final List<ApiDevice> next = <ApiDevice>[device, ...state.devices];
+    await _rememberRaceBox(next);
+    state = state.copyWith(devices: next, hasLoaded: true);
   }
 
   void clearRemovalFailure() {

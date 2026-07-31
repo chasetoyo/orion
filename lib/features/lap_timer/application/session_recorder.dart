@@ -7,13 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/units/geo_bounds.dart';
 import '../../../core/units/lap_time.dart';
+import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/recording_store.dart';
-import '../../../services/location/location_providers.dart';
-import '../../../services/location/location_service.dart';
+import '../../../services/telemetry/telemetry_providers.dart';
+import '../../../services/telemetry/telemetry_source.dart';
 import 'derived_acceleration.dart';
 import 'lap_crossing_detector.dart';
 import 'lap_timer_state.dart';
@@ -82,7 +83,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
   RecordingStore get _store => ref.read(recordingStoreProvider);
 
-  LocationService get _location => ref.read(locationServiceProvider);
+  TelemetrySource get _source => ref.read(telemetrySourceProvider);
 
   @override
   LapTimerState build() {
@@ -104,14 +105,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
   Future<void> start(LapTimerSetup setup, {DateTime? now}) async {
     if (state.phase.isRecording) return;
 
-    final LocationAvailability availability = await _location.availability();
-    if (!availability.isGranted) {
-      _set(
-        state.copyWith(
-          phase: LapTimerPhase.idle,
-          failure: const PermissionFailure(),
-        ),
-      );
+    final AppFailure? notReady = await _source.checkReady();
+    if (notReady != null) {
+      _set(state.copyWith(phase: LapTimerPhase.idle, failure: notReady));
       return;
     }
 
@@ -149,11 +145,17 @@ class SessionRecorder extends Notifier<LapTimerState> {
       ),
     );
 
-    _subscription = _location.watch().listen(
+    _subscription = _source.watch().listen(
       _onFix,
       onError: (Object error) {
         debugPrint('Orion: position stream failed: $error');
-        _set(state.copyWith(failure: const UnknownFailure()));
+        // A source's own failure carries copy the driver can act on — "turn
+        // Bluetooth on" rather than a shrug.
+        _set(
+          state.copyWith(
+            failure: error is AppFailure ? error : const UnknownFailure(),
+          ),
+        );
       },
     );
   }
@@ -283,7 +285,11 @@ class SessionRecorder extends Notifier<LapTimerState> {
     final PositionFix? previous = _previousFix;
     _previousFix = fix;
 
-    final DerivedAcceleration g = previous == null
+    // A source with its own accelerometer wins outright. Differentiating a
+    // position that arrived alongside a measured value would be strictly
+    // worse: it lags, it smooths, and it cannot see a kerb strike at all.
+    final MeasuredAcceleration? measured = fix.acceleration;
+    final DerivedAcceleration derived = measured != null || previous == null
         ? DerivedAcceleration.zero
         : derivedAcceleration(previous: previous, current: fix);
 
@@ -302,10 +308,11 @@ class SessionRecorder extends Notifier<LapTimerState> {
         altitudeM: fix.altitudeM ?? 0,
         speedMph: fix.speedMph ?? 0,
         heading: fix.heading ?? 0,
-        accelX: g.longitudinalG,
-        accelY: g.lateralG,
-        // Vertical stays at its default of 1: no accelerometer, so gravity
-        // and nothing else.
+        accelX: measured?.longitudinalG ?? derived.longitudinalG,
+        accelY: measured?.lateralG ?? derived.lateralG,
+        // Without an accelerometer the vertical axis keeps its default of 1:
+        // gravity and nothing else, because nothing measured it.
+        accelZ: measured?.verticalG ?? 1,
         recordedAt: fix.timestamp,
       ),
     );
