@@ -14,8 +14,10 @@ import '../discovered_device.dart';
 
 /// [BluetoothService] backed by Spring's `ble_core`.
 ///
-/// The only file in the app permitted to import `package:ble_core` or
-/// `package:elm327_obd_bluetooth`. Everything above it names Orion's own
+/// One of only two files permitted to import Spring — the other is
+/// `bluetooth_providers.dart`, which names the backend to construct. Nothing
+/// else may import `package:elm327_obd_bluetooth` or the `package:ble_core`
+/// types it re-exports. Everything above it names Orion's own
 /// types and its `Result`/`AppFailure` pair, so replacing Spring — or
 /// swapping the BLE stack underneath it — is one new class and one line in
 /// `bluetooth_providers.dart`.

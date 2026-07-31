@@ -57,10 +57,27 @@ dependencies:
   # ble_core owns scanning, permissions and connections; elm327_obd_bluetooth
   # adds the OBD-II adapter's GATT profile on top. Per CLAUDE.md the OBD2
   # layer is not reimplemented here.
-  ble_core:
-    path: ../spring/packages/ble_core
+  #
+  # Spring is private, so this resolves over SSH and needs a key with read
+  # access — a developer's own for local work, a deploy key on CI. Switch the
+  # url to https://github.com/chasetoyo/spring.git to use a token through a git
+  # credential helper instead.
+  #
+  # ble_core is deliberately *not* listed separately even though the app uses
+  # its types. elm327_obd_bluetooth already depends on it by relative path, and
+  # pub rewrites that into a git dependency pinned at the resolved commit — so
+  # a second entry here naming a branch would be the same package under a
+  # different identity, and version solving fails outright. One entry, and
+  # ble_core arrives transitively at the same commit; the package re-exports it
+  # so the import still reads normally.
+  #
+  # `ref` tracks the branch carrying ble_core; move it to main once Spring's
+  # branch merges. pubspec.lock pins the exact commit either way.
   elm327_obd_bluetooth:
-    path: ../spring/packages/elm327_obd_bluetooth
+    git:
+      url: git@github.com:chasetoyo/spring.git
+      ref: claude/flutter-orion-init-is9eky
+      path: packages/elm327_obd_bluetooth
 
 dev_dependencies:
   flutter_test:

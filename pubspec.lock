@@ -42,11 +42,13 @@ packages:
     source: hosted
     version: "2.13.1"
   ble_core:
-    dependency: "direct main"
+    dependency: transitive
     description:
-      path: "../spring/packages/ble_core"
-      relative: true
-    source: path
+      path: "packages/ble_core"
+      ref: "3f5df5ec7119defe4b9b531ef0aff177528d1d43"
+      resolved-ref: "3f5df5ec7119defe4b9b531ef0aff177528d1d43"
+      url: "git@github.com:chasetoyo/spring.git"
+    source: git
     version: "0.1.0"
   bluez:
     dependency: transitive
@@ -259,16 +261,20 @@ packages:
   elm327_obd:
     dependency: transitive
     description:
-      path: "../spring/packages/elm327_obd"
-      relative: true
-    source: path
+      path: "packages/elm327_obd"
+      ref: "3f5df5ec7119defe4b9b531ef0aff177528d1d43"
+      resolved-ref: "3f5df5ec7119defe4b9b531ef0aff177528d1d43"
+      url: "git@github.com:chasetoyo/spring.git"
+    source: git
     version: "0.1.0"
   elm327_obd_bluetooth:
     dependency: "direct main"
     description:
-      path: "../spring/packages/elm327_obd_bluetooth"
-      relative: true
-    source: path
+      path: "packages/elm327_obd_bluetooth"
+      ref: "claude/flutter-orion-init-is9eky"
+      resolved-ref: "3f5df5ec7119defe4b9b531ef0aff177528d1d43"
+      url: "git@github.com:chasetoyo/spring.git"
+    source: git
     version: "0.2.0"
   fake_async:
     dependency: transitive

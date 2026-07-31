@@ -1,4 +1,8 @@
-import 'package:ble_core/ble_core.dart';
+// Reached through elm327_obd_bluetooth, which re-exports ble_core. Depending
+// on ble_core directly would declare the same package from the same repo
+// under a second identity — a branch ref here against the commit ref pub
+// derives for the transitive copy — which pub refuses to unify.
+import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'bluetooth_service.dart';
