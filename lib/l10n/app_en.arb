@@ -459,5 +459,55 @@
   },
   "pairingComingSoon": "Support for this device is coming soon.",
 
+  "obdChannelsTitle": "Engine channels",
+  "obdChannelsIntro": "Channels are read one at a time over the adapter, so fewer of them means each is read more often.",
+  "obdChannelsStandard": "Standard",
+  "obdChannelsCustom": "Custom",
+  "obdChannelsAdd": "Add a channel",
+  "obdChannelsEmptyTitle": "Nothing selected",
+  "obdChannelsEmptyBody": "Pick at least one channel and your next session will log it alongside your laps.",
+  "obdChannelsRetired": "Your car did not answer this one.",
+  "obdChannelDetail": "{request} · {unit}",
+  "@obdChannelDetail": {
+    "placeholders": {
+      "request": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "obdChannelName": "Name",
+  "obdChannelNameHint": "Boost (psi)",
+  "obdChannelNameHelp": "This becomes the column heading in an exported file.",
+  "obdChannelUnit": "Unit",
+  "obdChannelMode": "Mode",
+  "obdChannelPid": "PID",
+  "obdChannelPidHint": "1E1C",
+  "obdChannelBytes": "Bytes",
+  "obdChannelSigned": "Signed",
+  "obdChannelScale": "Scale",
+  "obdChannelOffset": "Offset",
+  "obdChannelHeader": "ECU header",
+  "obdChannelHeaderHint": "7E0, optional",
+  "obdChannelFormulaHelp": "Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.",
+  "obdChannelSave": "Save channel",
+  "obdChannelDelete": "Remove channel",
+  "obdChannelTest": "Test",
+  "obdChannelTestReading": "Reading {value}{unit}",
+  "@obdChannelTestReading": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "obdChannelTestNoAnswer": "No answer. Check the PID, and that the ignition is on.",
+  "obdChannelTestNoAdapter": "Pair an OBD-II adapter first.",
+  "obdChannelInvalidName": "Give the channel a name.",
+  "obdChannelInvalidPid": "A PID is whole bytes of hex, like 0C or 1E1C.",
+  "obdChannelInvalidNumber": "That is not a number.",
+  "obdChannelDuplicateName": "A channel already uses that name.",
+
+  "stopwatchObdLive": "OBD",
+  "stopwatchObdConnecting": "OBD…",
+  "stopwatchObdLost": "OBD lost",
+
   "comingSoonLabel": "Coming soon"
 }

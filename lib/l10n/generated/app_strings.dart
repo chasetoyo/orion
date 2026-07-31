@@ -1954,6 +1954,222 @@ abstract class AppStrings {
   /// **'Support for this device is coming soon.'**
   String get pairingComingSoon;
 
+  /// No description provided for @obdChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine channels'**
+  String get obdChannelsTitle;
+
+  /// No description provided for @obdChannelsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels are read one at a time over the adapter, so fewer of them means each is read more often.'**
+  String get obdChannelsIntro;
+
+  /// No description provided for @obdChannelsStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get obdChannelsStandard;
+
+  /// No description provided for @obdChannelsCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get obdChannelsCustom;
+
+  /// No description provided for @obdChannelsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a channel'**
+  String get obdChannelsAdd;
+
+  /// No description provided for @obdChannelsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing selected'**
+  String get obdChannelsEmptyTitle;
+
+  /// No description provided for @obdChannelsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one channel and your next session will log it alongside your laps.'**
+  String get obdChannelsEmptyBody;
+
+  /// No description provided for @obdChannelsRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your car did not answer this one.'**
+  String get obdChannelsRetired;
+
+  /// No description provided for @obdChannelDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{request} · {unit}'**
+  String obdChannelDetail(String request, String unit);
+
+  /// No description provided for @obdChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get obdChannelName;
+
+  /// No description provided for @obdChannelNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Boost (psi)'**
+  String get obdChannelNameHint;
+
+  /// No description provided for @obdChannelNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This becomes the column heading in an exported file.'**
+  String get obdChannelNameHelp;
+
+  /// No description provided for @obdChannelUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get obdChannelUnit;
+
+  /// No description provided for @obdChannelMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get obdChannelMode;
+
+  /// No description provided for @obdChannelPid.
+  ///
+  /// In en, this message translates to:
+  /// **'PID'**
+  String get obdChannelPid;
+
+  /// No description provided for @obdChannelPidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1E1C'**
+  String get obdChannelPidHint;
+
+  /// No description provided for @obdChannelBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes'**
+  String get obdChannelBytes;
+
+  /// No description provided for @obdChannelSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed'**
+  String get obdChannelSigned;
+
+  /// No description provided for @obdChannelScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale'**
+  String get obdChannelScale;
+
+  /// No description provided for @obdChannelOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Offset'**
+  String get obdChannelOffset;
+
+  /// No description provided for @obdChannelHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'ECU header'**
+  String get obdChannelHeader;
+
+  /// No description provided for @obdChannelHeaderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'7E0, optional'**
+  String get obdChannelHeaderHint;
+
+  /// No description provided for @obdChannelFormulaHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.'**
+  String get obdChannelFormulaHelp;
+
+  /// No description provided for @obdChannelSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save channel'**
+  String get obdChannelSave;
+
+  /// No description provided for @obdChannelDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove channel'**
+  String get obdChannelDelete;
+
+  /// No description provided for @obdChannelTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get obdChannelTest;
+
+  /// No description provided for @obdChannelTestReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {value}{unit}'**
+  String obdChannelTestReading(String value, String unit);
+
+  /// No description provided for @obdChannelTestNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer. Check the PID, and that the ignition is on.'**
+  String get obdChannelTestNoAnswer;
+
+  /// No description provided for @obdChannelTestNoAdapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair an OBD-II adapter first.'**
+  String get obdChannelTestNoAdapter;
+
+  /// No description provided for @obdChannelInvalidName.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the channel a name.'**
+  String get obdChannelInvalidName;
+
+  /// No description provided for @obdChannelInvalidPid.
+  ///
+  /// In en, this message translates to:
+  /// **'A PID is whole bytes of hex, like 0C or 1E1C.'**
+  String get obdChannelInvalidPid;
+
+  /// No description provided for @obdChannelInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a number.'**
+  String get obdChannelInvalidNumber;
+
+  /// No description provided for @obdChannelDuplicateName.
+  ///
+  /// In en, this message translates to:
+  /// **'A channel already uses that name.'**
+  String get obdChannelDuplicateName;
+
+  /// No description provided for @stopwatchObdLive.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD'**
+  String get stopwatchObdLive;
+
+  /// No description provided for @stopwatchObdConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD…'**
+  String get stopwatchObdConnecting;
+
+  /// No description provided for @stopwatchObdLost.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD lost'**
+  String get stopwatchObdLost;
+
   /// No description provided for @comingSoonLabel.
   ///
   /// In en, this message translates to:

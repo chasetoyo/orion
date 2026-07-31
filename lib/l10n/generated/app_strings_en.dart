@@ -1066,5 +1066,123 @@ class AppStringsEn extends AppStrings {
   String get pairingComingSoon => 'Support for this device is coming soon.';
 
   @override
+  String get obdChannelsTitle => 'Engine channels';
+
+  @override
+  String get obdChannelsIntro =>
+      'Channels are read one at a time over the adapter, so fewer of them means each is read more often.';
+
+  @override
+  String get obdChannelsStandard => 'Standard';
+
+  @override
+  String get obdChannelsCustom => 'Custom';
+
+  @override
+  String get obdChannelsAdd => 'Add a channel';
+
+  @override
+  String get obdChannelsEmptyTitle => 'Nothing selected';
+
+  @override
+  String get obdChannelsEmptyBody =>
+      'Pick at least one channel and your next session will log it alongside your laps.';
+
+  @override
+  String get obdChannelsRetired => 'Your car did not answer this one.';
+
+  @override
+  String obdChannelDetail(String request, String unit) {
+    return '$request · $unit';
+  }
+
+  @override
+  String get obdChannelName => 'Name';
+
+  @override
+  String get obdChannelNameHint => 'Boost (psi)';
+
+  @override
+  String get obdChannelNameHelp =>
+      'This becomes the column heading in an exported file.';
+
+  @override
+  String get obdChannelUnit => 'Unit';
+
+  @override
+  String get obdChannelMode => 'Mode';
+
+  @override
+  String get obdChannelPid => 'PID';
+
+  @override
+  String get obdChannelPidHint => '1E1C';
+
+  @override
+  String get obdChannelBytes => 'Bytes';
+
+  @override
+  String get obdChannelSigned => 'Signed';
+
+  @override
+  String get obdChannelScale => 'Scale';
+
+  @override
+  String get obdChannelOffset => 'Offset';
+
+  @override
+  String get obdChannelHeader => 'ECU header';
+
+  @override
+  String get obdChannelHeaderHint => '7E0, optional';
+
+  @override
+  String get obdChannelFormulaHelp =>
+      'Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.';
+
+  @override
+  String get obdChannelSave => 'Save channel';
+
+  @override
+  String get obdChannelDelete => 'Remove channel';
+
+  @override
+  String get obdChannelTest => 'Test';
+
+  @override
+  String obdChannelTestReading(String value, String unit) {
+    return 'Reading $value$unit';
+  }
+
+  @override
+  String get obdChannelTestNoAnswer =>
+      'No answer. Check the PID, and that the ignition is on.';
+
+  @override
+  String get obdChannelTestNoAdapter => 'Pair an OBD-II adapter first.';
+
+  @override
+  String get obdChannelInvalidName => 'Give the channel a name.';
+
+  @override
+  String get obdChannelInvalidPid =>
+      'A PID is whole bytes of hex, like 0C or 1E1C.';
+
+  @override
+  String get obdChannelInvalidNumber => 'That is not a number.';
+
+  @override
+  String get obdChannelDuplicateName => 'A channel already uses that name.';
+
+  @override
+  String get stopwatchObdLive => 'OBD';
+
+  @override
+  String get stopwatchObdConnecting => 'OBD…';
+
+  @override
+  String get stopwatchObdLost => 'OBD lost';
+
+  @override
   String get comingSoonLabel => 'Coming soon';
 }

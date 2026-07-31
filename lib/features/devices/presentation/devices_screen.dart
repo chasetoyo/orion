@@ -20,6 +20,7 @@ import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../../widgets/rl_swipe_action.dart';
+import '../../obd/presentation/obd_channels_screen.dart';
 import '../application/devices_controller.dart';
 import 'pairing_screen.dart';
 import 'widgets/device_card.dart';
@@ -198,6 +199,13 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                         linkState:
                             links[device.hardwareId] ??
                             DeviceLinkState.disconnected,
+                        // Only an OBD-II adapter has anything to configure:
+                        // its channel list. A RaceBox streams what it streams.
+                        onTap: device.deviceType == ApiDeviceType.veepeak
+                            ? () => Navigator.of(
+                                context,
+                              ).push(ObdChannelsScreen.route())
+                            : null,
                       ),
                     ),
                   );

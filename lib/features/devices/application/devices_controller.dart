@@ -112,6 +112,14 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
 
     await rememberPairedRaceBox(_prefs, firstOf(ApiDeviceType.raceBoxMini));
     await rememberPairedObdAdapter(_prefs, firstOf(ApiDeviceType.veepeak));
+
+    // The store is mutated in place, so nothing tells the providers that read
+    // it to look again. Without this, pairing a device and then starting a
+    // session in the same app run would record from whatever was paired when
+    // those providers were first built.
+    ref
+      ..invalidate(telemetrySourceProvider)
+      ..invalidate(pairedObdAdapterProvider);
   }
 
   @override

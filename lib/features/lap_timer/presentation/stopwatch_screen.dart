@@ -14,8 +14,10 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/obd/obd_collector.dart';
 import '../../../services/screen/screen_providers.dart';
 import '../../../services/screen/screen_wake_service.dart';
+import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_sheet.dart';
@@ -312,6 +314,10 @@ class _StatusArea extends StatelessWidget {
             RlNotice(message: state.failure!.describe(strings)),
             const SizedBox(height: AppSpacing.md),
           ],
+          if (state.obdLink != ObdLinkState.off) ...<Widget>[
+            _ObdPill(state: state.obdLink),
+            const SizedBox(height: AppSpacing.md),
+          ],
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,6 +343,48 @@ class _StatusArea extends StatelessWidget {
           _EndButton(label: strings.stopwatchEnd, onPressed: onEnd),
         ],
       ),
+    );
+  }
+}
+
+/// Whether engine data is being logged, and nothing more.
+///
+/// A pill, not a gauge. The driver needs to know the adapter is answering;
+/// a live RPM readout would compete with the delta for the one glance they
+/// can spare.
+class _ObdPill extends StatelessWidget {
+  const _ObdPill({required this.state});
+
+  final ObdLinkState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+
+    final (String label, Color tone, IconData icon) = switch (state) {
+      ObdLinkState.live => (
+        strings.stopwatchObdLive,
+        palette.linkUp,
+        Icons.speed_rounded,
+      ),
+      ObdLinkState.connecting => (
+        strings.stopwatchObdConnecting,
+        palette.linkPending,
+        Icons.bluetooth_searching_rounded,
+      ),
+      // `off` never reaches here — the caller hides the pill entirely, since
+      // a driver with no adapter should not be told about one.
+      ObdLinkState.off || ObdLinkState.lost => (
+        strings.stopwatchObdLost,
+        palette.linkDown,
+        Icons.bluetooth_disabled_rounded,
+      ),
+    };
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: RlChip.status(label: label, tone: tone, icon: icon),
     );
   }
 }

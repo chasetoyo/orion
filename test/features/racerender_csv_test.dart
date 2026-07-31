@@ -234,6 +234,36 @@ void main() {
       expect(_lines(csv)[2], endsWith('0,1.00,'));
       expect(_lines(csv)[3], endsWith('0,,2.00'));
     });
+
+    test('the shape the recorder actually writes comes out sparse', () {
+      // What a session with a RaceBox and an adapter produces: a burst of
+      // fixes, engine data on the one sample where a reading landed. The
+      // blanks are the point — RaceRender interpolates a ` *OBD` column
+      // itself, and repeating the value would flatten it into a staircase.
+      final String csv = RaceRenderCsv.build(
+        samples: <ApiTelemetrySample>[
+          _sample(
+            elapsedS: 1,
+            obdUpdate: true,
+            obd: <String, Object?>{'Engine RPM': 3200},
+          ),
+          _sample(elapsedS: 1.04),
+          _sample(elapsedS: 1.08),
+          _sample(
+            elapsedS: 1.12,
+            obdUpdate: true,
+            obd: <String, Object?>{'Engine RPM': 3450},
+          ),
+        ],
+      );
+
+      final List<String> rows = _lines(csv).skip(2).toList();
+      expect(rows, hasLength(4));
+      expect(rows[0], endsWith('1,3200.00'));
+      expect(rows[1], endsWith('0,'));
+      expect(rows[2], endsWith('0,'));
+      expect(rows[3], endsWith('1,3450.00'));
+    });
   });
 
   group('file name', () {

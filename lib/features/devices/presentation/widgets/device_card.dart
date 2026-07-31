@@ -7,19 +7,60 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_device.dart';
 import '../../../../services/bluetooth/device_link.dart';
 import '../../../../widgets/rl_chip.dart';
+import '../../../../widgets/rl_pressable.dart';
 
 /// One paired device: what it is, how to identify it, and whether we can talk
 /// to it right now.
 class DeviceCard extends StatelessWidget {
-  const DeviceCard({required this.device, required this.linkState, super.key});
+  const DeviceCard({
+    required this.device,
+    required this.linkState,
+    this.onTap,
+    super.key,
+  });
 
   final ApiDevice device;
   final DeviceLinkState linkState;
+
+  /// Opens whatever this device has to configure. Null for hardware with
+  /// nothing to set — a RaceBox streams what it streams.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
 
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.995,
+      highlight: onTap == null
+          ? null
+          : context.palette.ink.withValues(alpha: 0.04),
+      child: _Body(device: device, linkState: linkState, strings: strings),
+    );
+  }
+
+  static String _typeLabel(AppStrings strings, ApiDeviceType type) =>
+      switch (type) {
+        ApiDeviceType.raceBoxMini => strings.devicesTypeRaceBoxMini,
+        ApiDeviceType.veepeak => strings.devicesTypeVeepeak,
+        ApiDeviceType.unknown => strings.devicesTypeUnknown,
+      };
+}
+
+class _Body extends StatelessWidget {
+  const _Body({
+    required this.device,
+    required this.linkState,
+    required this.strings,
+  });
+
+  final ApiDevice device;
+  final DeviceLinkState linkState;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.gutter,
@@ -40,7 +81,7 @@ class DeviceCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
-                  _typeLabel(strings, device.deviceType),
+                  DeviceCard._typeLabel(strings, device.deviceType),
                   style: context.typography.bodySmall?.copyWith(
                     color: context.palette.inkMuted,
                   ),
@@ -68,13 +109,6 @@ class DeviceCard extends StatelessWidget {
       ),
     );
   }
-
-  static String _typeLabel(AppStrings strings, ApiDeviceType type) =>
-      switch (type) {
-        ApiDeviceType.raceBoxMini => strings.devicesTypeRaceBoxMini,
-        ApiDeviceType.veepeak => strings.devicesTypeVeepeak,
-        ApiDeviceType.unknown => strings.devicesTypeUnknown,
-      };
 }
 
 class _LinkPill extends StatelessWidget {
