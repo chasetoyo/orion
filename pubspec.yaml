@@ -64,12 +64,12 @@ dependencies:
   # credential helper instead.
   #
   # ble_core is deliberately *not* listed separately even though the app uses
-  # its types. elm327_obd_bluetooth already depends on it by relative path, and
+  # its types. Both packages below already depend on it by relative path, and
   # pub rewrites that into a git dependency pinned at the resolved commit — so
-  # a second entry here naming a branch would be the same package under a
-  # different identity, and version solving fails outright. One entry, and
-  # ble_core arrives transitively at the same commit; the package re-exports it
-  # so the import still reads normally.
+  # an entry here naming a branch would be the same package under a different
+  # identity, and version solving fails outright. Listing only the device
+  # families works because they resolve to one commit and therefore to one
+  # ble_core, which both re-export, so the imports still read normally.
   #
   # `ref` tracks the branch carrying ble_core; move it to main once Spring's
   # branch merges. pubspec.lock pins the exact commit either way.
@@ -78,6 +78,11 @@ dependencies:
       url: git@github.com:chasetoyo/spring.git
       ref: claude/flutter-orion-init-is9eky
       path: packages/elm327_obd_bluetooth
+  racebox_ble:
+    git:
+      url: git@github.com:chasetoyo/spring.git
+      ref: claude/flutter-orion-init-is9eky
+      path: packages/racebox_ble
 
   # Hands an exported file to the OS share sheet. Confined to
   # lib/services/export — nothing else imports it.

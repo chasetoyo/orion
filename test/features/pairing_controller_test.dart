@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
 import 'package:orion/features/devices/application/pairing_controller.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
@@ -236,6 +237,56 @@ void main() {
       pairingControllerProvider(ApiDeviceType.veepeak),
     );
     expect(state.found.single.type, ApiDeviceType.veepeak);
+  });
+  test('a RaceBox is pairable, identified by its advertised serial', () async {
+    // The rung of the identity ladder that survives the iOS/Android split: a
+    // serial the device published resolves the same on both platforms, unlike
+    // a MAC or a CoreBluetooth UUID.
+    const DiscoveredDevice raceBox = DiscoveredDevice(
+      platformId: 'AA:11:22:33:44:55',
+      name: 'RaceBox Mini 3241059358',
+      rssi: -45,
+      type: ApiDeviceType.raceBoxMini,
+    );
+    final FakeBluetoothService bluetooth =
+        FakeBluetoothService(scanResults: <DiscoveredDevice>[raceBox])
+          ..verifyResult = (DiscoveredDevice device) => Ok<VerifiedDevice>(
+            VerifiedDevice(
+              platformId: device.platformId,
+              hardwareId: 'RACEBOX-3241059358',
+              name: device.displayName,
+              type: device.type,
+              identitySource: DeviceIdentitySource.deviceReported,
+            ),
+          );
+
+    final result = makeContainer(
+      script: <Object?>[
+        <String, Object?>{
+          'id': 'device-2',
+          'user_id': 'user-1',
+          'device_type': 1,
+          'device_name': 'RaceBox Mini 3241059358',
+          'mac_address': 'RACEBOX-3241059358',
+        },
+      ],
+      bluetooth: bluetooth,
+      keepAlive: ApiDeviceType.raceBoxMini,
+    );
+
+    await result.container
+        .read(pairingControllerProvider(ApiDeviceType.raceBoxMini).notifier)
+        .pair(raceBox);
+
+    final PairingState state = result.container.read(
+      pairingControllerProvider(ApiDeviceType.raceBoxMini),
+    );
+    expect(state.stage, PairingStage.paired);
+    expect(
+      (result.http.writes.single.body! as Map<String, Object?>)['mac_address'],
+      'RACEBOX-3241059358',
+    );
+    expect(state.paired?.deviceType, ApiDeviceType.raceBoxMini);
   });
 }
 

@@ -28,11 +28,8 @@ Future<ApiDeviceType?> showDeviceKindSheet(BuildContext context) {
           RlListRow(
             label: strings.devicesTypeRaceBoxMini,
             icon: Icons.satellite_alt_outlined,
-            // Perseus already accepts the type, and the app already lists a
-            // paired one — but reading a RaceBox needs the UBX framer that
-            // lands with racebox_ble, so pairing one now would register a
-            // device this build cannot actually talk to.
-            value: strings.comingSoonLabel,
+            onTap: () =>
+                Navigator.of(sheetContext).pop(ApiDeviceType.raceBoxMini),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(

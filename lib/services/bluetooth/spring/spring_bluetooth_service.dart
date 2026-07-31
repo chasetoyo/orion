@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
-// elm327_obd_bluetooth re-exports ble_core, so one import covers both the
-// generic BLE types and the ELM327 profile.
+// Both packages re-export ble_core, so `hide` keeps the shared types coming
+// from exactly one of them rather than ambiguously from both.
 import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
+import 'package:racebox_ble/racebox_ble.dart'
+    show raceBoxProfile, raceBoxSerialFrom;
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
@@ -216,26 +218,22 @@ class SpringBluetoothService implements BluetoothService {
   /// An identifier the device advertises about itself, or null.
   ///
   /// Only RaceBox does this today, in its advertised name — `RaceBox Mini
-  /// 3241059358`. Kept here rather than in the profile because it is the one
-  /// piece of identity resolution that differs per family.
+  /// 3241059358`. The pattern itself belongs to `racebox_ble`, which also
+  /// uses it to filter the scan; duplicating it here would let the two drift
+  /// and leave a device discoverable but unidentifiable.
+  ///
+  /// This is the rung of the ladder that makes RaceBox immune to the
+  /// iOS/Android identity split: a serial the device published resolves the
+  /// same on both platforms, where a platform handle does not.
   String? _deviceReportedId(DiscoveredDevice device) {
     if (device.type != ApiDeviceType.raceBoxMini) return null;
-    final RegExpMatch? match = _raceBoxSerial.firstMatch(device.name);
-    final String? serial = match?.namedGroup('serial');
-    if (serial == null || serial.isEmpty) return null;
-    return 'RACEBOX-$serial';
+    final String? serial = raceBoxSerialFrom(device.name);
+    return serial == null ? null : 'RACEBOX-$serial';
   }
-
-  static final RegExp _raceBoxSerial = RegExp(
-    r'^RaceBox\s+(?:Mini\s+S|Mini|Micro)\s+(?<serial>\d{4,})$',
-    caseSensitive: false,
-  );
 
   DeviceProfile? _profileFor(ApiDeviceType type) => switch (type) {
     ApiDeviceType.veepeak => elm327Profile,
-    // Pairs over the same GATT profile until racebox_ble lands, which is
-    // wrong for a RaceBox and is why it is not offered in the picker yet.
-    ApiDeviceType.raceBoxMini => null,
+    ApiDeviceType.raceBoxMini => raceBoxProfile,
     ApiDeviceType.unknown => null,
   };
 
