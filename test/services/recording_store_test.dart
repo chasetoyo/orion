@@ -8,17 +8,18 @@ import 'package:orion/services/database/drift/drift_recording_store.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
 
-/// Reports schema version 4 against the real v3 schema, so opening it on a
-/// file a normal build created simulates the *next* version bump.
+/// Reports one schema version above the real one, so opening it on a file a
+/// normal build created simulates the *next* version bump.
 ///
 /// This is the regression that matters: schema v2 and earlier were pure cache
 /// and `onUpgrade` dropped everything, which would now destroy a recorded
-/// session that exists nowhere else.
+/// session that exists nowhere else. Bump it whenever [AppDatabase] is bumped,
+/// so it keeps meaning "the version after this one".
 class _NextSchemaDatabase extends AppDatabase {
   _NextSchemaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 }
 
 DateTime _at(int second) => DateTime.utc(2026, 7, 26, 10, 0, second);
@@ -336,6 +337,69 @@ void main() {
         expect(await upgradedStore.recordingById('after-upgrade'), isNotNull);
       },
     );
+
+    test('a v3 file gains the OBD columns and keeps its samples', () async {
+      silenceMultiInstanceWarning();
+      final File file = await temporaryDatabaseFile();
+
+      // A genuine schema-3 file, made by removing v4's two columns from a real
+      // one — the same trick the v2 case above uses, and for the same reason.
+      final AppDatabase v3 = AppDatabase(NativeDatabase(file));
+      final RecordingStore v3Store = DriftRecordingStore(v3);
+      await v3Store.startRecording(
+        id: 'from-v3',
+        trackConfigId: 'summit-point-club',
+        startedAt: _at(0),
+      );
+      await v3Store.appendSamples('from-v3', <RecordedSample>[
+        _sample(lapNumber: 0, second: 1),
+        _sample(lapNumber: 1, second: 2),
+      ]);
+      await v3Store.finishRecording('from-v3', _at(600));
+      await v3.customStatement(
+        'ALTER TABLE recorded_sample_rows DROP COLUMN obd',
+      );
+      await v3.customStatement(
+        'ALTER TABLE recorded_sample_rows DROP COLUMN obd_update',
+      );
+      await v3.customStatement('PRAGMA user_version = 3');
+      await v3.close();
+
+      final AppDatabase upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final RecordingStore upgradedStore = DriftRecordingStore(upgraded);
+
+      // `addColumn`, not drop-and-recreate. The samples in this table are a
+      // drive that exists nowhere else, and adding a channel to them must not
+      // be able to cost the drive.
+      final List<RecordedSample> samples = await upgradedStore.samplesFor(
+        'from-v3',
+      );
+      expect(samples, hasLength(2));
+      expect(samples.first.lat, closeTo(39.235, 1e-9));
+      expect(await upgradedStore.recordingById('from-v3'), isNotNull);
+
+      // And the new columns really are usable, not merely absent.
+      expect(samples.first.obd, isNull);
+      expect(samples.first.obdUpdate, isFalse);
+      await upgradedStore.appendSamples('from-v3', <RecordedSample>[
+        RecordedSample(
+          lapNumber: 1,
+          elapsedS: 3,
+          lat: 39.235,
+          lng: -77.968,
+          obd: const <String, double>{'Engine RPM': 4200},
+          obdUpdate: true,
+          recordedAt: _at(3),
+        ),
+      ]);
+      final List<RecordedSample> after = await upgradedStore.samplesFor(
+        'from-v3',
+      );
+      expect(after, hasLength(3));
+      expect(after.last.obd, <String, double>{'Engine RPM': 4200});
+      expect(after.last.obdUpdate, isTrue);
+    });
 
     test('the next schema bump does NOT destroy a recorded session', () async {
       silenceMultiInstanceWarning();

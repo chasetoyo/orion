@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 
 import '../recorded_session.dart';
 import '../recording_store.dart';
@@ -55,6 +58,10 @@ class DriftRecordingStore implements RecordingStore {
             accelX: Value<double>(sample.accelX),
             accelY: Value<double>(sample.accelY),
             accelZ: Value<double>(sample.accelZ),
+            obd: Value<String?>(
+              sample.obd == null ? null : jsonEncode(sample.obd),
+            ),
+            obdUpdate: Value<bool>(sample.obdUpdate),
             recordedAt: sample.recordedAt,
           ),
       ]);
@@ -169,6 +176,8 @@ class DriftRecordingStore implements RecordingStore {
           accelX: row.accelX,
           accelY: row.accelY,
           accelZ: row.accelZ,
+          obd: _decodeObd(row.obd),
+          obdUpdate: row.obdUpdate,
           recordedAt: row.recordedAt.toUtc(),
         ),
     ];
@@ -230,5 +239,25 @@ class DriftRecordingStore implements RecordingStore {
       sampleCount: result.read(samples) ?? 0,
       lapCount: result.read(laps) ?? 0,
     );
+  }
+
+  /// Reads a stored OBD blob, tolerating anything that is not one.
+  ///
+  /// A row that cannot be parsed loses its engine channels and keeps its
+  /// position, which is the right trade — the drive is the part that cannot be
+  /// recovered from anywhere else.
+  static Map<String, double>? _decodeObd(String? stored) {
+    if (stored == null || stored.isEmpty) return null;
+    try {
+      final Object? parsed = jsonDecode(stored);
+      if (parsed is! Map<String, Object?>) return null;
+      return <String, double>{
+        for (final MapEntry<String, Object?> entry in parsed.entries)
+          if (entry.value is num) entry.key: (entry.value! as num).toDouble(),
+      };
+    } catch (error) {
+      debugPrint('Orion: could not read a sample\'s OBD data: $error');
+      return null;
+    }
   }
 }

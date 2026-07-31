@@ -10,9 +10,13 @@ import '../../../core/units/lap_time.dart';
 import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
 import '../../../services/api/models/track_geometry.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/recording_store.dart';
+import '../../../services/obd/obd_channel.dart';
+import '../../../services/obd/obd_collector.dart';
+import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import 'derived_acceleration.dart';
@@ -68,6 +72,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
   StreamSubscription<PositionFix>? _subscription;
   LapCrossingDetector? _detector;
   LapTimerSetup? _setup;
+  ObdCollector? _obd;
 
   final List<RecordedSample> _pending = <RecordedSample>[];
   DateTime? _lastFlushAt;
@@ -90,8 +95,32 @@ class SessionRecorder extends Notifier<LapTimerState> {
     ref.onDispose(() {
       _disposed = true;
       unawaited(_subscription?.cancel());
+      unawaited(_obd?.stop());
     });
     return const LapTimerState();
+  }
+
+  /// Opens the OBD link, if there is one to open.
+  ///
+  /// Deliberately not awaited by [start] and deliberately unable to fail it.
+  /// Finding and initialising an adapter takes seconds, and holding a driver
+  /// at the start line for engine data — or refusing to record their laps
+  /// because they left the dongle at home — would be the wrong trade every
+  /// time. Whatever happens shows up as [LapTimerState.obdLink] and nowhere
+  /// else.
+  void _startObd() {
+    final String? adapter = ref.read(pairedObdAdapterProvider);
+    final List<ObdChannel> channels = ref.read(obdChannelsProvider);
+    if (!canCollectObd(adapter, channels)) return;
+
+    final ObdCollector collector = ObdCollector(
+      open: () =>
+          ref.read(bluetoothServiceProvider).obdReadings(adapter!, channels),
+      onStateChanged: (ObdLinkState state) =>
+          _set(this.state.copyWith(obdLink: state)),
+    );
+    _obd = collector;
+    collector.start();
   }
 
   /// Arms the timer and begins recording the out-lap.
@@ -158,6 +187,10 @@ class SessionRecorder extends Notifier<LapTimerState> {
         );
       },
     );
+
+    // Last, and off the critical path: the timer is already recording by the
+    // time the adapter is even looked for.
+    _startObd();
   }
 
   /// Ends the session, flushes what's left and closes the recording.
@@ -166,6 +199,8 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     await _subscription?.cancel();
     _subscription = null;
+    await _obd?.stop();
+    _obd = null;
 
     final String? id = state.recordingId;
     _set(state.copyWith(phase: LapTimerPhase.finished));
@@ -298,6 +333,15 @@ class SessionRecorder extends Notifier<LapTimerState> {
       fix.timestamp.difference(sessionStart).inMicroseconds / 1e6,
     );
 
+    // Non-null on the first sample after a reading arrives, and null on every
+    // sample after that. An ELM327 manages a few readings a second across all
+    // its channels while a RaceBox produces 25 fixes, so stamping the last
+    // known values onto every sample would repeat each channel name 25 times a
+    // second on disk to say nothing new — and would make `obd_update` a
+    // constant rather than a fact. A sparse column is also what RaceRender's
+    // ` *OBD` suffix is for: it interpolates those channels itself.
+    final Map<String, double>? obd = _obd?.take();
+
     _pending.add(
       RecordedSample(
         lapNumber: lapNumber,
@@ -313,6 +357,8 @@ class SessionRecorder extends Notifier<LapTimerState> {
         // Without an accelerometer the vertical axis keeps its default of 1:
         // gravity and nothing else, because nothing measured it.
         accelZ: measured?.verticalG ?? 1,
+        obd: obd,
+        obdUpdate: obd != null,
         recordedAt: fix.timestamp,
       ),
     );

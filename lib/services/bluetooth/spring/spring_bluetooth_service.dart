@@ -13,6 +13,8 @@ import '../../../core/units/geo_point.dart';
 import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
 import '../../api/models/api_device.dart';
+import '../../obd/obd_channel.dart';
+import '../../obd/obd_snapshot.dart';
 import '../bluetooth_service.dart';
 import '../device_link.dart';
 import '../discovered_device.dart';
@@ -125,7 +127,10 @@ class SpringBluetoothService implements BluetoothService {
     // Scan rather than reconnect by a remembered handle: the platform id is
     // not stable on iOS, and a scan also proves the device is actually here
     // before a session starts depending on it.
-    final BleDevice? found = await _findRaceBox(hardwareId);
+    final BleDevice? found = await _find(raceBoxProfile, (BleDevice device) {
+      final String? serial = raceBoxSerialFrom(device.name);
+      return serial != null && 'RACEBOX-$serial' == hardwareId;
+    });
     if (found == null) {
       throw const BluetoothFailure(BluetoothFailureReason.connectionFailed);
     }
@@ -155,25 +160,140 @@ class SpringBluetoothService implements BluetoothService {
     }
   }
 
-  Future<BleDevice?> _findRaceBox(String hardwareId) async {
-    try {
-      await for (final BleDevice device in _backend.scan(
-        profile: raceBoxProfile,
-        timeout: _raceBoxScanTimeout,
-      )) {
-        final String? serial = raceBoxSerialFrom(device.name);
-        if (serial != null && 'RACEBOX-$serial' == hardwareId) return device;
-      }
-    } on BleException {
-      return null;
+  @override
+  List<ObdChannel> get standardObdChannels => <ObdChannel>[
+    for (final PidDefinition definition in PidDefinition.standardCatalogue)
+      _toChannel(definition),
+  ];
+
+  @override
+  Stream<ObdSnapshot> obdReadings(
+    String hardwareId,
+    List<ObdChannel> channels,
+  ) async* {
+    if (channels.isEmpty) return;
+
+    // Matched on the paired id, not the name: `elm327Profile` carries no name
+    // filter because these adapters advertise under everything from `OBDII` to
+    // `V-LINK`, and service fff0 is common enough that a paddock could hold
+    // two. The id the driver paired is the only safe discriminator.
+    final BleDevice? found = await _find(
+      elm327Profile,
+      (BleDevice device) => device.id.toUpperCase() == hardwareId.toUpperCase(),
+    );
+    if (found == null) {
+      throw const BluetoothFailure(BluetoothFailureReason.connectionFailed);
     }
-    return null;
+
+    final Elm327BleClient client = Elm327BleClient(
+      backend: _backend,
+      deviceId: found.id,
+    );
+    _setLink(hardwareId, DeviceLinkState.connecting);
+
+    PidPoller? poller;
+    try {
+      // Opens the link *and* runs the AT init sequence. A RaceBox needs only
+      // the first; an ELM327 is useless without the second.
+      await client.connect();
+      final Elm327Client? obd = client.client;
+      if (obd == null) {
+        throw const BluetoothFailure(BluetoothFailureReason.connectionFailed);
+      }
+
+      _platformIds[hardwareId] = found.id;
+      _setLink(hardwareId, DeviceLinkState.connected);
+
+      poller = PidPoller(
+        client: obd,
+        definitions: <PidDefinition>[
+          for (final ObdChannel channel in channels) _toDefinition(channel),
+        ],
+      );
+
+      final Map<String, double> values = <String, double>{};
+      await for (final ObdReading reading in poller.readings()) {
+        values[reading.name] = reading.value.toDouble();
+        yield ObdSnapshot(
+          values: Map<String, double>.unmodifiable(values),
+          at: reading.at,
+          retired: <String>[
+            for (final PidDefinition retired in poller.retired) retired.name,
+          ],
+        );
+      }
+    } finally {
+      poller?.stop();
+      _links.remove(hardwareId);
+      _platformIds.remove(hardwareId);
+      _publish();
+      await client.dispose();
+    }
   }
+
+  /// Discovers one device matching [profile] and [matches], or null.
+  ///
+  /// **Serialised, and that is the point.** `FlutterBluePlus.startScan` is a
+  /// process-wide singleton and the backend stops the scan when its stream
+  /// closes, so two discoveries running at once cancel each other. A session
+  /// with both a RaceBox and an adapter paired starts exactly that way, so the
+  /// two take turns rather than fighting.
+  Future<BleDevice?> _find(
+    DeviceProfile profile,
+    bool Function(BleDevice) matches,
+  ) {
+    final Future<BleDevice?> attempt = _discoveryLock.then((_) async {
+      try {
+        await for (final BleDevice device in _backend.scan(
+          profile: profile,
+          timeout: _scanTimeout,
+        )) {
+          if (matches(device)) return device;
+        }
+      } on BleException {
+        return null;
+      }
+      return null;
+    });
+    // Chained regardless of outcome, so one failed discovery cannot wedge
+    // every later one behind it.
+    _discoveryLock = attempt.then((_) {}, onError: (_) {});
+    return attempt;
+  }
+
+  Future<void> _discoveryLock = Future<void>.value();
 
   /// Long enough for a device that is powered on but was advertising slowly,
   /// short enough that a driver who left it at home is not held at the start
   /// line indefinitely.
-  static const Duration _raceBoxScanTimeout = Duration(seconds: 12);
+  static const Duration _scanTimeout = Duration(seconds: 12);
+
+  static ObdChannel _toChannel(PidDefinition definition) => ObdChannel(
+    name: definition.name,
+    unit: definition.unit,
+    mode: definition.mode,
+    pidHex: formatPidHex(definition.pidBytes),
+    byteCount: definition.byteCount,
+    signed: definition.signed,
+    scale: definition.scale,
+    offset: definition.offset,
+    header: definition.header,
+    minInterval: definition.minInterval,
+    isStandard: true,
+  );
+
+  static PidDefinition _toDefinition(ObdChannel channel) => PidDefinition(
+    name: channel.name,
+    unit: channel.unit,
+    mode: channel.mode,
+    pidBytes: parsePidHex(channel.pidHex),
+    byteCount: channel.byteCount,
+    signed: channel.signed,
+    scale: channel.scale,
+    offset: channel.offset,
+    header: channel.header,
+    minInterval: channel.minInterval,
+  );
 
   static PositionFix _toPositionFix(RaceBoxData reading) {
     return PositionFix(

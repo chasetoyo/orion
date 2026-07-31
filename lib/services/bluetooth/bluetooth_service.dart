@@ -1,6 +1,8 @@
 import '../../core/result/result.dart';
 import '../../core/units/position_fix.dart';
 import '../api/models/api_device.dart';
+import '../obd/obd_channel.dart';
+import '../obd/obd_snapshot.dart';
 import 'device_link.dart';
 import 'discovered_device.dart';
 
@@ -73,6 +75,28 @@ abstract interface class BluetoothService {
   ///
   /// Errors with a [BluetoothFailure] if no matching device can be found.
   Stream<PositionFix> raceBoxFixes(String hardwareId);
+
+  /// The engine channels the OBD layer already knows how to decode.
+  ///
+  /// Lives here rather than as an Orion constant so the scale and offset for
+  /// every standard PID are written down once. Duplicating the catalogue on
+  /// this side of the boundary would create two places for "coolant is minus
+  /// forty" to be right, and eventually one place for it to be wrong.
+  List<ObdChannel> get standardObdChannels;
+
+  /// Engine readings from the OBD-II adapter recorded under [hardwareId].
+  ///
+  /// Every snapshot carries the latest value of every channel that has
+  /// answered so far, because a sample needs the whole picture rather than
+  /// whichever PID replied most recently.
+  ///
+  /// **Ends when the link drops, or when the vehicle has refused every
+  /// channel.** It does not reconnect. The caller is expected to carry on
+  /// without it: this is engine data riding along with a lap timer, and a
+  /// missing adapter must never be what stops a session.
+  ///
+  /// Errors with a [BluetoothFailure] if the adapter cannot be found.
+  Stream<ObdSnapshot> obdReadings(String hardwareId, List<ObdChannel> channels);
 
   /// Drops the link to [hardwareId], if this app holds one.
   Future<void> disconnect(String hardwareId);

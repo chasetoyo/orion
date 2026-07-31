@@ -10,6 +10,7 @@ import '../../../services/api/devices_api.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
+import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 
 @immutable
@@ -98,16 +99,19 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
 
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
-  /// Mirrors the paired RaceBox into local storage so the recorder can find
-  /// it at a track with no signal.
+  /// Mirrors the paired hardware into local storage so a session can find it
+  /// at a track with no signal.
   ///
   /// Called on every change to the list rather than only on pairing, so a
   /// device removed on another phone stops being remembered here too.
-  Future<void> _rememberRaceBox(List<ApiDevice> devices) async {
-    final ApiDevice? raceBox = devices
-        .where((ApiDevice d) => d.deviceType == ApiDeviceType.raceBoxMini)
-        .firstOrNull;
-    await rememberPairedRaceBox(_prefs, raceBox?.hardwareId);
+  Future<void> _rememberDevices(List<ApiDevice> devices) async {
+    String? firstOf(ApiDeviceType type) => devices
+        .where((ApiDevice d) => d.deviceType == type)
+        .firstOrNull
+        ?.hardwareId;
+
+    await rememberPairedRaceBox(_prefs, firstOf(ApiDeviceType.raceBoxMini));
+    await rememberPairedObdAdapter(_prefs, firstOf(ApiDeviceType.veepeak));
   }
 
   @override
@@ -122,7 +126,7 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
     try {
       switch (await _api.listDevices()) {
         case Ok<List<ApiDevice>>(:final List<ApiDevice> value):
-          await _rememberRaceBox(value);
+          await _rememberDevices(value);
           state = state.copyWith(
             devices: value,
             isLoading: false,
@@ -177,7 +181,7 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
           for (final ApiDevice existing in state.devices)
             if (existing.id != device.id) existing,
         ];
-        await _rememberRaceBox(remaining);
+        await _rememberDevices(remaining);
         state = state.copyWith(devices: remaining, clearRemovalFailure: true);
         return DeviceRemoval.removed(bondCleared: bondCleared);
     }
@@ -193,7 +197,7 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
       return;
     }
     final List<ApiDevice> next = <ApiDevice>[device, ...state.devices];
-    await _rememberRaceBox(next);
+    await _rememberDevices(next);
     state = state.copyWith(devices: next, hasLoaded: true);
   }
 

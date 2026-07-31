@@ -7,6 +7,8 @@ import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/bluetooth/discovered_device.dart';
+import 'package:orion/services/obd/obd_channel.dart';
+import 'package:orion/services/obd/obd_snapshot.dart';
 
 /// A [BluetoothService] a test drives by hand.
 ///
@@ -103,6 +105,56 @@ class FakeBluetoothService implements BluetoothService {
     }
   }
 
+  /// Drives [obdReadings]. Push a snapshot to deliver a reading; close it to
+  /// drop the link.
+  ///
+  /// A controller rather than a fixed list because a real poller runs for the
+  /// whole session — a stream that ended after its last scripted reading would
+  /// make every test look like a dropped adapter.
+  final StreamController<ObdSnapshot> obdController =
+      StreamController<ObdSnapshot>.broadcast();
+
+  /// Set to make [obdReadings] fail, standing in for an adapter that is not
+  /// plugged in.
+  AppFailure? obdFailure;
+
+  /// Every `(hardwareId, channels)` pair [obdReadings] was asked for.
+  final List<({String hardwareId, List<ObdChannel> channels})> obdRequests =
+      <({String hardwareId, List<ObdChannel> channels})>[];
+
+  @override
+  List<ObdChannel> get standardObdChannels => const <ObdChannel>[
+    ObdChannel(
+      name: 'Engine RPM',
+      unit: 'rpm',
+      mode: 1,
+      pidHex: '0C',
+      byteCount: 2,
+      scale: 0.25,
+      isStandard: true,
+    ),
+    ObdChannel(
+      name: 'Coolant Temp (C)',
+      unit: 'C',
+      mode: 1,
+      pidHex: '05',
+      offset: -40,
+      minInterval: Duration(seconds: 5),
+      isStandard: true,
+    ),
+  ];
+
+  @override
+  Stream<ObdSnapshot> obdReadings(
+    String hardwareId,
+    List<ObdChannel> channels,
+  ) {
+    obdRequests.add((hardwareId: hardwareId, channels: channels));
+    final AppFailure? failure = obdFailure;
+    if (failure != null) return Stream<ObdSnapshot>.error(failure);
+    return obdController.stream;
+  }
+
   @override
   Future<void> disconnect(String hardwareId) async {
     disconnected.add(hardwareId);
@@ -132,6 +184,7 @@ class FakeBluetoothService implements BluetoothService {
   Future<void> dispose() async {
     disposed = true;
     await _linkStates.close();
+    if (!obdController.isClosed) await obdController.close();
   }
 
   /// Puts a device into a link state, as though it had connected.

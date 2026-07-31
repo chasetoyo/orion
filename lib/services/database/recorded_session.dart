@@ -118,6 +118,8 @@ class RecordedSample {
     this.accelX = 0,
     this.accelY = 0,
     this.accelZ = 1,
+    this.obd,
+    this.obdUpdate = false,
   });
 
   /// `0` is the out-lap.
@@ -134,6 +136,18 @@ class RecordedSample {
   final double accelX;
   final double accelY;
   final double accelZ;
+
+  /// Engine channels, keyed by the name they will carry into the export.
+  ///
+  /// **Null on most samples, and that is intentional.** An OBD adapter answers
+  /// a few times a second across every channel put together, so it is set only
+  /// on the sample where a fresh reading landed. Repeating the last known
+  /// values on every sample would say nothing new and would make [obdUpdate] a
+  /// constant.
+  final Map<String, double>? obd;
+
+  /// Whether [obd] carries a reading this sample did not already have.
+  final bool obdUpdate;
 
   final DateTime recordedAt;
 

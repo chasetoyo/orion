@@ -96,6 +96,17 @@ class RecordedSampleRows extends Table {
   /// accelerometer to report anything better.
   RealColumn get accelZ => real().withDefault(const Constant(1))();
 
+  /// Engine channels as a JSON object, or null on every sample that did not
+  /// bring a fresh reading — which is most of them, since an OBD adapter
+  /// answers far more slowly than fixes arrive.
+  ///
+  /// Stored as text rather than as columns because the channel list is the
+  /// driver's to choose: a column per PID would mean a migration every time
+  /// someone added one.
+  TextColumn get obd => text().nullable()();
+
+  BoolColumn get obdUpdate => boolean().withDefault(const Constant(false))();
+
   /// The provider's timestamp, not the moment Dart saw the fix. The server
   /// derives lap durations from these, so they are the authority.
   DateTimeColumn get recordedAt => dateTime()();
