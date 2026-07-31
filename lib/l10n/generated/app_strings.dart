@@ -1726,6 +1726,30 @@ abstract class AppStrings {
   /// **'Version {version} ({buildNumber})'**
   String settingsAboutVersionLabel(String version, String buildNumber);
 
+  /// No description provided for @sessionExportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get sessionExportAction;
+
+  /// No description provided for @sessionExportPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing export…'**
+  String get sessionExportPreparing;
+
+  /// No description provided for @sessionExportProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} samples'**
+  String sessionExportProgress(int count);
+
+  /// No description provided for @sessionExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t export this session.'**
+  String get sessionExportFailed;
+
   /// No description provided for @devicesTitle.
   ///
   /// In en, this message translates to:

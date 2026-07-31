@@ -12,12 +12,15 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_stat_tile.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/lap_analysis.dart';
+import '../application/session_export_controller.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
 import 'widgets/rating_radar.dart';
@@ -55,6 +58,13 @@ class SessionSummaryScreen extends ConsumerWidget {
         title: value?.trackName ?? strings.sessionsUnknownTrack,
         eyebrow: value?.configName,
         showBackButton: true,
+        actions: <Widget>[
+          // Only once the session has resolved: exporting needs its name and
+          // start time for the file name, and a button that works before the
+          // screen has loaded produces a file called "session".
+          if (value != null)
+            _ExportAction(sessionId: sessionId, session: value),
+        ],
       ),
       body: switch (combined) {
         AsyncLoading<StoredSession?>() => const SizedBox.shrink(),
@@ -71,6 +81,61 @@ class SessionSummaryScreen extends ConsumerWidget {
         _ => _SummaryBody(sessionId: sessionId, session: value),
       },
     );
+  }
+}
+
+/// The app-bar export button, and the spinner it becomes while working.
+class _ExportAction extends ConsumerWidget {
+  const _ExportAction({required this.sessionId, required this.session});
+
+  final String sessionId;
+  final StoredSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final SessionExportState export = ref.watch(
+      sessionExportControllerProvider(sessionId),
+    );
+
+    if (export.isExporting) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+
+    return Builder(
+      // Its own context, so the rect measured below is this button's box
+      // rather than the whole app bar's.
+      builder: (BuildContext buttonContext) => RlIconButton(
+        icon: const Icon(Icons.ios_share_rounded, size: 20),
+        semanticLabel: strings.sessionExportAction,
+        onPressed: () => ref
+            .read(sessionExportControllerProvider(sessionId).notifier)
+            .export(
+              trackName: session.trackName,
+              startedAt: session.startedAt,
+              originRect: _anchorOf(buttonContext),
+            ),
+      ),
+    );
+  }
+
+  /// The button's bounds in global coordinates, for the iPad share popover.
+  ///
+  /// Null when the element has already gone — the export still runs, and only
+  /// iPad cares.
+  static Rect? _anchorOf(BuildContext context) {
+    final RenderObject? box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
   }
 }
 
@@ -91,8 +156,27 @@ class _SummaryBody extends ConsumerWidget {
       sessionOptimalLapProvider(sessionId),
     );
 
+    final SessionExportState export = ref.watch(
+      sessionExportControllerProvider(sessionId),
+    );
+
     return CustomScrollView(
       slivers: <Widget>[
+        // Inline, next to what produced it — the export button is in the bar
+        // directly above this.
+        if (export.failure != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.gutter,
+                AppSpacing.lg,
+                AppSpacing.gutter,
+                0,
+              ),
+              child: RlNotice(message: strings.sessionExportFailed),
+            ),
+          ),
+
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(

@@ -79,6 +79,10 @@ dependencies:
       ref: claude/flutter-orion-init-is9eky
       path: packages/elm327_obd_bluetooth
 
+  # Hands an exported file to the OS share sheet. Confined to
+  # lib/services/export — nothing else imports it.
+  share_plus: ^12.0.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

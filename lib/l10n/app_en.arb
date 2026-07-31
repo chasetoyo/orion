@@ -399,6 +399,14 @@
     }
   },
 
+  "sessionExportAction": "Export CSV",
+  "sessionExportPreparing": "Preparing export…",
+  "sessionExportProgress": "{count} samples",
+  "@sessionExportProgress": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "sessionExportFailed": "Couldn't export this session.",
+
   "devicesTitle": "Devices",
   "devicesEmptyTitle": "No devices paired",
   "devicesEmptyBody": "Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.",

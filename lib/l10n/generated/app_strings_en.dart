@@ -935,6 +935,20 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get sessionExportAction => 'Export CSV';
+
+  @override
+  String get sessionExportPreparing => 'Preparing export…';
+
+  @override
+  String sessionExportProgress(int count) {
+    return '$count samples';
+  }
+
+  @override
+  String get sessionExportFailed => 'Couldn\'t export this session.';
+
+  @override
   String get devicesTitle => 'Devices';
 
   @override

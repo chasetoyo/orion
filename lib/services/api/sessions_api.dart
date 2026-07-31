@@ -19,6 +19,14 @@ class SessionsApi {
   /// tens of thousands of them at ~10 Hz.
   static const int samplePageSize = 1000;
 
+  /// Ceiling on [allSamples], as a guard rather than an expectation.
+  ///
+  /// A two-hour session at 25 Hz is around 180 000 samples, so this leaves
+  /// generous headroom for a RaceBox; it exists only so a session that is
+  /// somehow far larger fails a bounded fetch instead of paging until the app
+  /// runs out of memory.
+  static const int maxExportSamples = 500000;
+
   final HttpService _http;
 
   /// `GET /api/v1/sessions`.
@@ -117,6 +125,48 @@ class SessionsApi {
         ApiTelemetrySample.fromJson,
       ),
     );
+  }
+
+  /// Every sample in a session, walked page by page.
+  ///
+  /// The deliberate exception to [samples]' rule that nothing pulls a whole
+  /// session eagerly: an export has to, because a data file with a gap in the
+  /// middle is worse than no file. Bounded by [maxExportSamples] so a runaway
+  /// session cannot exhaust memory mid-fetch.
+  ///
+  /// Stops when a page comes back short, which is the only signal the endpoint
+  /// gives that the last page has been reached — the same technique
+  /// `TrackSyncController` uses for the track catalog.
+  Future<Result<List<ApiTelemetrySample>>> allSamples(
+    String sessionId, {
+    void Function(int fetched)? onProgress,
+  }) async {
+    final List<ApiTelemetrySample> collected = <ApiTelemetrySample>[];
+
+    while (collected.length < maxExportSamples) {
+      final Result<List<ApiTelemetrySample>> page = await samples(
+        sessionId,
+        offset: collected.length,
+      );
+
+      switch (page) {
+        case Err<List<ApiTelemetrySample>>(:final AppFailure failure):
+          // A partial export is a broken export, so one bad page fails the
+          // whole fetch rather than returning what it managed to collect.
+          return Err<List<ApiTelemetrySample>>(failure);
+
+        case Ok<List<ApiTelemetrySample>>(
+          :final List<ApiTelemetrySample> value,
+        ):
+          collected.addAll(value);
+          onProgress?.call(collected.length);
+          if (value.length < samplePageSize) {
+            return Ok<List<ApiTelemetrySample>>(collected);
+          }
+      }
+    }
+
+    return Ok<List<ApiTelemetrySample>>(collected);
   }
 
   /// A `202` body is `{"status": "computing"}`, which has none of a real
