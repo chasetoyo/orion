@@ -132,6 +132,47 @@ class PermissionFailure extends AppFailure {
   String describe(AppStrings strings) => strings.errorLocationPermission;
 }
 
+/// The Bluetooth link failed, or was never allowed to start.
+///
+/// Separate from [PermissionFailure], which speaks about location: a driver
+/// who has granted location for the timer can still have Bluetooth switched
+/// off, and telling them to check location permissions would send them to the
+/// wrong screen.
+class BluetoothFailure extends AppFailure {
+  const BluetoothFailure(this.reason, {super.cause, super.stackTrace});
+
+  final BluetoothFailureReason reason;
+
+  @override
+  String describe(AppStrings strings) => switch (reason) {
+    BluetoothFailureReason.permissionDenied => strings.errorBluetoothPermission,
+    BluetoothFailureReason.adapterOff => strings.errorBluetoothOff,
+    BluetoothFailureReason.unsupported => strings.errorBluetoothUnsupported,
+    BluetoothFailureReason.connectionFailed => strings.errorBluetoothConnect,
+    BluetoothFailureReason.wrongDevice => strings.errorBluetoothWrongDevice,
+    BluetoothFailureReason.unknown => strings.errorUnknown,
+  };
+
+  @override
+  String toString() => 'BluetoothFailure(${reason.name}, cause: $cause)';
+}
+
+/// Vendor-neutral BLE failure reasons, mapped at the `ble_core` boundary the
+/// same way provider error codes are mapped for auth.
+enum BluetoothFailureReason {
+  permissionDenied,
+  adapterOff,
+  unsupported,
+
+  /// The device refused, went out of range, or dropped mid-handshake.
+  connectionFailed,
+
+  /// The link opened but the device does not carry the profile we expected —
+  /// usually the wrong device picked from a list, not a fault.
+  wrongDevice,
+  unknown,
+}
+
 /// The local database refused a write.
 ///
 /// Rare, and almost always a full disk. Worth its own case because the thing

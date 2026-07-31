@@ -29,6 +29,28 @@
          only: this reports whether an interface is up, never who is on it. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 
+    <!-- Pairing a RaceBox or OBD-II adapter. neverForLocation is an explicit
+         promise to Android that BLE scan results are not used to infer where
+         the phone is — the timer asks for location on its own terms, and a
+         scan must not become a second, unexplained way of getting it. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+
+    <!-- minSdk is 30, and the permissions above only exist from API 31, so
+         API 30 devices still need the legacy pair. Capped so they are not
+         requested on versions that replaced them. -->
+    <uses-permission android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30"/>
+
+    <!-- Not required: the app is fully usable on a phone without BLE, just
+         without external hardware. Marking it required would hide Orion from
+         those devices in the Play Store for no reason. -->
+    <uses-feature android:name="android.hardware.bluetooth_le"
+        android:required="false"/>
+
     <application
         android:label="Orion"
         android:name="${applicationName}"

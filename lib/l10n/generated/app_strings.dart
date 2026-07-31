@@ -460,6 +460,36 @@ abstract class AppStrings {
   /// **'Auth isn\'t configured yet. Fill in the Firebase placeholders.'**
   String get errorAuthConfigMissing;
 
+  /// No description provided for @errorBluetoothPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion needs Bluetooth access to find your device.'**
+  String get errorBluetoothPermission;
+
+  /// No description provided for @errorBluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is switched off. Turn it on to continue.'**
+  String get errorBluetoothOff;
+
+  /// No description provided for @errorBluetoothUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone doesn\'t support Bluetooth Low Energy.'**
+  String get errorBluetoothUnsupported;
+
+  /// No description provided for @errorBluetoothConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach that device. Move closer and try again.'**
+  String get errorBluetoothConnect;
+
+  /// No description provided for @errorBluetoothWrongDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn\'t look like the device you picked.'**
+  String get errorBluetoothWrongDevice;
+
   /// No description provided for @tabTracks.
   ///
   /// In en, this message translates to:
@@ -502,11 +532,11 @@ abstract class AppStrings {
   /// **'Leaderboard'**
   String get menuLeaderboard;
 
-  /// No description provided for @menuVehicle.
+  /// No description provided for @menuDevices.
   ///
   /// In en, this message translates to:
-  /// **'Vehicle & OBD2'**
-  String get menuVehicle;
+  /// **'Devices'**
+  String get menuDevices;
 
   /// No description provided for @menuAbout.
   ///
@@ -1695,6 +1725,210 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Version {version} ({buildNumber})'**
   String settingsAboutVersionLabel(String version, String buildNumber);
+
+  /// No description provided for @devicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devicesTitle;
+
+  /// No description provided for @devicesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No devices paired'**
+  String get devicesEmptyTitle;
+
+  /// No description provided for @devicesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.'**
+  String get devicesEmptyBody;
+
+  /// No description provided for @devicesAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add device'**
+  String get devicesAddAction;
+
+  /// No description provided for @devicesStatusConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get devicesStatusConnected;
+
+  /// No description provided for @devicesStatusConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get devicesStatusConnecting;
+
+  /// No description provided for @devicesStatusDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get devicesStatusDisconnected;
+
+  /// No description provided for @devicesMacLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MAC {address}'**
+  String devicesMacLabel(String address);
+
+  /// Used when the identifier is not a MAC address, which is every iOS device that doesn't publish its own serial. Labelling a CoreBluetooth UUID as a MAC would be wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'ID {identifier}'**
+  String devicesIdentifierLabel(String identifier);
+
+  /// No description provided for @devicesRemoveSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this device?'**
+  String get devicesRemoveSheetTitle;
+
+  /// No description provided for @devicesRemoveSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be unpaired from your account. You can add it again at any time.'**
+  String devicesRemoveSheetBody(String name);
+
+  /// No description provided for @devicesRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get devicesRemoveConfirm;
+
+  /// No description provided for @devicesRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove that device. It\'s still paired.'**
+  String get devicesRemoveFailed;
+
+  /// No description provided for @devicesForgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Also forget this device in your phone\'s Bluetooth settings to finish removing it.'**
+  String get devicesForgetHint;
+
+  /// No description provided for @devicesSwipeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe a device to remove it'**
+  String get devicesSwipeHint;
+
+  /// No description provided for @devicesTypeRaceBoxMini.
+  ///
+  /// In en, this message translates to:
+  /// **'RaceBox Mini'**
+  String get devicesTypeRaceBoxMini;
+
+  /// No description provided for @devicesTypeVeepeak.
+  ///
+  /// In en, this message translates to:
+  /// **'VEEPEAK'**
+  String get devicesTypeVeepeak;
+
+  /// No description provided for @devicesTypeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported device'**
+  String get devicesTypeUnknown;
+
+  /// No description provided for @pairingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a device'**
+  String get pairingTitle;
+
+  /// No description provided for @pairingPickTypeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you pairing?'**
+  String get pairingPickTypeTitle;
+
+  /// No description provided for @pairingScanningLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning…'**
+  String get pairingScanningLabel;
+
+  /// No description provided for @pairingRescanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get pairingRescanAction;
+
+  /// No description provided for @pairingNoDevicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get pairingNoDevicesTitle;
+
+  /// No description provided for @pairingNoDevicesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure the device is powered on and within a few metres, then scan again.'**
+  String get pairingNoDevicesBody;
+
+  /// No description provided for @pairingConnectingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to {name}…'**
+  String pairingConnectingLabel(String name);
+
+  /// No description provided for @pairingPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth access'**
+  String get pairingPermissionTitle;
+
+  /// No description provided for @pairingPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.'**
+  String get pairingPermissionBody;
+
+  /// No description provided for @pairingPermissionAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Bluetooth'**
+  String get pairingPermissionAllow;
+
+  /// No description provided for @pairingPermissionSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get pairingPermissionSettings;
+
+  /// No description provided for @pairingAdapterOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off'**
+  String get pairingAdapterOffTitle;
+
+  /// No description provided for @pairingAdapterOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Bluetooth on to pair a device.'**
+  String get pairingAdapterOffBody;
+
+  /// No description provided for @pairingAlreadyPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'That device is already paired.'**
+  String get pairingAlreadyPaired;
+
+  /// No description provided for @pairingSignalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{rssi} dBm'**
+  String pairingSignalLabel(int rssi);
+
+  /// No description provided for @pairingComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Support for this device is coming soon.'**
+  String get pairingComingSoon;
 
   /// No description provided for @comingSoonLabel.
   ///

@@ -31,6 +31,11 @@ abstract final class ApiEndpoints {
   static String trackConfig(String trackId, String configId) =>
       '$_v1/tracks/$trackId/configs/$configId';
 
+  // Devices.
+  static const String devices = '$_v1/devices';
+
+  static String device(String deviceId) => '$_v1/devices/$deviceId';
+
   // Telemetry.
   static const String sessions = '$_v1/sessions';
   static const String sessionBackfill = '$_v1/sessions/backfill';

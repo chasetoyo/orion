@@ -209,6 +209,26 @@ class AppStringsEn extends AppStrings {
       'Auth isn\'t configured yet. Fill in the Firebase placeholders.';
 
   @override
+  String get errorBluetoothPermission =>
+      'Orion needs Bluetooth access to find your device.';
+
+  @override
+  String get errorBluetoothOff =>
+      'Bluetooth is switched off. Turn it on to continue.';
+
+  @override
+  String get errorBluetoothUnsupported =>
+      'This phone doesn\'t support Bluetooth Low Energy.';
+
+  @override
+  String get errorBluetoothConnect =>
+      'Couldn\'t reach that device. Move closer and try again.';
+
+  @override
+  String get errorBluetoothWrongDevice =>
+      'That doesn\'t look like the device you picked.';
+
+  @override
   String get tabTracks => 'Tracks';
 
   @override
@@ -230,7 +250,7 @@ class AppStringsEn extends AppStrings {
   String get menuLeaderboard => 'Leaderboard';
 
   @override
-  String get menuVehicle => 'Vehicle & OBD2';
+  String get menuDevices => 'Devices';
 
   @override
   String get menuAbout => 'About';
@@ -913,6 +933,123 @@ class AppStringsEn extends AppStrings {
   String settingsAboutVersionLabel(String version, String buildNumber) {
     return 'Version $version ($buildNumber)';
   }
+
+  @override
+  String get devicesTitle => 'Devices';
+
+  @override
+  String get devicesEmptyTitle => 'No devices paired';
+
+  @override
+  String get devicesEmptyBody =>
+      'Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.';
+
+  @override
+  String get devicesAddAction => 'Add device';
+
+  @override
+  String get devicesStatusConnected => 'Connected';
+
+  @override
+  String get devicesStatusConnecting => 'Connecting';
+
+  @override
+  String get devicesStatusDisconnected => 'Not connected';
+
+  @override
+  String devicesMacLabel(String address) {
+    return 'MAC $address';
+  }
+
+  @override
+  String devicesIdentifierLabel(String identifier) {
+    return 'ID $identifier';
+  }
+
+  @override
+  String get devicesRemoveSheetTitle => 'Remove this device?';
+
+  @override
+  String devicesRemoveSheetBody(String name) {
+    return '$name will be unpaired from your account. You can add it again at any time.';
+  }
+
+  @override
+  String get devicesRemoveConfirm => 'Remove';
+
+  @override
+  String get devicesRemoveFailed =>
+      'Couldn\'t remove that device. It\'s still paired.';
+
+  @override
+  String get devicesForgetHint =>
+      'Also forget this device in your phone\'s Bluetooth settings to finish removing it.';
+
+  @override
+  String get devicesSwipeHint => 'Swipe a device to remove it';
+
+  @override
+  String get devicesTypeRaceBoxMini => 'RaceBox Mini';
+
+  @override
+  String get devicesTypeVeepeak => 'VEEPEAK';
+
+  @override
+  String get devicesTypeUnknown => 'Unsupported device';
+
+  @override
+  String get pairingTitle => 'Add a device';
+
+  @override
+  String get pairingPickTypeTitle => 'What are you pairing?';
+
+  @override
+  String get pairingScanningLabel => 'Scanning…';
+
+  @override
+  String get pairingRescanAction => 'Scan again';
+
+  @override
+  String get pairingNoDevicesTitle => 'Nothing found';
+
+  @override
+  String get pairingNoDevicesBody =>
+      'Make sure the device is powered on and within a few metres, then scan again.';
+
+  @override
+  String pairingConnectingLabel(String name) {
+    return 'Connecting to $name…';
+  }
+
+  @override
+  String get pairingPermissionTitle => 'Bluetooth access';
+
+  @override
+  String get pairingPermissionBody =>
+      'Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.';
+
+  @override
+  String get pairingPermissionAllow => 'Allow Bluetooth';
+
+  @override
+  String get pairingPermissionSettings => 'Open settings';
+
+  @override
+  String get pairingAdapterOffTitle => 'Bluetooth is off';
+
+  @override
+  String get pairingAdapterOffBody => 'Turn Bluetooth on to pair a device.';
+
+  @override
+  String get pairingAlreadyPaired => 'That device is already paired.';
+
+  @override
+  String pairingSignalLabel(int rssi) {
+    return '$rssi dBm';
+  }
+
+  @override
+  String get pairingComingSoon => 'Support for this device is coming soon.';
 
   @override
   String get comingSoonLabel => 'Coming soon';

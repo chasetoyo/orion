@@ -42,6 +42,15 @@ abstract final class AppColors {
   static const Color scoreMid = Color(0xFFD9A72C);
   static const Color scoreLow = Color(0xFFE0553D);
 
+  // Device link state. Off the delta hues for the same reason the score band
+  // is: a connected device is not a fast lap, and a card sitting in a list
+  // should not flash the same green that means "you gained time". [linkDown]
+  // is a muted slate rather than a red — a device that simply isn't connected
+  // is an idle state, not a fault.
+  static const Color linkUp = Color(0xFF3B9E82);
+  static const Color linkPending = Color(0xFFC08A2E);
+  static const Color linkDown = Color(0xFF8A9299);
+
   // Full-bleed variants of the delta hues above, for the stopwatch
   // background. The same signal — ahead, behind, session best — just deeper,
   // because [deltaFaster]/[deltaSlower]/[deltaBest] are calibrated as mid-tone
@@ -78,6 +87,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.scoreHigh,
     required this.scoreMid,
     required this.scoreLow,
+    required this.linkUp,
+    required this.linkPending,
+    required this.linkDown,
     required this.timerAhead,
     required this.timerBehind,
     required this.timerBest,
@@ -103,6 +115,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     scoreHigh: AppColors.scoreHigh,
     scoreMid: AppColors.scoreMid,
     scoreLow: AppColors.scoreLow,
+    linkUp: AppColors.linkUp,
+    linkPending: AppColors.linkPending,
+    linkDown: AppColors.linkDown,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
@@ -128,6 +143,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     scoreHigh: AppColors.scoreHigh,
     scoreMid: AppColors.scoreMid,
     scoreLow: AppColors.scoreLow,
+    linkUp: AppColors.linkUp,
+    linkPending: AppColors.linkPending,
+    linkDown: AppColors.linkDown,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
@@ -170,6 +188,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color scoreMid;
   final Color scoreLow;
 
+  /// Device link state. Not the delta hues — see [AppColors.linkUp].
+  final Color linkUp;
+  final Color linkPending;
+  final Color linkDown;
+
   /// Full-screen stopwatch fills. Same meaning as [success]/[danger]/[best] —
   /// ahead, behind, session best — deepened for a background rather than
   /// text, and [timerNeutral] for before there's a lap to compare against.
@@ -204,6 +227,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? scoreHigh,
     Color? scoreMid,
     Color? scoreLow,
+    Color? linkUp,
+    Color? linkPending,
+    Color? linkDown,
     Color? timerAhead,
     Color? timerBehind,
     Color? timerBest,
@@ -228,6 +254,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       scoreHigh: scoreHigh ?? this.scoreHigh,
       scoreMid: scoreMid ?? this.scoreMid,
       scoreLow: scoreLow ?? this.scoreLow,
+      linkUp: linkUp ?? this.linkUp,
+      linkPending: linkPending ?? this.linkPending,
+      linkDown: linkDown ?? this.linkDown,
       timerAhead: timerAhead ?? this.timerAhead,
       timerBehind: timerBehind ?? this.timerBehind,
       timerBest: timerBest ?? this.timerBest,
@@ -257,6 +286,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       scoreHigh: Color.lerp(scoreHigh, other.scoreHigh, t)!,
       scoreMid: Color.lerp(scoreMid, other.scoreMid, t)!,
       scoreLow: Color.lerp(scoreLow, other.scoreLow, t)!,
+      linkUp: Color.lerp(linkUp, other.linkUp, t)!,
+      linkPending: Color.lerp(linkPending, other.linkPending, t)!,
+      linkDown: Color.lerp(linkDown, other.linkDown, t)!,
       timerAhead: Color.lerp(timerAhead, other.timerAhead, t)!,
       timerBehind: Color.lerp(timerBehind, other.timerBehind, t)!,
       timerBest: Color.lerp(timerBest, other.timerBest, t)!,

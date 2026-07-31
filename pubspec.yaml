@@ -52,6 +52,16 @@ dependencies:
   package_info_plus: ^9.0.1
   connectivity_plus: ^7.3.1
 
+  # Bluetooth, from the sibling Spring repo. Confined to
+  # lib/services/bluetooth/spring — nothing else imports either package.
+  # ble_core owns scanning, permissions and connections; elm327_obd_bluetooth
+  # adds the OBD-II adapter's GATT profile on top. Per CLAUDE.md the OBD2
+  # layer is not reimplemented here.
+  ble_core:
+    path: ../spring/packages/ble_core
+  elm327_obd_bluetooth:
+    path: ../spring/packages/elm327_obd_bluetooth
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

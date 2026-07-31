@@ -1,0 +1,86 @@
+import '../../core/result/result.dart';
+import '../api/models/api_device.dart';
+import 'device_link.dart';
+import 'discovered_device.dart';
+
+/// Whether we may use the Bluetooth radio, and if not, why.
+///
+/// Shaped like [LocationAvailability] deliberately: the distinctions drive
+/// different UI, and a screen that has already learned one of these enums can
+/// read the other. [denied] is worth asking about again, [deniedForever] needs
+/// a trip to system settings, and [adapterOff] is the radio being switched off
+/// entirely, which no per-app permission screen can fix.
+enum BluetoothAvailability {
+  ready,
+  denied,
+  deniedForever,
+  adapterOff,
+  unsupported;
+
+  bool get isReady => this == BluetoothAvailability.ready;
+
+  /// True when prompting again could plausibly change the answer.
+  bool get isRequestable => this == BluetoothAvailability.denied;
+}
+
+/// The app's entire dependency on Bluetooth.
+///
+/// Same rule as auth, http, media and location: Spring's packages —
+/// `ble_core`, `elm327_obd_bluetooth` — are importable only under
+/// `services/bluetooth/spring/`. Tests override this with a fake and never
+/// touch a platform channel.
+abstract interface class BluetoothService {
+  /// The current radio and permission state, without prompting.
+  Future<BluetoothAvailability> availability();
+
+  /// Prompts for whatever the platform requires, and reports the result.
+  Future<BluetoothAvailability> request();
+
+  /// Sends the driver to this app's entry in system settings.
+  ///
+  /// The only way out of [BluetoothAvailability.deniedForever], and also
+  /// where a driver must go to forget a bonded device on iOS.
+  Future<void> openAppSettings();
+
+  /// Devices of [type] within range, streamed as they are discovered.
+  ///
+  /// Filtered by that device family's GATT profile, so the picker shows
+  /// candidates rather than every BLE device in the paddock. Ends when the
+  /// scan window closes; cancel the subscription to stop early.
+  Stream<DiscoveredDevice> scan(ApiDeviceType type);
+
+  /// Opens a link to [device], confirms it really is what it advertised, and
+  /// resolves the identifier the account will record it under.
+  ///
+  /// This is what makes pairing fail-safe: nothing is registered with Perseus
+  /// until a device has actually answered. The link is left **open** on
+  /// success so the caller can register it and hand it to the link registry
+  /// without a second connect; call [disconnect] if registration then fails.
+  Future<Result<VerifiedDevice>> verify(DiscoveredDevice device);
+
+  /// Drops the link to [hardwareId], if this app holds one.
+  Future<void> disconnect(String hardwareId);
+
+  /// Disconnects and clears the OS-level bond where the platform allows it.
+  ///
+  /// Returns whether the bond was actually removed. **False on iOS always** —
+  /// Core Bluetooth exposes no API for it, so only the user can, from system
+  /// settings. Callers use the answer to decide whether to say so rather than
+  /// claiming to have done something they did not.
+  Future<bool> forget(String hardwareId);
+
+  /// Live link state for every device this app is currently connected to,
+  /// keyed by hardware identifier.
+  ///
+  /// Reports only links *this app holds*. It is deliberately not a
+  /// reachability claim: a passive scan could say "in range", but that is a
+  /// weaker fact that would read as a lie the moment a driver tapped a card
+  /// and the connection failed.
+  Stream<Map<String, DeviceLinkState>> linkStates();
+
+  /// The most recent link states, for a synchronous first build.
+  Map<String, DeviceLinkState> get currentLinkStates;
+
+  /// Releases every link and any scan in progress.
+  Future<void> dispose();
+}

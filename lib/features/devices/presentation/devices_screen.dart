@@ -1,0 +1,213 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_device.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/device_link.dart';
+import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_icon_button.dart';
+import '../../../widgets/rl_motion.dart';
+import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_page_width.dart';
+import '../../../widgets/rl_refresh_control.dart';
+import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_sheet.dart';
+import '../../../widgets/rl_swipe_action.dart';
+import '../application/devices_controller.dart';
+import 'pairing_screen.dart';
+import 'widgets/device_card.dart';
+import 'widgets/device_kind_sheet.dart';
+
+/// The paired-device list, reached from the drawer.
+///
+/// A pushed route rather than a fourth tab: `ShellTab` is for the three things
+/// a driver moves between during a session, and pairing hardware is not one of
+/// them.
+class DevicesScreen extends ConsumerStatefulWidget {
+  const DevicesScreen({super.key});
+
+  static Route<void> route() =>
+      MaterialPageRoute<void>(builder: (_) => const DevicesScreen());
+
+  @override
+  ConsumerState<DevicesScreen> createState() => _DevicesScreenState();
+}
+
+class _DevicesScreenState extends ConsumerState<DevicesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Post-frame rather than in bootstrap: the endpoint needs a bearer token,
+    // and at bootstrap the auth gate hasn't decided whether anyone is signed
+    // in.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(devicesControllerProvider.notifier).load());
+    });
+  }
+
+  Future<void> _addDevice() async {
+    final NavigatorState navigator = Navigator.of(context);
+    final ApiDeviceType? type = await showDeviceKindSheet(context);
+    if (type == null || !mounted) return;
+
+    final ApiDevice? paired = await navigator.push(PairingScreen.route(type));
+    if (paired == null || !mounted) return;
+    // The pairing screen already holds the created device, so showing it needs
+    // no round trip — a spinner between the driver and the card they just made
+    // would be pure ceremony.
+    ref.read(devicesControllerProvider.notifier).addPaired(paired);
+  }
+
+  Future<void> _confirmRemove(ApiDevice device) async {
+    final AppStrings strings = context.strings;
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
+      context,
+    );
+
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.devicesRemoveSheetTitle,
+      message: strings.devicesRemoveSheetBody(device.deviceName),
+      confirmLabel: strings.devicesRemoveConfirm,
+      cancelLabel: strings.actionCancel,
+      isDestructive: true,
+    );
+    // Dismissal returns null, not false.
+    if (confirmed != true || !mounted) return;
+
+    final DeviceRemoval removal = await ref
+        .read(devicesControllerProvider.notifier)
+        .remove(device);
+
+    // A failure is reported inline by the notice above the list, driven by
+    // state — nothing to do here. Success on a platform that cannot clear the
+    // bond needs one line saying so, rather than silently leaving the device
+    // in the phone's Bluetooth settings.
+    if (removal.didRemove && !removal.bondCleared && mounted) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(strings.devicesForgetHint)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final DevicesState devices = ref.watch(devicesControllerProvider);
+    // Best-effort: a link-state stream that hasn't emitted yet must not hold
+    // up the list, which is already waiting on the network.
+    final Map<String, DeviceLinkState> links =
+        ref.watch(deviceLinkStatesProvider).valueOrNull ??
+        const <String, DeviceLinkState>{};
+
+    return RlScaffold(
+      appBar: RlAppBar(
+        title: strings.devicesTitle,
+        showBackButton: true,
+        actions: <Widget>[
+          RlIconButton(
+            icon: const Icon(Icons.add_rounded, size: 20),
+            semanticLabel: strings.devicesAddAction,
+            onPressed: _addDevice,
+          ),
+        ],
+      ),
+      body: CustomScrollView(
+        // RlRefreshControl needs genuine overscroll, which the default
+        // ClampingScrollPhysics on Android never produces.
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        slivers: <Widget>[
+          RlRefreshControl(
+            onRefresh: () =>
+                ref.read(devicesControllerProvider.notifier).refreshManually(),
+          ),
+
+          if (devices.failure != null)
+            SliverToBoxAdapter(
+              child: RlPageWidth(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.gutter,
+                    AppSpacing.md,
+                    AppSpacing.gutter,
+                    0,
+                  ),
+                  child: RlNotice(message: devices.failure!.describe(strings)),
+                ),
+              ),
+            ),
+
+          if (devices.removalFailure != null)
+            SliverToBoxAdapter(
+              child: RlPageWidth(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.gutter,
+                    AppSpacing.md,
+                    AppSpacing.gutter,
+                    0,
+                  ),
+                  child: RlNotice(message: strings.devicesRemoveFailed),
+                ),
+              ),
+            ),
+
+          if (devices.devices.isEmpty && devices.hasLoaded)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: RlEmptyState(
+                icon: Icons.bluetooth_rounded,
+                title: strings.devicesEmptyTitle,
+                message: strings.devicesEmptyBody,
+                actionLabel: strings.devicesAddAction,
+                onAction: _addDevice,
+              ),
+            )
+          else
+            RlSliverPageWidth(
+              sliver: SliverList.separated(
+                itemCount: devices.devices.length,
+                separatorBuilder: (BuildContext context, int _) => Divider(
+                  height: 1,
+                  indent: AppSpacing.gutter,
+                  endIndent: AppSpacing.gutter,
+                  color: context.palette.hairline,
+                ),
+                itemBuilder: (BuildContext context, int index) {
+                  final ApiDevice device = devices.devices[index];
+                  return RlEntrance(
+                    // Keyed by identity, not position: rows are removed, and
+                    // Flutter reuses elements by index.
+                    key: ValueKey<String>(device.id),
+                    index: index,
+                    child: RlSwipeAction(
+                      actionLabel: strings.devicesRemoveConfirm,
+                      onTriggered: () => _confirmRemove(device),
+                      child: DeviceCard(
+                        device: device,
+                        linkState:
+                            links[device.hardwareId] ??
+                            DeviceLinkState.disconnected,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+          const SliverPadding(padding: EdgeInsets.only(bottom: AppSpacing.xl)),
+        ],
+      ),
+    );
+  }
+}

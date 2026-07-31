@@ -10,6 +10,7 @@ import '../../../../services/auth/auth_user.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_logo.dart';
 import '../../../../widgets/rl_sheet.dart';
+import '../../../devices/presentation/devices_screen.dart';
 import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
 
@@ -83,9 +84,13 @@ class AppDrawer extends ConsumerWidget {
                 value: strings.comingSoonLabel,
               ),
               RlListRow(
-                label: strings.menuVehicle,
+                label: strings.menuDevices,
                 icon: Icons.settings_input_component_outlined,
-                value: strings.comingSoonLabel,
+                onTap: () {
+                  Navigator.of(context)
+                    ..pop()
+                    ..push(DevicesScreen.route());
+                },
               ),
               RlListRow(
                 label: strings.menuSettings,

@@ -1,0 +1,267 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/devices/presentation/devices_screen.dart';
+import 'package:orion/features/devices/presentation/widgets/device_card.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/device_link.dart';
+import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_notice.dart';
+import 'package:orion/widgets/rl_sheet.dart';
+import 'package:orion/widgets/rl_swipe_action.dart';
+
+import '../support/fake_bluetooth_service.dart';
+import '../support/scripted_http_service.dart';
+
+Map<String, Object?> _deviceJson({
+  String id = 'device-1',
+  String name = 'My Veepeak',
+  String mac = 'AA:BB:CC:DD:EE:FF',
+}) {
+  return <String, Object?>{
+    'id': id,
+    'user_id': 'user-1',
+    'device_type': 2,
+    'device_name': name,
+    'mac_address': mac,
+  };
+}
+
+Widget _host({required List<Object?> script, FakeBluetoothService? bluetooth}) {
+  return ProviderScope(
+    overrides: <Override>[
+      httpServiceProvider.overrideWithValue(ScriptedHttpService(script)),
+      // Without this the screen constructs the real BLE backend and reaches a
+      // platform channel on the first build.
+      bluetoothServiceProvider.overrideWithValue(
+        bluetooth ?? FakeBluetoothService(),
+      ),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppStrings.localizationsDelegates,
+      supportedLocales: AppStrings.supportedLocales,
+      home: const DevicesScreen(),
+    ),
+  );
+}
+
+/// The sheet's confirm button. Scoped to the sheet because the swipe panel
+/// behind the card carries the same word.
+final Finder _sheetConfirm = find.descendant(
+  of: find.byType(RlSheet),
+  matching: find.text('Remove'),
+);
+
+/// Drags a card far enough left to arm the remove action, then releases.
+Future<void> _swipeToRemove(WidgetTester tester) async {
+  final TestGesture gesture = await tester.startGesture(
+    tester.getCenter(find.byType(RlSwipeAction).first),
+  );
+  for (int i = 0; i < 8; i++) {
+    await gesture.moveBy(const Offset(-12, 0));
+    await tester.pump();
+  }
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('lists paired devices', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson(), _deviceJson(id: 'device-2', name: 'Spare')],
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeviceCard), findsNWidgets(2));
+    expect(find.text('My Veepeak'), findsOneWidget);
+    expect(find.text('Spare'), findsOneWidget);
+  });
+
+  testWidgets('shows the empty state when nothing is paired', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(script: <Object?>[<Object?>[]]));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RlEmptyState), findsOneWidget);
+    expect(find.byType(DeviceCard), findsNothing);
+  });
+
+  testWidgets('labels a MAC as a MAC and an opaque id as an identifier', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[
+            _deviceJson(),
+            _deviceJson(
+              id: 'device-2',
+              name: 'iPhone-paired',
+              mac: 'E1F5A2B3-4C6D-4F1E-9A2B-7C3D5E8F1A2B',
+            ),
+          ],
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('MAC AA:BB:CC:DD:EE:FF'), findsOneWidget);
+    // The goldcrust trap, and the reason the label is chosen per device:
+    // calling a CoreBluetooth UUID a MAC address would be wrong.
+    expect(
+      find.text('ID E1F5A2B3-4C6D-4F1E-9A2B-7C3D5E8F1A2B'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows the live link state on the card', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('AA:BB:CC:DD:EE:FF', DeviceLinkState.connected);
+
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connected'), findsOneWidget);
+  });
+
+  testWidgets('a device with no live link reads as not connected', (
+    WidgetTester tester,
+  ) async {
+    // Deliberately not "in range": the pill reports the link this app holds,
+    // and a device it has never connected to in this session is honestly
+    // disconnected however close it happens to be.
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Not connected'), findsOneWidget);
+  });
+
+  testWidgets('swiping a card opens the confirmation sheet', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _swipeToRemove(tester);
+
+    expect(find.byType(RlSheet), findsOneWidget);
+    expect(find.text('Remove this device?'), findsOneWidget);
+    // The swipe alone never removes anything — the sheet is the decision.
+    expect(find.byType(DeviceCard), findsOneWidget);
+  });
+
+  testWidgets('cancelling the sheet leaves the card', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService();
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _swipeToRemove(tester);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeviceCard), findsOneWidget);
+    expect(bluetooth.forgotten, isEmpty);
+  });
+
+  // The invariant, end to end through the UI.
+  testWidgets('a failed removal leaves the card and shows a notice', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService();
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+          const ServerFailure(statusCode: 500),
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _swipeToRemove(tester);
+    await tester.tap(_sheetConfirm);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeviceCard), findsOneWidget);
+    expect(find.byType(RlNotice), findsOneWidget);
+    // Nothing local was touched either: the account still holds the device.
+    expect(bluetooth.forgotten, isEmpty);
+  });
+
+  testWidgets('a successful removal drops the card', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService();
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+          null,
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _swipeToRemove(tester);
+    await tester.tap(_sheetConfirm);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeviceCard), findsNothing);
+    expect(find.byType(RlEmptyState), findsOneWidget);
+    expect(bluetooth.forgotten, <String>['AA:BB:CC:DD:EE:FF']);
+  });
+
+  testWidgets('a failed load shows a notice without blanking the list', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(script: <Object?>[const NetworkFailure()]));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RlNotice), findsOneWidget);
+    // Never loaded, so no empty state either — claiming "no devices paired"
+    // when the request simply failed would be a different lie.
+    expect(find.byType(RlEmptyState), findsNothing);
+  });
+}

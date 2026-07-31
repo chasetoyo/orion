@@ -79,6 +79,11 @@
   "errorTooManyRequests": "Too many attempts. Wait a moment and try again.",
   "errorRequiresRecentLogin": "For your security, sign out and back in, then try again.",
   "errorAuthConfigMissing": "Auth isn't configured yet. Fill in the Firebase placeholders.",
+  "errorBluetoothPermission": "Orion needs Bluetooth access to find your device.",
+  "errorBluetoothOff": "Bluetooth is switched off. Turn it on to continue.",
+  "errorBluetoothUnsupported": "This phone doesn't support Bluetooth Low Energy.",
+  "errorBluetoothConnect": "Couldn't reach that device. Move closer and try again.",
+  "errorBluetoothWrongDevice": "That doesn't look like the device you picked.",
 
   "tabTracks": "Tracks",
   "tabTimer": "Timer",
@@ -88,7 +93,7 @@
   "menuProfile": "Profile",
   "menuSettings": "Settings",
   "menuLeaderboard": "Leaderboard",
-  "menuVehicle": "Vehicle & OBD2",
+  "menuDevices": "Devices",
   "menuAbout": "About",
   "menuSignedInAs": "Signed in as {email}",
   "@menuSignedInAs": {
@@ -393,6 +398,58 @@
       "buildNumber": { "type": "String" }
     }
   },
+
+  "devicesTitle": "Devices",
+  "devicesEmptyTitle": "No devices paired",
+  "devicesEmptyBody": "Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.",
+  "devicesAddAction": "Add device",
+  "devicesStatusConnected": "Connected",
+  "devicesStatusConnecting": "Connecting",
+  "devicesStatusDisconnected": "Not connected",
+  "devicesMacLabel": "MAC {address}",
+  "@devicesMacLabel": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "devicesIdentifierLabel": "ID {identifier}",
+  "@devicesIdentifierLabel": {
+    "description": "Used when the identifier is not a MAC address, which is every iOS device that doesn't publish its own serial. Labelling a CoreBluetooth UUID as a MAC would be wrong.",
+    "placeholders": { "identifier": { "type": "String" } }
+  },
+  "devicesRemoveSheetTitle": "Remove this device?",
+  "devicesRemoveSheetBody": "{name} will be unpaired from your account. You can add it again at any time.",
+  "@devicesRemoveSheetBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "devicesRemoveConfirm": "Remove",
+  "devicesRemoveFailed": "Couldn't remove that device. It's still paired.",
+  "devicesForgetHint": "Also forget this device in your phone's Bluetooth settings to finish removing it.",
+  "devicesSwipeHint": "Swipe a device to remove it",
+  "devicesTypeRaceBoxMini": "RaceBox Mini",
+  "devicesTypeVeepeak": "VEEPEAK",
+  "devicesTypeUnknown": "Unsupported device",
+
+  "pairingTitle": "Add a device",
+  "pairingPickTypeTitle": "What are you pairing?",
+  "pairingScanningLabel": "Scanning…",
+  "pairingRescanAction": "Scan again",
+  "pairingNoDevicesTitle": "Nothing found",
+  "pairingNoDevicesBody": "Make sure the device is powered on and within a few metres, then scan again.",
+  "pairingConnectingLabel": "Connecting to {name}…",
+  "@pairingConnectingLabel": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "pairingPermissionTitle": "Bluetooth access",
+  "pairingPermissionBody": "Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.",
+  "pairingPermissionAllow": "Allow Bluetooth",
+  "pairingPermissionSettings": "Open settings",
+  "pairingAdapterOffTitle": "Bluetooth is off",
+  "pairingAdapterOffBody": "Turn Bluetooth on to pair a device.",
+  "pairingAlreadyPaired": "That device is already paired.",
+  "pairingSignalLabel": "{rssi} dBm",
+  "@pairingSignalLabel": {
+    "placeholders": { "rssi": { "type": "int" } }
+  },
+  "pairingComingSoon": "Support for this device is coming soon.",
 
   "comingSoonLabel": "Coming soon"
 }

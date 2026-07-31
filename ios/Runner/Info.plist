@@ -34,6 +34,8 @@
 	<string>Orion uses your location to show how far away each track is, and to time your laps against the start/finish line while you drive.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Orion records your position for the whole session, so lap timing keeps running with your phone locked or in a cradle. Recording only happens while a session you started is running.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Orion uses Bluetooth to find and read your timing hardware, such as a RaceBox or an OBD-II adapter. It only scans while you are pairing a device.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Orion uses the camera so you can take a profile photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
