@@ -1594,6 +1594,12 @@ abstract class AppStrings {
   /// **'Appearance'**
   String get settingsAppearance;
 
+  /// No description provided for @settingsRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get settingsRecording;
+
   /// No description provided for @settingsThemeSystem.
   ///
   /// In en, this message translates to:
@@ -1942,6 +1948,18 @@ abstract class AppStrings {
   /// **'That device is already paired.'**
   String get pairingAlreadyPaired;
 
+  /// No description provided for @pairingTypeAlreadyPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have one of these paired. Remove it first.'**
+  String get pairingTypeAlreadyPaired;
+
+  /// No description provided for @devicesAlreadyPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paired'**
+  String get devicesAlreadyPaired;
+
   /// No description provided for @pairingSignalLabel.
   ///
   /// In en, this message translates to:
@@ -1984,12 +2002,6 @@ abstract class AppStrings {
   /// **'Add a channel'**
   String get obdChannelsAdd;
 
-  /// No description provided for @obdChannelsEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing selected'**
-  String get obdChannelsEmptyTitle;
-
   /// No description provided for @obdChannelsEmptyBody.
   ///
   /// In en, this message translates to:
@@ -1999,8 +2011,14 @@ abstract class AppStrings {
   /// No description provided for @obdChannelsRetired.
   ///
   /// In en, this message translates to:
-  /// **'Your car did not answer this one.'**
+  /// **'No answer'**
   String get obdChannelsRetired;
+
+  /// No description provided for @obdChannelsRetiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your car did not answer the channels marked \"No answer\". They will be empty in an export.'**
+  String get obdChannelsRetiredHint;
 
   /// No description provided for @obdChannelDetail.
   ///
@@ -2097,12 +2115,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Save channel'**
   String get obdChannelSave;
-
-  /// No description provided for @obdChannelDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove channel'**
-  String get obdChannelDelete;
 
   /// No description provided for @obdChannelTest.
   ///

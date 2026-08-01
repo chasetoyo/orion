@@ -178,7 +178,39 @@ void main() {
       pairingControllerProvider(ApiDeviceType.veepeak),
     );
     expect(state.paired, isNull);
-    expect(state.failure, isA<ServerFailure>());
+    // A 409 on this route is always one of the two conflicts, mapped at the
+    // API boundary so the screen shows copy that names which.
+    expect(state.failure, isA<DeviceConflictFailure>());
+    expect(bluetooth.disconnected, <String>['AA:BB:CC:DD:EE:FF']);
+  });
+
+  test('a type conflict says so rather than shrugging', () async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService(
+      scanResults: <DiscoveredDevice>[adapter],
+    );
+    final result = makeContainer(
+      script: <Object?>[
+        const ServerFailure(
+          statusCode: 409,
+          serverMessage: 'device type already paired',
+        ),
+      ],
+      bluetooth: bluetooth,
+    );
+
+    await result.container
+        .read(pairingControllerProvider(ApiDeviceType.veepeak).notifier)
+        .pair(adapter);
+
+    final PairingState state = result.container.read(
+      pairingControllerProvider(ApiDeviceType.veepeak),
+    );
+    // The client gate normally stops this reaching the server at all, but
+    // another phone can pair between this one's last list fetch and its POST.
+    expect(
+      (state.failure! as DeviceConflictFailure).reason,
+      DeviceConflictReason.typeAlreadyPaired,
+    );
     expect(bluetooth.disconnected, <String>['AA:BB:CC:DD:EE:FF']);
   });
 

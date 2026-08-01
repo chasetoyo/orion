@@ -104,6 +104,10 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
   ///
   /// Called on every change to the list rather than only on pairing, so a
   /// device removed on another phone stops being remembered here too.
+  ///
+  /// `firstOrNull` is unambiguous because Perseus permits one device of each
+  /// type per account. It stays defensive rather than asserting: an older
+  /// server, or a row that predates the rule, must not crash the list.
   Future<void> _rememberDevices(List<ApiDevice> devices) async {
     String? firstOf(ApiDeviceType type) => devices
         .where((ApiDevice d) => d.deviceType == type)

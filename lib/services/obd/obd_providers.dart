@@ -19,6 +19,42 @@ const String pairedObdAdapterKey = 'devices.obdAdapterHardwareId';
 /// Where the chosen channel list is stored, as a JSON array.
 const String obdChannelsKey = 'obd.channels';
 
+/// Where channels the car refused are remembered, as a JSON array of names.
+///
+/// Written at the end of a session rather than held in memory, because that is
+/// the only time anything actually asks the car — and the driver looks at the
+/// editor afterwards, wondering why a column came out empty.
+const String obdRetiredKey = 'obd.retiredChannels';
+
+/// Records which channels the vehicle refused during the last session.
+Future<void> rememberRetiredObdChannels(
+  KeyValueStore store,
+  List<String> names,
+) async {
+  if (names.isEmpty) {
+    await store.remove(obdRetiredKey);
+    return;
+  }
+  await store.setString(obdRetiredKey, jsonEncode(names));
+}
+
+/// Channels the vehicle refused, newest run wins.
+List<String> readRetiredObdChannels(KeyValueStore store) {
+  final String? stored = store.getString(obdRetiredKey);
+  if (stored == null || stored.isEmpty) return const <String>[];
+  try {
+    final Object? parsed = jsonDecode(stored);
+    if (parsed is! List<Object?>) return const <String>[];
+    return <String>[
+      for (final Object? entry in parsed)
+        if (entry is String) entry,
+    ];
+  } catch (error) {
+    debugPrint('Orion: could not read the retired OBD channels: $error');
+    return const <String>[];
+  }
+}
+
 /// Remembers, or forgets, which adapter the account has paired.
 Future<void> rememberPairedObdAdapter(
   KeyValueStore store,

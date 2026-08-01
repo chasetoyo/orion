@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
+import '../../../core/storage/storage_providers.dart';
 import '../../../core/units/geo_bounds.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measured_acceleration.dart';
@@ -123,6 +124,26 @@ class SessionRecorder extends Notifier<LapTimerState> {
     collector.start();
   }
 
+  /// Writes down which channels the car refused, for the editor to explain
+  /// itself with.
+  ///
+  /// A session is the only time anything actually asks the car, and an empty
+  /// column in an exported file is the worst possible place to discover the
+  /// answer. Best-effort: a session that ended is not worth failing over a
+  /// preference write.
+  Future<void> _recordRetiredObdChannels() async {
+    final ObdCollector? collector = _obd;
+    if (collector == null) return;
+    try {
+      await rememberRetiredObdChannels(
+        ref.read(keyValueStoreProvider),
+        collector.retired,
+      );
+    } catch (error) {
+      debugPrint('Orion: could not record the retired OBD channels: $error');
+    }
+  }
+
   /// Arms the timer and begins recording the out-lap.
   ///
   /// Timing does not start here — that waits for the first crossing of the
@@ -199,6 +220,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     await _subscription?.cancel();
     _subscription = null;
+    await _recordRetiredObdChannels();
     await _obd?.stop();
     _obd = null;
 

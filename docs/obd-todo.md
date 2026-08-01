@@ -7,54 +7,68 @@ the whole time.
 
 What follows is everything that is *not* done, in the order worth doing it.
 
+**Status.** Sections 1 and 4 are complete, and the Subaru catalog in §2. What
+is left is one product decision (§2, OBD in the app) and four checks that need
+real hardware (§3).
+
 ---
 
 ## 1. Loose ends in what was built
 
 Small, self-contained, all in Orion.
 
-- [ ] **Surface retired channels in the editor.**
+- [x] **Surface retired channels in the editor.**
       `ObdSnapshot.retired` is decoded in `spring_bluetooth_service.dart`, carried
       through `ObdCollector.retired` (`services/obd/obd_collector.dart:53`) — and
       then dropped. `ObdChannelsState` has no `retired` field and
       `obd_channels_screen.dart` never reads one. A channel the car refuses
       currently produces an empty CSV column with nothing anywhere explaining
       why. The string `obdChannelsRetired` is already written for this.
+      *Done:* the recorder writes the refused names at the end of a session
+      (`obd.retiredChannels`), the editor marks those rows, and a channel test
+      revises the verdict either way. The full sentence overflowed the row, so
+      it became a two-word marker plus `obdChannelsRetiredHint` above the list.
 
-- [ ] **Show the duplicate-name refusal.**
+- [x] **Show the duplicate-name refusal.**
       `ObdChannelsController.upsertCustom` returns `false` on a name clash, and
       both callers in `obd_channels_screen.dart` (`_addCustom`, `_editCustom`)
       discard the result. The sheet closes and nothing happens. String
       `obdChannelDuplicateName` is written and unused.
+      *Done:* the clash now sets `DuplicateChannelNameFailure` on state, which
+      the screen already renders — the return value alone was invisible.
 
-- [ ] **Delete or wire up the dead ARB strings.**
+- [x] **Delete or wire up the dead ARB strings.**
       `obdChannelsRetired`, `obdChannelDelete`, `obdChannelDuplicateName`,
       `obdChannelsEmptyTitle` are in `app_en.arb` with no reference in `lib/`.
-      (The first two are wanted by the items above; the other two are probably
-      just cuts.)
+      *Done:* the first two are now used; `obdChannelDelete` and
+      `obdChannelsEmptyTitle` were cuts and are deleted, along with
+      `devicesAllPaired`, which the disabled `+` made unnecessary.
 
-- [ ] **Reach the channel editor without an adapter paired.**
+- [x] **Reach the channel editor without an adapter paired.**
       The only route in is tapping a VEEPEAK card on the devices screen, so
       channels cannot be reviewed or pre-configured before pairing.
+      *Done:* a Recording section in Settings pushes the same screen.
 
 ## 2. Feature gaps
 
 - [ ] **OBD data appears nowhere in the app.**
       Not on the session summary, not on lap playback — only in the exported
       CSV. `grep -ril obd lib/features/sessions/` matches nothing but the CSV
-      builder. Decide whether that is intended before building anything.
+      builder. **Still open, and deliberately so: this needs a product
+      decision, not an implementation guess.** If engine channels should show
+      on the session summary or lap playback, say which and where.
 
-- [ ] **Enforce one device per type, in Perseus and in Orion** — see §4. This is
+- [x] **Enforce one device per type, in Perseus and in Orion** — see §4. This is
       the one with a real trap in it today, and it touches two repos.
 
-- [ ] **`elm327_obd_vehicle_pids` (Subaru) still uses the closure form.**
-      Its one `CustomPid` was never converted to `PidDefinition`, so it cannot
-      reach the channel list. `byteCount: 1, scale: 0.1` expresses it.
+- [x] **`elm327_obd_vehicle_pids` (Subaru) still uses the closure form.**
+      *Done:* declared as `subaruPidDefinitions`, with the `CustomPid` form
+      generated from it so there is one definition rather than two that drift.
 
 ## 3. Blocked on hardware
 
-None of these can be done in a sandbox. Everything OBD ultimately rests on the
-first one.
+None of these can be done in a sandbox — they are the whole of what is left
+besides the decision above. Everything OBD ultimately rests on the first one.
 
 - [ ] **Verify `elm327Profile`'s GATT UUIDs** (`fff0`/`fff1`/`fff2`) against real
       Veepeak firmware. Spring's own comment in
@@ -120,7 +134,7 @@ list arrives `ORDER BY created_at DESC`, so "first" means **most recently
 paired** — pairing a second adapter silently switches which one every future
 session records from, with nothing in the UI saying so.
 
-### Decided: enforce one per type, on both sides
+### Decided: enforce one per type, on both sides — done
 
 One device of each type per account. The server is the authority; the app stops
 the user reaching a request it knows will be refused.
@@ -130,37 +144,37 @@ worse than today, where at least nothing pretends.
 
 **Perseus**
 
-- [ ] Migration adding `CREATE UNIQUE INDEX idx_devices_user_type ON devices
+- [x] Migration adding `CREATE UNIQUE INDEX idx_devices_user_type ON devices
       (user_id, device_type);`. Devices are hard-deleted, so no partial index is
       needed. **Check for existing duplicates first** — the index creation fails
       on a table that already violates it, and a failed migration on a live
       database is a worse morning than a query.
-- [ ] Distinguish the two conflicts. `device_repository.go` currently maps every
+- [x] Distinguish the two conflicts. `device_repository.go` currently maps every
       `23505` to `model.ErrConflict`, so "someone else owns this hardware" and
       "you already paired one of these" would come back identically. Inspect the
       `pgconn.PgError.ConstraintName` and return a distinct sentinel, so the 409
       body says which.
-- [ ] Tests for both conflicts, and regenerate `docs/perseus-swagger.json` —
+- [x] Tests for both conflicts, and regenerate `docs/perseus-swagger.json` —
       then re-copy it into Orion, where the committed copy is a snapshot.
 
 **Orion**
 
-- [ ] `device_kind_sheet.dart` takes the paired types and **disables the row for
+- [x] `device_kind_sheet.dart` takes the paired types and **disables the row for
       a type already held** — greyed, `onTap: null`, with a short "Already
       paired" note. Disabled rather than hidden: a driver who wonders where
       RaceBox went is worse off than one who can see it and see why.
       Needs a new ARB string, and `RlListRow` has no disabled treatment yet
       (`tone: palette.inkFaint` plus a null tap is probably enough).
-- [ ] When **every** supported type is paired, the `+` action in the app bar and
+- [x] When **every** supported type is paired, the `+` action in the app bar and
       the empty state's "Add device" should be disabled too, rather than opening
       a sheet with nothing selectable.
-- [ ] Still handle the 409 on the way back. The client-side gate is a courtesy,
+- [x] Still handle the 409 on the way back. The client-side gate is a courtesy,
       not the rule: a second phone can pair the same type between this device's
       last list fetch and its POST.
-- [ ] Once this holds, `_rememberDevices`'s `firstOrNull` stops being ambiguous
+- [x] Once this holds, `_rememberDevices`'s `firstOrNull` stops being ambiguous
       — there is only ever one. Leave it, but drop the "most recently paired
       silently wins" caveat from its comment.
-- [ ] Tests: the sheet disables a paired type; a 409 surfaces rather than being
+- [x] Tests: the sheet disables a paired type; a 409 surfaces rather than being
       swallowed; and `devices_controller_test.dart` covers a list that somehow
       contains two of a type (old data, or a server without the index yet)
       without crashing.
@@ -168,3 +182,27 @@ worse than today, where at least nothing pretends.
 ## 5. Out of scope
 
 - VBO export — dropped deliberately; CSV only.
+
+---
+
+## What the enforcement work actually changed
+
+Perseus (`2cc8610`):
+
+* `20260801000001_one_device_per_type.sql` — `idx_devices_user_type`, with the
+  duplicate-detection query in a comment rather than a `DELETE`. Verified by
+  building the previous schema and migrating it.
+* `model.ErrDeviceTypeConflict`, and `pgErrConstraint` so a 23505 can say which
+  rule it broke. `deviceConflict` falls back to the MAC meaning, so an older
+  database behaves exactly as it used to.
+* Repository tests run against a real Postgres. The `test/` package needs
+  Firebase credentials this sandbox does not have — it compiles and vets, but
+  its two new cases have not been executed here.
+
+Orion (`this commit`):
+
+* `DeviceConflictFailure` + `DeviceConflictReason`, mapped in `devices_api.dart`
+  by matching Perseus' 409 body. That text is a contract written on both sides;
+  anything unrecognised reads as the hardware conflict.
+* `showDeviceKindSheet` takes the paired types and disables those rows; the `+`
+  action and the empty state's action disable when nothing is left to pair.

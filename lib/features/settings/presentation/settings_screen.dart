@@ -21,6 +21,7 @@ import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
+import '../../obd/presentation/obd_channels_screen.dart';
 import '../application/units_controller.dart';
 
 /// Settings.
@@ -228,6 +229,16 @@ class SettingsScreen extends ConsumerWidget {
               icon: Icons.speed_rounded,
               value: units.label(strings),
               onTap: () => _pickUnits(context, ref),
+            ),
+
+            RlSectionHeader(label: strings.settingsRecording),
+            RlListRow(
+              label: strings.obdChannelsTitle,
+              icon: Icons.data_object_rounded,
+              // A second way in, because the adapter's card is the other one
+              // and a driver cannot review their channels before they own one.
+              onTap: () =>
+                  Navigator.of(context).push(ObdChannelsScreen.route()),
             ),
 
             RlSectionHeader(label: strings.settingsAccount),

@@ -863,6 +863,9 @@ class AppStringsEn extends AppStrings {
   String get settingsAppearance => 'Appearance';
 
   @override
+  String get settingsRecording => 'Recording';
+
+  @override
   String get settingsThemeSystem => 'Match system';
 
   @override
@@ -1058,6 +1061,13 @@ class AppStringsEn extends AppStrings {
   String get pairingAlreadyPaired => 'That device is already paired.';
 
   @override
+  String get pairingTypeAlreadyPaired =>
+      'You already have one of these paired. Remove it first.';
+
+  @override
+  String get devicesAlreadyPaired => 'Already paired';
+
+  @override
   String pairingSignalLabel(int rssi) {
     return '$rssi dBm';
   }
@@ -1082,14 +1092,15 @@ class AppStringsEn extends AppStrings {
   String get obdChannelsAdd => 'Add a channel';
 
   @override
-  String get obdChannelsEmptyTitle => 'Nothing selected';
-
-  @override
   String get obdChannelsEmptyBody =>
       'Pick at least one channel and your next session will log it alongside your laps.';
 
   @override
-  String get obdChannelsRetired => 'Your car did not answer this one.';
+  String get obdChannelsRetired => 'No answer';
+
+  @override
+  String get obdChannelsRetiredHint =>
+      'Your car did not answer the channels marked \"No answer\". They will be empty in an export.';
 
   @override
   String obdChannelDetail(String request, String unit) {
@@ -1142,9 +1153,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get obdChannelSave => 'Save channel';
-
-  @override
-  String get obdChannelDelete => 'Remove channel';
 
   @override
   String get obdChannelTest => 'Test';

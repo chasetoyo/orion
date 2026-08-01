@@ -56,6 +56,27 @@ void main() {
     return container;
   }
 
+  Widget host() {
+    return ProviderScope(
+      overrides: <Override>[
+        keyValueStoreProvider.overrideWithValue(prefs),
+        bluetoothServiceProvider.overrideWithValue(bluetooth),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppStrings.localizationsDelegates,
+        supportedLocales: AppStrings.supportedLocales,
+        home: const ObdChannelsScreen(),
+      ),
+    );
+  }
+
+  /// The controller the pumped screen is actually watching.
+  ObdChannelsController controllerOf(WidgetTester tester) =>
+      ProviderScope.containerOf(
+        tester.element(find.byType(ObdChannelsScreen)),
+      ).read(obdChannelsControllerProvider.notifier);
+
   group('selection', () {
     test('starts with the defaults, minus vehicle speed', () {
       final ProviderContainer container = makeContainer();
@@ -280,21 +301,6 @@ void main() {
   });
 
   group('screen', () {
-    Widget host() {
-      return ProviderScope(
-        overrides: <Override>[
-          keyValueStoreProvider.overrideWithValue(prefs),
-          bluetoothServiceProvider.overrideWithValue(bluetooth),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          localizationsDelegates: AppStrings.localizationsDelegates,
-          supportedLocales: AppStrings.supportedLocales,
-          home: const ObdChannelsScreen(),
-        ),
-      );
-    }
-
     testWidgets('lists every standard channel', (WidgetTester tester) async {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
@@ -333,6 +339,125 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('retired channels', () {
+    test('a car that refused a channel last session is remembered', () async {
+      await rememberRetiredObdChannels(prefs, <String>['Coolant Temp (C)']);
+      final ProviderContainer container = makeContainer();
+
+      final ObdChannelsState state = container.read(
+        obdChannelsControllerProvider,
+      );
+      final ObdChannel maf = state.catalogue.firstWhere(
+        (ObdChannel c) => c.name == 'Coolant Temp (C)',
+      );
+      // Otherwise the only evidence is an empty column in a file opened that
+      // evening.
+      expect(state.isRetired(maf), isTrue);
+    });
+
+    test('a successful test clears it', () async {
+      await rememberRetiredObdChannels(prefs, <String>['Boost (psi)']);
+      final ProviderContainer container = makeContainer();
+      final ObdChannelsController controller = container.read(
+        obdChannelsControllerProvider.notifier,
+      );
+      expect(
+        container.read(obdChannelsControllerProvider).isRetired(boost),
+        isTrue,
+      );
+
+      final Future<void> pending = controller.test(boost);
+      bluetooth.obdController.add(
+        ObdSnapshot(
+          values: const <String, double>{'Boost (psi)': 9},
+          at: DateTime.utc(2026, 8),
+        ),
+      );
+      await pending;
+
+      // A test is the freshest fact: a car answering now is not refusing it,
+      // whatever happened on track last weekend.
+      expect(
+        container.read(obdChannelsControllerProvider).isRetired(boost),
+        isFalse,
+      );
+      expect(readRetiredObdChannels(prefs), isEmpty);
+    });
+
+    test('a failed test records it', () async {
+      final ProviderContainer container = makeContainer();
+      final ObdChannelsController controller = container.read(
+        obdChannelsControllerProvider.notifier,
+      );
+
+      final Future<void> pending = controller.test(boost);
+      await bluetooth.obdController.close();
+      await pending;
+
+      expect(
+        container.read(obdChannelsControllerProvider).isRetired(boost),
+        isTrue,
+      );
+      expect(readRetiredObdChannels(prefs), <String>['Boost (psi)']);
+    });
+
+    testWidgets('the editor says which channel the car refused', (
+      WidgetTester tester,
+    ) async {
+      await rememberRetiredObdChannels(prefs, <String>['Engine RPM']);
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('No answer'), findsOneWidget);
+      // And the sentence explaining that marker, where there is room for it.
+      expect(
+        find.textContaining('did not answer the channels'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('duplicate names', () {
+    test('the refusal reaches the screen, not just the return value', () async {
+      final ProviderContainer container = makeContainer();
+      final ObdChannelsController controller = container.read(
+        obdChannelsControllerProvider.notifier,
+      );
+      final String taken = container
+          .read(obdChannelsControllerProvider)
+          .selected
+          .first
+          .name;
+
+      await controller.upsertCustom(
+        ObdChannel(name: taken, unit: '', mode: 0x22, pidHex: '1234'),
+      );
+
+      // The sheet closes either way, so a bare `false` was invisible.
+      expect(
+        container.read(obdChannelsControllerProvider).failure,
+        isA<DuplicateChannelNameFailure>(),
+      );
+    });
+
+    testWidgets('and it is shown', (WidgetTester tester) async {
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      await controllerOf(tester).upsertCustom(
+        const ObdChannel(
+          name: 'Engine RPM',
+          unit: '',
+          mode: 0x22,
+          pidHex: '1234',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('A channel already uses that name.'), findsOneWidget);
     });
   });
 }

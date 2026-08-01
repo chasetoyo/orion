@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/devices/application/devices_controller.dart';
+import 'package:orion/services/api/devices_api.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/http/http_providers.dart';
@@ -334,6 +336,127 @@ void main() {
       final ApiDevice device = ApiDevice.fromJson(deviceJson(type: 99));
       expect(device.deviceType, ApiDeviceType.unknown);
       expect(device.deviceType.isSupported, isFalse);
+    });
+  });
+
+  group('one device per type', () {
+    test('a type conflict is told apart from a hardware conflict', () async {
+      // Perseus sends two different 409 bodies precisely so this can tell them
+      // apart: one the driver can fix by unpairing, one they cannot fix at all.
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[
+          const ServerFailure(
+            statusCode: 409,
+            serverMessage: 'device type already paired',
+          ),
+        ],
+      );
+
+      final Result<ApiDevice> result = await container
+          .read(devicesApiProvider)
+          .createDevice(
+            const CreateDeviceRequest(
+              deviceType: ApiDeviceType.veepeak,
+              deviceName: 'Second adapter',
+              hardwareId: 'AA:BB:CC:DD:EE:02',
+            ),
+          );
+
+      expect(result, isA<Err<ApiDevice>>());
+      final AppFailure failure = (result as Err<ApiDevice>).failure;
+      expect(failure, isA<DeviceConflictFailure>());
+      expect(
+        (failure as DeviceConflictFailure).reason,
+        DeviceConflictReason.typeAlreadyPaired,
+      );
+    });
+
+    test('a hardware conflict keeps its own meaning', () async {
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[
+          const ServerFailure(
+            statusCode: 409,
+            serverMessage: 'device already paired',
+          ),
+        ],
+      );
+
+      final Result<ApiDevice> result = await container
+          .read(devicesApiProvider)
+          .createDevice(
+            const CreateDeviceRequest(
+              deviceType: ApiDeviceType.veepeak,
+              deviceName: 'Someone else\'s',
+              hardwareId: 'AA:BB:CC:DD:EE:03',
+            ),
+          );
+
+      expect(
+        ((result as Err<ApiDevice>).failure as DeviceConflictFailure).reason,
+        DeviceConflictReason.hardwareClaimed,
+      );
+    });
+
+    test('an unrecognised 409 body reads as the hardware conflict', () async {
+      // What every 409 on this route meant before the second rule existed, so
+      // an older server keeps behaving exactly as it used to.
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[const ServerFailure(statusCode: 409)],
+      );
+
+      final Result<ApiDevice> result = await container
+          .read(devicesApiProvider)
+          .createDevice(
+            const CreateDeviceRequest(
+              deviceType: ApiDeviceType.veepeak,
+              deviceName: 'Adapter',
+              hardwareId: 'AA:BB:CC:DD:EE:04',
+            ),
+          );
+
+      expect(
+        ((result as Err<ApiDevice>).failure as DeviceConflictFailure).reason,
+        DeviceConflictReason.hardwareClaimed,
+      );
+    });
+
+    test('a non-409 failure is left alone', () async {
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[const ServerFailure(statusCode: 500)],
+      );
+
+      final Result<ApiDevice> result = await container
+          .read(devicesApiProvider)
+          .createDevice(
+            const CreateDeviceRequest(
+              deviceType: ApiDeviceType.veepeak,
+              deviceName: 'Adapter',
+              hardwareId: 'AA:BB:CC:DD:EE:05',
+            ),
+          );
+
+      expect((result as Err<ApiDevice>).failure, isA<ServerFailure>());
+    });
+
+    test('two of a type from an older server does not crash the list', () async {
+      // The server is the rule, but a row predating it — or a build talking to
+      // a Perseus without the index — must not take the screen down with it.
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[
+          <Object?>[
+            deviceJson(id: 'a', type: 1, name: 'RaceBox A', mac: 'RB-A'),
+            deviceJson(id: 'b', type: 1, name: 'RaceBox B', mac: 'RB-B'),
+          ],
+        ],
+        prefs: prefs,
+      );
+
+      await container.read(devicesControllerProvider.notifier).load();
+
+      expect(container.read(devicesControllerProvider).devices, hasLength(2));
+      // One of them wins, deterministically the first the server returned.
+      expect(prefs.getString(pairedRaceBoxKey), 'RB-A');
     });
   });
 }

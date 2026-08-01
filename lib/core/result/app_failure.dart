@@ -173,6 +173,48 @@ enum BluetoothFailureReason {
   unknown,
 }
 
+/// Perseus refused to pair a device because something already holds it.
+///
+/// Its own type rather than a [ServerFailure] with a 409 in it, because the
+/// two reasons need different copy and a widget must never switch on a status
+/// code to choose which — the failure describes itself, per the house rule.
+class DeviceConflictFailure extends AppFailure {
+  const DeviceConflictFailure(this.reason, {super.cause, super.stackTrace});
+
+  final DeviceConflictReason reason;
+
+  @override
+  String describe(AppStrings strings) => switch (reason) {
+    DeviceConflictReason.hardwareClaimed => strings.pairingAlreadyPaired,
+    DeviceConflictReason.typeAlreadyPaired => strings.pairingTypeAlreadyPaired,
+  };
+
+  @override
+  String toString() => 'DeviceConflictFailure(${reason.name})';
+}
+
+/// Which of the two uniqueness rules on `devices` was broken.
+enum DeviceConflictReason {
+  /// The hardware is paired to some account — possibly this one, possibly
+  /// someone else's. Nothing the driver can do from here.
+  hardwareClaimed,
+
+  /// This account already has a device of that type. One of each is the rule,
+  /// so the fix is to unpair the one they have.
+  typeAlreadyPaired,
+}
+
+/// Two engine channels cannot share a name.
+///
+/// The name is the channel's identity *and* its column header in an exported
+/// file, so a duplicate would collide in both places.
+class DuplicateChannelNameFailure extends AppFailure {
+  const DuplicateChannelNameFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.obdChannelDuplicateName;
+}
+
 /// The local database refused a write.
 ///
 /// Rare, and almost always a full disk. Worth its own case because the thing

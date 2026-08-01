@@ -365,6 +365,7 @@
 
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
+  "settingsRecording": "Recording",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
@@ -453,6 +454,8 @@
   "pairingAdapterOffTitle": "Bluetooth is off",
   "pairingAdapterOffBody": "Turn Bluetooth on to pair a device.",
   "pairingAlreadyPaired": "That device is already paired.",
+  "pairingTypeAlreadyPaired": "You already have one of these paired. Remove it first.",
+  "devicesAlreadyPaired": "Already paired",
   "pairingSignalLabel": "{rssi} dBm",
   "@pairingSignalLabel": {
     "placeholders": { "rssi": { "type": "int" } }
@@ -464,9 +467,9 @@
   "obdChannelsStandard": "Standard",
   "obdChannelsCustom": "Custom",
   "obdChannelsAdd": "Add a channel",
-  "obdChannelsEmptyTitle": "Nothing selected",
   "obdChannelsEmptyBody": "Pick at least one channel and your next session will log it alongside your laps.",
-  "obdChannelsRetired": "Your car did not answer this one.",
+  "obdChannelsRetired": "No answer",
+  "obdChannelsRetiredHint": "Your car did not answer the channels marked \"No answer\". They will be empty in an export.",
   "obdChannelDetail": "{request} · {unit}",
   "@obdChannelDetail": {
     "placeholders": {
@@ -489,7 +492,6 @@
   "obdChannelHeaderHint": "7E0, optional",
   "obdChannelFormulaHelp": "Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.",
   "obdChannelSave": "Save channel",
-  "obdChannelDelete": "Remove channel",
   "obdChannelTest": "Test",
   "obdChannelTestReading": "Reading {value}{unit}",
   "@obdChannelTestReading": {

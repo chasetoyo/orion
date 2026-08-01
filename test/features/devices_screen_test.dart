@@ -23,11 +23,12 @@ Map<String, Object?> _deviceJson({
   String id = 'device-1',
   String name = 'My Veepeak',
   String mac = 'AA:BB:CC:DD:EE:FF',
+  int type = 2,
 }) {
   return <String, Object?>{
     'id': id,
     'user_id': 'user-1',
-    'device_type': 2,
+    'device_type': type,
     'device_name': name,
     'mac_address': mac,
   };
@@ -61,6 +62,11 @@ final Finder _sheetConfirm = find.descendant(
   of: find.byType(RlSheet),
   matching: find.text('Remove'),
 );
+
+/// Text inside the open sheet. The device cards behind it carry the same type
+/// labels, so an unscoped finder matches twice.
+Finder _inSheet(String text) =>
+    find.descendant(of: find.byType(RlSheet), matching: find.text(text));
 
 /// Drags a card far enough left to arm the remove action, then releases.
 Future<void> _swipeToRemove(WidgetTester tester) async {
@@ -268,5 +274,99 @@ void main() {
     // Never loaded, so no empty state either — claiming "no devices paired"
     // when the request simply failed would be a different lie.
     expect(find.byType(RlEmptyState), findsNothing);
+  });
+
+  group('one device per type', () {
+    testWidgets('the kind sheet greys out a type already paired', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          script: <Object?>[
+            <Object?>[_deviceJson()],
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlSheet), findsOneWidget);
+      // Disabled, not hidden: a driver who cannot find VEEPEAK in the list is
+      // worse off than one who sees it greyed out and reads why.
+      expect(_inSheet('VEEPEAK'), findsOneWidget);
+      expect(_inSheet('Already paired'), findsOneWidget);
+    });
+
+    testWidgets('tapping a paired type does nothing', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          script: <Object?>[
+            <Object?>[_deviceJson()],
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(_inSheet('VEEPEAK'));
+      await tester.pumpAndSettle();
+
+      // Still on the sheet — the row has no tap handler, so nothing was
+      // chosen and no pairing screen was pushed.
+      expect(find.byType(RlSheet), findsOneWidget);
+    });
+
+    testWidgets('the free type is still selectable', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          script: <Object?>[
+            <Object?>[_deviceJson()],
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+
+      expect(_inSheet('Already paired'), findsOneWidget);
+      // One row disabled, one not — the rule is one of each, not one total.
+      expect(_inSheet('RaceBox Mini'), findsOneWidget);
+    });
+
+    testWidgets('with every type paired the add action is disabled', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          script: <Object?>[
+            <Object?>[
+              _deviceJson(),
+              _deviceJson(
+                id: 'device-2',
+                name: 'My RaceBox',
+                mac: 'RB-1',
+                type: 1,
+              ),
+            ],
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+
+      // Nothing left to pair, so the sheet never opens rather than opening
+      // with every row greyed out.
+      expect(find.byType(RlSheet), findsNothing);
+    });
   });
 }

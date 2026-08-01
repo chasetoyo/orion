@@ -15,6 +15,7 @@ class ObdChannelsState {
   const ObdChannelsState({
     this.selected = const <ObdChannel>[],
     this.catalogue = const <ObdChannel>[],
+    this.retired = const <String>[],
     this.testing,
     this.reading,
     this.failure,
@@ -25,6 +26,12 @@ class ObdChannelsState {
 
   /// Every standard channel this build knows how to decode.
   final List<ObdChannel> catalogue;
+
+  /// Channels the car refused during the last session, by name.
+  ///
+  /// Kept so an empty column in an exported file has an explanation somewhere
+  /// the driver can find it, rather than only in a log they will never read.
+  final List<String> retired;
 
   /// The channel a one-shot read is running against, or null.
   final String? testing;
@@ -37,6 +44,8 @@ class ObdChannelsState {
   bool isSelected(ObdChannel channel) =>
       selected.any((ObdChannel s) => s.name == channel.name);
 
+  bool isRetired(ObdChannel channel) => retired.contains(channel.name);
+
   /// Selected channels that are not in the standard catalogue.
   List<ObdChannel> get custom => <ObdChannel>[
     for (final ObdChannel channel in selected)
@@ -46,6 +55,7 @@ class ObdChannelsState {
   ObdChannelsState copyWith({
     List<ObdChannel>? selected,
     List<ObdChannel>? catalogue,
+    List<String>? retired,
     String? testing,
     ({String name, double value})? reading,
     AppFailure? failure,
@@ -56,6 +66,7 @@ class ObdChannelsState {
     return ObdChannelsState(
       selected: selected ?? this.selected,
       catalogue: catalogue ?? this.catalogue,
+      retired: retired ?? this.retired,
       testing: clearTesting ? null : (testing ?? this.testing),
       reading: clearReading ? null : (reading ?? this.reading),
       failure: clearFailure ? null : (failure ?? this.failure),
@@ -68,6 +79,7 @@ class ObdChannelsState {
       other is ObdChannelsState &&
           listEquals(other.selected, selected) &&
           listEquals(other.catalogue, catalogue) &&
+          listEquals(other.retired, retired) &&
           other.testing == testing &&
           other.reading == reading &&
           other.failure == failure;
@@ -76,6 +88,7 @@ class ObdChannelsState {
   int get hashCode => Object.hash(
     Object.hashAll(selected),
     Object.hashAll(catalogue),
+    Object.hashAll(retired),
     testing,
     reading,
     failure,
@@ -102,6 +115,7 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
     return ObdChannelsState(
       selected: ref.watch(obdChannelsProvider),
       catalogue: ref.watch(bluetoothServiceProvider).standardObdChannels,
+      retired: readRetiredObdChannels(ref.watch(keyValueStoreProvider)),
     );
   }
 
@@ -125,7 +139,12 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
       (ObdChannel existing) =>
           existing.name == channel.name && existing.name != replacing,
     );
-    if (clashes) return false;
+    if (clashes) {
+      // Reported through state as well as returned: the caller closes the
+      // sheet either way, so a bare false was invisible to the driver.
+      state = state.copyWith(failure: const DuplicateChannelNameFailure());
+      return false;
+    }
 
     final List<ObdChannel> next = <ObdChannel>[
       for (final ObdChannel existing in state.selected)
@@ -174,26 +193,36 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
           .first
           .timeout(testTimeout);
       final double? value = snapshot.values[channel.name];
-      state = value == null
-          ? state.copyWith(
-              clearTesting: true,
-              failure: const BluetoothFailure(
-                BluetoothFailureReason.wrongDevice,
-              ),
-            )
-          : state.copyWith(
-              clearTesting: true,
-              reading: (name: channel.name, value: value),
-            );
+      // A test is the freshest fact about a channel, so it revises what the
+      // last session concluded — a car that answers now is not refusing it,
+      // whatever happened on track last weekend.
+      if (value == null) {
+        await _markRetired(channel.name, retired: true);
+        state = state.copyWith(
+          clearTesting: true,
+          failure: const BluetoothFailure(BluetoothFailureReason.wrongDevice),
+        );
+      } else {
+        await _markRetired(channel.name, retired: false);
+        state = state.copyWith(
+          clearTesting: true,
+          reading: (name: channel.name, value: value),
+        );
+      }
     } catch (error) {
       debugPrint('Orion: OBD channel test failed: $error');
+      // An AppFailure is the link itself failing, which says nothing about
+      // this channel, so it is reported without being recorded against it.
+      // Anything else is the StateError `first` throws on an empty stream,
+      // which is the same fact as a refusal: the car did not answer.
+      if (error is AppFailure) {
+        state = state.copyWith(clearTesting: true, failure: error);
+        return;
+      }
+      await _markRetired(channel.name, retired: true);
       state = state.copyWith(
         clearTesting: true,
-        // An empty stream reaches here as a StateError from `first`, which is
-        // the same fact as a refusal: the car did not answer.
-        failure: error is AppFailure
-            ? error
-            : const BluetoothFailure(BluetoothFailureReason.wrongDevice),
+        failure: const BluetoothFailure(BluetoothFailureReason.wrongDevice),
       );
     }
   }
@@ -201,6 +230,18 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
   void clearFeedback() {
     if (state.reading == null && state.failure == null) return;
     state = state.copyWith(clearReading: true, clearFailure: true);
+  }
+
+  /// Adds or removes one name from the remembered refusals.
+  Future<void> _markRetired(String name, {required bool retired}) async {
+    final List<String> next = <String>[
+      for (final String existing in state.retired)
+        if (existing != name) existing,
+      if (retired) name,
+    ];
+    if (listEquals(next, state.retired)) return;
+    await rememberRetiredObdChannels(_prefs, next);
+    state = state.copyWith(retired: next);
   }
 
   Future<void> _write(List<ObdChannel> channels) async {

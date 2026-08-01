@@ -56,7 +56,10 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
 
   Future<void> _addDevice() async {
     final NavigatorState navigator = Navigator.of(context);
-    final ApiDeviceType? type = await showDeviceKindSheet(context);
+    final ApiDeviceType? type = await showDeviceKindSheet(
+      context,
+      paired: _pairedTypes,
+    );
     if (type == null || !mounted) return;
 
     final ApiDevice? paired = await navigator.push(PairingScreen.route(type));
@@ -99,10 +102,25 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
     }
   }
 
+  /// Types the account already holds. Perseus permits one of each, so these
+  /// are the rows the kind sheet greys out and, when every type is here, the
+  /// reason there is nothing left to add.
+  Set<ApiDeviceType> get _pairedTypes => <ApiDeviceType>{
+    for (final ApiDevice device in ref.read(devicesControllerProvider).devices)
+      device.deviceType,
+  };
+
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final DevicesState devices = ref.watch(devicesControllerProvider);
+    // Nothing left to pair. The gate is a courtesy — the server is the rule,
+    // and another phone can pair between this one's last fetch and its POST —
+    // but it keeps a driver from walking into a refusal we already know about.
+    final bool canAdd = !pairableDeviceTypes.every(
+      (ApiDeviceType type) =>
+          devices.devices.any((ApiDevice d) => d.deviceType == type),
+    );
     // Best-effort: a link-state stream that hasn't emitted yet must not hold
     // up the list, which is already waiting on the network.
     final Map<String, DeviceLinkState> links =
@@ -117,7 +135,9 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
           RlIconButton(
             icon: const Icon(Icons.add_rounded, size: 20),
             semanticLabel: strings.devicesAddAction,
-            onPressed: _addDevice,
+            // Null disables it, rather than opening a sheet with every row
+            // greyed out.
+            onPressed: canAdd ? _addDevice : null,
           ),
         ],
       ),
@@ -171,7 +191,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                 title: strings.devicesEmptyTitle,
                 message: strings.devicesEmptyBody,
                 actionLabel: strings.devicesAddAction,
-                onAction: _addDevice,
+                onAction: canAdd ? _addDevice : null,
               ),
             )
           else

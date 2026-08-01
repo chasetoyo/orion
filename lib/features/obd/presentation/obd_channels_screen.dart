@@ -100,11 +100,21 @@ class ObdChannelsScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.lg),
               RlNotice(message: strings.obdChannelsEmptyBody),
             ],
+            if (state.retired.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              // The rows carry a two-word marker; the sentence explaining it
+              // goes here, where there is room for it.
+              RlNotice(
+                message: strings.obdChannelsRetiredHint,
+                tone: RlNoticeTone.info,
+              ),
+            ],
             RlSectionHeader(label: strings.obdChannelsStandard),
             for (final ObdChannel channel in state.catalogue)
               _ChannelRow(
                 channel: channel,
                 isSelected: state.isSelected(channel),
+                isRetired: state.isRetired(channel),
                 isTesting: state.testing == channel.name,
                 onToggle: () => controller.toggle(channel),
                 onTest: () => controller.test(channel),
@@ -115,6 +125,7 @@ class ObdChannelsScreen extends ConsumerWidget {
                 _ChannelRow(
                   channel: channel,
                   isSelected: true,
+                  isRetired: state.isRetired(channel),
                   isTesting: state.testing == channel.name,
                   onToggle: () => controller.removeCustom(channel),
                   onTest: () => controller.test(channel),
@@ -150,6 +161,7 @@ class _ChannelRow extends StatelessWidget {
   const _ChannelRow({
     required this.channel,
     required this.isSelected,
+    required this.isRetired,
     required this.isTesting,
     required this.onToggle,
     required this.onTest,
@@ -158,6 +170,11 @@ class _ChannelRow extends StatelessWidget {
 
   final ObdChannel channel;
   final bool isSelected;
+
+  /// The car refused this one, so the column it produces will be empty. Said
+  /// here because the alternative is discovering it in the exported file.
+  final bool isRetired;
+
   final bool isTesting;
   final VoidCallback onToggle;
   final VoidCallback onTest;
@@ -177,17 +194,25 @@ class _ChannelRow extends StatelessWidget {
       // Tapping the row opens a custom channel for editing; a standard one has
       // nothing to edit, so tapping it selects instead.
       onTap: onEdit ?? onToggle,
-      tone: isSelected ? null : palette.inkFaint,
+      tone: isSelected && !isRetired ? null : palette.inkFaint,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text(
-            strings.obdChannelDetail(
-              channel.requestHex,
-              channel.unit.isEmpty ? '—' : channel.unit,
-            ),
-            style: context.typography.labelSmall?.copyWith(
-              color: palette.inkFaint,
+          // Flexible so no future string can overflow the row the way a full
+          // sentence here once did.
+          Flexible(
+            child: Text(
+              isRetired
+                  ? strings.obdChannelsRetired
+                  : strings.obdChannelDetail(
+                      channel.requestHex,
+                      channel.unit.isEmpty ? '—' : channel.unit,
+                    ),
+              style: context.typography.labelSmall?.copyWith(
+                color: isRetired ? palette.danger : palette.inkFaint,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
