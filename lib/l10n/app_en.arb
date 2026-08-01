@@ -242,6 +242,97 @@
     "placeholders": { "number": { "type": "int" } }
   },
 
+  "analysisTitle": "Coaching",
+  "analysisAction": "Coaching",
+  "analysisRunTitle": "Analyse this session",
+  "analysisRunBody": "Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.",
+  "analysisRun": "Analyse",
+  "analysisLoading": "Reading {count} points…",
+  "@analysisLoading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "analysisEmptyTitle": "Nothing to analyse yet",
+  "analysisEmptyBody": "This session has no completed racing laps with telemetry, so there's nothing to compare.",
+  "analysisSubjectLap": "Lap {number}, your quickest",
+  "@analysisSubjectLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "analysisReferenceBest": "vs your best through each sector",
+  "analysisReferenceLap": "vs lap {number}",
+  "@analysisReferenceLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "analysisDerivedSectors": "This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.",
+  "analysisTotalOnPace": "On your best pace everywhere",
+  "analysisTotalBehind": "{delta} to find across the lap",
+  "@analysisTotalBehind": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "analysisSector": "Sector {number}",
+  "@analysisSector": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "analysisChangeReference": "Compare against",
+  "analysisReferenceSheetTitle": "Compare against",
+  "analysisReferenceNone": "Your best through each sector",
+  "analysisReferenceNoneDetail": "The theoretical lap — every sector's quickest, whichever lap drove it",
+  "analysisFactorBraking": "Braking",
+  "analysisFactorCornering": "Cornering",
+  "analysisFactorExit": "Exit",
+  "analysisFactorConsistency": "Consistency",
+  "analysisFactorLine": "Line",
+  "analysisBrakingBehind": "You're carrying less brake into this one — {yours}G against {reference}G. Brake later and harder, then release earlier.",
+  "analysisBrakingAhead": "Braking is doing its job here, at {yours}G.",
+  "@analysisBrakingBehind": {
+    "placeholders": {
+      "yours": { "type": "String" },
+      "reference": { "type": "String" }
+    }
+  },
+  "@analysisBrakingAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisCorneringBehind": "You slowed to {yours} where your best held {reference}. Carry more speed through the middle.",
+  "analysisCorneringAhead": "Mid-corner speed is holding up at {yours}.",
+  "@analysisCorneringBehind": {
+    "placeholders": {
+      "yours": { "type": "String" },
+      "reference": { "type": "String" }
+    }
+  },
+  "@analysisCorneringAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisExitBehind": "You left this one at {yours} against {reference}. Get back to power sooner.",
+  "analysisExitAhead": "Exit speed is strong at {yours}.",
+  "@analysisExitBehind": {
+    "placeholders": {
+      "yours": { "type": "String" },
+      "reference": { "type": "String" }
+    }
+  },
+  "@analysisExitAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisConsistencyBehind": "Your times through here vary by {yours}. Repeat the same lap before chasing a faster one.",
+  "analysisConsistencyAhead": "You repeat this one well — {yours} spread.",
+  "@analysisConsistencyBehind": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "@analysisConsistencyAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisLineBehind": "Your line runs {yours} off the reference through here.",
+  "analysisLineAhead": "The line matches the reference within {yours}.",
+  "@analysisLineBehind": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "@analysisLineAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisNoDelta": "no time attributed",
+  "analysisInferredBraking": "Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.",
+
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
   "lapPlaybackSpeed": "Speed",

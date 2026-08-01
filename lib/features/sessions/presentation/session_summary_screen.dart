@@ -23,6 +23,7 @@ import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
+import 'session_analysis_screen.dart';
 import 'widgets/rating_radar.dart';
 
 /// A session's scored summary and lap list.
@@ -59,6 +60,13 @@ class SessionSummaryScreen extends ConsumerWidget {
         eyebrow: value?.configName,
         showBackButton: true,
         actions: <Widget>[
+          RlIconButton(
+            icon: const Icon(Icons.insights_outlined, size: 20),
+            semanticLabel: strings.analysisAction,
+            onPressed: () => Navigator.of(
+              context,
+            ).push(SessionAnalysisScreen.route(sessionId)),
+          ),
           // Only once the session has resolved: exporting needs its name and
           // start time for the file name, and a button that works before the
           // screen has loaded produces a file called "session".

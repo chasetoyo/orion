@@ -584,6 +584,149 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get analysisTitle => 'Coaching';
+
+  @override
+  String get analysisAction => 'Coaching';
+
+  @override
+  String get analysisRunTitle => 'Analyse this session';
+
+  @override
+  String get analysisRunBody =>
+      'Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.';
+
+  @override
+  String get analysisRun => 'Analyse';
+
+  @override
+  String analysisLoading(int count) {
+    return 'Reading $count points…';
+  }
+
+  @override
+  String get analysisEmptyTitle => 'Nothing to analyse yet';
+
+  @override
+  String get analysisEmptyBody =>
+      'This session has no completed racing laps with telemetry, so there\'s nothing to compare.';
+
+  @override
+  String analysisSubjectLap(int number) {
+    return 'Lap $number, your quickest';
+  }
+
+  @override
+  String get analysisReferenceBest => 'vs your best through each sector';
+
+  @override
+  String analysisReferenceLap(int number) {
+    return 'vs lap $number';
+  }
+
+  @override
+  String get analysisDerivedSectors =>
+      'This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.';
+
+  @override
+  String get analysisTotalOnPace => 'On your best pace everywhere';
+
+  @override
+  String analysisTotalBehind(String delta) {
+    return '$delta to find across the lap';
+  }
+
+  @override
+  String analysisSector(int number) {
+    return 'Sector $number';
+  }
+
+  @override
+  String get analysisChangeReference => 'Compare against';
+
+  @override
+  String get analysisReferenceSheetTitle => 'Compare against';
+
+  @override
+  String get analysisReferenceNone => 'Your best through each sector';
+
+  @override
+  String get analysisReferenceNoneDetail =>
+      'The theoretical lap — every sector\'s quickest, whichever lap drove it';
+
+  @override
+  String get analysisFactorBraking => 'Braking';
+
+  @override
+  String get analysisFactorCornering => 'Cornering';
+
+  @override
+  String get analysisFactorExit => 'Exit';
+
+  @override
+  String get analysisFactorConsistency => 'Consistency';
+
+  @override
+  String get analysisFactorLine => 'Line';
+
+  @override
+  String analysisBrakingBehind(String yours, String reference) {
+    return 'You\'re carrying less brake into this one — ${yours}G against ${reference}G. Brake later and harder, then release earlier.';
+  }
+
+  @override
+  String analysisBrakingAhead(String yours) {
+    return 'Braking is doing its job here, at ${yours}G.';
+  }
+
+  @override
+  String analysisCorneringBehind(String yours, String reference) {
+    return 'You slowed to $yours where your best held $reference. Carry more speed through the middle.';
+  }
+
+  @override
+  String analysisCorneringAhead(String yours) {
+    return 'Mid-corner speed is holding up at $yours.';
+  }
+
+  @override
+  String analysisExitBehind(String yours, String reference) {
+    return 'You left this one at $yours against $reference. Get back to power sooner.';
+  }
+
+  @override
+  String analysisExitAhead(String yours) {
+    return 'Exit speed is strong at $yours.';
+  }
+
+  @override
+  String analysisConsistencyBehind(String yours) {
+    return 'Your times through here vary by $yours. Repeat the same lap before chasing a faster one.';
+  }
+
+  @override
+  String analysisConsistencyAhead(String yours) {
+    return 'You repeat this one well — $yours spread.';
+  }
+
+  @override
+  String analysisLineBehind(String yours) {
+    return 'Your line runs $yours off the reference through here.';
+  }
+
+  @override
+  String analysisLineAhead(String yours) {
+    return 'The line matches the reference within $yours.';
+  }
+
+  @override
+  String get analysisNoDelta => 'no time attributed';
+
+  @override
+  String get analysisInferredBraking =>
+      'Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.';
+
+  @override
   String get lapPlaybackPlay => 'Play';
 
   @override

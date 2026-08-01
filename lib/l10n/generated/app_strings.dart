@@ -1078,6 +1078,222 @@ abstract class AppStrings {
   /// **'Lap {number}'**
   String sessionSummaryLapNumber(int number);
 
+  /// No description provided for @analysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching'**
+  String get analysisTitle;
+
+  /// No description provided for @analysisAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching'**
+  String get analysisAction;
+
+  /// No description provided for @analysisRunTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse this session'**
+  String get analysisRunTitle;
+
+  /// No description provided for @analysisRunBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.'**
+  String get analysisRunBody;
+
+  /// No description provided for @analysisRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse'**
+  String get analysisRun;
+
+  /// No description provided for @analysisLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {count} points…'**
+  String analysisLoading(int count);
+
+  /// No description provided for @analysisEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to analyse yet'**
+  String get analysisEmptyTitle;
+
+  /// No description provided for @analysisEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This session has no completed racing laps with telemetry, so there\'s nothing to compare.'**
+  String get analysisEmptyBody;
+
+  /// No description provided for @analysisSubjectLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number}, your quickest'**
+  String analysisSubjectLap(int number);
+
+  /// No description provided for @analysisReferenceBest.
+  ///
+  /// In en, this message translates to:
+  /// **'vs your best through each sector'**
+  String get analysisReferenceBest;
+
+  /// No description provided for @analysisReferenceLap.
+  ///
+  /// In en, this message translates to:
+  /// **'vs lap {number}'**
+  String analysisReferenceLap(int number);
+
+  /// No description provided for @analysisDerivedSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.'**
+  String get analysisDerivedSectors;
+
+  /// No description provided for @analysisTotalOnPace.
+  ///
+  /// In en, this message translates to:
+  /// **'On your best pace everywhere'**
+  String get analysisTotalOnPace;
+
+  /// No description provided for @analysisTotalBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} to find across the lap'**
+  String analysisTotalBehind(String delta);
+
+  /// No description provided for @analysisSector.
+  ///
+  /// In en, this message translates to:
+  /// **'Sector {number}'**
+  String analysisSector(int number);
+
+  /// No description provided for @analysisChangeReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare against'**
+  String get analysisChangeReference;
+
+  /// No description provided for @analysisReferenceSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare against'**
+  String get analysisReferenceSheetTitle;
+
+  /// No description provided for @analysisReferenceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best through each sector'**
+  String get analysisReferenceNone;
+
+  /// No description provided for @analysisReferenceNoneDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The theoretical lap — every sector\'s quickest, whichever lap drove it'**
+  String get analysisReferenceNoneDetail;
+
+  /// No description provided for @analysisFactorBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking'**
+  String get analysisFactorBraking;
+
+  /// No description provided for @analysisFactorCornering.
+  ///
+  /// In en, this message translates to:
+  /// **'Cornering'**
+  String get analysisFactorCornering;
+
+  /// No description provided for @analysisFactorExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get analysisFactorExit;
+
+  /// No description provided for @analysisFactorConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency'**
+  String get analysisFactorConsistency;
+
+  /// No description provided for @analysisFactorLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get analysisFactorLine;
+
+  /// No description provided for @analysisBrakingBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re carrying less brake into this one — {yours}G against {reference}G. Brake later and harder, then release earlier.'**
+  String analysisBrakingBehind(String yours, String reference);
+
+  /// No description provided for @analysisBrakingAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking is doing its job here, at {yours}G.'**
+  String analysisBrakingAhead(String yours);
+
+  /// No description provided for @analysisCorneringBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'You slowed to {yours} where your best held {reference}. Carry more speed through the middle.'**
+  String analysisCorneringBehind(String yours, String reference);
+
+  /// No description provided for @analysisCorneringAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mid-corner speed is holding up at {yours}.'**
+  String analysisCorneringAhead(String yours);
+
+  /// No description provided for @analysisExitBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'You left this one at {yours} against {reference}. Get back to power sooner.'**
+  String analysisExitBehind(String yours, String reference);
+
+  /// No description provided for @analysisExitAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit speed is strong at {yours}.'**
+  String analysisExitAhead(String yours);
+
+  /// No description provided for @analysisConsistencyBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Your times through here vary by {yours}. Repeat the same lap before chasing a faster one.'**
+  String analysisConsistencyBehind(String yours);
+
+  /// No description provided for @analysisConsistencyAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'You repeat this one well — {yours} spread.'**
+  String analysisConsistencyAhead(String yours);
+
+  /// No description provided for @analysisLineBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Your line runs {yours} off the reference through here.'**
+  String analysisLineBehind(String yours);
+
+  /// No description provided for @analysisLineAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'The line matches the reference within {yours}.'**
+  String analysisLineAhead(String yours);
+
+  /// No description provided for @analysisNoDelta.
+  ///
+  /// In en, this message translates to:
+  /// **'no time attributed'**
+  String get analysisNoDelta;
+
+  /// No description provided for @analysisInferredBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.'**
+  String get analysisInferredBraking;
+
   /// No description provided for @lapPlaybackPlay.
   ///
   /// In en, this message translates to:
