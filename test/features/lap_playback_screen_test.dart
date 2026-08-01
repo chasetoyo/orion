@@ -256,6 +256,8 @@ void main() {
       expect(find.text('Engine RPM'), findsWidgets);
       // And the built-ins, which every lap has.
       expect(find.text('Lateral G'), findsWidgets);
+      // Handling is all built-ins, so it is offered on every lap.
+      expect(find.text('Handling'), findsOneWidget);
     });
 
     testWidgets('toggling a channel adds its readout', (
@@ -268,14 +270,26 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find
+
+      // The presets sit above the per-channel toggles, so the engine row is
+      // below the fold on a short viewport.
+      final Finder engineRow = find
+          .descendant(
+            of: find.byType(RlSheet),
+            matching: find.text('Engine RPM'),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        engineRow,
+        120,
+        scrollable: find
             .descendant(
               of: find.byType(RlSheet),
-              matching: find.text('Engine RPM'),
+              matching: find.byType(Scrollable),
             )
             .first,
       );
+      await tester.tap(engineRow);
       await tester.pumpAndSettle();
 
       // The sheet stays open while toggling — comparing two traces should not

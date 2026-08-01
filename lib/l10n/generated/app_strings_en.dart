@@ -618,19 +618,39 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackChannelsTitle => 'Channels';
 
   @override
-  String get lapPlaybackChannelsGraph => 'Plot on the graph';
-
-  @override
   String get lapPlaybackChannelsMap => 'Paint the map line';
 
   @override
+  String get lapPlaybackPresets => 'Presets';
+
+  @override
+  String get lapPlaybackPresetHandling => 'Handling';
+
+  @override
+  String get lapPlaybackPresetPower => 'Power';
+
+  @override
+  String get lapPlaybackPresetEffort => 'Engine effort';
+
+  @override
+  String get lapPlaybackPresetTemperatures => 'Temperatures';
+
+  @override
+  String get lapPlaybackPresetUnavailable => 'Not recorded';
+
+  @override
+  String get lapPlaybackChannelsCustom => 'Custom';
+
+  @override
+  String get lapPlaybackChannelsCap =>
+      'Up to three at a time, so the traces stay readable.';
+
+  @override
+  String get lapPlaybackChannelsFull =>
+      'That\'s three already. Turn one off to plot another.';
+
+  @override
   String get lapPlaybackMapNone => 'Lap time';
-
-  @override
-  String get lapPlaybackBuiltIn => 'From the phone';
-
-  @override
-  String get lapPlaybackEngine => 'From the engine';
 
   @override
   String get lapPlaybackNoEngine =>

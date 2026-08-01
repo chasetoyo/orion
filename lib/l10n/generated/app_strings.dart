@@ -1144,35 +1144,71 @@ abstract class AppStrings {
   /// **'Channels'**
   String get lapPlaybackChannelsTitle;
 
-  /// No description provided for @lapPlaybackChannelsGraph.
-  ///
-  /// In en, this message translates to:
-  /// **'Plot on the graph'**
-  String get lapPlaybackChannelsGraph;
-
   /// No description provided for @lapPlaybackChannelsMap.
   ///
   /// In en, this message translates to:
   /// **'Paint the map line'**
   String get lapPlaybackChannelsMap;
 
+  /// No description provided for @lapPlaybackPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get lapPlaybackPresets;
+
+  /// No description provided for @lapPlaybackPresetHandling.
+  ///
+  /// In en, this message translates to:
+  /// **'Handling'**
+  String get lapPlaybackPresetHandling;
+
+  /// No description provided for @lapPlaybackPresetPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get lapPlaybackPresetPower;
+
+  /// No description provided for @lapPlaybackPresetEffort.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine effort'**
+  String get lapPlaybackPresetEffort;
+
+  /// No description provided for @lapPlaybackPresetTemperatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperatures'**
+  String get lapPlaybackPresetTemperatures;
+
+  /// No description provided for @lapPlaybackPresetUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get lapPlaybackPresetUnavailable;
+
+  /// No description provided for @lapPlaybackChannelsCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get lapPlaybackChannelsCustom;
+
+  /// No description provided for @lapPlaybackChannelsCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to three at a time, so the traces stay readable.'**
+  String get lapPlaybackChannelsCap;
+
+  /// No description provided for @lapPlaybackChannelsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s three already. Turn one off to plot another.'**
+  String get lapPlaybackChannelsFull;
+
   /// No description provided for @lapPlaybackMapNone.
   ///
   /// In en, this message translates to:
   /// **'Lap time'**
   String get lapPlaybackMapNone;
-
-  /// No description provided for @lapPlaybackBuiltIn.
-  ///
-  /// In en, this message translates to:
-  /// **'From the phone'**
-  String get lapPlaybackBuiltIn;
-
-  /// No description provided for @lapPlaybackEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'From the engine'**
-  String get lapPlaybackEngine;
 
   /// No description provided for @lapPlaybackNoEngine.
   ///

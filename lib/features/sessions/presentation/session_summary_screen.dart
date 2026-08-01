@@ -384,8 +384,12 @@ class _LapRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
+    // Green, not the purple the mini-sector strip uses for a session best.
+    // Purple there means "no lap has been quicker through this corner"; here
+    // the row *is* the quickest lap, and a driver scanning the list reads
+    // green as the one to beat without having to learn a second convention.
     final Color? tone = isBest
-        ? palette.best
+        ? palette.success
         : isWorst
         ? palette.danger
         : null;

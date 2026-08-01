@@ -146,7 +146,10 @@ AI generated it.**
   calling a screen done.
 * **Delta colours are fixed by the product spec:** green faster, red slower,
   purple session best. They are identical in light and dark. Don't reuse them
-  for anything else.
+  for anything else. Purple is the *mini-sector* best — "nothing has been
+  quicker through here". A whole lap that is the session's fastest is **green**
+  in the summary's lap list, because there the row is the time to beat rather
+  than a delta against one.
 * **Spacing and radii come from `AppSpacing` / `AppRadii`.** No loose numbers in
   layout code.
 * **Pickers are spinners, in a sheet.** `showRlSpinnerSheet` — never

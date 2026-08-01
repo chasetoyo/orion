@@ -66,13 +66,22 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
 
   bool isSelected(PlaybackChannel channel) => state.contains(channel.id);
 
+  /// Whether the plot is full. Adding a fourth trace is refused rather than
+  /// dropping one silently: a driver who does not notice which trace vanished
+  /// is reading a graph that no longer says what they think it does.
+  bool get isFull => state.length >= PlaybackChannel.maxSelected;
+
   /// Adds or removes a channel, keeping [available]'s order so the graph's
   /// traces and the readout do not reshuffle under the driver's finger.
-  Future<void> toggle(
+  ///
+  /// Returns false when the plot was already full, so the caller can say so.
+  Future<bool> toggle(
     PlaybackChannel channel,
     List<PlaybackChannel> available,
   ) async {
     final bool isOn = state.contains(channel.id);
+    if (!isOn && isFull) return false;
+
     final Set<String> next = <String>{...state};
     if (isOn) {
       next.remove(channel.id);
@@ -84,6 +93,28 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
       for (final PlaybackChannel candidate in available)
         if (next.contains(candidate.id)) candidate.id,
     ]);
+    return true;
+  }
+
+  /// Replaces the selection with a preset's channels.
+  ///
+  /// A replacement, not a merge: a preset is a whole question — "how is it
+  /// handling", "where is the power" — and adding its traces to whatever was
+  /// already up would answer neither.
+  Future<void> applyPreset(
+    PlaybackPreset preset,
+    List<PlaybackChannel> available,
+  ) async {
+    await _write(<String>[
+      for (final PlaybackChannel candidate in available)
+        if (preset.channelIds.contains(candidate.id)) candidate.id,
+    ]);
+  }
+
+  /// Whether [preset] is exactly what is plotted now.
+  bool matches(PlaybackPreset preset) {
+    if (state.length != preset.channelIds.length) return false;
+    return state.every(preset.channelIds.contains);
   }
 
   /// Chooses which channel paints the map line; null restores the mini-sector

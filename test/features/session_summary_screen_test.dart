@@ -79,7 +79,7 @@ void main() {
     expect(find.byType(RatingRadar), findsNothing);
   });
 
-  testWidgets('the best lap is tinted best and the worst is tinted danger', (
+  testWidgets('the fastest lap is green and the slowest is red', (
     WidgetTester tester,
   ) async {
     await store.upsertLaps(sessionId, <ApiLap>[
@@ -91,7 +91,16 @@ void main() {
     await tester.pumpAndSettle();
 
     final AppPalette palette = tester.element(find.text('Lap 1')).palette;
-    expect(tester.widget<Text>(find.text('Lap 1')).style?.color, palette.best);
+    // Green, not the purple the mini-sector strip uses: this row is the time
+    // to beat, not a delta against one.
+    expect(
+      tester.widget<Text>(find.text('Lap 1')).style?.color,
+      palette.success,
+    );
+    expect(
+      tester.widget<Text>(find.text('Lap 1')).style?.color,
+      isNot(palette.best),
+    );
     expect(
       tester.widget<Text>(find.text('Lap 2')).style?.color,
       palette.danger,

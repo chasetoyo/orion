@@ -234,6 +234,17 @@ Orion (`this commit`):
 * **Selection** persists under `playback.channels` and `playback.mapChannel`,
   separate from `obd.channels` — that one is the *recording* list, and turning
   a trace off should not stop it being captured.
+* **Presets, capped at three traces.** `PlaybackPreset` names four combinations
+  — handling, power, engine effort, temperatures — and a preset whose channels
+  the lap never recorded is shown unavailable rather than plotting two of its
+  three. Handling is all built-ins, so it works on any lap ever driven. The cap
+  refuses a fourth channel instead of silently dropping one: a driver who does
+  not notice which trace vanished is reading a graph that no longer says what
+  they think it does.
+* **The fastest lap reads green** in the summary's lap list, not the purple the
+  mini-sector strip uses. Purple there means "nothing has been quicker through
+  this corner"; the lap row *is* the time to beat. `CLAUDE.md` carries the
+  distinction so the rule and the code agree.
 
 Two layout bugs surfaced while testing this and were fixed rather than worked
 around: `RlSheet` could not scroll, so any sheet with more rows than fit painted

@@ -125,12 +125,105 @@ void main() {
       );
     });
 
+    test('a fourth channel is refused rather than dropping one', () async {
+      final ProviderContainer container = makeContainer();
+      final PlaybackChannelsController controller = container.read(
+        playbackChannelsControllerProvider.notifier,
+      );
+
+      // Speed is already on, so these two fill the plot.
+      await controller.toggle(PlaybackChannel.builtIns[1], available);
+      await controller.toggle(PlaybackChannel.builtIns[2], available);
+      final bool applied = await controller.toggle(rpm, available);
+
+      // Silently dropping one would leave the driver reading a graph that no
+      // longer says what they think it does.
+      expect(applied, isFalse);
+      expect(
+        container.read(playbackChannelsControllerProvider),
+        isNot(contains('Engine RPM')),
+      );
+    });
+
+    test('a full plot still lets a channel be turned off', () async {
+      final ProviderContainer container = makeContainer();
+      final PlaybackChannelsController controller = container.read(
+        playbackChannelsControllerProvider.notifier,
+      );
+      await controller.toggle(PlaybackChannel.builtIns[1], available);
+      await controller.toggle(PlaybackChannel.builtIns[2], available);
+
+      expect(
+        await controller.toggle(PlaybackChannel.builtIns[1], available),
+        isTrue,
+      );
+      expect(
+        container.read(playbackChannelsControllerProvider),
+        isNot(contains(PlaybackChannel.longitudinalGId)),
+      );
+    });
+
     test('a corrupt stored list falls back to the default', () async {
       await prefs.setString(playbackChannelsKey, 'not json at all');
 
       expect(makeContainer().read(playbackChannelsControllerProvider), <String>[
         PlaybackChannel.speedId,
       ]);
+    });
+  });
+
+  group('presets', () {
+    test('handling works on a lap with no engine data at all', () {
+      // The one preset made entirely of built-ins, which is most laps.
+      expect(
+        PlaybackPreset.all.first.isAvailableIn(PlaybackChannel.builtIns),
+        isTrue,
+      );
+    });
+
+    test(
+      'a preset needing a channel the lap never recorded is unavailable',
+      () {
+        final PlaybackPreset power = PlaybackPreset.all.firstWhere(
+          (PlaybackPreset preset) => preset.id == PlaybackPreset.powerId,
+        );
+
+        // Throttle is missing, so plotting it would draw a gap the driver would
+        // read as the car doing nothing.
+        expect(power.isAvailableIn(available), isFalse);
+      },
+    );
+
+    test(
+      'applying a preset replaces the selection rather than adding',
+      () async {
+        final ProviderContainer container = makeContainer();
+        final PlaybackChannelsController controller = container.read(
+          playbackChannelsControllerProvider.notifier,
+        );
+        await controller.toggle(rpm, available);
+
+        await controller.applyPreset(PlaybackPreset.all.first, available);
+
+        expect(container.read(playbackChannelsControllerProvider), <String>[
+          PlaybackChannel.speedId,
+          PlaybackChannel.longitudinalGId,
+          PlaybackChannel.lateralGId,
+        ]);
+        expect(controller.matches(PlaybackPreset.all.first), isTrue);
+      },
+    );
+
+    test('a preset stops matching once a channel is toggled off', () async {
+      final ProviderContainer container = makeContainer();
+      final PlaybackChannelsController controller = container.read(
+        playbackChannelsControllerProvider.notifier,
+      );
+      await controller.applyPreset(PlaybackPreset.all.first, available);
+
+      await controller.toggle(PlaybackChannel.builtIns[1], available);
+
+      expect(controller.matches(PlaybackPreset.all.first), isFalse);
     });
   });
 

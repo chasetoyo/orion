@@ -84,9 +84,16 @@ class PlaybackChannel {
     ),
   ];
 
-  /// What a first open plots. One trace, not six — speed is the one every lap
-  /// has and the one a driver reads first.
+  /// What a first open plots. One trace, not three — speed is the one every
+  /// lap has and the one a driver reads first.
   static const List<String> defaultSelection = <String>[speedId];
+
+  /// The most traces one plot can carry and still be read at a glance.
+  ///
+  /// Three, matching what every telemetry app a driver has already used
+  /// offers. Above that the lines cross too often to follow one, and each
+  /// series' own axis labels start stacking into each other.
+  static const int maxSelected = 3;
 
   @override
   bool operator ==(Object other) =>
@@ -98,6 +105,82 @@ class PlaybackChannel {
   @override
   String toString() => 'PlaybackChannel($id)';
 }
+
+/// A named combination of up to [PlaybackChannel.maxSelected] channels.
+///
+/// Picking three traces that answer one question together is most of the work
+/// of reading a graph, and it is work a driver should not have to redo every
+/// time. The set here is chosen for what Orion can actually record — no gear,
+/// brake pressure or steering angle, which need a CAN bus rather than the
+/// OBD-II port.
+@immutable
+class PlaybackPreset {
+  const PlaybackPreset({required this.id, required this.channelIds});
+
+  /// Matched to a localised label at the point of display, so the copy lives
+  /// in the ARB with everything else.
+  final String id;
+
+  final List<String> channelIds;
+
+  /// Whether every channel this preset needs was captured on the lap.
+  ///
+  /// A preset that would silently plot two of its three traces is worse than
+  /// one shown as unavailable: the driver would read the gap as the car doing
+  /// nothing rather than as data that was never logged.
+  bool isAvailableIn(List<PlaybackChannel> available) {
+    final Set<String> ids = <String>{
+      for (final PlaybackChannel channel in available) channel.id,
+    };
+    return channelIds.every(ids.contains);
+  }
+
+  static const String handlingId = 'handling';
+  static const String powerId = 'power';
+  static const String effortId = 'effort';
+  static const String temperaturesId = 'temperatures';
+
+  /// Ordered most generally useful first.
+  ///
+  /// [handling] leads because it is the only one made entirely of built-ins —
+  /// it works on a lap recorded before any adapter existed, which is most of
+  /// them.
+  static const List<PlaybackPreset> all = <PlaybackPreset>[
+    PlaybackPreset(
+      id: handlingId,
+      channelIds: <String>[
+        speedChannelId,
+        lateralGChannelId,
+        longitudinalGChannelId,
+      ],
+    ),
+    PlaybackPreset(
+      id: powerId,
+      channelIds: <String>[speedChannelId, 'Engine RPM', 'Throttle (%)'],
+    ),
+    PlaybackPreset(
+      id: effortId,
+      channelIds: <String>['Engine RPM', 'Throttle (%)', 'Engine Load (%)'],
+    ),
+    PlaybackPreset(
+      id: temperaturesId,
+      channelIds: <String>['Coolant Temp (C)', 'Intake Air Temp (C)'],
+    ),
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is PlaybackPreset && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+// Aliased at top level so the const preset list above can name them; a static
+// on PlaybackChannel cannot be referenced from another class's const context.
+const String speedChannelId = PlaybackChannel.speedId;
+const String lateralGChannelId = PlaybackChannel.lateralGId;
+const String longitudinalGChannelId = PlaybackChannel.longitudinalGId;
 
 /// Every channel this lap can offer, built-ins first.
 ///
