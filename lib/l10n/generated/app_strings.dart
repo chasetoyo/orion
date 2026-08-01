@@ -1120,6 +1120,78 @@ abstract class AppStrings {
   /// **'This lap doesn\'t have recorded position data to play back.'**
   String get lapPlaybackEmptyBody;
 
+  /// No description provided for @lapPlaybackShowMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the map'**
+  String get lapPlaybackShowMap;
+
+  /// No description provided for @lapPlaybackShowGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the graph'**
+  String get lapPlaybackShowGraph;
+
+  /// No description provided for @lapPlaybackChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get lapPlaybackChannels;
+
+  /// No description provided for @lapPlaybackChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get lapPlaybackChannelsTitle;
+
+  /// No description provided for @lapPlaybackChannelsGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Plot on the graph'**
+  String get lapPlaybackChannelsGraph;
+
+  /// No description provided for @lapPlaybackChannelsMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Paint the map line'**
+  String get lapPlaybackChannelsMap;
+
+  /// No description provided for @lapPlaybackMapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap time'**
+  String get lapPlaybackMapNone;
+
+  /// No description provided for @lapPlaybackBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'From the phone'**
+  String get lapPlaybackBuiltIn;
+
+  /// No description provided for @lapPlaybackEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'From the engine'**
+  String get lapPlaybackEngine;
+
+  /// No description provided for @lapPlaybackNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'This lap recorded no engine data. Pair an OBD-II adapter to log it.'**
+  String get lapPlaybackNoEngine;
+
+  /// No description provided for @lapPlaybackNoChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a channel to plot it here.'**
+  String get lapPlaybackNoChannels;
+
+  /// No description provided for @lapPlaybackChannelValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}{unit}'**
+  String lapPlaybackChannelValue(String value, String unit);
+
   /// No description provided for @lapTimerEmptyTitle.
   ///
   /// In en, this message translates to:

@@ -10,7 +10,9 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_channel_chart.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
+import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
@@ -137,5 +139,157 @@ void main() {
 
     expect(find.text('No telemetry for this lap'), findsOneWidget);
     expect(find.byType(RlScrubber), findsNothing);
+  });
+
+  group('channels', () {
+    /// A lap with engine data on every other sample — the sparse shape the
+    /// recorder actually writes.
+    Future<void> seedWithObd(WidgetTester tester) async {
+      await store.upsertLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
+      ]);
+      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(
+            elapsedS: 0,
+            lat: 39.23,
+            lng: -77.97,
+            lapNumber: 1,
+            speedMph: 40,
+            obd: <String, Object?>{'Engine RPM': 3200},
+          ),
+        ),
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 1, lat: 39.24, lng: -77.96, lapNumber: 1),
+        ),
+        ApiTelemetrySample.fromJson(
+          sampleJson(
+            elapsedS: 2,
+            lat: 39.25,
+            lng: -77.95,
+            lapNumber: 1,
+            speedMph: 80,
+            obd: <String, Object?>{'Engine RPM': 5400},
+          ),
+        ),
+      ]);
+    }
+
+    testWidgets('the view toggle swaps map and graph', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(RlChannelChart), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.show_chart_rounded));
+      await tester.pump();
+
+      // Speed is on by default, so there is something to draw immediately.
+      expect(find.byType(RlChannelChart), findsOneWidget);
+    });
+
+    testWidgets('switching view does not move the playhead', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      final double before = tester
+          .widget<RlScrubber>(find.byType(RlScrubber))
+          .progress;
+      await tester.tap(find.byIcon(Icons.show_chart_rounded));
+      await tester.pump();
+
+      // One playhead drives both pictures: swapping changes what you see and
+      // never where you are.
+      expect(
+        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
+        before,
+      );
+    });
+
+    testWidgets('a lap with no engine data still plots speed', (
+      WidgetTester tester,
+    ) async {
+      await store.upsertLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
+      ]);
+      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 1),
+        ),
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 1, lat: 39.24, lng: -77.96, lapNumber: 1),
+        ),
+      ]);
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byIcon(Icons.show_chart_rounded));
+      await tester.pump();
+
+      // Built-ins are recorded on every session ever driven, so a lap from
+      // before any adapter existed is not an empty screen.
+      expect(find.byType(RlChannelChart), findsOneWidget);
+      expect(find.text('Speed'), findsWidgets);
+    });
+
+    testWidgets('the picker lists the engine channels the lap captured', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlSheet), findsOneWidget);
+      expect(find.text('Engine RPM'), findsWidgets);
+      // And the built-ins, which every lap has.
+      expect(find.text('Lateral G'), findsWidgets);
+    });
+
+    testWidgets('toggling a channel adds its readout', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(RlSheet),
+              matching: find.text('Engine RPM'),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+
+      // The sheet stays open while toggling — comparing two traces should not
+      // mean reopening it between each one — so dismiss it by the barrier.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(RlSheet), findsNothing);
+
+      // The readout is how a driver reads a value at the playhead, whichever
+      // view is showing.
+      expect(find.text('Engine RPM'), findsWidgets);
+      // Forward-filled: the sample at the playhead carried no fresh reading of
+      // its own, and the last one the car gave is the honest value there.
+      expect(find.textContaining('3200'), findsWidgets);
+    });
   });
 }

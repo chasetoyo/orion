@@ -1,0 +1,193 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/features/sessions/application/playback_channel.dart';
+import 'package:orion/services/database/stored_session.dart';
+
+StoredSample sampleAt(
+  double elapsedS, {
+  Map<String, double>? obd,
+  double speedMph = 80,
+  double accelY = 0.5,
+}) {
+  return StoredSample(
+    id: 'sample-$elapsedS',
+    sessionId: 'session-1',
+    elapsedS: elapsedS,
+    lat: 39.235,
+    lng: -77.968,
+    speedMph: speedMph,
+    accelY: accelY,
+    obd: obd,
+    obdUpdate: obd != null,
+  );
+}
+
+void main() {
+  group('fillObdForward', () {
+    test('carries a reading forward into the samples that follow', () {
+      final List<Map<String, double>> filled = fillObdForward(<StoredSample>[
+        sampleAt(0, obd: <String, double>{'Engine RPM': 3200}),
+        sampleAt(0.04),
+        sampleAt(0.08),
+      ]);
+
+      expect(filled[0]['Engine RPM'], 3200);
+      expect(filled[1]['Engine RPM'], 3200);
+      expect(filled[2]['Engine RPM'], 3200);
+    });
+
+    test('never invents a value between two readings', () {
+      // The whole reason the fill is forward-only: an engine channel is a step
+      // function sampled slowly, and a smooth ramp between 3200 and 5400 would
+      // draw a curve the car never reported.
+      final List<Map<String, double>> filled = fillObdForward(<StoredSample>[
+        sampleAt(0, obd: <String, double>{'Engine RPM': 3200}),
+        sampleAt(0.04),
+        sampleAt(0.08),
+        sampleAt(0.12, obd: <String, double>{'Engine RPM': 5400}),
+      ]);
+
+      expect(filled.map((Map<String, double> m) => m['Engine RPM']), <double>[
+        3200,
+        3200,
+        3200,
+        5400,
+      ]);
+    });
+
+    test('leaves samples before the first reading absent', () {
+      final List<Map<String, double>> filled = fillObdForward(<StoredSample>[
+        sampleAt(0),
+        sampleAt(0.04),
+        sampleAt(0.08, obd: <String, double>{'Engine RPM': 3200}),
+      ]);
+
+      // Nothing was known yet — a zero here would be a reading the car never
+      // gave, and zero RPM is a real value.
+      expect(filled[0].containsKey('Engine RPM'), isFalse);
+      expect(filled[1].containsKey('Engine RPM'), isFalse);
+      expect(filled[2]['Engine RPM'], 3200);
+    });
+
+    test('carries each channel independently', () {
+      // Channels answer at their own rates, so a fresh RPM must not blank out
+      // a coolant reading that simply was not due.
+      final List<Map<String, double>> filled = fillObdForward(<StoredSample>[
+        sampleAt(0, obd: <String, double>{'Engine RPM': 3200, 'Coolant': 90}),
+        sampleAt(0.04, obd: <String, double>{'Engine RPM': 3400}),
+      ]);
+
+      expect(filled[1]['Engine RPM'], 3400);
+      expect(filled[1]['Coolant'], 90);
+    });
+
+    test('a lap with no engine data yields empty maps, not nulls', () {
+      final List<Map<String, double>> filled = fillObdForward(<StoredSample>[
+        sampleAt(0),
+        sampleAt(0.04),
+      ]);
+
+      expect(filled, hasLength(2));
+      expect(filled.every((Map<String, double> m) => m.isEmpty), isTrue);
+    });
+
+    test('each entry is a snapshot, not a view of one mutating map', () {
+      final List<Map<String, double>> filled = fillObdForward(<StoredSample>[
+        sampleAt(0, obd: <String, double>{'Engine RPM': 3200}),
+        sampleAt(0.04, obd: <String, double>{'Engine RPM': 5400}),
+      ]);
+
+      // A shared map would make every sample read as the last value, which is
+      // the sort of bug a graph hides by looking plausible.
+      expect(filled[0]['Engine RPM'], 3200);
+      expect(filled[1]['Engine RPM'], 5400);
+    });
+  });
+
+  group('channelsForLap', () {
+    test('offers the built-ins for a lap with no engine data', () {
+      final List<PlaybackChannel> channels = channelsForLap(<StoredSample>[
+        sampleAt(0),
+        sampleAt(0.04),
+      ]);
+
+      // A lap driven without an adapter still has something worth plotting.
+      expect(channels, PlaybackChannel.builtIns);
+    });
+
+    test('adds the union of engine channels the lap actually captured', () {
+      final List<PlaybackChannel> channels = channelsForLap(<StoredSample>[
+        sampleAt(0, obd: <String, double>{'Engine RPM': 3200}),
+        sampleAt(0.04, obd: <String, double>{'Throttle (%)': 40}),
+      ]);
+
+      final List<String> engine = <String>[
+        for (final PlaybackChannel c in channels)
+          if (!c.isBuiltIn) c.id,
+      ];
+      // Sorted, so the same lap always offers the same order.
+      expect(engine, <String>['Engine RPM', 'Throttle (%)']);
+    });
+
+    test('offers what the lap captured, not what is configured now', () {
+      // A lap recorded last season should not gain a channel because the
+      // adapter's settings changed since, nor lose one it really logged.
+      final List<PlaybackChannel> channels = channelsForLap(<StoredSample>[
+        sampleAt(0, obd: <String, double>{'Boost (psi)': 9}),
+      ]);
+
+      expect(
+        channels.any((PlaybackChannel c) => c.id == 'Boost (psi)'),
+        isTrue,
+      );
+      expect(
+        channels.any((PlaybackChannel c) => c.id == 'Engine RPM'),
+        isFalse,
+      );
+    });
+  });
+
+  group('seriesFor', () {
+    final List<StoredSample> samples = <StoredSample>[
+      sampleAt(0, speedMph: 60, obd: <String, double>{'Engine RPM': 3200}),
+      sampleAt(0.04, speedMph: 65),
+      sampleAt(0.08, speedMph: 70, obd: <String, double>{'Engine RPM': 5400}),
+    ];
+
+    test('a built-in reads straight off the sample', () {
+      expect(
+        seriesFor(PlaybackChannel.builtIns.first, samples, const []),
+        <double>[60, 65, 70],
+      );
+    });
+
+    test('an engine channel reads the forward-filled values', () {
+      final List<double?> series = seriesFor(
+        const PlaybackChannel(
+          id: 'Engine RPM',
+          label: 'Engine RPM',
+          unit: '',
+          isBuiltIn: false,
+        ),
+        samples,
+        fillObdForward(samples),
+      );
+
+      expect(series, <double>[3200, 3200, 5400]);
+    });
+
+    test('an engine channel with no data at all is all nulls', () {
+      final List<double?> series = seriesFor(
+        const PlaybackChannel(
+          id: 'Nothing',
+          label: 'Nothing',
+          unit: '',
+          isBuiltIn: false,
+        ),
+        samples,
+        fillObdForward(samples),
+      );
+
+      expect(series, everyElement(isNull));
+    });
+  });
+}

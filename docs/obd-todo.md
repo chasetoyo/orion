@@ -7,9 +7,8 @@ the whole time.
 
 What follows is everything that is *not* done, in the order worth doing it.
 
-**Status.** Sections 1 and 4 are complete, and the Subaru catalog in §2. What
-is left is one product decision (§2, OBD in the app) and four checks that need
-real hardware (§3).
+**Status.** Sections 1, 2 and 4 are complete. What is left is four checks that
+need real hardware (§3).
 
 ---
 
@@ -51,12 +50,19 @@ Small, self-contained, all in Orion.
 
 ## 2. Feature gaps
 
-- [ ] **OBD data appears nowhere in the app.**
-      Not on the session summary, not on lap playback — only in the exported
-      CSV. `grep -ril obd lib/features/sessions/` matches nothing but the CSV
-      builder. **Still open, and deliberately so: this needs a product
-      decision, not an implementation guess.** If engine channels should show
-      on the session summary or lap playback, say which and where.
+- [x] **OBD data appears nowhere in the app.**
+      *Done, in lap playback.* A view toggle swaps between the map and a
+      multi-series graph over one playhead, a picker chooses which channels
+      plot and which one paints the map line, and the selected channels' values
+      read out live at the scrubber position. Built-in channels (speed, the two
+      G axes, altitude) sit alongside whatever engine channels the lap
+      captured, so a lap driven without an adapter still has something to plot.
+
+      The blocker was storage, not UI: `ApiTelemetrySample.obd` parsed and the
+      synced cache dropped it, so schema v5 gives `SampleRows` an `obd` column.
+      Sparse readings are carried forward for the graph — **forward only, never
+      interpolated between two readings**, since an engine channel is a step
+      function and a smooth ramp would draw a curve the car never reported.
 
 - [x] **Enforce one device per type, in Perseus and in Orion** — see §4. This is
       the one with a real trap in it today, and it touches two repos.
@@ -206,3 +212,30 @@ Orion (`this commit`):
   anything unrecognised reads as the hardware conflict.
 * `showDeviceKindSheet` takes the paired types and disables those rows; the `+`
   action and the empty state's action disable when nothing is left to pair.
+
+
+---
+
+## Playback channels, as built
+
+* **Storage.** Schema v5 adds `SampleRows.obd`. A cache table, so the existing
+  drop-and-recreate covers it — but every already-synced session re-fetches its
+  samples once on upgrade.
+* **`features/sessions/application/playback_channel.dart`** — one
+  `PlaybackChannel` type over both sources, `channelsForLap` taking the union of
+  what the lap itself captured, and `fillObdForward`.
+* **`widgets/rl_channel_chart.dart`** — each series normalised to its own range,
+  because engine RPM and a lateral-G trace on one scale would flatten the G
+  trace onto the floor. Doubles as a scrub target.
+* **Colours.** `AppPalette.channelSeries` and `channelRampCool`/`Hot`, kept
+  clear of green/red/purple: those already mean faster/slower/session-best on
+  this exact screen, and a throttle trace in that green would read as a lap
+  time.
+* **Selection** persists under `playback.channels` and `playback.mapChannel`,
+  separate from `obd.channels` — that one is the *recording* list, and turning
+  a trace off should not stop it being captured.
+
+Two layout bugs surfaced while testing this and were fixed rather than worked
+around: `RlSheet` could not scroll, so any sheet with more rows than fit painted
+the debug stripes; and a long value in `RlListRow`'s trailing slot overflowed
+the row.

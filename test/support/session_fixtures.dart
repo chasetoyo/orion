@@ -91,6 +91,7 @@ Map<String, Object?> sampleJson({
   double accelX = 0,
   double accelY = 0,
   double accelZ = 1,
+  Map<String, Object?>? obd,
 }) {
   return <String, Object?>{
     // Distinct per lap as well as per elapsed time — two fixtures a second
@@ -111,7 +112,8 @@ Map<String, Object?> sampleJson({
     'accel_x': accelX,
     'accel_y': accelY,
     'accel_z': accelZ,
-    'obd_update': false,
+    'obd_update': obd != null,
+    if (obd != null) 'obd': obd,
     'recorded_at': DateTime.utc(2026, 7, 20, 14).toIso8601String(),
   };
 }

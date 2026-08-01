@@ -3318,6 +3318,15 @@ class $SampleRowsTable extends SampleRows
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _obdMeta = const VerificationMeta('obd');
+  @override
+  late final GeneratedColumn<String> obd = GeneratedColumn<String>(
+    'obd',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _recordedAtMeta = const VerificationMeta(
     'recordedAt',
   );
@@ -3348,6 +3357,7 @@ class $SampleRowsTable extends SampleRows
     accelY,
     accelZ,
     obdUpdate,
+    obd,
     recordedAt,
   ];
   @override
@@ -3474,6 +3484,12 @@ class $SampleRowsTable extends SampleRows
         obdUpdate.isAcceptableOrUnknown(data['obd_update']!, _obdUpdateMeta),
       );
     }
+    if (data.containsKey('obd')) {
+      context.handle(
+        _obdMeta,
+        obd.isAcceptableOrUnknown(data['obd']!, _obdMeta),
+      );
+    }
     if (data.containsKey('recorded_at')) {
       context.handle(
         _recordedAtMeta,
@@ -3557,6 +3573,10 @@ class $SampleRowsTable extends SampleRows
         DriftSqlType.bool,
         data['${effectivePrefix}obd_update'],
       )!,
+      obd: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}obd'],
+      ),
       recordedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}recorded_at'],
@@ -3598,6 +3618,15 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
   /// Vertical G, includes gravity.
   final double accelZ;
   final bool obdUpdate;
+
+  /// Engine channels as a JSON object, null on every sample that did not carry
+  /// a fresh reading — which is most of them, since an adapter answers far
+  /// more slowly than fixes arrive. Playback fills the gaps forward.
+  ///
+  /// Text rather than columns for the same reason as on the recording side:
+  /// the channel list is the driver's to choose, so a column per PID would
+  /// mean a migration every time someone added one.
+  final String? obd;
   final DateTime? recordedAt;
   const SampleRow({
     required this.id,
@@ -3617,6 +3646,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
     required this.accelY,
     required this.accelZ,
     required this.obdUpdate,
+    this.obd,
     this.recordedAt,
   });
   @override
@@ -3643,6 +3673,9 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
     map['accel_y'] = Variable<double>(accelY);
     map['accel_z'] = Variable<double>(accelZ);
     map['obd_update'] = Variable<bool>(obdUpdate);
+    if (!nullToAbsent || obd != null) {
+      map['obd'] = Variable<String>(obd);
+    }
     if (!nullToAbsent || recordedAt != null) {
       map['recorded_at'] = Variable<DateTime>(recordedAt);
     }
@@ -3672,6 +3705,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
       accelY: Value(accelY),
       accelZ: Value(accelZ),
       obdUpdate: Value(obdUpdate),
+      obd: obd == null && nullToAbsent ? const Value.absent() : Value(obd),
       recordedAt: recordedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(recordedAt),
@@ -3701,6 +3735,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
       accelY: serializer.fromJson<double>(json['accelY']),
       accelZ: serializer.fromJson<double>(json['accelZ']),
       obdUpdate: serializer.fromJson<bool>(json['obdUpdate']),
+      obd: serializer.fromJson<String?>(json['obd']),
       recordedAt: serializer.fromJson<DateTime?>(json['recordedAt']),
     );
   }
@@ -3725,6 +3760,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
       'accelY': serializer.toJson<double>(accelY),
       'accelZ': serializer.toJson<double>(accelZ),
       'obdUpdate': serializer.toJson<bool>(obdUpdate),
+      'obd': serializer.toJson<String?>(obd),
       'recordedAt': serializer.toJson<DateTime?>(recordedAt),
     };
   }
@@ -3747,6 +3783,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
     double? accelY,
     double? accelZ,
     bool? obdUpdate,
+    Value<String?> obd = const Value.absent(),
     Value<DateTime?> recordedAt = const Value.absent(),
   }) => SampleRow(
     id: id ?? this.id,
@@ -3766,6 +3803,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
     accelY: accelY ?? this.accelY,
     accelZ: accelZ ?? this.accelZ,
     obdUpdate: obdUpdate ?? this.obdUpdate,
+    obd: obd.present ? obd.value : this.obd,
     recordedAt: recordedAt.present ? recordedAt.value : this.recordedAt,
   );
   SampleRow copyWithCompanion(SampleRowsCompanion data) {
@@ -3789,6 +3827,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
       accelY: data.accelY.present ? data.accelY.value : this.accelY,
       accelZ: data.accelZ.present ? data.accelZ.value : this.accelZ,
       obdUpdate: data.obdUpdate.present ? data.obdUpdate.value : this.obdUpdate,
+      obd: data.obd.present ? data.obd.value : this.obd,
       recordedAt: data.recordedAt.present
           ? data.recordedAt.value
           : this.recordedAt,
@@ -3815,6 +3854,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
           ..write('accelY: $accelY, ')
           ..write('accelZ: $accelZ, ')
           ..write('obdUpdate: $obdUpdate, ')
+          ..write('obd: $obd, ')
           ..write('recordedAt: $recordedAt')
           ..write(')'))
         .toString();
@@ -3839,6 +3879,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
     accelY,
     accelZ,
     obdUpdate,
+    obd,
     recordedAt,
   );
   @override
@@ -3862,6 +3903,7 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
           other.accelY == this.accelY &&
           other.accelZ == this.accelZ &&
           other.obdUpdate == this.obdUpdate &&
+          other.obd == this.obd &&
           other.recordedAt == this.recordedAt);
 }
 
@@ -3883,6 +3925,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
   final Value<double> accelY;
   final Value<double> accelZ;
   final Value<bool> obdUpdate;
+  final Value<String?> obd;
   final Value<DateTime?> recordedAt;
   final Value<int> rowid;
   const SampleRowsCompanion({
@@ -3903,6 +3946,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
     this.accelY = const Value.absent(),
     this.accelZ = const Value.absent(),
     this.obdUpdate = const Value.absent(),
+    this.obd = const Value.absent(),
     this.recordedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3924,6 +3968,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
     this.accelY = const Value.absent(),
     this.accelZ = const Value.absent(),
     this.obdUpdate = const Value.absent(),
+    this.obd = const Value.absent(),
     this.recordedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -3949,6 +3994,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
     Expression<double>? accelY,
     Expression<double>? accelZ,
     Expression<bool>? obdUpdate,
+    Expression<String>? obd,
     Expression<DateTime>? recordedAt,
     Expression<int>? rowid,
   }) {
@@ -3970,6 +4016,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
       if (accelY != null) 'accel_y': accelY,
       if (accelZ != null) 'accel_z': accelZ,
       if (obdUpdate != null) 'obd_update': obdUpdate,
+      if (obd != null) 'obd': obd,
       if (recordedAt != null) 'recorded_at': recordedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3993,6 +4040,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
     Value<double>? accelY,
     Value<double>? accelZ,
     Value<bool>? obdUpdate,
+    Value<String?>? obd,
     Value<DateTime?>? recordedAt,
     Value<int>? rowid,
   }) {
@@ -4014,6 +4062,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
       accelY: accelY ?? this.accelY,
       accelZ: accelZ ?? this.accelZ,
       obdUpdate: obdUpdate ?? this.obdUpdate,
+      obd: obd ?? this.obd,
       recordedAt: recordedAt ?? this.recordedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -4073,6 +4122,9 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
     if (obdUpdate.present) {
       map['obd_update'] = Variable<bool>(obdUpdate.value);
     }
+    if (obd.present) {
+      map['obd'] = Variable<String>(obd.value);
+    }
     if (recordedAt.present) {
       map['recorded_at'] = Variable<DateTime>(recordedAt.value);
     }
@@ -4102,6 +4154,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
           ..write('accelY: $accelY, ')
           ..write('accelZ: $accelZ, ')
           ..write('obdUpdate: $obdUpdate, ')
+          ..write('obd: $obd, ')
           ..write('recordedAt: $recordedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -7912,6 +7965,7 @@ typedef $$SampleRowsTableCreateCompanionBuilder =
       Value<double> accelY,
       Value<double> accelZ,
       Value<bool> obdUpdate,
+      Value<String?> obd,
       Value<DateTime?> recordedAt,
       Value<int> rowid,
     });
@@ -7934,6 +7988,7 @@ typedef $$SampleRowsTableUpdateCompanionBuilder =
       Value<double> accelY,
       Value<double> accelZ,
       Value<bool> obdUpdate,
+      Value<String?> obd,
       Value<DateTime?> recordedAt,
       Value<int> rowid,
     });
@@ -8048,6 +8103,11 @@ class $$SampleRowsTableFilterComposer
 
   ColumnFilters<bool> get obdUpdate => $composableBuilder(
     column: $table.obdUpdate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get obd => $composableBuilder(
+    column: $table.obd,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8169,6 +8229,11 @@ class $$SampleRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get obd => $composableBuilder(
+    column: $table.obd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
     column: $table.recordedAt,
     builder: (column) => ColumnOrderings(column),
@@ -8257,6 +8322,9 @@ class $$SampleRowsTableAnnotationComposer
   GeneratedColumn<bool> get obdUpdate =>
       $composableBuilder(column: $table.obdUpdate, builder: (column) => column);
 
+  GeneratedColumn<String> get obd =>
+      $composableBuilder(column: $table.obd, builder: (column) => column);
+
   GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
     column: $table.recordedAt,
     builder: (column) => column,
@@ -8331,6 +8399,7 @@ class $$SampleRowsTableTableManager
                 Value<double> accelY = const Value.absent(),
                 Value<double> accelZ = const Value.absent(),
                 Value<bool> obdUpdate = const Value.absent(),
+                Value<String?> obd = const Value.absent(),
                 Value<DateTime?> recordedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SampleRowsCompanion(
@@ -8351,6 +8420,7 @@ class $$SampleRowsTableTableManager
                 accelY: accelY,
                 accelZ: accelZ,
                 obdUpdate: obdUpdate,
+                obd: obd,
                 recordedAt: recordedAt,
                 rowid: rowid,
               ),
@@ -8373,6 +8443,7 @@ class $$SampleRowsTableTableManager
                 Value<double> accelY = const Value.absent(),
                 Value<double> accelZ = const Value.absent(),
                 Value<bool> obdUpdate = const Value.absent(),
+                Value<String?> obd = const Value.absent(),
                 Value<DateTime?> recordedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SampleRowsCompanion.insert(
@@ -8393,6 +8464,7 @@ class $$SampleRowsTableTableManager
                 accelY: accelY,
                 accelZ: accelZ,
                 obdUpdate: obdUpdate,
+                obd: obd,
                 recordedAt: recordedAt,
                 rowid: rowid,
               ),

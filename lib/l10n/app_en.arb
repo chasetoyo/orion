@@ -249,6 +249,24 @@
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",
   "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
+  "lapPlaybackShowMap": "Show the map",
+  "lapPlaybackShowGraph": "Show the graph",
+  "lapPlaybackChannels": "Channels",
+  "lapPlaybackChannelsTitle": "Channels",
+  "lapPlaybackChannelsGraph": "Plot on the graph",
+  "lapPlaybackChannelsMap": "Paint the map line",
+  "lapPlaybackMapNone": "Lap time",
+  "lapPlaybackBuiltIn": "From the phone",
+  "lapPlaybackEngine": "From the engine",
+  "lapPlaybackNoEngine": "This lap recorded no engine data. Pair an OBD-II adapter to log it.",
+  "lapPlaybackNoChannels": "Pick a channel to plot it here.",
+  "lapPlaybackChannelValue": "{value}{unit}",
+  "@lapPlaybackChannelValue": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
 
   "lapTimerEmptyTitle": "No track selected",
   "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",

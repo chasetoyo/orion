@@ -606,6 +606,45 @@ class AppStringsEn extends AppStrings {
       'This lap doesn\'t have recorded position data to play back.';
 
   @override
+  String get lapPlaybackShowMap => 'Show the map';
+
+  @override
+  String get lapPlaybackShowGraph => 'Show the graph';
+
+  @override
+  String get lapPlaybackChannels => 'Channels';
+
+  @override
+  String get lapPlaybackChannelsTitle => 'Channels';
+
+  @override
+  String get lapPlaybackChannelsGraph => 'Plot on the graph';
+
+  @override
+  String get lapPlaybackChannelsMap => 'Paint the map line';
+
+  @override
+  String get lapPlaybackMapNone => 'Lap time';
+
+  @override
+  String get lapPlaybackBuiltIn => 'From the phone';
+
+  @override
+  String get lapPlaybackEngine => 'From the engine';
+
+  @override
+  String get lapPlaybackNoEngine =>
+      'This lap recorded no engine data. Pair an OBD-II adapter to log it.';
+
+  @override
+  String get lapPlaybackNoChannels => 'Pick a channel to plot it here.';
+
+  @override
+  String lapPlaybackChannelValue(String value, String unit) {
+    return '$value$unit';
+  }
+
+  @override
   String get lapTimerEmptyTitle => 'No track selected';
 
   @override

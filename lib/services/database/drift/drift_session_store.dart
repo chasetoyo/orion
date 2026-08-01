@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../api/models/api_session.dart';
 import '../session_store.dart';
@@ -276,6 +279,7 @@ class DriftSessionStore implements SessionStore {
     accelY: row.accelY,
     accelZ: row.accelZ,
     obdUpdate: row.obdUpdate,
+    obd: decodeSampleObd(row.obd),
     recordedAt: row.recordedAt?.toUtc(),
   );
 
@@ -344,7 +348,30 @@ class DriftSessionStore implements SessionStore {
       accelY: Value<double>(sample.accelY),
       accelZ: Value<double>(sample.accelZ),
       obdUpdate: Value<bool>(sample.obdUpdate),
+      // The wire model already parses this; it used to be dropped here, which
+      // is why playback had no engine data to show.
+      obd: Value<String?>(sample.obd.isEmpty ? null : jsonEncode(sample.obd)),
       recordedAt: Value<DateTime?>(sample.recordedAt),
     );
+  }
+}
+
+/// Reads a stored OBD blob, tolerating anything that is not one.
+///
+/// A row that cannot be parsed loses its engine channels and keeps its
+/// position — the trace is the part worth protecting, and this table is a
+/// cache that a re-sync will rebuild anyway.
+Map<String, double>? decodeSampleObd(String? stored) {
+  if (stored == null || stored.isEmpty) return null;
+  try {
+    final Object? parsed = jsonDecode(stored);
+    if (parsed is! Map<String, Object?>) return null;
+    return <String, double>{
+      for (final MapEntry<String, Object?> entry in parsed.entries)
+        if (entry.value is num) entry.key: (entry.value! as num).toDouble(),
+    };
+  } catch (error) {
+    debugPrint('Orion: could not read a synced sample\'s OBD data: $error');
+    return null;
   }
 }

@@ -51,6 +51,31 @@ abstract final class AppColors {
   static const Color linkPending = Color(0xFFC08A2E);
   static const Color linkDown = Color(0xFF8A9299);
 
+  // Playback trace colours, assigned to selected channels in order so a
+  // channel keeps one colour across its line, its axis labels and its
+  // readout.
+  //
+  // Deliberately clear of the delta hues. These appear on the playback screen
+  // *beside* the mini-sector strip, where green already means "faster" and red
+  // "slower" — a throttle trace in that same green would be read as a lap
+  // time. Blue, amber, violet, teal, coral and slate instead: six is more
+  // than a phone-width chart can carry legibly, so the list running out is a
+  // signal rather than a limitation.
+  static const List<Color> channelSeries = <Color>[
+    Color(0xFF3D7DD8),
+    Color(0xFFD98B2B),
+    Color(0xFF8B5CD6),
+    Color(0xFF1FA2A2),
+    Color(0xFFD9645C),
+    Color(0xFF6B7A8F),
+  ];
+
+  // The map line's ramp when a channel paints it. Cool for the low end of the
+  // channel's own range, hot for the high — again off the delta hues, because
+  // the same screen colours mini-sectors green and red for time.
+  static const Color channelRampCool = Color(0xFF2B4C8C);
+  static const Color channelRampHot = Color(0xFFE8A33D);
+
   // Full-bleed variants of the delta hues above, for the stopwatch
   // background. The same signal — ahead, behind, session best — just deeper,
   // because [deltaFaster]/[deltaSlower]/[deltaBest] are calibrated as mid-tone
@@ -90,6 +115,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.linkUp,
     required this.linkPending,
     required this.linkDown,
+    required this.channelSeries,
+    required this.channelRampCool,
+    required this.channelRampHot,
     required this.timerAhead,
     required this.timerBehind,
     required this.timerBest,
@@ -118,6 +146,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     linkUp: AppColors.linkUp,
     linkPending: AppColors.linkPending,
     linkDown: AppColors.linkDown,
+    channelSeries: AppColors.channelSeries,
+    channelRampCool: AppColors.channelRampCool,
+    channelRampHot: AppColors.channelRampHot,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
@@ -146,6 +177,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     linkUp: AppColors.linkUp,
     linkPending: AppColors.linkPending,
     linkDown: AppColors.linkDown,
+    channelSeries: AppColors.channelSeries,
+    channelRampCool: AppColors.channelRampCool,
+    channelRampHot: AppColors.channelRampHot,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
@@ -193,6 +227,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color linkPending;
   final Color linkDown;
 
+  /// Playback trace colours, taken in order. A channel keeps its colour across
+  /// the graph line, the axis labels and the readout, so the eye can follow
+  /// one trace without a legend.
+  final List<Color> channelSeries;
+
+  /// The two stops the map line lerps between when a channel paints it.
+  final Color channelRampCool;
+  final Color channelRampHot;
+
   /// Full-screen stopwatch fills. Same meaning as [success]/[danger]/[best] —
   /// ahead, behind, session best — deepened for a background rather than
   /// text, and [timerNeutral] for before there's a lap to compare against.
@@ -230,6 +273,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? linkUp,
     Color? linkPending,
     Color? linkDown,
+    List<Color>? channelSeries,
+    Color? channelRampCool,
+    Color? channelRampHot,
     Color? timerAhead,
     Color? timerBehind,
     Color? timerBest,
@@ -257,6 +303,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       linkUp: linkUp ?? this.linkUp,
       linkPending: linkPending ?? this.linkPending,
       linkDown: linkDown ?? this.linkDown,
+      channelSeries: channelSeries ?? this.channelSeries,
+      channelRampCool: channelRampCool ?? this.channelRampCool,
+      channelRampHot: channelRampHot ?? this.channelRampHot,
       timerAhead: timerAhead ?? this.timerAhead,
       timerBehind: timerBehind ?? this.timerBehind,
       timerBest: timerBest ?? this.timerBest,
@@ -289,6 +338,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
       linkUp: Color.lerp(linkUp, other.linkUp, t)!,
       linkPending: Color.lerp(linkPending, other.linkPending, t)!,
       linkDown: Color.lerp(linkDown, other.linkDown, t)!,
+      // Index-wise, so a channel's colour crossfades with the theme rather
+      // than snapping when the two lists differ in length.
+      channelSeries: <Color>[
+        for (int i = 0; i < channelSeries.length; i++)
+          Color.lerp(
+            channelSeries[i],
+            i < other.channelSeries.length
+                ? other.channelSeries[i]
+                : channelSeries[i],
+            t,
+          )!,
+      ],
+      channelRampCool: Color.lerp(channelRampCool, other.channelRampCool, t)!,
+      channelRampHot: Color.lerp(channelRampHot, other.channelRampHot, t)!,
       timerAhead: Color.lerp(timerAhead, other.timerAhead, t)!,
       timerBehind: Color.lerp(timerBehind, other.timerBehind, t)!,
       timerBest: Color.lerp(timerBest, other.timerBest, t)!,
