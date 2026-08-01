@@ -44,8 +44,8 @@ Small, self-contained, all in Orion.
       CSV. `grep -ril obd lib/features/sessions/` matches nothing but the CSV
       builder. Decide whether that is intended before building anything.
 
-- [ ] **Only one device per type is ever used** — see §4 below. This is the one
-      with a real trap in it.
+- [ ] **Enforce one device per type, in Perseus and in Orion** — see §4. This is
+      the one with a real trap in it today, and it touches two repos.
 
 - [ ] **`elm327_obd_vehicle_pids` (Subaru) still uses the closure form.**
       Its one `CustomPid` was never converted to `PidDefinition`, so it cannot
@@ -120,9 +120,50 @@ list arrives `ORDER BY created_at DESC`, so "first" means **most recently
 paired** — pairing a second adapter silently switches which one every future
 session records from, with nothing in the UI saying so.
 
-- [ ] Decide: enforce one-per-type (a `(user_id, device_type)` unique index plus
-      a clear 409), or support several and add a "use this one" selection on the
-      devices screen. Doing neither leaves the silent switch above.
+### Decided: enforce one per type, on both sides
+
+One device of each type per account. The server is the authority; the app stops
+the user reaching a request it knows will be refused.
+
+Do Perseus first — the app leaning on a rule the backend does not hold would be
+worse than today, where at least nothing pretends.
+
+**Perseus**
+
+- [ ] Migration adding `CREATE UNIQUE INDEX idx_devices_user_type ON devices
+      (user_id, device_type);`. Devices are hard-deleted, so no partial index is
+      needed. **Check for existing duplicates first** — the index creation fails
+      on a table that already violates it, and a failed migration on a live
+      database is a worse morning than a query.
+- [ ] Distinguish the two conflicts. `device_repository.go` currently maps every
+      `23505` to `model.ErrConflict`, so "someone else owns this hardware" and
+      "you already paired one of these" would come back identically. Inspect the
+      `pgconn.PgError.ConstraintName` and return a distinct sentinel, so the 409
+      body says which.
+- [ ] Tests for both conflicts, and regenerate `docs/perseus-swagger.json` —
+      then re-copy it into Orion, where the committed copy is a snapshot.
+
+**Orion**
+
+- [ ] `device_kind_sheet.dart` takes the paired types and **disables the row for
+      a type already held** — greyed, `onTap: null`, with a short "Already
+      paired" note. Disabled rather than hidden: a driver who wonders where
+      RaceBox went is worse off than one who can see it and see why.
+      Needs a new ARB string, and `RlListRow` has no disabled treatment yet
+      (`tone: palette.inkFaint` plus a null tap is probably enough).
+- [ ] When **every** supported type is paired, the `+` action in the app bar and
+      the empty state's "Add device" should be disabled too, rather than opening
+      a sheet with nothing selectable.
+- [ ] Still handle the 409 on the way back. The client-side gate is a courtesy,
+      not the rule: a second phone can pair the same type between this device's
+      last list fetch and its POST.
+- [ ] Once this holds, `_rememberDevices`'s `firstOrNull` stops being ambiguous
+      — there is only ever one. Leave it, but drop the "most recently paired
+      silently wins" caveat from its comment.
+- [ ] Tests: the sheet disables a paired type; a 409 surfaces rather than being
+      swallowed; and `devices_controller_test.dart` covers a list that somehow
+      contains two of a type (old data, or a server without the index yet)
+      without crashing.
 
 ## 5. Out of scope
 
