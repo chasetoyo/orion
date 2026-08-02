@@ -5,6 +5,7 @@ import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/devices/presentation/device_detail_screen.dart';
 import 'package:orion/features/devices/presentation/devices_screen.dart';
 import 'package:orion/features/devices/presentation/widgets/device_card.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -170,6 +171,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Not connected'), findsOneWidget);
+  });
+
+  testWidgets('tapping a card opens that device', (WidgetTester tester) async {
+    // Every device is tappable now, not only an adapter. A RaceBox that will
+    // not connect used to offer the driver nothing at all to do about it.
+    final FakeBluetoothService bluetooth = FakeBluetoothService();
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson(name: 'My RaceBox', type: 1)],
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DeviceCard));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeviceDetailScreen), findsOneWidget);
+    // And connected, which is the whole chain working: loading the list
+    // mirrors the pairing into local storage, and the reconnector reads that
+    // mirror rather than the endpoint.
+    expect(bluetooth.connectRequests, hasLength(1));
+    expect(find.text('Connected'), findsOneWidget);
   });
 
   testWidgets('swiping a card opens the confirmation sheet', (

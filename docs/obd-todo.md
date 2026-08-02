@@ -83,7 +83,10 @@ besides the decision above. Everything OBD ultimately rests on the first one.
       works and the fix is a new `DeviceProfile` from a BLE scanner.
 - [ ] **Two concurrent BLE links** (RaceBox + adapter). First time the app holds
       two at once; the discovery lock in `SpringBluetoothService._find` exists
-      for exactly this and has never met real hardware.
+      for exactly this and has never met real hardware. The standby sweep makes
+      this likelier, not rarer — it opens both on launch — so `_releaseStandby`
+      handing the link over cleanly when a session starts is part of what needs
+      watching here.
 - [ ] **Measure the real poll rate** and tune `minInterval` per channel and
       `PidPoller.maxConsecutiveFailures` against an actual adapter.
 - [ ] **Open a real export in RaceRender** and confirm the ` *OBD` columns
@@ -250,3 +253,73 @@ Two layout bugs surfaced while testing this and were fixed rather than worked
 around: `RlSheet` could not scroll, so any sheet with more rows than fit painted
 the debug stripes; and a long value in `RlListRow`'s trailing slot overflowed
 the row.
+
+---
+
+## Reconnecting paired devices
+
+Before this, a link was only ever opened by pairing or by starting a session,
+so every card read "Not connected" until a driver committed to a recording. The
+status was accurate and useless: the one moment you want to know whether the
+RaceBox on the dash is awake is *before* the green flag, not after.
+
+* **`BluetoothService.connect(hardwareId, type)`** — the standby link. Scans,
+  connects, holds it open, publishes the link state. It matches a device
+  through the same `_matches` used by `raceBoxFixes` and `obdReadings`, which
+  is now written once: two copies of that rule is how standby comes to hold a
+  link a session then reports it cannot find.
+* **Standby always yields.** Both recording streams call `_releaseStandby`
+  before opening their own client. Two centrals on one peripheral is how a BLE
+  stack ends up refusing both, and the session is the one that matters.
+* **The sweep runs on launch and reports nothing.**
+  `DeviceConnectionController` is watched by `HomeShell`, the same lifetime as
+  the upload scheduler and for the same reason. It reads which devices are
+  paired from `KeyValueStore`, not from the devices endpoint — a driver opening
+  the app in the paddock has no signal, and the endpoint would simply fail. A
+  failure is recorded but the list never renders it: opening the app across
+  town from the car is not an error.
+* **Discovery is sequential.** The platform scan is a process-wide singleton,
+  so two in flight cancel each other. `_find`'s lock already serialises them;
+  the controller looping rather than racing keeps the state legible as well.
+* **Both recording streams now set `connecting` before the scan**, not after
+  it. A card reading "not connected" for the full twelve-second scan window
+  while the app is actively looking was simply wrong.
+
+### The forgotten-device case
+
+New failure reason, `BluetoothFailureReason.deviceNotFound`: a scan completed
+and nothing answered to that identifier. It is deliberately distinct from
+`connectionFailed`, because it is the only one that can mean the *pairing* is
+stale rather than the device being switched off.
+
+This is the repair for the iOS limitation already recorded above. Neither a
+RaceBox nor a VEEPEAK encrypts its characteristics — there is no LTK to lose
+and no OS pairing dialog to get past — so forgetting a device in system
+settings does not, on its own, stop Orion talking to it. What it can do is
+retire the **Core Bluetooth UUID**, which is rung 3 of the identity ladder and
+a fact about that pairing rather than about the device. The hardware is then
+sitting there advertising and unrecognisable, and no amount of retrying fixes
+it: the only repair is a new identifier, which means a new pairing.
+
+So `DeviceDetailScreen` offers "Pair again" — and only on `deviceNotFound`.
+Suggesting it for a device that is merely out of range would teach drivers to
+unpair hardware that was never broken. It removes the Perseus row first,
+because one device per type per account means the registration would otherwise
+be refused as a duplicate, then `pushReplacement`s the pairing screen: the
+device this screen describes no longer exists, so there is nothing to come
+back to.
+
+### What the driver sees
+
+* **`DeviceLinkPill`**, shared by the card and the detail screen, breathes
+  while connecting. Twelve seconds of a static "Connecting" chip is
+  indistinguishable from one that has hung. The ticker runs only in that state
+  — an idle pulse would schedule frames forever — and it honours Reduce Motion.
+  It also means `pumpAndSettle` never returns while a device is connecting;
+  tests covering that state `pump` a fixed duration instead.
+* **Every card is tappable now**, not just an adapter. A RaceBox that would not
+  connect previously offered nothing at all to do about it.
+* **`DeviceDetailScreen`** carries the status, a Connect button while
+  disconnected, the last failure inline as an `RlNotice`, the channel list for
+  an adapter, and Remove. The failure is hidden while a fresh attempt is in
+  flight, so nobody reads about the try before the one they are watching.

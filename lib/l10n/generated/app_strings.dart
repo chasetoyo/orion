@@ -484,6 +484,12 @@ abstract class AppStrings {
   /// **'Couldn\'t reach that device. Move closer and try again.'**
   String get errorBluetoothConnect;
 
+  /// No description provided for @errorBluetoothNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find that device nearby. Check it\'s powered on and in range.'**
+  String get errorBluetoothNotFound;
+
   /// No description provided for @errorBluetoothWrongDevice.
   ///
   /// In en, this message translates to:
@@ -2187,6 +2193,78 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Unsupported device'**
   String get devicesTypeUnknown;
+
+  /// No description provided for @devicesDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get devicesDetailTitle;
+
+  /// No description provided for @devicesConnectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get devicesConnectAction;
+
+  /// No description provided for @devicesConnectingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for this device…'**
+  String get devicesConnectingLabel;
+
+  /// No description provided for @devicesConnectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to record.'**
+  String get devicesConnectedLabel;
+
+  /// No description provided for @devicesDisconnectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion will try to reconnect the next time it starts.'**
+  String get devicesDisconnectedLabel;
+
+  /// No description provided for @devicesChannelsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine channels'**
+  String get devicesChannelsAction;
+
+  /// No description provided for @devicesRepairTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t find this device'**
+  String get devicesRepairTitle;
+
+  /// No description provided for @devicesRepairBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you removed it from your phone\'s Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.'**
+  String get devicesRepairBody;
+
+  /// No description provided for @devicesRepairAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair again'**
+  String get devicesRepairAction;
+
+  /// No description provided for @devicesRepairSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair this device again?'**
+  String get devicesRepairSheetTitle;
+
+  /// No description provided for @devicesRepairSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be unpaired, then Orion will scan for it. Your recorded sessions aren\'t affected.'**
+  String devicesRepairSheetBody(String name);
+
+  /// No description provided for @devicesRepairConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair and scan'**
+  String get devicesRepairConfirm;
 
   /// No description provided for @pairingTitle.
   ///

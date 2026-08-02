@@ -123,25 +123,77 @@ class SpringBluetoothService implements BluetoothService {
   }
 
   @override
-  Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
-    // Scan rather than reconnect by a remembered handle: the platform id is
-    // not stable on iOS, and a scan also proves the device is actually here
-    // before a session starts depending on it.
-    final BleDevice? found = await _find(raceBoxProfile, (BleDevice device) {
-      final String? serial = raceBoxSerialFrom(device.name);
-      return serial != null && 'RACEBOX-$serial' == hardwareId;
-    });
-    if (found == null) {
-      throw const BluetoothFailure(BluetoothFailureReason.connectionFailed);
+  Future<Result<void>> connect(String hardwareId, ApiDeviceType type) async {
+    final DeviceProfile? profile = _profileFor(type);
+    if (profile == null) {
+      return const Err<void>(
+        BluetoothFailure(BluetoothFailureReason.unsupported),
+      );
     }
+    // Already holding one. Reporting success rather than reconnecting keeps a
+    // launch-time sweep from tearing down a link that is already working.
+    if (_connections.containsKey(hardwareId)) return const Ok<void>(null);
 
-    final RaceBoxClient client = RaceBoxClient(
-      backend: _backend,
-      deviceId: found.id,
-    );
+    _setLink(hardwareId, DeviceLinkState.connecting);
+    try {
+      final BleDevice? found = await _findPaired(hardwareId, type);
+      if (found == null) {
+        _clearLink(hardwareId);
+        return const Err<void>(
+          BluetoothFailure(BluetoothFailureReason.deviceNotFound),
+        );
+      }
+
+      final BleConnection connection = await _backend.connect(
+        found.id,
+        profile,
+      );
+      _connections[hardwareId] = connection;
+      _platformIds[hardwareId] = found.id;
+      _setLink(hardwareId, DeviceLinkState.connected);
+      _watchLink(hardwareId, connection);
+      return const Ok<void>(null);
+    } on BleException catch (error, stackTrace) {
+      _clearLink(hardwareId);
+      return Err<void>(_toFailure(error, stackTrace: stackTrace));
+    } catch (error, stackTrace) {
+      _clearLink(hardwareId);
+      return Err<void>(
+        BluetoothFailure(
+          BluetoothFailureReason.unknown,
+          cause: error,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
+  @override
+  Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
+    // A session owns the device outright. Standby yields rather than trying to
+    // share it: the RaceBox client opens its own link, and two centrals on one
+    // peripheral is how both end up refused.
+    await _releaseStandby(hardwareId);
+
+    // Connecting from the first moment rather than once discovery is done. The
+    // scan window is twelve seconds, and a card reading "not connected" for
+    // twelve seconds while the app is actively looking is simply wrong.
     _setLink(hardwareId, DeviceLinkState.connecting);
 
+    RaceBoxClient? client;
     try {
+      // Scan rather than reconnect by a remembered handle: the platform id is
+      // not stable on iOS, and a scan also proves the device is actually here
+      // before a session starts depending on it.
+      final BleDevice? found = await _findPaired(
+        hardwareId,
+        ApiDeviceType.raceBoxMini,
+      );
+      if (found == null) {
+        throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
+      }
+
+      client = RaceBoxClient(backend: _backend, deviceId: found.id);
       await client.connect();
       _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
@@ -156,7 +208,7 @@ class SpringBluetoothService implements BluetoothService {
       _links.remove(hardwareId);
       _platformIds.remove(hardwareId);
       _publish();
-      await client.dispose();
+      await client?.dispose();
     }
   }
 
@@ -173,26 +225,21 @@ class SpringBluetoothService implements BluetoothService {
   ) async* {
     if (channels.isEmpty) return;
 
-    // Matched on the paired id, not the name: `elm327Profile` carries no name
-    // filter because these adapters advertise under everything from `OBDII` to
-    // `V-LINK`, and service fff0 is common enough that a paddock could hold
-    // two. The id the driver paired is the only safe discriminator.
-    final BleDevice? found = await _find(
-      elm327Profile,
-      (BleDevice device) => device.id.toUpperCase() == hardwareId.toUpperCase(),
-    );
-    if (found == null) {
-      throw const BluetoothFailure(BluetoothFailureReason.connectionFailed);
-    }
-
-    final Elm327BleClient client = Elm327BleClient(
-      backend: _backend,
-      deviceId: found.id,
-    );
+    await _releaseStandby(hardwareId);
     _setLink(hardwareId, DeviceLinkState.connecting);
 
+    Elm327BleClient? client;
     PidPoller? poller;
     try {
+      final BleDevice? found = await _findPaired(
+        hardwareId,
+        ApiDeviceType.veepeak,
+      );
+      if (found == null) {
+        throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
+      }
+
+      client = Elm327BleClient(backend: _backend, deviceId: found.id);
       // Opens the link *and* runs the AT init sequence. A RaceBox needs only
       // the first; an ELM327 is useless without the second.
       await client.connect();
@@ -227,8 +274,61 @@ class SpringBluetoothService implements BluetoothService {
       _links.remove(hardwareId);
       _platformIds.remove(hardwareId);
       _publish();
-      await client.dispose();
+      await client?.dispose();
     }
+  }
+
+  /// Whether [device] is the peripheral recorded under [hardwareId].
+  ///
+  /// One matcher per family, used by the standby connect and by both recording
+  /// streams. A second copy of this rule is how standby comes to hold a link to
+  /// a device a session then reports it cannot find.
+  static bool _matches(
+    BleDevice device,
+    String hardwareId,
+    ApiDeviceType type,
+  ) {
+    switch (type) {
+      case ApiDeviceType.raceBoxMini:
+        return _deviceReportedId(device.name, type) == hardwareId;
+      case ApiDeviceType.veepeak:
+        // Matched on the paired id, not the name: `elm327Profile` carries no
+        // name filter because these adapters advertise under everything from
+        // `OBDII` to `V-LINK`, and service fff0 is common enough that a paddock
+        // could hold two. The id the driver paired is the only safe
+        // discriminator.
+        return device.id.toUpperCase() == hardwareId.toUpperCase();
+      case ApiDeviceType.unknown:
+        return false;
+    }
+  }
+
+  Future<BleDevice?> _findPaired(String hardwareId, ApiDeviceType type) {
+    final DeviceProfile? profile = _profileFor(type);
+    if (profile == null) return Future<BleDevice?>.value();
+    return _find(
+      profile,
+      (BleDevice device) => _matches(device, hardwareId, type),
+    );
+  }
+
+  /// Drops a standby link so a recording stream can open its own.
+  ///
+  /// Only ever releases a link *this class* holds in [_connections]. The
+  /// recording streams keep their client to themselves, so this can never tear
+  /// down the session that called it.
+  Future<void> _releaseStandby(String hardwareId) async {
+    if (!_connections.containsKey(hardwareId)) return;
+    await _linkWatchers.remove(hardwareId)?.cancel();
+    await _connections.remove(hardwareId)?.disconnect();
+    // The link map is deliberately left alone: every caller sets `connecting`
+    // in the next statement, and publishing `disconnected` in between would
+    // flicker the card for no reason.
+  }
+
+  void _clearLink(String hardwareId) {
+    _links.remove(hardwareId);
+    _publish();
   }
 
   /// Discovers one device matching [profile] and [matches], or null.
@@ -401,7 +501,7 @@ class SpringBluetoothService implements BluetoothService {
   /// RaceBox publishes its serial in the advertised name, while a generic
   /// ELM327 clone publishes nothing and falls straight through.
   (String, DeviceIdentitySource) _resolveIdentity(DiscoveredDevice device) {
-    final String? reported = _deviceReportedId(device);
+    final String? reported = _deviceReportedId(device.name, device.type);
     if (reported != null) {
       return (reported, DeviceIdentitySource.deviceReported);
     }
@@ -427,9 +527,12 @@ class SpringBluetoothService implements BluetoothService {
   /// This is the rung of the ladder that makes RaceBox immune to the
   /// iOS/Android identity split: a serial the device published resolves the
   /// same on both platforms, where a platform handle does not.
-  String? _deviceReportedId(DiscoveredDevice device) {
-    if (device.type != ApiDeviceType.raceBoxMini) return null;
-    final String? serial = raceBoxSerialFrom(device.name);
+  ///
+  /// Also read backwards by [_matches], so pairing and reconnecting agree on
+  /// what a RaceBox is called.
+  static String? _deviceReportedId(String advertisedName, ApiDeviceType type) {
+    if (type != ApiDeviceType.raceBoxMini) return null;
+    final String? serial = raceBoxSerialFrom(advertisedName);
     return serial == null ? null : 'RACEBOX-$serial';
   }
 

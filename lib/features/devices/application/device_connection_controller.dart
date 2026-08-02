@@ -1,0 +1,173 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/result/app_failure.dart';
+import '../../../core/result/result.dart';
+import '../../../core/storage/key_value_store.dart';
+import '../../../core/storage/storage_providers.dart';
+import '../../../services/api/models/api_device.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/bluetooth_service.dart';
+import '../../../services/obd/obd_providers.dart';
+import '../../../services/telemetry/telemetry_providers.dart';
+
+/// What the last attempt to reach one device did.
+///
+/// Deliberately *not* a link state. Whether a device is connected is owned by
+/// [deviceLinkStatesProvider], which reads it from the radio; this is only the
+/// story of the attempt, and the two must never both claim to answer "is it
+/// connected".
+@immutable
+class DeviceConnectAttempt {
+  const DeviceConnectAttempt({this.inProgress = false, this.failure});
+
+  final bool inProgress;
+
+  /// Why the last attempt failed, or null when it succeeded or never ran.
+  ///
+  /// Recorded for automatic attempts too, but **the device list never renders
+  /// it.** Opening the app across town from the car is not an error, and a
+  /// driver who did not ask for a connection should not be handed a failure
+  /// about one. The detail screen shows it, because going there is asking.
+  final AppFailure? failure;
+
+  /// Whether the last failure was a completed scan that found nothing.
+  ///
+  /// The one failure that can mean the *pairing* is stale rather than the
+  /// device merely being off or out of range, so it is what the detail screen
+  /// offers to re-pair against.
+  bool get isMissing =>
+      failure is BluetoothFailure &&
+      (failure! as BluetoothFailure).reason ==
+          BluetoothFailureReason.deviceNotFound;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DeviceConnectAttempt &&
+          other.inProgress == inProgress &&
+          other.failure == failure;
+
+  @override
+  int get hashCode => Object.hash(inProgress, failure);
+}
+
+/// Reconnects paired hardware, on launch and on demand.
+///
+/// Before this existed a link was only ever opened by pairing or by starting a
+/// session, so every card read "Not connected" until a driver committed to a
+/// recording. The status was accurate and useless: the one moment you want to
+/// know whether the RaceBox on the dash is awake is *before* the green flag,
+/// not after.
+///
+/// The launch sweep is quiet by design. It reads which devices are paired from
+/// [KeyValueStore] rather than from Perseus — the same mirror a session uses,
+/// for the same reason, since a driver opening the app in the paddock has no
+/// signal and the devices endpoint would simply fail. Nothing it does surfaces
+/// an error.
+class DeviceConnectionController
+    extends AutoDisposeNotifier<Map<String, DeviceConnectAttempt>> {
+  bool _sweeping = false;
+  bool _disposed = false;
+
+  BluetoothService get _bluetooth => ref.read(bluetoothServiceProvider);
+
+  KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
+
+  @override
+  Map<String, DeviceConnectAttempt> build() {
+    ref.onDispose(() => _disposed = true);
+
+    // A microtask, not a direct call: [connect] writes state before its first
+    // await, and writing state during `build` is an error in Riverpod. The
+    // sweep is also long — a scan window is twelve seconds per device — and
+    // nothing should wait on it.
+    unawaited(Future<void>.microtask(reconnectRemembered));
+
+    return const <String, DeviceConnectAttempt>{};
+  }
+
+  /// Attempts every remembered device once, reporting nothing.
+  ///
+  /// Sequential rather than concurrent. The platform scan is a process-wide
+  /// singleton, so two discoveries in flight cancel each other; the service
+  /// serialises them anyway, and doing it here as well keeps the state legible
+  /// — one device says "Connecting", not both at once for half a minute.
+  Future<void> reconnectRemembered() async {
+    if (_sweeping) return;
+    _sweeping = true;
+    try {
+      for (final MapEntry<String, ApiDeviceType> pairing
+          in rememberedPairings().entries) {
+        if (_disposed) return;
+        await connect(pairing.key, pairing.value);
+      }
+    } finally {
+      _sweeping = false;
+    }
+  }
+
+  /// Opens a link to one device, and records why if it will not open.
+  ///
+  /// Returns whether the device answered, so a screen can decide what to do
+  /// next without reaching back into state.
+  Future<bool> connect(String hardwareId, ApiDeviceType type) async {
+    if (state[hardwareId]?.inProgress ?? false) return false;
+    _write(hardwareId, const DeviceConnectAttempt(inProgress: true));
+
+    final Result<void> result = await _bluetooth.connect(hardwareId, type);
+    if (_disposed) return result is Ok<void>;
+
+    switch (result) {
+      case Ok<void>():
+        _write(hardwareId, const DeviceConnectAttempt());
+        return true;
+      case Err<void>(:final AppFailure failure):
+        _write(hardwareId, DeviceConnectAttempt(failure: failure));
+        return false;
+    }
+  }
+
+  /// Forgets what we know about [hardwareId], for a device that has just been
+  /// unpaired. A stale "couldn't find it" outliving the device it described
+  /// would reappear against the next device to reuse the identifier.
+  void forget(String hardwareId) {
+    if (!state.containsKey(hardwareId)) return;
+    state = <String, DeviceConnectAttempt>{...state}..remove(hardwareId);
+  }
+
+  /// Which hardware this account has paired, from the local mirror.
+  ///
+  /// One id per type, which is what Perseus permits. Reading the mirror rather
+  /// than the endpoint is what lets this run at a track.
+  @visibleForTesting
+  Map<String, ApiDeviceType> rememberedPairings() {
+    final Map<String, ApiDeviceType> pairings = <String, ApiDeviceType>{};
+
+    void add(String? hardwareId, ApiDeviceType type) {
+      if (hardwareId == null || hardwareId.isEmpty) return;
+      pairings[hardwareId] = type;
+    }
+
+    add(_prefs.getString(pairedRaceBoxKey), ApiDeviceType.raceBoxMini);
+    add(_prefs.getString(pairedObdAdapterKey), ApiDeviceType.veepeak);
+    return pairings;
+  }
+
+  void _write(String hardwareId, DeviceConnectAttempt attempt) {
+    if (_disposed) return;
+    state = <String, DeviceConnectAttempt>{...state, hardwareId: attempt};
+  }
+}
+
+final AutoDisposeNotifierProvider<
+  DeviceConnectionController,
+  Map<String, DeviceConnectAttempt>
+>
+deviceConnectionControllerProvider =
+    AutoDisposeNotifierProvider<
+      DeviceConnectionController,
+      Map<String, DeviceConnectAttempt>
+    >(DeviceConnectionController.new, name: 'deviceConnectionController');

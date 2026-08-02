@@ -20,8 +20,9 @@ import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../../widgets/rl_swipe_action.dart';
-import '../../obd/presentation/obd_channels_screen.dart';
+import '../application/device_connection_controller.dart';
 import '../application/devices_controller.dart';
+import 'device_detail_screen.dart';
 import 'pairing_screen.dart';
 import 'widgets/device_card.dart';
 import 'widgets/device_kind_sheet.dart';
@@ -95,6 +96,11 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
     // state — nothing to do here. Success on a platform that cannot clear the
     // bond needs one line saying so, rather than silently leaving the device
     // in the phone's Bluetooth settings.
+    if (removal.didRemove) {
+      ref
+          .read(deviceConnectionControllerProvider.notifier)
+          .forget(device.hardwareId);
+    }
     if (removal.didRemove && !removal.bondCleared && mounted) {
       messenger?.showSnackBar(
         SnackBar(content: Text(strings.devicesForgetHint)),
@@ -219,13 +225,9 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                         linkState:
                             links[device.hardwareId] ??
                             DeviceLinkState.disconnected,
-                        // Only an OBD-II adapter has anything to configure:
-                        // its channel list. A RaceBox streams what it streams.
-                        onTap: device.deviceType == ApiDeviceType.veepeak
-                            ? () => Navigator.of(
-                                context,
-                              ).push(ObdChannelsScreen.route())
-                            : null,
+                        onTap: () => Navigator.of(
+                          context,
+                        ).push(DeviceDetailScreen.route(device)),
                       ),
                     ),
                   );

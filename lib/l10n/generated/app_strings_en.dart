@@ -225,6 +225,10 @@ class AppStringsEn extends AppStrings {
       'Couldn\'t reach that device. Move closer and try again.';
 
   @override
+  String get errorBluetoothNotFound =>
+      'Couldn\'t find that device nearby. Check it\'s powered on and in range.';
+
+  @override
   String get errorBluetoothWrongDevice =>
       'That doesn\'t look like the device you picked.';
 
@@ -1215,6 +1219,46 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get devicesTypeUnknown => 'Unsupported device';
+
+  @override
+  String get devicesDetailTitle => 'Device';
+
+  @override
+  String get devicesConnectAction => 'Connect';
+
+  @override
+  String get devicesConnectingLabel => 'Looking for this device…';
+
+  @override
+  String get devicesConnectedLabel => 'Ready to record.';
+
+  @override
+  String get devicesDisconnectedLabel =>
+      'Orion will try to reconnect the next time it starts.';
+
+  @override
+  String get devicesChannelsAction => 'Engine channels';
+
+  @override
+  String get devicesRepairTitle => 'Can\'t find this device';
+
+  @override
+  String get devicesRepairBody =>
+      'If you removed it from your phone\'s Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.';
+
+  @override
+  String get devicesRepairAction => 'Pair again';
+
+  @override
+  String get devicesRepairSheetTitle => 'Pair this device again?';
+
+  @override
+  String devicesRepairSheetBody(String name) {
+    return '$name will be unpaired, then Orion will scan for it. Your recorded sessions aren\'t affected.';
+  }
+
+  @override
+  String get devicesRepairConfirm => 'Unpair and scan';
 
   @override
   String get pairingTitle => 'Add a device';

@@ -61,6 +61,22 @@ abstract interface class BluetoothService {
   /// without a second connect; call [disconnect] if registration then fails.
   Future<Result<VerifiedDevice>> verify(DiscoveredDevice device);
 
+  /// Opens a link to an already-paired device and holds it open.
+  ///
+  /// The standby connection, and deliberately not a recording one: it proves
+  /// the hardware is here and makes the card say so, without starting a
+  /// session. [raceBoxFixes] and [obdReadings] take the link back when a
+  /// session begins — standby always yields, because two links to one
+  /// peripheral is how a BLE stack ends up refusing both.
+  ///
+  /// Matches [hardwareId] exactly the way the recording streams do, so a
+  /// device standby claims to have reached is one a session can find.
+  ///
+  /// Fails with [BluetoothFailureReason.deviceNotFound] when the scan
+  /// completes and nothing answered to that identifier, which is the answer
+  /// that means the pairing may be stale rather than the device merely off.
+  Future<Result<void>> connect(String hardwareId, ApiDeviceType type);
+
   /// Live position fixes from the RaceBox recorded under [hardwareId].
   ///
   /// Scans for the device, connects, and emits only readings the receiver

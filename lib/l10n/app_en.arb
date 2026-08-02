@@ -83,6 +83,7 @@
   "errorBluetoothOff": "Bluetooth is switched off. Turn it on to continue.",
   "errorBluetoothUnsupported": "This phone doesn't support Bluetooth Low Energy.",
   "errorBluetoothConnect": "Couldn't reach that device. Move closer and try again.",
+  "errorBluetoothNotFound": "Couldn't find that device nearby. Check it's powered on and in range.",
   "errorBluetoothWrongDevice": "That doesn't look like the device you picked.",
 
   "tabTracks": "Tracks",
@@ -551,6 +552,22 @@
   "devicesTypeRaceBoxMini": "RaceBox Mini",
   "devicesTypeVeepeak": "VEEPEAK",
   "devicesTypeUnknown": "Unsupported device",
+
+  "devicesDetailTitle": "Device",
+  "devicesConnectAction": "Connect",
+  "devicesConnectingLabel": "Looking for this device…",
+  "devicesConnectedLabel": "Ready to record.",
+  "devicesDisconnectedLabel": "Orion will try to reconnect the next time it starts.",
+  "devicesChannelsAction": "Engine channels",
+  "devicesRepairTitle": "Can't find this device",
+  "devicesRepairBody": "If you removed it from your phone's Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.",
+  "devicesRepairAction": "Pair again",
+  "devicesRepairSheetTitle": "Pair this device again?",
+  "devicesRepairSheetBody": "{name} will be unpaired, then Orion will scan for it. Your recorded sessions aren't affected.",
+  "@devicesRepairSheetBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "devicesRepairConfirm": "Unpair and scan",
 
   "pairingTitle": "Add a device",
   "pairingPickTypeTitle": "What are you pairing?",

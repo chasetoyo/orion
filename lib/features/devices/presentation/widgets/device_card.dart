@@ -6,8 +6,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_device.dart';
 import '../../../../services/bluetooth/device_link.dart';
-import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_pressable.dart';
+import 'device_link_pill.dart';
 
 /// One paired device: what it is, how to identify it, and whether we can talk
 /// to it right now.
@@ -40,7 +40,8 @@ class DeviceCard extends StatelessWidget {
     );
   }
 
-  static String _typeLabel(AppStrings strings, ApiDeviceType type) =>
+  /// Shared with the detail screen, so one device is never named two things.
+  static String typeLabel(AppStrings strings, ApiDeviceType type) =>
       switch (type) {
         ApiDeviceType.raceBoxMini => strings.devicesTypeRaceBoxMini,
         ApiDeviceType.veepeak => strings.devicesTypeVeepeak,
@@ -81,7 +82,7 @@ class _Body extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
-                  DeviceCard._typeLabel(strings, device.deviceType),
+                  DeviceCard.typeLabel(strings, device.deviceType),
                   style: context.typography.bodySmall?.copyWith(
                     color: context.palette.inkMuted,
                   ),
@@ -104,41 +105,9 @@ class _Body extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.md),
-          _LinkPill(state: linkState),
+          DeviceLinkPill(state: linkState),
         ],
       ),
     );
-  }
-}
-
-class _LinkPill extends StatelessWidget {
-  const _LinkPill({required this.state});
-
-  final DeviceLinkState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    final (String label, Color tone, IconData icon) = switch (state) {
-      DeviceLinkState.connected => (
-        strings.devicesStatusConnected,
-        palette.linkUp,
-        Icons.bluetooth_connected_rounded,
-      ),
-      DeviceLinkState.connecting => (
-        strings.devicesStatusConnecting,
-        palette.linkPending,
-        Icons.bluetooth_searching_rounded,
-      ),
-      DeviceLinkState.disconnected => (
-        strings.devicesStatusDisconnected,
-        palette.linkDown,
-        Icons.bluetooth_disabled_rounded,
-      ),
-    };
-
-    return RlChip.status(label: label, tone: tone, icon: icon);
   }
 }

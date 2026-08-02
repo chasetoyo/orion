@@ -149,6 +149,7 @@ class BluetoothFailure extends AppFailure {
     BluetoothFailureReason.adapterOff => strings.errorBluetoothOff,
     BluetoothFailureReason.unsupported => strings.errorBluetoothUnsupported,
     BluetoothFailureReason.connectionFailed => strings.errorBluetoothConnect,
+    BluetoothFailureReason.deviceNotFound => strings.errorBluetoothNotFound,
     BluetoothFailureReason.wrongDevice => strings.errorBluetoothWrongDevice,
     BluetoothFailureReason.unknown => strings.errorUnknown,
   };
@@ -166,6 +167,16 @@ enum BluetoothFailureReason {
 
   /// The device refused, went out of range, or dropped mid-handshake.
   connectionFailed,
+
+  /// A scan completed and nothing matching the paired identifier answered.
+  ///
+  /// Distinct from [connectionFailed] because it is the one failure that can
+  /// mean the pairing itself is stale rather than the device being off: iOS
+  /// hands out the Core Bluetooth UUID that an ELM327 clone is recorded
+  /// under, and forgetting the device in system settings can retire it. The
+  /// hardware is then present, advertising, and unrecognisable. That needs
+  /// "pair it again", where [connectionFailed] needs "move closer".
+  deviceNotFound,
 
   /// The link opened but the device does not carry the profile we expected —
   /// usually the wrong device picked from a list, not a fault.

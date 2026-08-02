@@ -83,6 +83,35 @@ class FakeBluetoothService implements BluetoothService {
     return result;
   }
 
+  /// Every `(hardwareId, type)` pair [connect] was asked for, in order.
+  final List<({String hardwareId, ApiDeviceType type})> connectRequests =
+      <({String hardwareId, ApiDeviceType type})>[];
+
+  /// Overrides what [connect] returns, per hardware id. Anything absent
+  /// succeeds and lands in [DeviceLinkState.connected].
+  final Map<String, AppFailure> connectFailures = <String, AppFailure>{};
+
+  /// Completed by the test to release an in-flight [connect], so a widget test
+  /// can pump while the attempt is still running and assert on what a
+  /// half-finished connection looks like.
+  Completer<void>? connectGate;
+
+  @override
+  Future<Result<void>> connect(String hardwareId, ApiDeviceType type) async {
+    connectRequests.add((hardwareId: hardwareId, type: type));
+    setLink(hardwareId, DeviceLinkState.connecting);
+    await connectGate?.future;
+
+    final AppFailure? failure = connectFailures[hardwareId];
+    if (failure != null) {
+      _links.remove(hardwareId);
+      _publish();
+      return Err<void>(failure);
+    }
+    setLink(hardwareId, DeviceLinkState.connected);
+    return const Ok<void>(null);
+  }
+
   /// Fixes [raceBoxFixes] will emit, in order, before the stream ends.
   ///
   /// Ending the stream is how a test says the link dropped — the real service

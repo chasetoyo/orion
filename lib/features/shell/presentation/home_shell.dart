@@ -7,6 +7,7 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_tab_bar.dart';
+import '../../devices/application/device_connection_controller.dart';
 import '../../lap_timer/presentation/lap_timer_screen.dart';
 import '../../sessions/presentation/sessions_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -31,7 +32,15 @@ class HomeShell extends ConsumerWidget {
     // signed-in frame: AuthGate only builds this shell once someone is signed
     // in, and disposes it on sign-out, so the scheduler can't outlive the
     // token it needs.
-    ref.watch(uploadSchedulerProvider);
+    // Same lifetime, same reason for the reconnector beside it: reaching
+    // paired hardware needs a signed-in account, and the sweep must not
+    // outlive one. Watching it here is what makes "on launch" true — the
+    // devices screen is not somewhere a driver goes before a session, so
+    // waiting for them to open it would mean the RaceBox connects only if
+    // they thought to check on it.
+    ref
+      ..watch(uploadSchedulerProvider)
+      ..watch(deviceConnectionControllerProvider);
 
     return RlScaffold(
       drawer: const AppDrawer(),
