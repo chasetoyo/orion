@@ -175,6 +175,7 @@ class DriftTrackStore implements TrackStore {
               ? null
               : GeoPoint(latitude: row.centerLat!, longitude: row.centerLng!),
           updatedAt: row.updatedAt?.toUtc(),
+          userId: row.userId,
           configs: <StoredTrackConfig>[
             for (final TrackConfigRow config
                 in byTrack[row.id] ?? const <TrackConfigRow>[])
@@ -212,6 +213,7 @@ class DriftTrackStore implements TrackStore {
       centerLng: Value<double?>(track.center?.longitude),
       official: Value<bool>(track.official),
       updatedAt: Value<DateTime?>(track.updatedAt),
+      userId: Value<String?>(track.userId),
     );
   }
 

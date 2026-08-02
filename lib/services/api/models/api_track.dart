@@ -52,6 +52,7 @@ class ApiTrack {
     this.types = const <TrackType>[],
     this.center,
     this.updatedAt,
+    this.userId,
   });
 
   factory ApiTrack.fromJson(Map<String, Object?> json) {
@@ -66,6 +67,7 @@ class ApiTrack {
       types: TrackType.listFromApi(json['types']),
       center: _centerFromJson(json.objectOrNull('center')),
       updatedAt: json.dateTimeOrNull('updated_at'),
+      userId: json.stringOrNull('user_id'),
     );
   }
 
@@ -98,6 +100,11 @@ class ApiTrack {
   final GeoPoint? center;
 
   final DateTime? updatedAt;
+
+  /// Owning user, for a private track. Null for every official track and,
+  /// today, for every track in the catalog — this is the first field that
+  /// reads it, ahead of user-created tracks actually existing.
+  final String? userId;
 
   Distance? get length =>
       lengthM == null ? null : Distance.fromMetres(lengthM!.toDouble());

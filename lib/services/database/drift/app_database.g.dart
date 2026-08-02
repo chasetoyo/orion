@@ -118,6 +118,15 @@ class $TrackRowsTable extends TrackRows
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -130,6 +139,7 @@ class $TrackRowsTable extends TrackRows
     centerLng,
     official,
     updatedAt,
+    userId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -204,6 +214,12 @@ class $TrackRowsTable extends TrackRows
         updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
       );
     }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
     return context;
   }
 
@@ -253,6 +269,10 @@ class $TrackRowsTable extends TrackRows
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       ),
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      ),
     );
   }
 
@@ -284,6 +304,13 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
   /// The server's `updated_at`. Drives incremental sync — the newest value
   /// here becomes the next request's `updated_after`.
   final DateTime? updatedAt;
+
+  /// Owning user, for a private track. Null for every official track. The
+  /// server only ever sends a caller their own private tracks (it scopes the
+  /// list query to `official = true OR user_id = caller`), so a non-null
+  /// value here is guaranteed to be the signed-in user's — see
+  /// `StoredTrack.isMine`.
+  final String? userId;
   const TrackRow({
     required this.id,
     required this.name,
@@ -295,6 +322,7 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     this.centerLng,
     required this.official,
     this.updatedAt,
+    this.userId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -320,6 +348,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     map['official'] = Variable<bool>(official);
     if (!nullToAbsent || updatedAt != null) {
       map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
     }
     return map;
   }
@@ -348,6 +379,9 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       updatedAt: updatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedAt),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
     );
   }
 
@@ -367,6 +401,7 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       centerLng: serializer.fromJson<double?>(json['centerLng']),
       official: serializer.fromJson<bool>(json['official']),
       updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+      userId: serializer.fromJson<String?>(json['userId']),
     );
   }
   @override
@@ -383,6 +418,7 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       'centerLng': serializer.toJson<double?>(centerLng),
       'official': serializer.toJson<bool>(official),
       'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+      'userId': serializer.toJson<String?>(userId),
     };
   }
 
@@ -397,6 +433,7 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     Value<double?> centerLng = const Value.absent(),
     bool? official,
     Value<DateTime?> updatedAt = const Value.absent(),
+    Value<String?> userId = const Value.absent(),
   }) => TrackRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -408,6 +445,7 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     centerLng: centerLng.present ? centerLng.value : this.centerLng,
     official: official ?? this.official,
     updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+    userId: userId.present ? userId.value : this.userId,
   );
   TrackRow copyWithCompanion(TrackRowsCompanion data) {
     return TrackRow(
@@ -421,6 +459,7 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
       centerLng: data.centerLng.present ? data.centerLng.value : this.centerLng,
       official: data.official.present ? data.official.value : this.official,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      userId: data.userId.present ? data.userId.value : this.userId,
     );
   }
 
@@ -436,7 +475,8 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           ..write('centerLat: $centerLat, ')
           ..write('centerLng: $centerLng, ')
           ..write('official: $official, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('userId: $userId')
           ..write(')'))
         .toString();
   }
@@ -453,6 +493,7 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
     centerLng,
     official,
     updatedAt,
+    userId,
   );
   @override
   bool operator ==(Object other) =>
@@ -467,7 +508,8 @@ class TrackRow extends DataClass implements Insertable<TrackRow> {
           other.centerLat == this.centerLat &&
           other.centerLng == this.centerLng &&
           other.official == this.official &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.userId == this.userId);
 }
 
 class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
@@ -481,6 +523,7 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
   final Value<double?> centerLng;
   final Value<bool> official;
   final Value<DateTime?> updatedAt;
+  final Value<String?> userId;
   final Value<int> rowid;
   const TrackRowsCompanion({
     this.id = const Value.absent(),
@@ -493,6 +536,7 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
     this.centerLng = const Value.absent(),
     this.official = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.userId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TrackRowsCompanion.insert({
@@ -506,6 +550,7 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
     this.centerLng = const Value.absent(),
     this.official = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.userId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -520,6 +565,7 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
     Expression<double>? centerLng,
     Expression<bool>? official,
     Expression<DateTime>? updatedAt,
+    Expression<String>? userId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -533,6 +579,7 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
       if (centerLng != null) 'center_lng': centerLng,
       if (official != null) 'official': official,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (userId != null) 'user_id': userId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -548,6 +595,7 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
     Value<double?>? centerLng,
     Value<bool>? official,
     Value<DateTime?>? updatedAt,
+    Value<String?>? userId,
     Value<int>? rowid,
   }) {
     return TrackRowsCompanion(
@@ -561,6 +609,7 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
       centerLng: centerLng ?? this.centerLng,
       official: official ?? this.official,
       updatedAt: updatedAt ?? this.updatedAt,
+      userId: userId ?? this.userId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -598,6 +647,9 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -617,6 +669,7 @@ class TrackRowsCompanion extends UpdateCompanion<TrackRow> {
           ..write('centerLng: $centerLng, ')
           ..write('official: $official, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('userId: $userId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5679,6 +5732,7 @@ typedef $$TrackRowsTableCreateCompanionBuilder =
       Value<double?> centerLng,
       Value<bool> official,
       Value<DateTime?> updatedAt,
+      Value<String?> userId,
       Value<int> rowid,
     });
 typedef $$TrackRowsTableUpdateCompanionBuilder =
@@ -5693,6 +5747,7 @@ typedef $$TrackRowsTableUpdateCompanionBuilder =
       Value<double?> centerLng,
       Value<bool> official,
       Value<DateTime?> updatedAt,
+      Value<String?> userId,
       Value<int> rowid,
     });
 
@@ -5783,6 +5838,11 @@ class $$TrackRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> trackConfigRowsRefs(
     Expression<bool> Function($$TrackConfigRowsTableFilterComposer f) f,
   ) {
@@ -5867,6 +5927,11 @@ class $$TrackRowsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TrackRowsTableAnnotationComposer
@@ -5907,6 +5972,9 @@ class $$TrackRowsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   Expression<T> trackConfigRowsRefs<T extends Object>(
     Expression<T> Function($$TrackConfigRowsTableAnnotationComposer a) f,
@@ -5972,6 +6040,7 @@ class $$TrackRowsTableTableManager
                 Value<double?> centerLng = const Value.absent(),
                 Value<bool> official = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TrackRowsCompanion(
                 id: id,
@@ -5984,6 +6053,7 @@ class $$TrackRowsTableTableManager
                 centerLng: centerLng,
                 official: official,
                 updatedAt: updatedAt,
+                userId: userId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5998,6 +6068,7 @@ class $$TrackRowsTableTableManager
                 Value<double?> centerLng = const Value.absent(),
                 Value<bool> official = const Value.absent(),
                 Value<DateTime?> updatedAt = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TrackRowsCompanion.insert(
                 id: id,
@@ -6010,6 +6081,7 @@ class $$TrackRowsTableTableManager
                 centerLng: centerLng,
                 official: official,
                 updatedAt: updatedAt,
+                userId: userId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -69,6 +69,26 @@ void main() {
         TrackType.kart,
       ]);
     });
+
+    test('userId survives a round trip and marks the track as mine', () async {
+      await store.upsertTracks(<ApiTrackWithConfigs>[
+        summitPoint(),
+        ownedTrack(),
+      ]);
+
+      final List<StoredTrack> tracks = await store.allTracks();
+      final StoredTrack official = tracks.firstWhere(
+        (StoredTrack t) => t.id == summitPointId,
+      );
+      final StoredTrack owned = tracks.firstWhere(
+        (StoredTrack t) => t.id == ownedTrackId,
+      );
+
+      expect(official.userId, isNull);
+      expect(official.isMine, isFalse);
+      expect(owned.userId, ownedTrackUserId);
+      expect(owned.isMine, isTrue);
+    });
   });
 
   group('replaceAll', () {
@@ -93,6 +113,18 @@ void main() {
         track.configs.every((StoredTrackConfig c) => c.trackId == track.id),
         isTrue,
       );
+    });
+
+    test('carries userId through a full rebuild', () async {
+      await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint()]);
+
+      await store.replaceAll(<ApiTrackWithConfigs>[barber(), ownedTrack()]);
+
+      final StoredTrack owned = (await store.allTracks()).firstWhere(
+        (StoredTrack t) => t.id == ownedTrackId,
+      );
+      expect(owned.userId, ownedTrackUserId);
+      expect(owned.isMine, isTrue);
     });
   });
 

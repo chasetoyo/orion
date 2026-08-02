@@ -10,6 +10,12 @@ import 'package:orion/services/api/models/api_track.dart';
 const String summitPointId = '0b342c1e-9a18-4e35-9064-6d41911d101a';
 const String barberId = '07191a78-a1c4-4c3e-9f2c-c71a24e99b87';
 
+/// A private, user-created track — not from the seed migration, since none
+/// exist there yet. `official: false` and a non-null `user_id` are exactly
+/// the shape the server sends for a track owned by the caller.
+const String ownedTrackId = '5b6d0a2b-7e3d-4b7a-9c2e-1a9f2d6c4e11';
+const String ownedTrackUserId = 'a3f1c9d2-6b4e-4c1a-8f7d-2e9b5c3a1d70';
+
 /// `[lat1, lng1, lat2, lng2]` — a two-point segment across the track.
 const List<double> startLineJson = <double>[
   39.23519136790488,
@@ -204,6 +210,35 @@ ApiTrackWithConfigs distinctTrack({required int index}) {
         name: 'Default',
         isDefault: true,
         lengthM: 3000 + index.toDouble(),
+      ),
+    ],
+  });
+}
+
+/// A private track owned by the signed-in driver — no `official` flag and a
+/// `user_id`, exactly what the scoped list endpoint sends back for the
+/// caller's own creations.
+ApiTrackWithConfigs ownedTrack({DateTime? updatedAt}) {
+  return ApiTrackWithConfigs.fromJson(<String, Object?>{
+    'track': <String, Object?>{
+      'id': ownedTrackId,
+      'name': 'My Home Track',
+      'country': 'United States',
+      'official': false,
+      'track_type': 'car',
+      'types': <String>['car'],
+      'length_m': 2100,
+      'center': <String, double>{'lat': 40.7128, 'lng': -74.0060},
+      'user_id': ownedTrackUserId,
+      if (updatedAt != null) 'updated_at': updatedAt.toIso8601String(),
+    },
+    'configs': <Map<String, Object?>>[
+      _configJson(
+        id: '$ownedTrackId-config-0',
+        trackId: ownedTrackId,
+        name: 'Default',
+        isDefault: true,
+        lengthM: 2100,
       ),
     ],
   });

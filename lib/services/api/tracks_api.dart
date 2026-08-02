@@ -5,6 +5,7 @@ import '../http/http_providers.dart';
 import '../http/http_service.dart';
 import 'api_endpoints.dart';
 import 'models/api_track.dart';
+import 'models/track_requests.dart';
 
 /// Typed access to the track catalog.
 class TracksApi {
@@ -45,6 +46,70 @@ class TracksApi {
     return _http.get<ApiTrackWithConfigs>(
       ApiEndpoints.track(trackId),
       decode: Decode.object<ApiTrackWithConfigs>(ApiTrackWithConfigs.fromJson),
+    );
+  }
+
+  /// `POST /api/v1/tracks` — 201, body is a bare [ApiTrack].
+  Future<Result<ApiTrack>> createTrack(CreateTrackRequest request) {
+    return _http.post<ApiTrack>(
+      ApiEndpoints.tracks,
+      body: request.toJson(),
+      decode: Decode.object<ApiTrack>(ApiTrack.fromJson),
+    );
+  }
+
+  /// `PUT /api/v1/tracks/{trackID}` — 200, body is a bare [ApiTrack].
+  Future<Result<ApiTrack>> updateTrack(
+    String trackId,
+    UpdateTrackRequest request,
+  ) {
+    return _http.put<ApiTrack>(
+      ApiEndpoints.track(trackId),
+      body: request.toJson(),
+      decode: Decode.object<ApiTrack>(ApiTrack.fromJson),
+    );
+  }
+
+  /// `DELETE /api/v1/tracks/{trackID}` — 204, empty body.
+  Future<Result<void>> deleteTrack(String trackId) {
+    return _http.delete<void>(
+      ApiEndpoints.track(trackId),
+      decode: Decode.nothing,
+    );
+  }
+
+  /// `POST /api/v1/tracks/{trackID}/configs` — 201, body is a bare
+  /// [ApiTrackConfig].
+  Future<Result<ApiTrackConfig>> createTrackConfig(
+    String trackId,
+    CreateTrackConfigRequest request,
+  ) {
+    return _http.post<ApiTrackConfig>(
+      ApiEndpoints.trackConfigs(trackId),
+      body: request.toJson(),
+      decode: Decode.object<ApiTrackConfig>(ApiTrackConfig.fromJson),
+    );
+  }
+
+  /// `PUT /api/v1/tracks/{trackID}/configs/{configID}` — 200, body is a bare
+  /// [ApiTrackConfig].
+  Future<Result<ApiTrackConfig>> updateTrackConfig(
+    String trackId,
+    String configId,
+    UpdateTrackConfigRequest request,
+  ) {
+    return _http.put<ApiTrackConfig>(
+      ApiEndpoints.trackConfig(trackId, configId),
+      body: request.toJson(),
+      decode: Decode.object<ApiTrackConfig>(ApiTrackConfig.fromJson),
+    );
+  }
+
+  /// `DELETE /api/v1/tracks/{trackID}/configs/{configID}` — 204, empty body.
+  Future<Result<void>> deleteTrackConfig(String trackId, String configId) {
+    return _http.delete<void>(
+      ApiEndpoints.trackConfig(trackId, configId),
+      decode: Decode.nothing,
     );
   }
 }

@@ -22,6 +22,7 @@ class StoredTrack {
     this.length,
     this.center,
     this.updatedAt,
+    this.userId,
   });
 
   final String id;
@@ -39,6 +40,22 @@ class StoredTrack {
   final GeoPoint? center;
 
   final DateTime? updatedAt;
+
+  /// Owning user, for a private track. Null for every official track.
+  final String? userId;
+
+  /// Whether this track belongs to the signed-in driver.
+  ///
+  /// Deliberately *not* a comparison against the current user's id. That id
+  /// only comes from `backendUserProvider`, which is `autoDispose` and
+  /// network-backed — unreachable at a paddock with no signal, which is
+  /// exactly where this app gets used. Instead this leans on the server's
+  /// list-query invariant: `GET /api/v1/tracks` scopes its results to
+  /// `official = true OR user_id = caller`, so the server never hands this
+  /// device a track owned by anyone else. A non-null [userId] on a row that
+  /// made it into the local catalog is therefore always the signed-in user's,
+  /// with no lookup required. Do not "fix" this into an id comparison.
+  bool get isMine => userId != null;
 
   /// The layout drawn on the list row.
   StoredTrackConfig? get defaultConfig {

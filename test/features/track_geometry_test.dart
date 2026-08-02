@@ -122,6 +122,139 @@ void main() {
     });
   });
 
+  group('TrackGeometry encoders — round trip', () {
+    test('encodeSegment(parseSegment(x)) reproduces the seed fixture', () {
+      final GeoSegment segment = TrackGeometry.parseSegment(startLineJson)!;
+
+      expect(TrackGeometry.encodeSegment(segment), startLineJson);
+    });
+
+    test('parseSegment(encodeSegment(x)) == x', () {
+      const GeoSegment segment = GeoSegment(
+        a: GeoPoint(latitude: 1.5, longitude: -2.5),
+        b: GeoPoint(latitude: 3.5, longitude: -4.5),
+      );
+
+      final GeoSegment? reparsed = TrackGeometry.parseSegment(
+        TrackGeometry.encodeSegment(segment),
+      );
+
+      expect(reparsed, isNotNull);
+      expect(reparsed!.a, segment.a);
+      expect(reparsed.b, segment.b);
+    });
+
+    test('encodeSegments(parseSegments(x)) reproduces the seed fixture', () {
+      final List<GeoSegment> segments = TrackGeometry.parseSegments(
+        splitLinesJson,
+      );
+
+      expect(TrackGeometry.encodeSegments(segments), splitLinesJson);
+    });
+
+    test('parseSegments(encodeSegments(x)) == x', () {
+      final List<GeoSegment> segments = <GeoSegment>[
+        const GeoSegment(
+          a: GeoPoint(latitude: 1, longitude: 2),
+          b: GeoPoint(latitude: 3, longitude: 4),
+        ),
+        const GeoSegment(
+          a: GeoPoint(latitude: 5, longitude: 6),
+          b: GeoPoint(latitude: 7, longitude: 8),
+        ),
+      ];
+
+      final List<GeoSegment> reparsed = TrackGeometry.parseSegments(
+        TrackGeometry.encodeSegments(segments),
+      );
+
+      expect(reparsed, hasLength(2));
+      expect(reparsed[0].a, segments[0].a);
+      expect(reparsed[1].b, segments[1].b);
+    });
+
+    test('encodePoints(parsePoints(x)) reproduces the seed fixture', () {
+      final List<GeoPoint> corners = TrackGeometry.parsePoints(cornersJson);
+
+      expect(TrackGeometry.encodePoints(corners), cornersJson);
+    });
+
+    test('parsePoints(encodePoints(x)) == x', () {
+      final List<GeoPoint> points = <GeoPoint>[
+        const GeoPoint(latitude: 10, longitude: 20),
+        const GeoPoint(latitude: 30, longitude: 40),
+      ];
+
+      final List<GeoPoint> reparsed = TrackGeometry.parsePoints(
+        TrackGeometry.encodePoints(points),
+      );
+
+      expect(reparsed, points);
+    });
+
+    test('encodePath(parsePath(x)) reproduces the seed fixture apart from '
+        'inDir, which is dropped deliberately', () {
+      final TrackPath path = TrackGeometry.parsePath(sampleDrivingLineJson)!;
+
+      final Map<String, Object?> encoded = TrackGeometry.encodePath(path);
+
+      expect(encoded.containsKey('inDir'), isFalse);
+      expect(encoded['closed'], sampleDrivingLineJson['closed']);
+      expect(
+        encoded['points'],
+        sampleDrivingLineJson['points']! as List<Object?>,
+      );
+    });
+
+    test('parsePath(encodePath(x)) == x, including handles', () {
+      const TrackPath path = TrackPath(
+        points: <TrackPathPoint>[
+          TrackPathPoint(
+            point: GeoPoint(latitude: 1, longitude: 2),
+            incoming: GeoPoint(latitude: 0.9, longitude: 1.9),
+            outgoing: GeoPoint(latitude: 1.1, longitude: 2.1),
+          ),
+          // A point with no handles — the encoder must omit prev/next rather
+          // than write them as null, matching what the parser expects.
+          TrackPathPoint(point: GeoPoint(latitude: 3, longitude: 4)),
+        ],
+        closed: false,
+      );
+
+      final TrackPath? reparsed = TrackGeometry.parsePath(
+        TrackGeometry.encodePath(path),
+      );
+
+      expect(reparsed, isNotNull);
+      expect(reparsed!.closed, isFalse);
+      expect(reparsed.points, hasLength(2));
+      expect(reparsed.points[0].point, path.points[0].point);
+      expect(reparsed.points[0].incoming, path.points[0].incoming);
+      expect(reparsed.points[0].outgoing, path.points[0].outgoing);
+      expect(reparsed.points[1].incoming, isNull);
+      expect(reparsed.points[1].outgoing, isNull);
+    });
+
+    test('a point without handles encodes with no prev/next keys', () {
+      const TrackPath path = TrackPath(
+        points: <TrackPathPoint>[
+          TrackPathPoint(point: GeoPoint(latitude: 1, longitude: 2)),
+          TrackPathPoint(point: GeoPoint(latitude: 3, longitude: 4)),
+        ],
+        closed: true,
+      );
+
+      final Map<String, Object?> encoded = TrackGeometry.encodePath(path);
+      final List<Object?> points = encoded['points']! as List<Object?>;
+
+      for (final Object? point in points) {
+        final Map<String, Object?> pointMap = point! as Map<String, Object?>;
+        expect(pointMap.containsKey('prev'), isFalse);
+        expect(pointMap.containsKey('next'), isFalse);
+      }
+    });
+  });
+
   group('TrackLayoutGeometry', () {
     test('prefers the driving line when there is one', () {
       final TrackLayoutGeometry? layout = TrackLayoutGeometry.resolve(
