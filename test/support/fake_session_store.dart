@@ -142,6 +142,13 @@ class FakeSessionStore implements SessionStore {
               accelY: sample.accelY,
               accelZ: sample.accelZ,
               obdUpdate: sample.obdUpdate,
+              obd: sample.obd.isEmpty
+                  ? null
+                  : <String, double>{
+                      for (final MapEntry<String, Object?> e
+                          in sample.obd.entries)
+                        if (e.value is num) e.key: (e.value! as num).toDouble(),
+                    },
               recordedAt: sample.recordedAt,
             ),
         ]..sort(

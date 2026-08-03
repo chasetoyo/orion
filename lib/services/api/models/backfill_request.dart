@@ -99,7 +99,11 @@ class BackfillRequest {
       'accel_x': sample.accelX,
       'accel_y': sample.accelY,
       'accel_z': sample.accelZ,
-      'obd_update': false,
+      'obd_update': sample.obdUpdate,
+      // Omitted rather than sent empty: Perseus writes the jsonb column only
+      // when `len(inp.OBD) > 0`, so an empty map and an absent key mean the
+      // same thing there and the smaller payload is free.
+      if (sample.obd != null && sample.obd!.isNotEmpty) 'obd': sample.obd,
       'recorded_at': sample.recordedAt.toUtc().toIso8601String(),
     };
   }

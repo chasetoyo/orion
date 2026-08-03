@@ -1,0 +1,256 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/result/app_failure.dart';
+import '../../../core/result/result.dart';
+import '../../../services/api/devices_api.dart';
+import '../../../services/api/models/api_device.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/bluetooth_service.dart';
+import '../../../services/bluetooth/discovered_device.dart';
+
+/// Where the pairing flow currently stands.
+enum PairingStage {
+  /// Waiting on the Bluetooth permission or the radio.
+  blocked,
+  scanning,
+  idle,
+  connecting,
+  registering,
+  paired,
+}
+
+@immutable
+class PairingState {
+  const PairingState({
+    this.stage = PairingStage.scanning,
+    this.availability = BluetoothAvailability.ready,
+    this.found = const <DiscoveredDevice>[],
+    this.connectingTo,
+    this.failure,
+    this.paired,
+  });
+
+  final PairingStage stage;
+  final BluetoothAvailability availability;
+
+  /// Candidates so far, strongest signal first, so the device in the driver's
+  /// hand floats to the top of the list.
+  final List<DiscoveredDevice> found;
+
+  final DiscoveredDevice? connectingTo;
+  final AppFailure? failure;
+
+  /// Set once Perseus has accepted the device, and the screen's cue to pop.
+  final ApiDevice? paired;
+
+  PairingState copyWith({
+    PairingStage? stage,
+    BluetoothAvailability? availability,
+    List<DiscoveredDevice>? found,
+    DiscoveredDevice? connectingTo,
+    AppFailure? failure,
+    ApiDevice? paired,
+    bool clearConnectingTo = false,
+    bool clearFailure = false,
+  }) {
+    return PairingState(
+      stage: stage ?? this.stage,
+      availability: availability ?? this.availability,
+      found: found ?? this.found,
+      connectingTo: clearConnectingTo
+          ? null
+          : (connectingTo ?? this.connectingTo),
+      failure: clearFailure ? null : (failure ?? this.failure),
+      paired: paired ?? this.paired,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PairingState &&
+          other.stage == stage &&
+          other.availability == availability &&
+          listEquals(other.found, found) &&
+          other.connectingTo == connectingTo &&
+          other.failure == failure &&
+          other.paired == paired;
+
+  @override
+  int get hashCode => Object.hash(
+    stage,
+    availability,
+    Object.hashAll(found),
+    connectingTo,
+    failure,
+    paired,
+  );
+}
+
+/// Drives scan → verify → register for one device family.
+///
+/// The invariant this exists to hold: **a device is never registered with
+/// Perseus until it has actually answered.** Registering straight off a scan
+/// result would let a driver pair a device they cannot talk to, and only find
+/// out at the track.
+class PairingController
+    extends AutoDisposeFamilyNotifier<PairingState, ApiDeviceType> {
+  StreamSubscription<DiscoveredDevice>? _scan;
+
+  BluetoothService get _bluetooth => ref.read(bluetoothServiceProvider);
+
+  DevicesApi get _api => ref.read(devicesApiProvider);
+
+  @override
+  PairingState build(ApiDeviceType arg) {
+    ref.onDispose(() {
+      unawaited(_scan?.cancel());
+    });
+    return const PairingState();
+  }
+
+  /// Checks permission and starts scanning, or parks in [PairingStage.blocked]
+  /// with the reason.
+  Future<void> start() async {
+    final BluetoothAvailability availability = await _bluetooth.availability();
+    if (!availability.isReady) {
+      state = state.copyWith(
+        stage: PairingStage.blocked,
+        availability: availability,
+      );
+      return;
+    }
+    await _beginScan();
+  }
+
+  /// Prompts for Bluetooth, then scans if the answer was yes.
+  Future<void> requestPermission() async {
+    final BluetoothAvailability availability = await _bluetooth.request();
+    if (!availability.isReady) {
+      state = state.copyWith(
+        stage: PairingStage.blocked,
+        availability: availability,
+      );
+      return;
+    }
+    state = state.copyWith(availability: availability);
+    await _beginScan();
+  }
+
+  Future<void> rescan() => _beginScan();
+
+  Future<void> openSettings() => _bluetooth.openAppSettings();
+
+  Future<void> _beginScan() async {
+    await _scan?.cancel();
+    state = state.copyWith(
+      stage: PairingStage.scanning,
+      found: const <DiscoveredDevice>[],
+      clearFailure: true,
+      clearConnectingTo: true,
+    );
+
+    _scan = _bluetooth
+        .scan(arg)
+        .listen(
+          (DiscoveredDevice device) {
+            final List<DiscoveredDevice> next =
+                <DiscoveredDevice>[
+                  for (final DiscoveredDevice existing in state.found)
+                    if (existing.platformId != device.platformId) existing,
+                  device,
+                ]..sort(
+                  (DiscoveredDevice a, DiscoveredDevice b) =>
+                      b.rssi.compareTo(a.rssi),
+                );
+            state = state.copyWith(found: next);
+          },
+          onDone: () {
+            if (state.stage == PairingStage.scanning) {
+              state = state.copyWith(stage: PairingStage.idle);
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            state = state.copyWith(
+              stage: PairingStage.idle,
+              failure: BluetoothFailure(
+                BluetoothFailureReason.unknown,
+                cause: error,
+                stackTrace: stackTrace,
+              ),
+            );
+          },
+        );
+  }
+
+  /// Connects to [device], proves it answers, then registers it.
+  ///
+  /// On any failure the link is dropped again — a half-open connection to a
+  /// device we did not register would hold the radio against the next attempt
+  /// and show a connected pill for a device that isn't on the account.
+  Future<void> pair(DiscoveredDevice device) async {
+    await _scan?.cancel();
+    _scan = null;
+    state = state.copyWith(
+      stage: PairingStage.connecting,
+      connectingTo: device,
+      clearFailure: true,
+    );
+
+    final Result<VerifiedDevice> verified = await _bluetooth.verify(device);
+    switch (verified) {
+      case Err<VerifiedDevice>(:final AppFailure failure):
+        state = state.copyWith(
+          stage: PairingStage.idle,
+          failure: failure,
+          clearConnectingTo: true,
+        );
+        return;
+
+      case Ok<VerifiedDevice>(:final VerifiedDevice value):
+        state = state.copyWith(stage: PairingStage.registering);
+
+        final Result<ApiDevice> created = await _api.createDevice(
+          CreateDeviceRequest(
+            deviceType: value.type,
+            deviceName: value.name,
+            hardwareId: value.hardwareId,
+          ),
+        );
+
+        switch (created) {
+          case Err<ApiDevice>(:final AppFailure failure):
+            // Registration failed, so the link we opened to verify is now
+            // orphaned. Drop it.
+            await _bluetooth.disconnect(value.hardwareId);
+            state = state.copyWith(
+              stage: PairingStage.idle,
+              failure: failure,
+              clearConnectingTo: true,
+            );
+
+          case Ok<ApiDevice>(:final ApiDevice value):
+            state = state.copyWith(
+              stage: PairingStage.paired,
+              paired: value,
+              clearConnectingTo: true,
+            );
+        }
+    }
+  }
+}
+
+final AutoDisposeNotifierProviderFamily<
+  PairingController,
+  PairingState,
+  ApiDeviceType
+>
+pairingControllerProvider =
+    AutoDisposeNotifierProviderFamily<
+      PairingController,
+      PairingState,
+      ApiDeviceType
+    >(PairingController.new, name: 'pairingController');

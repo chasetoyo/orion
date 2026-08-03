@@ -1,0 +1,92 @@
+# CI/CD
+
+What `.github/workflows/ci.yml` does today, and what's still manual.
+
+---
+
+## What runs now
+
+Every push to `main` and every PR against it:
+
+* `dart format --output=none --set-exit-if-changed .`
+* `flutter analyze`
+* `flutter test`
+
+`l10n/generated/` and the drift `*.g.dart` output are committed, so CI never
+needs to run `flutter gen-l10n` or `build_runner` on a clean checkout — see
+CLAUDE.md.
+
+On push to `main` (not on PRs, to save minutes) and on manual dispatch, two
+more jobs run after tests pass:
+
+* **`build_android`** — `flutter build apk --release`, uploaded as a workflow
+  artifact. Installable by sideloading for ad-hoc testing today, because
+  `android/app/build.gradle.kts` signs the release build type with the debug
+  keystore (there's a `TODO` there). It is **not** what you'd upload to Play —
+  see below.
+* **`build_ios`** — `flutter build ios --release --no-codesign`, zipped and
+  uploaded as an artifact. This only proves the iOS build still compiles; an
+  unsigned `.app` can't be installed on a device or submitted anywhere. No
+  Apple signing identity is configured, so an installable IPA isn't possible
+  yet.
+
+Neither job needs Firebase or `config/dev.json` — `AppConfig` and
+`firebase_options.dart` both have safe placeholder defaults (see CLAUDE.md,
+"Configuration placeholders"), and no `google-services.json` /
+`GoogleService-Info.plist` is required because the Gradle `google-services`
+plugin isn't applied.
+
+---
+
+## What's not automated yet, and why
+
+Both real store distribution paths need secrets this repo doesn't have yet.
+Nothing below should be wired up with fake or placeholder credentials — add it
+when the accounts exist.
+
+### Android → Play Store / internal testing track
+
+1. Generate a real upload keystore and give `release` its own
+   `signingConfig` in `android/app/build.gradle.kts` (stop reusing `debug`).
+2. Store the keystore (base64), its password, key alias and key password as
+   GitHub Actions secrets.
+3. Add a step that decodes the keystore before `flutter build appbundle
+   --release`, and upload the `.aab` with a Play publishing action
+   (e.g. `r0adkll/upload-google-play`) using a service-account JSON key with
+   API access to the Play Console.
+
+Play accepts APKs for closed testing without the full pipeline too — you can
+keep handing out the artifact this workflow already produces to testers in
+the meantime; just don't ship that debug-signed build to a track.
+
+### iOS → TestFlight
+
+This is the heavier of the two:
+
+1. An active Apple Developer Program membership.
+2. A distribution certificate + App Store provisioning profile for
+   `com.chasetoyo.orion`. The usual way to manage these in CI is
+   [fastlane match](https://docs.fastlane.tools/actions/match/), which stores
+   them encrypted in a private git repo.
+3. An App Store Connect API key (`.p8` + issuer ID + key ID) so CI can upload
+   the build without an interactive Apple ID sign-in.
+4. A fastlane lane (or `xcodebuild` + `altool`/`xcrun notarytool` directly)
+   that builds a signed archive and calls the App Store Connect API to push
+   it to TestFlight.
+5. Those secrets — match's repo URL and password/passphrase, the API key
+   trio, the team ID — go into GitHub Actions secrets, and `build_ios` swaps
+   `--no-codesign` for a real signing step gated behind them.
+
+Until that's set up, `build_ios` staying at "verify it compiles" is
+intentional rather than a gap to silently work around.
+
+---
+
+## Alternative: a Flutter-specific CI provider
+
+If setting up match + App Store Connect API keys by hand is more than you
+want to take on, tools like Codemagic or Bitrise have first-class Flutter
+support and can manage iOS signing for you (including generating certificates
+without touching a Mac). They're worth a look before hand-rolling the fastlane
+lane above — either path ends at the same place, but they trade some of the
+setup work for a hosted product.

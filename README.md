@@ -90,3 +90,10 @@ email-confirmation loop, the 401 refresh-and-replay path, the annotated file
 tree, and exactly what goes over the wire on launch and sign-in.
 
 The backend contract lives in [`docs/perseus-swagger.json`](docs/perseus-swagger.json).
+
+## CI/CD
+
+GitHub Actions runs format/analyze/test on every push and PR, and builds an
+Android APK on pushes to `main`. See [`docs/ci-cd.md`](docs/ci-cd.md) for what
+that pipeline does today and what TestFlight/Play Store distribution still
+needs.

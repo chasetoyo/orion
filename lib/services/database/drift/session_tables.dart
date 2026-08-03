@@ -149,6 +149,15 @@ class SampleRows extends Table {
 
   BoolColumn get obdUpdate => boolean().withDefault(const Constant(false))();
 
+  /// Engine channels as a JSON object, null on every sample that did not carry
+  /// a fresh reading — which is most of them, since an adapter answers far
+  /// more slowly than fixes arrive. Playback fills the gaps forward.
+  ///
+  /// Text rather than columns for the same reason as on the recording side:
+  /// the channel list is the driver's to choose, so a column per PID would
+  /// mean a migration every time someone added one.
+  TextColumn get obd => text().nullable()();
+
   DateTimeColumn get recordedAt => dateTime().nullable()();
 
   @override

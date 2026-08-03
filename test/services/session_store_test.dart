@@ -191,6 +191,51 @@ void main() {
       expect(samples.map((StoredSample s) => s.elapsedS), <double>[1, 2]);
     });
 
+    test('a sample round-trips its engine channels', () async {
+      // The gap that made playback unable to show any of this: the wire model
+      // parsed `obd` and the cache dropped it on the floor.
+      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(
+            elapsedS: 1,
+            lat: 39.23,
+            lng: -77.97,
+            lapNumber: 1,
+            obd: <String, Object?>{'Engine RPM': 3200, 'Throttle (%)': 40.5},
+          ),
+        ),
+      ]);
+
+      final StoredSample sample = (await store.samplesFor(sessionId, 1)).single;
+
+      expect(sample.obd, <String, double>{
+        'Engine RPM': 3200,
+        'Throttle (%)': 40.5,
+      });
+      expect(sample.obdUpdate, isTrue);
+    });
+
+    test(
+      'a sample with no engine data stores null, not an empty map',
+      () async {
+        // Sparse by design — most samples carry no fresh reading, and an empty
+        // JSON object per row would be storage spent to say nothing.
+        await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+          ApiTelemetrySample.fromJson(
+            sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
+          ),
+        ]);
+
+        final StoredSample sample = (await store.samplesFor(
+          sessionId,
+          1,
+        )).single;
+
+        expect(sample.obd, isNull);
+        expect(sample.obdUpdate, isFalse);
+      },
+    );
+
     test('samples for a different lap do not collide', () async {
       await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
         ApiTelemetrySample.fromJson(

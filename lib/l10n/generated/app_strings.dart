@@ -460,6 +460,42 @@ abstract class AppStrings {
   /// **'Auth isn\'t configured yet. Fill in the Firebase placeholders.'**
   String get errorAuthConfigMissing;
 
+  /// No description provided for @errorBluetoothPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion needs Bluetooth access to find your device.'**
+  String get errorBluetoothPermission;
+
+  /// No description provided for @errorBluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is switched off. Turn it on to continue.'**
+  String get errorBluetoothOff;
+
+  /// No description provided for @errorBluetoothUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone doesn\'t support Bluetooth Low Energy.'**
+  String get errorBluetoothUnsupported;
+
+  /// No description provided for @errorBluetoothConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach that device. Move closer and try again.'**
+  String get errorBluetoothConnect;
+
+  /// No description provided for @errorBluetoothNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find that device nearby. Check it\'s powered on and in range.'**
+  String get errorBluetoothNotFound;
+
+  /// No description provided for @errorBluetoothWrongDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn\'t look like the device you picked.'**
+  String get errorBluetoothWrongDevice;
+
   /// No description provided for @tabTracks.
   ///
   /// In en, this message translates to:
@@ -502,11 +538,11 @@ abstract class AppStrings {
   /// **'Leaderboard'**
   String get menuLeaderboard;
 
-  /// No description provided for @menuVehicle.
+  /// No description provided for @menuDevices.
   ///
   /// In en, this message translates to:
-  /// **'Vehicle & OBD2'**
-  String get menuVehicle;
+  /// **'Devices'**
+  String get menuDevices;
 
   /// No description provided for @menuAbout.
   ///
@@ -1048,6 +1084,222 @@ abstract class AppStrings {
   /// **'Lap {number}'**
   String sessionSummaryLapNumber(int number);
 
+  /// No description provided for @analysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching'**
+  String get analysisTitle;
+
+  /// No description provided for @analysisAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching'**
+  String get analysisAction;
+
+  /// No description provided for @analysisRunTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse this session'**
+  String get analysisRunTitle;
+
+  /// No description provided for @analysisRunBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.'**
+  String get analysisRunBody;
+
+  /// No description provided for @analysisRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse'**
+  String get analysisRun;
+
+  /// No description provided for @analysisLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {count} points…'**
+  String analysisLoading(int count);
+
+  /// No description provided for @analysisEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to analyse yet'**
+  String get analysisEmptyTitle;
+
+  /// No description provided for @analysisEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This session has no completed racing laps with telemetry, so there\'s nothing to compare.'**
+  String get analysisEmptyBody;
+
+  /// No description provided for @analysisSubjectLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number}, your quickest'**
+  String analysisSubjectLap(int number);
+
+  /// No description provided for @analysisReferenceBest.
+  ///
+  /// In en, this message translates to:
+  /// **'vs your best through each sector'**
+  String get analysisReferenceBest;
+
+  /// No description provided for @analysisReferenceLap.
+  ///
+  /// In en, this message translates to:
+  /// **'vs lap {number}'**
+  String analysisReferenceLap(int number);
+
+  /// No description provided for @analysisDerivedSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.'**
+  String get analysisDerivedSectors;
+
+  /// No description provided for @analysisTotalOnPace.
+  ///
+  /// In en, this message translates to:
+  /// **'On your best pace everywhere'**
+  String get analysisTotalOnPace;
+
+  /// No description provided for @analysisTotalBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} to find across the lap'**
+  String analysisTotalBehind(String delta);
+
+  /// No description provided for @analysisSector.
+  ///
+  /// In en, this message translates to:
+  /// **'Sector {number}'**
+  String analysisSector(int number);
+
+  /// No description provided for @analysisChangeReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare against'**
+  String get analysisChangeReference;
+
+  /// No description provided for @analysisReferenceSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare against'**
+  String get analysisReferenceSheetTitle;
+
+  /// No description provided for @analysisReferenceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best through each sector'**
+  String get analysisReferenceNone;
+
+  /// No description provided for @analysisReferenceNoneDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The theoretical lap — every sector\'s quickest, whichever lap drove it'**
+  String get analysisReferenceNoneDetail;
+
+  /// No description provided for @analysisFactorBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking'**
+  String get analysisFactorBraking;
+
+  /// No description provided for @analysisFactorCornering.
+  ///
+  /// In en, this message translates to:
+  /// **'Cornering'**
+  String get analysisFactorCornering;
+
+  /// No description provided for @analysisFactorExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get analysisFactorExit;
+
+  /// No description provided for @analysisFactorConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistency'**
+  String get analysisFactorConsistency;
+
+  /// No description provided for @analysisFactorLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get analysisFactorLine;
+
+  /// No description provided for @analysisBrakingBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re carrying less brake into this one — {yours}G against {reference}G. Brake later and harder, then release earlier.'**
+  String analysisBrakingBehind(String yours, String reference);
+
+  /// No description provided for @analysisBrakingAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking is doing its job here, at {yours}G.'**
+  String analysisBrakingAhead(String yours);
+
+  /// No description provided for @analysisCorneringBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'You slowed to {yours} where your best held {reference}. Carry more speed through the middle.'**
+  String analysisCorneringBehind(String yours, String reference);
+
+  /// No description provided for @analysisCorneringAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mid-corner speed is holding up at {yours}.'**
+  String analysisCorneringAhead(String yours);
+
+  /// No description provided for @analysisExitBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'You left this one at {yours} against {reference}. Get back to power sooner.'**
+  String analysisExitBehind(String yours, String reference);
+
+  /// No description provided for @analysisExitAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit speed is strong at {yours}.'**
+  String analysisExitAhead(String yours);
+
+  /// No description provided for @analysisConsistencyBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Your times through here vary by {yours}. Repeat the same lap before chasing a faster one.'**
+  String analysisConsistencyBehind(String yours);
+
+  /// No description provided for @analysisConsistencyAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'You repeat this one well — {yours} spread.'**
+  String analysisConsistencyAhead(String yours);
+
+  /// No description provided for @analysisLineBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Your line runs {yours} off the reference through here.'**
+  String analysisLineBehind(String yours);
+
+  /// No description provided for @analysisLineAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'The line matches the reference within {yours}.'**
+  String analysisLineAhead(String yours);
+
+  /// No description provided for @analysisNoDelta.
+  ///
+  /// In en, this message translates to:
+  /// **'no time attributed'**
+  String get analysisNoDelta;
+
+  /// No description provided for @analysisInferredBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.'**
+  String get analysisInferredBraking;
+
   /// No description provided for @lapPlaybackPlay.
   ///
   /// In en, this message translates to:
@@ -1089,6 +1341,114 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'This lap doesn\'t have recorded position data to play back.'**
   String get lapPlaybackEmptyBody;
+
+  /// No description provided for @lapPlaybackShowMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the map'**
+  String get lapPlaybackShowMap;
+
+  /// No description provided for @lapPlaybackShowGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the graph'**
+  String get lapPlaybackShowGraph;
+
+  /// No description provided for @lapPlaybackChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get lapPlaybackChannels;
+
+  /// No description provided for @lapPlaybackChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get lapPlaybackChannelsTitle;
+
+  /// No description provided for @lapPlaybackChannelsMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Paint the map line'**
+  String get lapPlaybackChannelsMap;
+
+  /// No description provided for @lapPlaybackPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get lapPlaybackPresets;
+
+  /// No description provided for @lapPlaybackPresetHandling.
+  ///
+  /// In en, this message translates to:
+  /// **'Handling'**
+  String get lapPlaybackPresetHandling;
+
+  /// No description provided for @lapPlaybackPresetPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get lapPlaybackPresetPower;
+
+  /// No description provided for @lapPlaybackPresetEffort.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine effort'**
+  String get lapPlaybackPresetEffort;
+
+  /// No description provided for @lapPlaybackPresetTemperatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperatures'**
+  String get lapPlaybackPresetTemperatures;
+
+  /// No description provided for @lapPlaybackPresetUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get lapPlaybackPresetUnavailable;
+
+  /// No description provided for @lapPlaybackChannelsCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get lapPlaybackChannelsCustom;
+
+  /// No description provided for @lapPlaybackChannelsCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to three at a time, so the traces stay readable.'**
+  String get lapPlaybackChannelsCap;
+
+  /// No description provided for @lapPlaybackChannelsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s three already. Turn one off to plot another.'**
+  String get lapPlaybackChannelsFull;
+
+  /// No description provided for @lapPlaybackMapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap time'**
+  String get lapPlaybackMapNone;
+
+  /// No description provided for @lapPlaybackNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'This lap recorded no engine data. Pair an OBD-II adapter to log it.'**
+  String get lapPlaybackNoEngine;
+
+  /// No description provided for @lapPlaybackNoChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a channel to plot it here.'**
+  String get lapPlaybackNoChannels;
+
+  /// No description provided for @lapPlaybackChannelValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}{unit}'**
+  String lapPlaybackChannelValue(String value, String unit);
 
   /// No description provided for @lapTimerEmptyTitle.
   ///
@@ -1564,6 +1924,12 @@ abstract class AppStrings {
   /// **'Appearance'**
   String get settingsAppearance;
 
+  /// No description provided for @settingsRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get settingsRecording;
+
   /// No description provided for @settingsThemeSystem.
   ///
   /// In en, this message translates to:
@@ -1695,6 +2061,528 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Version {version} ({buildNumber})'**
   String settingsAboutVersionLabel(String version, String buildNumber);
+
+  /// No description provided for @sessionExportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get sessionExportAction;
+
+  /// No description provided for @sessionExportPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing export…'**
+  String get sessionExportPreparing;
+
+  /// No description provided for @sessionExportProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} samples'**
+  String sessionExportProgress(int count);
+
+  /// No description provided for @sessionExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t export this session.'**
+  String get sessionExportFailed;
+
+  /// No description provided for @devicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devicesTitle;
+
+  /// No description provided for @devicesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No devices paired'**
+  String get devicesEmptyTitle;
+
+  /// No description provided for @devicesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.'**
+  String get devicesEmptyBody;
+
+  /// No description provided for @devicesAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add device'**
+  String get devicesAddAction;
+
+  /// No description provided for @devicesStatusConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get devicesStatusConnected;
+
+  /// No description provided for @devicesStatusConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get devicesStatusConnecting;
+
+  /// No description provided for @devicesStatusDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get devicesStatusDisconnected;
+
+  /// No description provided for @devicesMacLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MAC {address}'**
+  String devicesMacLabel(String address);
+
+  /// Used when the identifier is not a MAC address, which is every iOS device that doesn't publish its own serial. Labelling a CoreBluetooth UUID as a MAC would be wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'ID {identifier}'**
+  String devicesIdentifierLabel(String identifier);
+
+  /// No description provided for @devicesRemoveSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this device?'**
+  String get devicesRemoveSheetTitle;
+
+  /// No description provided for @devicesRemoveSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be unpaired from your account. You can add it again at any time.'**
+  String devicesRemoveSheetBody(String name);
+
+  /// No description provided for @devicesRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get devicesRemoveConfirm;
+
+  /// No description provided for @devicesRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t remove that device. It\'s still paired.'**
+  String get devicesRemoveFailed;
+
+  /// No description provided for @devicesForgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Also forget this device in your phone\'s Bluetooth settings to finish removing it.'**
+  String get devicesForgetHint;
+
+  /// No description provided for @devicesSwipeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe a device to remove it'**
+  String get devicesSwipeHint;
+
+  /// No description provided for @devicesTypeRaceBoxMini.
+  ///
+  /// In en, this message translates to:
+  /// **'RaceBox Mini'**
+  String get devicesTypeRaceBoxMini;
+
+  /// No description provided for @devicesTypeVeepeak.
+  ///
+  /// In en, this message translates to:
+  /// **'VEEPEAK'**
+  String get devicesTypeVeepeak;
+
+  /// No description provided for @devicesTypeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported device'**
+  String get devicesTypeUnknown;
+
+  /// No description provided for @devicesDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get devicesDetailTitle;
+
+  /// No description provided for @devicesConnectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get devicesConnectAction;
+
+  /// No description provided for @devicesConnectingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for this device…'**
+  String get devicesConnectingLabel;
+
+  /// No description provided for @devicesConnectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to record.'**
+  String get devicesConnectedLabel;
+
+  /// No description provided for @devicesDisconnectedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion will try to reconnect the next time it starts.'**
+  String get devicesDisconnectedLabel;
+
+  /// No description provided for @devicesChannelsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine channels'**
+  String get devicesChannelsAction;
+
+  /// No description provided for @devicesRepairTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t find this device'**
+  String get devicesRepairTitle;
+
+  /// No description provided for @devicesRepairBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you removed it from your phone\'s Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.'**
+  String get devicesRepairBody;
+
+  /// No description provided for @devicesRepairAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair again'**
+  String get devicesRepairAction;
+
+  /// No description provided for @devicesRepairSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair this device again?'**
+  String get devicesRepairSheetTitle;
+
+  /// No description provided for @devicesRepairSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be unpaired, then Orion will scan for it. Your recorded sessions aren\'t affected.'**
+  String devicesRepairSheetBody(String name);
+
+  /// No description provided for @devicesRepairConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair and scan'**
+  String get devicesRepairConfirm;
+
+  /// No description provided for @pairingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a device'**
+  String get pairingTitle;
+
+  /// No description provided for @pairingPickTypeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you pairing?'**
+  String get pairingPickTypeTitle;
+
+  /// No description provided for @pairingScanningLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning…'**
+  String get pairingScanningLabel;
+
+  /// No description provided for @pairingRescanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get pairingRescanAction;
+
+  /// No description provided for @pairingNoDevicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get pairingNoDevicesTitle;
+
+  /// No description provided for @pairingNoDevicesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure the device is powered on and within a few metres, then scan again.'**
+  String get pairingNoDevicesBody;
+
+  /// No description provided for @pairingConnectingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to {name}…'**
+  String pairingConnectingLabel(String name);
+
+  /// No description provided for @pairingPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth access'**
+  String get pairingPermissionTitle;
+
+  /// No description provided for @pairingPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.'**
+  String get pairingPermissionBody;
+
+  /// No description provided for @pairingPermissionAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Bluetooth'**
+  String get pairingPermissionAllow;
+
+  /// No description provided for @pairingPermissionSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get pairingPermissionSettings;
+
+  /// No description provided for @pairingAdapterOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off'**
+  String get pairingAdapterOffTitle;
+
+  /// No description provided for @pairingAdapterOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Bluetooth on to pair a device.'**
+  String get pairingAdapterOffBody;
+
+  /// No description provided for @pairingAlreadyPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'That device is already paired.'**
+  String get pairingAlreadyPaired;
+
+  /// No description provided for @pairingTypeAlreadyPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have one of these paired. Remove it first.'**
+  String get pairingTypeAlreadyPaired;
+
+  /// No description provided for @devicesAlreadyPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paired'**
+  String get devicesAlreadyPaired;
+
+  /// No description provided for @pairingSignalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{rssi} dBm'**
+  String pairingSignalLabel(int rssi);
+
+  /// No description provided for @pairingComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Support for this device is coming soon.'**
+  String get pairingComingSoon;
+
+  /// No description provided for @obdChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine channels'**
+  String get obdChannelsTitle;
+
+  /// No description provided for @obdChannelsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels are read one at a time over the adapter, so fewer of them means each is read more often.'**
+  String get obdChannelsIntro;
+
+  /// No description provided for @obdChannelsStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get obdChannelsStandard;
+
+  /// No description provided for @obdChannelsCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get obdChannelsCustom;
+
+  /// No description provided for @obdChannelsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a channel'**
+  String get obdChannelsAdd;
+
+  /// No description provided for @obdChannelsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one channel and your next session will log it alongside your laps.'**
+  String get obdChannelsEmptyBody;
+
+  /// No description provided for @obdChannelsRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get obdChannelsRetired;
+
+  /// No description provided for @obdChannelsRetiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your car did not answer the channels marked \"No answer\". They will be empty in an export.'**
+  String get obdChannelsRetiredHint;
+
+  /// No description provided for @obdChannelDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{request} · {unit}'**
+  String obdChannelDetail(String request, String unit);
+
+  /// No description provided for @obdChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get obdChannelName;
+
+  /// No description provided for @obdChannelNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Boost (psi)'**
+  String get obdChannelNameHint;
+
+  /// No description provided for @obdChannelNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This becomes the column heading in an exported file.'**
+  String get obdChannelNameHelp;
+
+  /// No description provided for @obdChannelUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get obdChannelUnit;
+
+  /// No description provided for @obdChannelMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get obdChannelMode;
+
+  /// No description provided for @obdChannelPid.
+  ///
+  /// In en, this message translates to:
+  /// **'PID'**
+  String get obdChannelPid;
+
+  /// No description provided for @obdChannelPidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1E1C'**
+  String get obdChannelPidHint;
+
+  /// No description provided for @obdChannelBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes'**
+  String get obdChannelBytes;
+
+  /// No description provided for @obdChannelSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed'**
+  String get obdChannelSigned;
+
+  /// No description provided for @obdChannelScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale'**
+  String get obdChannelScale;
+
+  /// No description provided for @obdChannelOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Offset'**
+  String get obdChannelOffset;
+
+  /// No description provided for @obdChannelHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'ECU header'**
+  String get obdChannelHeader;
+
+  /// No description provided for @obdChannelHeaderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'7E0, optional'**
+  String get obdChannelHeaderHint;
+
+  /// No description provided for @obdChannelFormulaHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.'**
+  String get obdChannelFormulaHelp;
+
+  /// No description provided for @obdChannelSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save channel'**
+  String get obdChannelSave;
+
+  /// No description provided for @obdChannelTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get obdChannelTest;
+
+  /// No description provided for @obdChannelTestReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {value}{unit}'**
+  String obdChannelTestReading(String value, String unit);
+
+  /// No description provided for @obdChannelTestNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer. Check the PID, and that the ignition is on.'**
+  String get obdChannelTestNoAnswer;
+
+  /// No description provided for @obdChannelTestNoAdapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair an OBD-II adapter first.'**
+  String get obdChannelTestNoAdapter;
+
+  /// No description provided for @obdChannelInvalidName.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the channel a name.'**
+  String get obdChannelInvalidName;
+
+  /// No description provided for @obdChannelInvalidPid.
+  ///
+  /// In en, this message translates to:
+  /// **'A PID is whole bytes of hex, like 0C or 1E1C.'**
+  String get obdChannelInvalidPid;
+
+  /// No description provided for @obdChannelInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a number.'**
+  String get obdChannelInvalidNumber;
+
+  /// No description provided for @obdChannelDuplicateName.
+  ///
+  /// In en, this message translates to:
+  /// **'A channel already uses that name.'**
+  String get obdChannelDuplicateName;
+
+  /// No description provided for @stopwatchObdLive.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD'**
+  String get stopwatchObdLive;
+
+  /// No description provided for @stopwatchObdConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD…'**
+  String get stopwatchObdConnecting;
+
+  /// No description provided for @stopwatchObdLost.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD lost'**
+  String get stopwatchObdLost;
 
   /// No description provided for @comingSoonLabel.
   ///

@@ -160,6 +160,7 @@ class StoredSample {
     this.accelY = 0,
     this.accelZ = 0,
     this.obdUpdate = false,
+    this.obd,
     this.recordedAt,
   });
 
@@ -187,6 +188,12 @@ class StoredSample {
   /// Vertical G, includes gravity.
   final double accelZ;
   final bool obdUpdate;
+
+  /// Engine channels for this sample, or null when it carried no fresh
+  /// reading. Sparse by design — see `fillObdForward` for the carry-forward
+  /// playback needs.
+  final Map<String, double>? obd;
+
   final DateTime? recordedAt;
 
   GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);

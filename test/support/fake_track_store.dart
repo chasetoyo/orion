@@ -119,14 +119,16 @@ StoredTrack storedTrack({
   List<TrackType> types = const <TrackType>[TrackType.car],
   GeoPoint? center,
   List<StoredTrackConfig> configs = const <StoredTrackConfig>[],
+  String? userId,
 }) {
   return StoredTrack(
     id: id,
     name: name,
-    official: true,
+    official: userId == null,
     types: types,
     configs: configs,
     country: country,
     center: center,
+    userId: userId,
   );
 }

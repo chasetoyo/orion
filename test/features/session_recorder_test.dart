@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/units/geo_bounds.dart';
 import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/measured_acceleration.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
+import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/drift/app_database.dart';
 import 'package:orion/services/database/drift/drift_recording_store.dart';
@@ -16,7 +21,12 @@ import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/obd/obd_collector.dart';
+import 'package:orion/services/obd/obd_providers.dart';
+import 'package:orion/services/obd/obd_snapshot.dart';
+import 'package:orion/services/telemetry/telemetry_providers.dart';
 
+import '../support/fake_bluetooth_service.dart';
 import '../support/fake_track_store.dart';
 
 /// The gate the synthetic car drives through, on the prime meridian.
@@ -85,10 +95,20 @@ void main() {
 
   ProviderContainer containerWith({
     LocationAvailability availability = LocationAvailability.grantedAlways,
+    FakeBluetoothService? bluetooth,
+    String? pairedRaceBox,
   }) {
+    final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+    if (pairedRaceBox != null) {
+      prefs.setString(pairedRaceBoxKey, pairedRaceBox);
+    }
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         recordingStoreProvider.overrideWithValue(store),
+        keyValueStoreProvider.overrideWithValue(prefs),
+        bluetoothServiceProvider.overrideWithValue(
+          bluetooth ?? FakeBluetoothService(),
+        ),
         locationServiceProvider.overrideWithValue(
           FakeLocationService(state: availability, fixes: fixes.stream),
         ),
@@ -415,6 +435,441 @@ void main() {
       final LapTimerState state = container.read(sessionRecorderProvider);
       expect(state.phase.isRecording, isTrue);
       expect(state.isOutsideBounds, isFalse);
+    });
+  });
+
+  group('telemetry source', () {
+    /// A RaceBox fix: measured load, and enough position to cross the gate.
+    PositionFix measuredFixAt({
+      required double lng,
+      required double seconds,
+      required MeasuredAcceleration acceleration,
+    }) {
+      return PositionFix(
+        position: GeoPoint(latitude: 0, longitude: lng),
+        timestamp: origin.add(Duration(microseconds: (seconds * 1e6).round())),
+        speedMph: 80,
+        accuracyM: 1,
+        heading: 90,
+        acceleration: acceleration,
+      );
+    }
+
+    test('a paired RaceBox records instead of the phone', () async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..raceBoxFixes_ = <PositionFix>[
+          measuredFixAt(
+            lng: -0.004,
+            seconds: 1,
+            acceleration: const MeasuredAcceleration(
+              longitudinalG: -0.9,
+              lateralG: 0.4,
+              verticalG: 1.1,
+            ),
+          ),
+        ];
+      final ProviderContainer container = containerWith(
+        bluetooth: bluetooth,
+        pairedRaceBox: 'RB-123456',
+      );
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(setup, now: origin);
+      await Future<void>.delayed(Duration.zero);
+      await recorder.stop();
+
+      expect(bluetooth.raceBoxRequests, <String>['RB-123456']);
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final List<RecordedSample> samples = await store.samplesFor(id);
+      expect(samples, hasLength(1));
+    });
+
+    test('measured load is recorded, never re-derived', () async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..raceBoxFixes_ = <PositionFix>[
+          measuredFixAt(
+            lng: -0.004,
+            seconds: 1,
+            acceleration: const MeasuredAcceleration(
+              longitudinalG: -0.9,
+              lateralG: 0.4,
+              verticalG: 1.1,
+            ),
+          ),
+          // A second fix: with a phone source this is where differentiation
+          // would kick in and overwrite the sensor's own numbers.
+          measuredFixAt(
+            lng: -0.003,
+            seconds: 2,
+            acceleration: const MeasuredAcceleration(
+              longitudinalG: 0.25,
+              lateralG: -0.75,
+              verticalG: 0.9,
+            ),
+          ),
+        ];
+      final ProviderContainer container = containerWith(
+        bluetooth: bluetooth,
+        pairedRaceBox: 'RB-123456',
+      );
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(setup, now: origin);
+      await Future<void>.delayed(Duration.zero);
+      await recorder.stop();
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final List<RecordedSample> samples = await store.samplesFor(id);
+
+      expect(samples, hasLength(2));
+      expect(samples.last.accelX, closeTo(0.25, 1e-9));
+      expect(samples.last.accelY, closeTo(-0.75, 1e-9));
+      // Without a measured value this axis is a flat 1, so a real reading is
+      // the only thing that can produce 0.9.
+      expect(samples.last.accelZ, closeTo(0.9, 1e-9));
+    });
+
+    test('a dropped link leaves a gap rather than falling back', () async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..raceBoxFixes_ = <PositionFix>[
+          measuredFixAt(
+            lng: -0.004,
+            seconds: 1,
+            acceleration: const MeasuredAcceleration(
+              longitudinalG: 0,
+              lateralG: 0,
+              verticalG: 1,
+            ),
+          ),
+        ];
+      final ProviderContainer container = containerWith(
+        bluetooth: bluetooth,
+        pairedRaceBox: 'RB-123456',
+      );
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(setup, now: origin);
+      // The fake's stream closes after its last fix, which is how a RaceBox
+      // going out of range looks from here.
+      await Future<void>.delayed(Duration.zero);
+
+      // The phone keeps producing fixes throughout, and none of them may be
+      // recorded: half a session at 1 Hz with derived load would be a second,
+      // incompatible file glued onto the first.
+      await drive(passAt(10));
+      await recorder.stop();
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final List<RecordedSample> samples = await store.samplesFor(id);
+      expect(samples, hasLength(1));
+      expect(container.read(sessionRecorderProvider).sampleCount, 1);
+    });
+
+    test('a RaceBox that never answers surfaces its failure', () async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..raceBoxFailure = const BluetoothFailure(
+          BluetoothFailureReason.connectionFailed,
+        );
+      final ProviderContainer container = containerWith(
+        bluetooth: bluetooth,
+        pairedRaceBox: 'RB-123456',
+      );
+
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+      await Future<void>.delayed(Duration.zero);
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      // Copy the driver can act on — "the box isn't there" — rather than a
+      // timer that silently never arms.
+      expect(state.failure, isA<BluetoothFailure>());
+    });
+
+    test('a radio that is off refuses to start at all', () async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService(
+        availabilityResult: BluetoothAvailability.adapterOff,
+      );
+      final ProviderContainer container = containerWith(
+        bluetooth: bluetooth,
+        pairedRaceBox: 'RB-123456',
+      );
+
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      expect(state.phase, LapTimerPhase.idle);
+      expect(state.failure, isA<BluetoothFailure>());
+      // Nothing was opened, so there is no empty recording to clean up.
+      expect(state.recordingId, isNull);
+      expect(bluetooth.raceBoxRequests, isEmpty);
+    });
+
+    test('no paired RaceBox falls back to the phone', () async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService();
+      final ProviderContainer container = containerWith(bluetooth: bluetooth);
+
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+      await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1)]);
+
+      expect(bluetooth.raceBoxRequests, isEmpty);
+      expect(
+        container.read(sessionRecorderProvider).phase,
+        LapTimerPhase.armed,
+      );
+    });
+  });
+
+  group('obd', () {
+    /// A container whose fake adapter is paired under `OBD-1`, unless
+    /// [adapter] says otherwise. Readings are pushed through
+    /// [FakeBluetoothService.obdController] once the session is running.
+    (ProviderContainer, FakeBluetoothService) withObd({
+      AppFailure? failure,
+      String? adapter = 'OBD-1',
+    }) {
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..obdFailure = failure;
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      if (adapter != null) {
+        prefs.setString(pairedObdAdapterKey, adapter);
+      }
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          recordingStoreProvider.overrideWithValue(store),
+          keyValueStoreProvider.overrideWithValue(prefs),
+          bluetoothServiceProvider.overrideWithValue(bluetooth),
+          locationServiceProvider.overrideWithValue(
+            FakeLocationService(fixes: fixes.stream),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      addTearDown(bluetooth.dispose);
+      return (container, bluetooth);
+    }
+
+    ObdSnapshot reading(Map<String, double> values, {int second = 0}) =>
+        ObdSnapshot(
+          values: values,
+          at: origin.add(Duration(seconds: second)),
+        );
+
+    /// Delivers whatever the OBD stream is holding.
+    Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+    test('a reading is written once, not onto every sample', () async {
+      final (ProviderContainer container, FakeBluetoothService bluetooth) =
+          withObd();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+      bluetooth.obdController.add(
+        reading(<String, double>{'Engine RPM': 3200}),
+      );
+      await settle();
+
+      await drive(<PositionFix>[
+        fixAt(lng: -0.004, seconds: 1),
+        fixAt(lng: -0.003, seconds: 2),
+        fixAt(lng: -0.002, seconds: 3),
+      ]);
+      await recorder.stop();
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final List<RecordedSample> samples = await store.samplesFor(id);
+
+      expect(samples, hasLength(3));
+      // Exactly one sample carries it. Repeating the last known values on
+      // every sample would say nothing new and make obd_update a constant —
+      // and a sparse column is what RaceRender's ` *OBD` suffix interpolates.
+      expect(samples.where((RecordedSample s) => s.obdUpdate).length, 1);
+      final RecordedSample carried = samples.firstWhere(
+        (RecordedSample s) => s.obdUpdate,
+      );
+      expect(carried.obd, <String, double>{'Engine RPM': 3200});
+      expect(
+        samples.where((RecordedSample s) => s.obd != null).length,
+        1,
+        reason: 'every other sample stores nothing at all',
+      );
+    });
+
+    test('a later reading lands on a later sample', () async {
+      final (ProviderContainer container, FakeBluetoothService bluetooth) =
+          withObd();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+
+      bluetooth.obdController.add(
+        reading(<String, double>{'Engine RPM': 3200}),
+      );
+      await settle();
+      await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1)]);
+
+      bluetooth.obdController.add(
+        reading(<String, double>{'Engine RPM': 5400}, second: 2),
+      );
+      await settle();
+      await drive(<PositionFix>[fixAt(lng: -0.003, seconds: 2)]);
+      await recorder.stop();
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final List<RecordedSample> samples = await store.samplesFor(id);
+
+      expect(samples, hasLength(2));
+      expect(samples.first.obd, <String, double>{'Engine RPM': 3200});
+      expect(samples.last.obd, <String, double>{'Engine RPM': 5400});
+      expect(samples.every((RecordedSample s) => s.obdUpdate), isTrue);
+    });
+
+    test('samples between readings carry nothing', () async {
+      final (ProviderContainer container, FakeBluetoothService bluetooth) =
+          withObd();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+
+      bluetooth.obdController.add(
+        reading(<String, double>{'Engine RPM': 3200}),
+      );
+      await settle();
+      // A RaceBox produces 25 fixes a second; an adapter answers a few times a
+      // second across every channel put together. Most samples fall in the gap.
+      await drive(<PositionFix>[
+        fixAt(lng: -0.004, seconds: 1),
+        fixAt(lng: -0.0039, seconds: 1.04),
+        fixAt(lng: -0.0038, seconds: 1.08),
+      ]);
+      await recorder.stop();
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final List<RecordedSample> samples = await store.samplesFor(id);
+      expect(samples.first.obdUpdate, isTrue);
+      expect(
+        samples.skip(1).every((RecordedSample s) => s.obd == null),
+        isTrue,
+      );
+      expect(samples.skip(1).every((RecordedSample s) => !s.obdUpdate), isTrue);
+    });
+
+    test('the link state reaches the timer', () async {
+      final (ProviderContainer container, FakeBluetoothService bluetooth) =
+          withObd();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(setup, now: origin);
+      expect(
+        container.read(sessionRecorderProvider).obdLink,
+        ObdLinkState.connecting,
+      );
+
+      bluetooth.obdController.add(reading(<String, double>{'Engine RPM': 900}));
+      await settle();
+      expect(
+        container.read(sessionRecorderProvider).obdLink,
+        ObdLinkState.live,
+      );
+
+      // The dongle loses power mid-session.
+      await bluetooth.obdController.close();
+      await settle();
+      expect(
+        container.read(sessionRecorderProvider).obdLink,
+        ObdLinkState.lost,
+      );
+    });
+
+    test('a dropped adapter does not stop the session', () async {
+      final (ProviderContainer container, FakeBluetoothService bluetooth) =
+          withObd();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+      bluetooth.obdController.add(reading(<String, double>{'Engine RPM': 900}));
+      await settle();
+      await bluetooth.obdController.close();
+      await settle();
+
+      await drive(passAt(10));
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      expect(state.phase, LapTimerPhase.running);
+      expect(state.failure, isNull);
+    });
+
+    test('an adapter that is not there never touches the session', () async {
+      final (ProviderContainer container, FakeBluetoothService _) = withObd(
+        failure: const BluetoothFailure(
+          BluetoothFailureReason.connectionFailed,
+        ),
+      );
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(setup, now: origin);
+      await settle();
+      await drive(passAt(10));
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      // The dongle was left at home. The driver still gets their laps: this is
+      // engine data riding along with a lap timer, never a precondition for it.
+      expect(state.phase, LapTimerPhase.running);
+      expect(state.failure, isNull);
+      expect(state.obdLink, ObdLinkState.lost);
+
+      final List<RecordedSample> samples = await store.samplesFor(
+        state.recordingId!,
+      );
+      expect(samples, isNotEmpty);
+      expect(samples.every((RecordedSample s) => s.obd == null), isTrue);
+    });
+
+    test('no paired adapter means no scan at all', () async {
+      final (ProviderContainer container, FakeBluetoothService bluetooth) =
+          withObd(adapter: null);
+
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+      await settle();
+
+      expect(bluetooth.obdRequests, isEmpty);
+      expect(container.read(sessionRecorderProvider).obdLink, ObdLinkState.off);
+    });
+
+    test('the configured channels are what get polled', () async {
+      final (ProviderContainer container, FakeBluetoothService bluetooth) =
+          withObd();
+
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+      await settle();
+
+      expect(bluetooth.obdRequests, hasLength(1));
+      expect(bluetooth.obdRequests.single.hardwareId, 'OBD-1');
+      // Nothing stored, so the defaults are used — pairing an adapter is
+      // enough to start logging without a trip to a settings screen.
+      expect(bluetooth.obdRequests.single.channels, isNotEmpty);
     });
   });
 

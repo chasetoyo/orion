@@ -209,6 +209,30 @@ class AppStringsEn extends AppStrings {
       'Auth isn\'t configured yet. Fill in the Firebase placeholders.';
 
   @override
+  String get errorBluetoothPermission =>
+      'Orion needs Bluetooth access to find your device.';
+
+  @override
+  String get errorBluetoothOff =>
+      'Bluetooth is switched off. Turn it on to continue.';
+
+  @override
+  String get errorBluetoothUnsupported =>
+      'This phone doesn\'t support Bluetooth Low Energy.';
+
+  @override
+  String get errorBluetoothConnect =>
+      'Couldn\'t reach that device. Move closer and try again.';
+
+  @override
+  String get errorBluetoothNotFound =>
+      'Couldn\'t find that device nearby. Check it\'s powered on and in range.';
+
+  @override
+  String get errorBluetoothWrongDevice =>
+      'That doesn\'t look like the device you picked.';
+
+  @override
   String get tabTracks => 'Tracks';
 
   @override
@@ -230,7 +254,7 @@ class AppStringsEn extends AppStrings {
   String get menuLeaderboard => 'Leaderboard';
 
   @override
-  String get menuVehicle => 'Vehicle & OBD2';
+  String get menuDevices => 'Devices';
 
   @override
   String get menuAbout => 'About';
@@ -564,6 +588,149 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get analysisTitle => 'Coaching';
+
+  @override
+  String get analysisAction => 'Coaching';
+
+  @override
+  String get analysisRunTitle => 'Analyse this session';
+
+  @override
+  String get analysisRunBody =>
+      'Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.';
+
+  @override
+  String get analysisRun => 'Analyse';
+
+  @override
+  String analysisLoading(int count) {
+    return 'Reading $count points…';
+  }
+
+  @override
+  String get analysisEmptyTitle => 'Nothing to analyse yet';
+
+  @override
+  String get analysisEmptyBody =>
+      'This session has no completed racing laps with telemetry, so there\'s nothing to compare.';
+
+  @override
+  String analysisSubjectLap(int number) {
+    return 'Lap $number, your quickest';
+  }
+
+  @override
+  String get analysisReferenceBest => 'vs your best through each sector';
+
+  @override
+  String analysisReferenceLap(int number) {
+    return 'vs lap $number';
+  }
+
+  @override
+  String get analysisDerivedSectors =>
+      'This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.';
+
+  @override
+  String get analysisTotalOnPace => 'On your best pace everywhere';
+
+  @override
+  String analysisTotalBehind(String delta) {
+    return '$delta to find across the lap';
+  }
+
+  @override
+  String analysisSector(int number) {
+    return 'Sector $number';
+  }
+
+  @override
+  String get analysisChangeReference => 'Compare against';
+
+  @override
+  String get analysisReferenceSheetTitle => 'Compare against';
+
+  @override
+  String get analysisReferenceNone => 'Your best through each sector';
+
+  @override
+  String get analysisReferenceNoneDetail =>
+      'The theoretical lap — every sector\'s quickest, whichever lap drove it';
+
+  @override
+  String get analysisFactorBraking => 'Braking';
+
+  @override
+  String get analysisFactorCornering => 'Cornering';
+
+  @override
+  String get analysisFactorExit => 'Exit';
+
+  @override
+  String get analysisFactorConsistency => 'Consistency';
+
+  @override
+  String get analysisFactorLine => 'Line';
+
+  @override
+  String analysisBrakingBehind(String yours, String reference) {
+    return 'You\'re carrying less brake into this one — ${yours}G against ${reference}G. Brake later and harder, then release earlier.';
+  }
+
+  @override
+  String analysisBrakingAhead(String yours) {
+    return 'Braking is doing its job here, at ${yours}G.';
+  }
+
+  @override
+  String analysisCorneringBehind(String yours, String reference) {
+    return 'You slowed to $yours where your best held $reference. Carry more speed through the middle.';
+  }
+
+  @override
+  String analysisCorneringAhead(String yours) {
+    return 'Mid-corner speed is holding up at $yours.';
+  }
+
+  @override
+  String analysisExitBehind(String yours, String reference) {
+    return 'You left this one at $yours against $reference. Get back to power sooner.';
+  }
+
+  @override
+  String analysisExitAhead(String yours) {
+    return 'Exit speed is strong at $yours.';
+  }
+
+  @override
+  String analysisConsistencyBehind(String yours) {
+    return 'Your times through here vary by $yours. Repeat the same lap before chasing a faster one.';
+  }
+
+  @override
+  String analysisConsistencyAhead(String yours) {
+    return 'You repeat this one well — $yours spread.';
+  }
+
+  @override
+  String analysisLineBehind(String yours) {
+    return 'Your line runs $yours off the reference through here.';
+  }
+
+  @override
+  String analysisLineAhead(String yours) {
+    return 'The line matches the reference within $yours.';
+  }
+
+  @override
+  String get analysisNoDelta => 'no time attributed';
+
+  @override
+  String get analysisInferredBraking =>
+      'Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.';
+
+  @override
   String get lapPlaybackPlay => 'Play';
 
   @override
@@ -584,6 +751,65 @@ class AppStringsEn extends AppStrings {
   @override
   String get lapPlaybackEmptyBody =>
       'This lap doesn\'t have recorded position data to play back.';
+
+  @override
+  String get lapPlaybackShowMap => 'Show the map';
+
+  @override
+  String get lapPlaybackShowGraph => 'Show the graph';
+
+  @override
+  String get lapPlaybackChannels => 'Channels';
+
+  @override
+  String get lapPlaybackChannelsTitle => 'Channels';
+
+  @override
+  String get lapPlaybackChannelsMap => 'Paint the map line';
+
+  @override
+  String get lapPlaybackPresets => 'Presets';
+
+  @override
+  String get lapPlaybackPresetHandling => 'Handling';
+
+  @override
+  String get lapPlaybackPresetPower => 'Power';
+
+  @override
+  String get lapPlaybackPresetEffort => 'Engine effort';
+
+  @override
+  String get lapPlaybackPresetTemperatures => 'Temperatures';
+
+  @override
+  String get lapPlaybackPresetUnavailable => 'Not recorded';
+
+  @override
+  String get lapPlaybackChannelsCustom => 'Custom';
+
+  @override
+  String get lapPlaybackChannelsCap =>
+      'Up to three at a time, so the traces stay readable.';
+
+  @override
+  String get lapPlaybackChannelsFull =>
+      'That\'s three already. Turn one off to plot another.';
+
+  @override
+  String get lapPlaybackMapNone => 'Lap time';
+
+  @override
+  String get lapPlaybackNoEngine =>
+      'This lap recorded no engine data. Pair an OBD-II adapter to log it.';
+
+  @override
+  String get lapPlaybackNoChannels => 'Pick a channel to plot it here.';
+
+  @override
+  String lapPlaybackChannelValue(String value, String unit) {
+    return '$value$unit';
+  }
 
   @override
   String get lapTimerEmptyTitle => 'No track selected';
@@ -843,6 +1069,9 @@ class AppStringsEn extends AppStrings {
   String get settingsAppearance => 'Appearance';
 
   @override
+  String get settingsRecording => 'Recording';
+
+  @override
   String get settingsThemeSystem => 'Match system';
 
   @override
@@ -913,6 +1142,300 @@ class AppStringsEn extends AppStrings {
   String settingsAboutVersionLabel(String version, String buildNumber) {
     return 'Version $version ($buildNumber)';
   }
+
+  @override
+  String get sessionExportAction => 'Export CSV';
+
+  @override
+  String get sessionExportPreparing => 'Preparing export…';
+
+  @override
+  String sessionExportProgress(int count) {
+    return '$count samples';
+  }
+
+  @override
+  String get sessionExportFailed => 'Couldn\'t export this session.';
+
+  @override
+  String get devicesTitle => 'Devices';
+
+  @override
+  String get devicesEmptyTitle => 'No devices paired';
+
+  @override
+  String get devicesEmptyBody =>
+      'Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.';
+
+  @override
+  String get devicesAddAction => 'Add device';
+
+  @override
+  String get devicesStatusConnected => 'Connected';
+
+  @override
+  String get devicesStatusConnecting => 'Connecting';
+
+  @override
+  String get devicesStatusDisconnected => 'Not connected';
+
+  @override
+  String devicesMacLabel(String address) {
+    return 'MAC $address';
+  }
+
+  @override
+  String devicesIdentifierLabel(String identifier) {
+    return 'ID $identifier';
+  }
+
+  @override
+  String get devicesRemoveSheetTitle => 'Remove this device?';
+
+  @override
+  String devicesRemoveSheetBody(String name) {
+    return '$name will be unpaired from your account. You can add it again at any time.';
+  }
+
+  @override
+  String get devicesRemoveConfirm => 'Remove';
+
+  @override
+  String get devicesRemoveFailed =>
+      'Couldn\'t remove that device. It\'s still paired.';
+
+  @override
+  String get devicesForgetHint =>
+      'Also forget this device in your phone\'s Bluetooth settings to finish removing it.';
+
+  @override
+  String get devicesSwipeHint => 'Swipe a device to remove it';
+
+  @override
+  String get devicesTypeRaceBoxMini => 'RaceBox Mini';
+
+  @override
+  String get devicesTypeVeepeak => 'VEEPEAK';
+
+  @override
+  String get devicesTypeUnknown => 'Unsupported device';
+
+  @override
+  String get devicesDetailTitle => 'Device';
+
+  @override
+  String get devicesConnectAction => 'Connect';
+
+  @override
+  String get devicesConnectingLabel => 'Looking for this device…';
+
+  @override
+  String get devicesConnectedLabel => 'Ready to record.';
+
+  @override
+  String get devicesDisconnectedLabel =>
+      'Orion will try to reconnect the next time it starts.';
+
+  @override
+  String get devicesChannelsAction => 'Engine channels';
+
+  @override
+  String get devicesRepairTitle => 'Can\'t find this device';
+
+  @override
+  String get devicesRepairBody =>
+      'If you removed it from your phone\'s Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.';
+
+  @override
+  String get devicesRepairAction => 'Pair again';
+
+  @override
+  String get devicesRepairSheetTitle => 'Pair this device again?';
+
+  @override
+  String devicesRepairSheetBody(String name) {
+    return '$name will be unpaired, then Orion will scan for it. Your recorded sessions aren\'t affected.';
+  }
+
+  @override
+  String get devicesRepairConfirm => 'Unpair and scan';
+
+  @override
+  String get pairingTitle => 'Add a device';
+
+  @override
+  String get pairingPickTypeTitle => 'What are you pairing?';
+
+  @override
+  String get pairingScanningLabel => 'Scanning…';
+
+  @override
+  String get pairingRescanAction => 'Scan again';
+
+  @override
+  String get pairingNoDevicesTitle => 'Nothing found';
+
+  @override
+  String get pairingNoDevicesBody =>
+      'Make sure the device is powered on and within a few metres, then scan again.';
+
+  @override
+  String pairingConnectingLabel(String name) {
+    return 'Connecting to $name…';
+  }
+
+  @override
+  String get pairingPermissionTitle => 'Bluetooth access';
+
+  @override
+  String get pairingPermissionBody =>
+      'Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.';
+
+  @override
+  String get pairingPermissionAllow => 'Allow Bluetooth';
+
+  @override
+  String get pairingPermissionSettings => 'Open settings';
+
+  @override
+  String get pairingAdapterOffTitle => 'Bluetooth is off';
+
+  @override
+  String get pairingAdapterOffBody => 'Turn Bluetooth on to pair a device.';
+
+  @override
+  String get pairingAlreadyPaired => 'That device is already paired.';
+
+  @override
+  String get pairingTypeAlreadyPaired =>
+      'You already have one of these paired. Remove it first.';
+
+  @override
+  String get devicesAlreadyPaired => 'Already paired';
+
+  @override
+  String pairingSignalLabel(int rssi) {
+    return '$rssi dBm';
+  }
+
+  @override
+  String get pairingComingSoon => 'Support for this device is coming soon.';
+
+  @override
+  String get obdChannelsTitle => 'Engine channels';
+
+  @override
+  String get obdChannelsIntro =>
+      'Channels are read one at a time over the adapter, so fewer of them means each is read more often.';
+
+  @override
+  String get obdChannelsStandard => 'Standard';
+
+  @override
+  String get obdChannelsCustom => 'Custom';
+
+  @override
+  String get obdChannelsAdd => 'Add a channel';
+
+  @override
+  String get obdChannelsEmptyBody =>
+      'Pick at least one channel and your next session will log it alongside your laps.';
+
+  @override
+  String get obdChannelsRetired => 'No answer';
+
+  @override
+  String get obdChannelsRetiredHint =>
+      'Your car did not answer the channels marked \"No answer\". They will be empty in an export.';
+
+  @override
+  String obdChannelDetail(String request, String unit) {
+    return '$request · $unit';
+  }
+
+  @override
+  String get obdChannelName => 'Name';
+
+  @override
+  String get obdChannelNameHint => 'Boost (psi)';
+
+  @override
+  String get obdChannelNameHelp =>
+      'This becomes the column heading in an exported file.';
+
+  @override
+  String get obdChannelUnit => 'Unit';
+
+  @override
+  String get obdChannelMode => 'Mode';
+
+  @override
+  String get obdChannelPid => 'PID';
+
+  @override
+  String get obdChannelPidHint => '1E1C';
+
+  @override
+  String get obdChannelBytes => 'Bytes';
+
+  @override
+  String get obdChannelSigned => 'Signed';
+
+  @override
+  String get obdChannelScale => 'Scale';
+
+  @override
+  String get obdChannelOffset => 'Offset';
+
+  @override
+  String get obdChannelHeader => 'ECU header';
+
+  @override
+  String get obdChannelHeaderHint => '7E0, optional';
+
+  @override
+  String get obdChannelFormulaHelp =>
+      'Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.';
+
+  @override
+  String get obdChannelSave => 'Save channel';
+
+  @override
+  String get obdChannelTest => 'Test';
+
+  @override
+  String obdChannelTestReading(String value, String unit) {
+    return 'Reading $value$unit';
+  }
+
+  @override
+  String get obdChannelTestNoAnswer =>
+      'No answer. Check the PID, and that the ignition is on.';
+
+  @override
+  String get obdChannelTestNoAdapter => 'Pair an OBD-II adapter first.';
+
+  @override
+  String get obdChannelInvalidName => 'Give the channel a name.';
+
+  @override
+  String get obdChannelInvalidPid =>
+      'A PID is whole bytes of hex, like 0C or 1E1C.';
+
+  @override
+  String get obdChannelInvalidNumber => 'That is not a number.';
+
+  @override
+  String get obdChannelDuplicateName => 'A channel already uses that name.';
+
+  @override
+  String get stopwatchObdLive => 'OBD';
+
+  @override
+  String get stopwatchObdConnecting => 'OBD…';
+
+  @override
+  String get stopwatchObdLost => 'OBD lost';
 
   @override
   String get comingSoonLabel => 'Coming soon';

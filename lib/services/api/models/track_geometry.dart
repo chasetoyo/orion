@@ -4,13 +4,15 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/units/geo_point.dart';
 
-/// Parsers for the five geometry columns on a track configuration.
+/// Parsers and encoders for the five geometry columns on a track configuration.
 ///
 /// On the server these are `*json.RawMessage` — opaque blobs that Postgres
 /// stores as `jsonb` and Go never inspects. The shape is therefore a **client
 /// contract**, not a schema, and nothing validates it but us. Every parser
 /// here returns null rather than throwing: one malformed blob must cost one
-/// missing layout drawing, not the whole track list.
+/// missing layout drawing, not the whole track list. The encoders are the
+/// other half of that same contract and live here rather than beside the
+/// request models that use them, so the two directions cannot drift apart.
 ///
 /// The shapes, as they appear in Perseus' seed migration:
 ///
@@ -125,6 +127,62 @@ abstract final class TrackGeometry {
     if (value is num) return value.toDouble();
     if (value is String) return double.tryParse(value);
     return null;
+  }
+
+  /// A two-point segment back to `[lat1, lng1, lat2, lng2]`.
+  static List<double> encodeSegment(GeoSegment segment) {
+    return <double>[
+      segment.a.latitude,
+      segment.a.longitude,
+      segment.b.latitude,
+      segment.b.longitude,
+    ];
+  }
+
+  /// A list of segments back to `[[lat1, lng1, lat2, lng2], ...]`.
+  static List<List<double>> encodeSegments(List<GeoSegment> segments) {
+    return <List<double>>[
+      for (final GeoSegment segment in segments) encodeSegment(segment),
+    ];
+  }
+
+  /// Corner apexes back to `[[lat, lng], ...]`.
+  static List<List<double>> encodePoints(List<GeoPoint> points) {
+    return <List<double>>[
+      for (final GeoPoint point in points)
+        <double>[point.latitude, point.longitude],
+    ];
+  }
+
+  /// The sampled racing line back to `{"points": [...], "closed": bool}`.
+  ///
+  /// Deliberately omits `inDir`: [TrackPath] has nowhere to keep it, because
+  /// nothing reads it on the way in either — `parsePath` never looks at that
+  /// key. The client has no direction to report, and a fabricated `0` would
+  /// be a guess dressed up as data, so the key is left off entirely rather
+  /// than written wrong.
+  static Map<String, Object?> encodePath(TrackPath path) {
+    return <String, Object?>{
+      'points': <Map<String, Object?>>[
+        for (final TrackPathPoint point in path.points) _encodePathPoint(point),
+      ],
+      'closed': path.closed,
+    };
+  }
+
+  static Map<String, Object?> _encodePathPoint(TrackPathPoint point) {
+    return <String, Object?>{
+      'lat': point.point.latitude,
+      'lng': point.point.longitude,
+      // A missing handle means "no curvature here" to the parser, so a point
+      // without one must not gain an explicit null it never had.
+      if (point.incoming != null) 'prev': _encodeLatLng(point.incoming!),
+      if (point.outgoing != null) 'next': _encodeLatLng(point.outgoing!),
+    };
+  }
+
+  static Map<String, double> _encodeLatLng(GeoPoint point) {
+    return <String, double>{'lat': point.latitude, 'lng': point.longitude};
   }
 }
 

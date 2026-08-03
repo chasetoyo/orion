@@ -47,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   static const String _databaseName = 'orion';
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -87,6 +87,14 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(recordedSessionRows);
         await m.createTable(recordedSampleRows);
         await m.create(recordedSampleRecordingLapIdx);
+      }
+
+      // v4 gave recorded samples their OBD columns. Added, never recreated —
+      // the tables above hold drives that exist nowhere else, and a device
+      // arriving here from v3 has real sessions waiting to upload in them.
+      if (from >= 3 && from < 4) {
+        await m.addColumn(recordedSampleRows, recordedSampleRows.obd);
+        await m.addColumn(recordedSampleRows, recordedSampleRows.obdUpdate);
       }
     },
   );

@@ -20,6 +20,7 @@ class LapLinePainter extends CustomPainter {
     required this.lineColorFor,
     required this.neutralColor,
     required this.carColor,
+    this.pointColors,
   });
 
   /// Projected sample positions, normalised 0..1.
@@ -40,6 +41,14 @@ class LapLinePainter extends CustomPainter {
   final Color neutralColor;
   final Color carColor;
 
+  /// One colour per point, overriding the mini-sector tones when a channel is
+  /// painting the line.
+  ///
+  /// Kept as an override rather than replacing the tone path, because the two
+  /// answer different questions — where you gained time, versus what the car
+  /// was doing — and a driver should be able to go back to the first.
+  final List<Color>? pointColors;
+
   static const double _padding = 28;
   static const double _lineWidth = 4;
   static const double _carRadius = 8;
@@ -51,12 +60,18 @@ class LapLinePainter extends CustomPainter {
     Offset toCanvas(Offset p) =>
         Offset(_padding + p.dx * side, _padding + p.dy * side);
 
+    final List<Color>? overrides = pointColors;
     for (int i = 0; i < points.length - 1; i++) {
-      final Color color = tones.isEmpty
-          ? neutralColor
-          : lineColorFor(
-              tones[miniSectorIndexForPoint[i].clamp(0, tones.length - 1)],
-            );
+      final Color color;
+      if (overrides != null && i < overrides.length) {
+        color = overrides[i];
+      } else if (tones.isEmpty) {
+        color = neutralColor;
+      } else {
+        color = lineColorFor(
+          tones[miniSectorIndexForPoint[i].clamp(0, tones.length - 1)],
+        );
+      }
       canvas.drawLine(
         toCanvas(points[i]),
         toCanvas(points[i + 1]),
@@ -92,5 +107,6 @@ class LapLinePainter extends CustomPainter {
   bool shouldRepaint(LapLinePainter oldDelegate) =>
       oldDelegate.points != points ||
       oldDelegate.liveElapsedS != liveElapsedS ||
-      oldDelegate.tones != tones;
+      oldDelegate.tones != tones ||
+      !identical(oldDelegate.pointColors, pointColors);
 }

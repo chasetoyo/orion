@@ -5,15 +5,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
+import '../../../core/storage/storage_providers.dart';
 import '../../../core/units/geo_bounds.dart';
 import '../../../core/units/lap_time.dart';
+import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
 import '../../../services/api/models/track_geometry.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/recording_store.dart';
-import '../../../services/location/location_providers.dart';
-import '../../../services/location/location_service.dart';
+import '../../../services/obd/obd_channel.dart';
+import '../../../services/obd/obd_collector.dart';
+import '../../../services/obd/obd_providers.dart';
+import '../../../services/telemetry/telemetry_providers.dart';
+import '../../../services/telemetry/telemetry_source.dart';
 import 'derived_acceleration.dart';
 import 'lap_crossing_detector.dart';
 import 'lap_timer_state.dart';
@@ -67,6 +73,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
   StreamSubscription<PositionFix>? _subscription;
   LapCrossingDetector? _detector;
   LapTimerSetup? _setup;
+  ObdCollector? _obd;
 
   final List<RecordedSample> _pending = <RecordedSample>[];
   DateTime? _lastFlushAt;
@@ -82,15 +89,59 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
   RecordingStore get _store => ref.read(recordingStoreProvider);
 
-  LocationService get _location => ref.read(locationServiceProvider);
+  TelemetrySource get _source => ref.read(telemetrySourceProvider);
 
   @override
   LapTimerState build() {
     ref.onDispose(() {
       _disposed = true;
       unawaited(_subscription?.cancel());
+      unawaited(_obd?.stop());
     });
     return const LapTimerState();
+  }
+
+  /// Opens the OBD link, if there is one to open.
+  ///
+  /// Deliberately not awaited by [start] and deliberately unable to fail it.
+  /// Finding and initialising an adapter takes seconds, and holding a driver
+  /// at the start line for engine data — or refusing to record their laps
+  /// because they left the dongle at home — would be the wrong trade every
+  /// time. Whatever happens shows up as [LapTimerState.obdLink] and nowhere
+  /// else.
+  void _startObd() {
+    final String? adapter = ref.read(pairedObdAdapterProvider);
+    final List<ObdChannel> channels = ref.read(obdChannelsProvider);
+    if (!canCollectObd(adapter, channels)) return;
+
+    final ObdCollector collector = ObdCollector(
+      open: () =>
+          ref.read(bluetoothServiceProvider).obdReadings(adapter!, channels),
+      onStateChanged: (ObdLinkState state) =>
+          _set(this.state.copyWith(obdLink: state)),
+    );
+    _obd = collector;
+    collector.start();
+  }
+
+  /// Writes down which channels the car refused, for the editor to explain
+  /// itself with.
+  ///
+  /// A session is the only time anything actually asks the car, and an empty
+  /// column in an exported file is the worst possible place to discover the
+  /// answer. Best-effort: a session that ended is not worth failing over a
+  /// preference write.
+  Future<void> _recordRetiredObdChannels() async {
+    final ObdCollector? collector = _obd;
+    if (collector == null) return;
+    try {
+      await rememberRetiredObdChannels(
+        ref.read(keyValueStoreProvider),
+        collector.retired,
+      );
+    } catch (error) {
+      debugPrint('Orion: could not record the retired OBD channels: $error');
+    }
   }
 
   /// Arms the timer and begins recording the out-lap.
@@ -104,14 +155,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
   Future<void> start(LapTimerSetup setup, {DateTime? now}) async {
     if (state.phase.isRecording) return;
 
-    final LocationAvailability availability = await _location.availability();
-    if (!availability.isGranted) {
-      _set(
-        state.copyWith(
-          phase: LapTimerPhase.idle,
-          failure: const PermissionFailure(),
-        ),
-      );
+    final AppFailure? notReady = await _source.checkReady();
+    if (notReady != null) {
+      _set(state.copyWith(phase: LapTimerPhase.idle, failure: notReady));
       return;
     }
 
@@ -149,13 +195,23 @@ class SessionRecorder extends Notifier<LapTimerState> {
       ),
     );
 
-    _subscription = _location.watch().listen(
+    _subscription = _source.watch().listen(
       _onFix,
       onError: (Object error) {
         debugPrint('Orion: position stream failed: $error');
-        _set(state.copyWith(failure: const UnknownFailure()));
+        // A source's own failure carries copy the driver can act on — "turn
+        // Bluetooth on" rather than a shrug.
+        _set(
+          state.copyWith(
+            failure: error is AppFailure ? error : const UnknownFailure(),
+          ),
+        );
       },
     );
+
+    // Last, and off the critical path: the timer is already recording by the
+    // time the adapter is even looked for.
+    _startObd();
   }
 
   /// Ends the session, flushes what's left and closes the recording.
@@ -164,6 +220,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     await _subscription?.cancel();
     _subscription = null;
+    await _recordRetiredObdChannels();
+    await _obd?.stop();
+    _obd = null;
 
     final String? id = state.recordingId;
     _set(state.copyWith(phase: LapTimerPhase.finished));
@@ -283,7 +342,11 @@ class SessionRecorder extends Notifier<LapTimerState> {
     final PositionFix? previous = _previousFix;
     _previousFix = fix;
 
-    final DerivedAcceleration g = previous == null
+    // A source with its own accelerometer wins outright. Differentiating a
+    // position that arrived alongside a measured value would be strictly
+    // worse: it lags, it smooths, and it cannot see a kerb strike at all.
+    final MeasuredAcceleration? measured = fix.acceleration;
+    final DerivedAcceleration derived = measured != null || previous == null
         ? DerivedAcceleration.zero
         : derivedAcceleration(previous: previous, current: fix);
 
@@ -291,6 +354,15 @@ class SessionRecorder extends Notifier<LapTimerState> {
       minimumElapsedSeconds,
       fix.timestamp.difference(sessionStart).inMicroseconds / 1e6,
     );
+
+    // Non-null on the first sample after a reading arrives, and null on every
+    // sample after that. An ELM327 manages a few readings a second across all
+    // its channels while a RaceBox produces 25 fixes, so stamping the last
+    // known values onto every sample would repeat each channel name 25 times a
+    // second on disk to say nothing new — and would make `obd_update` a
+    // constant rather than a fact. A sparse column is also what RaceRender's
+    // ` *OBD` suffix is for: it interpolates those channels itself.
+    final Map<String, double>? obd = _obd?.take();
 
     _pending.add(
       RecordedSample(
@@ -302,10 +374,13 @@ class SessionRecorder extends Notifier<LapTimerState> {
         altitudeM: fix.altitudeM ?? 0,
         speedMph: fix.speedMph ?? 0,
         heading: fix.heading ?? 0,
-        accelX: g.longitudinalG,
-        accelY: g.lateralG,
-        // Vertical stays at its default of 1: no accelerometer, so gravity
-        // and nothing else.
+        accelX: measured?.longitudinalG ?? derived.longitudinalG,
+        accelY: measured?.lateralG ?? derived.lateralG,
+        // Without an accelerometer the vertical axis keeps its default of 1:
+        // gravity and nothing else, because nothing measured it.
+        accelZ: measured?.verticalG ?? 1,
+        obd: obd,
+        obdUpdate: obd != null,
         recordedAt: fix.timestamp,
       ),
     );

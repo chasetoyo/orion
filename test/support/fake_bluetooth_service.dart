@@ -1,0 +1,234 @@
+import 'dart:async';
+
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
+import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/services/api/models/api_device.dart';
+import 'package:orion/services/bluetooth/bluetooth_service.dart';
+import 'package:orion/services/bluetooth/device_link.dart';
+import 'package:orion/services/bluetooth/discovered_device.dart';
+import 'package:orion/services/obd/obd_channel.dart';
+import 'package:orion/services/obd/obd_snapshot.dart';
+
+/// A [BluetoothService] a test drives by hand.
+///
+/// Never touches a platform channel, so widget tests can pump the devices
+/// screen without a radio — and, more importantly, can make `verify` fail on
+/// demand, which is the branch the pairing flow exists to protect.
+class FakeBluetoothService implements BluetoothService {
+  FakeBluetoothService({
+    this.availabilityResult = BluetoothAvailability.ready,
+    this.requestResult,
+    List<DiscoveredDevice>? scanResults,
+  }) : scanResults = scanResults ?? <DiscoveredDevice>[];
+
+  BluetoothAvailability availabilityResult;
+  BluetoothAvailability? requestResult;
+
+  /// Emitted in order by [scan], then the stream closes.
+  List<DiscoveredDevice> scanResults;
+
+  /// Overrides what [verify] returns. Defaults to succeeding with a device
+  /// identified by its platform id.
+  Result<VerifiedDevice> Function(DiscoveredDevice device)? verifyResult;
+
+  /// What [forget] reports — false models iOS, where no bond API exists.
+  bool bondRemovalSupported = true;
+
+  final List<String> disconnected = <String>[];
+  final List<String> forgotten = <String>[];
+  int scanCount = 0;
+  int openSettingsCount = 0;
+  bool disposed = false;
+
+  final Map<String, DeviceLinkState> _links = <String, DeviceLinkState>{};
+  final StreamController<Map<String, DeviceLinkState>> _linkStates =
+      StreamController<Map<String, DeviceLinkState>>.broadcast();
+
+  @override
+  Future<BluetoothAvailability> availability() async => availabilityResult;
+
+  @override
+  Future<BluetoothAvailability> request() async =>
+      requestResult ?? availabilityResult;
+
+  @override
+  Future<void> openAppSettings() async => openSettingsCount++;
+
+  @override
+  Stream<DiscoveredDevice> scan(ApiDeviceType type) async* {
+    scanCount++;
+    for (final DiscoveredDevice device in scanResults) {
+      if (device.type != type) continue;
+      yield device;
+    }
+  }
+
+  @override
+  Future<Result<VerifiedDevice>> verify(DiscoveredDevice device) async {
+    final Result<VerifiedDevice> result =
+        verifyResult?.call(device) ??
+        Ok<VerifiedDevice>(
+          VerifiedDevice(
+            platformId: device.platformId,
+            hardwareId: device.platformId.toUpperCase(),
+            name: device.displayName,
+            type: device.type,
+            identitySource: DeviceIdentitySource.platformMacAddress,
+          ),
+        );
+    if (result case Ok<VerifiedDevice>(:final VerifiedDevice value)) {
+      setLink(value.hardwareId, DeviceLinkState.connected);
+    }
+    return result;
+  }
+
+  /// Every `(hardwareId, type)` pair [connect] was asked for, in order.
+  final List<({String hardwareId, ApiDeviceType type})> connectRequests =
+      <({String hardwareId, ApiDeviceType type})>[];
+
+  /// Overrides what [connect] returns, per hardware id. Anything absent
+  /// succeeds and lands in [DeviceLinkState.connected].
+  final Map<String, AppFailure> connectFailures = <String, AppFailure>{};
+
+  /// Completed by the test to release an in-flight [connect], so a widget test
+  /// can pump while the attempt is still running and assert on what a
+  /// half-finished connection looks like.
+  Completer<void>? connectGate;
+
+  @override
+  Future<Result<void>> connect(String hardwareId, ApiDeviceType type) async {
+    connectRequests.add((hardwareId: hardwareId, type: type));
+    setLink(hardwareId, DeviceLinkState.connecting);
+    await connectGate?.future;
+
+    final AppFailure? failure = connectFailures[hardwareId];
+    if (failure != null) {
+      _links.remove(hardwareId);
+      _publish();
+      return Err<void>(failure);
+    }
+    setLink(hardwareId, DeviceLinkState.connected);
+    return const Ok<void>(null);
+  }
+
+  /// Fixes [raceBoxFixes] will emit, in order, before the stream ends.
+  ///
+  /// Ending the stream is how a test says the link dropped — the real service
+  /// does exactly that rather than reconnecting.
+  List<PositionFix> raceBoxFixes_ = <PositionFix>[];
+
+  /// Set to make [raceBoxFixes] fail, standing in for a device that is not
+  /// present.
+  AppFailure? raceBoxFailure;
+
+  final List<String> raceBoxRequests = <String>[];
+
+  @override
+  Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
+    raceBoxRequests.add(hardwareId);
+    final AppFailure? failure = raceBoxFailure;
+    if (failure != null) throw failure;
+    for (final PositionFix fix in raceBoxFixes_) {
+      yield fix;
+    }
+  }
+
+  /// Drives [obdReadings]. Push a snapshot to deliver a reading; close it to
+  /// drop the link.
+  ///
+  /// A controller rather than a fixed list because a real poller runs for the
+  /// whole session — a stream that ended after its last scripted reading would
+  /// make every test look like a dropped adapter.
+  final StreamController<ObdSnapshot> obdController =
+      StreamController<ObdSnapshot>.broadcast();
+
+  /// Set to make [obdReadings] fail, standing in for an adapter that is not
+  /// plugged in.
+  AppFailure? obdFailure;
+
+  /// Every `(hardwareId, channels)` pair [obdReadings] was asked for.
+  final List<({String hardwareId, List<ObdChannel> channels})> obdRequests =
+      <({String hardwareId, List<ObdChannel> channels})>[];
+
+  @override
+  List<ObdChannel> get standardObdChannels => const <ObdChannel>[
+    ObdChannel(
+      name: 'Engine RPM',
+      unit: 'rpm',
+      mode: 1,
+      pidHex: '0C',
+      byteCount: 2,
+      scale: 0.25,
+      isStandard: true,
+    ),
+    ObdChannel(
+      name: 'Coolant Temp (C)',
+      unit: 'C',
+      mode: 1,
+      pidHex: '05',
+      offset: -40,
+      minInterval: Duration(seconds: 5),
+      isStandard: true,
+    ),
+  ];
+
+  @override
+  Stream<ObdSnapshot> obdReadings(
+    String hardwareId,
+    List<ObdChannel> channels,
+  ) {
+    obdRequests.add((hardwareId: hardwareId, channels: channels));
+    final AppFailure? failure = obdFailure;
+    if (failure != null) return Stream<ObdSnapshot>.error(failure);
+    return obdController.stream;
+  }
+
+  @override
+  Future<void> disconnect(String hardwareId) async {
+    disconnected.add(hardwareId);
+    _links.remove(hardwareId);
+    _publish();
+  }
+
+  @override
+  Future<bool> forget(String hardwareId) async {
+    forgotten.add(hardwareId);
+    _links.remove(hardwareId);
+    _publish();
+    return bondRemovalSupported;
+  }
+
+  @override
+  Stream<Map<String, DeviceLinkState>> linkStates() async* {
+    yield currentLinkStates;
+    yield* _linkStates.stream;
+  }
+
+  @override
+  Map<String, DeviceLinkState> get currentLinkStates =>
+      Map<String, DeviceLinkState>.unmodifiable(_links);
+
+  @override
+  Future<void> dispose() async {
+    disposed = true;
+    await _linkStates.close();
+    if (!obdController.isClosed) await obdController.close();
+  }
+
+  /// Puts a device into a link state, as though it had connected.
+  void setLink(String hardwareId, DeviceLinkState state) {
+    _links[hardwareId] = state;
+    _publish();
+  }
+
+  void _publish() {
+    if (_linkStates.isClosed) return;
+    _linkStates.add(currentLinkStates);
+  }
+}
+
+/// A convenience failure for tests that only care that verification failed.
+const Err<VerifiedDevice> verifyRefused = Err<VerifiedDevice>(
+  BluetoothFailure(BluetoothFailureReason.connectionFailed),
+);

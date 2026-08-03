@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/units/lap_time.dart';
+import '../../../services/obd/obd_collector.dart';
 
 /// Where a session is in its life.
 enum LapTimerPhase {
@@ -51,6 +52,7 @@ class LapTimerState {
     this.sessionBestSetAt,
     this.sampleCount = 0,
     this.isOutsideBounds = false,
+    this.obdLink = ObdLinkState.off,
     this.failure,
   });
 
@@ -86,6 +88,14 @@ class LapTimerState {
   /// the session on its own.
   final bool isOutsideBounds;
 
+  /// Where the OBD-II adapter is, if there is one.
+  ///
+  /// Deliberately separate from [failure]. Engine data rides along with a lap
+  /// timer; an adapter that is missing or has stopped answering is worth
+  /// showing, but it is never a reason to interrupt the driver or to stop
+  /// recording the drive.
+  final ObdLinkState obdLink;
+
   final AppFailure? failure;
 
   bool get hasStartedTiming => phase == LapTimerPhase.running;
@@ -105,6 +115,7 @@ class LapTimerState {
     DateTime? sessionBestSetAt,
     int? sampleCount,
     bool? isOutsideBounds,
+    ObdLinkState? obdLink,
     AppFailure? failure,
     bool clearFailure = false,
     bool clearLiveDelta = false,
@@ -121,6 +132,7 @@ class LapTimerState {
       sessionBestSetAt: sessionBestSetAt ?? this.sessionBestSetAt,
       sampleCount: sampleCount ?? this.sampleCount,
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
+      obdLink: obdLink ?? this.obdLink,
       failure: clearFailure ? null : failure ?? this.failure,
     );
   }
@@ -142,6 +154,7 @@ class LapTimerState {
           other.sessionBestSetAt == sessionBestSetAt &&
           other.sampleCount == sampleCount &&
           other.isOutsideBounds == isOutsideBounds &&
+          other.obdLink == obdLink &&
           other.failure == failure;
 
   @override
@@ -157,6 +170,7 @@ class LapTimerState {
     sessionBestSetAt,
     sampleCount,
     isOutsideBounds,
+    obdLink,
     failure,
   );
 }

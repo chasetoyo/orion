@@ -52,6 +52,42 @@ dependencies:
   package_info_plus: ^9.0.1
   connectivity_plus: ^7.3.1
 
+  # Bluetooth, from the sibling Spring repo. Confined to
+  # lib/services/bluetooth/spring — nothing else imports either package.
+  # ble_core owns scanning, permissions and connections; elm327_obd_bluetooth
+  # adds the OBD-II adapter's GATT profile on top. Per CLAUDE.md the OBD2
+  # layer is not reimplemented here.
+  #
+  # Spring is private, so this resolves over SSH and needs a key with read
+  # access — a developer's own for local work, a deploy key on CI. Switch the
+  # url to https://github.com/chasetoyo/spring.git to use a token through a git
+  # credential helper instead.
+  #
+  # ble_core is deliberately *not* listed separately even though the app uses
+  # its types. Both packages below already depend on it by relative path, and
+  # pub rewrites that into a git dependency pinned at the resolved commit — so
+  # an entry here naming a branch would be the same package under a different
+  # identity, and version solving fails outright. Listing only the device
+  # families works because they resolve to one commit and therefore to one
+  # ble_core, which both re-export, so the imports still read normally.
+  #
+  # `ref` tracks the branch carrying ble_core; move it to main once Spring's
+  # branch merges. pubspec.lock pins the exact commit either way.
+  elm327_obd_bluetooth:
+    git:
+      url: git@github.com:chasetoyo/spring.git
+      ref: claude/flutter-orion-init-is9eky
+      path: packages/elm327_obd_bluetooth
+  racebox_ble:
+    git:
+      url: git@github.com:chasetoyo/spring.git
+      ref: claude/flutter-orion-init-is9eky
+      path: packages/racebox_ble
+
+  # Hands an exported file to the OS share sheet. Confined to
+  # lib/services/export — nothing else imports it.
+  share_plus: ^12.0.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

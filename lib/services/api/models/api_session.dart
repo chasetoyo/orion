@@ -226,6 +226,7 @@ class ApiTelemetrySample {
     this.accelY = 0,
     this.accelZ = 0,
     this.obdUpdate = false,
+    this.obd = const <String, Object?>{},
     this.recordedAt,
   });
 
@@ -248,6 +249,7 @@ class ApiTelemetrySample {
       accelY: json.doubleValue('accel_y'),
       accelZ: json.doubleValue('accel_z'),
       obdUpdate: json.boolean('obd_update'),
+      obd: json.objectOrNull('obd') ?? const <String, Object?>{},
       recordedAt: json.dateTimeOrNull('recorded_at'),
     );
   }
@@ -279,6 +281,17 @@ class ApiTelemetrySample {
   /// Vertical G, includes gravity.
   final double accelZ;
   final bool obdUpdate;
+
+  /// Engine channels for this sample, empty when none were logged.
+  ///
+  /// A `json.RawMessage` passthrough on the server — Perseus never inspects
+  /// it — so **the key names are a client-side contract**, exactly like the
+  /// track geometry columns. They are written in RaceRender's display form
+  /// (`Engine Speed (RPM)`) rather than a canonical slug, because that is the
+  /// only consumer of them and the export would otherwise need a second
+  /// name-mapping table that could silently drift out of step with the keys.
+  final Map<String, Object?> obd;
+
   final DateTime? recordedAt;
 
   GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);

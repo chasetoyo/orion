@@ -120,7 +120,20 @@ class RlSheet extends StatelessWidget {
             Text(message!, style: context.typography.bodyMedium),
           ],
           const SizedBox(height: AppSpacing.xl),
-          ...children,
+          // Flexible, not a bare spread: a sheet with more rows than fit — a
+          // channel picker, a long filter list — used to overflow its column
+          // and paint the debug stripes rather than scroll. The outer column
+          // still sizes to its content, so a two-button confirmation stays
+          // exactly as short as it was.
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: children,
+              ),
+            ),
+          ),
         ],
       ),
     );

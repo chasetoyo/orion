@@ -34,6 +34,13 @@ class TrackRows extends Table {
   /// here becomes the next request's `updated_after`.
   DateTimeColumn get updatedAt => dateTime().nullable()();
 
+  /// Owning user, for a private track. Null for every official track. The
+  /// server only ever sends a caller their own private tracks (it scopes the
+  /// list query to `official = true OR user_id = caller`), so a non-null
+  /// value here is guaranteed to be the signed-in user's — see
+  /// `StoredTrack.isMine`.
+  TextColumn get userId => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }

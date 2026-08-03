@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'geo_point.dart';
+import 'measured_acceleration.dart';
 import 'measurements.dart';
 
 /// One reading from the device's location provider.
@@ -24,6 +25,7 @@ class PositionFix {
     this.altitudeM,
     this.speedMph,
     this.heading,
+    this.acceleration,
   });
 
   final GeoPoint position;
@@ -45,6 +47,15 @@ class PositionFix {
 
   /// Degrees clockwise from true north.
   final double? heading;
+
+  /// Load measured by the source's own accelerometer, when it has one.
+  ///
+  /// Null for the phone, which has no IMU on this path — the lap timer
+  /// differentiates position instead. Non-null from an external logger, and
+  /// then it is strictly better: measured at the sensor rather than inferred
+  /// from a 1 Hz position, so it catches a kerb strike or a lock-up that
+  /// differentiation smooths away entirely.
+  final MeasuredAcceleration? acceleration;
 
   double get latitude => position.latitude;
 

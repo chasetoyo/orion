@@ -79,6 +79,12 @@
   "errorTooManyRequests": "Too many attempts. Wait a moment and try again.",
   "errorRequiresRecentLogin": "For your security, sign out and back in, then try again.",
   "errorAuthConfigMissing": "Auth isn't configured yet. Fill in the Firebase placeholders.",
+  "errorBluetoothPermission": "Orion needs Bluetooth access to find your device.",
+  "errorBluetoothOff": "Bluetooth is switched off. Turn it on to continue.",
+  "errorBluetoothUnsupported": "This phone doesn't support Bluetooth Low Energy.",
+  "errorBluetoothConnect": "Couldn't reach that device. Move closer and try again.",
+  "errorBluetoothNotFound": "Couldn't find that device nearby. Check it's powered on and in range.",
+  "errorBluetoothWrongDevice": "That doesn't look like the device you picked.",
 
   "tabTracks": "Tracks",
   "tabTimer": "Timer",
@@ -88,7 +94,7 @@
   "menuProfile": "Profile",
   "menuSettings": "Settings",
   "menuLeaderboard": "Leaderboard",
-  "menuVehicle": "Vehicle & OBD2",
+  "menuDevices": "Devices",
   "menuAbout": "About",
   "menuSignedInAs": "Signed in as {email}",
   "@menuSignedInAs": {
@@ -237,6 +243,97 @@
     "placeholders": { "number": { "type": "int" } }
   },
 
+  "analysisTitle": "Coaching",
+  "analysisAction": "Coaching",
+  "analysisRunTitle": "Analyse this session",
+  "analysisRunBody": "Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.",
+  "analysisRun": "Analyse",
+  "analysisLoading": "Reading {count} points…",
+  "@analysisLoading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "analysisEmptyTitle": "Nothing to analyse yet",
+  "analysisEmptyBody": "This session has no completed racing laps with telemetry, so there's nothing to compare.",
+  "analysisSubjectLap": "Lap {number}, your quickest",
+  "@analysisSubjectLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "analysisReferenceBest": "vs your best through each sector",
+  "analysisReferenceLap": "vs lap {number}",
+  "@analysisReferenceLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "analysisDerivedSectors": "This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.",
+  "analysisTotalOnPace": "On your best pace everywhere",
+  "analysisTotalBehind": "{delta} to find across the lap",
+  "@analysisTotalBehind": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "analysisSector": "Sector {number}",
+  "@analysisSector": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "analysisChangeReference": "Compare against",
+  "analysisReferenceSheetTitle": "Compare against",
+  "analysisReferenceNone": "Your best through each sector",
+  "analysisReferenceNoneDetail": "The theoretical lap — every sector's quickest, whichever lap drove it",
+  "analysisFactorBraking": "Braking",
+  "analysisFactorCornering": "Cornering",
+  "analysisFactorExit": "Exit",
+  "analysisFactorConsistency": "Consistency",
+  "analysisFactorLine": "Line",
+  "analysisBrakingBehind": "You're carrying less brake into this one — {yours}G against {reference}G. Brake later and harder, then release earlier.",
+  "analysisBrakingAhead": "Braking is doing its job here, at {yours}G.",
+  "@analysisBrakingBehind": {
+    "placeholders": {
+      "yours": { "type": "String" },
+      "reference": { "type": "String" }
+    }
+  },
+  "@analysisBrakingAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisCorneringBehind": "You slowed to {yours} where your best held {reference}. Carry more speed through the middle.",
+  "analysisCorneringAhead": "Mid-corner speed is holding up at {yours}.",
+  "@analysisCorneringBehind": {
+    "placeholders": {
+      "yours": { "type": "String" },
+      "reference": { "type": "String" }
+    }
+  },
+  "@analysisCorneringAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisExitBehind": "You left this one at {yours} against {reference}. Get back to power sooner.",
+  "analysisExitAhead": "Exit speed is strong at {yours}.",
+  "@analysisExitBehind": {
+    "placeholders": {
+      "yours": { "type": "String" },
+      "reference": { "type": "String" }
+    }
+  },
+  "@analysisExitAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisConsistencyBehind": "Your times through here vary by {yours}. Repeat the same lap before chasing a faster one.",
+  "analysisConsistencyAhead": "You repeat this one well — {yours} spread.",
+  "@analysisConsistencyBehind": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "@analysisConsistencyAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisLineBehind": "Your line runs {yours} off the reference through here.",
+  "analysisLineAhead": "The line matches the reference within {yours}.",
+  "@analysisLineBehind": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "@analysisLineAhead": {
+    "placeholders": { "yours": { "type": "String" } }
+  },
+  "analysisNoDelta": "no time attributed",
+  "analysisInferredBraking": "Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.",
+
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
   "lapPlaybackSpeed": "Speed",
@@ -244,6 +341,30 @@
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",
   "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
+  "lapPlaybackShowMap": "Show the map",
+  "lapPlaybackShowGraph": "Show the graph",
+  "lapPlaybackChannels": "Channels",
+  "lapPlaybackChannelsTitle": "Channels",
+  "lapPlaybackChannelsMap": "Paint the map line",
+  "lapPlaybackPresets": "Presets",
+  "lapPlaybackPresetHandling": "Handling",
+  "lapPlaybackPresetPower": "Power",
+  "lapPlaybackPresetEffort": "Engine effort",
+  "lapPlaybackPresetTemperatures": "Temperatures",
+  "lapPlaybackPresetUnavailable": "Not recorded",
+  "lapPlaybackChannelsCustom": "Custom",
+  "lapPlaybackChannelsCap": "Up to three at a time, so the traces stay readable.",
+  "lapPlaybackChannelsFull": "That's three already. Turn one off to plot another.",
+  "lapPlaybackMapNone": "Lap time",
+  "lapPlaybackNoEngine": "This lap recorded no engine data. Pair an OBD-II adapter to log it.",
+  "lapPlaybackNoChannels": "Pick a channel to plot it here.",
+  "lapPlaybackChannelValue": "{value}{unit}",
+  "@lapPlaybackChannelValue": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
 
   "lapTimerEmptyTitle": "No track selected",
   "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",
@@ -360,6 +481,7 @@
 
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
+  "settingsRecording": "Recording",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
@@ -393,6 +515,133 @@
       "buildNumber": { "type": "String" }
     }
   },
+
+  "sessionExportAction": "Export CSV",
+  "sessionExportPreparing": "Preparing export…",
+  "sessionExportProgress": "{count} samples",
+  "@sessionExportProgress": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "sessionExportFailed": "Couldn't export this session.",
+
+  "devicesTitle": "Devices",
+  "devicesEmptyTitle": "No devices paired",
+  "devicesEmptyBody": "Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.",
+  "devicesAddAction": "Add device",
+  "devicesStatusConnected": "Connected",
+  "devicesStatusConnecting": "Connecting",
+  "devicesStatusDisconnected": "Not connected",
+  "devicesMacLabel": "MAC {address}",
+  "@devicesMacLabel": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "devicesIdentifierLabel": "ID {identifier}",
+  "@devicesIdentifierLabel": {
+    "description": "Used when the identifier is not a MAC address, which is every iOS device that doesn't publish its own serial. Labelling a CoreBluetooth UUID as a MAC would be wrong.",
+    "placeholders": { "identifier": { "type": "String" } }
+  },
+  "devicesRemoveSheetTitle": "Remove this device?",
+  "devicesRemoveSheetBody": "{name} will be unpaired from your account. You can add it again at any time.",
+  "@devicesRemoveSheetBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "devicesRemoveConfirm": "Remove",
+  "devicesRemoveFailed": "Couldn't remove that device. It's still paired.",
+  "devicesForgetHint": "Also forget this device in your phone's Bluetooth settings to finish removing it.",
+  "devicesSwipeHint": "Swipe a device to remove it",
+  "devicesTypeRaceBoxMini": "RaceBox Mini",
+  "devicesTypeVeepeak": "VEEPEAK",
+  "devicesTypeUnknown": "Unsupported device",
+
+  "devicesDetailTitle": "Device",
+  "devicesConnectAction": "Connect",
+  "devicesConnectingLabel": "Looking for this device…",
+  "devicesConnectedLabel": "Ready to record.",
+  "devicesDisconnectedLabel": "Orion will try to reconnect the next time it starts.",
+  "devicesChannelsAction": "Engine channels",
+  "devicesRepairTitle": "Can't find this device",
+  "devicesRepairBody": "If you removed it from your phone's Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.",
+  "devicesRepairAction": "Pair again",
+  "devicesRepairSheetTitle": "Pair this device again?",
+  "devicesRepairSheetBody": "{name} will be unpaired, then Orion will scan for it. Your recorded sessions aren't affected.",
+  "@devicesRepairSheetBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "devicesRepairConfirm": "Unpair and scan",
+
+  "pairingTitle": "Add a device",
+  "pairingPickTypeTitle": "What are you pairing?",
+  "pairingScanningLabel": "Scanning…",
+  "pairingRescanAction": "Scan again",
+  "pairingNoDevicesTitle": "Nothing found",
+  "pairingNoDevicesBody": "Make sure the device is powered on and within a few metres, then scan again.",
+  "pairingConnectingLabel": "Connecting to {name}…",
+  "@pairingConnectingLabel": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "pairingPermissionTitle": "Bluetooth access",
+  "pairingPermissionBody": "Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.",
+  "pairingPermissionAllow": "Allow Bluetooth",
+  "pairingPermissionSettings": "Open settings",
+  "pairingAdapterOffTitle": "Bluetooth is off",
+  "pairingAdapterOffBody": "Turn Bluetooth on to pair a device.",
+  "pairingAlreadyPaired": "That device is already paired.",
+  "pairingTypeAlreadyPaired": "You already have one of these paired. Remove it first.",
+  "devicesAlreadyPaired": "Already paired",
+  "pairingSignalLabel": "{rssi} dBm",
+  "@pairingSignalLabel": {
+    "placeholders": { "rssi": { "type": "int" } }
+  },
+  "pairingComingSoon": "Support for this device is coming soon.",
+
+  "obdChannelsTitle": "Engine channels",
+  "obdChannelsIntro": "Channels are read one at a time over the adapter, so fewer of them means each is read more often.",
+  "obdChannelsStandard": "Standard",
+  "obdChannelsCustom": "Custom",
+  "obdChannelsAdd": "Add a channel",
+  "obdChannelsEmptyBody": "Pick at least one channel and your next session will log it alongside your laps.",
+  "obdChannelsRetired": "No answer",
+  "obdChannelsRetiredHint": "Your car did not answer the channels marked \"No answer\". They will be empty in an export.",
+  "obdChannelDetail": "{request} · {unit}",
+  "@obdChannelDetail": {
+    "placeholders": {
+      "request": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "obdChannelName": "Name",
+  "obdChannelNameHint": "Boost (psi)",
+  "obdChannelNameHelp": "This becomes the column heading in an exported file.",
+  "obdChannelUnit": "Unit",
+  "obdChannelMode": "Mode",
+  "obdChannelPid": "PID",
+  "obdChannelPidHint": "1E1C",
+  "obdChannelBytes": "Bytes",
+  "obdChannelSigned": "Signed",
+  "obdChannelScale": "Scale",
+  "obdChannelOffset": "Offset",
+  "obdChannelHeader": "ECU header",
+  "obdChannelHeaderHint": "7E0, optional",
+  "obdChannelFormulaHelp": "Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.",
+  "obdChannelSave": "Save channel",
+  "obdChannelTest": "Test",
+  "obdChannelTestReading": "Reading {value}{unit}",
+  "@obdChannelTestReading": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "obdChannelTestNoAnswer": "No answer. Check the PID, and that the ignition is on.",
+  "obdChannelTestNoAdapter": "Pair an OBD-II adapter first.",
+  "obdChannelInvalidName": "Give the channel a name.",
+  "obdChannelInvalidPid": "A PID is whole bytes of hex, like 0C or 1E1C.",
+  "obdChannelInvalidNumber": "That is not a number.",
+  "obdChannelDuplicateName": "A channel already uses that name.",
+
+  "stopwatchObdLive": "OBD",
+  "stopwatchObdConnecting": "OBD…",
+  "stopwatchObdLost": "OBD lost",
 
   "comingSoonLabel": "Coming soon"
 }
