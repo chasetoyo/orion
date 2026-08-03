@@ -1,0 +1,30 @@
+{
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "projectId": "perseus-b1d4c",
+                    "appId": "1:980331954391:android:c56217d1077080b3133092",
+                    "fileOutput": "android/app/google-services.json"
+                }
+            },
+            "ios": {
+                "default": {
+                    "projectId": "perseus-b1d4c",
+                    "appId": "1:980331954391:ios:723a673af22efa03133092",
+                    "uploadDebugSymbols": false,
+                    "fileOutput": "ios/Runner/GoogleService-Info.plist"
+                }
+            },
+            "dart": {
+                "lib/core/config/firebase_options.dart": {
+                    "projectId": "perseus-b1d4c",
+                    "configurations": {
+                        "android": "1:980331954391:android:c56217d1077080b3133092",
+                        "ios": "1:980331954391:ios:723a673af22efa03133092"
+                    }
+                }
+            }
+        }
+    }
+}
