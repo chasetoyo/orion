@@ -15,6 +15,7 @@ class AppConfig {
     required this.receiveTimeout,
     required this.mqttHost,
     required this.mqttPort,
+    required this.firebaseAuthEmulatorHost,
   });
 
   /// Reads the ambient configuration supplied at build time.
@@ -44,6 +45,10 @@ class AppConfig {
       // Placeholder: EMQX broker for live session sharing.
       mqttHost: const String.fromEnvironment('MQTT_HOST'),
       mqttPort: const int.fromEnvironment('MQTT_PORT', defaultValue: 8883),
+      // Empty string disables the emulator. Format: "host:port".
+      firebaseAuthEmulatorHost: const String.fromEnvironment(
+        'FIREBASE_AUTH_EMULATOR_HOST',
+      ),
     );
   }
 
@@ -58,6 +63,10 @@ class AppConfig {
 
   final String mqttHost;
   final int mqttPort;
+
+  /// Firebase Auth emulator address in "host:port" format, or empty to use
+  /// the production endpoint. Only honoured in debug and profile builds.
+  final String firebaseAuthEmulatorHost;
 
   bool get isProduction => environment == AppEnvironment.prod;
 
