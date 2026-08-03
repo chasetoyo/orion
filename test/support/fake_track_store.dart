@@ -71,9 +71,21 @@ class FakeLocationService implements LocationService {
     Stream<PositionFix>? fixes,
   }) : _fixes = fixes;
 
-  final GeoPoint? position;
-  final LocationAvailability state;
+  GeoPoint? position;
+  LocationAvailability state;
   final Stream<PositionFix>? _fixes;
+
+  /// What [state] becomes once [request] has been answered, standing in for a
+  /// driver tapping Allow. Null leaves the answer unchanged, which is what a
+  /// refusal looks like.
+  LocationAvailability? grantOnRequest;
+
+  /// Where [position] lands once permission is granted, since a fake that
+  /// already held a fix could never show the list re-sorting.
+  GeoPoint? positionOnGrant;
+
+  /// Set by [request], so a test can assert a prompt was actually raised.
+  int requestCount = 0;
 
   /// Set by [requestAlways], so a test can assert the escalation happened.
   bool didRequestAlways = false;
@@ -86,7 +98,15 @@ class FakeLocationService implements LocationService {
   Future<LocationAvailability> availability() async => state;
 
   @override
-  Future<LocationAvailability> request() async => state;
+  Future<LocationAvailability> request() async {
+    requestCount++;
+    final LocationAvailability? granted = grantOnRequest;
+    if (granted != null) {
+      state = granted;
+      if (positionOnGrant != null) position = positionOnGrant;
+    }
+    return state;
+  }
 
   @override
   Future<LocationAvailability> requestAlways() async {

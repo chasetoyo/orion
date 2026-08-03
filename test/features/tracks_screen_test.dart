@@ -17,6 +17,7 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/location/location_service.dart';
 import 'package:orion/widgets/rl_chip.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_search_field.dart';
@@ -74,12 +75,13 @@ Widget _host({
   GeoPoint? position = _origin,
   UnitSystem units = UnitSystem.imperial,
   ScriptedHttpService? http,
+  FakeLocationService? location,
 }) {
   return ProviderScope(
     overrides: <Override>[
       trackStoreProvider.overrideWithValue(FakeTrackStore(tracks ?? _catalog)),
       locationServiceProvider.overrideWithValue(
-        FakeLocationService(position: position),
+        location ?? FakeLocationService(position: position),
       ),
       // The screen kicks off a sync on first build; give it something inert.
       httpServiceProvider.overrideWithValue(
@@ -123,6 +125,78 @@ Future<void> _pullToRefresh(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('opening the tab asks for location', (WidgetTester tester) async {
+    // The list sorts by distance out of the box and had no way to get one:
+    // nothing outside the lap timer ever raised the prompt, so a driver who
+    // never opened the timer got an alphabetical list under "Nearest".
+    final FakeLocationService location = FakeLocationService(
+      state: LocationAvailability.denied,
+    );
+    await tester.pumpWidget(_host(location: location));
+    await tester.pumpAndSettle();
+
+    expect(location.requestCount, 1);
+  });
+
+  testWidgets('the location notice prompts when tapped', (
+    WidgetTester tester,
+  ) async {
+    // It used to name the problem and offer nothing, so a driver read "no
+    // location" and had nowhere to go.
+    final FakeLocationService location = FakeLocationService(
+      state: LocationAvailability.denied,
+    )..grantOnRequest = LocationAvailability.grantedWhileInUse;
+    await tester.pumpWidget(_host(location: location, position: null));
+    await tester.pumpAndSettle();
+
+    // The launch ask already fired once and was refused; reset so the tap is
+    // what the count measures.
+    location
+      ..requestCount = 0
+      ..state = LocationAvailability.denied;
+
+    await tester.tap(find.widgetWithText(RlChip, 'Sort & filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Allow location'), findsOneWidget);
+
+    await tester.tap(find.text('Allow location'));
+    await tester.pumpAndSettle();
+    expect(location.requestCount, 1);
+  });
+
+  testWidgets('a permanently refused notice offers settings instead', (
+    WidgetTester tester,
+  ) async {
+    final FakeLocationService location = FakeLocationService(
+      state: LocationAvailability.deniedForever,
+    );
+    await tester.pumpWidget(_host(location: location, position: null));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(RlChip, 'Sort & filter'));
+    await tester.pumpAndSettle();
+
+    // The OS will not show a prompt again, so "Allow" would be a button that
+    // visibly does nothing.
+    expect(find.text('Allow location'), findsNothing);
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+    expect(location.didOpenAppSettings, isTrue);
+  });
+
+  testWidgets('a tab opened with permission already held asks nothing', (
+    WidgetTester tester,
+  ) async {
+    final FakeLocationService location = FakeLocationService(
+      position: _origin,
+      state: LocationAvailability.grantedWhileInUse,
+    );
+    await tester.pumpWidget(_host(location: location));
+    await tester.pumpAndSettle();
+
+    expect(location.requestCount, 0);
+  });
+
   group('the list', () {
     testWidgets('shows every stored track with a drawn layout', (
       WidgetTester tester,

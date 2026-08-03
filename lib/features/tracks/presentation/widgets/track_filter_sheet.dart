@@ -6,11 +6,14 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_track.dart';
+import '../../../../services/location/location_providers.dart';
+import '../../../../services/location/location_service.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_sheet.dart';
+import '../../application/location_access_controller.dart';
 import '../../application/track_filters.dart';
 import '../../application/tracks_providers.dart';
 
@@ -37,6 +40,10 @@ class _TrackFilterSheet extends ConsumerWidget {
       trackFiltersProvider.notifier,
     );
     final bool distanceUnavailable = ref.watch(distanceSortUnavailableProvider);
+    final LocationAvailability availability =
+        ref.watch(locationAvailabilityProvider).valueOrNull ??
+        LocationAvailability.denied;
+    final bool requesting = ref.watch(locationAccessControllerProvider);
 
     return RlSheet(
       title: strings.tracksSortFilterTitle,
@@ -59,8 +66,21 @@ class _TrackFilterSheet extends ConsumerWidget {
         if (distanceUnavailable) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           RlNotice(
-            message: strings.tracksLocationUnavailable,
+            message: availability == LocationAvailability.deniedForever
+                ? strings.tracksLocationDeniedForever
+                : strings.tracksLocationUnavailable,
             tone: RlNoticeTone.info,
+            // The notice used to be a dead end: it named the problem and
+            // offered nothing, so a driver read "no location" and had nowhere
+            // to go. The controller decides between a prompt and a trip to
+            // settings, since only it knows which the OS will still honour.
+            actionLabel: availability.isRequestable
+                ? strings.tracksLocationAllow
+                : strings.tracksLocationSettings,
+            isBusy: requesting,
+            onAction: ref
+                .read(locationAccessControllerProvider.notifier)
+                .request,
           ),
         ],
 

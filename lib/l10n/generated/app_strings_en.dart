@@ -260,6 +260,9 @@ class AppStringsEn extends AppStrings {
   String get menuAbout => 'About';
 
   @override
+  String get menuSignedOutName => 'Your profile';
+
+  @override
   String menuSignedInAs(String email) {
     return 'Signed in as $email';
   }
@@ -301,6 +304,16 @@ class AppStringsEn extends AppStrings {
   @override
   String get tracksLocationUnavailable =>
       'Sorted A–Z. Allow location access to sort by distance.';
+
+  @override
+  String get tracksLocationDeniedForever =>
+      'Sorted A–Z. Location is turned off for Orion, so nearest-first isn\'t available.';
+
+  @override
+  String get tracksLocationAllow => 'Allow location';
+
+  @override
+  String get tracksLocationSettings => 'Open settings';
 
   @override
   String get tracksSortFilterAction => 'Sort & filter';

@@ -4,13 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_tab_bar.dart';
 import '../../devices/application/device_connection_controller.dart';
 import '../../lap_timer/presentation/lap_timer_screen.dart';
 import '../../sessions/presentation/sessions_screen.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../../tracks/presentation/tracks_screen.dart';
 import '../application/upload_scheduler.dart';
 import '../shell_tab.dart';
@@ -47,14 +45,9 @@ class HomeShell extends ConsumerWidget {
       appBar: RlAppBar(
         title: current.title(strings),
         eyebrow: strings.appName,
+        // No actions. Settings is in the drawer, under the same tune icon —
+        // a second entry point to one screen, two taps apart, was just noise.
         showMenuButton: true,
-        actions: <Widget>[
-          RlIconButton(
-            icon: const Icon(Icons.tune_rounded, size: 20),
-            semanticLabel: strings.settingsTitle,
-            onPressed: () => Navigator.of(context).push(SettingsScreen.route()),
-          ),
-        ],
       ),
       bottomBar: RlTabBar(
         currentIndex: current.index,

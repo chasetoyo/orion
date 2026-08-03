@@ -96,6 +96,7 @@
   "menuLeaderboard": "Leaderboard",
   "menuDevices": "Devices",
   "menuAbout": "About",
+  "menuSignedOutName": "Your profile",
   "menuSignedInAs": "Signed in as {email}",
   "@menuSignedInAs": {
     "placeholders": { "email": { "type": "String" } }
@@ -113,6 +114,9 @@
   "tracksNoMatchBody": "Try a different search, or clear the filters you've set.",
   "tracksSyncFailed": "Couldn't refresh the catalog. Showing what's already on this device.",
   "tracksLocationUnavailable": "Sorted A–Z. Allow location access to sort by distance.",
+  "tracksLocationDeniedForever": "Sorted A–Z. Location is turned off for Orion, so nearest-first isn't available.",
+  "tracksLocationAllow": "Allow location",
+  "tracksLocationSettings": "Open settings",
 
   "tracksSortFilterAction": "Sort & filter",
   "tracksSortFilterTitle": "Sort & filter",

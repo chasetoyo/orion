@@ -25,8 +25,19 @@ class RlFloatingHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   final Widget child;
 
-  /// Content height.
+  /// Height of [child] itself. The padding around it is added on top — see
+  /// [maxExtent].
   final double height;
+
+  /// The inset around [child]. Named rather than inlined because the extent
+  /// has to add it back: a sliver header's extent is the whole band, padding
+  /// included, and the child gets whatever is left.
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(
+    AppSpacing.gutter,
+    AppSpacing.sm,
+    AppSpacing.gutter,
+    AppSpacing.md,
+  );
 
   /// Drives the snap animation. A floating header with a [snapConfiguration]
   /// silently refuses to come back without one — the base class returns null,
@@ -55,23 +66,19 @@ class RlFloatingHeaderDelegate extends SliverPersistentHeaderDelegate {
           ),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.gutter,
-          AppSpacing.sm,
-          AppSpacing.gutter,
-          AppSpacing.md,
-        ),
-        child: child,
-      ),
+      child: Padding(padding: _padding, child: child),
     );
   }
 
+  /// [height] plus the padding, because a sliver header's extent is the whole
+  /// band. Returning just [height] was silently crushing the child: the search
+  /// field asks for 46pt and was handed 26, so it and the sort chip beside it
+  /// came out squeezed on every phone.
   @override
-  double get maxExtent => height;
+  double get maxExtent => height + _padding.vertical;
 
   @override
-  double get minExtent => height;
+  double get minExtent => maxExtent;
 
   /// Without this the header follows the finger and can sit half-shown. With
   /// it, releasing snaps it fully in or fully out.

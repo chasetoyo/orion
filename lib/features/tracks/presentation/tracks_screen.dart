@@ -17,6 +17,7 @@ import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
 import '../../settings/application/units_controller.dart';
+import '../application/location_access_controller.dart';
 import '../application/track_filters.dart';
 import '../application/track_listing.dart';
 import '../application/track_sync_controller.dart';
@@ -48,6 +49,12 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(ref.read(trackSyncControllerProvider.notifier).sync());
+      // The distance sort is the default, and it needs a position. Asking here
+      // rather than at launch keeps the prompt next to the thing that explains
+      // it — a list that is about to say "Nearest".
+      unawaited(
+        ref.read(locationAccessControllerProvider.notifier).requestIfUnasked(),
+      );
     });
   }
 

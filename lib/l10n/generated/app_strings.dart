@@ -550,6 +550,12 @@ abstract class AppStrings {
   /// **'About'**
   String get menuAbout;
 
+  /// No description provided for @menuSignedOutName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile'**
+  String get menuSignedOutName;
+
   /// No description provided for @menuSignedInAs.
   ///
   /// In en, this message translates to:
@@ -621,6 +627,24 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Sorted A–Z. Allow location access to sort by distance.'**
   String get tracksLocationUnavailable;
+
+  /// No description provided for @tracksLocationDeniedForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted A–Z. Location is turned off for Orion, so nearest-first isn\'t available.'**
+  String get tracksLocationDeniedForever;
+
+  /// No description provided for @tracksLocationAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location'**
+  String get tracksLocationAllow;
+
+  /// No description provided for @tracksLocationSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get tracksLocationSettings;
 
   /// No description provided for @tracksSortFilterAction.
   ///

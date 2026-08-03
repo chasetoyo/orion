@@ -5,12 +5,14 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
+import '../../../../services/api/models/api_profile.dart';
 import '../../../../services/auth/auth_providers.dart';
 import '../../../../services/auth/auth_user.dart';
+import '../../../../widgets/rl_avatar.dart';
 import '../../../../widgets/rl_list_row.dart';
-import '../../../../widgets/rl_logo.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../devices/presentation/devices_screen.dart';
+import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
 
@@ -57,16 +59,7 @@ class AppDrawer extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const SizedBox(height: AppSpacing.xl),
-              RlWordmark(label: strings.appName, markSize: 28),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                user?.email == null
-                    ? strings.appTagline
-                    : strings.menuSignedInAs(user!.email!),
-                style: context.typography.bodySmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              _DrawerIdentity(fallbackEmail: user?.email),
               const SizedBox(height: AppSpacing.lg),
               Divider(color: palette.hairline),
               RlListRow(
@@ -114,6 +107,68 @@ class AppDrawer extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Who is signed in, at the top of the drawer.
+///
+/// The photo and the driver's name, not their email address. An email is an
+/// account credential, not an identity — it is the least recognisable thing we
+/// hold about someone, and putting it here made the menu read like a settings
+/// page rather than the driver's own.
+///
+/// Falls back gracefully, because the profile arrives over the network and the
+/// drawer opens at tracks with no signal: the avatar shows an initial, and the
+/// subtitle drops to the email only when there is no name yet.
+class _DrawerIdentity extends ConsumerWidget {
+  const _DrawerIdentity({required this.fallbackEmail});
+
+  final String? fallbackEmail;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final ApiProfile? profile = ref.watch(profileProvider).valueOrNull;
+    final String? photoPath = ref.watch(localProfilePhotoProvider).valueOrNull;
+    final String? name = profile?.displayName;
+
+    return Row(
+      children: <Widget>[
+        RlAvatar(
+          diameter: 48,
+          localPath: photoPath,
+          imageUrl: profile?.profilePhotoUrl,
+          fallbackLabel: name ?? fallbackEmail,
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                name ?? strings.menuSignedOutName,
+                style: context.typography.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              // The username is what other drivers will see on a leaderboard,
+              // so it is worth a line. Without one, the email at least says
+              // which account this is.
+              if (profile?.username != null || fallbackEmail != null)
+                Text(
+                  profile?.username ?? fallbackEmail!,
+                  style: context.typography.bodySmall?.copyWith(
+                    color: context.palette.inkMuted,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
