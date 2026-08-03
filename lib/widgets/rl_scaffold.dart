@@ -34,7 +34,11 @@ class RlScaffold extends StatelessWidget {
         // would fight the map and chart gestures on the content screens.
         drawerEnableOpenDragGesture: false,
         appBar: appBar,
-        body: body,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: body,
+        ),
         bottomNavigationBar: bottomBar,
       ),
     );
