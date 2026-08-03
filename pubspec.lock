@@ -45,8 +45,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/ble_core"
-      ref: "554ee5b7534daa45655aea98996e69bf4113a84c"
-      resolved-ref: "554ee5b7534daa45655aea98996e69bf4113a84c"
+      ref: "87d646956488008dadd80f23b4c489ae6fc2c6b9"
+      resolved-ref: "87d646956488008dadd80f23b4c489ae6fc2c6b9"
       url: "git@github.com:chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -262,8 +262,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/elm327_obd"
-      ref: "554ee5b7534daa45655aea98996e69bf4113a84c"
-      resolved-ref: "554ee5b7534daa45655aea98996e69bf4113a84c"
+      ref: "87d646956488008dadd80f23b4c489ae6fc2c6b9"
+      resolved-ref: "87d646956488008dadd80f23b4c489ae6fc2c6b9"
       url: "git@github.com:chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -271,8 +271,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/elm327_obd_bluetooth"
-      ref: "claude/flutter-orion-init-is9eky"
-      resolved-ref: "554ee5b7534daa45655aea98996e69bf4113a84c"
+      ref: main
+      resolved-ref: "87d646956488008dadd80f23b4c489ae6fc2c6b9"
       url: "git@github.com:chasetoyo/spring.git"
     source: git
     version: "0.2.0"
@@ -956,8 +956,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/racebox_ble"
-      ref: "claude/flutter-orion-init-is9eky"
-      resolved-ref: "554ee5b7534daa45655aea98996e69bf4113a84c"
+      ref: main
+      resolved-ref: "87d646956488008dadd80f23b4c489ae6fc2c6b9"
       url: "git@github.com:chasetoyo/spring.git"
     source: git
     version: "0.1.0"

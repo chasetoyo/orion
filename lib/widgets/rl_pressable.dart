@@ -33,6 +33,7 @@ class RlPressable extends StatefulWidget {
     this.feedback = RlPressFeedback.selection,
     this.highlight,
     this.highlightRadius = AppRadii.md,
+    this.darkenOnPress = false,
     this.semanticLabel,
     super.key,
   });
@@ -51,6 +52,13 @@ class RlPressable extends StatefulWidget {
   final Color? highlight;
 
   final double highlightRadius;
+
+  /// Paints a translucent black scrim over the child while held, clipped to
+  /// [highlightRadius]. Unlike [highlight], which paints behind the child and
+  /// only reads on content with gaps (list rows, icons), this paints on top —
+  /// for solid or gradient-filled controls where a wash behind the content
+  /// would be completely covered.
+  final bool darkenOnPress;
 
   final String? semanticLabel;
 
@@ -97,6 +105,28 @@ class _RlPressableState extends State<RlPressable> {
           ),
         ),
         child: content,
+      );
+    }
+
+    if (widget.darkenOnPress) {
+      content = ClipRRect(
+        borderRadius: BorderRadius.circular(widget.highlightRadius),
+        child: Stack(
+          children: <Widget>[
+            content,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  key: const ValueKey<String>('rl-pressable-darken'),
+                  opacity: _held ? 0.14 : 0,
+                  duration: AppDurations.instant,
+                  curve: AppCurves.standard,
+                  child: const ColoredBox(color: Colors.black),
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     }
 

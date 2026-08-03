@@ -12,14 +12,31 @@ import 'verify_email_screen.dart';
 /// Chooses the root of the tree from the auth stream.
 ///
 /// The only place that decides signed-in vs signed-out. Screens never navigate
-/// on sign-in or sign-out — they change the auth state and this rebuilds, so
-/// there is no route stack to unwind and no way to land on a stale screen.
+/// on sign-in or sign-out — they change the auth state and this rebuilds. Some
+/// screens (sign-up, forgot-password) are still reached by a plain
+/// [Navigator.push], so this is also the only place allowed to pop back to
+/// itself when that push needs unwinding — see the listener below.
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<AuthUser?> authState = ref.watch(authStateProvider);
+
+    // Sign-up and forgot-password are reached via Navigator.push, so they sit
+    // on top of this gate. Gaining a session doesn't unwind that push on its
+    // own, which would leave the swap below correct but invisible — so this
+    // is the one place allowed to pop, back to the gate itself.
+    ref.listen<AsyncValue<AuthUser?>>(authStateProvider, (
+      AsyncValue<AuthUser?>? previous,
+      AsyncValue<AuthUser?> next,
+    ) {
+      final bool gainedSession =
+          previous?.valueOrNull == null && next.valueOrNull != null;
+      if (gainedSession) {
+        Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
+      }
+    });
 
     return AnimatedSwitcher(
       duration: AppDurations.standard,
