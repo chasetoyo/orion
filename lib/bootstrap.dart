@@ -10,6 +10,7 @@ import 'core/config/firebase_options.dart';
 import 'core/storage/key_value_store.dart';
 import 'core/storage/storage_providers.dart';
 import 'services/auth/auth_providers.dart';
+import 'services/auth/firebase/firebase_auth_service.dart';
 import 'services/http/http_providers.dart';
 
 /// Prepares everything the widget tree assumes is already in place, then
@@ -30,7 +31,7 @@ Future<List<Override>> bootstrap() async {
 
   final AppConfig config = AppConfig.fromEnvironment();
   final SharedPreferencesStore store = await SharedPreferencesStore.open();
-  final bool firebaseReady = await _initializeFirebase();
+  final bool firebaseReady = await _initializeFirebase(config);
 
   return <Override>[
     appConfigProvider.overrideWithValue(config),
@@ -39,7 +40,7 @@ Future<List<Override>> bootstrap() async {
   ];
 }
 
-Future<bool> _initializeFirebase() async {
+Future<bool> _initializeFirebase(AppConfig config) async {
   if (!DefaultFirebaseOptions.isConfigured) {
     debugPrint(
       'Orion: Firebase placeholders are unset — running without auth. '
@@ -50,6 +51,9 @@ Future<bool> _initializeFirebase() async {
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
+    );
+    await FirebaseAuthService.useAuthEmulatorIfConfigured(
+      config.firebaseAuthEmulatorHost,
     );
     return true;
   } catch (error, stackTrace) {

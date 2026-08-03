@@ -76,12 +76,12 @@ dependencies:
   elm327_obd_bluetooth:
     git:
       url: git@github.com:chasetoyo/spring.git
-      ref: claude/flutter-orion-init-is9eky
+      ref: main
       path: packages/elm327_obd_bluetooth
   racebox_ble:
     git:
       url: git@github.com:chasetoyo/spring.git
-      ref: claude/flutter-orion-init-is9eky
+      ref: main
       path: packages/racebox_ble
 
   # Hands an exported file to the OS share sheet. Confined to

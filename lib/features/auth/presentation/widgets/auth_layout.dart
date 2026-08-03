@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../widgets/rl_logo.dart';
+import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_scaffold.dart';
 
 /// Shared frame for the three auth screens: mark, heading, subheading, form.
@@ -130,8 +131,11 @@ class AuthSwitchPrompt extends StatelessWidget {
       children: <Widget>[
         Text(prompt, style: context.typography.bodySmall),
         const SizedBox(width: AppSpacing.xs),
-        GestureDetector(
-          onTap: onTap,
+        RlPressable(
+          onPressed: onTap,
+          darkenOnPress: true,
+          highlightRadius: AppRadii.sm,
+          semanticLabel: actionLabel,
           child: Text(
             actionLabel,
             style: context.typography.bodySmall?.copyWith(

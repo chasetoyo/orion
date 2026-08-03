@@ -66,6 +66,7 @@ class RlButton extends StatelessWidget {
       onPressed: enabled ? onPressed : null,
       // A button is a commitment, not a browse — it gets the heavier tick.
       feedback: RlPressFeedback.action,
+      darkenOnPress: true,
       semanticLabel: label,
       child: AnimatedContainer(
         duration: AppDurations.quick,

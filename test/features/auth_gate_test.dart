@@ -5,9 +5,12 @@ import 'package:orion/app.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/auth/presentation/sign_in_screen.dart';
+import 'package:orion/features/auth/presentation/sign_up_screen.dart';
+import 'package:orion/features/auth/presentation/verify_email_screen.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 import 'package:orion/widgets/rl_tab_bar.dart';
@@ -74,6 +77,32 @@ void main() {
 
     expect(find.byType(SignInScreen), findsOneWidget);
   });
+
+  testWidgets(
+    'reveals the verify-email screen right after sign-up, without a pop',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_app(FakeAuthService()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SignUpScreen), findsOneWidget);
+
+      final Finder fields = find.descendant(
+        of: find.byType(SignUpScreen),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), 'driver@example.com');
+      await tester.enterText(fields.at(1), 'password123');
+      await tester.enterText(fields.at(2), 'password123');
+
+      await tester.tap(find.widgetWithText(RlButton, 'Create account'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignUpScreen), findsNothing);
+      expect(find.byType(VerifyEmailScreen), findsOneWidget);
+    },
+  );
 
   testWidgets('sign-out confirmation is a sheet, not a dialog', (
     WidgetTester tester,

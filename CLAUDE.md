@@ -221,6 +221,12 @@ run and buries the real diff in whitespace noise; formatting the whole tree
 on every pass keeps that drift at zero instead of letting it accumulate for
 someone else to trip over.
 
+While iterating, run only the test files touching what changed (e.g.
+`flutter test test/widgets/rl_button_test.dart`), not the whole suite —
+the full run is slow enough to break flow and isn't needed to check a
+single fix. Run the full `flutter test` once, at the end, before calling
+the work done or handing it off.
+
 ## Backend contract
 
 Perseus is documented by `docs/perseus-swagger.json` (a copy of the backend's

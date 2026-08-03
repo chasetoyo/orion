@@ -33,6 +33,7 @@ class RlPressable extends StatefulWidget {
     this.feedback = RlPressFeedback.selection,
     this.highlight,
     this.highlightRadius = AppRadii.md,
+    this.darkenOnPress = false,
     this.semanticLabel,
     super.key,
   });
@@ -51,6 +52,13 @@ class RlPressable extends StatefulWidget {
   final Color? highlight;
 
   final double highlightRadius;
+
+  /// Paints a translucent black scrim over the child while held, clipped to
+  /// [highlightRadius]. Unlike [highlight], which paints behind the child and
+  /// only reads on content with gaps (list rows, icons), this paints on top —
+  /// for solid or gradient-filled controls where a wash behind the content
+  /// would be completely covered.
+  final bool darkenOnPress;
 
   final String? semanticLabel;
 
@@ -85,10 +93,16 @@ class _RlPressableState extends State<RlPressable> {
   Widget build(BuildContext context) {
     final Color? highlight = widget.highlight;
 
+    // Engaging is instant — a real tap's down-to-up cycle can be shorter than
+    // any animation, so an animated press-in barely starts before it reverses
+    // and never reads as a response. Releasing still animates, so letting go
+    // (or a long hold settling back) gets the intended bounce.
+    final Duration pressDuration = _held ? Duration.zero : AppDurations.instant;
+
     Widget content = widget.child;
     if (highlight != null) {
       content = AnimatedContainer(
-        duration: AppDurations.instant,
+        duration: pressDuration,
         curve: AppCurves.standard,
         decoration: BoxDecoration(
           color: _held ? highlight : Colors.transparent,
@@ -97,6 +111,28 @@ class _RlPressableState extends State<RlPressable> {
           ),
         ),
         child: content,
+      );
+    }
+
+    if (widget.darkenOnPress) {
+      content = ClipRRect(
+        borderRadius: BorderRadius.circular(widget.highlightRadius),
+        child: Stack(
+          children: <Widget>[
+            content,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  key: const ValueKey<String>('rl-pressable-darken'),
+                  opacity: _held ? 0.14 : 0,
+                  duration: pressDuration,
+                  curve: AppCurves.standard,
+                  child: const ColoredBox(color: Colors.black),
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
@@ -113,7 +149,7 @@ class _RlPressableState extends State<RlPressable> {
         onLongPress: widget.onLongPress,
         child: AnimatedScale(
           scale: _held ? widget.scale : 1,
-          duration: AppDurations.instant,
+          duration: pressDuration,
           // Overshoot on release only: held, it should track the finger
           // directly; released, the small bounce is what sells the control as
           // a physical thing.

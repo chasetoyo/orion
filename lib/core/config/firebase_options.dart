@@ -18,19 +18,22 @@ import 'package:flutter/foundation.dart'
 /// re-adding it, or delete the guard in `firebase_initializer.dart`.
 abstract final class DefaultFirebaseOptions {
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: '', // TODO(config): Firebase Android API key.
-    appId: '', // TODO(config): e.g. 1:000000000000:android:0000000000000000
-    messagingSenderId: '', // TODO(config): project number.
-    projectId: '', // TODO(config): Firebase project id.
-    storageBucket: '', // TODO(config): e.g. <project-id>.appspot.com
+    apiKey: 'AIzaSyCoGkHf_EbhVPAYlBtsUiW7JtHLvkIroD4',
+    appId: '1:980331954391:android:c56217d1077080b3133092',
+    messagingSenderId: '980331954391',
+    projectId: 'perseus-b1d4c',
+    storageBucket: 'perseus-b1d4c.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: '', // TODO(config): Firebase iOS API key.
-    appId: '', // TODO(config): e.g. 1:000000000000:ios:0000000000000000
-    messagingSenderId: '', // TODO(config): project number.
-    projectId: '', // TODO(config): Firebase project id.
-    storageBucket: '', // TODO(config): e.g. <project-id>.appspot.com
+    apiKey: 'AIzaSyA5EAKO3BpuvP6sL0pgfze2tm6mr_8UaAQ',
+    appId: '1:980331954391:ios:723a673af22efa03133092',
+    messagingSenderId: '980331954391',
+    projectId: 'perseus-b1d4c',
+    storageBucket: 'perseus-b1d4c.firebasestorage.app',
+    androidClientId:
+        '980331954391-fnl2ivqf907fohoc677g8jc7b8t2gjr4.apps.googleusercontent.com',
+    iosClientId:
+        '980331954391-hldrien9v745jie1qsl3mo2jdmufsj85.apps.googleusercontent.com',
     iosBundleId: 'com.chasetoyo.orion',
   );
 

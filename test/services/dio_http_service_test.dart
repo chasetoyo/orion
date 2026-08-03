@@ -64,6 +64,7 @@ const AppConfig _config = AppConfig(
   receiveTimeout: Duration(seconds: 1),
   mqttHost: '',
   mqttPort: 8883,
+  firebaseAuthEmulatorHost: '',
 );
 
 /// The production client, with the network swapped for [adapter].
