@@ -93,10 +93,16 @@ class _RlPressableState extends State<RlPressable> {
   Widget build(BuildContext context) {
     final Color? highlight = widget.highlight;
 
+    // Engaging is instant — a real tap's down-to-up cycle can be shorter than
+    // any animation, so an animated press-in barely starts before it reverses
+    // and never reads as a response. Releasing still animates, so letting go
+    // (or a long hold settling back) gets the intended bounce.
+    final Duration pressDuration = _held ? Duration.zero : AppDurations.instant;
+
     Widget content = widget.child;
     if (highlight != null) {
       content = AnimatedContainer(
-        duration: AppDurations.instant,
+        duration: pressDuration,
         curve: AppCurves.standard,
         decoration: BoxDecoration(
           color: _held ? highlight : Colors.transparent,
@@ -119,7 +125,7 @@ class _RlPressableState extends State<RlPressable> {
                 child: AnimatedOpacity(
                   key: const ValueKey<String>('rl-pressable-darken'),
                   opacity: _held ? 0.14 : 0,
-                  duration: AppDurations.instant,
+                  duration: pressDuration,
                   curve: AppCurves.standard,
                   child: const ColoredBox(color: Colors.black),
                 ),
@@ -143,7 +149,7 @@ class _RlPressableState extends State<RlPressable> {
         onLongPress: widget.onLongPress,
         child: AnimatedScale(
           scale: _held ? widget.scale : 1,
-          duration: AppDurations.instant,
+          duration: pressDuration,
           // Overshoot on release only: held, it should track the finger
           // directly; released, the small bounce is what sells the control as
           // a physical thing.
