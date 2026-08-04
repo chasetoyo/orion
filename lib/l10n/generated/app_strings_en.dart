@@ -675,6 +675,12 @@ class AppStringsEn extends AppStrings {
   String get sessionsScoring => 'Scoring…';
 
   @override
+  String get sessionsGroupPending => 'Not uploaded';
+
+  @override
+  String get sessionsGroupUndated => 'No date';
+
+  @override
   String get sessionsPendingWaiting => 'Waiting';
 
   @override

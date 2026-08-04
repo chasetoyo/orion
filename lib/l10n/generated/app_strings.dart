@@ -1240,6 +1240,18 @@ abstract class AppStrings {
   /// **'Scoring…'**
   String get sessionsScoring;
 
+  /// No description provided for @sessionsGroupPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded'**
+  String get sessionsGroupPending;
+
+  /// No description provided for @sessionsGroupUndated.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get sessionsGroupUndated;
+
   /// No description provided for @sessionsPendingWaiting.
   ///
   /// In en, this message translates to:

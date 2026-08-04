@@ -120,7 +120,11 @@ class _TrackLayoutPainter extends CustomPainter {
       ),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = size.shortestSide * 0.075
+        // Thin enough that a hairpin stays a hairpin. At the old weight a
+        // 44pt mark drew a 3.3pt line, and any two corners closer together
+        // than that merged into one blob — the mark went bold at the cost of
+        // the detail that makes one circuit recognisable from another.
+        ..strokeWidth = size.shortestSide * 0.05
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..color = stroke,

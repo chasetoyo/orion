@@ -49,6 +49,31 @@ enum SessionSort {
   };
 
   bool get isReversible => flipped != this;
+
+  /// What the list divides itself into under this ordering.
+  ///
+  /// A sort on its own only decides adjacency; three sessions from one track
+  /// day still arrive as three undifferentiated rows carrying the same date.
+  /// The grouping is what turns the ordering into something readable, so it
+  /// follows the sort rather than being a setting of its own.
+  SessionGrouping get grouping => switch (this) {
+    SessionSort.date || SessionSort.dateAscending => SessionGrouping.date,
+    SessionSort.trackName ||
+    SessionSort.trackNameDescending => SessionGrouping.track,
+  };
+}
+
+/// How the sessions list divides itself into labelled sections.
+enum SessionGrouping {
+  /// One flat run of rows. Used where the list is context rather than the
+  /// point — the track page's own session history.
+  none,
+
+  /// One section per calendar day.
+  date,
+
+  /// One section per track.
+  track,
 }
 
 /// Quick presets plus an explicit custom range, picked in the filter sheet.

@@ -6,12 +6,14 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/sessions_screen.dart';
+import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_list_row.dart';
 import 'package:orion/widgets/rl_score_chip.dart';
 import 'package:orion/widgets/rl_search_field.dart';
 import 'package:orion/widgets/rl_sheet.dart';
@@ -129,6 +131,28 @@ void main() {
       expect(find.text('Summit Point'), findsOneWidget);
       expect(find.textContaining('Club'), findsOneWidget);
       expect(find.text('1:28.412'), findsOneWidget);
+    });
+
+    testWidgets('divides itself into a section per day', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      // Five sessions, five different days — the point of the heading is that
+      // a track day with three sessions on it would collapse to one.
+      expect(find.byType(RlSectionHeader), findsNWidgets(5));
+    });
+
+    testWidgets('each row carries its circuit outline', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      // The catalogue isn't stocked here, so every one of these is the
+      // placeholder outline — what matters is that the row reserves the slot.
+      expect(find.byType(TrackLayoutMark), findsNWidgets(5));
     });
 
     testWidgets('an unknown-track session reads as such, not blank', (

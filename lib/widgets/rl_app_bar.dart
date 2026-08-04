@@ -54,59 +54,69 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
         bottom: false,
         child: SizedBox(
           height: _height,
-          child: Row(
-            children: <Widget>[
-              if (showMenuButton) ...<Widget>[
-                RlIconButton(
-                  icon: const RlMenuIcon(),
-                  bordered: false,
-                  semanticLabel: MaterialLocalizations.of(
-                    context,
-                  ).openAppDrawerTooltip,
-                  onPressed: Scaffold.of(context).openDrawer,
-                ),
-                const SizedBox(width: AppSpacing.md),
-              ] else if (showBackButton) ...<Widget>[
-                RlIconButton(
-                  icon: Icon(
-                    Icons.arrow_back_rounded,
-                    size: 20,
-                    color: palette.ink,
+          child: Padding(
+            // Right only. The leading control is unbordered, so its icon's own
+            // 13pt of centring already reads as the page gutter; the trailing
+            // ones are bordered boxes whose edge would otherwise touch the
+            // screen.
+            padding: const EdgeInsets.only(right: AppSpacing.gutter),
+            child: Row(
+              children: <Widget>[
+                if (showMenuButton) ...<Widget>[
+                  RlIconButton(
+                    icon: const RlMenuIcon(),
+                    bordered: false,
+                    semanticLabel: MaterialLocalizations.of(
+                      context,
+                    ).openAppDrawerTooltip,
+                    onPressed: Scaffold.of(context).openDrawer,
                   ),
-                  bordered: false,
-                  semanticLabel: MaterialLocalizations.of(
-                    context,
-                  ).backButtonTooltip,
-                  onPressed: onBack ?? Navigator.of(context).maybePop,
-                ),
-                const SizedBox(width: AppSpacing.md),
-              ],
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    if (eyebrow != null)
+                  const SizedBox(width: AppSpacing.md),
+                ] else if (showBackButton) ...<Widget>[
+                  RlIconButton(
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 20,
+                      color: palette.ink,
+                    ),
+                    bordered: false,
+                    semanticLabel: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
+                    onPressed: onBack ?? Navigator.of(context).maybePop,
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      if (eyebrow != null)
+                        Text(
+                          eyebrow!.toUpperCase(),
+                          style: context.typography.labelSmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       Text(
-                        eyebrow!.toUpperCase(),
-                        style: context.typography.labelSmall,
+                        title,
+                        style: context.typography.titleLarge,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    Text(
-                      title,
-                      style: context.typography.titleLarge,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              for (final Widget action in actions) ...<Widget>[
-                const SizedBox(width: AppSpacing.sm),
-                action,
+                // Tight. Two bordered 44pt boxes with a wide gap between them
+                // read as two separate controls that happen to share a corner;
+                // at 4pt they read as one cluster, which is what they are.
+                for (final Widget action in actions) ...<Widget>[
+                  const SizedBox(width: AppSpacing.xs),
+                  action,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

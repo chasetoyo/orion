@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -13,6 +14,7 @@ import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
@@ -180,44 +182,88 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
     required AppStrings strings,
   }) {
     if (sessions.isNotEmpty) {
+      final SessionGrouping grouping = filters.sort.grouping;
+      final List<_ListEntry> entries = _entries(
+        groups: groupSessions(listings: sessions, grouping: grouping),
+        grouping: grouping,
+        strings: strings,
+      );
+
       return <Widget>[
         RlSliverPageWidth(
-          sliver: SliverList.separated(
-            itemCount: sessions.length,
-            separatorBuilder: (BuildContext context, int _) => Divider(
-              height: 1,
-              indent: AppSpacing.gutter,
-              endIndent: AppSpacing.gutter,
-              color: context.palette.hairline,
-            ),
-            itemBuilder: (BuildContext context, int index) {
-              final SessionListing listing = sessions[index];
-              return RlEntrance(
-                // Keyed by identity, not position: a pending row sits at the
-                // top until it is reaped, and without a key Flutter would
-                // reuse its element for whatever synced row shifts up into
-                // that slot — two different row shapes at one index.
-                key: ValueKey<String>(listing.id),
-                index: index,
-                child: RlSwipeAction(
-                  actionLabel: strings.sessionsRemoveConfirm,
-                  onTriggered: () => _confirmRemove(listing),
-                  child: SessionRow(
-                    listing: listing,
-                    onTap: () => switch (listing) {
-                      SyncedSessionListing(:final StoredSession session) =>
-                        Navigator.of(
-                          context,
-                        ).push(SessionSummaryScreen.route(session.id)),
-                      // No server session to open yet, so the sheet is the
-                      // detail view: what was recorded, and why it is waiting.
-                      PendingSessionListing(:final RecordedSession recording) =>
-                        showPendingSessionSheet(context, recording),
-                    },
+          sliver: SliverList.builder(
+            itemCount: entries.length,
+            itemBuilder: (BuildContext context, int index) =>
+                switch (entries[index]) {
+                  // Staggered on the same clock as the rows, so a section
+                  // arrives with its heading rather than under one that is
+                  // already sitting there.
+                  _HeadingEntry(:final String label) => RlEntrance(
+                    index: index,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.gutter,
+                        AppSpacing.lg,
+                        AppSpacing.gutter,
+                        0,
+                      ),
+                      child: RlSectionHeader(
+                        label: label,
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                      ),
+                    ),
                   ),
-                ),
-              );
-            },
+                  _RowEntry(
+                    :final SessionListing listing,
+                    :final SessionGrouping grouping,
+                    :final bool startsSection,
+                  ) =>
+                    RlEntrance(
+                      // Keyed by identity, not position: a pending row sits at
+                      // the top until it is reaped, and without a key Flutter
+                      // would reuse its element for whatever synced row shifts
+                      // up into that slot — two different row shapes at one
+                      // index.
+                      key: ValueKey<String>(listing.id),
+                      index: index,
+                      child: Column(
+                        children: <Widget>[
+                          // Between rows only. A rule under a heading would
+                          // divide the heading from the section it names.
+                          if (!startsSection)
+                            Divider(
+                              height: 1,
+                              indent: AppSpacing.gutter,
+                              endIndent: AppSpacing.gutter,
+                              color: context.palette.hairline,
+                            ),
+                          RlSwipeAction(
+                            actionLabel: strings.sessionsRemoveConfirm,
+                            onTriggered: () => _confirmRemove(listing),
+                            child: SessionRow(
+                              listing: listing,
+                              grouping: grouping,
+                              onTap: () => switch (listing) {
+                                SyncedSessionListing(
+                                  :final StoredSession session,
+                                ) =>
+                                  Navigator.of(context).push(
+                                    SessionSummaryScreen.route(session.id),
+                                  ),
+                                // No server session to open yet, so the sheet
+                                // is the detail view: what was recorded, and
+                                // why it is waiting.
+                                PendingSessionListing(
+                                  :final RecordedSession recording,
+                                ) =>
+                                  showPendingSessionSheet(context, recording),
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                },
           ),
         ),
       ];
@@ -254,6 +300,74 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
       ),
     ];
   }
+}
+
+/// One item in the flat sliver: either a section heading or a session.
+///
+/// Flattened rather than nested because a sliver list builds by index, and a
+/// sliver per group would rebuild every group's children whenever one of them
+/// changed.
+sealed class _ListEntry {
+  const _ListEntry();
+}
+
+class _HeadingEntry extends _ListEntry {
+  const _HeadingEntry(this.label);
+
+  final String label;
+}
+
+class _RowEntry extends _ListEntry {
+  const _RowEntry({
+    required this.listing,
+    required this.grouping,
+    required this.startsSection,
+  });
+
+  final SessionListing listing;
+
+  /// What the heading above this row already says, so the row can drop it.
+  final SessionGrouping grouping;
+
+  final bool startsSection;
+}
+
+/// Turns sections into the flat run of headings and rows the sliver builds.
+List<_ListEntry> _entries({
+  required List<SessionGroup> groups,
+  required SessionGrouping grouping,
+  required AppStrings strings,
+}) {
+  return <_ListEntry>[
+    for (final SessionGroup group in groups) ...<_ListEntry>[
+      _HeadingEntry(_label(group, grouping, strings)),
+      for (int i = 0; i < group.listings.length; i++)
+        _RowEntry(
+          listing: group.listings[i],
+          // The pending section is headed by its state, not by a date or a
+          // track, so its rows still have both to say.
+          grouping: group.isPending ? SessionGrouping.none : grouping,
+          startsSection: i == 0,
+        ),
+    ],
+  ];
+}
+
+String _label(
+  SessionGroup group,
+  SessionGrouping grouping,
+  AppStrings strings,
+) {
+  if (group.isPending) return strings.sessionsGroupPending;
+  if (group.date case final DateTime date) {
+    return DateFormatting.mediumDate(date, strings.localeName);
+  }
+  if (group.trackName case final String name) return name;
+  // Neither means the trailing catch-all, and what is missing from it depends
+  // on what the list was divided by.
+  return grouping == SessionGrouping.date
+      ? strings.sessionsGroupUndated
+      : strings.sessionsUnknownTrack;
 }
 
 /// The floating header's content: search plus the sort/filter trigger.

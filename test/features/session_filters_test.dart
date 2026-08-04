@@ -412,4 +412,101 @@ void main() {
       expect(_ids(listings), <String>['rec-2', 'rec-1']);
     });
   });
+
+  group('grouping', () {
+    // Local rather than UTC, deliberately: the sections are calendar days as
+    // the driver's phone reckons them, so a fixture in UTC would land in a
+    // different section depending on where the test is run.
+    SessionListing driven(String id, DateTime startedAt, {String? trackName}) {
+      return SyncedSessionListing(
+        session: _session(
+          id: id,
+          trackName: trackName ?? 'Summit Point',
+          startedAt: startedAt,
+        ),
+      );
+    }
+
+    PendingSessionListing waiting(String id) => PendingSessionListing(
+      recording: RecordedSession(
+        id: id,
+        startedAt: DateTime(2026, 7, 25, 9),
+        uploadState: RecordingUploadState.pending,
+        createdAt: DateTime(2026, 7, 25, 9),
+      ),
+    );
+
+    test('two sessions from one track day share a section', () {
+      final List<SessionGroup> groups = groupSessions(
+        listings: <SessionListing>[
+          driven('morning', DateTime(2026, 7, 25, 9)),
+          driven('afternoon', DateTime(2026, 7, 25, 15)),
+          driven('week-before', DateTime(2026, 7, 18, 10)),
+        ],
+        grouping: SessionGrouping.date,
+      );
+
+      expect(groups, hasLength(2));
+      expect(_ids(groups.first.listings), <String>['morning', 'afternoon']);
+      expect(groups.first.date, DateTime(2026, 7, 25));
+      expect(_ids(groups.last.listings), <String>['week-before']);
+    });
+
+    test('the same day at two circuits is still two sections by track', () {
+      final List<SessionGroup> groups = groupSessions(
+        listings: <SessionListing>[
+          driven('barber', DateTime(2026, 7, 25, 9), trackName: 'Barber'),
+          driven('summit-am', DateTime(2026, 7, 25, 11)),
+          driven('summit-pm', DateTime(2026, 7, 25, 15)),
+        ],
+        grouping: SessionGrouping.track,
+      );
+
+      expect(groups, hasLength(2));
+      expect(groups.first.trackName, 'Barber');
+      expect(_ids(groups.last.listings), <String>['summit-am', 'summit-pm']);
+    });
+
+    test('undated sessions collect in a section of their own', () {
+      final List<SessionGroup> groups = groupSessions(
+        listings: <SessionListing>[
+          driven('dated', DateTime(2026, 7, 25, 9)),
+          SyncedSessionListing(session: _session(id: 'undated')),
+        ],
+        grouping: SessionGrouping.date,
+      );
+
+      expect(groups, hasLength(2));
+      expect(groups.last.date, isNull);
+      expect(_ids(groups.last.listings), <String>['undated']);
+    });
+
+    test('pending rows are their own section, not filed under a date', () {
+      // They are pinned to the top regardless of when they were recorded, so
+      // a date heading above them would be a heading that lies.
+      final List<SessionGroup> groups = groupSessions(
+        listings: <SessionListing>[
+          waiting('rec-1'),
+          driven('same-day', DateTime(2026, 7, 25, 15)),
+        ],
+        grouping: SessionGrouping.date,
+      );
+
+      expect(groups, hasLength(2));
+      expect(groups.first.isPending, isTrue);
+      expect(_ids(groups.first.listings), <String>['rec-1']);
+      expect(groups.last.isPending, isFalse);
+      expect(_ids(groups.last.listings), <String>['same-day']);
+    });
+
+    test('none leaves the list as one undivided run', () {
+      final List<SessionGroup> groups = groupSessions(
+        listings: _synced(_all),
+        grouping: SessionGrouping.none,
+      );
+
+      expect(groups, hasLength(1));
+      expect(groups.single.listings, hasLength(_all.length));
+    });
+  });
 }

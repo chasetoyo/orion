@@ -24,3 +24,22 @@ final Provider<Map<String, TrackConfigNames>> trackConfigNamesProvider =
             config.id: (trackName: track.name, configName: config.name),
       };
     }, name: 'trackConfigNames');
+
+/// The same index, carrying the layouts themselves.
+///
+/// Anything that draws a `TrackLayoutMark` from a bare config id — a session
+/// row, which stores `trackConfigId` and nothing else — needs the geometry,
+/// not just the names. Kept beside [trackConfigNamesProvider] because it is
+/// the same walk of the same catalogue, and separate from it because a row
+/// that only wants a name shouldn't rebuild when a layout's geometry changes.
+final Provider<Map<String, StoredTrackConfig>> trackConfigsByIdProvider =
+    Provider<Map<String, StoredTrackConfig>>((Ref ref) {
+      final List<StoredTrack> tracks =
+          ref.watch(storedTracksProvider).valueOrNull ?? const <StoredTrack>[];
+
+      return <String, StoredTrackConfig>{
+        for (final StoredTrack track in tracks)
+          for (final StoredTrackConfig config in track.configs)
+            config.id: config,
+      };
+    }, name: 'trackConfigsById');

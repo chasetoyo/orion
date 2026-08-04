@@ -85,6 +85,10 @@ class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
               index: i,
               child: SessionRow(
                 listing: SyncedSessionListing(session: shown[i]),
+                // The circuit is drawn full-width at the top of this very
+                // screen; repeating it once per row would be the same shape
+                // three times over.
+                showLayout: false,
                 onTap: () => Navigator.of(
                   context,
                 ).push(SessionSummaryScreen.route(shown[i].id)),

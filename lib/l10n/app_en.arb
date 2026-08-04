@@ -267,6 +267,9 @@
   "sessionsUnknownTrack": "Unknown track",
   "sessionsScoring": "Scoring…",
 
+  "sessionsGroupPending": "Not uploaded",
+  "sessionsGroupUndated": "No date",
+
   "sessionsPendingWaiting": "Waiting",
   "sessionsPendingUploading": "Uploading",
   "sessionsPendingProcessing": "Processing",
