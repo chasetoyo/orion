@@ -1765,7 +1765,7 @@ abstract class AppStrings {
   /// No description provided for @profileMeasurementsSection.
   ///
   /// In en, this message translates to:
-  /// **'Measurements'**
+  /// **'Demographics'**
   String get profileMeasurementsSection;
 
   /// No description provided for @profileUsernameLabel.

@@ -436,7 +436,7 @@
   "profileCreateTitle": "Create profile",
   "profileEditTitle": "Edit profile",
   "profileDetailsSection": "Details",
-  "profileMeasurementsSection": "Measurements",
+  "profileMeasurementsSection": "Demographics",
 
   "profileUsernameLabel": "Username",
   "profileUsernameHint": "How other drivers see you",

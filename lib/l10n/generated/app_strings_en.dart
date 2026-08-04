@@ -982,7 +982,7 @@ class AppStringsEn extends AppStrings {
   String get profileDetailsSection => 'Details';
 
   @override
-  String get profileMeasurementsSection => 'Measurements';
+  String get profileMeasurementsSection => 'Demographics';
 
   @override
   String get profileUsernameLabel => 'Username';
