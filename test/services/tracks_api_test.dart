@@ -14,7 +14,7 @@ Map<String, Object?> _trackJson({String id = 'track-1', String? userId}) {
     'id': id,
     'name': 'Private Circuit',
     'official': false,
-    if (userId != null) 'user_id': userId,
+    'user_id': ?userId,
   };
 }
 

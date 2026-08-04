@@ -2482,17 +2482,29 @@ abstract class AppStrings {
   /// **'Not connected'**
   String get devicesStatusDisconnected;
 
-  /// No description provided for @devicesMacLabel.
+  /// No description provided for @devicesBatteryLabel.
   ///
   /// In en, this message translates to:
-  /// **'MAC {address}'**
-  String devicesMacLabel(String address);
+  /// **'Battery'**
+  String get devicesBatteryLabel;
 
-  /// Used when the identifier is not a MAC address, which is every iOS device that doesn't publish its own serial. Labelling a CoreBluetooth UUID as a MAC would be wrong.
+  /// No description provided for @devicesBatteryPercent.
   ///
   /// In en, this message translates to:
-  /// **'ID {identifier}'**
-  String devicesIdentifierLabel(String identifier);
+  /// **'{percent}%'**
+  String devicesBatteryPercent(int percent);
+
+  /// Shown while the device is on a charger, so a low number isn't read as a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · Charging'**
+  String devicesBatteryCharging(int percent);
+
+  /// No description provided for @devicesBatteryLowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge this before your next session.'**
+  String get devicesBatteryLowHint;
 
   /// No description provided for @devicesRemoveSheetTitle.
   ///
@@ -2659,19 +2671,19 @@ abstract class AppStrings {
   /// No description provided for @pairingSearchingBody.
   ///
   /// In en, this message translates to:
-  /// **'Keep the device powered on and within a few metres.'**
+  /// **'Keep the device powered on and within a few meters.'**
   String get pairingSearchingBody;
 
   /// No description provided for @pairingNoDevicesTitle.
   ///
   /// In en, this message translates to:
-  /// **'Nothing found'**
+  /// **'No devices found'**
   String get pairingNoDevicesTitle;
 
   /// No description provided for @pairingNoDevicesBody.
   ///
   /// In en, this message translates to:
-  /// **'Nothing answered. Check the device is powered on and nearby, then scan again.'**
+  /// **'Check if the device is powered on and nearby, then scan again.'**
   String get pairingNoDevicesBody;
 
   /// No description provided for @pairingConnectingLabel.

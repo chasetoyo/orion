@@ -335,8 +335,9 @@ class _TileLayer extends StatelessWidget {
                   gaplessPlayback: true,
                   // A tile that never arrives leaves the empty map showing,
                   // not a broken-image glyph.
-                  errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
-                      const SizedBox.shrink(),
+                  errorBuilder:
+                      (BuildContext context, Object error, StackTrace? stack) =>
+                          const SizedBox.shrink(),
                 ),
               ),
       ],

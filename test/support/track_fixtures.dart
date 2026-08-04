@@ -120,7 +120,7 @@ Map<String, Object?> _configJson({
     'name': name,
     'is_default': isDefault,
     'official': true,
-    if (lengthM != null) 'length_m': lengthM,
+    'length_m': ?lengthM,
     'start_line': startLineJson,
     'split_lines': splitLinesJson,
     'corners': cornersJson,

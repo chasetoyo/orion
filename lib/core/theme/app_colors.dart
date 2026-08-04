@@ -36,10 +36,33 @@ abstract final class AppColors {
   // vice versa; the old shared step landed under the line on the dark canvas.
   static const Color asphalt450 = Color(0xFF5F6B79);
   static const Color asphalt400 = Color(0xFF7B8794);
-  static const Color paper100 = Color(0xFFF2F5F8);
-  static const Color paper050 = Color(0xFFFBFCFD);
-  static const Color paper200 = Color(0xFFE3E8ED);
-  static const Color paper300 = Color(0xFFCDD5DC);
+
+  // The light ramp, twice revised and for two separate reasons.
+  //
+  // **Less blue.** These used to carry a six-point red-to-blue spread, which
+  // on a full screen of near-white does not read as a neutral with a hint of
+  // the brand — it reads as a screen that has been tinted. The cast belongs to
+  // the accent and to the things painted in it, not to the paper. Three points
+  // is enough to keep the neutral from going warm against a cerulean button
+  // and not enough to be seen as a colour.
+  //
+  // **Less distance between the tiers.** [paper050] on [paper100] was a nine
+  // point jump onto an already very light canvas, so every card, sheet and
+  // input read as a white rectangle stuck onto a grey page rather than as a
+  // surface lifted off it — and [white] for the raised tier had nowhere left
+  // to go above that. The ladder is now half as tall and starts lower, which
+  // lets a card separate by its hairline and its shadow, the way it was drawn
+  // to, instead of by sheer brightness.
+  static const Color paper100 = Color(0xFFF1F2F4);
+  static const Color paper050 = Color(0xFFF8F9FA);
+
+  /// The top of the light ramp. Deliberately *not* [white]: pure white against
+  /// [paper100] is the contrast step this palette was asked to lose, and white
+  /// still has a job as the foreground on an accent fill.
+  static const Color paper025 = Color(0xFFFCFCFD);
+
+  static const Color paper200 = Color(0xFFE4E6EA);
+  static const Color paper300 = Color(0xFFCDD1D7);
   static const Color white = Color(0xFFFFFFFF);
 
   // Delta semantics, fixed by the product spec: green faster, red slower,
@@ -150,7 +173,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onAccent: AppColors.white,
     canvas: AppColors.paper100,
     surface: AppColors.paper050,
-    surfaceRaised: AppColors.white,
+    surfaceRaised: AppColors.paper025,
     hairline: AppColors.paper200,
     ink: AppColors.asphalt900,
     inkMuted: AppColors.asphalt500,

@@ -608,15 +608,17 @@
   "devicesStatusConnected": "Connected",
   "devicesStatusConnecting": "Connecting",
   "devicesStatusDisconnected": "Not connected",
-  "devicesMacLabel": "MAC {address}",
-  "@devicesMacLabel": {
-    "placeholders": { "address": { "type": "String" } }
+  "devicesBatteryLabel": "Battery",
+  "devicesBatteryPercent": "{percent}%",
+  "@devicesBatteryPercent": {
+    "placeholders": { "percent": { "type": "int" } }
   },
-  "devicesIdentifierLabel": "ID {identifier}",
-  "@devicesIdentifierLabel": {
-    "description": "Used when the identifier is not a MAC address, which is every iOS device that doesn't publish its own serial. Labelling a CoreBluetooth UUID as a MAC would be wrong.",
-    "placeholders": { "identifier": { "type": "String" } }
+  "devicesBatteryCharging": "{percent}% · Charging",
+  "@devicesBatteryCharging": {
+    "description": "Shown while the device is on a charger, so a low number isn't read as a problem.",
+    "placeholders": { "percent": { "type": "int" } }
   },
+  "devicesBatteryLowHint": "Charge this before your next session.",
   "devicesRemoveSheetTitle": "Remove this device?",
   "devicesRemoveSheetBody": "{name} will be unpaired from your account. You can add it again at any time.",
   "@devicesRemoveSheetBody": {
@@ -652,9 +654,9 @@
   "pairingScanDoneLabel": "Scan finished",
   "pairingRescanAction": "Scan again",
   "pairingSearchingTitle": "Looking for devices",
-  "pairingSearchingBody": "Keep the device powered on and within a few metres.",
-  "pairingNoDevicesTitle": "Nothing found",
-  "pairingNoDevicesBody": "Nothing answered. Check the device is powered on and nearby, then scan again.",
+  "pairingSearchingBody": "Keep the device powered on and within a few meters.",
+  "pairingNoDevicesTitle": "No devices found",
+  "pairingNoDevicesBody": "Check if the device is powered on and nearby, then scan again.",
   "pairingConnectingLabel": "Connecting to {name}…",
   "@pairingConnectingLabel": {
     "placeholders": { "name": { "type": "String" } }

@@ -59,7 +59,7 @@ class TrackDraft {
     if (startLine != null) ...<GeoPoint>[startLine!.a, startLine!.b],
     ...corners,
     for (final GeoSegment split in splitLines) ...<GeoPoint>[split.a, split.b],
-    if (pendingPost != null) pendingPost!,
+    ?pendingPost,
   ];
 
   /// A start line is the one thing a lap timer cannot work without: it is what

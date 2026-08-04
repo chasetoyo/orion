@@ -20,7 +20,7 @@ Map<String, Object?> sessionJson({
   return <String, Object?>{
     'id': id,
     'user_id': 'user-1',
-    if (trackConfigId != null) 'track_config_id': trackConfigId,
+    'track_config_id': ?trackConfigId,
     'status': status,
     'started_at': start.toIso8601String(),
     if (endedAt != null || status == 'closed' || status == 'historical')
@@ -99,7 +99,7 @@ Map<String, Object?> sampleJson({
     // the same (lap, elapsed) pair legitimately could.
     'id': 'sample-${lapNumber ?? 'x'}-$elapsedS',
     'session_id': sessionId,
-    if (lapNumber != null) 'lap_number': lapNumber,
+    'lap_number': ?lapNumber,
     'elapsed_s': elapsedS,
     'gps_update': true,
     'gps_delay_s': 0.05,
@@ -113,7 +113,7 @@ Map<String, Object?> sampleJson({
     'accel_y': accelY,
     'accel_z': accelZ,
     'obd_update': obd != null,
-    if (obd != null) 'obd': obd,
+    'obd': ?obd,
     'recorded_at': DateTime.utc(2026, 7, 20, 14).toIso8601String(),
   };
 }

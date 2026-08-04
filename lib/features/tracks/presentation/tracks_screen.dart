@@ -10,8 +10,8 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_floating_header.dart';
-import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
@@ -70,65 +70,97 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
       visibleTracksProvider,
     );
 
-    return CustomScrollView(
-      // RlRefreshControl needs genuine overscroll to trigger, which the
-      // default ClampingScrollPhysics on Android never produces — see the
-      // warning on RlRefreshControl itself.
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
+    return RlFabLayer(
+      // Not in the shell's app bar, which is shared by all three tabs, and not
+      // beside the filter chip, where it competed with search for a strip of
+      // header that is already full. Drawing a track is this tab's one primary
+      // action, so it gets the corner to itself.
+      fab: RlFab(
+        icon: Icons.add_location_alt_outlined,
+        semanticLabel: strings.trackEditorAction,
+        onPressed: () => _draw(context),
       ),
-      slivers: <Widget>[
-        RlRefreshControl(
-          onRefresh: () =>
-              ref.read(trackSyncControllerProvider.notifier).refreshManually(),
+      child: CustomScrollView(
+        // RlRefreshControl needs genuine overscroll to trigger, which the
+        // default ClampingScrollPhysics on Android never produces — see the
+        // warning on RlRefreshControl itself.
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
-
-        SliverPersistentHeader(
-          floating: true,
-          delegate: RlFloatingHeaderDelegate(
-            height: 46,
-            vsync: this,
-            child: _SearchBar(filters: filters),
+        slivers: <Widget>[
+          RlRefreshControl(
+            onRefresh: () => ref
+                .read(trackSyncControllerProvider.notifier)
+                .refreshManually(),
           ),
-        ),
 
-        if (sync.failure != null)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
-                AppSpacing.sm,
-                AppSpacing.gutter,
-                0,
-              ),
-              child: RlNotice(message: strings.tracksSyncFailed),
+          SliverPersistentHeader(
+            floating: true,
+            delegate: RlFloatingHeaderDelegate(
+              height: 46,
+              vsync: this,
+              child: _SearchBar(filters: filters),
             ),
           ),
 
-        ...listings.when(
-          loading: () => <Widget>[const SliverFillRemaining(child: SizedBox())],
-          error: (Object error, StackTrace _) => <Widget>[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: RlEmptyState(
-                icon: Icons.map_outlined,
-                title: strings.errorTitle,
-                message: strings.errorUnknown,
+          if (sync.failure != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.sm,
+                  AppSpacing.gutter,
+                  0,
+                ),
+                child: RlNotice(message: strings.tracksSyncFailed),
               ),
             ),
-          ],
-          data: (List<TrackListing> tracks) => _slivers(
-            tracks: tracks,
-            filters: filters,
-            sync: sync,
-            units: units,
-            strings: strings,
-          ),
-        ),
 
-        const SliverPadding(padding: EdgeInsets.only(bottom: AppSpacing.xl)),
-      ],
+          ...listings.when(
+            loading: () => <Widget>[
+              const SliverFillRemaining(child: SizedBox()),
+            ],
+            error: (Object error, StackTrace _) => <Widget>[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: RlEmptyState(
+                  icon: Icons.map_outlined,
+                  title: strings.errorTitle,
+                  message: strings.errorUnknown,
+                ),
+              ),
+            ],
+            data: (List<TrackListing> tracks) => _slivers(
+              tracks: tracks,
+              filters: filters,
+              sync: sync,
+              units: units,
+              strings: strings,
+            ),
+          ),
+
+          // Clears the floating action button, so the last row in the list is
+          // still readable and tappable rather than sitting under it.
+          const SliverPadding(
+            padding: EdgeInsets.only(bottom: RlFab.diameter + AppSpacing.xxl),
+          ),
+        ],
+      ),
     );
+  }
+
+  /// Opens the editor, then goes straight to whatever was published.
+  ///
+  /// Published tracks land in the catalog through the sync the editor runs, so
+  /// there is nothing to add here — but jumping to what was just made saves
+  /// hunting for it in a list of hundreds.
+  Future<void> _draw(BuildContext context) async {
+    final NavigatorState navigator = Navigator.of(context);
+    final String? created = await navigator.push<String?>(
+      TrackEditorScreen.route(),
+    );
+    if (created == null || !mounted) return;
+    await navigator.push(TrackDetailScreen.route(created));
   }
 
   List<Widget> _slivers({
@@ -219,27 +251,6 @@ class _SearchBar extends ConsumerWidget {
             clearSemanticLabel: strings.tracksSearchClear,
             onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        RlIconButton(
-          icon: const Icon(Icons.add_location_alt_outlined, size: 20),
-          semanticLabel: strings.trackEditorAction,
-          // Beside the filter rather than in the app bar: the app bar belongs
-          // to the shell and is shared by all three tabs, and drawing a track
-          // is a tracks-tab action.
-          onPressed: () async {
-            final String? created = await Navigator.of(
-              context,
-            ).push<String?>(TrackEditorScreen.route());
-            // Published tracks land in the catalog through the sync the
-            // editor runs, so there is nothing to add here — but jumping
-            // straight to what was just made saves hunting for it.
-            if (created != null && context.mounted) {
-              await Navigator.of(
-                context,
-              ).push(TrackDetailScreen.route(created));
-            }
-          },
         ),
         const SizedBox(width: AppSpacing.sm),
         RlChip(

@@ -1389,14 +1389,20 @@ class AppStringsEn extends AppStrings {
   String get devicesStatusDisconnected => 'Not connected';
 
   @override
-  String devicesMacLabel(String address) {
-    return 'MAC $address';
+  String get devicesBatteryLabel => 'Battery';
+
+  @override
+  String devicesBatteryPercent(int percent) {
+    return '$percent%';
   }
 
   @override
-  String devicesIdentifierLabel(String identifier) {
-    return 'ID $identifier';
+  String devicesBatteryCharging(int percent) {
+    return '$percent% · Charging';
   }
+
+  @override
+  String get devicesBatteryLowHint => 'Charge this before your next session.';
 
   @override
   String get devicesRemoveSheetTitle => 'Remove this device?';
@@ -1489,14 +1495,14 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get pairingSearchingBody =>
-      'Keep the device powered on and within a few metres.';
+      'Keep the device powered on and within a few meters.';
 
   @override
-  String get pairingNoDevicesTitle => 'Nothing found';
+  String get pairingNoDevicesTitle => 'No devices found';
 
   @override
   String get pairingNoDevicesBody =>
-      'Nothing answered. Check the device is powered on and nearby, then scan again.';
+      'Check if the device is powered on and nearby, then scan again.';
 
   @override
   String pairingConnectingLabel(String name) {

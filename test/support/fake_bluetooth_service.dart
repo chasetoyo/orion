@@ -5,6 +5,7 @@ import 'package:orion/core/result/result.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
+import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/bluetooth/discovered_device.dart';
 import 'package:orion/services/obd/obd_channel.dart';
@@ -44,6 +45,10 @@ class FakeBluetoothService implements BluetoothService {
   final Map<String, DeviceLinkState> _links = <String, DeviceLinkState>{};
   final StreamController<Map<String, DeviceLinkState>> _linkStates =
       StreamController<Map<String, DeviceLinkState>>.broadcast();
+
+  final Map<String, DeviceBattery> _batteries = <String, DeviceBattery>{};
+  final StreamController<Map<String, DeviceBattery>> _batteryStates =
+      StreamController<Map<String, DeviceBattery>>.broadcast();
 
   @override
   Future<BluetoothAvailability> availability() async => availabilityResult;
@@ -210,9 +215,20 @@ class FakeBluetoothService implements BluetoothService {
       Map<String, DeviceLinkState>.unmodifiable(_links);
 
   @override
+  Stream<Map<String, DeviceBattery>> batteryLevels() async* {
+    yield currentBatteryLevels;
+    yield* _batteryStates.stream;
+  }
+
+  @override
+  Map<String, DeviceBattery> get currentBatteryLevels =>
+      Map<String, DeviceBattery>.unmodifiable(_batteries);
+
+  @override
   Future<void> dispose() async {
     disposed = true;
     await _linkStates.close();
+    await _batteryStates.close();
     if (!obdController.isClosed) await obdController.close();
   }
 
@@ -220,6 +236,13 @@ class FakeBluetoothService implements BluetoothService {
   void setLink(String hardwareId, DeviceLinkState state) {
     _links[hardwareId] = state;
     _publish();
+  }
+
+  /// Reports a charge level, as though the device had pushed a data packet.
+  void setBattery(String hardwareId, DeviceBattery battery) {
+    _batteries[hardwareId] = battery;
+    if (_batteryStates.isClosed) return;
+    _batteryStates.add(currentBatteryLevels);
   }
 
   void _publish() {

@@ -86,7 +86,10 @@ void main() {
     // scheduler is auto-disposing, so with no lasting listener it would be
     // torn down — connectivity subscription and all — the moment the read
     // returned.
-    container.listen<void>(uploadSchedulerProvider, (void _, void __) {});
+    container.listen<void>(
+      uploadSchedulerProvider,
+      (void previous, void next) {},
+    );
     return container;
   }
 
