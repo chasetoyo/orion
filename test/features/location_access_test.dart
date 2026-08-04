@@ -16,6 +16,11 @@ ProviderContainer _container(FakeLocationService location) {
 }
 
 void main() {
+  // `locationAvailabilityProvider` registers an AppLifecycleListener so a
+  // permission granted over in system settings is picked up on the way back,
+  // and that needs a binding even in a container-only test.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('opening the track list', () {
     test('asks when the answer can still change', () async {
       // The bug this exists for: the distance sort has always been the

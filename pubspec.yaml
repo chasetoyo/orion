@@ -39,6 +39,13 @@ dependencies:
   # Device position. Confined to lib/services/location — nothing else imports it.
   geolocator: ^14.0.2
 
+  # Also confined to lib/services/location, and only for one call. Geolocator
+  # cannot raise the background location tier on either platform (see
+  # GeolocatorLocationService.requestAlways), so the escalation goes through
+  # permission_handler. It arrives transitively via ble_core anyway; naming it
+  # here is what lets us import it.
+  permission_handler: ^12.0.1
+
   # Keeps the screen lit while the lap timer is up. Confined to
   # lib/services/screen — nothing else imports it.
   wakelock_plus: ^1.2.10

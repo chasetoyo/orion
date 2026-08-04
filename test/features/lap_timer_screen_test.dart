@@ -198,6 +198,66 @@ void main() {
 
     expect(find.text('Allow location access'), findsOneWidget);
     expect(find.text('Start session'), findsNothing);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    final FakeLocationService service =
+        container.read(locationServiceProvider) as FakeLocationService
+          ..grantOnRequestAlways = LocationAvailability.grantedAlways;
+
+    await tester.tap(find.text('Allow location access'));
+    await tester.pumpAndSettle();
+
+    expect(service.didRequestAlways, isTrue);
+    expect(service.didOpenAppSettings, isFalse);
+    // The invalidate has to land too, or the notice outlives the grant that
+    // dismissed it and the button reads as broken.
+    expect(find.text('Start session'), findsOneWidget);
+  });
+
+  testWidgets('a background escalation the OS refuses to prompt for falls back '
+      'to settings', (WidgetTester tester) async {
+    // The reported bug: on Android 11+ the background tier is only grantable
+    // from the settings page and no dialog is ever shown, so an escalation
+    // that leaves the answer exactly where it was is not a refusal — it is a
+    // prompt that never happened, and the button must go somewhere.
+    await tester.pumpWidget(
+      _host(availability: LocationAvailability.grantedWhileInUse),
+    );
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    final FakeLocationService service =
+        container.read(locationServiceProvider) as FakeLocationService;
+
+    await tester.tap(find.text('Allow location access'));
+    await tester.pumpAndSettle();
+
+    expect(service.didRequestAlways, isTrue);
+    expect(service.didOpenAppSettings, isTrue);
+  });
+
+  testWidgets('a fresh denial is not bounced straight into settings', (
+    WidgetTester tester,
+  ) async {
+    // Same fallback, and the case it must not fire on: someone who has just
+    // been shown a prompt and tapped Deny gets left alone.
+    await tester.pumpWidget(_host(availability: LocationAvailability.denied));
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    final FakeLocationService service =
+        container.read(locationServiceProvider) as FakeLocationService;
+
+    await tester.tap(find.text('Allow location access'));
+    await tester.pumpAndSettle();
+
+    expect(service.didOpenAppSettings, isFalse);
   });
 
   testWidgets('a permanent denial routes to system settings instead', (
