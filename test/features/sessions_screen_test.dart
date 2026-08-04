@@ -215,7 +215,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Track name'));
       await tester.pumpAndSettle();
@@ -230,7 +230,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last 30 days'));
       await tester.pumpAndSettle();
@@ -248,7 +248,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last 7 days'));
       await tester.pumpAndSettle();
@@ -265,7 +265,7 @@ void main() {
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sort & filter'), findsOneWidget);
+      expect(find.text('Filter'), findsOneWidget);
       expect(find.text('Summit Point'), findsOneWidget);
     });
   });

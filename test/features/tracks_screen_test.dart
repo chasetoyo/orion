@@ -161,7 +161,7 @@ void main() {
       ..requestCount = 0
       ..state = LocationAvailability.denied;
 
-    await tester.tap(find.widgetWithText(RlChip, 'Sort & filter'));
+    await tester.tap(find.widgetWithText(RlChip, 'Filter'));
     await tester.pumpAndSettle();
     expect(find.text('Allow location'), findsOneWidget);
 
@@ -179,7 +179,7 @@ void main() {
     await tester.pumpWidget(_host(location: location, position: null));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(RlChip, 'Sort & filter'));
+    await tester.tap(find.widgetWithText(RlChip, 'Filter'));
     await tester.pumpAndSettle();
 
     // The OS will not show a prompt again, so "Allow" would be a button that
@@ -387,7 +387,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(RlChip, 'Kart'));
@@ -405,7 +405,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Name (A–Z)'));
       await tester.pumpAndSettle();
@@ -420,7 +420,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(RlChip, 'Kart'));
       await tester.pumpAndSettle();
@@ -429,7 +429,7 @@ void main() {
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sort & filter'), findsOneWidget);
+      expect(find.text('Filter'), findsOneWidget);
       expect(find.text('Summit Point'), findsOneWidget);
     });
 
@@ -439,7 +439,7 @@ void main() {
       await tester.pumpWidget(_host(position: null));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Allow location access'), findsOneWidget);
