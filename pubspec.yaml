@@ -17,8 +17,8 @@ dependencies:
   flutter_riverpod: ^2.6.1
 
   # Identity. Confined to lib/services/auth/firebase — nothing else imports it.
-  firebase_auth: ^5.3.4
-  firebase_core: ^3.8.1
+  firebase_auth: ^6.5.7
+  firebase_core: ^4.13.0
 
   # Transport. Confined to lib/services/http/dio — nothing else imports it.
   dio: ^5.7.0
@@ -34,7 +34,7 @@ dependencies:
   # Local database. Confined to lib/services/database/drift — nothing else
   # imports it. drift_flutter bundles the native sqlite3 libraries.
   drift: ^2.31.0
-  drift_flutter: ^0.2.8
+  drift_flutter: ^0.3.1
 
   # Device position. Confined to lib/services/location — nothing else imports it.
   geolocator: ^14.0.2
@@ -56,7 +56,7 @@ dependencies:
 
   # Reads the installed app's version for the About section. Confined to
   # lib/services/app_info — nothing else imports it.
-  package_info_plus: ^9.0.1
+  package_info_plus: ^10.2.1
   connectivity_plus: ^7.3.1
 
   # Bluetooth, from the sibling Spring repo. Confined to
@@ -93,12 +93,12 @@ dependencies:
 
   # Hands an exported file to the OS share sheet. Confined to
   # lib/services/export — nothing else imports it.
-  share_plus: ^12.0.2
+  share_plus: ^13.3.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
   mocktail: ^1.0.4
 
   # drift's table classes are code-generated. Run:

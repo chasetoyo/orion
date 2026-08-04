@@ -57,6 +57,20 @@ post_install do |installer|
           'PERMISSION_LOCATION=1',
           'PERMISSION_BLUETOOTH=1',
         ]
+
+      # permission_handler_apple's podspec globs every strategy source, so
+      # PhonePermissionStrategy.m compiles even though PERMISSION_PHONE is 0
+      # above and nothing in this app ever asks for Permission.phone. It reads
+      # CTCarrier, which Apple deprecated in iOS 16 with no replacement, so it
+      # emits seven deprecation warnings on every clean build for code that is
+      # dead here. The file cannot simply be dropped from the target —
+      # PermissionManager.m names PhonePermissionStrategy unconditionally, so
+      # removing it breaks the link. Scoped to this one pod rather than set
+      # globally: a deprecation warning in a plugin we do call is a signal
+      # worth keeping.
+      if target.name == 'permission_handler_apple'
+        config.build_settings['GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS'] = 'NO'
+      end
     end
   end
 end
