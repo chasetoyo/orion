@@ -33,6 +33,9 @@ class AppStringsEn extends AppStrings {
   String get actionClose => 'Close';
 
   @override
+  String get actionBack => 'Back';
+
+  @override
   String get authSignInTitle => 'Welcome back';
 
   @override
@@ -370,6 +373,30 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackConfigsEmptyBody => 'This track has no configurations yet.';
+
+  @override
+  String get trackMapSelect => 'Use this layout';
+
+  @override
+  String trackMapOpenSemantics(String name) {
+    return 'Preview $name on the map';
+  }
+
+  @override
+  String get trackMapEmptyTitle => 'Nothing to map';
+
+  @override
+  String get trackMapEmptyBody =>
+      'This layout has no recorded geometry, so there\'s no outline to place on the map. You can still use it.';
+
+  @override
+  String get mapAttribution => '© OpenStreetMap contributors';
+
+  @override
+  String get mapAttributionSemantics => 'Open the OpenStreetMap copyright page';
+
+  @override
+  String get mapRecentre => 'Frame the layout again';
 
   @override
   String trackDistanceMiles(String miles) {

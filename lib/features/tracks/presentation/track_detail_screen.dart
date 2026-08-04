@@ -17,9 +17,9 @@ import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../settings/application/units_controller.dart';
-import '../../shell/shell_tab.dart';
 import '../application/track_filters.dart';
 import '../application/tracks_providers.dart';
+import 'track_map_screen.dart';
 import 'widgets/track_layout_mark.dart';
 
 /// A track's layouts.
@@ -107,28 +107,35 @@ class _Layouts extends StatelessWidget {
         color: palette.hairline,
       ),
       itemBuilder: (BuildContext context, int index) =>
-          _ConfigRow(config: track.configs[index], units: units),
+          _ConfigRow(track: track, config: track.configs[index], units: units),
     );
   }
 }
 
 class _ConfigRow extends ConsumerWidget {
-  const _ConfigRow({required this.config, required this.units});
+  const _ConfigRow({
+    required this.track,
+    required this.config,
+    required this.units,
+  });
 
+  final StoredTrack track;
   final StoredTrackConfig config;
   final UnitSystem units;
 
-  /// Picks this layout for the lap timer and takes the driver there.
+  /// Opens the layout on the map, which is where it gets picked.
   ///
-  /// The obvious thing to do with a layout, now that there is somewhere for
-  /// it to go — this row spent the whole Tracks feature being deliberately
-  /// inert because there wasn't.
-  Future<void> _select(BuildContext context, WidgetRef ref) async {
-    await ref.read(selectedTrackConfigIdProvider.notifier).select(config.id);
-    ref.read(shellTabProvider.notifier).select(ShellTab.lapTimer);
-    if (context.mounted) {
-      Navigator.of(context).popUntil((Route<void> r) => r.isFirst);
-    }
+  /// Selecting straight from this row was one tap and no information: the
+  /// drawn outline says what shape a circuit is, never where it is or which
+  /// way round it runs. The map answers both, and carries the decision.
+  void _preview(BuildContext context) {
+    Navigator.of(context).push(
+      TrackMapScreen.route(
+        config: config,
+        trackName: track.name,
+        centre: track.center,
+      ),
+    );
   }
 
   @override
@@ -139,9 +146,9 @@ class _ConfigRow extends ConsumerWidget {
         ref.watch(selectedTrackConfigIdProvider) == config.id;
 
     return RlPressable(
-      onPressed: () => _select(context, ref),
+      onPressed: () => _preview(context),
       scale: 0.99,
-      semanticLabel: config.name,
+      semanticLabel: strings.trackMapOpenSemantics(config.name),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.gutter,
@@ -185,6 +192,14 @@ class _ConfigRow extends ConsumerWidget {
               const SizedBox(width: AppSpacing.md),
               Icon(Icons.check_rounded, size: 18, color: palette.accent),
             ],
+            const SizedBox(width: AppSpacing.sm),
+            // The row leads somewhere now rather than committing on the spot,
+            // and it has to say so before it is tapped.
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: palette.inkFaint,
+            ),
           ],
         ),
       ),

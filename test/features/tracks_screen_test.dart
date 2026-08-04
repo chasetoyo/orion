@@ -9,6 +9,7 @@ import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
+import 'package:orion/features/tracks/presentation/track_map_screen.dart';
 import 'package:orion/features/tracks/presentation/tracks_screen.dart';
 import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -18,10 +19,12 @@ import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_chip.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_search_field.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
@@ -93,6 +96,9 @@ Widget _host({
       keyValueStoreProvider.overrideWithValue(
         InMemoryKeyValueStore()..setString('settings.units', units.name),
       ),
+      // A layout row opens the map, and no test here should reach a tile
+      // server to find that out.
+      mapTileSourceProvider.overrideWithValue(FakeMapTileSource()),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),
@@ -480,7 +486,7 @@ void main() {
       expect(find.byType(TrackLayoutMark), findsNWidgets(2));
     });
 
-    testWidgets('selecting a layout marks it and switches to the Timer tab', (
+    testWidgets('a layout is picked from its map, not from the row', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_host());
@@ -489,11 +495,16 @@ void main() {
       await tester.tap(find.text('Summit Point'));
       await tester.pumpAndSettle();
 
+      // The row previews rather than commits — see TrackMapScreen.
       await tester.tap(find.text('Default').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackMapScreen), findsOneWidget);
+
+      await tester.tap(find.text('Use this layout'));
       await tester.pumpAndSettle();
 
       final ProviderContainer container = ProviderScope.containerOf(
-        tester.element(find.byType(TracksScreen)),
+        tester.element(find.byType(MaterialApp)),
       );
       expect(container.read(selectedTrackConfigIdProvider), 'summit-Default');
       expect(container.read(shellTabProvider), ShellTab.lapTimer);

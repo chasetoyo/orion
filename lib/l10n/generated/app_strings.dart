@@ -142,6 +142,12 @@ abstract class AppStrings {
   /// **'Close'**
   String get actionClose;
 
+  /// No description provided for @actionBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get actionBack;
+
   /// No description provided for @authSignInTitle.
   ///
   /// In en, this message translates to:
@@ -741,6 +747,48 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'This track has no configurations yet.'**
   String get trackConfigsEmptyBody;
+
+  /// No description provided for @trackMapSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this layout'**
+  String get trackMapSelect;
+
+  /// No description provided for @trackMapOpenSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview {name} on the map'**
+  String trackMapOpenSemantics(String name);
+
+  /// No description provided for @trackMapEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to map'**
+  String get trackMapEmptyTitle;
+
+  /// No description provided for @trackMapEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout has no recorded geometry, so there\'s no outline to place on the map. You can still use it.'**
+  String get trackMapEmptyBody;
+
+  /// No description provided for @mapAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenStreetMap contributors'**
+  String get mapAttribution;
+
+  /// No description provided for @mapAttributionSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the OpenStreetMap copyright page'**
+  String get mapAttributionSemantics;
+
+  /// No description provided for @mapRecentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame the layout again'**
+  String get mapRecentre;
 
   /// No description provided for @trackDistanceMiles.
   ///

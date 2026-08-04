@@ -102,7 +102,25 @@ class _TrackLayoutPainter extends CustomPainter {
         Offset(inset + normalised.dx * extent, inset + normalised.dy * extent);
 
     canvas.drawPath(
-      _buildPath(layout, toCanvas),
+      buildLayoutPath(
+        points: <Offset>[
+          for (final Offset point in layout.points) toCanvas(point),
+        ],
+        handles: layout.handles == null
+            ? null
+            : <LayoutHandles>[
+                for (final LayoutHandles handle in layout.handles!)
+                  (
+                    incoming: handle.incoming == null
+                        ? null
+                        : toCanvas(handle.incoming!),
+                    outgoing: handle.outgoing == null
+                        ? null
+                        : toCanvas(handle.outgoing!),
+                  ),
+              ],
+        closed: layout.closed,
+      ),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = size.shortestSide * 0.075
@@ -122,46 +140,6 @@ class _TrackLayoutPainter extends CustomPainter {
           ..color = accent,
       );
     }
-  }
-
-  Path _buildPath(
-    TrackLayoutGeometry layout,
-    Offset Function(Offset) toCanvas,
-  ) {
-    final List<Offset> points = layout.points;
-    final List<LayoutHandles>? handles = layout.handles;
-    final Offset start = toCanvas(points.first);
-    final Path path = Path()..moveTo(start.dx, start.dy);
-
-    final int segments = layout.closed ? points.length : points.length - 1;
-    for (int i = 0; i < segments; i++) {
-      final int next = (i + 1) % points.length;
-      final Offset end = toCanvas(points[next]);
-
-      // The handle leaving this vertex and the one arriving at the next are a
-      // cubic segment; without either, a straight line says the same thing.
-      final Offset? outgoing = handles?[i].outgoing;
-      final Offset? incoming = handles?[next].incoming;
-
-      if (outgoing == null || incoming == null) {
-        path.lineTo(end.dx, end.dy);
-        continue;
-      }
-
-      final Offset control1 = toCanvas(outgoing);
-      final Offset control2 = toCanvas(incoming);
-      path.cubicTo(
-        control1.dx,
-        control1.dy,
-        control2.dx,
-        control2.dy,
-        end.dx,
-        end.dy,
-      );
-    }
-
-    if (layout.closed) path.close();
-    return path;
   }
 
   /// Shown when a configuration has no geometry at all: a neutral loop, so the

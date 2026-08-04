@@ -10,6 +10,7 @@
   "actionDone": "Done",
   "actionSave": "Save",
   "actionClose": "Close",
+  "actionBack": "Back",
 
   "authSignInTitle": "Welcome back",
   "authSignInSubtitle": "Sign in to pick up where you left off.",
@@ -139,6 +140,18 @@
   "trackConfigDefault": "Default",
   "trackConfigsEmptyTitle": "No layouts",
   "trackConfigsEmptyBody": "This track has no configurations yet.",
+
+  "trackMapSelect": "Use this layout",
+  "trackMapOpenSemantics": "Preview {name} on the map",
+  "@trackMapOpenSemantics": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "trackMapEmptyTitle": "Nothing to map",
+  "trackMapEmptyBody": "This layout has no recorded geometry, so there's no outline to place on the map. You can still use it.",
+
+  "mapAttribution": "© OpenStreetMap contributors",
+  "mapAttributionSemantics": "Open the OpenStreetMap copyright page",
+  "mapRecentre": "Frame the layout again",
 
   "trackDistanceMiles": "{miles} mi",
   "@trackDistanceMiles": {

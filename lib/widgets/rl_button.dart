@@ -110,11 +110,18 @@ class RlButton extends StatelessWidget {
                         Icon(icon, size: 18, color: foreground),
                         const SizedBox(width: AppSpacing.sm),
                       ],
-                      Text(
-                        label,
-                        style: context.typography.labelLarge?.copyWith(
-                          color: foreground,
-                          fontSize: size == RlButtonSize.regular ? 15 : 13.5,
+                      // A long label — a translation, or two buttons sharing a
+                      // narrow row — shortens rather than overflowing the
+                      // control it is inside.
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.typography.labelLarge?.copyWith(
+                            color: foreground,
+                            fontSize: size == RlButtonSize.regular ? 15 : 13.5,
+                          ),
                         ),
                       ),
                     ],
