@@ -6,24 +6,40 @@ import 'package:flutter/material.dart';
 /// [AppPalette], which is attached to [ThemeData.extensions] and resolved with
 /// `Theme.of(context).palette`.
 abstract final class AppColors {
-  // Brand — ember orange. Motorsport, and deliberately distinct from the
-  // green/red/purple reserved for lap deltas.
-  static const Color ember = Color(0xFFE8501C);
-  static const Color emberBright = Color(0xFFFF6A3D);
-  static const Color emberDeep = Color(0xFFB83A11);
+  // Brand — cerulean. One hue family (~202°) at four depths rather than four
+  // colours: the identity is the *hue*, and every surface that carries it —
+  // fill, wash, hairline, trace — is the same blue at a different weight.
+  //
+  // Split by depth because [accent] does double duty as a text and icon tint
+  // on a near-white canvas as well as a button fill. A pastel cerulean can
+  // only ever be one of those: [azureBright] clears 10:1 on the dark canvas
+  // and would sit at 2:1 on the light one. So light takes [azure], dark takes
+  // [azureBright], and the pastel end of the ramp reaches the light theme
+  // through the low-alpha washes in [AppGradients] instead of through type.
+  static const Color azure = Color(0xFF0E74AF);
+  static const Color azureBright = Color(0xFF6FC3F2);
+  static const Color azureSky = Color(0xFF3FA3DC);
+  static const Color azureDeep = Color(0xFF0A5A8C);
 
-  // Neutrals — warm graphite rather than pure grey, so surfaces read as
-  // paper/asphalt instead of default Material.
-  static const Color asphalt900 = Color(0xFF0D0E10);
-  static const Color asphalt800 = Color(0xFF141619);
-  static const Color asphalt700 = Color(0xFF1C1F23);
-  static const Color asphalt600 = Color(0xFF2A2E34);
-  static const Color asphalt500 = Color(0xFF3D434B);
-  static const Color asphalt400 = Color(0xFF6B7280);
-  static const Color paper100 = Color(0xFFF6F5F2);
-  static const Color paper050 = Color(0xFFFCFBF9);
-  static const Color paper200 = Color(0xFFE7E5E0);
-  static const Color paper300 = Color(0xFFD3D0C9);
+  // Neutrals — the same lightness ladder as ever, pulled off warm grey into a
+  // faint blue-slate. Beige surfaces under a cerulean brand read as two
+  // separate decisions; at this saturation the neutral doesn't announce a hue
+  // of its own, it just stops fighting the one above.
+  static const Color asphalt900 = Color(0xFF0B0F14);
+  static const Color asphalt800 = Color(0xFF11161C);
+  static const Color asphalt700 = Color(0xFF181E26);
+  static const Color asphalt600 = Color(0xFF262E38);
+  static const Color asphalt500 = Color(0xFF3A434F);
+
+  // The faint tier is the one place the ramp splits by theme. A single grey
+  // that clears 4.5:1 on near-black is already washed out on near-white and
+  // vice versa; the old shared step landed under the line on the dark canvas.
+  static const Color asphalt450 = Color(0xFF5F6B79);
+  static const Color asphalt400 = Color(0xFF7B8794);
+  static const Color paper100 = Color(0xFFF2F5F8);
+  static const Color paper050 = Color(0xFFFBFCFD);
+  static const Color paper200 = Color(0xFFE3E8ED);
+  static const Color paper300 = Color(0xFFCDD5DC);
   static const Color white = Color(0xFFFFFFFF);
 
   // Delta semantics, fixed by the product spec: green faster, red slower,
@@ -49,7 +65,7 @@ abstract final class AppColors {
   // is an idle state, not a fault.
   static const Color linkUp = Color(0xFF3B9E82);
   static const Color linkPending = Color(0xFFC08A2E);
-  static const Color linkDown = Color(0xFF8A9299);
+  static const Color linkDown = Color(0xFF8A96A2);
 
   // Playback trace colours, assigned to selected channels in order so a
   // channel keeps one colour across its line, its axis labels and its
@@ -58,16 +74,19 @@ abstract final class AppColors {
   // Deliberately clear of the delta hues. These appear on the playback screen
   // *beside* the mini-sector strip, where green already means "faster" and red
   // "slower" — a throttle trace in that same green would be read as a lap
-  // time. Blue, amber, violet, teal, coral and slate instead: six is more
+  // time. Amber, violet, teal, coral, slate and magenta instead: six is more
   // than a phone-width chart can carry legibly, so the list running out is a
   // signal rather than a limitation.
+  //
+  // No blue in the list. The same screen draws the playhead and the car marker
+  // in [azure], so a blue trace would be read as chrome rather than data.
   static const List<Color> channelSeries = <Color>[
-    Color(0xFF3D7DD8),
     Color(0xFFD98B2B),
     Color(0xFF8B5CD6),
     Color(0xFF1FA2A2),
     Color(0xFFD9645C),
     Color(0xFF6B7A8F),
+    Color(0xFFB4569B),
   ];
 
   // The map line's ramp when a channel paints it. Cool for the low end of the
@@ -88,7 +107,7 @@ abstract final class AppColors {
 
   // Neutral fill for the stopwatch before there's anything to compare
   // against — the out-lap, or a first lap with no reference yet.
-  static const Color timerNeutral = Color(0xFF2A2E34);
+  static const Color timerNeutral = Color(0xFF262E38);
 }
 
 /// Semantic colours resolved per brightness.
@@ -127,7 +146,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   factory AppPalette.light() => const AppPalette(
     brightness: Brightness.light,
-    accent: AppColors.ember,
+    accent: AppColors.azure,
     onAccent: AppColors.white,
     canvas: AppColors.paper100,
     surface: AppColors.paper050,
@@ -135,7 +154,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     hairline: AppColors.paper200,
     ink: AppColors.asphalt900,
     inkMuted: AppColors.asphalt500,
-    inkFaint: AppColors.asphalt400,
+    inkFaint: AppColors.asphalt450,
     danger: AppColors.deltaSlower,
     success: AppColors.deltaFaster,
     best: AppColors.deltaBest,
@@ -158,7 +177,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   factory AppPalette.dark() => const AppPalette(
     brightness: Brightness.dark,
-    accent: AppColors.emberBright,
+    accent: AppColors.azureBright,
     onAccent: AppColors.asphalt900,
     canvas: AppColors.asphalt900,
     surface: AppColors.asphalt800,
