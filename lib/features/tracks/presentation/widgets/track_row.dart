@@ -43,7 +43,7 @@ class TrackRow extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            TrackLayoutMark(config: track.defaultConfig, size: 44),
+            TrackLayoutMark(config: track.defaultConfig, size: 60),
             const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Column(

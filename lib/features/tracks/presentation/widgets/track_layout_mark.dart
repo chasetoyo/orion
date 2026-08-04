@@ -124,7 +124,7 @@ class _TrackLayoutPainter extends CustomPainter {
         // 44pt mark drew a 3.3pt line, and any two corners closer together
         // than that merged into one blob — the mark went bold at the cost of
         // the detail that makes one circuit recognisable from another.
-        ..strokeWidth = size.shortestSide * 0.05
+        ..strokeWidth = size.shortestSide * 0.03
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..color = stroke,
