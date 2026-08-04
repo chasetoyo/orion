@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/device_battery.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
@@ -19,6 +20,7 @@ import '../../obd/presentation/obd_channels_screen.dart';
 import '../application/device_connection_controller.dart';
 import '../application/devices_controller.dart';
 import 'pairing_screen.dart';
+import 'widgets/device_battery_readout.dart';
 import 'widgets/device_card.dart';
 import 'widgets/device_link_pill.dart';
 
@@ -47,6 +49,9 @@ class DeviceDetailScreen extends ConsumerWidget {
     final DeviceConnectAttempt attempt =
         ref.watch(deviceConnectionControllerProvider)[device.hardwareId] ??
         const DeviceConnectAttempt();
+    final DeviceBattery? battery =
+        (ref.watch(deviceBatteryProvider).valueOrNull ??
+        const <String, DeviceBattery>{})[device.hardwareId];
 
     return RlScaffold(
       appBar: RlAppBar(
@@ -58,7 +63,12 @@ class DeviceDetailScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         children: <Widget>[
           RlPageWidth(
-            child: _Identity(device: device, link: link, attempt: attempt),
+            child: _Identity(
+              device: device,
+              link: link,
+              attempt: attempt,
+              battery: battery,
+            ),
           ),
           if (device.deviceType == ApiDeviceType.veepeak)
             RlPageWidth(
@@ -133,11 +143,16 @@ class _Identity extends ConsumerWidget {
     required this.device,
     required this.link,
     required this.attempt,
+    this.battery,
   });
 
   final ApiDevice device;
   final DeviceLinkState link;
   final DeviceConnectAttempt attempt;
+
+  /// Null for hardware that does not report charge, and for hardware that has
+  /// not reported it yet.
+  final DeviceBattery? battery;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -162,15 +177,6 @@ class _Identity extends ConsumerWidget {
               DeviceLinkPill(state: link),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            device.isMacAddress
-                ? strings.devicesMacLabel(device.hardwareId)
-                : strings.devicesIdentifierLabel(device.hardwareId),
-            style: context.typography.labelSmall?.copyWith(
-              color: palette.inkFaint,
-            ),
-          ),
           const SizedBox(height: AppSpacing.md),
           Text(
             switch (link) {
@@ -182,6 +188,24 @@ class _Identity extends ConsumerWidget {
               color: palette.inkMuted,
             ),
           ),
+
+          // Only ever for a device that has actually told us. Charge arrives in
+          // the telemetry rather than in the advertisement, so hardware that
+          // has never answered has no reading — and a placeholder in its place
+          // would be a guess about the one number a driver would act on.
+          if (battery != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            DeviceBatteryReadout(battery: battery!),
+            if (battery!.isLow) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                strings.devicesBatteryLowHint,
+                style: context.typography.bodySmall?.copyWith(
+                  color: palette.warning,
+                ),
+              ),
+            ],
+          ],
 
           // Only ever the reason for an attempt that has finished. Leaving the
           // last failure on screen while a fresh one is running would have a

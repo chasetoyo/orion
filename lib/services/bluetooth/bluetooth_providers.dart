@@ -6,6 +6,7 @@ import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'bluetooth_service.dart';
+import 'device_battery.dart';
 import 'device_link.dart';
 import 'spring/spring_bluetooth_service.dart';
 
@@ -35,6 +36,17 @@ final StreamProvider<Map<String, DeviceLinkState>> deviceLinkStatesProvider =
     StreamProvider<Map<String, DeviceLinkState>>((Ref ref) {
       return ref.watch(bluetoothServiceProvider).linkStates();
     }, name: 'deviceLinkStates');
+
+/// Battery level for every connected device that reports one, keyed by
+/// hardware identifier.
+///
+/// Sparse on purpose: a device with no entry is one that has never told us,
+/// which is not the same as one that is empty. Read it as a nullable lookup
+/// and show nothing when it comes back null.
+final StreamProvider<Map<String, DeviceBattery>> deviceBatteryProvider =
+    StreamProvider<Map<String, DeviceBattery>>((Ref ref) {
+      return ref.watch(bluetoothServiceProvider).batteryLevels();
+    }, name: 'deviceBattery');
 
 /// The radio and permission state, for the screens that must explain
 /// themselves before scanning.

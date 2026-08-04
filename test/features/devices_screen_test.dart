@@ -7,9 +7,11 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/devices/presentation/device_detail_screen.dart';
 import 'package:orion/features/devices/presentation/devices_screen.dart';
+import 'package:orion/features/devices/presentation/widgets/device_battery_readout.dart';
 import 'package:orion/features/devices/presentation/widgets/device_card.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
@@ -101,8 +103,8 @@ void main() {
   testWidgets('an empty list offers one way to add, not two', (
     WidgetTester tester,
   ) async {
-    // The empty state's button is the call to action here, so the app bar's
-    // `+` would sit beside it as a second affordance for the same thing.
+    // The empty state's button is the call to action here, so the floating
+    // `+` would be a second affordance for the same single thing.
     await tester.pumpWidget(_host(script: <Object?>[<Object?>[]]));
     await tester.pumpAndSettle();
 
@@ -110,7 +112,7 @@ void main() {
     expect(find.text('Add device'), findsOneWidget);
   });
 
-  testWidgets('a populated list gets the app bar plus back', (
+  testWidgets('a populated list gets the floating add button back', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -122,7 +124,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // No empty state to carry the action, so the `+` is the only one.
+    // No empty state to carry the action, so the FAB is the only one.
     expect(find.byIcon(Icons.add_rounded), findsOneWidget);
     expect(find.text('Add device'), findsNothing);
   });
@@ -137,9 +139,12 @@ void main() {
     expect(find.byType(DeviceCard), findsNothing);
   });
 
-  testWidgets('labels a MAC as a MAC and an opaque id as an identifier', (
+  testWidgets('never puts the hardware identifier on a card', (
     WidgetTester tester,
   ) async {
+    // A MAC address or a CoreBluetooth UUID is not something a driver can act
+    // on, and it cannot even tell two cards apart — an account holds one
+    // device per type. It used to be the third line on every card.
     await tester.pumpWidget(
       _host(
         script: <Object?>[
@@ -156,13 +161,70 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('MAC AA:BB:CC:DD:EE:FF'), findsOneWidget);
-    // The goldcrust trap, and the reason the label is chosen per device:
-    // calling a CoreBluetooth UUID a MAC address would be wrong.
-    expect(
-      find.text('ID E1F5A2B3-4C6D-4F1E-9A2B-7C3D5E8F1A2B'),
-      findsOneWidget,
+    expect(find.textContaining('AA:BB:CC:DD:EE:FF'), findsNothing);
+    expect(find.textContaining('E1F5A2B3-4C6D'), findsNothing);
+  });
+
+  testWidgets('a card reports charge once the device has sent some', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('AA:BB:CC:DD:EE:FF', DeviceLinkState.connected)
+      ..setBattery(
+        'AA:BB:CC:DD:EE:FF',
+        const DeviceBattery(percent: 64, isCharging: false),
+      );
+
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+        bluetooth: bluetooth,
+      ),
     );
+    await tester.pumpAndSettle();
+
+    expect(find.text('64%'), findsOneWidget);
+  });
+
+  testWidgets('a card with no reading shows no charge at all', (
+    WidgetTester tester,
+  ) async {
+    // Absence means "this device has not said", never "empty". A placeholder
+    // would be a guess about the one number a driver would act on.
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeviceBatteryReadout), findsNothing);
+  });
+
+  testWidgets('charging outranks low, so a low number is not warned about', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setBattery(
+        'AA:BB:CC:DD:EE:FF',
+        const DeviceBattery(percent: 12, isCharging: true),
+      );
+
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('12% · Charging'), findsOneWidget);
   });
 
   testWidgets('shows the live link state on the card', (

@@ -3,6 +3,7 @@ import '../../core/units/position_fix.dart';
 import '../api/models/api_device.dart';
 import '../obd/obd_channel.dart';
 import '../obd/obd_snapshot.dart';
+import 'device_battery.dart';
 import 'device_link.dart';
 import 'discovered_device.dart';
 
@@ -136,6 +137,23 @@ abstract interface class BluetoothService {
 
   /// The most recent link states, for a synchronous first build.
   Map<String, DeviceLinkState> get currentLinkStates;
+
+  /// Battery level for every connected device that reports one, keyed by
+  /// hardware identifier.
+  ///
+  /// Only ever populated for a device this app is *linked to*: charge is not
+  /// advertised, it arrives inside the telemetry the device pushes once
+  /// connected. So a device that has never answered has no entry, and one that
+  /// drops keeps its last reading rather than reverting to nothing — a level
+  /// from five minutes ago is still the right thing to tell a driver deciding
+  /// whether to find a cable.
+  ///
+  /// An ELM327 adapter never appears here at all. It runs off the OBD port, so
+  /// there is no charge to report and a "100%" would be an invention.
+  Stream<Map<String, DeviceBattery>> batteryLevels();
+
+  /// The most recent battery levels, for a synchronous first build.
+  Map<String, DeviceBattery> get currentBatteryLevels;
 
   /// Releases every link and any scan in progress.
   Future<void> dispose();

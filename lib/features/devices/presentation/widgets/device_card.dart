@@ -5,22 +5,33 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_device.dart';
+import '../../../../services/bluetooth/device_battery.dart';
 import '../../../../services/bluetooth/device_link.dart';
 import '../../../../widgets/rl_pressable.dart';
+import 'device_battery_readout.dart';
 import 'device_link_pill.dart';
 
-/// One paired device: what it is, how to identify it, and whether we can talk
-/// to it right now.
+/// One paired device: what it is, whether we can talk to it right now, and how
+/// much charge it has left.
+///
+/// It used to carry the hardware identifier as a third line. That was a MAC
+/// address or a CoreBluetooth UUID — nothing a driver can act on, and nothing
+/// that distinguishes two cards, since an account holds one device per type.
+/// Charge is the fact that actually changes what someone does next.
 class DeviceCard extends StatelessWidget {
   const DeviceCard({
     required this.device,
     required this.linkState,
+    this.battery,
     this.onTap,
     super.key,
   });
 
   final ApiDevice device;
   final DeviceLinkState linkState;
+
+  /// Null for hardware that does not report charge, or has not yet.
+  final DeviceBattery? battery;
 
   /// Opens whatever this device has to configure. Null for hardware with
   /// nothing to set — a RaceBox streams what it streams.
@@ -36,7 +47,12 @@ class DeviceCard extends StatelessWidget {
       highlight: onTap == null
           ? null
           : context.palette.ink.withValues(alpha: 0.04),
-      child: _Body(device: device, linkState: linkState, strings: strings),
+      child: _Body(
+        device: device,
+        linkState: linkState,
+        battery: battery,
+        strings: strings,
+      ),
     );
   }
 
@@ -53,11 +69,13 @@ class _Body extends StatelessWidget {
   const _Body({
     required this.device,
     required this.linkState,
+    required this.battery,
     required this.strings,
   });
 
   final ApiDevice device;
   final DeviceLinkState linkState;
+  final DeviceBattery? battery;
   final AppStrings strings;
 
   @override
@@ -87,20 +105,10 @@ class _Body extends StatelessWidget {
                     color: context.palette.inkMuted,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  // Labelled for what it actually is. A CoreBluetooth UUID
-                  // shown as "MAC" is how the same value ends up meaning two
-                  // different things on two platforms.
-                  device.isMacAddress
-                      ? strings.devicesMacLabel(device.hardwareId)
-                      : strings.devicesIdentifierLabel(device.hardwareId),
-                  style: context.typography.labelSmall?.copyWith(
-                    color: context.palette.inkFaint,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                if (battery != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  DeviceBatteryReadout(battery: battery!, compact: true),
+                ],
               ],
             ),
           ),

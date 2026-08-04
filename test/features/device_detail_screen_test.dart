@@ -11,6 +11,7 @@ import 'package:orion/features/devices/presentation/device_detail_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
@@ -79,6 +80,54 @@ void main() {
 
     expect(find.text('Connected'), findsOneWidget);
     expect(_button('Connect'), findsNothing);
+  });
+
+  testWidgets('a RaceBox reports its charge, and warns when it is low', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected)
+      ..setBattery(
+        'RACEBOX-3241059358',
+        const DeviceBattery(percent: 14, isCharging: false),
+      );
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Battery · 14%'), findsOneWidget);
+    expect(find.text('Charge this before your next session.'), findsOneWidget);
+  });
+
+  testWidgets('a healthy charge is reported without the warning', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected)
+      ..setBattery(
+        'RACEBOX-3241059358',
+        const DeviceBattery(percent: 88, isCharging: false),
+      );
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Battery · 88%'), findsOneWidget);
+    expect(find.text('Charge this before your next session.'), findsNothing);
+  });
+
+  testWidgets('the hardware identifier is nowhere on the screen', (
+    WidgetTester tester,
+  ) async {
+    // It was a line under the device type. Nothing a driver can do with a
+    // CoreBluetooth UUID, and it pushed the one number they would act on —
+    // charge — further down the screen.
+    await tester.pumpWidget(
+      _host(bluetooth: FakeBluetoothService(), remembered: false),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('RACEBOX-3241059358'), findsNothing);
   });
 
   testWidgets('a disconnected device gets a Connect button that connects', (

@@ -5,7 +5,13 @@ import 'dart:io';
 // from exactly one of them rather than ambiguously from both.
 import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
 import 'package:racebox_ble/racebox_ble.dart'
-    show RaceBoxClient, RaceBoxData, raceBoxProfile, raceBoxSerialFrom;
+    show
+        RaceBoxClient,
+        RaceBoxData,
+        UbxFrame,
+        UbxFramer,
+        raceBoxProfile,
+        raceBoxSerialFrom;
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
@@ -16,6 +22,7 @@ import '../../api/models/api_device.dart';
 import '../../obd/obd_channel.dart';
 import '../../obd/obd_snapshot.dart';
 import '../bluetooth_service.dart';
+import '../device_battery.dart';
 import '../device_link.dart';
 import '../discovered_device.dart';
 
@@ -40,6 +47,12 @@ class SpringBluetoothService implements BluetoothService {
       <String, StreamSubscription<BleConnectionState>>{};
   final StreamController<Map<String, DeviceLinkState>> _linkStates =
       StreamController<Map<String, DeviceLinkState>>.broadcast();
+
+  final Map<String, DeviceBattery> _batteries = <String, DeviceBattery>{};
+  final Map<String, StreamSubscription<List<int>>> _batteryWatchers =
+      <String, StreamSubscription<List<int>>>{};
+  final StreamController<Map<String, DeviceBattery>> _batteryStates =
+      StreamController<Map<String, DeviceBattery>>.broadcast();
 
   @override
   Future<BluetoothAvailability> availability() async =>
@@ -93,6 +106,7 @@ class SpringBluetoothService implements BluetoothService {
       _links.remove(device.platformId);
       _setLink(hardwareId, DeviceLinkState.connected);
       _watchLink(hardwareId, connection);
+      _watchBattery(hardwareId, connection, device.type);
 
       return Ok<VerifiedDevice>(
         VerifiedDevice(
@@ -152,6 +166,7 @@ class SpringBluetoothService implements BluetoothService {
       _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
       _watchLink(hardwareId, connection);
+      _watchBattery(hardwareId, connection, type);
       return const Ok<void>(null);
     } on BleException catch (error, stackTrace) {
       _clearLink(hardwareId);
@@ -199,6 +214,12 @@ class SpringBluetoothService implements BluetoothService {
       _setLink(hardwareId, DeviceLinkState.connected);
 
       await for (final RaceBoxData reading in client.data) {
+        // Before the fix test, deliberately: charge is a fact about the device
+        // and stays true whether or not the receiver likes its solution. A
+        // driver under a pit awning gets no valid fix and still deserves to
+        // know the battery is at 8%.
+        _setBattery(hardwareId, _toBattery(reading));
+
         // The device's own verdict on its solution. Recording a position it
         // has disowned would put the car somewhere it never was.
         if (!reading.hasValidPosition) continue;
@@ -320,6 +341,7 @@ class SpringBluetoothService implements BluetoothService {
   Future<void> _releaseStandby(String hardwareId) async {
     if (!_connections.containsKey(hardwareId)) return;
     await _linkWatchers.remove(hardwareId)?.cancel();
+    await _batteryWatchers.remove(hardwareId)?.cancel();
     await _connections.remove(hardwareId)?.disconnect();
     // The link map is deliberately left alone: every caller sets `connecting`
     // in the next statement, and publishing `disconnected` in between would
@@ -422,9 +444,14 @@ class SpringBluetoothService implements BluetoothService {
   @override
   Future<void> disconnect(String hardwareId) async {
     await _linkWatchers.remove(hardwareId)?.cancel();
+    await _batteryWatchers.remove(hardwareId)?.cancel();
     await _connections.remove(hardwareId)?.disconnect();
     _platformIds.remove(hardwareId);
     _links.remove(hardwareId);
+    // The last battery reading deliberately stays. It was true when the link
+    // was up and it is still the most recent thing the device said about
+    // itself; blanking it on disconnect would hide exactly the reading a
+    // driver needs when a RaceBox stops answering because it went flat.
     _publish();
   }
 
@@ -434,6 +461,11 @@ class SpringBluetoothService implements BluetoothService {
     // is keyed by the platform's id, not by ours.
     final String? platformId = _platformIds[hardwareId];
     await disconnect(hardwareId);
+    // Unlike a disconnect, this device is leaving the account. Keeping its
+    // charge would leave a reading with nothing to attach to, and would
+    // reappear against the next device to reuse the identifier.
+    _batteries.remove(hardwareId);
+    if (!_batteryStates.isClosed) _batteryStates.add(currentBatteryLevels);
 
     // Nothing to bond against if we never learned the platform handle, which
     // is the case for a device paired in an earlier app run and not yet seen
@@ -454,20 +486,37 @@ class SpringBluetoothService implements BluetoothService {
       Map<String, DeviceLinkState>.unmodifiable(_links);
 
   @override
+  Stream<Map<String, DeviceBattery>> batteryLevels() async* {
+    yield currentBatteryLevels;
+    yield* _batteryStates.stream;
+  }
+
+  @override
+  Map<String, DeviceBattery> get currentBatteryLevels =>
+      Map<String, DeviceBattery>.unmodifiable(_batteries);
+
+  @override
   Future<void> dispose() async {
     for (final StreamSubscription<BleConnectionState> watcher
         in _linkWatchers.values) {
       await watcher.cancel();
     }
     _linkWatchers.clear();
+    for (final StreamSubscription<List<int>> watcher
+        in _batteryWatchers.values) {
+      await watcher.cancel();
+    }
+    _batteryWatchers.clear();
     for (final BleConnection connection in _connections.values) {
       await connection.disconnect();
     }
     _connections.clear();
     _platformIds.clear();
     _links.clear();
+    _batteries.clear();
     await _backend.dispose();
     await _linkStates.close();
+    await _batteryStates.close();
   }
 
   /// Follows a link so a mid-drive dropout reaches the card rather than
@@ -478,6 +527,7 @@ class SpringBluetoothService implements BluetoothService {
     ) {
       if (state == BleConnectionState.disconnected) {
         _linkWatchers.remove(hardwareId)?.cancel();
+        _batteryWatchers.remove(hardwareId)?.cancel();
         _connections.remove(hardwareId);
         _links.remove(hardwareId);
         _publish();
@@ -485,6 +535,57 @@ class SpringBluetoothService implements BluetoothService {
       }
       _setLink(hardwareId, _toLinkState(state));
     });
+  }
+
+  /// Reads charge off the standby link, for a device family that reports it.
+  ///
+  /// A RaceBox needs no asking: notifications are on from the moment the link
+  /// opens, and every packet carries the battery byte — so the standby
+  /// connection this app already holds is enough, and no second link, no poll
+  /// and no extra characteristic read is involved. That matters, because a
+  /// second central on one peripheral is how both get refused.
+  ///
+  /// The framer is not optional. A data packet is 88 bytes and a notification
+  /// carries as few as 20, so a packet routinely straddles two of them and
+  /// several can arrive coalesced in one.
+  ///
+  /// Silent for a VEEPEAK: it draws power from the OBD port and has no battery
+  /// to describe, and the frames on that link are ELM327 ASCII anyway.
+  void _watchBattery(
+    String hardwareId,
+    BleConnection connection,
+    ApiDeviceType type,
+  ) {
+    if (type != ApiDeviceType.raceBoxMini) return;
+
+    final UbxFramer framer = UbxFramer();
+    _batteryWatchers[hardwareId] = connection.input.listen((List<int> chunk) {
+      for (final UbxFrame frame in framer.add(chunk)) {
+        if (!frame.isRaceBoxData) continue;
+        final RaceBoxData? reading = RaceBoxData.decode(frame.payload);
+        if (reading != null) _setBattery(hardwareId, _toBattery(reading));
+      }
+    });
+  }
+
+  /// The Mini's reading of the battery byte.
+  ///
+  /// `racebox_ble` exposes the raw byte because it means two different things:
+  /// a charging bit plus a percentage on a Mini or Mini S, and input voltage
+  /// on a Micro, which has no battery at all. Only the Mini families are
+  /// pairable here, so the percentage reading is the right one — and if a
+  /// Micro is ever added it needs its own branch rather than a voltage
+  /// silently rendered as "121%".
+  static DeviceBattery _toBattery(RaceBoxData reading) => DeviceBattery(
+    percent: reading.batteryPercent.clamp(0, 100),
+    isCharging: reading.isCharging,
+  );
+
+  void _setBattery(String hardwareId, DeviceBattery battery) {
+    if (_batteries[hardwareId] == battery) return;
+    _batteries[hardwareId] = battery;
+    if (_batteryStates.isClosed) return;
+    _batteryStates.add(currentBatteryLevels);
   }
 
   /// Resolves the identifier this device will be recorded under.

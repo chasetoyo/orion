@@ -207,14 +207,24 @@ class _ScanBody extends ConsumerWidget {
                     return RlEntrance(
                       key: ValueKey<String>(device.platformId),
                       index: index,
-                      child: RlListRow(
-                        label: device.displayName,
-                        icon: Icons.bluetooth_rounded,
-                        value: strings.pairingSignalLabel(device.rssi),
-                        // Every row is disabled while one is connecting: two
-                        // links opening at once is how a BLE stack ends up
-                        // refusing both.
-                        onTap: busy ? null : () => controller.pair(device),
+                      // RlListRow takes no horizontal inset of its own, because
+                      // on a settings screen it lines up with section headers
+                      // that already sit in the page gutter. This list has no
+                      // headers, so without the padding the leading icon and
+                      // the trailing chevron ran into the screen edges.
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.gutter,
+                        ),
+                        child: RlListRow(
+                          label: device.displayName,
+                          icon: Icons.bluetooth_rounded,
+                          value: strings.pairingSignalLabel(device.rssi),
+                          // Every row is disabled while one is connecting: two
+                          // links opening at once is how a BLE stack ends up
+                          // refusing both.
+                          onTap: busy ? null : () => controller.pair(device),
+                        ),
                       ),
                     );
                   },
