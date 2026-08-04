@@ -46,6 +46,7 @@ lib/
     api/                 typed Perseus clients and models
     database/            TrackStore + drift implementation
     location/            LocationService + geolocator implementation
+    maps/                MapTileSource + OpenStreetMap implementation
     media/               PhotoPicker + ProfilePhotoStore
 
   features/<name>/
@@ -77,6 +78,10 @@ The app depends on **interfaces**, never on vendors.
   `ProfilePhotoStore` (`package:image_picker` only in `services/media/`),
   `TrackStore` (`package:drift` only in `services/database/drift/`) and
   `LocationService` (`package:geolocator` only in `services/location/`).
+* `MapTileSource` is the app's entire dependency on a map provider — `RlMap`
+  asks it for tiles and never names one. The OpenStreetMap URL template lives
+  only in `services/maps/osm/`, and its attribution is not optional: showing
+  credit is a condition of using the tiles, so `RlMap` always paints it.
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
   dependency runs auth → http, never the other way.

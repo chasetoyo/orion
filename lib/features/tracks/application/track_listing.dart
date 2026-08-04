@@ -55,6 +55,7 @@ List<TrackListing> applyTrackFilters({
 
   return listings..sort(switch (filters.sort) {
     TrackSort.alphabetical => _byName,
+    TrackSort.alphabeticalDescending => _byNameDescending,
     // With no position there is nothing to sort by, so fall back rather than
     // present an arbitrary order and call it "distance".
     TrackSort.distance => origin == null ? _byName : _byDistance,
@@ -74,6 +75,8 @@ bool _matchesTypes(StoredTrack track, Set<TrackType> types) {
 
 int _byName(TrackListing a, TrackListing b) =>
     a.track.name.toLowerCase().compareTo(b.track.name.toLowerCase());
+
+int _byNameDescending(TrackListing a, TrackListing b) => _byName(b, a);
 
 int _byDistance(TrackListing a, TrackListing b) {
   final Distance? left = a.distance;

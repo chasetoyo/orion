@@ -1,16 +1,54 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_strings.dart';
 
+/// Declaration order is the order the filter sheet offers them in, and the
+/// value names are what gets persisted — renaming one silently resets the
+/// preference of anyone who had it selected.
 enum SessionSort {
   /// Newest first. The default.
   date,
-  trackName;
+  dateAscending,
+  trackName,
+  trackNameDescending;
 
   String label(AppStrings strings) => switch (this) {
     SessionSort.date => strings.sessionsSortDate,
+    SessionSort.dateAscending => strings.sessionsSortDateAscending,
     SessionSort.trackName => strings.sessionsSortTrackName,
+    SessionSort.trackNameDescending => strings.sessionsSortTrackNameDescending,
   };
+
+  IconData get icon => switch (this) {
+    SessionSort.date => Icons.schedule_rounded,
+    SessionSort.dateAscending => Icons.history_rounded,
+    SessionSort.trackName => Icons.sort_by_alpha_rounded,
+    SessionSort.trackNameDescending => Icons.sort_by_alpha_rounded,
+  };
+
+  /// The rows the filter sheet offers — one per ordering, not one per value.
+  /// A direction pair reads as two near-identical rows and doubles the length
+  /// of the list for no new choice, so the pair shares a row and flips on a
+  /// second tap instead.
+  static const List<SessionSort> options = <SessionSort>[date, trackName];
+
+  /// The row this value is offered under, so a persisted "oldest first" still
+  /// lights up the date row rather than nothing at all.
+  SessionSort get option => switch (this) {
+    SessionSort.dateAscending => SessionSort.date,
+    SessionSort.trackNameDescending => SessionSort.trackName,
+    _ => this,
+  };
+
+  /// The other direction of the same ordering.
+  SessionSort get flipped => switch (this) {
+    SessionSort.date => SessionSort.dateAscending,
+    SessionSort.dateAscending => SessionSort.date,
+    SessionSort.trackName => SessionSort.trackNameDescending,
+    SessionSort.trackNameDescending => SessionSort.trackName,
+  };
+
+  bool get isReversible => flipped != this;
 }
 
 /// Quick presets plus an explicit custom range, picked in the filter sheet.
@@ -27,6 +65,17 @@ enum SessionDateRange {
     SessionDateRange.last30Days => strings.sessionsDateRangeLast30Days,
     SessionDateRange.thisYear => strings.sessionsDateRangeThisYear,
     SessionDateRange.custom => strings.sessionsDateRangeCustom,
+  };
+
+  /// Paired with the label on every chip. The spans are all near-identical
+  /// wording — "Last 7 days", "Last 30 days" — so the icon is what the eye
+  /// actually lands on.
+  IconData get icon => switch (this) {
+    SessionDateRange.any => Icons.all_inclusive_rounded,
+    SessionDateRange.last7Days => Icons.calendar_view_week_rounded,
+    SessionDateRange.last30Days => Icons.calendar_view_month_rounded,
+    SessionDateRange.thisYear => Icons.calendar_today_rounded,
+    SessionDateRange.custom => Icons.edit_calendar_rounded,
   };
 }
 

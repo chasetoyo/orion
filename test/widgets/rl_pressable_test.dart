@@ -14,7 +14,6 @@ void main() {
       MaterialApp(
         home: RlPressable(
           onPressed: () {},
-          darkenOnPress: true,
           child: Container(width: 100, height: 40, color: Colors.blue),
         ),
       ),
@@ -42,6 +41,7 @@ void main() {
       MaterialApp(
         home: RlPressable(
           onPressed: () {},
+          darkenOnPress: false,
           child: Container(width: 100, height: 40, color: Colors.blue),
         ),
       ),

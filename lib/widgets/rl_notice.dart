@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import 'rl_button.dart';
 
 enum RlNoticeTone { error, info, success }
 
@@ -13,11 +14,24 @@ class RlNotice extends StatelessWidget {
   const RlNotice({
     required this.message,
     this.tone = RlNoticeTone.error,
+    this.actionLabel,
+    this.onAction,
+    this.isBusy = false,
     super.key,
   });
 
   final String message;
   final RlNoticeTone tone;
+
+  /// An optional way out of whatever the notice is reporting. Both this and
+  /// [onAction] must be set for the button to appear — a notice that explains
+  /// a problem the user can fix should let them fix it from where they read
+  /// about it, rather than sending them looking.
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  /// Swaps the action for a spinner while it is running.
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -45,17 +59,40 @@ class RlNotice extends StatelessWidget {
         // A single accent rule on the leading edge instead of a full border.
         border: Border(left: BorderSide(color: tint, width: 3)),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 18, color: tint),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              message,
-              style: context.typography.bodySmall?.copyWith(color: palette.ink),
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(icon, size: 18, color: tint),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  message,
+                  style: context.typography.bodySmall?.copyWith(
+                    color: palette.ink,
+                  ),
+                ),
+              ),
+            ],
           ),
+          if (actionLabel != null && onAction != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              // Lines the button up under the message rather than under the
+              // icon.
+              padding: const EdgeInsets.only(left: 18 + AppSpacing.md),
+              child: RlButton(
+                label: actionLabel!,
+                onPressed: onAction,
+                isBusy: isBusy,
+                variant: RlButtonVariant.secondary,
+                size: RlButtonSize.compact,
+                expand: false,
+              ),
+            ),
+          ],
         ],
       ),
     );

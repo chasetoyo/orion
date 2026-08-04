@@ -24,6 +24,13 @@
          is useless in a cradle, and waking it at speed is worse. -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
+    <!-- Everything the app talks to is over the network: Perseus, Firebase
+         auth, and the map tiles. Declared here rather than left to the debug
+         and profile manifests, which Flutter generates with it — relying on
+         those means the app works right up until the first release build,
+         where every request fails with no permission and no clear reason. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <!-- Recorded sessions upload themselves when a network appears, so the app
          watches for that transition rather than waiting to be reopened. Read
          only: this reports whether an interface is up, never who is on it. -->

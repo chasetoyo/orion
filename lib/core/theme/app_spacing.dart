@@ -11,7 +11,7 @@ abstract final class AppSpacing {
   static const double xxxl = 48;
 
   /// Horizontal page inset used by every screen body.
-  static const double gutter = 20;
+  static const double gutter = 15;
 
   /// The widest a column of reading content is allowed to get, regardless of
   /// how much width the device offers. A tablet or an unfolded phone that lets
@@ -41,6 +41,11 @@ abstract final class AppRadii {
   static const double lg = 14;
   static const double xl = 20;
   static const double sheet = 24;
+
+  /// Fully rounded. Only for chips: a pill reads as a token you pick up rather
+  /// than a box, which is what a filter is. Anything that holds content keeps
+  /// its corners.
+  static const double pill = 999;
 }
 
 /// Motion durations. Short and mechanical. Pair them with `AppCurves`.

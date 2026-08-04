@@ -33,6 +33,9 @@ class AppStringsEn extends AppStrings {
   String get actionClose => 'Close';
 
   @override
+  String get actionBack => 'Back';
+
+  @override
   String get authSignInTitle => 'Welcome back';
 
   @override
@@ -260,6 +263,9 @@ class AppStringsEn extends AppStrings {
   String get menuAbout => 'About';
 
   @override
+  String get menuSignedOutName => 'Your profile';
+
+  @override
   String menuSignedInAs(String email) {
     return 'Signed in as $email';
   }
@@ -303,10 +309,20 @@ class AppStringsEn extends AppStrings {
       'Sorted A–Z. Allow location access to sort by distance.';
 
   @override
-  String get tracksSortFilterAction => 'Sort & filter';
+  String get tracksLocationDeniedForever =>
+      'Sorted A–Z. Location is turned off for Orion, so nearest-first isn\'t available.';
 
   @override
-  String get tracksSortFilterTitle => 'Sort & filter';
+  String get tracksLocationAllow => 'Allow location';
+
+  @override
+  String get tracksLocationSettings => 'Open settings';
+
+  @override
+  String get tracksSortFilterAction => 'Filter';
+
+  @override
+  String get tracksSortFilterTitle => 'Filter';
 
   @override
   String tracksFilterActiveCount(int count) {
@@ -327,6 +343,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get tracksSortAlphabetical => 'Name (A–Z)';
+
+  @override
+  String get tracksSortAlphabeticalDescending => 'Name (Z–A)';
 
   @override
   String get tracksFilterTypeSection => 'Track type';
@@ -357,6 +376,30 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackConfigsEmptyBody => 'This track has no configurations yet.';
+
+  @override
+  String get trackMapSelect => 'Use this layout';
+
+  @override
+  String trackMapOpenSemantics(String name) {
+    return 'Preview $name on the map';
+  }
+
+  @override
+  String get trackMapEmptyTitle => 'Nothing to map';
+
+  @override
+  String get trackMapEmptyBody =>
+      'This layout has no recorded geometry, so there\'s no outline to place on the map. You can still use it.';
+
+  @override
+  String get mapAttribution => '© OpenStreetMap contributors';
+
+  @override
+  String get mapAttributionSemantics => 'Open the OpenStreetMap copyright page';
+
+  @override
+  String get mapRecentre => 'Frame the layout again';
 
   @override
   String trackDistanceMiles(String miles) {
@@ -423,10 +466,10 @@ class AppStringsEn extends AppStrings {
       'Couldn\'t refresh your sessions. Showing what\'s already on this device.';
 
   @override
-  String get sessionsSortFilterAction => 'Sort & filter';
+  String get sessionsSortFilterAction => 'Filter';
 
   @override
-  String get sessionsSortFilterTitle => 'Sort & filter';
+  String get sessionsSortFilterTitle => 'Filter';
 
   @override
   String sessionsFilterActiveCount(int count) {
@@ -443,10 +486,16 @@ class AppStringsEn extends AppStrings {
   String get sessionsSortSection => 'Sort by';
 
   @override
-  String get sessionsSortDate => 'Date';
+  String get sessionsSortDate => 'Newest first';
 
   @override
-  String get sessionsSortTrackName => 'Track name';
+  String get sessionsSortDateAscending => 'Oldest first';
+
+  @override
+  String get sessionsSortTrackName => 'Track name (A–Z)';
+
+  @override
+  String get sessionsSortTrackNameDescending => 'Track name (Z–A)';
 
   @override
   String get sessionsDateRangeSection => 'Date';
@@ -933,7 +982,7 @@ class AppStringsEn extends AppStrings {
   String get profileDetailsSection => 'Details';
 
   @override
-  String get profileMeasurementsSection => 'Measurements';
+  String get profileMeasurementsSection => 'Demographics';
 
   @override
   String get profileUsernameLabel => 'Username';
@@ -1069,7 +1118,16 @@ class AppStringsEn extends AppStrings {
   String get settingsAppearance => 'Appearance';
 
   @override
+  String get settingsAppearanceSubtitle => 'Theme and units';
+
+  @override
   String get settingsRecording => 'Recording';
+
+  @override
+  String get settingsRecordingSubtitle => 'OBD channels';
+
+  @override
+  String get settingsTheme => 'Theme';
 
   @override
   String get settingsThemeSystem => 'Match system';
@@ -1091,6 +1149,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAccount => 'Account';
+
+  @override
+  String get settingsAccountSubtitle => 'Email, password and sign-out';
 
   @override
   String get settingsAccountEmailLabel => 'Email';
@@ -1123,6 +1184,9 @@ class AppStringsEn extends AppStrings {
   String get settingsAbout => 'About';
 
   @override
+  String get settingsAboutSubtitle => 'Version and legal';
+
+  @override
   String get settingsAboutLegalNotice => 'Legal Notice';
 
   @override
@@ -1140,7 +1204,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String settingsAboutVersionLabel(String version, String buildNumber) {
-    return 'Version $version ($buildNumber)';
+    return 'V$version-$buildNumber';
   }
 
   @override

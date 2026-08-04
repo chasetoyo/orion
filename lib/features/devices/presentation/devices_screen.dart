@@ -127,6 +127,12 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
       (ApiDeviceType type) =>
           devices.devices.any((ApiDevice d) => d.deviceType == type),
     );
+    // The empty state carries its own "Add device" button, so the app bar's
+    // `+` would be a second affordance for one action, side by side. Show one
+    // or the other: the button while the list is empty, the `+` once there is
+    // a list for it to sit above.
+    final bool isEmpty = devices.devices.isEmpty && devices.hasLoaded;
+
     // Best-effort: a link-state stream that hasn't emitted yet must not hold
     // up the list, which is already waiting on the network.
     final Map<String, DeviceLinkState> links =
@@ -138,13 +144,14 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
         title: strings.devicesTitle,
         showBackButton: true,
         actions: <Widget>[
-          RlIconButton(
-            icon: const Icon(Icons.add_rounded, size: 20),
-            semanticLabel: strings.devicesAddAction,
-            // Null disables it, rather than opening a sheet with every row
-            // greyed out.
-            onPressed: canAdd ? _addDevice : null,
-          ),
+          if (!isEmpty)
+            RlIconButton(
+              icon: const Icon(Icons.add_rounded, size: 20),
+              semanticLabel: strings.devicesAddAction,
+              // Null disables it, rather than opening a sheet with every row
+              // greyed out.
+              onPressed: canAdd ? _addDevice : null,
+            ),
         ],
       ),
       body: CustomScrollView(
@@ -189,7 +196,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
               ),
             ),
 
-          if (devices.devices.isEmpty && devices.hasLoaded)
+          if (isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: RlEmptyState(

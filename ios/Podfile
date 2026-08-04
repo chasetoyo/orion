@@ -41,6 +41,22 @@ post_install do |installer|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
+
+      # permission_handler compiles every permission strategy *out* by default
+      # on Apple platforms — PermissionHandlerEnums.h defines each PERMISSION_*
+      # macro to 0 unless the host app says otherwise, and its podspec sets
+      # none of them. Without this the Always-location request is a silent
+      # no-op, which is exactly how the lap timer's "Allow location access"
+      # button ended up doing nothing. Only what the app actually asks for is
+      # switched on; the rest stay 0 so no unused usage strings are implied.
+      # Array() rather than `||=`: flutter_additional_ios_build_settings may
+      # have left this a String, and appending to one produces a definition
+      # nobody notices is malformed until a permission silently stops working.
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] =
+        Array(config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] || '$(inherited)') + [
+          'PERMISSION_LOCATION=1',
+          'PERMISSION_BLUETOOTH=1',
+        ]
     end
   end
 end

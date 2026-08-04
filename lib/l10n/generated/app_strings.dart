@@ -142,6 +142,12 @@ abstract class AppStrings {
   /// **'Close'**
   String get actionClose;
 
+  /// No description provided for @actionBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get actionBack;
+
   /// No description provided for @authSignInTitle.
   ///
   /// In en, this message translates to:
@@ -550,6 +556,12 @@ abstract class AppStrings {
   /// **'About'**
   String get menuAbout;
 
+  /// No description provided for @menuSignedOutName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile'**
+  String get menuSignedOutName;
+
   /// No description provided for @menuSignedInAs.
   ///
   /// In en, this message translates to:
@@ -622,16 +634,34 @@ abstract class AppStrings {
   /// **'Sorted A–Z. Allow location access to sort by distance.'**
   String get tracksLocationUnavailable;
 
+  /// No description provided for @tracksLocationDeniedForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted A–Z. Location is turned off for Orion, so nearest-first isn\'t available.'**
+  String get tracksLocationDeniedForever;
+
+  /// No description provided for @tracksLocationAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location'**
+  String get tracksLocationAllow;
+
+  /// No description provided for @tracksLocationSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get tracksLocationSettings;
+
   /// No description provided for @tracksSortFilterAction.
   ///
   /// In en, this message translates to:
-  /// **'Sort & filter'**
+  /// **'Filter'**
   String get tracksSortFilterAction;
 
   /// No description provided for @tracksSortFilterTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sort & filter'**
+  /// **'Filter'**
   String get tracksSortFilterTitle;
 
   /// No description provided for @tracksFilterActiveCount.
@@ -657,6 +687,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Name (A–Z)'**
   String get tracksSortAlphabetical;
+
+  /// No description provided for @tracksSortAlphabeticalDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (Z–A)'**
+  String get tracksSortAlphabeticalDescending;
 
   /// No description provided for @tracksFilterTypeSection.
   ///
@@ -717,6 +753,48 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'This track has no configurations yet.'**
   String get trackConfigsEmptyBody;
+
+  /// No description provided for @trackMapSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this layout'**
+  String get trackMapSelect;
+
+  /// No description provided for @trackMapOpenSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview {name} on the map'**
+  String trackMapOpenSemantics(String name);
+
+  /// No description provided for @trackMapEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to map'**
+  String get trackMapEmptyTitle;
+
+  /// No description provided for @trackMapEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout has no recorded geometry, so there\'s no outline to place on the map. You can still use it.'**
+  String get trackMapEmptyBody;
+
+  /// No description provided for @mapAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenStreetMap contributors'**
+  String get mapAttribution;
+
+  /// No description provided for @mapAttributionSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the OpenStreetMap copyright page'**
+  String get mapAttributionSemantics;
+
+  /// No description provided for @mapRecentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame the layout again'**
+  String get mapRecentre;
 
   /// No description provided for @trackDistanceMiles.
   ///
@@ -817,13 +895,13 @@ abstract class AppStrings {
   /// No description provided for @sessionsSortFilterAction.
   ///
   /// In en, this message translates to:
-  /// **'Sort & filter'**
+  /// **'Filter'**
   String get sessionsSortFilterAction;
 
   /// No description provided for @sessionsSortFilterTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sort & filter'**
+  /// **'Filter'**
   String get sessionsSortFilterTitle;
 
   /// No description provided for @sessionsFilterActiveCount.
@@ -841,14 +919,26 @@ abstract class AppStrings {
   /// No description provided for @sessionsSortDate.
   ///
   /// In en, this message translates to:
-  /// **'Date'**
+  /// **'Newest first'**
   String get sessionsSortDate;
+
+  /// No description provided for @sessionsSortDateAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get sessionsSortDateAscending;
 
   /// No description provided for @sessionsSortTrackName.
   ///
   /// In en, this message translates to:
-  /// **'Track name'**
+  /// **'Track name (A–Z)'**
   String get sessionsSortTrackName;
+
+  /// No description provided for @sessionsSortTrackNameDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name (Z–A)'**
+  String get sessionsSortTrackNameDescending;
 
   /// No description provided for @sessionsDateRangeSection.
   ///
@@ -1675,7 +1765,7 @@ abstract class AppStrings {
   /// No description provided for @profileMeasurementsSection.
   ///
   /// In en, this message translates to:
-  /// **'Measurements'**
+  /// **'Demographics'**
   String get profileMeasurementsSection;
 
   /// No description provided for @profileUsernameLabel.
@@ -1924,11 +2014,29 @@ abstract class AppStrings {
   /// **'Appearance'**
   String get settingsAppearance;
 
+  /// No description provided for @settingsAppearanceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme and units'**
+  String get settingsAppearanceSubtitle;
+
   /// No description provided for @settingsRecording.
   ///
   /// In en, this message translates to:
   /// **'Recording'**
   String get settingsRecording;
+
+  /// No description provided for @settingsRecordingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD channels'**
+  String get settingsRecordingSubtitle;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
 
   /// No description provided for @settingsThemeSystem.
   ///
@@ -1971,6 +2079,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Account'**
   String get settingsAccount;
+
+  /// No description provided for @settingsAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email, password and sign-out'**
+  String get settingsAccountSubtitle;
 
   /// No description provided for @settingsAccountEmailLabel.
   ///
@@ -2026,6 +2140,12 @@ abstract class AppStrings {
   /// **'About'**
   String get settingsAbout;
 
+  /// No description provided for @settingsAboutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version and legal'**
+  String get settingsAboutSubtitle;
+
   /// No description provided for @settingsAboutLegalNotice.
   ///
   /// In en, this message translates to:
@@ -2059,7 +2179,7 @@ abstract class AppStrings {
   /// No description provided for @settingsAboutVersionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Version {version} ({buildNumber})'**
+  /// **'V{version}-{buildNumber}'**
   String settingsAboutVersionLabel(String version, String buildNumber);
 
   /// No description provided for @sessionExportAction.

@@ -9,6 +9,7 @@ import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
+import 'package:orion/features/tracks/presentation/track_map_screen.dart';
 import 'package:orion/features/tracks/presentation/tracks_screen.dart';
 import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -17,10 +18,13 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_chip.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_search_field.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
@@ -74,12 +78,13 @@ Widget _host({
   GeoPoint? position = _origin,
   UnitSystem units = UnitSystem.imperial,
   ScriptedHttpService? http,
+  FakeLocationService? location,
 }) {
   return ProviderScope(
     overrides: <Override>[
       trackStoreProvider.overrideWithValue(FakeTrackStore(tracks ?? _catalog)),
       locationServiceProvider.overrideWithValue(
-        FakeLocationService(position: position),
+        location ?? FakeLocationService(position: position),
       ),
       // The screen kicks off a sync on first build; give it something inert.
       httpServiceProvider.overrideWithValue(
@@ -91,6 +96,9 @@ Widget _host({
       keyValueStoreProvider.overrideWithValue(
         InMemoryKeyValueStore()..setString('settings.units', units.name),
       ),
+      // A layout row opens the map, and no test here should reach a tile
+      // server to find that out.
+      mapTileSourceProvider.overrideWithValue(FakeMapTileSource()),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),
@@ -123,6 +131,78 @@ Future<void> _pullToRefresh(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('opening the tab asks for location', (WidgetTester tester) async {
+    // The list sorts by distance out of the box and had no way to get one:
+    // nothing outside the lap timer ever raised the prompt, so a driver who
+    // never opened the timer got an alphabetical list under "Nearest".
+    final FakeLocationService location = FakeLocationService(
+      state: LocationAvailability.denied,
+    );
+    await tester.pumpWidget(_host(location: location));
+    await tester.pumpAndSettle();
+
+    expect(location.requestCount, 1);
+  });
+
+  testWidgets('the location notice prompts when tapped', (
+    WidgetTester tester,
+  ) async {
+    // It used to name the problem and offer nothing, so a driver read "no
+    // location" and had nowhere to go.
+    final FakeLocationService location = FakeLocationService(
+      state: LocationAvailability.denied,
+    )..grantOnRequest = LocationAvailability.grantedWhileInUse;
+    await tester.pumpWidget(_host(location: location, position: null));
+    await tester.pumpAndSettle();
+
+    // The launch ask already fired once and was refused; reset so the tap is
+    // what the count measures.
+    location
+      ..requestCount = 0
+      ..state = LocationAvailability.denied;
+
+    await tester.tap(find.widgetWithText(RlChip, 'Filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Allow location'), findsOneWidget);
+
+    await tester.tap(find.text('Allow location'));
+    await tester.pumpAndSettle();
+    expect(location.requestCount, 1);
+  });
+
+  testWidgets('a permanently refused notice offers settings instead', (
+    WidgetTester tester,
+  ) async {
+    final FakeLocationService location = FakeLocationService(
+      state: LocationAvailability.deniedForever,
+    );
+    await tester.pumpWidget(_host(location: location, position: null));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(RlChip, 'Filter'));
+    await tester.pumpAndSettle();
+
+    // The OS will not show a prompt again, so "Allow" would be a button that
+    // visibly does nothing.
+    expect(find.text('Allow location'), findsNothing);
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+    expect(location.didOpenAppSettings, isTrue);
+  });
+
+  testWidgets('a tab opened with permission already held asks nothing', (
+    WidgetTester tester,
+  ) async {
+    final FakeLocationService location = FakeLocationService(
+      position: _origin,
+      state: LocationAvailability.grantedWhileInUse,
+    );
+    await tester.pumpWidget(_host(location: location));
+    await tester.pumpAndSettle();
+
+    expect(location.requestCount, 0);
+  });
+
   group('the list', () {
     testWidgets('shows every stored track with a drawn layout', (
       WidgetTester tester,
@@ -307,7 +387,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(RlChip, 'Kart'));
@@ -325,7 +405,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Name (A–Z)'));
       await tester.pumpAndSettle();
@@ -336,11 +416,57 @@ void main() {
       expect(find.text('1 filter'), findsOneWidget);
     });
 
+    testWidgets('tapping the chosen sort again reverses it', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Name (A–Z)'));
+      await tester.pumpAndSettle();
+
+      // The row reads back the direction it is now in, and is the same row —
+      // there is no second one to hunt for.
+      expect(find.text('Name (A–Z)'), findsOneWidget);
+      expect(find.text('Name (Z–A)'), findsNothing);
+
+      await tester.tap(find.text('Name (A–Z)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Name (Z–A)'), findsOneWidget);
+
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('Summit Point')).dy,
+        lessThan(tester.getTopLeft(find.text('Allsports Grand Prix')).dy),
+      );
+    });
+
+    testWidgets('an ordering with one direction does not reverse', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+      // Distance is the default, so this is the second tap on it. Reversing it
+      // would mean "furthest away first", which is not an offer worth making.
+      await tester.tap(find.text('Distance'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Distance'), findsOneWidget);
+      expect(find.text('Show results'), findsOneWidget);
+    });
+
     testWidgets('clearing restores the defaults', (WidgetTester tester) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(RlChip, 'Kart'));
       await tester.pumpAndSettle();
@@ -349,7 +475,7 @@ void main() {
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sort & filter'), findsOneWidget);
+      expect(find.text('Filter'), findsOneWidget);
       expect(find.text('Summit Point'), findsOneWidget);
     });
 
@@ -359,7 +485,7 @@ void main() {
       await tester.pumpWidget(_host(position: null));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sort & filter'));
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Allow location access'), findsOneWidget);
@@ -406,7 +532,7 @@ void main() {
       expect(find.byType(TrackLayoutMark), findsNWidgets(2));
     });
 
-    testWidgets('selecting a layout marks it and switches to the Timer tab', (
+    testWidgets('a layout is picked from its map, not from the row', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_host());
@@ -415,11 +541,16 @@ void main() {
       await tester.tap(find.text('Summit Point'));
       await tester.pumpAndSettle();
 
+      // The row previews rather than commits — see TrackMapScreen.
       await tester.tap(find.text('Default').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackMapScreen), findsOneWidget);
+
+      await tester.tap(find.text('Use this layout'));
       await tester.pumpAndSettle();
 
       final ProviderContainer container = ProviderScope.containerOf(
-        tester.element(find.byType(TracksScreen)),
+        tester.element(find.byType(MaterialApp)),
       );
       expect(container.read(selectedTrackConfigIdProvider), 'summit-Default');
       expect(container.read(shellTabProvider), ShellTab.lapTimer);

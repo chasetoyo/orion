@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart' as geo;
+import 'package:permission_handler/permission_handler.dart' as ph;
 
 import '../../core/units/geo_point.dart';
 import '../../core/units/position_fix.dart';
@@ -7,7 +8,8 @@ import 'location_service.dart';
 
 /// [LocationService] backed by `package:geolocator`.
 ///
-/// The only file in the app allowed to import it.
+/// The only file in the app allowed to import it, and — for the one call
+/// geolocator cannot make — `package:permission_handler`.
 class GeolocatorLocationService implements LocationService {
   const GeolocatorLocationService();
 
@@ -53,7 +55,25 @@ class GeolocatorLocationService implements LocationService {
       return current;
     }
 
-    return _map(await geo.Geolocator.requestPermission());
+    // Deliberately not `Geolocator.requestPermission()`, which cannot raise
+    // this tier on either platform and left the timer's "Allow location
+    // access" button doing visibly nothing:
+    //
+    // * iOS — geolocator returns the current status untouched the moment
+    //   authorization is anything other than not-determined, so a driver
+    //   holding "While Using the App" is handed back `whileInUse` without
+    //   `requestAlwaysAuthorization` ever being called.
+    // * Android — geolocator asks for the manifest's foreground permissions
+    //   *alongside* ACCESS_BACKGROUND_LOCATION, and Android 11+ discards a
+    //   request that mixes the two outright, prompting for neither.
+    //
+    // permission_handler asks for the background permission on its own, which
+    // is the only shape either platform will act on. It still may not produce
+    // a prompt — Android 11+ only accepts the change from the app's settings
+    // page — so the answer is re-read rather than assumed, and the caller
+    // routes to settings when it did not move.
+    await ph.Permission.locationAlways.request();
+    return availability();
   }
 
   @override

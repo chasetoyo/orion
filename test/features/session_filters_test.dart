@@ -98,6 +98,41 @@ void main() {
       ]);
       expect(_ids(listings).last, 'no-track');
     });
+
+    test('dateAscending puts the oldest first, undated still last', () {
+      final List<SessionListing> listings = applySessionFilters(
+        listings: _synced(_all),
+        filters: const SessionFilters(sort: SessionSort.dateAscending),
+        now: _now,
+      );
+
+      expect(_ids(listings), <String>[
+        'kart-last-year',
+        'summit-last-month',
+        'barber-last-week',
+        'summit-today',
+        'no-track', // no date, sorts last in both directions
+      ]);
+    });
+
+    test(
+      'trackName descending reverses the names, unknown tracks still last',
+      () {
+        final List<SessionListing> listings = applySessionFilters(
+          listings: _synced(_all),
+          filters: const SessionFilters(sort: SessionSort.trackNameDescending),
+          now: _now,
+        );
+
+        expect(_ids(listings).take(4), <String>[
+          'summit-today', // Summit Point, newer of the two Summit sessions
+          'summit-last-month',
+          'barber-last-week', // Barber
+          'kart-last-year', // Allsports
+        ]);
+        expect(_ids(listings).last, 'no-track');
+      },
+    );
   });
 
   group('date range', () {

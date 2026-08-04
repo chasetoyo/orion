@@ -6,14 +6,19 @@ import 'app_colors.dart';
 /// family. No multi-colour washes.
 abstract final class AppGradients {
   /// Full-page backdrop — a barely-there vertical fade from the canvas colour
-  /// into a slightly warmer tone. Reads as depth, not decoration.
+  /// into a cerulean cast at the top. Reads as depth, not decoration.
+  ///
+  /// This is where the pastel end of the brand ramp actually lands: the accent
+  /// itself has to stay dark enough to be read as text on the light canvas, so
+  /// the soft blue that gives every screen its cast comes from washing that
+  /// same hue back over the neutral at single-digit alpha.
   static LinearGradient canvas(AppPalette palette) {
     return LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: <Color>[
         Color.alphaBlend(
-          palette.accent.withValues(alpha: 0.05),
+          palette.accent.withValues(alpha: 0.07),
           palette.canvas,
         ),
         palette.canvas,
@@ -27,8 +32,8 @@ abstract final class AppGradients {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: palette.isDark
-          ? const <Color>[AppColors.emberBright, AppColors.ember]
-          : const <Color>[AppColors.ember, AppColors.emberDeep],
+          ? const <Color>[AppColors.azureBright, AppColors.azureSky]
+          : const <Color>[AppColors.azure, AppColors.azureDeep],
     );
   }
 

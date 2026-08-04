@@ -98,6 +98,35 @@ void main() {
     expect(find.text('Spare'), findsOneWidget);
   });
 
+  testWidgets('an empty list offers one way to add, not two', (
+    WidgetTester tester,
+  ) async {
+    // The empty state's button is the call to action here, so the app bar's
+    // `+` would sit beside it as a second affordance for the same thing.
+    await tester.pumpWidget(_host(script: <Object?>[<Object?>[]]));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.add_rounded), findsNothing);
+    expect(find.text('Add device'), findsOneWidget);
+  });
+
+  testWidgets('a populated list gets the app bar plus back', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // No empty state to carry the action, so the `+` is the only one.
+    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+    expect(find.text('Add device'), findsNothing);
+  });
+
   testWidgets('shows the empty state when nothing is paired', (
     WidgetTester tester,
   ) async {

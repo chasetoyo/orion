@@ -10,6 +10,7 @@
   "actionDone": "Done",
   "actionSave": "Save",
   "actionClose": "Close",
+  "actionBack": "Back",
 
   "authSignInTitle": "Welcome back",
   "authSignInSubtitle": "Sign in to pick up where you left off.",
@@ -96,6 +97,7 @@
   "menuLeaderboard": "Leaderboard",
   "menuDevices": "Devices",
   "menuAbout": "About",
+  "menuSignedOutName": "Your profile",
   "menuSignedInAs": "Signed in as {email}",
   "@menuSignedInAs": {
     "placeholders": { "email": { "type": "String" } }
@@ -113,9 +115,12 @@
   "tracksNoMatchBody": "Try a different search, or clear the filters you've set.",
   "tracksSyncFailed": "Couldn't refresh the catalog. Showing what's already on this device.",
   "tracksLocationUnavailable": "Sorted A–Z. Allow location access to sort by distance.",
+  "tracksLocationDeniedForever": "Sorted A–Z. Location is turned off for Orion, so nearest-first isn't available.",
+  "tracksLocationAllow": "Allow location",
+  "tracksLocationSettings": "Open settings",
 
-  "tracksSortFilterAction": "Sort & filter",
-  "tracksSortFilterTitle": "Sort & filter",
+  "tracksSortFilterAction": "Filter",
+  "tracksSortFilterTitle": "Filter",
   "tracksFilterActiveCount": "{count, plural, =1{1 filter} other{{count} filters}}",
   "@tracksFilterActiveCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -123,6 +128,7 @@
   "tracksSortSection": "Sort by",
   "tracksSortDistance": "Distance",
   "tracksSortAlphabetical": "Name (A–Z)",
+  "tracksSortAlphabeticalDescending": "Name (Z–A)",
   "tracksFilterTypeSection": "Track type",
   "tracksFilterClear": "Clear filters",
   "tracksFilterApply": "Show results",
@@ -135,6 +141,18 @@
   "trackConfigDefault": "Default",
   "trackConfigsEmptyTitle": "No layouts",
   "trackConfigsEmptyBody": "This track has no configurations yet.",
+
+  "trackMapSelect": "Use this layout",
+  "trackMapOpenSemantics": "Preview {name} on the map",
+  "@trackMapOpenSemantics": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "trackMapEmptyTitle": "Nothing to map",
+  "trackMapEmptyBody": "This layout has no recorded geometry, so there's no outline to place on the map. You can still use it.",
+
+  "mapAttribution": "© OpenStreetMap contributors",
+  "mapAttributionSemantics": "Open the OpenStreetMap copyright page",
+  "mapRecentre": "Frame the layout again",
 
   "trackDistanceMiles": "{miles} mi",
   "@trackDistanceMiles": {
@@ -173,15 +191,17 @@
   "sessionsNoMatchBody": "Try a different search, or clear the filters you've set.",
   "sessionsSyncFailed": "Couldn't refresh your sessions. Showing what's already on this device.",
 
-  "sessionsSortFilterAction": "Sort & filter",
-  "sessionsSortFilterTitle": "Sort & filter",
+  "sessionsSortFilterAction": "Filter",
+  "sessionsSortFilterTitle": "Filter",
   "sessionsFilterActiveCount": "{count, plural, =1{1 filter} other{{count} filters}}",
   "@sessionsFilterActiveCount": {
     "placeholders": { "count": { "type": "int" } }
   },
   "sessionsSortSection": "Sort by",
-  "sessionsSortDate": "Date",
-  "sessionsSortTrackName": "Track name",
+  "sessionsSortDate": "Newest first",
+  "sessionsSortDateAscending": "Oldest first",
+  "sessionsSortTrackName": "Track name (A–Z)",
+  "sessionsSortTrackNameDescending": "Track name (Z–A)",
   "sessionsDateRangeSection": "Date",
   "sessionsDateRangeAny": "All time",
   "sessionsDateRangeLast7Days": "Last 7 days",
@@ -416,7 +436,7 @@
   "profileCreateTitle": "Create profile",
   "profileEditTitle": "Edit profile",
   "profileDetailsSection": "Details",
-  "profileMeasurementsSection": "Measurements",
+  "profileMeasurementsSection": "Demographics",
 
   "profileUsernameLabel": "Username",
   "profileUsernameHint": "How other drivers see you",
@@ -481,7 +501,10 @@
 
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
+  "settingsAppearanceSubtitle": "Theme and units",
   "settingsRecording": "Recording",
+  "settingsRecordingSubtitle": "OBD channels",
+  "settingsTheme": "Theme",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
@@ -490,6 +513,7 @@
   "settingsUnitsMetric": "Metric · km/h, cm, kg",
 
   "settingsAccount": "Account",
+  "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAccountEmailLabel": "Email",
   "settingsChangePassword": "Change password",
   "settingsChangePasswordSentTitle": "Check your inbox",
@@ -503,12 +527,13 @@
   "settingsDeleteAccountConfirm": "Delete account",
 
   "settingsAbout": "About",
+  "settingsAboutSubtitle": "Version and legal",
   "settingsAboutLegalNotice": "Legal Notice",
   "settingsAboutTermsOfService": "Terms of Service",
   "settingsAboutPrivacyPolicy": "Privacy Policy",
   "settingsAboutCaliforniaPrivacyNotice": "California Privacy Notice",
   "settingsAboutLinkFailed": "Couldn't open that link.",
-  "settingsAboutVersionLabel": "Version {version} ({buildNumber})",
+  "settingsAboutVersionLabel": "V{version}-{buildNumber}",
   "@settingsAboutVersionLabel": {
     "placeholders": {
       "version": { "type": "String" },

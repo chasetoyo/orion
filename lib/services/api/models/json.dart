@@ -54,6 +54,21 @@ extension JsonReader on Map<String, Object?> {
     return DateTime.tryParse(value)?.toLocal();
   }
 
+  /// A calendar date — a birthday, not a moment.
+  ///
+  /// Go still sends these as a full RFC3339 timestamp at midnight UTC, so
+  /// [dateTimeOrNull] would drag them into the local zone and land a birthday
+  /// on the day before anywhere west of Greenwich. Only the date part is read,
+  /// and it is kept as local midnight so display and re-submission agree.
+  DateTime? dateOrNull(String key) {
+    final Object? value = this[key];
+    if (value is! String || value.isEmpty) return null;
+    final DateTime? parsed = DateTime.tryParse(value);
+    if (parsed == null) return null;
+    final DateTime utc = parsed.isUtc ? parsed : parsed.toUtc();
+    return DateTime(utc.year, utc.month, utc.day);
+  }
+
   Map<String, Object?>? objectOrNull(String key) {
     final Object? value = this[key];
     if (value is Map<String, Object?>) return value;
@@ -64,6 +79,18 @@ extension JsonReader on Map<String, Object?> {
     }
     return null;
   }
+}
+
+/// Formats a calendar date the way the backend parses one.
+///
+/// Perseus reads `birthday` with `time.Parse("2006-01-02", …)` and silently
+/// stores NULL when that fails, so a full RFC3339 timestamp is not a stricter
+/// version of this — it is a value that never arrives. The local date is used
+/// as written; converting to UTC first would move a birthday a day.
+String formatApiDate(DateTime date) {
+  final String month = date.month.toString().padLeft(2, '0');
+  final String day = date.day.toString().padLeft(2, '0');
+  return '${date.year.toString().padLeft(4, '0')}-$month-$day';
 }
 
 /// Drops null-valued entries so PATCH-style payloads only carry what changed.

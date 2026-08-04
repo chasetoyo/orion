@@ -5,12 +5,15 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
+import '../../../../services/api/models/api_profile.dart';
 import '../../../../services/auth/auth_providers.dart';
 import '../../../../services/auth/auth_user.dart';
+import '../../../../widgets/rl_avatar.dart';
 import '../../../../widgets/rl_list_row.dart';
-import '../../../../widgets/rl_logo.dart';
+import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../devices/presentation/devices_screen.dart';
+import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
 
@@ -20,6 +23,14 @@ import '../../../settings/presentation/settings_screen.dart';
 /// vehicle setup, settings, and the account actions.
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
+
+  /// Shared by the identity block and the Profile row — tapping who you are is
+  /// the same destination as tapping the word for it.
+  void _openProfile(BuildContext context) {
+    Navigator.of(context)
+      ..pop()
+      ..push(ProfileScreen.route());
+  }
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final AppStrings strings = context.strings;
@@ -57,26 +68,16 @@ class AppDrawer extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const SizedBox(height: AppSpacing.xl),
-              RlWordmark(label: strings.appName, markSize: 28),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                user?.email == null
-                    ? strings.appTagline
-                    : strings.menuSignedInAs(user!.email!),
-                style: context.typography.bodySmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              _DrawerIdentity(
+                fallbackEmail: user?.email,
+                onTap: () => _openProfile(context),
               ),
               const SizedBox(height: AppSpacing.lg),
               Divider(color: palette.hairline),
               RlListRow(
                 label: strings.menuProfile,
                 icon: Icons.person_outline_rounded,
-                onTap: () {
-                  Navigator.of(context)
-                    ..pop()
-                    ..push(ProfileScreen.route());
-                },
+                onTap: () => _openProfile(context),
               ),
               RlListRow(
                 label: strings.menuLeaderboard,
@@ -112,6 +113,80 @@ class AppDrawer extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Who is signed in, at the top of the drawer.
+///
+/// The photo and the driver's name, not their email address. An email is an
+/// account credential, not an identity — it is the least recognisable thing we
+/// hold about someone, and putting it here made the menu read like a settings
+/// page rather than the driver's own.
+///
+/// Falls back gracefully, because the profile arrives over the network and the
+/// drawer opens at tracks with no signal: the avatar shows an initial, and the
+/// subtitle drops to the email only when there is no name yet.
+class _DrawerIdentity extends ConsumerWidget {
+  const _DrawerIdentity({required this.fallbackEmail, required this.onTap});
+
+  final String? fallbackEmail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final ApiProfile? profile = ref.watch(profileProvider).valueOrNull;
+    final String? photoPath = ref.watch(localProfilePhotoProvider).valueOrNull;
+    final String? name = profile?.displayName;
+
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.99,
+      highlight: context.palette.ink.withValues(alpha: 0.05),
+      semanticLabel: strings.menuProfile,
+      child: Padding(
+        // Vertical only, so the avatar stays flush with the icons in the rows
+        // below it and the block still reads as part of the same column.
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: <Widget>[
+            RlAvatar(
+              diameter: 48,
+              localPath: photoPath,
+              imageUrl: profile?.profilePhotoUrl,
+              fallbackLabel: name ?? fallbackEmail,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    name ?? strings.menuSignedOutName,
+                    style: context.typography.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  // The username is what other drivers will see on a
+                  // leaderboard, so it is worth a line. Without one, the email
+                  // at least says which account this is.
+                  if (profile?.username != null || fallbackEmail != null)
+                    Text(
+                      profile?.username ?? fallbackEmail!,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: context.palette.inkMuted,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

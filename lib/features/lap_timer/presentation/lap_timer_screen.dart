@@ -13,7 +13,6 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/location/location_service.dart';
-import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_list_row.dart';
@@ -50,7 +49,6 @@ class _LapTimerScreenState extends ConsumerState<LapTimerScreen> {
     final SelectedTrack? track = ref.watch(selectedTrackProvider).valueOrNull;
 
     return RlScaffold(
-      appBar: RlAppBar(title: strings.tabTimer),
       body: track == null
           ? RlEmptyState(
               icon: Icons.timer_outlined,
@@ -263,10 +261,18 @@ class _PermissionNotice extends ConsumerWidget {
 
   Future<void> _act(WidgetRef ref) async {
     final LocationService service = ref.read(locationServiceProvider);
-    if (state.isRequestable) {
-      await service.requestAlways();
-    } else if (state == LocationAvailability.serviceDisabled) {
+    if (state == LocationAvailability.serviceDisabled) {
       await service.openLocationSettings();
+    } else if (state.isRequestable) {
+      final LocationAvailability after = await service.requestAlways();
+      // A foreground-only grant that survives the escalation means no prompt
+      // was shown and none ever will be: Android 11+ only takes the background
+      // tier from the app's settings page, and iOS will not re-ask once Always
+      // has been declined. Settings is the only route left, and the button has
+      // to take it rather than sit there looking like it did nothing.
+      if (after == LocationAvailability.grantedWhileInUse && after == state) {
+        await service.openAppSettings();
+      }
     } else {
       await service.openAppSettings();
     }

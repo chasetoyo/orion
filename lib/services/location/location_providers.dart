@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/units/geo_point.dart';
@@ -24,7 +25,19 @@ final FutureProvider<GeoPoint?> currentPositionProvider =
     }, name: 'currentPosition');
 
 /// The permission state, for the screens that need to explain themselves.
+///
+/// Re-read on every resume, because the grant usually happens somewhere we
+/// cannot see it. Sending a driver to system settings hands control to the OS:
+/// `openAppSettings()` returns the instant the settings app is launched, long
+/// before the switch is flipped, and neither platform calls back when it is.
+/// Coming back to the app is the only signal there is — without it the screen
+/// keeps showing the notice for a permission that has already been granted,
+/// which is indistinguishable from the button being broken.
 final FutureProvider<LocationAvailability> locationAvailabilityProvider =
     FutureProvider<LocationAvailability>((Ref ref) async {
+      final AppLifecycleListener listener = AppLifecycleListener(
+        onResume: ref.invalidateSelf,
+      );
+      ref.onDispose(listener.dispose);
       return ref.watch(locationServiceProvider).availability();
     }, name: 'locationAvailability');

@@ -118,6 +118,22 @@ void main() {
       expect(Gender.fromApi(profile.gender), Gender.male);
     });
 
+    test('keeps the birthday on the day the server stored it', () {
+      // Go sends the date as midnight UTC. Dragged into a local zone west of
+      // Greenwich that lands on the day before, and the driver's birthday
+      // reads a day early on every screen that shows it.
+      final ApiProfile profile = ApiProfile.fromJson(<String, Object?>{
+        'id': 'profile-uuid',
+        'user_id': 'user-uuid',
+        'username': 'apexhunter',
+        'birthday': '1993-03-14T00:00:00Z',
+      });
+
+      expect(profile.birthday?.year, 1993);
+      expect(profile.birthday?.month, 3);
+      expect(profile.birthday?.day, 14);
+    });
+
     test('tolerates the fields Go omits when they are zero', () {
       final ApiProfile profile = ApiProfile.fromJson(<String, Object?>{
         'id': 'profile-uuid',
@@ -149,7 +165,7 @@ void main() {
         gender: Gender.male.apiValue,
         heightCm: 177.8,
         weightKg: 72.5748,
-        birthday: DateTime.utc(1993, 3, 14),
+        birthday: DateTime(1993, 3, 14),
       );
 
       final Map<String, Object?> json = input.toJson();
@@ -157,7 +173,20 @@ void main() {
       expect(json['height_cm'], 177.8);
       expect(json['weight_kg'], 72.5748);
       expect(json['gender'], 'male');
-      expect(json['birthday'], '1993-03-14T00:00:00.000Z');
+      // Date only. Perseus parses this with `time.Parse("2006-01-02", …)` and
+      // stores NULL when that fails, so a full RFC3339 timestamp is not a
+      // more precise version of the same thing — it is a birthday thrown away.
+      expect(json['birthday'], '1993-03-14');
+    });
+
+    test('sends the birthday as written, whatever the zone', () {
+      // A birthday is a date on a calendar, not an instant. Normalising to UTC
+      // first moves it a day for anyone east of Greenwich.
+      final ProfileInput input = ProfileInput(
+        birthday: DateTime(1993, 3, 14, 23, 30),
+      );
+
+      expect(input.toJson()['birthday'], '1993-03-14');
     });
   });
 
