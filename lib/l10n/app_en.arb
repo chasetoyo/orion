@@ -498,7 +498,10 @@
 
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
+  "settingsAppearanceSubtitle": "Theme and units",
   "settingsRecording": "Recording",
+  "settingsRecordingSubtitle": "OBD channels",
+  "settingsTheme": "Theme",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
@@ -507,6 +510,7 @@
   "settingsUnitsMetric": "Metric · km/h, cm, kg",
 
   "settingsAccount": "Account",
+  "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAccountEmailLabel": "Email",
   "settingsChangePassword": "Change password",
   "settingsChangePasswordSentTitle": "Check your inbox",
@@ -520,6 +524,7 @@
   "settingsDeleteAccountConfirm": "Delete account",
 
   "settingsAbout": "About",
+  "settingsAboutSubtitle": "Version and legal",
   "settingsAboutLegalNotice": "Legal Notice",
   "settingsAboutTermsOfService": "Terms of Service",
   "settingsAboutPrivacyPolicy": "Privacy Policy",

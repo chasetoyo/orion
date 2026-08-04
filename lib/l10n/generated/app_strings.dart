@@ -1996,11 +1996,29 @@ abstract class AppStrings {
   /// **'Appearance'**
   String get settingsAppearance;
 
+  /// No description provided for @settingsAppearanceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme and units'**
+  String get settingsAppearanceSubtitle;
+
   /// No description provided for @settingsRecording.
   ///
   /// In en, this message translates to:
   /// **'Recording'**
   String get settingsRecording;
+
+  /// No description provided for @settingsRecordingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD channels'**
+  String get settingsRecordingSubtitle;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
 
   /// No description provided for @settingsThemeSystem.
   ///
@@ -2043,6 +2061,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Account'**
   String get settingsAccount;
+
+  /// No description provided for @settingsAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email, password and sign-out'**
+  String get settingsAccountSubtitle;
 
   /// No description provided for @settingsAccountEmailLabel.
   ///
@@ -2097,6 +2121,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'About'**
   String get settingsAbout;
+
+  /// No description provided for @settingsAboutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version and legal'**
+  String get settingsAboutSubtitle;
 
   /// No description provided for @settingsAboutLegalNotice.
   ///

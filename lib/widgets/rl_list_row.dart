@@ -12,6 +12,7 @@ class RlListRow extends StatelessWidget {
   const RlListRow({
     required this.label,
     this.icon,
+    this.subtitle,
     this.value,
     this.trailing,
     this.onTap,
@@ -21,6 +22,9 @@ class RlListRow extends StatelessWidget {
 
   final String label;
   final IconData? icon;
+
+  /// Muted second line under the label, e.g. what a row leads to.
+  final String? subtitle;
 
   /// Right-aligned secondary text, e.g. the current setting.
   final String? value;
@@ -38,6 +42,7 @@ class RlListRow extends StatelessWidget {
 
     return RlPressable(
       onPressed: onTap,
+      darkenOnPress: true,
       scale: 0.99,
       // A row is too big for a 1% scale to register on its own, so it gets a
       // wash as well. The tint is pulled in from the row's own tone, which
@@ -60,11 +65,26 @@ class RlListRow extends StatelessWidget {
               const SizedBox(width: AppSpacing.lg),
             ],
             Expanded(
-              child: Text(
-                label,
-                style: context.typography.bodyLarge?.copyWith(
-                  color: foreground,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    label,
+                    style: context.typography.bodyLarge?.copyWith(
+                      color: foreground,
+                    ),
+                  ),
+                  if (subtitle != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      subtitle!,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: palette.inkFaint,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
             if (value != null)

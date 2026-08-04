@@ -1109,7 +1109,16 @@ class AppStringsEn extends AppStrings {
   String get settingsAppearance => 'Appearance';
 
   @override
+  String get settingsAppearanceSubtitle => 'Theme and units';
+
+  @override
   String get settingsRecording => 'Recording';
+
+  @override
+  String get settingsRecordingSubtitle => 'OBD channels';
+
+  @override
+  String get settingsTheme => 'Theme';
 
   @override
   String get settingsThemeSystem => 'Match system';
@@ -1131,6 +1140,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAccount => 'Account';
+
+  @override
+  String get settingsAccountSubtitle => 'Email, password and sign-out';
 
   @override
   String get settingsAccountEmailLabel => 'Email';
@@ -1161,6 +1173,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAbout => 'About';
+
+  @override
+  String get settingsAboutSubtitle => 'Version and legal';
 
   @override
   String get settingsAboutLegalNotice => 'Legal Notice';
