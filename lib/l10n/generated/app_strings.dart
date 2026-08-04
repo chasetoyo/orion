@@ -2404,11 +2404,29 @@ abstract class AppStrings {
   /// **'Scanning…'**
   String get pairingScanningLabel;
 
+  /// No description provided for @pairingScanDoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan finished'**
+  String get pairingScanDoneLabel;
+
   /// No description provided for @pairingRescanAction.
   ///
   /// In en, this message translates to:
   /// **'Scan again'**
   String get pairingRescanAction;
+
+  /// No description provided for @pairingSearchingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for devices'**
+  String get pairingSearchingTitle;
+
+  /// No description provided for @pairingSearchingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the device powered on and within a few metres.'**
+  String get pairingSearchingBody;
 
   /// No description provided for @pairingNoDevicesTitle.
   ///
@@ -2419,7 +2437,7 @@ abstract class AppStrings {
   /// No description provided for @pairingNoDevicesBody.
   ///
   /// In en, this message translates to:
-  /// **'Make sure the device is powered on and within a few metres, then scan again.'**
+  /// **'Nothing answered. Check the device is powered on and nearby, then scan again.'**
   String get pairingNoDevicesBody;
 
   /// No description provided for @pairingConnectingLabel.

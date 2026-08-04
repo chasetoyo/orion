@@ -1334,14 +1334,24 @@ class AppStringsEn extends AppStrings {
   String get pairingScanningLabel => 'Scanning…';
 
   @override
+  String get pairingScanDoneLabel => 'Scan finished';
+
+  @override
   String get pairingRescanAction => 'Scan again';
+
+  @override
+  String get pairingSearchingTitle => 'Looking for devices';
+
+  @override
+  String get pairingSearchingBody =>
+      'Keep the device powered on and within a few metres.';
 
   @override
   String get pairingNoDevicesTitle => 'Nothing found';
 
   @override
   String get pairingNoDevicesBody =>
-      'Make sure the device is powered on and within a few metres, then scan again.';
+      'Nothing answered. Check the device is powered on and nearby, then scan again.';
 
   @override
   String pairingConnectingLabel(String name) {

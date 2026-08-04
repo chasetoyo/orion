@@ -597,9 +597,12 @@
   "pairingTitle": "Add a device",
   "pairingPickTypeTitle": "What are you pairing?",
   "pairingScanningLabel": "Scanning…",
+  "pairingScanDoneLabel": "Scan finished",
   "pairingRescanAction": "Scan again",
+  "pairingSearchingTitle": "Looking for devices",
+  "pairingSearchingBody": "Keep the device powered on and within a few metres.",
   "pairingNoDevicesTitle": "Nothing found",
-  "pairingNoDevicesBody": "Make sure the device is powered on and within a few metres, then scan again.",
+  "pairingNoDevicesBody": "Nothing answered. Check the device is powered on and nearby, then scan again.",
   "pairingConnectingLabel": "Connecting to {name}…",
   "@pairingConnectingLabel": {
     "placeholders": { "name": { "type": "String" } }

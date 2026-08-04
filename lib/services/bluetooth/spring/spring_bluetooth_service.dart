@@ -292,11 +292,11 @@ class SpringBluetoothService implements BluetoothService {
       case ApiDeviceType.raceBoxMini:
         return _deviceReportedId(device.name, type) == hardwareId;
       case ApiDeviceType.veepeak:
-        // Matched on the paired id, not the name: `elm327Profile` carries no
-        // name filter because these adapters advertise under everything from
-        // `OBDII` to `V-LINK`, and service fff0 is common enough that a paddock
-        // could hold two. The id the driver paired is the only safe
-        // discriminator.
+        // Matched on the paired id, not the name: `veepeakProfile` narrows the
+        // scan to adapters that say Veepeak, but nothing in that name is
+        // unique — a paddock could hold two, and neither publishes anything
+        // about itself the way a RaceBox publishes its serial. The id the
+        // driver paired is the only safe discriminator.
         return device.id.toUpperCase() == hardwareId.toUpperCase();
       case ApiDeviceType.unknown:
         return false;
@@ -536,8 +536,13 @@ class SpringBluetoothService implements BluetoothService {
     return serial == null ? null : 'RACEBOX-$serial';
   }
 
+  /// `veepeakProfile` rather than the generic `elm327Profile`: the account row
+  /// says Veepeak, so the picker should show Veepeaks. They share a GATT shape,
+  /// and `fff0` is the stock HM-10 service that half the modules in a paddock
+  /// answer to, so filtering on the service alone put every nearby peripheral
+  /// in the list. The advertised name is what narrows it.
   DeviceProfile? _profileFor(ApiDeviceType type) => switch (type) {
-    ApiDeviceType.veepeak => elm327Profile,
+    ApiDeviceType.veepeak => veepeakProfile,
     ApiDeviceType.raceBoxMini => raceBoxProfile,
     ApiDeviceType.unknown => null,
   };

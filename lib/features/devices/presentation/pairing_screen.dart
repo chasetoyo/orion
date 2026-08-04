@@ -10,6 +10,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/discovered_device.dart';
+import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -158,6 +159,11 @@ class _ScanBody extends ConsumerWidget {
     final bool busy =
         state.stage == PairingStage.connecting ||
         state.stage == PairingStage.registering;
+    // Rescanning is offered only once the window has actually closed. While a
+    // scan is live the button would either restart one that is already running
+    // or, worse, read as the only way to make anything happen — which is what
+    // an indicator that never stops moving invites.
+    final bool scanOver = state.stage == PairingStage.idle;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -173,31 +179,20 @@ class _ScanBody extends ConsumerWidget {
             child: RlNotice(message: state.failure!.describe(strings)),
           ),
 
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.gutter),
-          child: Text(
-            switch (state.stage) {
-              PairingStage.scanning => strings.pairingScanningLabel,
-              PairingStage.connecting ||
-              PairingStage.registering => strings.pairingConnectingLabel(
-                state.connectingTo?.displayName ?? '',
-              ),
-              _ => strings.pairingRescanAction,
-            },
-            style: context.typography.labelMedium?.copyWith(
-              color: context.palette.inkMuted,
-            ),
-          ),
-        ),
+        _ScanStatus(state: state),
 
         Expanded(
           child: state.found.isEmpty
               ? RlEmptyState(
                   icon: Icons.bluetooth_searching_rounded,
-                  title: strings.pairingNoDevicesTitle,
-                  message: strings.pairingNoDevicesBody,
+                  title: scanOver
+                      ? strings.pairingNoDevicesTitle
+                      : strings.pairingSearchingTitle,
+                  message: scanOver
+                      ? strings.pairingNoDevicesBody
+                      : strings.pairingSearchingBody,
                   actionLabel: strings.pairingRescanAction,
-                  onAction: busy ? null : controller.rescan,
+                  onAction: scanOver ? controller.rescan : null,
                 )
               : ListView.separated(
                   itemCount: state.found.length,
@@ -226,7 +221,7 @@ class _ScanBody extends ConsumerWidget {
                 ),
         ),
 
-        if (!busy && state.found.isNotEmpty)
+        if (scanOver && state.found.isNotEmpty)
           Padding(
             padding: const EdgeInsets.all(AppSpacing.gutter),
             child: RlButton(
@@ -236,6 +231,52 @@ class _ScanBody extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// What the radio is doing, in one line.
+///
+/// The dots are the point: a scan runs for twelve seconds and a connect for
+/// rather longer, and without something moving there is no way to tell a live
+/// scan from one that finished — or hung — while the driver was looking at the
+/// device in their hand. When the window closes the dots go with it, which is
+/// what makes "Scan finished" believable.
+class _ScanStatus extends StatelessWidget {
+  const _ScanStatus({required this.state});
+
+  final PairingState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final bool working = state.stage != PairingStage.idle;
+
+    final String label = switch (state.stage) {
+      PairingStage.connecting || PairingStage.registering =>
+        strings.pairingConnectingLabel(state.connectingTo?.displayName ?? ''),
+      PairingStage.idle => strings.pairingScanDoneLabel,
+      _ => strings.pairingScanningLabel,
+    };
+
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.gutter),
+      child: Row(
+        children: <Widget>[
+          Flexible(
+            child: Text(
+              label,
+              style: context.typography.labelMedium?.copyWith(
+                color: working ? context.palette.ink : context.palette.inkMuted,
+              ),
+            ),
+          ),
+          if (working) ...<Widget>[
+            const SizedBox(width: AppSpacing.sm),
+            const RlActivityDots(),
+          ],
+        ],
+      ),
     );
   }
 }
