@@ -198,6 +198,18 @@ class GeoSegment {
     latitude: (a.latitude + b.latitude) / 2,
     longitude: (a.longitude + b.longitude) / 2,
   );
+
+  // Value equality, like [GeoPoint]. Without it every holder of a segment
+  // compares by identity, so a rebuilt-but-identical draft looks changed and
+  // anything keyed on it — a painter's `shouldRepaint`, a state class's `==` —
+  // repaints or rebuilds for nothing.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GeoSegment && other.a == a && other.b == b;
+
+  @override
+  int get hashCode => Object.hash(a, b);
 }
 
 /// One vertex of a racing line, with its cubic Bézier control handles.

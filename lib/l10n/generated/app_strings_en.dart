@@ -387,6 +387,106 @@ class AppStringsEn extends AppStrings {
   String get trackConfigsEmptyBody => 'This track has no configurations yet.';
 
   @override
+  String get trackEditorTitle => 'New track';
+
+  @override
+  String get trackEditorAction => 'Draw a track';
+
+  @override
+  String get trackEditorNameLabel => 'Track name';
+
+  @override
+  String get trackEditorNameHint => 'Summit Point';
+
+  @override
+  String get trackEditorLayoutLabel => 'Layout name';
+
+  @override
+  String get trackEditorLayoutHint => 'Main';
+
+  @override
+  String get trackEditorToolStart => 'Start line';
+
+  @override
+  String get trackEditorToolCorners => 'Corners';
+
+  @override
+  String get trackEditorToolSectors => 'Sectors';
+
+  @override
+  String get trackEditorHintStartFirst => 'Tap one edge of the start line.';
+
+  @override
+  String get trackEditorHintStartSecond => 'Now tap the other edge.';
+
+  @override
+  String get trackEditorHintStartDone =>
+      'Start line placed. Tap again to move it.';
+
+  @override
+  String get trackEditorHintCorners =>
+      'Tap each apex, in the order you drive them.';
+
+  @override
+  String get trackEditorHintSectorFirst => 'Tap one edge of a sector split.';
+
+  @override
+  String get trackEditorHintSectorSecond => 'Now tap the other edge.';
+
+  @override
+  String trackEditorCornerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count corners',
+      one: '1 corner',
+      zero: 'No corners',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trackEditorSectorCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count splits',
+      one: '1 split',
+      zero: 'No splits',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trackEditorUndo => 'Undo';
+
+  @override
+  String get trackEditorPublish => 'Publish track';
+
+  @override
+  String get trackEditorNeedsStart =>
+      'Place a start line and name the track to publish.';
+
+  @override
+  String get trackEditorPublishFailed => 'Couldn\'t publish that track.';
+
+  @override
+  String get trackEditorNoLocationTitle => 'Where are you?';
+
+  @override
+  String get trackEditorNoLocationBody =>
+      'Drawing a track needs a map of where you are, so Orion needs location access.';
+
+  @override
+  String get trackEditorDiscardTitle => 'Discard this track?';
+
+  @override
+  String get trackEditorDiscardBody => 'Nothing you\'ve drawn will be kept.';
+
+  @override
+  String get trackEditorDiscardConfirm => 'Discard';
+
+  @override
   String get trackSessionsSection => 'Your sessions here';
 
   @override

@@ -11,6 +11,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
@@ -23,6 +24,7 @@ import '../application/track_listing.dart';
 import '../application/track_sync_controller.dart';
 import '../application/tracks_providers.dart';
 import 'track_detail_screen.dart';
+import 'track_editor_screen.dart';
 import 'widgets/track_filter_sheet.dart';
 import 'widgets/track_row.dart';
 
@@ -217,6 +219,27 @@ class _SearchBar extends ConsumerWidget {
             clearSemanticLabel: strings.tracksSearchClear,
             onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
           ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        RlIconButton(
+          icon: const Icon(Icons.add_location_alt_outlined, size: 20),
+          semanticLabel: strings.trackEditorAction,
+          // Beside the filter rather than in the app bar: the app bar belongs
+          // to the shell and is shared by all three tabs, and drawing a track
+          // is a tracks-tab action.
+          onPressed: () async {
+            final String? created = await Navigator.of(
+              context,
+            ).push<String?>(TrackEditorScreen.route());
+            // Published tracks land in the catalog through the sync the
+            // editor runs, so there is nothing to add here — but jumping
+            // straight to what was just made saves hunting for it.
+            if (created != null && context.mounted) {
+              await Navigator.of(
+                context,
+              ).push(TrackDetailScreen.route(created));
+            }
+          },
         ),
         const SizedBox(width: AppSpacing.sm),
         RlChip(

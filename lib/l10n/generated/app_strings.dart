@@ -772,6 +772,162 @@ abstract class AppStrings {
   /// **'This track has no configurations yet.'**
   String get trackConfigsEmptyBody;
 
+  /// No description provided for @trackEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New track'**
+  String get trackEditorTitle;
+
+  /// No description provided for @trackEditorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a track'**
+  String get trackEditorAction;
+
+  /// No description provided for @trackEditorNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name'**
+  String get trackEditorNameLabel;
+
+  /// No description provided for @trackEditorNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Summit Point'**
+  String get trackEditorNameHint;
+
+  /// No description provided for @trackEditorLayoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout name'**
+  String get trackEditorLayoutLabel;
+
+  /// No description provided for @trackEditorLayoutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get trackEditorLayoutHint;
+
+  /// No description provided for @trackEditorToolStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start line'**
+  String get trackEditorToolStart;
+
+  /// No description provided for @trackEditorToolCorners.
+  ///
+  /// In en, this message translates to:
+  /// **'Corners'**
+  String get trackEditorToolCorners;
+
+  /// No description provided for @trackEditorToolSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sectors'**
+  String get trackEditorToolSectors;
+
+  /// No description provided for @trackEditorHintStartFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap one edge of the start line.'**
+  String get trackEditorHintStartFirst;
+
+  /// No description provided for @trackEditorHintStartSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Now tap the other edge.'**
+  String get trackEditorHintStartSecond;
+
+  /// No description provided for @trackEditorHintStartDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Start line placed. Tap again to move it.'**
+  String get trackEditorHintStartDone;
+
+  /// No description provided for @trackEditorHintCorners.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap each apex, in the order you drive them.'**
+  String get trackEditorHintCorners;
+
+  /// No description provided for @trackEditorHintSectorFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap one edge of a sector split.'**
+  String get trackEditorHintSectorFirst;
+
+  /// No description provided for @trackEditorHintSectorSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Now tap the other edge.'**
+  String get trackEditorHintSectorSecond;
+
+  /// No description provided for @trackEditorCornerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No corners} =1{1 corner} other{{count} corners}}'**
+  String trackEditorCornerCount(int count);
+
+  /// No description provided for @trackEditorSectorCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No splits} =1{1 split} other{{count} splits}}'**
+  String trackEditorSectorCount(int count);
+
+  /// No description provided for @trackEditorUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get trackEditorUndo;
+
+  /// No description provided for @trackEditorPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish track'**
+  String get trackEditorPublish;
+
+  /// No description provided for @trackEditorNeedsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Place a start line and name the track to publish.'**
+  String get trackEditorNeedsStart;
+
+  /// No description provided for @trackEditorPublishFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t publish that track.'**
+  String get trackEditorPublishFailed;
+
+  /// No description provided for @trackEditorNoLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where are you?'**
+  String get trackEditorNoLocationTitle;
+
+  /// No description provided for @trackEditorNoLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing a track needs a map of where you are, so Orion needs location access.'**
+  String get trackEditorNoLocationBody;
+
+  /// No description provided for @trackEditorDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this track?'**
+  String get trackEditorDiscardTitle;
+
+  /// No description provided for @trackEditorDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing you\'ve drawn will be kept.'**
+  String get trackEditorDiscardBody;
+
+  /// No description provided for @trackEditorDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get trackEditorDiscardConfirm;
+
   /// No description provided for @trackSessionsSection.
   ///
   /// In en, this message translates to:
