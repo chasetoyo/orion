@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
@@ -17,9 +18,12 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
+import '../../../widgets/rl_sheet.dart';
+import '../../../widgets/rl_swipe_action.dart';
 import '../../shell/application/upload_scheduler.dart';
 import '../application/session_filters.dart';
 import '../application/session_listing.dart';
+import '../application/session_removal_controller.dart';
 import '../application/session_sync_controller.dart';
 import '../application/sessions_providers.dart';
 import 'session_summary_screen.dart';
@@ -53,9 +57,34 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
     });
   }
 
+  Future<void> _confirmRemove(SessionListing listing) async {
+    final AppStrings strings = context.strings;
+
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.sessionsRemoveSheetTitle,
+      message: strings.sessionsRemoveSheetBody(
+        listing.trackName ?? strings.sessionsUnknownTrack,
+      ),
+      confirmLabel: strings.sessionsRemoveConfirm,
+      cancelLabel: strings.actionCancel,
+      isDestructive: true,
+    );
+    // Dismissal returns null, not false.
+    if (confirmed != true || !mounted) return;
+
+    // A failure is reported by the notice above the list, driven by state.
+    // The row itself disappears through the store's stream on success, so
+    // there is nothing to do here either way.
+    await ref.read(sessionRemovalControllerProvider.notifier).remove(listing);
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
+    final AppFailure? removalFailure = ref.watch(
+      sessionRemovalControllerProvider,
+    );
     final SessionFilters filters = ref.watch(sessionFiltersProvider);
     final SessionSyncState sync = ref.watch(sessionSyncControllerProvider);
     final AsyncValue<List<SessionListing>> listings = ref.watch(
@@ -101,6 +130,21 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                 0,
               ),
               child: RlNotice(message: strings.sessionsSyncFailed),
+            ),
+          ),
+
+        if (removalFailure != null)
+          SliverToBoxAdapter(
+            child: RlPageWidth(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.sm,
+                  AppSpacing.gutter,
+                  0,
+                ),
+                child: RlNotice(message: strings.sessionsRemoveFailed),
+              ),
             ),
           ),
 
@@ -155,18 +199,22 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                 // that slot — two different row shapes at one index.
                 key: ValueKey<String>(listing.id),
                 index: index,
-                child: SessionRow(
-                  listing: listing,
-                  onTap: () => switch (listing) {
-                    SyncedSessionListing(:final StoredSession session) =>
-                      Navigator.of(
-                        context,
-                      ).push(SessionSummaryScreen.route(session.id)),
-                    // No server session to open yet, so the sheet is the
-                    // detail view: what was recorded, and why it is waiting.
-                    PendingSessionListing(:final RecordedSession recording) =>
-                      showPendingSessionSheet(context, recording),
-                  },
+                child: RlSwipeAction(
+                  actionLabel: strings.sessionsRemoveConfirm,
+                  onTriggered: () => _confirmRemove(listing),
+                  child: SessionRow(
+                    listing: listing,
+                    onTap: () => switch (listing) {
+                      SyncedSessionListing(:final StoredSession session) =>
+                        Navigator.of(
+                          context,
+                        ).push(SessionSummaryScreen.route(session.id)),
+                      // No server session to open yet, so the sheet is the
+                      // detail view: what was recorded, and why it is waiting.
+                      PendingSessionListing(:final RecordedSession recording) =>
+                        showPendingSessionSheet(context, recording),
+                    },
+                  ),
                 ),
               );
             },

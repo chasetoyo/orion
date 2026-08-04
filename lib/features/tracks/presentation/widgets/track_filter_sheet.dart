@@ -117,6 +117,26 @@ class _TrackFilterSheet extends ConsumerWidget {
           ],
         ),
         RlSheetSection(
+          label: strings.tracksFilterCreatorSection,
+          children: <Widget>[
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                for (final TrackCreator creator in TrackCreator.values)
+                  RlChip(
+                    label: creator.label(strings),
+                    icon: creator.icon,
+                    selected: filters.creator == creator,
+                    // Two mutually exclusive answers, so tapping the selected
+                    // one is a no-op rather than a way to select neither.
+                    onTap: () => controller.setCreator(creator),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        RlSheetSection(
           label: strings.tracksFilterTypeSection,
           children: <Widget>[
             Wrap(

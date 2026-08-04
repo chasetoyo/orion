@@ -21,6 +21,7 @@ import '../application/track_filters.dart';
 import '../application/tracks_providers.dart';
 import 'track_map_screen.dart';
 import 'widgets/track_layout_mark.dart';
+import 'widgets/track_sessions_section.dart';
 
 /// A track's layouts.
 ///
@@ -97,17 +98,25 @@ class _Layouts extends StatelessWidget {
       );
     }
 
-    return ListView.separated(
+    // One list rather than a scroll view per section: the layouts and the
+    // session history scroll together, because on a circuit with several
+    // layouts the sessions would otherwise be stranded below a nested
+    // scrollable nobody finds.
+    return ListView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      itemCount: track.configs.length,
-      separatorBuilder: (BuildContext context, int _) => Divider(
-        height: 1,
-        indent: AppSpacing.gutter,
-        endIndent: AppSpacing.gutter,
-        color: palette.hairline,
-      ),
-      itemBuilder: (BuildContext context, int index) =>
-          _ConfigRow(track: track, config: track.configs[index], units: units),
+      children: <Widget>[
+        for (int i = 0; i < track.configs.length; i++) ...<Widget>[
+          if (i > 0)
+            Divider(
+              height: 1,
+              indent: AppSpacing.gutter,
+              endIndent: AppSpacing.gutter,
+              color: palette.hairline,
+            ),
+          _ConfigRow(track: track, config: track.configs[i], units: units),
+        ],
+        TrackSessionsSection(trackId: track.id),
+      ],
     );
   }
 }

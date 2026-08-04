@@ -44,7 +44,9 @@ List<TrackListing> applyTrackFilters({
 
   final List<TrackListing> listings = <TrackListing>[
     for (final StoredTrack track in tracks)
-      if (_matchesQuery(track, needle) && _matchesTypes(track, filters.types))
+      if (_matchesQuery(track, needle) &&
+          _matchesTypes(track, filters.types) &&
+          _matchesCreator(track, filters.creator))
         TrackListing(
           track: track,
           distance: origin == null || track.center == null
@@ -71,6 +73,12 @@ bool _matchesQuery(StoredTrack track, String needle) {
 bool _matchesTypes(StoredTrack track, Set<TrackType> types) {
   if (types.isEmpty) return true;
   return track.allTypes.any(types.contains);
+}
+
+/// `isMine` rather than a comparison against the signed-in id — see
+/// [StoredTrack.isMine] for why that distinction is load-bearing offline.
+bool _matchesCreator(StoredTrack track, TrackCreator creator) {
+  return creator == TrackCreator.all || track.isMine;
 }
 
 int _byName(TrackListing a, TrackListing b) =>

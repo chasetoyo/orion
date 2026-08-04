@@ -44,6 +44,17 @@ class SessionsApi {
     );
   }
 
+  /// `DELETE /api/v1/sessions/{id}` — 204, empty body.
+  ///
+  /// Perseus cascades the laps, samples and summary, so nothing else has to be
+  /// cleaned up server-side.
+  Future<Result<void>> deleteSession(String sessionId) {
+    return _http.delete<void>(
+      ApiEndpoints.session(sessionId),
+      decode: Decode.nothing,
+    );
+  }
+
   /// `GET /api/v1/sessions/{id}/summary`.
   ///
   /// A summary that isn't ready is a *state*, not a failure, so both a `202`

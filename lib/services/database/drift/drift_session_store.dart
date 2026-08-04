@@ -206,6 +206,26 @@ class DriftSessionStore implements SessionStore {
   }
 
   @override
+  Future<void> deleteSession(String id) async {
+    // Children first, in one transaction: a crash between statements must not
+    // leave laps and samples orphaned against a session row that is gone.
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.sampleRows,
+      )..where(($SampleRowsTable r) => r.sessionId.equals(id))).go();
+      await (_db.delete(
+        _db.lapRows,
+      )..where(($LapRowsTable r) => r.sessionId.equals(id))).go();
+      await (_db.delete(
+        _db.sessionSummaryRows,
+      )..where(($SessionSummaryRowsTable r) => r.sessionId.equals(id))).go();
+      await (_db.delete(
+        _db.sessionRows,
+      )..where(($SessionRowsTable r) => r.id.equals(id))).go();
+    });
+  }
+
+  @override
   Future<void> clear() async {
     await _db.transaction(() async {
       await _db.delete(_db.sampleRows).go();

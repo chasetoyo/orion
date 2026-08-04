@@ -89,6 +89,12 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
 
   Future<void> _confirmEnd() async {
     final AppStrings strings = context.strings;
+    // Captured before the sheet: the messenger sits above this route, so it is
+    // still the right one after the awaits, and grabbing it now keeps the
+    // context read on this side of every gap.
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
+      context,
+    );
     final bool? confirmed = await RlSheet.confirm(
       context: context,
       title: strings.stopwatchEndConfirmTitle,
@@ -99,7 +105,19 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     if (confirmed != true) return;
 
     await ref.read(sessionRecorderProvider.notifier).stop();
+    // Read before reset, which zeroes it. A session with no completed lap is
+    // reaped by the upload controller rather than sent, and that is the one
+    // outcome the driver cannot see for themselves — the row simply never
+    // appears — so it gets said out loud. The messenger sits above this route,
+    // so the message survives the pop below and lands on the screen behind it.
+    final bool discarded = ref.read(sessionRecorderProvider).completedLaps < 1;
     ref.read(sessionRecorderProvider.notifier).reset();
+
+    if (discarded) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(strings.stopwatchNoLapsDiscarded)),
+      );
+    }
 
     // Try immediately rather than waiting for a scheduled trigger. Plenty of
     // tracks have signal in the paddock, and a session that uploads before the

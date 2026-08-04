@@ -38,7 +38,6 @@ class TrackLayoutMark extends StatelessWidget {
         painter: _TrackLayoutPainter(
           geometry: geometry,
           stroke: color ?? palette.ink,
-          accent: palette.accent,
           faint: palette.inkFaint,
         ),
       ),
@@ -77,13 +76,11 @@ class _TrackLayoutPainter extends CustomPainter {
   const _TrackLayoutPainter({
     required this.geometry,
     required this.stroke,
-    required this.accent,
     required this.faint,
   });
 
   final TrackLayoutGeometry? geometry;
   final Color stroke;
-  final Color accent;
   final Color faint;
 
   @override
@@ -129,17 +126,12 @@ class _TrackLayoutPainter extends CustomPainter {
         ..color = stroke,
     );
 
-    final (Offset, Offset)? start = layout.startLine;
-    if (start != null) {
-      canvas.drawLine(
-        toCanvas(start.$1),
-        toCanvas(start.$2),
-        Paint()
-          ..strokeWidth = size.shortestSide * 0.055
-          ..strokeCap = StrokeCap.square
-          ..color = accent,
-      );
-    }
+    // No start line. At this size the tick is a couple of pixels of accent
+    // laid across the outline, which reads as a defect in the shape rather
+    // than as a marker — and the mark's whole job here is to make one circuit
+    // recognisable from another, which the outline alone does.
+    // `TrackLayoutOutline` still carries it, for the map, where there is room
+    // for it to mean something.
   }
 
   /// Shown when a configuration has no geometry at all: a neutral loop, so the
@@ -164,6 +156,5 @@ class _TrackLayoutPainter extends CustomPainter {
   bool shouldRepaint(_TrackLayoutPainter oldDelegate) =>
       !identical(oldDelegate.geometry, geometry) ||
       oldDelegate.stroke != stroke ||
-      oldDelegate.accent != accent ||
       oldDelegate.faint != faint;
 }

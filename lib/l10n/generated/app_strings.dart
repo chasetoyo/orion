@@ -694,6 +694,24 @@ abstract class AppStrings {
   /// **'Name (Z–A)'**
   String get tracksSortAlphabeticalDescending;
 
+  /// No description provided for @tracksFilterCreatorSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get tracksFilterCreatorSection;
+
+  /// No description provided for @tracksCreatorAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All tracks'**
+  String get tracksCreatorAll;
+
+  /// No description provided for @tracksCreatorMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My tracks'**
+  String get tracksCreatorMine;
+
   /// No description provided for @tracksFilterTypeSection.
   ///
   /// In en, this message translates to:
@@ -753,6 +771,30 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'This track has no configurations yet.'**
   String get trackConfigsEmptyBody;
+
+  /// No description provided for @trackSessionsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sessions here'**
+  String get trackSessionsSection;
+
+  /// No description provided for @trackSessionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions recorded on this track yet.'**
+  String get trackSessionsEmpty;
+
+  /// No description provided for @trackSessionsShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String trackSessionsShowAll(int count);
+
+  /// No description provided for @trackSessionsShowLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only the latest'**
+  String get trackSessionsShowLatest;
 
   /// No description provided for @trackMapSelect.
   ///
@@ -885,6 +927,36 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Try a different search, or clear the filters you\'ve set.'**
   String get sessionsNoMatchBody;
+
+  /// No description provided for @sessionsRemoveSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this session?'**
+  String get sessionsRemoveSheetTitle;
+
+  /// No description provided for @sessionsRemoveSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} and its laps and telemetry will be deleted. This can\'t be undone.'**
+  String sessionsRemoveSheetBody(String name);
+
+  /// No description provided for @sessionsRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get sessionsRemoveConfirm;
+
+  /// No description provided for @sessionsRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete that session. It\'s still there.'**
+  String get sessionsRemoveFailed;
+
+  /// No description provided for @sessionsSwipeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe a session to delete it'**
+  String get sessionsSwipeHint;
 
   /// No description provided for @sessionsSyncFailed.
   ///
@@ -1701,6 +1773,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Your laps so far will be saved and uploaded when you have a connection.'**
   String get stopwatchEndConfirmBody;
+
+  /// No description provided for @stopwatchNoLapsDiscarded.
+  ///
+  /// In en, this message translates to:
+  /// **'No laps completed, so this session wasn\'t saved.'**
+  String get stopwatchNoLapsDiscarded;
 
   /// No description provided for @stopwatchEndConfirmAction.
   ///

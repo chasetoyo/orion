@@ -46,6 +46,14 @@ class FakeSessionStore implements SessionStore {
   Future<int> count() async => _sessions.length;
 
   @override
+  Future<void> deleteSession(String id) async {
+    _sessions.removeWhere((StoredSession session) => session.id == id);
+    _laps.remove(id);
+    _samples.remove(id);
+    _controller.add(_sessions);
+  }
+
+  @override
   Future<void> clear() async {
     _sessions.clear();
     _controller.add(_sessions);

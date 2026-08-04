@@ -60,6 +60,13 @@ class RecordingUploadController extends Notifier<bool> {
     try {
       RecordedSession? next = await _store.nextPendingUpload();
       while (next != null) {
+        if (_isLapless(next)) {
+          await _store.deleteRecording(next.id);
+          // Not counted: nothing reached the server, so there is no reason to
+          // follow this with a session sync.
+          next = await _store.nextPendingUpload();
+          continue;
+        }
         final bool succeeded = await _upload(next, strings: strings);
         if (!succeeded) break;
         uploaded++;
@@ -79,6 +86,10 @@ class RecordingUploadController extends Notifier<bool> {
   Future<void> retry(String recordingId, {AppStrings? strings}) async {
     final RecordedSession? recording = await _store.recordingById(recordingId);
     if (recording == null || state) return;
+    if (_isLapless(recording)) {
+      await _store.deleteRecording(recording.id);
+      return;
+    }
 
     state = true;
     try {
@@ -87,6 +98,18 @@ class RecordingUploadController extends Notifier<bool> {
       state = false;
     }
   }
+
+  /// Whether a recording has nothing worth uploading.
+  ///
+  /// The recorder already drops these as it closes them, so in practice this
+  /// only ever catches two things: a recording made before that rule existed,
+  /// and one the app died in the middle of, which `recoverInterrupted` closes
+  /// long after the recorder's own state has gone. Both would otherwise become
+  /// a session with no lap to score.
+  ///
+  /// `lapCount` excludes the out-lap, matching how the backend scores, so a
+  /// drive that only ever left the pits counts as zero here — which is right.
+  static bool _isLapless(RecordedSession recording) => recording.lapCount < 1;
 
   /// Gives up on a recording and deletes it.
   Future<void> discard(String recordingId) =>

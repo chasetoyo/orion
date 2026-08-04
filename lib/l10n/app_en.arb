@@ -129,6 +129,9 @@
   "tracksSortDistance": "Distance",
   "tracksSortAlphabetical": "Name (A–Z)",
   "tracksSortAlphabeticalDescending": "Name (Z–A)",
+  "tracksFilterCreatorSection": "Source",
+  "tracksCreatorAll": "All tracks",
+  "tracksCreatorMine": "My tracks",
   "tracksFilterTypeSection": "Track type",
   "tracksFilterClear": "Clear filters",
   "tracksFilterApply": "Show results",
@@ -142,6 +145,13 @@
   "trackConfigsEmptyTitle": "No layouts",
   "trackConfigsEmptyBody": "This track has no configurations yet.",
 
+  "trackSessionsSection": "Your sessions here",
+  "trackSessionsEmpty": "No sessions recorded on this track yet.",
+  "trackSessionsShowAll": "Show all {count}",
+  "@trackSessionsShowAll": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "trackSessionsShowLatest": "Show only the latest",
   "trackMapSelect": "Use this layout",
   "trackMapOpenSemantics": "Preview {name} on the map",
   "@trackMapOpenSemantics": {
@@ -189,6 +199,14 @@
   "sessionsLoadingBody": "Fetching your session history. This happens once.",
   "sessionsNoMatchTitle": "No sessions match",
   "sessionsNoMatchBody": "Try a different search, or clear the filters you've set.",
+  "sessionsRemoveSheetTitle": "Delete this session?",
+  "sessionsRemoveSheetBody": "{name} and its laps and telemetry will be deleted. This can't be undone.",
+  "@sessionsRemoveSheetBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "sessionsRemoveConfirm": "Delete",
+  "sessionsRemoveFailed": "Couldn't delete that session. It's still there.",
+  "sessionsSwipeHint": "Swipe a session to delete it",
   "sessionsSyncFailed": "Couldn't refresh your sessions. Showing what's already on this device.",
 
   "sessionsSortFilterAction": "Filter",
@@ -423,6 +441,7 @@
   "stopwatchEnd": "End",
   "stopwatchEndConfirmTitle": "End this session?",
   "stopwatchEndConfirmBody": "Your laps so far will be saved and uploaded when you have a connection.",
+  "stopwatchNoLapsDiscarded": "No laps completed, so this session wasn't saved.",
   "stopwatchEndConfirmAction": "End session",
 
   "profileTitle": "Profile",

@@ -54,6 +54,12 @@ abstract interface class SessionStore {
   Future<Set<String>> sessionIdsMissingSummary();
 
   /// Used to tell a cold start from a warm one.
+  /// Removes one session and everything hanging off it.
+  ///
+  /// Local only — the caller deletes server-side first, so this never runs for
+  /// a session the account still holds.
+  Future<void> deleteSession(String id);
+
   Future<int> count();
 
   Future<void> clear();

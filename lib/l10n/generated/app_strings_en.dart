@@ -348,6 +348,15 @@ class AppStringsEn extends AppStrings {
   String get tracksSortAlphabeticalDescending => 'Name (Z–A)';
 
   @override
+  String get tracksFilterCreatorSection => 'Source';
+
+  @override
+  String get tracksCreatorAll => 'All tracks';
+
+  @override
+  String get tracksCreatorMine => 'My tracks';
+
+  @override
   String get tracksFilterTypeSection => 'Track type';
 
   @override
@@ -376,6 +385,20 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackConfigsEmptyBody => 'This track has no configurations yet.';
+
+  @override
+  String get trackSessionsSection => 'Your sessions here';
+
+  @override
+  String get trackSessionsEmpty => 'No sessions recorded on this track yet.';
+
+  @override
+  String trackSessionsShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get trackSessionsShowLatest => 'Show only the latest';
 
   @override
   String get trackMapSelect => 'Use this layout';
@@ -460,6 +483,24 @@ class AppStringsEn extends AppStrings {
   @override
   String get sessionsNoMatchBody =>
       'Try a different search, or clear the filters you\'ve set.';
+
+  @override
+  String get sessionsRemoveSheetTitle => 'Delete this session?';
+
+  @override
+  String sessionsRemoveSheetBody(String name) {
+    return '$name and its laps and telemetry will be deleted. This can\'t be undone.';
+  }
+
+  @override
+  String get sessionsRemoveConfirm => 'Delete';
+
+  @override
+  String get sessionsRemoveFailed =>
+      'Couldn\'t delete that session. It\'s still there.';
+
+  @override
+  String get sessionsSwipeHint => 'Swipe a session to delete it';
 
   @override
   String get sessionsSyncFailed =>
@@ -949,6 +990,10 @@ class AppStringsEn extends AppStrings {
   @override
   String get stopwatchEndConfirmBody =>
       'Your laps so far will be saved and uploaded when you have a connection.';
+
+  @override
+  String get stopwatchNoLapsDiscarded =>
+      'No laps completed, so this session wasn\'t saved.';
 
   @override
   String get stopwatchEndConfirmAction => 'End session';
