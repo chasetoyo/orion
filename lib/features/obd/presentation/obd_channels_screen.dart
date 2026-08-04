@@ -8,10 +8,10 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/obd/obd_channel.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
+import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
-import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../application/obd_channels_controller.dart';
 import 'widgets/obd_channel_sheet.dart';
@@ -58,18 +58,13 @@ class ObdChannelsScreen extends ConsumerWidget {
     );
 
     return RlScaffold(
-      appBar: RlAppBar(
-        title: strings.obdChannelsTitle,
-        showBackButton: true,
-        actions: <Widget>[
-          RlIconButton(
-            icon: const Icon(Icons.add_rounded, size: 20),
-            semanticLabel: strings.obdChannelsAdd,
-            onPressed: () => _addCustom(context, ref),
-          ),
-        ],
-      ),
-      body: RlPageWidth(
+      appBar: RlAppBar(title: strings.obdChannelsTitle, showBackButton: true),
+      body: RlFabLayer(
+        fab: RlFab(
+          icon: Icons.add_rounded,
+          semanticLabel: strings.obdChannelsAdd,
+          onPressed: () => _addCustom(context, ref),
+        ),
         child: ListView(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.gutter,
@@ -132,12 +127,8 @@ class ObdChannelsScreen extends ConsumerWidget {
                   onEdit: () => _editCustom(context, ref, channel),
                 ),
             ],
-            const SizedBox(height: AppSpacing.xl),
-            RlButton(
-              label: strings.obdChannelsAdd,
-              variant: RlButtonVariant.secondary,
-              onPressed: () => _addCustom(context, ref),
-            ),
+            const SizedBox(height: AppSpacing.xxxl),
+            const SizedBox(height: AppSpacing.xxxl),
           ],
         ),
       ),
