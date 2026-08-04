@@ -33,7 +33,7 @@ class RlPressable extends StatefulWidget {
     this.feedback = RlPressFeedback.selection,
     this.highlight,
     this.highlightRadius = AppRadii.md,
-    this.darkenOnPress = false,
+    this.darkenOnPress = true,
     this.semanticLabel,
     super.key,
   });

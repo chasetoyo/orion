@@ -26,7 +26,7 @@ class ApiProfile {
       firstName: json.stringOrNull('first_name'),
       lastName: json.stringOrNull('last_name'),
       gender: json.stringOrNull('gender'),
-      birthday: json.dateTimeOrNull('birthday'),
+      birthday: json.dateOrNull('birthday'),
       heightCm: json.doubleOrNull('height_cm'),
       weightKg: json.doubleOrNull('weight_kg'),
       profilePhotoUrl: json.stringOrNull('profile_photo_url'),
@@ -83,7 +83,7 @@ class ProfileInput {
     'first_name': firstName,
     'last_name': lastName,
     'gender': gender,
-    'birthday': birthday?.toUtc().toIso8601String(),
+    'birthday': birthday == null ? null : formatApiDate(birthday!),
     'height_cm': heightCm,
     'weight_kg': weightKg,
   });

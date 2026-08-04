@@ -57,7 +57,10 @@ Widget _host(ScriptedHttpService http, {UnitSystem? units}) {
       theme: AppTheme.light(),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
-      home: const Scaffold(body: ProfileScreen()),
+      // The real route rather than a bare body: the edit affordance lives in
+      // the title bar that `route()` supplies, so a hand-rolled host would be
+      // testing a screen the app never shows.
+      onGenerateRoute: (RouteSettings _) => ProfileScreen.route(),
     ),
   );
 }
@@ -65,7 +68,7 @@ Widget _host(ScriptedHttpService http, {UnitSystem? units}) {
 /// Opens the editor and scrolls [row] into view — the measurement rows sit
 /// below the fold at the default test viewport size.
 Future<void> _openEditorAt(WidgetTester tester, String row) async {
-  await tester.tap(find.text('Edit profile').last);
+  await tester.tap(find.byIcon(Icons.edit_outlined));
   await tester.pumpAndSettle();
 
   await tester.dragUntilVisible(
@@ -111,6 +114,44 @@ void main() {
     expect(find.byType(ProfileEditorScreen), findsOneWidget);
     // Create, not edit — there is no profile behind it.
     expect(find.text('Create profile'), findsWidgets);
+  });
+
+  testWidgets(
+    'nothing to edit means no pencil competing with the empty state',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _host(
+          ScriptedHttpService(<Object?>[_userJson(), const NotFoundFailure()]),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    },
+  );
+
+  testWidgets('the pencil opens the editor', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _host(ScriptedHttpService(<Object?>[_userJson(), _profileJson()])),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfileEditorScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping a field opens the editor', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _host(ScriptedHttpService(<Object?>[_userJson(), _profileJson()])),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Weight'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ProfileEditorScreen), findsOneWidget);
   });
 
   testWidgets('an existing profile is shown', (WidgetTester tester) async {

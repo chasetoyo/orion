@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_list_row.dart';
+import '../../../../widgets/rl_radio_mark.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_spinner.dart';
 import '../../application/gender.dart';
@@ -184,6 +185,9 @@ abstract final class MeasurementSheets {
             RlListRow(
               label: option.label(strings),
               tone: option == current ? context.palette.accent : null,
+              // One of a fixed set, so the row shows what is chosen rather
+              // than a chevron promising somewhere further to go.
+              trailing: RlRadioMark(selected: option == current),
               onTap: () => Navigator.of(sheetContext).pop(option),
             ),
         ],

@@ -16,8 +16,10 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_avatar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/gender.dart';
@@ -138,6 +140,10 @@ class _ProfileDetail extends ConsumerWidget {
         : Weight.fromKilograms(profile.weightKg!);
     final Gender? gender = Gender.fromApi(profile.gender);
 
+    // Every row on this screen leads to the same place — the editor opens on
+    // the whole profile, not on one field — so the taps are all this one call.
+    void edit() => Navigator.of(context).push(ProfileEditorScreen.route());
+
     return RefreshIndicator(
       color: palette.accent,
       backgroundColor: palette.surface,
@@ -152,30 +158,26 @@ class _ProfileDetail extends ConsumerWidget {
             profile: profile,
             email: user?.email,
             localPhotoPath: localPhoto,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          RlButton(
-            label: strings.profileEditTitle,
-            variant: RlButtonVariant.secondary,
-            icon: Icons.edit_outlined,
-            onPressed: () =>
-                Navigator.of(context).push(ProfileEditorScreen.route()),
+            onTap: edit,
           ),
 
           RlSectionHeader(label: strings.profileMeasurementsSection),
           RlListRow(
             label: strings.profileGenderLabel,
             value: gender?.label(strings) ?? strings.profileNotSetLabel,
+            onTap: edit,
           ),
           Divider(color: palette.hairline),
           RlListRow(
             label: strings.profileHeightLabel,
             value: height?.label(units, strings) ?? strings.profileNotSetLabel,
+            onTap: edit,
           ),
           Divider(color: palette.hairline),
           RlListRow(
             label: strings.profileWeightLabel,
             value: weight?.label(units, strings) ?? strings.profileNotSetLabel,
+            onTap: edit,
           ),
           Divider(color: palette.hairline),
           RlListRow(
@@ -186,6 +188,7 @@ class _ProfileDetail extends ConsumerWidget {
                     profile.birthday!,
                     strings.localeName,
                   ),
+            onTap: edit,
           ),
 
           RlSectionHeader(label: strings.profileSessionHistory),
@@ -202,64 +205,71 @@ class _IdentityCard extends StatelessWidget {
     required this.profile,
     required this.email,
     required this.localPhotoPath,
+    required this.onTap,
   });
 
   final ApiProfile profile;
   final String? email;
   final String? localPhotoPath;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
-        border: Border.all(color: palette.hairline),
-      ),
-      child: Row(
-        children: <Widget>[
-          RlAvatar(
-            diameter: 68,
-            localPath: localPhotoPath,
-            imageUrl: profile.profilePhotoUrl,
-            fallbackLabel: profile.displayName,
-          ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  profile.displayName,
-                  style: context.typography.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  '@${profile.username}',
-                  style: context.typography.bodySmall?.copyWith(
-                    color: palette.accent,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (email != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xxs),
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.99,
+      highlightRadius: AppRadii.lg,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
+          border: Border.all(color: palette.hairline),
+        ),
+        child: Row(
+          children: <Widget>[
+            RlAvatar(
+              diameter: 68,
+              localPath: localPhotoPath,
+              imageUrl: profile.profilePhotoUrl,
+              fallbackLabel: profile.displayName,
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
                   Text(
-                    email!,
-                    style: context.typography.bodySmall,
+                    profile.displayName,
+                    style: context.typography.titleLarge,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    '@${profile.username}',
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.accent,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (email != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      email!,
+                      style: context.typography.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

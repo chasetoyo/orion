@@ -133,7 +133,6 @@ class AuthSwitchPrompt extends StatelessWidget {
         const SizedBox(width: AppSpacing.xs),
         RlPressable(
           onPressed: onTap,
-          darkenOnPress: true,
           highlightRadius: AppRadii.sm,
           semanticLabel: actionLabel,
           child: Text(

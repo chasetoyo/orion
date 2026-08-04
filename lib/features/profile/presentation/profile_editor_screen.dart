@@ -199,6 +199,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
           ],
 
           RlSectionHeader(label: strings.profileDetailsSection),
+          const SizedBox(height: AppSpacing.md),
           RlTextField(
             label: strings.profileUsernameLabel,
             hint: strings.profileUsernameHint,

@@ -41,12 +41,6 @@ Future<ApiDeviceType?> showDeviceKindSheet(
               onTap: () => Navigator.of(sheetContext).pop(type),
             ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            strings.devicesSwipeHint,
-            style: sheetContext.typography.labelSmall?.copyWith(
-              color: sheetContext.palette.inkFaint,
-            ),
-          ),
         ],
       );
     },

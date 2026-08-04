@@ -53,6 +53,13 @@ class RlSpinner extends StatefulWidget {
   /// Shows five rows: the selection plus two either side.
   static const double viewportHeight = itemExtent * 5;
 
+  /// Shared with `_Column`, which measures labels at this size to work out how
+  /// wide a suffixed wheel needs to be.
+  static const double _fontSize = 21;
+
+  static TextStyle _labelStyle(BuildContext context) =>
+      AppTypography.numeric(size: _fontSize, color: context.palette.ink);
+
   @override
   State<RlSpinner> createState() => _RlSpinnerState();
 }
@@ -70,8 +77,6 @@ class _RlSpinnerState extends State<RlSpinner> {
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-
     return SizedBox(
       height: RlSpinner.viewportHeight,
       child: ListWheelScrollView.useDelegate(
@@ -92,7 +97,7 @@ class _RlSpinnerState extends State<RlSpinner> {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                 child: Text(
                   widget.column.labels[index],
-                  style: AppTypography.numeric(size: 21, color: palette.ink),
+                  style: RlSpinner._labelStyle(context),
                   maxLines: 1,
                 ),
               ),
@@ -256,6 +261,38 @@ class _Column extends StatelessWidget {
   final FixedExtentScrollController controller;
   final ValueChanged<int> onSelected;
 
+  /// Width of the widest label, so a suffixed wheel is only as wide as the
+  /// values it shows.
+  ///
+  /// Given the whole column, the wheel takes everything the suffix doesn't and
+  /// — right-aligned — parks its digits against that suffix at the far edge,
+  /// which is what pushed "5 ft 10 in" into the right of each half. Sized to
+  /// its content, the value and its unit centre together as one pair.
+  double _labelWidth(BuildContext context) {
+    final TextStyle style = RlSpinner._labelStyle(context);
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final int longest = column.labels.fold<int>(
+      0,
+      (int width, String label) => label.length > width ? label.length : width,
+    );
+
+    double widest = 0;
+    for (final String label in column.labels) {
+      // Only the longest strings can win, and laying out a hundred years of
+      // labels on every scroll tick is not free.
+      if (label.length < longest) continue;
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    // The wheel's items carry their own horizontal padding.
+    return widest + AppSpacing.sm * 2;
+  }
+
   @override
   Widget build(BuildContext context) {
     final Widget wheel = RlSpinner(
@@ -269,7 +306,9 @@ class _Column extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        Flexible(child: wheel),
+        Flexible(
+          child: SizedBox(width: _labelWidth(context), child: wheel),
+        ),
         const SizedBox(width: AppSpacing.xs),
         Text(
           column.suffix!,
