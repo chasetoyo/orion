@@ -49,11 +49,16 @@ class RlChip extends StatelessWidget {
     final Color foreground =
         tone ?? (selected ? palette.accent : palette.inkMuted);
 
+    // A chip you can tap is a control and owes a finger something to hit; a
+    // read-only one is a label, and padding it out to match would make the
+    // metadata on a row look pressable.
+    final bool isControl = onTap != null;
+
     final Widget body = AnimatedContainer(
       duration: AppDurations.instant,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+      padding: EdgeInsets.symmetric(
+        horizontal: isControl ? AppSpacing.lg : AppSpacing.md,
+        vertical: isControl ? AppSpacing.md : AppSpacing.sm,
       ),
       decoration: BoxDecoration(
         color: switch (tone) {
@@ -61,7 +66,7 @@ class RlChip extends StatelessWidget {
           _ when selected => palette.accent.withValues(alpha: 0.10),
           _ => palette.surfaceRaised,
         },
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
         border: Border.all(
           color: tone ?? (selected ? palette.accent : palette.hairline),
         ),
@@ -70,8 +75,8 @@ class RlChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 14, color: foreground),
-            const SizedBox(width: AppSpacing.xs),
+            Icon(icon, size: isControl ? 16 : 14, color: foreground),
+            SizedBox(width: isControl ? AppSpacing.sm : AppSpacing.xs),
           ],
           Text(
             label,

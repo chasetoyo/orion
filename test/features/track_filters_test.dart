@@ -105,6 +105,16 @@ void main() {
       expect(_names(result), <String>['Assen', 'zandvoort']);
     });
 
+    test('alphabetical descending reverses the order', () {
+      final List<TrackListing> result = applyTrackFilters(
+        tracks: _all,
+        filters: const TrackFilters(sort: TrackSort.alphabeticalDescending),
+      );
+
+      expect(_names(result).first, 'Zed Circuit');
+      expect(_names(result).last, 'Allsports Grand Prix');
+    });
+
     test('measures distance when a position is available', () {
       final List<TrackListing> result = applyTrackFilters(
         tracks: <StoredTrack>[_summit],

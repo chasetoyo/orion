@@ -41,6 +41,11 @@ abstract final class AppRadii {
   static const double lg = 14;
   static const double xl = 20;
   static const double sheet = 24;
+
+  /// Fully rounded. Only for chips: a pill reads as a token you pick up rather
+  /// than a box, which is what a filter is. Anything that holds content keeps
+  /// its corners.
+  static const double pill = 999;
 }
 
 /// Motion durations. Short and mechanical. Pair them with `AppCurves`.

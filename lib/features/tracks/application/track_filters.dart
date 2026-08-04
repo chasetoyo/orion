@@ -1,16 +1,29 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_track.dart';
 
+/// Declaration order is the order the filter sheet offers them in, and the
+/// value names are what gets persisted — renaming one silently resets the
+/// preference of anyone who had it selected.
 enum TrackSort {
   /// Nearest first. The default, and what a driver actually wants.
   distance,
-  alphabetical;
+  alphabetical,
+  alphabeticalDescending;
 
   String label(AppStrings strings) => switch (this) {
     TrackSort.distance => strings.tracksSortDistance,
     TrackSort.alphabetical => strings.tracksSortAlphabetical,
+    TrackSort.alphabeticalDescending =>
+      strings.tracksSortAlphabeticalDescending,
+  };
+
+  IconData get icon => switch (this) {
+    TrackSort.distance => Icons.near_me_outlined,
+    TrackSort.alphabetical => Icons.sort_by_alpha_rounded,
+    TrackSort.alphabeticalDescending => Icons.sort_by_alpha_rounded,
   };
 }
 
@@ -19,6 +32,14 @@ extension TrackTypeLabels on TrackType {
     TrackType.car => strings.trackTypeCar,
     TrackType.kart => strings.trackTypeKart,
     TrackType.rc => strings.trackTypeRc,
+  };
+
+  /// Paired with the label on every chip: at a glance the type filter reads as
+  /// vehicles rather than as another row of words.
+  IconData get icon => switch (this) {
+    TrackType.car => Icons.directions_car_outlined,
+    TrackType.kart => Icons.sports_motorsports_outlined,
+    TrackType.rc => Icons.toys_outlined,
   };
 }
 

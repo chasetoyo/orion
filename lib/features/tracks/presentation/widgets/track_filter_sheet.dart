@@ -47,59 +47,7 @@ class _TrackFilterSheet extends ConsumerWidget {
 
     return RlSheet(
       title: strings.tracksSortFilterTitle,
-      children: <Widget>[
-        RlSectionHeader(label: strings.tracksSortSection),
-        for (final TrackSort sort in TrackSort.values)
-          RlListRow(
-            label: sort.label(strings),
-            tone: sort == filters.sort ? palette.accent : null,
-            trailing: Icon(
-              sort == filters.sort
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-              size: 20,
-              color: sort == filters.sort ? palette.accent : palette.inkFaint,
-            ),
-            onTap: () => controller.setSort(sort),
-          ),
-
-        if (distanceUnavailable) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          RlNotice(
-            message: availability == LocationAvailability.deniedForever
-                ? strings.tracksLocationDeniedForever
-                : strings.tracksLocationUnavailable,
-            tone: RlNoticeTone.info,
-            // The notice used to be a dead end: it named the problem and
-            // offered nothing, so a driver read "no location" and had nowhere
-            // to go. The controller decides between a prompt and a trip to
-            // settings, since only it knows which the OS will still honour.
-            actionLabel: availability.isRequestable
-                ? strings.tracksLocationAllow
-                : strings.tracksLocationSettings,
-            isBusy: requesting,
-            onAction: ref
-                .read(locationAccessControllerProvider.notifier)
-                .request,
-          ),
-        ],
-
-        RlSectionHeader(label: strings.tracksFilterTypeSection),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[
-            for (final TrackType type in [TrackType.car, TrackType.kart])
-              RlChip(
-                label: type.label(strings),
-                selected: filters.types.contains(type),
-                onTap: () => controller.toggleType(type),
-              ),
-          ],
-        ),
-
-        const SizedBox(height: AppSpacing.xl),
+      actions: <Widget>[
         RlButton(
           label: strings.tracksFilterApply,
           onPressed: () => Navigator.of(context).pop(),
@@ -110,6 +58,71 @@ class _TrackFilterSheet extends ConsumerWidget {
           variant: RlButtonVariant.ghost,
           // Nothing to clear is a disabled button, not a no-op tap.
           onPressed: filters.isDefault ? null : controller.clear,
+        ),
+      ],
+      children: <Widget>[
+        RlSheetSection(
+          label: strings.tracksSortSection,
+          children: <Widget>[
+            for (final TrackSort sort in TrackSort.values)
+              RlListRow(
+                label: sort.label(strings),
+                icon: sort.icon,
+                tone: sort == filters.sort ? palette.accent : null,
+                trailing: Icon(
+                  sort == filters.sort
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 20,
+                  color: sort == filters.sort
+                      ? palette.accent
+                      : palette.inkFaint,
+                ),
+                onTap: () => controller.setSort(sort),
+              ),
+            if (distanceUnavailable) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              RlNotice(
+                message: availability == LocationAvailability.deniedForever
+                    ? strings.tracksLocationDeniedForever
+                    : strings.tracksLocationUnavailable,
+                tone: RlNoticeTone.info,
+                // The notice used to be a dead end: it named the problem and
+                // offered nothing, so a driver read "no location" and had
+                // nowhere to go. The controller decides between a prompt and a
+                // trip to settings, since only it knows which the OS will still
+                // honour.
+                actionLabel: availability.isRequestable
+                    ? strings.tracksLocationAllow
+                    : strings.tracksLocationSettings,
+                isBusy: requesting,
+                onAction: ref
+                    .read(locationAccessControllerProvider.notifier)
+                    .request,
+              ),
+            ],
+          ],
+        ),
+        RlSheetSection(
+          label: strings.tracksFilterTypeSection,
+          children: <Widget>[
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                for (final TrackType type in <TrackType>[
+                  TrackType.car,
+                  TrackType.kart,
+                ])
+                  RlChip(
+                    label: type.label(strings),
+                    icon: type.icon,
+                    selected: filters.types.contains(type),
+                    onTap: () => controller.toggleType(type),
+                  ),
+              ],
+            ),
+          ],
         ),
       ],
     );

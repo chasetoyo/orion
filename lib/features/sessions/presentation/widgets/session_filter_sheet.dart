@@ -40,48 +40,7 @@ class _SessionFilterSheet extends ConsumerWidget {
 
     return RlSheet(
       title: strings.sessionsSortFilterTitle,
-      children: <Widget>[
-        RlSectionHeader(label: strings.sessionsSortSection),
-        for (final SessionSort sort in SessionSort.values)
-          RlListRow(
-            label: sort.label(strings),
-            tone: sort == filters.sort ? palette.accent : null,
-            trailing: Icon(
-              sort == filters.sort
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-              size: 20,
-              color: sort == filters.sort ? palette.accent : palette.inkFaint,
-            ),
-            onTap: () => controller.setSort(sort),
-          ),
-
-        RlSectionHeader(label: strings.sessionsDateRangeSection),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[
-            for (final SessionDateRange range in SessionDateRange.values)
-              RlChip(
-                label: range.label(strings),
-                selected: filters.range == range,
-                onTap: () => _selectRange(context, controller, filters, range),
-              ),
-          ],
-        ),
-        if (filters.range == SessionDateRange.custom &&
-            filters.from != null &&
-            filters.to != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '${DateFormatting.mediumDate(filters.from!, strings.localeName)}'
-            ' – '
-            '${DateFormatting.mediumDate(filters.to!, strings.localeName)}',
-            style: context.typography.bodySmall,
-          ),
-        ],
-
-        const SizedBox(height: AppSpacing.xl),
+      actions: <Widget>[
         RlButton(
           label: strings.sessionsFilterApply,
           onPressed: () => Navigator.of(context).pop(),
@@ -92,6 +51,59 @@ class _SessionFilterSheet extends ConsumerWidget {
           variant: RlButtonVariant.ghost,
           // Nothing to clear is a disabled button, not a no-op tap.
           onPressed: filters.isDefault ? null : controller.clear,
+        ),
+      ],
+      children: <Widget>[
+        RlSheetSection(
+          label: strings.sessionsSortSection,
+          children: <Widget>[
+            for (final SessionSort sort in SessionSort.values)
+              RlListRow(
+                label: sort.label(strings),
+                icon: sort.icon,
+                tone: sort == filters.sort ? palette.accent : null,
+                trailing: Icon(
+                  sort == filters.sort
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 20,
+                  color: sort == filters.sort
+                      ? palette.accent
+                      : palette.inkFaint,
+                ),
+                onTap: () => controller.setSort(sort),
+              ),
+          ],
+        ),
+        RlSheetSection(
+          label: strings.sessionsDateRangeSection,
+          children: <Widget>[
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                for (final SessionDateRange range in SessionDateRange.values)
+                  RlChip(
+                    label: range.label(strings),
+                    icon: range.icon,
+                    selected: filters.range == range,
+                    onTap: () =>
+                        _selectRange(context, controller, filters, range),
+                  ),
+              ],
+            ),
+            if (filters.range == SessionDateRange.custom &&
+                filters.from != null &&
+                filters.to != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                '${DateFormatting.mediumDate(filters.from!, strings.localeName)}'
+                ' – '
+                '${DateFormatting.mediumDate(filters.to!, strings.localeName)}',
+                style: context.typography.bodySmall,
+              ),
+            ],
+          ],
         ),
       ],
     );

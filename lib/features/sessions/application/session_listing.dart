@@ -117,7 +117,9 @@ List<SessionListing> applySessionFilters({
 
   return matched..sort(switch (filters.sort) {
     SessionSort.date => _byDateDescending,
+    SessionSort.dateAscending => _byDateAscending,
     SessionSort.trackName => _byTrackName,
+    SessionSort.trackNameDescending => _byTrackNameDescending,
   });
 }
 
@@ -178,6 +180,22 @@ int _byDateDescending(SessionListing a, SessionListing b) {
   return right.compareTo(left);
 }
 
+/// Reversing a comparator wholesale would take the pinned rows and the
+/// undated ones with it, so each direction spells out its own ordering:
+/// pending stays on top and "no date" stays at the bottom either way. Only the
+/// rows that have something to compare actually flip.
+int _byDateAscending(SessionListing a, SessionListing b) {
+  final int pinned = _pendingFirst(a, b);
+  if (pinned != 0) return pinned;
+
+  final DateTime? left = a.startedAt;
+  final DateTime? right = b.startedAt;
+  if (left == null && right == null) return 0;
+  if (left == null) return 1;
+  if (right == null) return -1;
+  return left.compareTo(right);
+}
+
 int _byTrackName(SessionListing a, SessionListing b) {
   final int pinned = _pendingFirst(a, b);
   if (pinned != 0) return pinned;
@@ -190,5 +208,18 @@ int _byTrackName(SessionListing a, SessionListing b) {
   if (left == null) return 1;
   if (right == null) return -1;
   final int byName = left.toLowerCase().compareTo(right.toLowerCase());
+  return byName != 0 ? byName : _byDateDescending(a, b);
+}
+
+int _byTrackNameDescending(SessionListing a, SessionListing b) {
+  final int pinned = _pendingFirst(a, b);
+  if (pinned != 0) return pinned;
+
+  final String? left = a.trackName;
+  final String? right = b.trackName;
+  if (left == null && right == null) return _byDateDescending(a, b);
+  if (left == null) return 1;
+  if (right == null) return -1;
+  final int byName = right.toLowerCase().compareTo(left.toLowerCase());
   return byName != 0 ? byName : _byDateDescending(a, b);
 }

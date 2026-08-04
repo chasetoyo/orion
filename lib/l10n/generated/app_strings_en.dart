@@ -345,6 +345,9 @@ class AppStringsEn extends AppStrings {
   String get tracksSortAlphabetical => 'Name (A–Z)';
 
   @override
+  String get tracksSortAlphabeticalDescending => 'Name (Z–A)';
+
+  @override
   String get tracksFilterTypeSection => 'Track type';
 
   @override
@@ -483,10 +486,16 @@ class AppStringsEn extends AppStrings {
   String get sessionsSortSection => 'Sort by';
 
   @override
-  String get sessionsSortDate => 'Date';
+  String get sessionsSortDate => 'Newest first';
 
   @override
-  String get sessionsSortTrackName => 'Track name';
+  String get sessionsSortDateAscending => 'Oldest first';
+
+  @override
+  String get sessionsSortTrackName => 'Track name (A–Z)';
+
+  @override
+  String get sessionsSortTrackNameDescending => 'Track name (Z–A)';
 
   @override
   String get sessionsDateRangeSection => 'Date';

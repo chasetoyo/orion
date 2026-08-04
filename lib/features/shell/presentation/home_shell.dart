@@ -44,7 +44,6 @@ class HomeShell extends ConsumerWidget {
       drawer: const AppDrawer(),
       appBar: RlAppBar(
         title: current.title(strings),
-        eyebrow: strings.appName,
         // No actions. Settings is in the drawer, under the same tune icon —
         // a second entry point to one screen, two taps apart, was just noise.
         showMenuButton: true,

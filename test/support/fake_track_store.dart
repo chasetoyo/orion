@@ -90,6 +90,12 @@ class FakeLocationService implements LocationService {
   /// Set by [requestAlways], so a test can assert the escalation happened.
   bool didRequestAlways = false;
 
+  /// What [state] becomes once [requestAlways] has been answered. Null leaves
+  /// it alone, which is both a refusal and — on Android 11+, where the
+  /// background tier is only grantable from settings — a prompt that was never
+  /// shown at all.
+  LocationAvailability? grantOnRequestAlways;
+
   /// Set by [openAppSettings] / [openLocationSettings].
   bool didOpenAppSettings = false;
   bool didOpenLocationSettings = false;
@@ -111,6 +117,8 @@ class FakeLocationService implements LocationService {
   @override
   Future<LocationAvailability> requestAlways() async {
     didRequestAlways = true;
+    final LocationAvailability? granted = grantOnRequestAlways;
+    if (granted != null) state = granted;
     return state;
   }
 

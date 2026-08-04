@@ -217,7 +217,7 @@ void main() {
 
       await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Track name'));
+      await tester.tap(find.text('Track name (A–Z)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();

@@ -4,6 +4,25 @@ import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import 'rl_pressable.dart';
 
+/// Tightens the rows below it.
+///
+/// A settings screen is a long scroll where generous rows read well; a sheet is
+/// a short list taken in at a glance, and the screen's rhythm leaves it looking
+/// gappy. Rows read the density from the tree instead of taking a flag, so a
+/// sheet doesn't have to thread one through every row it happens to contain.
+class RlRowDensity extends InheritedWidget {
+  const RlRowDensity({required this.dense, required super.child, super.key});
+
+  final bool dense;
+
+  static bool isDense(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RlRowDensity>()?.dense ??
+      false;
+
+  @override
+  bool updateShouldNotify(RlRowDensity oldWidget) => dense != oldWidget.dense;
+}
+
 /// A settings/menu row: leading icon, label, optional value and trailing mark.
 ///
 /// Replaces [ListTile], whose padding and typography don't match the rest of
@@ -39,6 +58,7 @@ class RlListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final Color foreground = tone ?? palette.ink;
+    final bool dense = RlRowDensity.isDense(context);
 
     return RlPressable(
       onPressed: onTap,
@@ -52,11 +72,14 @@ class RlListRow extends StatelessWidget {
       child: Container(
         // 44pt is the smallest target Apple's HIG will sign off on; the
         // padding alone gets close, but a row with no icon and a short label
-        // used to come in under it.
-        constraints: const BoxConstraints(minHeight: 52),
+        // used to come in under it. A dense row sits on that floor exactly
+        // rather than below it.
+        constraints: BoxConstraints(minHeight: dense ? 44 : 52),
         // Vertical only: horizontal inset here would push labels out of line
         // with the section headers above them, which share the page gutter.
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: EdgeInsets.symmetric(
+          vertical: dense ? AppSpacing.sm : AppSpacing.md,
+        ),
         child: Row(
           children: <Widget>[
             if (icon != null) ...<Widget>[
@@ -113,14 +136,24 @@ class RlListRow extends StatelessWidget {
 
 /// Small uppercase divider between groups of rows.
 class RlSectionHeader extends StatelessWidget {
-  const RlSectionHeader({required this.label, super.key});
+  const RlSectionHeader({required this.label, this.padding, super.key});
 
   final String label;
+
+  /// Overrides the gap the header reserves for itself. `RlSheetSection` sets
+  /// it because a ruled group already owns the space above its label, and the
+  /// default top padding on top of that reads as a hole.
+  final EdgeInsets? padding;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.sm),
+      padding:
+          padding ??
+          EdgeInsets.only(
+            top: RlRowDensity.isDense(context) ? AppSpacing.lg : AppSpacing.xl,
+            bottom: AppSpacing.sm,
+          ),
       child: Text(label.toUpperCase(), style: context.typography.labelSmall),
     );
   }

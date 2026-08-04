@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import 'rl_button.dart';
+import 'rl_list_row.dart';
 
 /// Presents a bottom sheet.
 ///
@@ -27,12 +30,47 @@ Future<T?> showRlSheet<T>({
   );
 }
 
+/// One titled group of controls inside an [RlSheet].
+///
+/// Use it instead of a bare [RlSectionHeader] when a sheet holds more than one
+/// group: the sheet rules a hairline between consecutive sections, and the
+/// group keeps its label tied to its own controls rather than floating midway
+/// between two sets.
+class RlSheetSection extends StatelessWidget {
+  const RlSheetSection({
+    required this.label,
+    required this.children,
+    super.key,
+  });
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        RlSectionHeader(
+          label: label,
+          // The gap above belongs to the divider; the label sits close to what
+          // it names, which is what makes the grouping read.
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        ),
+        ...children,
+      ],
+    );
+  }
+}
+
 /// Standard chrome for sheet contents: grabber, title, optional body copy and
 /// a stacked action column.
 class RlSheet extends StatelessWidget {
   const RlSheet({
     required this.title,
     required this.children,
+    this.actions = const <Widget>[],
     this.message,
     super.key,
   });
@@ -78,9 +116,50 @@ class RlSheet extends StatelessWidget {
   /// Sheet body. Usually actions, sometimes a form or a list.
   final List<Widget> children;
 
+  /// Buttons pinned below the body, outside the scroll.
+  ///
+  /// A short sheet can put its buttons in [children] and be done. A sheet whose
+  /// body can grow — a filter list gaining a sort option, a picker with a long
+  /// catalogue — has to put them here instead, or "Show results" ends up below
+  /// the fold on a small screen and the sheet looks like it has no way out.
+  final List<Widget> actions;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+
+    // The route wraps the sheet in `SafeArea(bottom: false)`, so nothing has
+    // accounted for the gesture bar or the Android navigation buttons yet — the
+    // last action used to sit under them. The keyboard inset stacks on top,
+    // because a raised sheet still owes its content the same breathing room.
+    //
+    // The system inset is already a band of empty space, though, so a full gap
+    // stacked on top of it left the last button floating well clear of the
+    // bottom. It counts towards the gap rather than adding to it, with a floor
+    // for the devices that have no inset at all.
+    final MediaQueryData media = MediaQuery.of(context);
+    final double bottomInset = media.padding.bottom + media.viewInsets.bottom;
+    final double bottomPadding = math.max(
+      AppSpacing.lg,
+      AppSpacing.sm + bottomInset,
+    );
+
+    // A section header brings its own top padding, which is the gap; adding one
+    // here as well would double it for the sheets that open with a group.
+    final bool startsWithHeader =
+        children.isNotEmpty && children.first is RlSectionHeader;
+
+    // A filter sheet stacks groups that have nothing to do with each other —
+    // sort, then dates, then types — and a label alone left them reading as one
+    // long list. The rule between consecutive groups is drawn here rather than
+    // at each call site, so no sheet can forget one or draw two.
+    final List<Widget> body = <Widget>[];
+    for (final Widget child in children) {
+      if (child is RlSheetSection && body.isNotEmpty) {
+        body.add(Divider(color: palette.hairline, height: AppSpacing.xxl));
+      }
+      body.add(child);
+    }
 
     return Container(
       width: double.infinity,
@@ -95,7 +174,7 @@ class RlSheet extends StatelessWidget {
         left: AppSpacing.gutter,
         right: AppSpacing.gutter,
         top: AppSpacing.md,
-        bottom: AppSpacing.xl + MediaQuery.viewInsetsOf(context).bottom,
+        bottom: bottomPadding,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -118,8 +197,8 @@ class RlSheet extends StatelessWidget {
           if (message != null) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
             Text(message!, style: context.typography.bodyMedium),
-            const SizedBox(height: AppSpacing.lg),
           ],
+          if (!startsWithHeader) const SizedBox(height: AppSpacing.lg),
           // Flexible, not a bare spread: a sheet with more rows than fit — a
           // channel picker, a long filter list — used to overflow its column
           // and paint the debug stripes rather than scroll. The outer column
@@ -127,14 +206,20 @@ class RlSheet extends StatelessWidget {
           // exactly as short as it was.
           Flexible(
             child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: children,
+              child: RlRowDensity(
+                dense: true,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: body,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          if (actions.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.lg),
+            ...actions,
+          ],
         ],
       ),
     );

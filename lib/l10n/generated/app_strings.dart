@@ -688,6 +688,12 @@ abstract class AppStrings {
   /// **'Name (A–Z)'**
   String get tracksSortAlphabetical;
 
+  /// No description provided for @tracksSortAlphabeticalDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (Z–A)'**
+  String get tracksSortAlphabeticalDescending;
+
   /// No description provided for @tracksFilterTypeSection.
   ///
   /// In en, this message translates to:
@@ -913,14 +919,26 @@ abstract class AppStrings {
   /// No description provided for @sessionsSortDate.
   ///
   /// In en, this message translates to:
-  /// **'Date'**
+  /// **'Newest first'**
   String get sessionsSortDate;
+
+  /// No description provided for @sessionsSortDateAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get sessionsSortDateAscending;
 
   /// No description provided for @sessionsSortTrackName.
   ///
   /// In en, this message translates to:
-  /// **'Track name'**
+  /// **'Track name (A–Z)'**
   String get sessionsSortTrackName;
+
+  /// No description provided for @sessionsSortTrackNameDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name (Z–A)'**
+  String get sessionsSortTrackNameDescending;
 
   /// No description provided for @sessionsDateRangeSection.
   ///
