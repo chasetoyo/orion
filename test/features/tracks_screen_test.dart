@@ -416,6 +416,52 @@ void main() {
       expect(find.text('1 filter'), findsOneWidget);
     });
 
+    testWidgets('tapping the chosen sort again reverses it', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Name (A–Z)'));
+      await tester.pumpAndSettle();
+
+      // The row reads back the direction it is now in, and is the same row —
+      // there is no second one to hunt for.
+      expect(find.text('Name (A–Z)'), findsOneWidget);
+      expect(find.text('Name (Z–A)'), findsNothing);
+
+      await tester.tap(find.text('Name (A–Z)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Name (Z–A)'), findsOneWidget);
+
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.text('Summit Point')).dy,
+        lessThan(tester.getTopLeft(find.text('Allsports Grand Prix')).dy),
+      );
+    });
+
+    testWidgets('an ordering with one direction does not reverse', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+      // Distance is the default, so this is the second tap on it. Reversing it
+      // would mean "furthest away first", which is not an offer worth making.
+      await tester.tap(find.text('Distance'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Distance'), findsOneWidget);
+      expect(find.text('Show results'), findsOneWidget);
+    });
+
     testWidgets('clearing restores the defaults', (WidgetTester tester) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();

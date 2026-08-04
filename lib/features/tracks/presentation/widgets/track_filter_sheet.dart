@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_track.dart';
 import '../../../../services/location/location_providers.dart';
@@ -28,13 +27,41 @@ Future<void> showTrackFilterSheet(BuildContext context) {
   );
 }
 
+/// One ordering, showing whichever of its directions is currently in force —
+/// so the row a second tap flips reads back what that tap did.
+class _SortRow extends ConsumerWidget {
+  const _SortRow({required this.option, required this.current});
+
+  /// The ordering this row stands for, in its forward direction.
+  final TrackSort option;
+
+  /// The whole filter's sort, which may be this row's reverse or another row's
+  /// ordering entirely.
+  final TrackSort current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool selected = current.option == option;
+    final TrackSort shown = selected ? current : option;
+
+    return RlSortRow(
+      label: shown.label(context.strings),
+      icon: shown.icon,
+      selected: selected,
+      reversible: shown.isReversible,
+      onTap: () => ref
+          .read(trackFiltersProvider.notifier)
+          .setSort(selected ? shown.flipped : option),
+    );
+  }
+}
+
 class _TrackFilterSheet extends ConsumerWidget {
   const _TrackFilterSheet();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final TrackFilters filters = ref.watch(trackFiltersProvider);
     final TrackFiltersController controller = ref.read(
       trackFiltersProvider.notifier,
@@ -64,22 +91,8 @@ class _TrackFilterSheet extends ConsumerWidget {
         RlSheetSection(
           label: strings.tracksSortSection,
           children: <Widget>[
-            for (final TrackSort sort in TrackSort.values)
-              RlListRow(
-                label: sort.label(strings),
-                icon: sort.icon,
-                tone: sort == filters.sort ? palette.accent : null,
-                trailing: Icon(
-                  sort == filters.sort
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                  color: sort == filters.sort
-                      ? palette.accent
-                      : palette.inkFaint,
-                ),
-                onTap: () => controller.setSort(sort),
-              ),
+            for (final TrackSort option in TrackSort.options)
+              _SortRow(option: option, current: filters.sort),
             if (distanceUnavailable) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
               RlNotice(

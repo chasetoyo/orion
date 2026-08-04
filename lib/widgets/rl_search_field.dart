@@ -68,10 +68,15 @@ class _RlSearchFieldState extends State<RlSearchField> {
     return AnimatedContainer(
       duration: AppDurations.instant,
       height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      // A pill needs more side padding than a box did: at 12 the search icon
+      // sat in the curve rather than clear of it.
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       decoration: BoxDecoration(
         color: palette.surfaceRaised,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+        // Fully rounded, like the filter chip beside it: with no band behind
+        // them the two have to read as a pair of floating controls, and a
+        // softly-cornered box next to a pill reads as two unrelated things.
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
         border: Border.all(
           color: _focused ? palette.accent : palette.hairline,
           width: _focused ? 1.5 : 1,

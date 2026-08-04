@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../core/theme/app_spacing.dart';
-import '../core/theme/app_theme.dart';
 
 /// A header that gets out of the way as you scroll down and returns the moment
 /// you scroll back up.
@@ -51,23 +50,12 @@ class RlFloatingHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    final AppPalette palette = context.palette;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.canvas,
-        // The rule only appears once content has scrolled beneath, so the
-        // header reads as part of the page until it needs to separate.
-        border: Border(
-          bottom: BorderSide(
-            color: overlapsContent || shrinkOffset > 0
-                ? palette.hairline
-                : Colors.transparent,
-          ),
-        ),
-      ),
-      child: Padding(padding: _padding, child: child),
-    );
+    // No fill and no rule. The header used to paint a canvas band with a
+    // hairline under it, which turned two controls into a toolbar bolted to
+    // the top of the list. The controls carry their own surface, so leaving
+    // the band out lets them float over the page — and the list stays one
+    // continuous run of rows instead of appearing to start below a lid.
+    return Padding(padding: _padding, child: child);
   }
 
   /// [height] plus the padding, because a sliver header's extent is the whole

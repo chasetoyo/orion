@@ -134,6 +134,64 @@ class RlListRow extends StatelessWidget {
   }
 }
 
+/// One ordering in a filter sheet's sort list.
+///
+/// Selection works like a radio, with one addition: an ordering that has two
+/// directions offers both from the same row, and tapping the row it is already
+/// on flips it. Two rows for A–Z and Z–A look near-identical in a list and make
+/// the reader compare labels character by character to tell them apart; one row
+/// that reads back its current direction doesn't.
+class RlSortRow extends StatelessWidget {
+  const RlSortRow({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+    this.reversible = false,
+    super.key,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+
+  /// Whether a second tap flips the direction. Drives the affordance, so a
+  /// one-way ordering doesn't promise something it can't do.
+  final bool reversible;
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+
+    return RlListRow(
+      label: label,
+      icon: icon,
+      tone: selected ? palette.accent : null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          // Only on the selected row: elsewhere it would advertise a flip that
+          // the first tap doesn't perform.
+          if (selected && reversible) ...<Widget>[
+            Icon(Icons.swap_vert_rounded, size: 18, color: palette.accent),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          Icon(
+            selected
+                ? Icons.radio_button_checked
+                : Icons.radio_button_unchecked,
+            size: 20,
+            color: selected ? palette.accent : palette.inkFaint,
+          ),
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
+}
+
 /// Small uppercase divider between groups of rows.
 class RlSectionHeader extends StatelessWidget {
   const RlSectionHeader({required this.label, this.padding, super.key});

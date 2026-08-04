@@ -25,6 +25,30 @@ enum SessionSort {
     SessionSort.trackName => Icons.sort_by_alpha_rounded,
     SessionSort.trackNameDescending => Icons.sort_by_alpha_rounded,
   };
+
+  /// The rows the filter sheet offers — one per ordering, not one per value.
+  /// A direction pair reads as two near-identical rows and doubles the length
+  /// of the list for no new choice, so the pair shares a row and flips on a
+  /// second tap instead.
+  static const List<SessionSort> options = <SessionSort>[date, trackName];
+
+  /// The row this value is offered under, so a persisted "oldest first" still
+  /// lights up the date row rather than nothing at all.
+  SessionSort get option => switch (this) {
+    SessionSort.dateAscending => SessionSort.date,
+    SessionSort.trackNameDescending => SessionSort.trackName,
+    _ => this,
+  };
+
+  /// The other direction of the same ordering.
+  SessionSort get flipped => switch (this) {
+    SessionSort.date => SessionSort.dateAscending,
+    SessionSort.dateAscending => SessionSort.date,
+    SessionSort.trackName => SessionSort.trackNameDescending,
+    SessionSort.trackNameDescending => SessionSort.trackName,
+  };
+
+  bool get isReversible => flipped != this;
 }
 
 /// Quick presets plus an explicit custom range, picked in the filter sheet.

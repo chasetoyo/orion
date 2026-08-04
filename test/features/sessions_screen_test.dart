@@ -226,6 +226,28 @@ void main() {
       expect(find.text('1 filter'), findsOneWidget);
     });
 
+    testWidgets('tapping the date sort again flips it to oldest first', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+
+      // Newest first is the default, so the first tap is already a re-tap of
+      // the selected row — it flips rather than doing nothing.
+      await tester.tap(find.text('Newest first'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Oldest first'), findsOneWidget);
+      expect(find.text('Newest first'), findsNothing);
+
+      await tester.tap(find.text('Oldest first'));
+      await tester.pumpAndSettle();
+      expect(find.text('Newest first'), findsOneWidget);
+    });
+
     testWidgets('the sheet filters by date range', (WidgetTester tester) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
