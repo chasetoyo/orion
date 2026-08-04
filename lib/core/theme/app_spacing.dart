@@ -11,7 +11,7 @@ abstract final class AppSpacing {
   static const double xxxl = 48;
 
   /// Horizontal page inset used by every screen body.
-  static const double gutter = 10;
+  static const double gutter = 15;
 
   /// The widest a column of reading content is allowed to get, regardless of
   /// how much width the device offers. A tablet or an unfolded phone that lets

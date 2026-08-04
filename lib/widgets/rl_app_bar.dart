@@ -54,62 +54,59 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
         bottom: false,
         child: SizedBox(
           height: _height,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-            child: Row(
-              children: <Widget>[
-                if (showMenuButton) ...<Widget>[
-                  RlIconButton(
-                    icon: const RlMenuIcon(),
-                    bordered: false,
-                    semanticLabel: MaterialLocalizations.of(
-                      context,
-                    ).openAppDrawerTooltip,
-                    onPressed: Scaffold.of(context).openDrawer,
+          child: Row(
+            children: <Widget>[
+              if (showMenuButton) ...<Widget>[
+                RlIconButton(
+                  icon: const RlMenuIcon(),
+                  bordered: false,
+                  semanticLabel: MaterialLocalizations.of(
+                    context,
+                  ).openAppDrawerTooltip,
+                  onPressed: Scaffold.of(context).openDrawer,
+                ),
+                const SizedBox(width: AppSpacing.md),
+              ] else if (showBackButton) ...<Widget>[
+                RlIconButton(
+                  icon: Icon(
+                    Icons.arrow_back_rounded,
+                    size: 20,
+                    color: palette.ink,
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                ] else if (showBackButton) ...<Widget>[
-                  RlIconButton(
-                    icon: Icon(
-                      Icons.arrow_back_rounded,
-                      size: 20,
-                      color: palette.ink,
-                    ),
-                    bordered: false,
-                    semanticLabel: MaterialLocalizations.of(
-                      context,
-                    ).backButtonTooltip,
-                    onPressed: onBack ?? Navigator.of(context).maybePop,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                ],
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      if (eyebrow != null)
-                        Text(
-                          eyebrow!.toUpperCase(),
-                          style: context.typography.labelSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                  bordered: false,
+                  semanticLabel: MaterialLocalizations.of(
+                    context,
+                  ).backButtonTooltip,
+                  onPressed: onBack ?? Navigator.of(context).maybePop,
+                ),
+                const SizedBox(width: AppSpacing.md),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (eyebrow != null)
                       Text(
-                        title,
-                        style: context.typography.titleLarge,
+                        eyebrow!.toUpperCase(),
+                        style: context.typography.labelSmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
+                    Text(
+                      title,
+                      style: context.typography.titleLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                for (final Widget action in actions) ...<Widget>[
-                  const SizedBox(width: AppSpacing.sm),
-                  action,
-                ],
+              ),
+              for (final Widget action in actions) ...<Widget>[
+                const SizedBox(width: AppSpacing.sm),
+                action,
               ],
-            ),
+            ],
           ),
         ),
       ),

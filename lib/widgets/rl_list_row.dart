@@ -42,7 +42,6 @@ class RlListRow extends StatelessWidget {
 
     return RlPressable(
       onPressed: onTap,
-      darkenOnPress: true,
       scale: 0.99,
       // A row is too big for a 1% scale to register on its own, so it gets a
       // wash as well. The tint is pulled in from the row's own tone, which

@@ -113,13 +113,13 @@ class RlSheet extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
           Text(title, style: context.typography.titleLarge),
           if (message != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.lg),
             Text(message!, style: context.typography.bodyMedium),
+            const SizedBox(height: AppSpacing.lg),
           ],
-          const SizedBox(height: AppSpacing.xl),
           // Flexible, not a bare spread: a sheet with more rows than fit — a
           // channel picker, a long filter list — used to overflow its column
           // and paint the debug stripes rather than scroll. The outer column
@@ -134,6 +134,7 @@ class RlSheet extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: AppSpacing.lg),
         ],
       ),
     );
