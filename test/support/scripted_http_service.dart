@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
 import 'package:orion/services/http/http_service.dart';
@@ -26,13 +28,23 @@ class ScriptedHttpService implements HttpService {
 
   bool closed = false;
 
+  /// Completed by the test to release every in-flight request.
+  ///
+  /// Without it the scripted responses resolve on the next microtask, so a
+  /// widget test can never see the loading frame — which is precisely the
+  /// frame worth asserting on for anything that renders a placeholder.
+  Completer<void>? gate;
+
   @override
   Future<Result<T>> get<T>(
     String path, {
     required ResponseDecoder<T> decode,
     Map<String, Object?>? query,
     bool authenticated = true,
-  }) async => _next<T>('GET', path, null, query, decode);
+  }) async {
+    await gate?.future;
+    return _next<T>('GET', path, null, query, decode);
+  }
 
   /// Timeouts requested per request, in order, so a test can assert that a
   /// large upload asked for more than the client's default.

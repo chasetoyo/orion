@@ -29,10 +29,30 @@ final AutoDisposeFutureProvider<ApiUser> backendUserProvider =
       final AccountApi api = ref.watch(accountApiProvider);
       final Result<ApiUser> result = await api.currentUser();
       return switch (result) {
-        Ok<ApiUser>(:final ApiUser value) => value,
+        Ok<ApiUser>(:final ApiUser value) => _pin(ref, value),
         Err<ApiUser>(:final AppFailure failure) => throw failure,
       };
     }, name: 'backendUser');
+
+/// Holds [value] against auto-disposal and returns it.
+///
+/// The identity chain is watched almost entirely by the drawer, so without
+/// this it is torn down the moment the drawer closes and rebuilt from nothing
+/// the next time it opens — two round trips, during which the header has no
+/// name and renders a fallback the driver then watches get replaced. Pinning
+/// makes that happen at most once per signed-in session.
+///
+/// **Only successes are pinned.** A failure left cached would strand a driver
+/// who opened the drawer with no signal on an error until they restarted the
+/// app; letting it dispose means the next open simply tries again.
+///
+/// Pinning does not outlive the account: every provider here watches
+/// [currentUserProvider], and a changed identity rebuilds them regardless of
+/// the link.
+T _pin<T>(Ref ref, T value) {
+  ref.keepAlive();
+  return value;
+}
 
 /// The signed-in user's profile, or **null when they haven't created one**.
 ///
@@ -46,8 +66,11 @@ final AutoDisposeFutureProvider<ApiProfile?> profileProvider =
 
       final Result<ApiProfile> result = await api.profile(user.id);
       return switch (result) {
-        Ok<ApiProfile>(:final ApiProfile value) => value,
-        Err<ApiProfile>(failure: NotFoundFailure()) => null,
+        Ok<ApiProfile>(:final ApiProfile value) => _pin(ref, value),
+        // A 404 is an answer, not a failure — this account has no profile yet
+        // — so it is worth pinning too, or a new user pays for the round trip
+        // on every drawer open to be told the same thing.
+        Err<ApiProfile>(failure: NotFoundFailure()) => _pin(ref, null),
         Err<ApiProfile>(:final AppFailure failure) => throw failure,
       };
     }, name: 'profile');
@@ -61,5 +84,5 @@ final AutoDisposeFutureProvider<String?> localProfilePhotoProvider =
     FutureProvider.autoDispose<String?>((Ref ref) async {
       final ApiUser user = await ref.watch(backendUserProvider.future);
       final ProfilePhotoStore store = ref.watch(profilePhotoStoreProvider);
-      return store.savedPath(userId: user.id);
+      return _pin(ref, await store.savedPath(userId: user.id));
     }, name: 'localProfilePhoto');

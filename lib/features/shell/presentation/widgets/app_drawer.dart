@@ -12,6 +12,7 @@ import '../../../../widgets/rl_avatar.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
+import '../../../../widgets/rl_skeleton.dart';
 import '../../../devices/presentation/devices_screen.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
@@ -126,9 +127,16 @@ class AppDrawer extends ConsumerWidget {
 /// hold about someone, and putting it here made the menu read like a settings
 /// page rather than the driver's own.
 ///
-/// Falls back gracefully, because the profile arrives over the network and the
-/// drawer opens at tracks with no signal: the avatar shows an initial, and the
-/// subtitle drops to the email only when there is no name yet.
+/// The profile arrives over the network, so there are three states and they
+/// are kept distinct on purpose:
+///
+/// * **Still loading** — placeholders. It used to render the fallback here,
+///   which meant a driver saw "Your profile" and their email address for a
+///   beat and then watched both get replaced by their real name. A stand-in
+///   that looks like a value is worse than one that obviously isn't.
+/// * **No profile on the account** — a resolved 404, which is the normal state
+///   of a new sign-up. The fallback is then the correct answer, not a guess.
+/// * **Loaded** — name, username and photo.
 class _DrawerIdentity extends ConsumerWidget {
   const _DrawerIdentity({required this.fallbackEmail, required this.onTap});
 
@@ -138,9 +146,15 @@ class _DrawerIdentity extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final ApiProfile? profile = ref.watch(profileProvider).valueOrNull;
+    final AsyncValue<ApiProfile?> profileAsync = ref.watch(profileProvider);
+    final ApiProfile? profile = profileAsync.valueOrNull;
     final String? photoPath = ref.watch(localProfilePhotoProvider).valueOrNull;
     final String? name = profile?.displayName;
+
+    // Still fetching, and nothing known yet. Not the same as a resolved 404 —
+    // that means the account really has no profile, and the fallback below is
+    // then the right answer rather than a stand-in.
+    final bool unknown = profileAsync.isLoading && !profileAsync.hasValue;
 
     return RlPressable(
       onPressed: onTap,
@@ -153,37 +167,49 @@ class _DrawerIdentity extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
           children: <Widget>[
-            RlAvatar(
-              diameter: 48,
-              localPath: photoPath,
-              imageUrl: profile?.profilePhotoUrl,
-              fallbackLabel: name ?? fallbackEmail,
-            ),
+            if (unknown)
+              const RlSkeleton.circle(diameter: 48)
+            else
+              RlAvatar(
+                diameter: 48,
+                localPath: photoPath,
+                imageUrl: profile?.profilePhotoUrl,
+                fallbackLabel: name ?? fallbackEmail,
+              ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    name ?? strings.menuSignedOutName,
-                    style: context.typography.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  // The username is what other drivers will see on a
-                  // leaderboard, so it is worth a line. Without one, the email
-                  // at least says which account this is.
-                  if (profile?.username != null || fallbackEmail != null)
-                    Text(
-                      profile?.username ?? fallbackEmail!,
-                      style: context.typography.bodySmall?.copyWith(
-                        color: context.palette.inkMuted,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
+                children: unknown
+                    // Bars roughly the length of the name and username they
+                    // stand in for, so the header does not resize when the
+                    // real thing lands.
+                    ? const <Widget>[
+                        RlSkeleton(width: 132, height: 15),
+                        SizedBox(height: AppSpacing.xs),
+                        RlSkeleton(width: 84, height: 12),
+                      ]
+                    : <Widget>[
+                        Text(
+                          name ?? strings.menuSignedOutName,
+                          style: context.typography.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        // The username is what other drivers will see on a
+                        // leaderboard, so it is worth a line. Without one, the
+                        // email at least says which account this is.
+                        if (profile?.username != null || fallbackEmail != null)
+                          Text(
+                            profile?.username ?? fallbackEmail!,
+                            style: context.typography.bodySmall?.copyWith(
+                              color: context.palette.inkMuted,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
               ),
             ),
           ],
