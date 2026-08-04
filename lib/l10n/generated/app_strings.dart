@@ -655,13 +655,13 @@ abstract class AppStrings {
   /// No description provided for @tracksSortFilterAction.
   ///
   /// In en, this message translates to:
-  /// **'Sort & filter'**
+  /// **'Filter'**
   String get tracksSortFilterAction;
 
   /// No description provided for @tracksSortFilterTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sort & filter'**
+  /// **'Filter'**
   String get tracksSortFilterTitle;
 
   /// No description provided for @tracksFilterActiveCount.
@@ -889,13 +889,13 @@ abstract class AppStrings {
   /// No description provided for @sessionsSortFilterAction.
   ///
   /// In en, this message translates to:
-  /// **'Sort & filter'**
+  /// **'Filter'**
   String get sessionsSortFilterAction;
 
   /// No description provided for @sessionsSortFilterTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sort & filter'**
+  /// **'Filter'**
   String get sessionsSortFilterTitle;
 
   /// No description provided for @sessionsFilterActiveCount.
@@ -2131,7 +2131,7 @@ abstract class AppStrings {
   /// No description provided for @settingsAboutVersionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Version {version} ({buildNumber})'**
+  /// **'V{version}-{buildNumber}'**
   String settingsAboutVersionLabel(String version, String buildNumber);
 
   /// No description provided for @sessionExportAction.

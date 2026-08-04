@@ -85,11 +85,12 @@ class _TrackFilterSheet extends ConsumerWidget {
         ],
 
         RlSectionHeader(label: strings.tracksFilterTypeSection),
+        const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: <Widget>[
-            for (final TrackType type in TrackType.values)
+            for (final TrackType type in [TrackType.car, TrackType.kart])
               RlChip(
                 label: type.label(strings),
                 selected: filters.types.contains(type),

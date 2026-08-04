@@ -319,10 +319,10 @@ class AppStringsEn extends AppStrings {
   String get tracksLocationSettings => 'Open settings';
 
   @override
-  String get tracksSortFilterAction => 'Sort & filter';
+  String get tracksSortFilterAction => 'Filter';
 
   @override
-  String get tracksSortFilterTitle => 'Sort & filter';
+  String get tracksSortFilterTitle => 'Filter';
 
   @override
   String tracksFilterActiveCount(int count) {
@@ -463,10 +463,10 @@ class AppStringsEn extends AppStrings {
       'Couldn\'t refresh your sessions. Showing what\'s already on this device.';
 
   @override
-  String get sessionsSortFilterAction => 'Sort & filter';
+  String get sessionsSortFilterAction => 'Filter';
 
   @override
-  String get sessionsSortFilterTitle => 'Sort & filter';
+  String get sessionsSortFilterTitle => 'Filter';
 
   @override
   String sessionsFilterActiveCount(int count) {
@@ -1180,7 +1180,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String settingsAboutVersionLabel(String version, String buildNumber) {
-    return 'Version $version ($buildNumber)';
+    return 'V$version-$buildNumber';
   }
 
   @override

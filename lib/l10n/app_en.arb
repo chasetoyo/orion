@@ -119,8 +119,8 @@
   "tracksLocationAllow": "Allow location",
   "tracksLocationSettings": "Open settings",
 
-  "tracksSortFilterAction": "Sort & filter",
-  "tracksSortFilterTitle": "Sort & filter",
+  "tracksSortFilterAction": "Filter",
+  "tracksSortFilterTitle": "Filter",
   "tracksFilterActiveCount": "{count, plural, =1{1 filter} other{{count} filters}}",
   "@tracksFilterActiveCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -190,8 +190,8 @@
   "sessionsNoMatchBody": "Try a different search, or clear the filters you've set.",
   "sessionsSyncFailed": "Couldn't refresh your sessions. Showing what's already on this device.",
 
-  "sessionsSortFilterAction": "Sort & filter",
-  "sessionsSortFilterTitle": "Sort & filter",
+  "sessionsSortFilterAction": "Filter",
+  "sessionsSortFilterTitle": "Filter",
   "sessionsFilterActiveCount": "{count, plural, =1{1 filter} other{{count} filters}}",
   "@sessionsFilterActiveCount": {
     "placeholders": { "count": { "type": "int" } }
@@ -525,7 +525,7 @@
   "settingsAboutPrivacyPolicy": "Privacy Policy",
   "settingsAboutCaliforniaPrivacyNotice": "California Privacy Notice",
   "settingsAboutLinkFailed": "Couldn't open that link.",
-  "settingsAboutVersionLabel": "Version {version} ({buildNumber})",
+  "settingsAboutVersionLabel": "V{version}-{buildNumber}",
   "@settingsAboutVersionLabel": {
     "placeholders": {
       "version": { "type": "String" },

@@ -387,6 +387,7 @@ class _AboutFooter extends StatelessWidget {
               color: palette.inkFaint,
             ),
           ),
+          const SizedBox(height: AppSpacing.xl),
         ],
       ],
     );
