@@ -61,6 +61,7 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
                 if (showMenuButton) ...<Widget>[
                   RlIconButton(
                     icon: const RlMenuIcon(),
+                    bordered: false,
                     semanticLabel: MaterialLocalizations.of(
                       context,
                     ).openAppDrawerTooltip,
@@ -74,6 +75,7 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
                       size: 20,
                       color: palette.ink,
                     ),
+                    bordered: false,
                     semanticLabel: MaterialLocalizations.of(
                       context,
                     ).backButtonTooltip,
