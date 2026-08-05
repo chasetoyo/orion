@@ -160,9 +160,21 @@ class SpringBluetoothService implements BluetoothService {
         BluetoothFailure(BluetoothFailureReason.unsupported),
       );
     }
-    // Already holding one. Reporting success rather than reconnecting keeps a
-    // launch-time sweep from tearing down a link that is already working.
-    if (_connections.containsKey(hardwareId)) return const Ok<void>(null);
+    final BleConnection? existing = _connections[hardwareId];
+    if (existing != null) {
+      // Already holding one. Reporting success rather than reconnecting keeps
+      // a launch-time sweep from tearing down a link that is already working
+      // — but only when it actually still is. A link the radio dropped
+      // without [_watchLink] catching it in time (a real risk across the
+      // sign-out/sign-in transition, since the singleton this class lives on
+      // is never torn down or reset then) must not be reported as live.
+      if (existing.currentState == BleConnectionState.connected) {
+        return const Ok<void>(null);
+      }
+      await _linkWatchers.remove(hardwareId)?.cancel();
+      await _batteryWatchers.remove(hardwareId)?.cancel();
+      _connections.remove(hardwareId);
+    }
 
     _setLink(hardwareId, DeviceLinkState.connecting);
     try {
