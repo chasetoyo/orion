@@ -679,11 +679,7 @@
   "devicesTypeVeepeak": "VEEPEAK",
   "devicesTypeUnknown": "Unsupported device",
 
-  "devicesDetailTitle": "Device",
   "devicesConnectAction": "Connect",
-  "devicesConnectingLabel": "Looking for this device…",
-  "devicesConnectedLabel": "Ready to record.",
-  "devicesDisconnectedLabel": "Orion will try to reconnect the next time it starts.",
   "devicesChannelsAction": "Engine channels",
   "devicesRepairTitle": "Can't find this device",
   "devicesRepairBody": "If you removed it from your phone's Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.",
@@ -695,18 +691,8 @@
   },
   "devicesRepairConfirm": "Unpair and scan",
   "devicesDisconnectAction": "Disconnect",
+  "devicesStatusLabel": "Status",
   "devicesGpsSignalLabel": "GPS signal",
-  "devicesGpsFixNone": "No fix",
-  "devicesGpsFixTwoD": "2D fix",
-  "devicesGpsFixThreeD": "3D fix",
-  "devicesGpsFixUnknown": "Unknown fix",
-  "devicesGpsSignalValue": "{fix} · {satellites} satellites",
-  "@devicesGpsSignalValue": {
-    "placeholders": {
-      "fix": { "type": "String" },
-      "satellites": { "type": "int" }
-    }
-  },
   "devicesSerialNumberLabel": "Serial number",
   "devicesDeviceIdLabel": "Device ID",
 

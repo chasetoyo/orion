@@ -7,6 +7,7 @@ import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/devices/presentation/device_detail_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_device.dart';
@@ -41,6 +42,7 @@ Widget _host({
   required FakeBluetoothService bluetooth,
   ApiDevice device = _raceBox,
   bool remembered = true,
+  UnitSystem? units,
 }) {
   final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
   if (remembered) {
@@ -51,6 +53,7 @@ Widget _host({
       device.hardwareId,
     );
   }
+  if (units != null) prefs.setString('settings.units', units.name);
 
   return ProviderScope(
     overrides: <Override>[
@@ -118,21 +121,39 @@ void main() {
     expect(find.text('Charge this before your next session.'), findsNothing);
   });
 
-  testWidgets('GPS signal is shown once the device has reported one', (
+  testWidgets('GPS signal shows accuracy and satellite count', (
     WidgetTester tester,
   ) async {
     final FakeBluetoothService bluetooth = FakeBluetoothService()
       ..setLink('RACEBOX-3241059358', DeviceLinkState.connected)
       ..setGpsSignal(
         'RACEBOX-3241059358',
-        const DeviceGpsSignal(satellites: 9, fix: GpsFixQuality.threeD),
+        const DeviceGpsSignal(satellites: 9, accuracyM: 3),
+      );
+
+    await tester.pumpWidget(
+      _host(bluetooth: bluetooth, remembered: false, units: UnitSystem.metric),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('GPS signal'), findsOneWidget);
+    expect(find.text('±3 m · 9 sats'), findsOneWidget);
+  });
+
+  testWidgets('a satellite count with no fix yet is shown alone', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected)
+      ..setGpsSignal(
+        'RACEBOX-3241059358',
+        const DeviceGpsSignal(satellites: 4),
       );
 
     await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
     await tester.pumpAndSettle();
 
-    expect(find.text('GPS signal'), findsOneWidget);
-    expect(find.text('3D fix · 9 satellites'), findsOneWidget);
+    expect(find.text('4 sats'), findsOneWidget);
   });
 
   testWidgets(
@@ -199,14 +220,9 @@ void main() {
     await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
     await tester.pumpAndSettle();
     await tester.tap(_button('Connect'));
-
-    // Not pumpAndSettle: the connecting pill breathes on a repeating ticker,
-    // which never settles by design — see DeviceLinkPill.
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Connecting'), findsOneWidget);
-    expect(find.text('Looking for this device…'), findsOneWidget);
     // The failure is already scripted, but it has not happened yet. Showing it
     // now would have the driver reading about a different attempt.
     expect(find.byType(RlNotice), findsNothing);

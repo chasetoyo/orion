@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
@@ -20,11 +21,11 @@ import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../obd/presentation/obd_channels_screen.dart';
+import '../../settings/application/units_controller.dart';
 import '../application/device_connection_controller.dart';
 import '../application/devices_controller.dart';
 import 'pairing_screen.dart';
 import 'widgets/device_card.dart';
-import 'widgets/device_link_pill.dart';
 
 /// One device: what it is, whether we can reach it, and how to fix it if not.
 ///
@@ -57,13 +58,10 @@ class DeviceDetailScreen extends ConsumerWidget {
     final DeviceGpsSignal? gpsSignal =
         (ref.watch(deviceGpsSignalProvider).valueOrNull ??
         const <String, DeviceGpsSignal>{})[device.hardwareId];
+    final UnitSystem units = ref.watch(unitsProvider);
 
     return RlScaffold(
-      appBar: RlAppBar(
-        title: device.deviceName,
-        eyebrow: strings.devicesDetailTitle,
-        showBackButton: true,
-      ),
+      appBar: RlAppBar(title: device.deviceName, showBackButton: true),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         children: <Widget>[
@@ -74,6 +72,7 @@ class DeviceDetailScreen extends ConsumerWidget {
               attempt: attempt,
               battery: battery,
               gpsSignal: gpsSignal,
+              units: units,
             ),
           ),
           if (device.deviceType == ApiDeviceType.veepeak)
@@ -92,7 +91,7 @@ class DeviceDetailScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.gutter,
-                AppSpacing.xl,
+                AppSpacing.xxl,
                 AppSpacing.gutter,
                 AppSpacing.xl,
               ),
@@ -141,6 +140,7 @@ class _Identity extends ConsumerWidget {
     required this.device,
     required this.link,
     required this.attempt,
+    required this.units,
     this.battery,
     this.gpsSignal,
   });
@@ -148,6 +148,7 @@ class _Identity extends ConsumerWidget {
   final ApiDevice device;
   final DeviceLinkState link;
   final DeviceConnectAttempt attempt;
+  final UnitSystem units;
   final DeviceBattery? battery;
   final DeviceGpsSignal? gpsSignal;
 
@@ -173,36 +174,27 @@ class _Identity extends ConsumerWidget {
               Expanded(
                 child: Text(
                   DeviceCard.typeLabel(strings, device.deviceType),
-                  style: context.typography.titleMedium,
+                  style: context.typography.titleLarge,
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              DeviceLinkPill(state: link),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            switch (link) {
-              DeviceLinkState.connected => strings.devicesConnectedLabel,
-              DeviceLinkState.connecting => strings.devicesConnectingLabel,
-              DeviceLinkState.disconnected => strings.devicesDisconnectedLabel,
-            },
-            style: context.typography.bodyMedium?.copyWith(
-              color: context.palette.inkMuted,
+          const SizedBox(height: AppSpacing.lg),
+          RlCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xs,
+            ),
+            child: _InfoTable(
+              device: device,
+              link: link,
+              battery: battery,
+              gpsSignal: gpsSignal,
+              units: units,
             ),
           ),
-          if (device.deviceType == ApiDeviceType.raceBoxMini) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
-            RlCard(
-              child: _InfoTable(
-                device: device,
-                battery: battery,
-                gpsSignal: gpsSignal,
-              ),
-            ),
-          ],
           if (battery != null && battery!.isLow) ...<Widget>[
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.sm),
             Text(
               strings.devicesBatteryLowHint,
               style: context.typography.bodySmall?.copyWith(
@@ -258,67 +250,124 @@ class _Identity extends ConsumerWidget {
   }
 }
 
-/// The RaceBox's facts, label beside value: battery and GPS signal once it
-/// has answered, and its serial always — the serial is known the moment it's
-/// paired, whether or not it's linked right now.
+/// The device's facts, one icon-led row apiece: connection status always,
+/// and for a RaceBox, battery, GPS signal and its serial once it has
+/// answered. The serial is known the moment it's paired, whether or not it's
+/// linked right now.
 class _InfoTable extends StatelessWidget {
-  const _InfoTable({required this.device, this.battery, this.gpsSignal});
+  const _InfoTable({
+    required this.device,
+    required this.link,
+    required this.units,
+    this.battery,
+    this.gpsSignal,
+  });
 
   final ApiDevice device;
+  final DeviceLinkState link;
+  final UnitSystem units;
   final DeviceBattery? battery;
   final DeviceGpsSignal? gpsSignal;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final bool isRaceBox = device.deviceType == ApiDeviceType.raceBoxMini;
 
-    final List<RlListRow> rows = <RlListRow>[];
+    final List<Widget> rows = <Widget>[
+      _InfoRow(
+        icon: switch (link) {
+          DeviceLinkState.connected => Icons.bluetooth_connected_rounded,
+          DeviceLinkState.connecting => Icons.bluetooth_searching_rounded,
+          DeviceLinkState.disconnected => Icons.bluetooth_disabled_rounded,
+        },
+        tone: switch (link) {
+          DeviceLinkState.connected => palette.linkUp,
+          DeviceLinkState.connecting => palette.linkPending,
+          DeviceLinkState.disconnected => palette.linkDown,
+        },
+        label: strings.devicesStatusLabel,
+        value: switch (link) {
+          DeviceLinkState.connected => strings.devicesStatusConnected,
+          DeviceLinkState.connecting => strings.devicesStatusConnecting,
+          DeviceLinkState.disconnected => strings.devicesStatusDisconnected,
+        },
+      ),
+    ];
 
-    final DeviceBattery? currentBattery = battery;
-    if (currentBattery != null) {
-      rows.add(
-        RlListRow(
-          label: strings.devicesBatteryLabel,
-          value: currentBattery.isCharging
-              ? strings.devicesBatteryCharging(currentBattery.percent)
-              : strings.devicesBatteryPercent(currentBattery.percent),
-        ),
-      );
-    }
-
-    final DeviceGpsSignal? signal = gpsSignal;
-    if (signal != null) {
-      rows.add(
-        RlListRow(
-          label: strings.devicesGpsSignalLabel,
-          value: strings.devicesGpsSignalValue(
-            _fixLabel(strings, signal.fix),
-            signal.satellites,
+    if (isRaceBox) {
+      final DeviceBattery? currentBattery = battery;
+      if (currentBattery != null) {
+        rows.add(
+          _InfoRow(
+            icon: currentBattery.isCharging
+                ? Icons.battery_charging_full_rounded
+                : Icons.battery_full_rounded,
+            tone: currentBattery.isCharging
+                ? palette.accent
+                : currentBattery.isLow
+                ? palette.warning
+                : palette.success,
+            label: strings.devicesBatteryLabel,
+            value: currentBattery.isCharging
+                ? strings.devicesBatteryCharging(currentBattery.percent)
+                : strings.devicesBatteryPercent(currentBattery.percent),
           ),
+        );
+      }
+
+      final DeviceGpsSignal? signal = gpsSignal;
+      if (signal != null) {
+        rows.add(
+          _InfoRow(
+            icon: signal.accuracyM != null
+                ? Icons.gps_fixed_rounded
+                : Icons.gps_not_fixed_rounded,
+            tone: signal.accuracyM != null ? palette.success : palette.inkFaint,
+            label: strings.devicesGpsSignalLabel,
+            value: _gpsValue(strings, units, signal),
+          ),
+        );
+      }
+
+      final (String label, String value) = _identityRow(strings, device);
+      rows.add(
+        _InfoRow(
+          icon: Icons.fingerprint_rounded,
+          tone: palette.inkMuted,
+          label: label,
+          value: value,
         ),
       );
     }
-
-    final (String label, String value) = _identityRow(strings, device);
-    rows.add(RlListRow(label: label, value: value));
 
     return Column(
       children: <Widget>[
         for (int i = 0; i < rows.length; i++) ...<Widget>[
-          if (i > 0) Divider(height: 1, color: context.palette.hairline),
+          if (i > 0) Divider(height: 1, color: palette.hairline),
           rows[i],
         ],
       ],
     );
   }
 
-  static String _fixLabel(AppStrings strings, GpsFixQuality fix) =>
-      switch (fix) {
-        GpsFixQuality.none => strings.devicesGpsFixNone,
-        GpsFixQuality.twoD => strings.devicesGpsFixTwoD,
-        GpsFixQuality.threeD => strings.devicesGpsFixThreeD,
-        GpsFixQuality.unknown => strings.devicesGpsFixUnknown,
-      };
+  static String _gpsValue(
+    AppStrings strings,
+    UnitSystem units,
+    DeviceGpsSignal signal,
+  ) {
+    final int? accuracyM = signal.accuracyM;
+    return <String>[
+      if (accuracyM != null)
+        units == UnitSystem.metric
+            ? strings.timerReadyAccuracyMetres(accuracyM)
+            : strings.timerReadyAccuracyFeet(
+                Distance.fromMetres(accuracyM.toDouble()).feet.round(),
+              ),
+      strings.timerReadySatellites(signal.satellites),
+    ].join(' · ');
+  }
 
   /// A RaceBox's advertised name yields `RACEBOX-<serial>`
   /// (`SpringBluetoothService._deviceReportedId`) — a real serial a driver
@@ -334,6 +383,61 @@ class _InfoTable extends StatelessWidget {
       );
     }
     return (strings.devicesDeviceIdLabel, device.hardwareId);
+  }
+}
+
+/// One fact about the device: a tinted icon, what it is, and its current
+/// value in full contrast — the number a driver is here to read.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.tone,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final Color tone;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: tone.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 16, color: tone),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              label,
+              style: context.typography.bodyMedium?.copyWith(
+                color: palette.inkMuted,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            value,
+            style: context.typography.bodyLarge?.copyWith(
+              color: palette.ink,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

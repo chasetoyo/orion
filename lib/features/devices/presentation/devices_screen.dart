@@ -157,6 +157,10 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                   .refreshManually(),
             ),
 
+            // The refresh control collapses to nothing at rest, so without
+            // this the first card sits flush under the app bar.
+            const SliverPadding(padding: EdgeInsets.only(top: AppSpacing.md)),
+
             if (devices.failure != null)
               SliverToBoxAdapter(
                 child: RlPageWidth(

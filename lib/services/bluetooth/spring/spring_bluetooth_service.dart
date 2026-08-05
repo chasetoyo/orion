@@ -9,7 +9,6 @@ import 'package:racebox_ble/racebox_ble.dart'
     show
         RaceBoxClient,
         RaceBoxData,
-        RaceBoxFixStatus,
         UbxFrame,
         UbxFramer,
         raceBoxProfile,
@@ -691,15 +690,17 @@ class SpringBluetoothService implements BluetoothService {
   /// Public and `@visibleForTesting` rather than private: `RaceBoxData`'s
   /// constructor is public, so a test can build one directly and check this
   /// mapping without decoding raw UBX bytes.
+  ///
+  /// Accuracy is reported only for a fix the receiver vouches for — the same
+  /// [RaceBoxData.hasValidPosition] test [_toPositionFix] uses to decide
+  /// whether a reading is worth recording — because the error radius on an
+  /// invalid fix is not a real number to hand a driver.
   @visibleForTesting
   static DeviceGpsSignal toGpsSignal(RaceBoxData reading) => DeviceGpsSignal(
     satellites: reading.satellites,
-    fix: switch (reading.fixStatus) {
-      RaceBoxFixStatus.none => GpsFixQuality.none,
-      RaceBoxFixStatus.fix2d => GpsFixQuality.twoD,
-      RaceBoxFixStatus.fix3d => GpsFixQuality.threeD,
-      RaceBoxFixStatus.unknown => GpsFixQuality.unknown,
-    },
+    accuracyM: reading.hasValidPosition
+        ? reading.horizontalAccuracyM.round()
+        : null,
   );
 
   void _setGpsSignal(String hardwareId, DeviceGpsSignal signal) {

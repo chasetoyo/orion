@@ -5,21 +5,24 @@ import 'package:racebox_ble/racebox_ble.dart';
 
 RaceBoxData _reading({
   required int satellites,
-  required RaceBoxFixStatus fixStatus,
+  RaceBoxFixStatus fixStatus = RaceBoxFixStatus.fix3d,
+  bool fixOk = true,
+  bool coordinatesInvalid = false,
+  double horizontalAccuracyM = 0,
 }) {
   return RaceBoxData(
     iTowMs: 0,
     timestampUtc: null,
     fixStatus: fixStatus,
-    fixStatusFlags: 0,
+    fixStatusFlags: fixOk ? RaceBoxFlags.fixOk : 0,
     validityFlags: 0,
-    latLonFlags: 0,
+    latLonFlags: coordinatesInvalid ? RaceBoxFlags.coordinatesInvalid : 0,
     satellites: satellites,
     latitude: 0,
     longitude: 0,
     wgsAltitudeM: 0,
     mslAltitudeM: 0,
-    horizontalAccuracyM: 0,
+    horizontalAccuracyM: horizontalAccuracyM,
     verticalAccuracyM: 0,
     speedMps: 0,
     headingDegrees: 0,
@@ -38,37 +41,50 @@ RaceBoxData _reading({
 
 void main() {
   group('SpringBluetoothService.toGpsSignal', () {
-    test('carries satellite count straight through', () {
-      final DeviceGpsSignal signal = SpringBluetoothService.toGpsSignal(
-        _reading(satellites: 9, fixStatus: RaceBoxFixStatus.fix3d),
+    test('carries satellite count straight through, fix or no fix', () {
+      expect(
+        SpringBluetoothService.toGpsSignal(_reading(satellites: 9)).satellites,
+        9,
       );
-      expect(signal.satellites, 9);
+      expect(
+        SpringBluetoothService.toGpsSignal(
+          _reading(satellites: 4, fixStatus: RaceBoxFixStatus.none),
+        ).satellites,
+        4,
+      );
     });
 
-    test("maps every fix status onto this app's own enum", () {
+    test('reports accuracy, rounded to the metre, for a valid fix', () {
+      final DeviceGpsSignal signal = SpringBluetoothService.toGpsSignal(
+        _reading(satellites: 9, horizontalAccuracyM: 3.6),
+      );
+      expect(signal.accuracyM, 4);
+    });
+
+    test('omits accuracy when the receiver has no usable fix', () {
       expect(
         SpringBluetoothService.toGpsSignal(
           _reading(satellites: 0, fixStatus: RaceBoxFixStatus.none),
-        ).fix,
-        GpsFixQuality.none,
+        ).accuracyM,
+        isNull,
       );
       expect(
         SpringBluetoothService.toGpsSignal(
-          _reading(satellites: 4, fixStatus: RaceBoxFixStatus.fix2d),
-        ).fix,
-        GpsFixQuality.twoD,
+          _reading(satellites: 6, fixStatus: RaceBoxFixStatus.fix2d),
+        ).accuracyM,
+        isNull,
       );
       expect(
         SpringBluetoothService.toGpsSignal(
-          _reading(satellites: 9, fixStatus: RaceBoxFixStatus.fix3d),
-        ).fix,
-        GpsFixQuality.threeD,
+          _reading(satellites: 8, fixOk: false),
+        ).accuracyM,
+        isNull,
       );
       expect(
         SpringBluetoothService.toGpsSignal(
-          _reading(satellites: 0, fixStatus: RaceBoxFixStatus.unknown),
-        ).fix,
-        GpsFixQuality.unknown,
+          _reading(satellites: 8, coordinatesInvalid: true),
+        ).accuracyM,
+        isNull,
       );
     });
   });

@@ -1533,20 +1533,7 @@ class AppStringsEn extends AppStrings {
   String get devicesTypeUnknown => 'Unsupported device';
 
   @override
-  String get devicesDetailTitle => 'Device';
-
-  @override
   String get devicesConnectAction => 'Connect';
-
-  @override
-  String get devicesConnectingLabel => 'Looking for this device…';
-
-  @override
-  String get devicesConnectedLabel => 'Ready to record.';
-
-  @override
-  String get devicesDisconnectedLabel =>
-      'Orion will try to reconnect the next time it starts.';
 
   @override
   String get devicesChannelsAction => 'Engine channels';
@@ -1576,24 +1563,10 @@ class AppStringsEn extends AppStrings {
   String get devicesDisconnectAction => 'Disconnect';
 
   @override
+  String get devicesStatusLabel => 'Status';
+
+  @override
   String get devicesGpsSignalLabel => 'GPS signal';
-
-  @override
-  String get devicesGpsFixNone => 'No fix';
-
-  @override
-  String get devicesGpsFixTwoD => '2D fix';
-
-  @override
-  String get devicesGpsFixThreeD => '3D fix';
-
-  @override
-  String get devicesGpsFixUnknown => 'Unknown fix';
-
-  @override
-  String devicesGpsSignalValue(String fix, int satellites) {
-    return '$fix · $satellites satellites';
-  }
 
   @override
   String get devicesSerialNumberLabel => 'Serial number';

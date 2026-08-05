@@ -28,6 +28,19 @@ class RlCard extends StatelessWidget {
         color: palette.surfaceRaised,
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
         border: Border.all(color: palette.hairline),
+        // Dark mode already separates from the canvas by tone alone —
+        // `surfaceRaised` is lighter than the page there. In light mode the
+        // two sit only a few points apart, so the card reads as washed out
+        // without a soft lift to mark where it ends and the page begins.
+        boxShadow: palette.isDark
+            ? null
+            : <BoxShadow>[
+                BoxShadow(
+                  color: palette.ink.withValues(alpha: 0.06),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
       ),
       child: child,
     );

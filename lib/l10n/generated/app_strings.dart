@@ -2728,35 +2728,11 @@ abstract class AppStrings {
   /// **'Unsupported device'**
   String get devicesTypeUnknown;
 
-  /// No description provided for @devicesDetailTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Device'**
-  String get devicesDetailTitle;
-
   /// No description provided for @devicesConnectAction.
   ///
   /// In en, this message translates to:
   /// **'Connect'**
   String get devicesConnectAction;
-
-  /// No description provided for @devicesConnectingLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Looking for this device…'**
-  String get devicesConnectingLabel;
-
-  /// No description provided for @devicesConnectedLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready to record.'**
-  String get devicesConnectedLabel;
-
-  /// No description provided for @devicesDisconnectedLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Orion will try to reconnect the next time it starts.'**
-  String get devicesDisconnectedLabel;
 
   /// No description provided for @devicesChannelsAction.
   ///
@@ -2806,41 +2782,17 @@ abstract class AppStrings {
   /// **'Disconnect'**
   String get devicesDisconnectAction;
 
+  /// No description provided for @devicesStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get devicesStatusLabel;
+
   /// No description provided for @devicesGpsSignalLabel.
   ///
   /// In en, this message translates to:
   /// **'GPS signal'**
   String get devicesGpsSignalLabel;
-
-  /// No description provided for @devicesGpsFixNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No fix'**
-  String get devicesGpsFixNone;
-
-  /// No description provided for @devicesGpsFixTwoD.
-  ///
-  /// In en, this message translates to:
-  /// **'2D fix'**
-  String get devicesGpsFixTwoD;
-
-  /// No description provided for @devicesGpsFixThreeD.
-  ///
-  /// In en, this message translates to:
-  /// **'3D fix'**
-  String get devicesGpsFixThreeD;
-
-  /// No description provided for @devicesGpsFixUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown fix'**
-  String get devicesGpsFixUnknown;
-
-  /// No description provided for @devicesGpsSignalValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{fix} · {satellites} satellites'**
-  String devicesGpsSignalValue(String fix, int satellites);
 
   /// No description provided for @devicesSerialNumberLabel.
   ///
