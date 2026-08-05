@@ -57,3 +57,6 @@ app.*.map.json
 /ios/Pods/
 /ios/Podfile.lock
 /ios/.symlinks/
+
+# Superpowers
+docs/superpowers/

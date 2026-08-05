@@ -9,18 +9,16 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../obd/presentation/obd_channels_screen.dart';
 import 'about_settings_screen.dart';
 import 'account_settings_screen.dart';
 import 'appearance_settings_screen.dart';
+import 'recording_settings_screen.dart';
 
 /// Settings: an index, not a screen of controls.
 ///
 /// Each row leads to the page that owns that group of settings, so the
 /// configurable thing is always one level down from the choice of what to
-/// configure. Recording has only one page worth of content today — the OBD
-/// channels — so it goes straight there rather than through a page holding a
-/// single row.
+/// configure.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -53,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
               label: strings.settingsRecording,
               subtitle: strings.settingsRecordingSubtitle,
               icon: Icons.data_object_rounded,
-              onTap: () => navigator.push(ObdChannelsScreen.route()),
+              onTap: () => navigator.push(RecordingSettingsScreen.route()),
             ),
             Divider(color: palette.hairline),
             RlListRow(

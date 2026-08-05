@@ -87,8 +87,20 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     super.dispose();
   }
 
+  /// Guards against a second End while the first is still finishing.
+  ///
+  /// Ending is not instantaneous — it flushes buffered samples and closes the
+  /// recording — and the button stays on screen throughout. Two taps used to
+  /// mean two teardowns and two pops, the second of which had no route left to
+  /// take and brought the app down with it.
+  bool _ending = false;
+
   Future<void> _confirmEnd() async {
+    if (_ending) return;
     final AppStrings strings = context.strings;
+    // Captured before any await: after the teardown this element may be on its
+    // way out, and `Navigator.of(context)` would be looking up a dead tree.
+    final NavigatorState navigator = Navigator.of(context);
     // Captured before the sheet: the messenger sits above this route, so it is
     // still the right one after the awaits, and grabbing it now keeps the
     // context read on this side of every gap.
@@ -103,6 +115,10 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       cancelLabel: strings.actionCancel,
     );
     if (confirmed != true) return;
+
+    // Set after the sheet, not before: a driver who cancels must be able to
+    // press End again.
+    _ending = true;
 
     await ref.read(sessionRecorderProvider.notifier).stop();
     // Read before reset, which zeroes it. A session with no completed lap is
@@ -125,7 +141,9 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     // upload is minutes of work and nothing here should block on it.
     unawaited(ref.read(uploadSchedulerProvider.notifier).uploadNow());
 
-    if (mounted) Navigator.of(context).pop();
+    // `canPop` as well as `mounted`: the stopwatch is normally a pushed route,
+    // but it must not take the whole app down with it if it ever isn't.
+    if (mounted && navigator.canPop()) navigator.pop();
   }
 
   @override

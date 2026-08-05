@@ -1894,6 +1894,150 @@ abstract class AppStrings {
   /// **'Discard'**
   String get lapTimerDiscardConfirm;
 
+  /// No description provided for @timerReadyGps.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS'**
+  String get timerReadyGps;
+
+  /// No description provided for @timerReadyVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get timerReadyVehicle;
+
+  /// No description provided for @timerReadySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get timerReadySection;
+
+  /// No description provided for @timerReadyPhoneGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone GPS'**
+  String get timerReadyPhoneGps;
+
+  /// No description provided for @timerReadyPhoneGpsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower accuracy'**
+  String get timerReadyPhoneGpsDetail;
+
+  /// No description provided for @timerReadyNotPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paired'**
+  String get timerReadyNotPaired;
+
+  /// No description provided for @timerReadyTapToPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to pair'**
+  String get timerReadyTapToPair;
+
+  /// No description provided for @timerReadyLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location off'**
+  String get timerReadyLocationOff;
+
+  /// No description provided for @timerReadyNoFix.
+  ///
+  /// In en, this message translates to:
+  /// **'No fix yet'**
+  String get timerReadyNoFix;
+
+  /// No description provided for @timerReadyAccuracyMetres.
+  ///
+  /// In en, this message translates to:
+  /// **'±{metres} m'**
+  String timerReadyAccuracyMetres(int metres);
+
+  /// No description provided for @timerReadyAccuracyFeet.
+  ///
+  /// In en, this message translates to:
+  /// **'±{feet} ft'**
+  String timerReadyAccuracyFeet(int feet);
+
+  /// No description provided for @timerReadySatellites.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sats'**
+  String timerReadySatellites(int count);
+
+  /// No description provided for @timerReadyCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · {percent}%'**
+  String timerReadyCharge(int percent);
+
+  /// No description provided for @timerTrackSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a layout'**
+  String get timerTrackSheetTitle;
+
+  /// No description provided for @timerTrackOtherTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another track'**
+  String get timerTrackOtherTrack;
+
+  /// No description provided for @timerTrackNearbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re at {name}'**
+  String timerTrackNearbyTitle(String name);
+
+  /// No description provided for @timerTrackSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get timerTrackSwitch;
+
+  /// No description provided for @timerTrackSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest track'**
+  String get timerTrackSuggested;
+
+  /// No description provided for @timerWarnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start without your hardware?'**
+  String get timerWarnTitle;
+
+  /// No description provided for @timerWarnPhoneGps.
+  ///
+  /// In en, this message translates to:
+  /// **'No RaceBox is connected, so your phone\'s GPS will be used. It samples slower and less precisely.'**
+  String get timerWarnPhoneGps;
+
+  /// No description provided for @timerWarnNoVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'No vehicle adapter is connected, so engine channels won\'t be recorded. Lap times are unaffected.'**
+  String get timerWarnNoVehicle;
+
+  /// No description provided for @timerWarnStartAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Start anyway'**
+  String get timerWarnStartAnyway;
+
+  /// No description provided for @timerWarnPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a device'**
+  String get timerWarnPair;
+
+  /// No description provided for @timerWarnSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Start and stop reminding me'**
+  String get timerWarnSilence;
+
   /// No description provided for @stopwatchWaitingForFix.
   ///
   /// In en, this message translates to:
@@ -2275,8 +2419,26 @@ abstract class AppStrings {
   /// No description provided for @settingsRecordingSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'OBD channels'**
+  /// **'Engine channels, start warnings'**
   String get settingsRecordingSubtitle;
+
+  /// No description provided for @settingsObdChannelsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which values the adapter polls from your car.'**
+  String get settingsObdChannelsSubtitle;
+
+  /// No description provided for @settingsWarnBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn before starting'**
+  String get settingsWarnBeforeStart;
+
+  /// No description provided for @settingsWarnBeforeStartSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When a device isn\'t connected and the recording will be less accurate.'**
+  String get settingsWarnBeforeStartSubtitle;
 
   /// No description provided for @settingsTheme.
   ///

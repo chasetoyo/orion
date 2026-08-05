@@ -218,14 +218,28 @@ class SessionRecorder extends Notifier<LapTimerState> {
   Future<void> stop({DateTime? now}) async {
     if (!state.phase.isRecording) return;
 
-    await _subscription?.cancel();
+    // Phase first, and the source let go without waiting on it.
+    //
+    // Awaiting the cancel is what made "End session" hang. A RaceBox stream
+    // that has not produced a fix yet is still inside its connect — a scan
+    // window is twelve seconds, and an absent device never finishes at all —
+    // and `cancel()` does not complete until that does. The screen sat there,
+    // the driver pressed End again, and each queued attempt eventually popped
+    // a route that was no longer there.
+    //
+    // Nothing is lost by not waiting: [_onFix] ignores everything once the
+    // phase is no longer recording, so a late fix arriving mid-teardown is
+    // already dropped.
+    final StreamSubscription<PositionFix>? fixes = _subscription;
     _subscription = null;
-    await _recordRetiredObdChannels();
-    await _obd?.stop();
-    _obd = null;
-
     final String? id = state.recordingId;
     _set(state.copyWith(phase: LapTimerPhase.finished));
+    unawaited(fixes?.cancel());
+
+    await _recordRetiredObdChannels();
+    unawaited(_obd?.stop());
+    _obd = null;
+
     if (id == null) return;
 
     await _flush(force: true);

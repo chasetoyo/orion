@@ -63,7 +63,7 @@ List<PositionFix> _passAt(DateTime origin, double crossesAt) {
   ];
 }
 
-Widget _host(StreamController<PositionFix> fixes) {
+Widget _host(StreamController<PositionFix> fixes, {bool pushed = false}) {
   return ProviderScope(
     overrides: <Override>[
       recordingStoreProvider.overrideWithValue(FakeRecordingStore()),
@@ -78,7 +78,25 @@ Widget _host(StreamController<PositionFix> fixes) {
       theme: AppTheme.light(),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
-      home: const StopwatchScreen(setup: setup),
+      // Pushed rather than `home` when a test needs the pop to have somewhere
+      // to land — `home` alone cannot be popped, which is the whole point of
+      // the `canPop` guard.
+      home: pushed
+          ? Scaffold(
+              body: Builder(
+                builder: (BuildContext context) => Center(
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const StopwatchScreen(setup: setup),
+                      ),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            )
+          : const StopwatchScreen(setup: setup),
     ),
   );
 }
@@ -220,15 +238,77 @@ void main() {
     await _stopRecorder(tester, container);
   });
 
-  // Confirming End isn't exercised end-to-end here: `_confirmEnd` awaits
-  // `stop()` inside its own tap callback, which cancels a subscription to
-  // this test's live `StreamController` — and under `testWidgets` that
-  // specific combination never resolves no matter how many frames follow,
-  // since there's no way to `runAsync` a callback the widget itself invokes.
-  // The pieces are covered separately: the sheet opens and its confirm
-  // button really does resolve to `true` (proven while diagnosing this),
-  // cancelling it is covered above, and `stop()`'s own correctness is
-  // `session_recorder_test.dart`'s job.
+  // Confirming End used to be untestable end-to-end: `_confirmEnd` awaits
+  // `stop()` from inside its own tap callback, and `stop()` awaited the
+  // cancellation of a subscription to this test's live `StreamController`,
+  // which under `testWidgets` never resolved. That was not a testing quirk —
+  // it was the bug. On a phone the same await hung on a RaceBox still inside
+  // its connect, so End did nothing, and pressing it again queued a second
+  // teardown whose pop found no route left. `stop()` now releases the source
+  // without waiting on it, and the flow can be driven the way a driver drives
+  // it.
+
+  testWidgets('End closes the screen even with no fix ever received', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(fixes, pushed: true));
+    await _settle(tester);
+
+    await tester.tap(find.text('Open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+
+    expect(find.byType(StopwatchScreen), findsOneWidget);
+    // No fix has arrived and none ever will — the state the hang happened in.
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(StopwatchScreen)),
+    );
+    expect(
+      container.read(sessionRecorderProvider).phase,
+      LapTimerPhase.awaitingFix,
+    );
+
+    await tester.tap(find.text('End'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('End session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+
+    expect(find.byType(StopwatchScreen), findsNothing);
+  });
+
+  testWidgets('a second End while the first is finishing is ignored', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(fixes, pushed: true));
+    await _settle(tester);
+
+    await tester.tap(find.text('Open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+
+    await tester.tap(find.text('End'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('End session'));
+    // Deliberately no settle: press End again while the teardown is still in
+    // flight, which is what a driver does when the first press looks ignored.
+    await tester.pump();
+    if (find.text('End').evaluate().isNotEmpty) {
+      await tester.tap(find.text('End'), warnIfMissed: false);
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+
+    // One pop, not two. A second would have taken the host route with it.
+    expect(find.byType(StopwatchScreen), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
+  });
 
   testWidgets('holds the screen awake while the stopwatch is mounted', (
     WidgetTester tester,

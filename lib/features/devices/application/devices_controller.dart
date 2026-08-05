@@ -122,8 +122,9 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
     // session in the same app run would record from whatever was paired when
     // those providers were first built.
     ref
-      ..invalidate(telemetrySourceProvider)
-      ..invalidate(pairedObdAdapterProvider);
+      ..invalidate(pairedRaceBoxProvider)
+      ..invalidate(pairedObdAdapterProvider)
+      ..invalidate(telemetrySourceProvider);
   }
 
   @override

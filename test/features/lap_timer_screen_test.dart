@@ -7,10 +7,12 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/features/lap_timer/application/start_warning_preference.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
@@ -19,9 +21,11 @@ import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
 import 'package:orion/services/screen/screen_providers.dart';
+import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
+import '../support/fake_bluetooth_service.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_screen_wake_service.dart';
 import '../support/fake_track_store.dart';
@@ -55,11 +59,18 @@ Widget _host({
   RecordingStore? recordingStore,
   LocationAvailability availability = LocationAvailability.grantedAlways,
   ScriptedHttpService? http,
+  bool warnBeforeStart = true,
+  bool dark = false,
 }) {
   final StoredTrack? track = withTrack ? (overrideTrack ?? _summit) : null;
   final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
   if (track != null) {
     keyValueStore.setString('lapTimer.trackConfigId', track.configs.first.id);
+  }
+  // Most tests are not about the pre-start warning and would otherwise have to
+  // tap through it to reach anything behind Start.
+  if (!warnBeforeStart) {
+    keyValueStore.setBool('lapTimer.warnBeforeStart', value: false);
   }
 
   return ProviderScope(
@@ -79,10 +90,13 @@ Widget _host({
         http ?? ScriptedHttpService(<Object?>[]),
       ),
       screenWakeServiceProvider.overrideWithValue(FakeScreenWakeService()),
+      // Without this the link-state stream reaches a platform channel and
+      // the readiness tiles never resolve.
+      bluetoothServiceProvider.overrideWithValue(FakeBluetoothService()),
       keyValueStoreProvider.overrideWithValue(keyValueStore),
     ],
     child: MaterialApp(
-      theme: AppTheme.light(),
+      theme: dark ? AppTheme.dark() : AppTheme.light(),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
       home: const LapTimerScreen(),
@@ -113,7 +127,7 @@ void main() {
   testWidgets('shows the selected track and a working Start button', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_host());
+    await tester.pumpWidget(_host(warnBeforeStart: false));
     await tester.pumpAndSettle();
 
     expect(find.text('Summit Point'), findsOneWidget);
@@ -163,7 +177,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("This layout can't be timed"), findsOneWidget);
-    expect(find.text('Start session'), findsNothing);
+    // The call to action stays put and goes grey. A screen with no visible
+    // action reads as broken, not as blocked.
+    expect(find.text('Start session'), findsOneWidget);
+    expect(
+      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
+      isNull,
+    );
   });
 
   testWidgets('a denied permission explains itself and offers to ask again', (
@@ -174,7 +194,13 @@ void main() {
 
     expect(find.text('Location access needed'), findsOneWidget);
     expect(find.text('Allow location access'), findsOneWidget);
-    expect(find.text('Start session'), findsNothing);
+    // The call to action stays put and goes grey. A screen with no visible
+    // action reads as broken, not as blocked.
+    expect(find.text('Start session'), findsOneWidget);
+    expect(
+      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
+      isNull,
+    );
 
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(LapTimerScreen)),
@@ -197,7 +223,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Allow location access'), findsOneWidget);
-    expect(find.text('Start session'), findsNothing);
+    // The call to action stays put and goes grey. A screen with no visible
+    // action reads as broken, not as blocked.
+    expect(find.text('Start session'), findsOneWidget);
+    expect(
+      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
+      isNull,
+    );
 
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(LapTimerScreen)),
@@ -352,5 +384,109 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(await store.recordingById('rec-1'), isNull);
+  });
+
+  testWidgets('a bare phone shows a degraded GPS tile and a missing vehicle', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Phone GPS'), findsOneWidget);
+    expect(find.text('Not paired'), findsOneWidget);
+  });
+
+  testWidgets('tapping the track card opens its layouts', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Summit Point'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose a layout'), findsOneWidget);
+    expect(find.text('Choose another track'), findsOneWidget);
+  });
+
+  testWidgets('starting without hardware warns first, and can be waved off', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start session'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start without your hardware?'), findsOneWidget);
+
+    await tester.tap(find.text('Start anyway'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    await tester.runAsync(
+      () => container.read(sessionRecorderProvider.notifier).stop(),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('silencing the warning persists and skips it next time', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start session'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start and stop reminding me'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    expect(container.read(warnBeforeStartProvider), isFalse);
+
+    await tester.runAsync(
+      () => container.read(sessionRecorderProvider.notifier).stop(),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('dismissing the warning does not start anything', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start session'));
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('the whole screen renders in the dark theme too', (
+    WidgetTester tester,
+  ) async {
+    // Every colour on this screen resolves through `context.palette`, so the
+    // dark theme is not a variation to check by eye once — it is a second set
+    // of lookups that must all exist. A missing slot throws here rather than
+    // shipping as an invisible tile.
+    await tester.pumpWidget(_host(dark: true));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Summit Point'), findsOneWidget);
+    expect(find.text('Phone GPS'), findsOneWidget);
+    expect(find.text('Start session'), findsOneWidget);
   });
 }

@@ -25,6 +25,7 @@ import '../bluetooth_service.dart';
 import '../device_battery.dart';
 import '../device_link.dart';
 import '../discovered_device.dart';
+import '../shared_device_feed.dart';
 
 /// [BluetoothService] backed by Spring's `ble_core`.
 ///
@@ -47,6 +48,14 @@ class SpringBluetoothService implements BluetoothService {
       <String, StreamSubscription<BleConnectionState>>{};
   final StreamController<Map<String, DeviceLinkState>> _linkStates =
       StreamController<Map<String, DeviceLinkState>>.broadcast();
+
+  /// One live RaceBox link per device, shared by everything watching it.
+  ///
+  /// See [SharedDeviceFeed] for why the link outlives its subscribers. Keyed
+  /// by hardware id, never by platform id, because the platform id is not
+  /// stable on iOS.
+  final Map<String, SharedDeviceFeed<PositionFix>> _raceBoxFeeds =
+      <String, SharedDeviceFeed<PositionFix>>{};
 
   final Map<String, DeviceBattery> _batteries = <String, DeviceBattery>{};
   final Map<String, StreamSubscription<List<int>>> _batteryWatchers =
@@ -184,7 +193,24 @@ class SpringBluetoothService implements BluetoothService {
   }
 
   @override
-  Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
+  Stream<PositionFix> raceBoxFixes(String hardwareId) {
+    final SharedDeviceFeed<PositionFix> feed = _raceBoxFeeds.putIfAbsent(
+      hardwareId,
+      () => SharedDeviceFeed<PositionFix>(
+        open: () => _openRaceBox(hardwareId),
+        onClosed: () {
+          _raceBoxFeeds.remove(hardwareId);
+          _links.remove(hardwareId);
+          _platformIds.remove(hardwareId);
+          _publish();
+        },
+      ),
+    );
+    return feed.attach();
+  }
+
+  /// Opens one RaceBox link for its feed to own, and decodes what comes back.
+  Future<SharedFeedLink<PositionFix>> _openRaceBox(String hardwareId) async {
     // A session owns the device outright. Standby yields rather than trying to
     // share it: the RaceBox client opens its own link, and two centrals on one
     // peripheral is how both end up refused.
@@ -195,42 +221,48 @@ class SpringBluetoothService implements BluetoothService {
     // twelve seconds while the app is actively looking is simply wrong.
     _setLink(hardwareId, DeviceLinkState.connecting);
 
-    RaceBoxClient? client;
-    try {
-      // Scan rather than reconnect by a remembered handle: the platform id is
-      // not stable on iOS, and a scan also proves the device is actually here
-      // before a session starts depending on it.
-      final BleDevice? found = await _findPaired(
-        hardwareId,
-        ApiDeviceType.raceBoxMini,
-      );
-      if (found == null) {
-        throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
-      }
-
-      client = RaceBoxClient(backend: _backend, deviceId: found.id);
-      await client.connect();
-      _platformIds[hardwareId] = found.id;
-      _setLink(hardwareId, DeviceLinkState.connected);
-
-      await for (final RaceBoxData reading in client.data) {
-        // Before the fix test, deliberately: charge is a fact about the device
-        // and stays true whether or not the receiver likes its solution. A
-        // driver under a pit awning gets no valid fix and still deserves to
-        // know the battery is at 8%.
-        _setBattery(hardwareId, _toBattery(reading));
-
-        // The device's own verdict on its solution. Recording a position it
-        // has disowned would put the car somewhere it never was.
-        if (!reading.hasValidPosition) continue;
-        yield _toPositionFix(reading);
-      }
-    } finally {
-      _links.remove(hardwareId);
-      _platformIds.remove(hardwareId);
-      _publish();
-      await client?.dispose();
+    // Scan rather than reconnect by a remembered handle: the platform id is
+    // not stable on iOS, and a scan also proves the device is actually here
+    // before a session starts depending on it.
+    final BleDevice? found = await _findPaired(
+      hardwareId,
+      ApiDeviceType.raceBoxMini,
+    );
+    if (found == null) {
+      _clearLink(hardwareId);
+      throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
     }
+
+    final RaceBoxClient client = RaceBoxClient(
+      backend: _backend,
+      deviceId: found.id,
+    );
+    try {
+      await client.connect();
+    } catch (_) {
+      _clearLink(hardwareId);
+      await client.dispose();
+      rethrow;
+    }
+    _platformIds[hardwareId] = found.id;
+    _setLink(hardwareId, DeviceLinkState.connected);
+
+    return SharedFeedLink<PositionFix>(
+      data: client.data
+          .map((RaceBoxData reading) {
+            // Before the fix test, deliberately: charge is a fact about the
+            // device and stays true whether or not the receiver likes its
+            // solution. A driver under a pit awning gets no valid fix and
+            // still deserves to know the battery is at 8%.
+            _setBattery(hardwareId, _toBattery(reading));
+            // The device's own verdict on its solution. Recording a position
+            // it has disowned would put the car somewhere it never was.
+            return reading.hasValidPosition ? _toPositionFix(reading) : null;
+          })
+          .where((PositionFix? fix) => fix != null)
+          .cast<PositionFix>(),
+      dispose: client.dispose,
+    );
   }
 
   @override
@@ -438,11 +470,13 @@ class SpringBluetoothService implements BluetoothService {
         lateralG: reading.gForceY,
         verticalG: reading.gForceZ,
       ),
+      satellites: reading.satellites,
     );
   }
 
   @override
   Future<void> disconnect(String hardwareId) async {
+    await _raceBoxFeeds.remove(hardwareId)?.close();
     await _linkWatchers.remove(hardwareId)?.cancel();
     await _batteryWatchers.remove(hardwareId)?.cancel();
     await _connections.remove(hardwareId)?.disconnect();
@@ -497,6 +531,11 @@ class SpringBluetoothService implements BluetoothService {
 
   @override
   Future<void> dispose() async {
+    for (final SharedDeviceFeed<PositionFix> feed
+        in List<SharedDeviceFeed<PositionFix>>.of(_raceBoxFeeds.values)) {
+      await feed.close();
+    }
+    _raceBoxFeeds.clear();
     for (final StreamSubscription<BleConnectionState> watcher
         in _linkWatchers.values) {
       await watcher.cancel();

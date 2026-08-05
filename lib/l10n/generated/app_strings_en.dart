@@ -1073,6 +1073,90 @@ class AppStringsEn extends AppStrings {
   String get lapTimerDiscardConfirm => 'Discard';
 
   @override
+  String get timerReadyGps => 'GPS';
+
+  @override
+  String get timerReadyVehicle => 'Vehicle';
+
+  @override
+  String get timerReadySection => 'Ready';
+
+  @override
+  String get timerReadyPhoneGps => 'Phone GPS';
+
+  @override
+  String get timerReadyPhoneGpsDetail => 'Lower accuracy';
+
+  @override
+  String get timerReadyNotPaired => 'Not paired';
+
+  @override
+  String get timerReadyTapToPair => 'Tap to pair';
+
+  @override
+  String get timerReadyLocationOff => 'Location off';
+
+  @override
+  String get timerReadyNoFix => 'No fix yet';
+
+  @override
+  String timerReadyAccuracyMetres(int metres) {
+    return '±$metres m';
+  }
+
+  @override
+  String timerReadyAccuracyFeet(int feet) {
+    return '±$feet ft';
+  }
+
+  @override
+  String timerReadySatellites(int count) {
+    return '$count sats';
+  }
+
+  @override
+  String timerReadyCharge(int percent) {
+    return 'Connected · $percent%';
+  }
+
+  @override
+  String get timerTrackSheetTitle => 'Choose a layout';
+
+  @override
+  String get timerTrackOtherTrack => 'Choose another track';
+
+  @override
+  String timerTrackNearbyTitle(String name) {
+    return 'You\'re at $name';
+  }
+
+  @override
+  String get timerTrackSwitch => 'Switch';
+
+  @override
+  String get timerTrackSuggested => 'Nearest track';
+
+  @override
+  String get timerWarnTitle => 'Start without your hardware?';
+
+  @override
+  String get timerWarnPhoneGps =>
+      'No RaceBox is connected, so your phone\'s GPS will be used. It samples slower and less precisely.';
+
+  @override
+  String get timerWarnNoVehicle =>
+      'No vehicle adapter is connected, so engine channels won\'t be recorded. Lap times are unaffected.';
+
+  @override
+  String get timerWarnStartAnyway => 'Start anyway';
+
+  @override
+  String get timerWarnPair => 'Pair a device';
+
+  @override
+  String get timerWarnSilence => 'Start and stop reminding me';
+
+  @override
   String get stopwatchWaitingForFix => 'Waiting for GPS…';
 
   @override
@@ -1275,7 +1359,18 @@ class AppStringsEn extends AppStrings {
   String get settingsRecording => 'Recording';
 
   @override
-  String get settingsRecordingSubtitle => 'OBD channels';
+  String get settingsRecordingSubtitle => 'Engine channels, start warnings';
+
+  @override
+  String get settingsObdChannelsSubtitle =>
+      'Which values the adapter polls from your car.';
+
+  @override
+  String get settingsWarnBeforeStart => 'Warn before starting';
+
+  @override
+  String get settingsWarnBeforeStartSubtitle =>
+      'When a device isn\'t connected and the recording will be less accurate.';
 
   @override
   String get settingsTheme => 'Theme';

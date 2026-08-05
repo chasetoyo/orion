@@ -31,6 +31,21 @@ Future<void> rememberPairedRaceBox(
   await store.setString(pairedRaceBoxKey, hardwareId);
 }
 
+/// The RaceBox a session will record from, or null when there is none.
+///
+/// A provider rather than a bare `store.getString`, and the distinction is
+/// load-bearing: [KeyValueStore] is mutated in place, so nothing that merely
+/// reads it ever hears about a change. Pairing a device wrote the key and left
+/// every reader showing "no RaceBox" until the app was restarted. Invalidating
+/// this is how a fresh pairing reaches the screen — see
+/// `DevicesController._rememberDevices`.
+final Provider<String?> pairedRaceBoxProvider = Provider<String?>((Ref ref) {
+  final String? id = ref
+      .watch(keyValueStoreProvider)
+      .getString(pairedRaceBoxKey);
+  return id == null || id.isEmpty ? null : id;
+}, name: 'pairedRaceBox');
+
 /// The source the next session will record from.
 ///
 /// **A RaceBox if one is paired, the phone otherwise.** No merging and no
@@ -39,11 +54,9 @@ Future<void> rememberPairedRaceBox(
 /// incompatible halves with nothing to distinguish them.
 final Provider<TelemetrySource> telemetrySourceProvider =
     Provider<TelemetrySource>((Ref ref) {
-      final String? raceBox = ref
-          .watch(keyValueStoreProvider)
-          .getString(pairedRaceBoxKey);
+      final String? raceBox = ref.watch(pairedRaceBoxProvider);
 
-      if (raceBox == null || raceBox.isEmpty) {
+      if (raceBox == null) {
         return PhoneTelemetrySource(ref.watch(locationServiceProvider));
       }
       return RaceBoxTelemetrySource(

@@ -469,6 +469,48 @@
   "lapTimerDiscardBody": "This recording hasn't been uploaded. Discarding it can't be undone.",
   "lapTimerDiscardConfirm": "Discard",
 
+  "timerReadyGps": "GPS",
+  "timerReadyVehicle": "Vehicle",
+  "timerReadySection": "Ready",
+  "timerReadyPhoneGps": "Phone GPS",
+  "timerReadyPhoneGpsDetail": "Lower accuracy",
+  "timerReadyNotPaired": "Not paired",
+  "timerReadyTapToPair": "Tap to pair",
+  "timerReadyLocationOff": "Location off",
+  "timerReadyNoFix": "No fix yet",
+  "timerReadyAccuracyMetres": "±{metres} m",
+  "@timerReadyAccuracyMetres": {
+    "placeholders": { "metres": { "type": "int" } }
+  },
+  "timerReadyAccuracyFeet": "±{feet} ft",
+  "@timerReadyAccuracyFeet": {
+    "placeholders": { "feet": { "type": "int" } }
+  },
+  "timerReadySatellites": "{count} sats",
+  "@timerReadySatellites": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "timerReadyCharge": "Connected · {percent}%",
+  "@timerReadyCharge": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+
+  "timerTrackSheetTitle": "Choose a layout",
+  "timerTrackOtherTrack": "Choose another track",
+  "timerTrackNearbyTitle": "You're at {name}",
+  "@timerTrackNearbyTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "timerTrackSwitch": "Switch",
+  "timerTrackSuggested": "Nearest track",
+
+  "timerWarnTitle": "Start without your hardware?",
+  "timerWarnPhoneGps": "No RaceBox is connected, so your phone's GPS will be used. It samples slower and less precisely.",
+  "timerWarnNoVehicle": "No vehicle adapter is connected, so engine channels won't be recorded. Lap times are unaffected.",
+  "timerWarnStartAnyway": "Start anyway",
+  "timerWarnPair": "Pair a device",
+  "timerWarnSilence": "Start and stop reminding me",
+
   "stopwatchWaitingForFix": "Waiting for GPS…",
   "stopwatchOutLap": "Out lap — cross the line to start timing",
   "stopwatchLastLap": "Last lap",
@@ -558,7 +600,10 @@
   "settingsAppearance": "Appearance",
   "settingsAppearanceSubtitle": "Theme and units",
   "settingsRecording": "Recording",
-  "settingsRecordingSubtitle": "OBD channels",
+  "settingsRecordingSubtitle": "Engine channels, start warnings",
+  "settingsObdChannelsSubtitle": "Which values the adapter polls from your car.",
+  "settingsWarnBeforeStart": "Warn before starting",
+  "settingsWarnBeforeStartSubtitle": "When a device isn't connected and the recording will be less accurate.",
   "settingsTheme": "Theme",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
