@@ -63,7 +63,7 @@ class DeviceDetailScreen extends ConsumerWidget {
 
     return RlScaffold(
       appBar: RlAppBar(
-        title: DeviceCard.typeLabel(strings, device.deviceType),
+        title: strings.devicesInfoTitle,
         showBackButton: true,
         actions: <Widget>[
           RlIconButton(
@@ -170,17 +170,7 @@ class _Identity extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  strings.devicesInfoTitle,
-                  style: context.typography.titleLarge,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.gutter),
           RlCard(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
@@ -254,9 +244,7 @@ class _Identity extends ConsumerWidget {
 }
 
 /// The device's facts, one icon-led row apiece: connection status always,
-/// and for a RaceBox, battery, GPS signal and its serial once it has
-/// answered. The serial is known the moment it's paired, whether or not it's
-/// linked right now.
+/// and for a RaceBox, battery and GPS signal
 class _InfoTable extends StatelessWidget {
   const _InfoTable({
     required this.device,
@@ -285,21 +273,6 @@ class _InfoTable extends StatelessWidget {
         label: strings.devicesNameLabel,
         value: device.deviceName,
       ),
-    ];
-
-    if (isRaceBox) {
-      final (String idLabel, String idValue) = _identityRow(strings, device);
-      rows.add(
-        _InfoRow(
-          icon: Icons.fingerprint_rounded,
-          tone: palette.inkMuted,
-          label: idLabel,
-          value: idValue,
-        ),
-      );
-    }
-
-    rows.add(
       _InfoRow(
         icon: switch (link) {
           DeviceLinkState.connected => Icons.bluetooth_connected_rounded,
@@ -318,7 +291,7 @@ class _InfoTable extends StatelessWidget {
           DeviceLinkState.disconnected => strings.devicesStatusDisconnected,
         },
       ),
-    );
+    ];
 
     if (isRaceBox) {
       // Both are readings off a live link, not facts about the device — a
@@ -396,22 +369,6 @@ class _InfoTable extends StatelessWidget {
       strings.timerReadySatellites(signal.satellites),
     ].join(' · ');
   }
-
-  /// A RaceBox's advertised name yields `RACEBOX-<serial>`
-  /// (`SpringBluetoothService._deviceReportedId`) — a real serial a driver
-  /// can match against the sticker on the unit. Anything else is a platform
-  /// handle (a MAC, or an opaque iOS UUID) that happens to have resolved for
-  /// this device and is labelled for what it is instead.
-  static (String, String) _identityRow(AppStrings strings, ApiDevice device) {
-    const String prefix = 'RACEBOX-';
-    if (device.hardwareId.startsWith(prefix)) {
-      return (
-        strings.devicesSerialNumberLabel,
-        device.hardwareId.substring(prefix.length),
-      );
-    }
-    return (strings.devicesDeviceIdLabel, device.hardwareId);
-  }
 }
 
 /// One fact about the device: a tinted icon, what it is, and its current
@@ -458,10 +415,7 @@ class _InfoRow extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Text(
             value,
-            style: context.typography.bodyLarge?.copyWith(
-              color: palette.ink,
-              fontWeight: FontWeight.w600,
-            ),
+            style: context.typography.bodyLarge?.copyWith(color: palette.ink),
           ),
         ],
       ),

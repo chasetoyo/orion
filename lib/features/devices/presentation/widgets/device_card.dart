@@ -98,18 +98,12 @@ class _Body extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                device.deviceName,
+                DeviceCard.typeLabel(strings, device.deviceType),
                 style: context.typography.titleMedium,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: AppSpacing.xxs),
-              Text(
-                DeviceCard.typeLabel(strings, device.deviceType),
-                style: context.typography.bodySmall?.copyWith(
-                  color: context.palette.inkMuted,
-                ),
-              ),
               if (battery != null && linkState.isConnected) ...<Widget>[
                 const SizedBox(height: AppSpacing.xs),
                 DeviceBatteryReadout(battery: battery!, compact: true),
