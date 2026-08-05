@@ -215,12 +215,8 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
               RlSliverPageWidth(
                 sliver: SliverList.separated(
                   itemCount: devices.devices.length,
-                  separatorBuilder: (BuildContext context, int _) => Divider(
-                    height: 1,
-                    indent: AppSpacing.gutter,
-                    endIndent: AppSpacing.gutter,
-                    color: context.palette.hairline,
-                  ),
+                  separatorBuilder: (BuildContext context, int _) =>
+                      const SizedBox(height: AppSpacing.md),
                   itemBuilder: (BuildContext context, int index) {
                     final ApiDevice device = devices.devices[index];
                     return RlEntrance(

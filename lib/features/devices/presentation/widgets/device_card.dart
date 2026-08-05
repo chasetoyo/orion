@@ -7,12 +7,14 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_device.dart';
 import '../../../../services/bluetooth/device_battery.dart';
 import '../../../../services/bluetooth/device_link.dart';
+import '../../../../widgets/rl_card.dart';
 import '../../../../widgets/rl_pressable.dart';
 import 'device_battery_readout.dart';
+import 'device_icon_placeholder.dart';
 import 'device_link_pill.dart';
 
-/// One paired device: what it is, whether we can talk to it right now, and how
-/// much charge it has left.
+/// One paired device, in its own card: what it is, whether we can talk to it
+/// right now, and how much charge it has left.
 ///
 /// It used to carry the hardware identifier as a third line. That was a MAC
 /// address or a CoreBluetooth UUID — nothing a driver can act on, and nothing
@@ -47,11 +49,17 @@ class DeviceCard extends StatelessWidget {
       highlight: onTap == null
           ? null
           : context.palette.ink.withValues(alpha: 0.04),
-      child: _Body(
-        device: device,
-        linkState: linkState,
-        battery: battery,
-        strings: strings,
+      child: RlCard(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.gutter,
+          vertical: AppSpacing.md,
+        ),
+        child: _Body(
+          device: device,
+          linkState: linkState,
+          battery: battery,
+          strings: strings,
+        ),
       ),
     );
   }
@@ -80,42 +88,38 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.gutter,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  device.deviceName,
-                  style: context.typography.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const DeviceIconPlaceholder(),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                device.deviceName,
+                style: context.typography.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                DeviceCard.typeLabel(strings, device.deviceType),
+                style: context.typography.bodySmall?.copyWith(
+                  color: context.palette.inkMuted,
                 ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  DeviceCard.typeLabel(strings, device.deviceType),
-                  style: context.typography.bodySmall?.copyWith(
-                    color: context.palette.inkMuted,
-                  ),
-                ),
-                if (battery != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xs),
-                  DeviceBatteryReadout(battery: battery!, compact: true),
-                ],
+              ),
+              if (battery != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                DeviceBatteryReadout(battery: battery!, compact: true),
               ],
-            ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.md),
-          DeviceLinkPill(state: linkState),
-        ],
-      ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        DeviceLinkPill(state: linkState),
+      ],
     );
   }
 }
