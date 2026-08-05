@@ -15,6 +15,7 @@ import '../../../services/bluetooth/device_link.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_card.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
@@ -61,7 +62,21 @@ class DeviceDetailScreen extends ConsumerWidget {
     final UnitSystem units = ref.watch(unitsProvider);
 
     return RlScaffold(
-      appBar: RlAppBar(title: device.deviceName, showBackButton: true),
+      appBar: RlAppBar(
+        title: device.deviceName,
+        showBackButton: true,
+        actions: <Widget>[
+          RlIconButton(
+            icon: Icon(
+              Icons.delete_outline_rounded,
+              size: 20,
+              color: context.palette.danger,
+            ),
+            semanticLabel: strings.devicesRemoveConfirm,
+            onPressed: () => _remove(context, ref),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         children: <Widget>[
@@ -87,21 +102,6 @@ class DeviceDetailScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          RlPageWidth(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
-                AppSpacing.xxl,
-                AppSpacing.gutter,
-                AppSpacing.xl,
-              ),
-              child: RlButton(
-                label: strings.devicesRemoveConfirm,
-                variant: RlButtonVariant.ghost,
-                onPressed: () => _remove(context, ref),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -193,7 +193,9 @@ class _Identity extends ConsumerWidget {
               units: units,
             ),
           ),
-          if (battery != null && battery!.isLow) ...<Widget>[
+          if (link.isConnected &&
+              battery != null &&
+              battery!.isLow) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             Text(
               strings.devicesBatteryLowHint,
@@ -297,7 +299,11 @@ class _InfoTable extends StatelessWidget {
     ];
 
     if (isRaceBox) {
-      final DeviceBattery? currentBattery = battery;
+      // Both are readings off a live link, not facts about the device — a
+      // disconnected RaceBox has nothing to say about its charge or GPS
+      // signal right now, and showing the last thing it said would read as
+      // a claim about the present rather than a memory of the past.
+      final DeviceBattery? currentBattery = link.isConnected ? battery : null;
       if (currentBattery != null) {
         rows.add(
           _InfoRow(
@@ -317,7 +323,7 @@ class _InfoTable extends StatelessWidget {
         );
       }
 
-      final DeviceGpsSignal? signal = gpsSignal;
+      final DeviceGpsSignal? signal = link.isConnected ? gpsSignal : null;
       if (signal != null) {
         rows.add(
           _InfoRow(

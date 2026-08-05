@@ -110,7 +110,7 @@ class _Body extends StatelessWidget {
                   color: context.palette.inkMuted,
                 ),
               ),
-              if (battery != null) ...<Widget>[
+              if (battery != null && linkState.isConnected) ...<Widget>[
                 const SizedBox(height: AppSpacing.xs),
                 DeviceBatteryReadout(battery: battery!, compact: true),
               ],

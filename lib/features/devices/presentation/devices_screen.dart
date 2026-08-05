@@ -206,33 +206,38 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
               )
             else
               RlSliverPageWidth(
-                sliver: SliverList.separated(
-                  itemCount: devices.devices.length,
-                  separatorBuilder: (BuildContext context, int _) =>
-                      const SizedBox(height: AppSpacing.md),
-                  itemBuilder: (BuildContext context, int index) {
-                    final ApiDevice device = devices.devices[index];
-                    return RlEntrance(
-                      // Keyed by identity, not position: rows are removed, and
-                      // Flutter reuses elements by index.
-                      key: ValueKey<String>(device.id),
-                      index: index,
-                      child: RlSwipeAction(
-                        actionLabel: strings.devicesRemoveConfirm,
-                        onTriggered: () => _confirmRemove(device),
-                        child: DeviceCard(
-                          device: device,
-                          linkState:
-                              links[device.hardwareId] ??
-                              DeviceLinkState.disconnected,
-                          battery: batteries[device.hardwareId],
-                          onTap: () => Navigator.of(
-                            context,
-                          ).push(DeviceDetailScreen.route(device)),
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutter,
+                  ),
+                  sliver: SliverList.separated(
+                    itemCount: devices.devices.length,
+                    separatorBuilder: (BuildContext context, int _) =>
+                        const SizedBox(height: AppSpacing.md),
+                    itemBuilder: (BuildContext context, int index) {
+                      final ApiDevice device = devices.devices[index];
+                      return RlEntrance(
+                        // Keyed by identity, not position: rows are removed,
+                        // and Flutter reuses elements by index.
+                        key: ValueKey<String>(device.id),
+                        index: index,
+                        child: RlSwipeAction(
+                          actionLabel: strings.devicesRemoveConfirm,
+                          onTriggered: () => _confirmRemove(device),
+                          child: DeviceCard(
+                            device: device,
+                            linkState:
+                                links[device.hardwareId] ??
+                                DeviceLinkState.disconnected,
+                            battery: batteries[device.hardwareId],
+                            onTap: () => Navigator.of(
+                              context,
+                            ).push(DeviceDetailScreen.route(device)),
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
 
