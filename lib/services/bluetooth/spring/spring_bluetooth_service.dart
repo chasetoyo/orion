@@ -59,6 +59,12 @@ class SpringBluetoothService implements BluetoothService {
   final Map<String, SharedDeviceFeed<PositionFix>> _raceBoxFeeds =
       <String, SharedDeviceFeed<PositionFix>>{};
 
+  /// Hardware ids whose current RaceBox feed opened its own connection,
+  /// rather than riding the standby link. Only this feed is allowed to tear
+  /// down [_links]/[_platformIds] when it closes — one it borrowed from
+  /// standby is still standby's to manage.
+  final Set<String> _raceBoxOwnedLinks = <String>{};
+
   final Map<String, DeviceBattery> _batteries = <String, DeviceBattery>{};
   final Map<String, StreamSubscription<List<int>>> _batteryWatchers =
       <String, StreamSubscription<List<int>>>{};
@@ -242,20 +248,74 @@ class SpringBluetoothService implements BluetoothService {
         open: () => _openRaceBox(hardwareId),
         onClosed: () {
           _raceBoxFeeds.remove(hardwareId);
-          _links.remove(hardwareId);
-          _platformIds.remove(hardwareId);
-          _publish();
+          // A link this feed borrowed from standby is still standby's link —
+          // closing the feed must not report the device as gone out from
+          // under the watchers that are still running on it.
+          if (_raceBoxOwnedLinks.remove(hardwareId)) {
+            _links.remove(hardwareId);
+            _platformIds.remove(hardwareId);
+            _publish();
+          }
         },
       ),
     );
     return feed.attach();
   }
 
-  /// Opens one RaceBox link for its feed to own, and decodes what comes back.
+  /// Hands the feed a RaceBox link, reusing standby's connection when one is
+  /// already open rather than dropping it for a fresh scan+connect.
+  ///
+  /// The peripheral only refuses a *second* central, never a second listener
+  /// on the one it already granted — so a live standby link (from [connect]
+  /// or [verify]) is exactly as good a source of position fixes as one this
+  /// method would open itself. Tearing it down anyway was the bug: a driver
+  /// standing on the devices screen watching a connected card would see it
+  /// flicker through disconnected and connecting the instant anything else —
+  /// the lap timer's readiness preview, in particular — asked for fixes.
   Future<SharedFeedLink<PositionFix>> _openRaceBox(String hardwareId) async {
-    // A session owns the device outright. Standby yields rather than trying to
-    // share it: the RaceBox client opens its own link, and two centrals on one
-    // peripheral is how both end up refused.
+    final BleConnection? standby = _connections[hardwareId];
+    if (standby != null &&
+        standby.currentState == BleConnectionState.connected) {
+      return _shareStandbyLink(hardwareId, standby);
+    }
+    return _openFreshRaceBoxLink(hardwareId);
+  }
+
+  /// Decodes fixes off a connection [connect]/[verify] already opened,
+  /// without touching it — standby keeps watching the same bytes for link
+  /// state and battery, so this is a second listener, not a second link.
+  SharedFeedLink<PositionFix> _shareStandbyLink(
+    String hardwareId,
+    BleConnection connection,
+  ) {
+    _raceBoxOwnedLinks.remove(hardwareId);
+    final UbxFramer framer = UbxFramer();
+    return SharedFeedLink<PositionFix>(
+      data: connection.input
+          .expand(framer.add)
+          .where((UbxFrame frame) => frame.isRaceBoxData)
+          .map((UbxFrame frame) => RaceBoxData.decode(frame.payload))
+          .where((RaceBoxData? reading) => reading != null)
+          .cast<RaceBoxData>()
+          .map((RaceBoxData reading) => _recordReading(hardwareId, reading))
+          .where((PositionFix? fix) => fix != null)
+          .cast<PositionFix>(),
+      // Standby owns this connection; the feed closing must not disconnect
+      // it out from under [connect]/[verify]'s own watchers.
+      dispose: () async {},
+    );
+  }
+
+  /// Scans for the device and opens a link the feed owns outright, for when
+  /// there is no standby connection to ride — cold launch straight into the
+  /// lap timer, or a device this app has never connected to yet.
+  Future<SharedFeedLink<PositionFix>> _openFreshRaceBoxLink(
+    String hardwareId,
+  ) async {
+    // Whatever is in [_connections] here is not a live standby link — that
+    // case already returned from [_openRaceBox] — so this can only be a
+    // stale entry the link watcher hasn't caught up on yet. Clear it rather
+    // than leaving it to shadow the connection this method is about to open.
     await _releaseStandby(hardwareId);
 
     // Connecting from the first moment rather than once discovery is done. The
@@ -288,23 +348,31 @@ class SpringBluetoothService implements BluetoothService {
     }
     _platformIds[hardwareId] = found.id;
     _setLink(hardwareId, DeviceLinkState.connected);
+    _raceBoxOwnedLinks.add(hardwareId);
 
     return SharedFeedLink<PositionFix>(
       data: client.data
-          .map((RaceBoxData reading) {
-            // Before the fix test, deliberately: charge is a fact about the
-            // device and stays true whether or not the receiver likes its
-            // solution. A driver under a pit awning gets no valid fix and
-            // still deserves to know the battery is at 8%.
-            _setBattery(hardwareId, _toBattery(reading));
-            // The device's own verdict on its solution. Recording a position
-            // it has disowned would put the car somewhere it never was.
-            return reading.hasValidPosition ? _toPositionFix(reading) : null;
-          })
+          .map((RaceBoxData reading) => _recordReading(hardwareId, reading))
           .where((PositionFix? fix) => fix != null)
           .cast<PositionFix>(),
       dispose: client.dispose,
     );
+  }
+
+  /// Folds one packet into battery/GPS-signal state and, if the receiver
+  /// vouches for it, a position fix — the one decode step both the shared
+  /// and the freshly-opened link feed through, so a driver watching the
+  /// devices screen sees the same battery and GPS reading a session does.
+  PositionFix? _recordReading(String hardwareId, RaceBoxData reading) {
+    // Before the fix test, deliberately: charge is a fact about the device
+    // and stays true whether or not the receiver likes its solution. A
+    // driver under a pit awning gets no valid fix and still deserves to know
+    // the battery is at 8%.
+    _setBattery(hardwareId, _toBattery(reading));
+    _setGpsSignal(hardwareId, toGpsSignal(reading));
+    // The device's own verdict on its solution. Recording a position it has
+    // disowned would put the car somewhere it never was.
+    return reading.hasValidPosition ? _toPositionFix(reading) : null;
   }
 
   @override
