@@ -197,6 +197,28 @@ void main() {
     expect(await first, isTrue);
   });
 
+  test(
+    'disconnect drops the link without touching the attempt record',
+    () async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService();
+      final ProviderContainer container = _container(bluetooth: bluetooth);
+      final DeviceConnectionController controller = container.read(
+        deviceConnectionControllerProvider.notifier,
+      );
+
+      await controller.connect('RACEBOX-123', ApiDeviceType.raceBoxMini);
+      await controller.disconnect('RACEBOX-123');
+
+      expect(bluetooth.disconnected, <String>['RACEBOX-123']);
+      expect(
+        container
+            .read(deviceConnectionControllerProvider)['RACEBOX-123']!
+            .failure,
+        isNull,
+      );
+    },
+  );
+
   test('unpairing forgets what we knew about the device', () async {
     // A stale "couldn't find it" outliving its device would reappear against
     // whatever next claims the identifier.

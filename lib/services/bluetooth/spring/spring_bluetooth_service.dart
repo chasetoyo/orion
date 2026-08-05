@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-
 // Both packages re-export ble_core, so `hide` keeps the shared types coming
 // from exactly one of them rather than ambiguously from both.
 import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:racebox_ble/racebox_ble.dart'
     show
         RaceBoxClient,

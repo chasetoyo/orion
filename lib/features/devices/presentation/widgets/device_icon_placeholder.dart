@@ -60,16 +60,17 @@ class _DeviceIconPainter extends CustomPainter {
 
     final double leadY = center.dy;
     final double leadLength = size.width * 0.12;
-    canvas.drawLine(
-      Offset(body.left - leadLength, leadY),
-      Offset(body.left, leadY),
-      markPaint,
-    );
-    canvas.drawLine(
-      Offset(body.right, leadY),
-      Offset(body.right + leadLength, leadY),
-      markPaint,
-    );
+    canvas
+      ..drawLine(
+        Offset(body.left - leadLength, leadY),
+        Offset(body.left, leadY),
+        markPaint,
+      )
+      ..drawLine(
+        Offset(body.right, leadY),
+        Offset(body.right + leadLength, leadY),
+        markPaint,
+      );
   }
 
   @override

@@ -695,6 +695,21 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "devicesRepairConfirm": "Unpair and scan",
+  "devicesDisconnectAction": "Disconnect",
+  "devicesGpsSignalLabel": "GPS signal",
+  "devicesGpsFixNone": "No fix",
+  "devicesGpsFixTwoD": "2D fix",
+  "devicesGpsFixThreeD": "3D fix",
+  "devicesGpsFixUnknown": "Unknown fix",
+  "devicesGpsSignalValue": "{fix} · {satellites} satellites",
+  "@devicesGpsSignalValue": {
+    "placeholders": {
+      "fix": { "type": "String" },
+      "satellites": { "type": "int" }
+    }
+  },
+  "devicesSerialNumberLabel": "Serial number",
+  "devicesDeviceIdLabel": "Device ID",
 
   "pairingTitle": "Add a device",
   "pairingPickTypeTitle": "What are you pairing?",

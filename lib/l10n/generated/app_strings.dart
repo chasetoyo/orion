@@ -2806,6 +2806,60 @@ abstract class AppStrings {
   /// **'Unpair and scan'**
   String get devicesRepairConfirm;
 
+  /// No description provided for @devicesDisconnectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get devicesDisconnectAction;
+
+  /// No description provided for @devicesGpsSignalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS signal'**
+  String get devicesGpsSignalLabel;
+
+  /// No description provided for @devicesGpsFixNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No fix'**
+  String get devicesGpsFixNone;
+
+  /// No description provided for @devicesGpsFixTwoD.
+  ///
+  /// In en, this message translates to:
+  /// **'2D fix'**
+  String get devicesGpsFixTwoD;
+
+  /// No description provided for @devicesGpsFixThreeD.
+  ///
+  /// In en, this message translates to:
+  /// **'3D fix'**
+  String get devicesGpsFixThreeD;
+
+  /// No description provided for @devicesGpsFixUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown fix'**
+  String get devicesGpsFixUnknown;
+
+  /// No description provided for @devicesGpsSignalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{fix} · {satellites} satellites'**
+  String devicesGpsSignalValue(String fix, int satellites);
+
+  /// No description provided for @devicesSerialNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial number'**
+  String get devicesSerialNumberLabel;
+
+  /// No description provided for @devicesDeviceIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID'**
+  String get devicesDeviceIdLabel;
+
   /// No description provided for @pairingTitle.
   ///
   /// In en, this message translates to:

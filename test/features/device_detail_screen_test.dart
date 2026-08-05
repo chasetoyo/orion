@@ -12,6 +12,7 @@ import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/device_battery.dart';
+import 'package:orion/services/bluetooth/device_gps_signal.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
@@ -95,7 +96,8 @@ void main() {
     await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
     await tester.pumpAndSettle();
 
-    expect(find.text('Battery · 14%'), findsOneWidget);
+    expect(find.text('Battery'), findsOneWidget);
+    expect(find.text('14%'), findsOneWidget);
     expect(find.text('Charge this before your next session.'), findsOneWidget);
   });
 
@@ -112,22 +114,56 @@ void main() {
     await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
     await tester.pumpAndSettle();
 
-    expect(find.text('Battery · 88%'), findsOneWidget);
+    expect(find.text('88%'), findsOneWidget);
     expect(find.text('Charge this before your next session.'), findsNothing);
   });
 
-  testWidgets('the hardware identifier is nowhere on the screen', (
+  testWidgets('GPS signal is shown once the device has reported one', (
     WidgetTester tester,
   ) async {
-    // It was a line under the device type. Nothing a driver can do with a
-    // CoreBluetooth UUID, and it pushed the one number they would act on —
-    // charge — further down the screen.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected)
+      ..setGpsSignal(
+        'RACEBOX-3241059358',
+        const DeviceGpsSignal(satellites: 9, fix: GpsFixQuality.threeD),
+      );
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    expect(find.text('GPS signal'), findsOneWidget);
+    expect(find.text('3D fix · 9 satellites'), findsOneWidget);
+  });
+
+  testWidgets(
+    'a connected device offers a Disconnect button that disconnects',
+    (WidgetTester tester) async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..setLink('RACEBOX-3241059358', DeviceLinkState.connected);
+
+      await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+      await tester.pumpAndSettle();
+
+      await tester.tap(_button('Disconnect'));
+      await tester.pumpAndSettle();
+
+      expect(bluetooth.disconnected, <String>['RACEBOX-3241059358']);
+    },
+  );
+
+  testWidgets('the serial number is shown without its RACEBOX- prefix', (
+    WidgetTester tester,
+  ) async {
+    // The digits are the unit's own serial, printed on the device — worth
+    // showing. The `RACEBOX-` wrapper is this app's own identifier scheme and
+    // means nothing to a driver holding the hardware.
     await tester.pumpWidget(
       _host(bluetooth: FakeBluetoothService(), remembered: false),
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('RACEBOX-3241059358'), findsNothing);
+    expect(find.text('3241059358'), findsOneWidget);
+    expect(find.textContaining('RACEBOX-'), findsNothing);
   });
 
   testWidgets('a disconnected device gets a Connect button that connects', (

@@ -1577,6 +1577,35 @@ class AppStringsEn extends AppStrings {
   String get devicesRepairConfirm => 'Unpair and scan';
 
   @override
+  String get devicesDisconnectAction => 'Disconnect';
+
+  @override
+  String get devicesGpsSignalLabel => 'GPS signal';
+
+  @override
+  String get devicesGpsFixNone => 'No fix';
+
+  @override
+  String get devicesGpsFixTwoD => '2D fix';
+
+  @override
+  String get devicesGpsFixThreeD => '3D fix';
+
+  @override
+  String get devicesGpsFixUnknown => 'Unknown fix';
+
+  @override
+  String devicesGpsSignalValue(String fix, int satellites) {
+    return '$fix · $satellites satellites';
+  }
+
+  @override
+  String get devicesSerialNumberLabel => 'Serial number';
+
+  @override
+  String get devicesDeviceIdLabel => 'Device ID';
+
+  @override
   String get pairingTitle => 'Add a device';
 
   @override

@@ -130,6 +130,12 @@ class DeviceConnectionController
     }
   }
 
+  /// Drops the link to [hardwareId], if this app holds one. Leaves the
+  /// remembered attempt state alone — a driver choosing to disconnect is not
+  /// the same fact as the last attempt having failed.
+  Future<void> disconnect(String hardwareId) =>
+      _bluetooth.disconnect(hardwareId);
+
   /// Forgets what we know about [hardwareId], for a device that has just been
   /// unpaired. A stale "couldn't find it" outliving the device it described
   /// would reappear against the next device to reuse the identifier.
