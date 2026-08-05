@@ -674,7 +674,6 @@
   },
   "devicesRemoveConfirm": "Remove",
   "devicesRemoveFailed": "Couldn't remove that device. It's still paired.",
-  "devicesForgetHint": "Also forget this device in your phone's Bluetooth settings to finish removing it.",
   "devicesSwipeHint": "Swipe a device to remove it",
   "devicesTypeRaceBoxMini": "RaceBox Mini",
   "devicesTypeVeepeak": "VEEPEAK",

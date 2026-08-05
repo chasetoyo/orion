@@ -2704,12 +2704,6 @@ abstract class AppStrings {
   /// **'Couldn\'t remove that device. It\'s still paired.'**
   String get devicesRemoveFailed;
 
-  /// No description provided for @devicesForgetHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Also forget this device in your phone\'s Bluetooth settings to finish removing it.'**
-  String get devicesForgetHint;
-
   /// No description provided for @devicesSwipeHint.
   ///
   /// In en, this message translates to:

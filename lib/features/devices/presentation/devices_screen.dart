@@ -73,9 +73,6 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
 
   Future<void> _confirmRemove(ApiDevice device) async {
     final AppStrings strings = context.strings;
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
-      context,
-    );
 
     final bool? confirmed = await RlSheet.confirm(
       context: context,
@@ -93,18 +90,11 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
         .remove(device);
 
     // A failure is reported inline by the notice above the list, driven by
-    // state — nothing to do here. Success on a platform that cannot clear the
-    // bond needs one line saying so, rather than silently leaving the device
-    // in the phone's Bluetooth settings.
+    // state — nothing to do here.
     if (removal.didRemove) {
       ref
           .read(deviceConnectionControllerProvider.notifier)
           .forget(device.hardwareId);
-    }
-    if (removal.didRemove && !removal.bondCleared && mounted) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(strings.devicesForgetHint)),
-      );
     }
   }
 

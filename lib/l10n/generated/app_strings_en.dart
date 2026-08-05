@@ -1521,10 +1521,6 @@ class AppStringsEn extends AppStrings {
       'Couldn\'t remove that device. It\'s still paired.';
 
   @override
-  String get devicesForgetHint =>
-      'Also forget this device in your phone\'s Bluetooth settings to finish removing it.';
-
-  @override
   String get devicesSwipeHint => 'Swipe a device to remove it';
 
   @override
