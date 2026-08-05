@@ -81,11 +81,6 @@ class AppDrawer extends ConsumerWidget {
                 onTap: () => _openProfile(context),
               ),
               RlListRow(
-                label: strings.menuLeaderboard,
-                icon: Icons.leaderboard_outlined,
-                value: strings.comingSoonLabel,
-              ),
-              RlListRow(
                 label: strings.menuDevices,
                 icon: Icons.settings_input_component_outlined,
                 onTap: () {
