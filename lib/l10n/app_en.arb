@@ -691,10 +691,13 @@
   },
   "devicesRepairConfirm": "Unpair and scan",
   "devicesDisconnectAction": "Disconnect",
+  "devicesInfoTitle": "Device Info",
+  "devicesNameLabel": "Name",
   "devicesStatusLabel": "Status",
   "devicesGpsSignalLabel": "GPS signal",
   "devicesSerialNumberLabel": "Serial number",
   "devicesDeviceIdLabel": "Device ID",
+  "devicesValuePlaceholder": "--",
 
   "pairingTitle": "Add a device",
   "pairingPickTypeTitle": "What are you pairing?",

@@ -2782,6 +2782,18 @@ abstract class AppStrings {
   /// **'Disconnect'**
   String get devicesDisconnectAction;
 
+  /// No description provided for @devicesInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Info'**
+  String get devicesInfoTitle;
+
+  /// No description provided for @devicesNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get devicesNameLabel;
+
   /// No description provided for @devicesStatusLabel.
   ///
   /// In en, this message translates to:
@@ -2805,6 +2817,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Device ID'**
   String get devicesDeviceIdLabel;
+
+  /// No description provided for @devicesValuePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'--'**
+  String get devicesValuePlaceholder;
 
   /// No description provided for @pairingTitle.
   ///

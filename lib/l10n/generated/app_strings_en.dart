@@ -1563,6 +1563,12 @@ class AppStringsEn extends AppStrings {
   String get devicesDisconnectAction => 'Disconnect';
 
   @override
+  String get devicesInfoTitle => 'Device Info';
+
+  @override
+  String get devicesNameLabel => 'Name';
+
+  @override
   String get devicesStatusLabel => 'Status';
 
   @override
@@ -1573,6 +1579,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get devicesDeviceIdLabel => 'Device ID';
+
+  @override
+  String get devicesValuePlaceholder => '--';
 
   @override
   String get pairingTitle => 'Add a device';

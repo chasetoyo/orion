@@ -63,7 +63,7 @@ class DeviceDetailScreen extends ConsumerWidget {
 
     return RlScaffold(
       appBar: RlAppBar(
-        title: device.deviceName,
+        title: DeviceCard.typeLabel(strings, device.deviceType),
         showBackButton: true,
         actions: <Widget>[
           RlIconButton(
@@ -72,6 +72,7 @@ class DeviceDetailScreen extends ConsumerWidget {
               size: 20,
               color: context.palette.danger,
             ),
+            bordered: false,
             semanticLabel: strings.devicesRemoveConfirm,
             onPressed: () => _remove(context, ref),
           ),
@@ -173,7 +174,7 @@ class _Identity extends ConsumerWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  DeviceCard.typeLabel(strings, device.deviceType),
+                  strings.devicesInfoTitle,
                   style: context.typography.titleLarge,
                 ),
               ),
@@ -279,6 +280,27 @@ class _InfoTable extends StatelessWidget {
 
     final List<Widget> rows = <Widget>[
       _InfoRow(
+        icon: Icons.label_outline_rounded,
+        tone: palette.inkMuted,
+        label: strings.devicesNameLabel,
+        value: device.deviceName,
+      ),
+    ];
+
+    if (isRaceBox) {
+      final (String idLabel, String idValue) = _identityRow(strings, device);
+      rows.add(
+        _InfoRow(
+          icon: Icons.fingerprint_rounded,
+          tone: palette.inkMuted,
+          label: idLabel,
+          value: idValue,
+        ),
+      );
+    }
+
+    rows.add(
+      _InfoRow(
         icon: switch (link) {
           DeviceLinkState.connected => Icons.bluetooth_connected_rounded,
           DeviceLinkState.connecting => Icons.bluetooth_searching_rounded,
@@ -296,54 +318,54 @@ class _InfoTable extends StatelessWidget {
           DeviceLinkState.disconnected => strings.devicesStatusDisconnected,
         },
       ),
-    ];
+    );
 
     if (isRaceBox) {
       // Both are readings off a live link, not facts about the device — a
       // disconnected RaceBox has nothing to say about its charge or GPS
-      // signal right now, and showing the last thing it said would read as
-      // a claim about the present rather than a memory of the past.
+      // signal right now. The row stays so the table doesn't reshuffle
+      // itself on every connect/disconnect; the placeholder is what changes.
       final DeviceBattery? currentBattery = link.isConnected ? battery : null;
-      if (currentBattery != null) {
-        rows.add(
-          _InfoRow(
-            icon: currentBattery.isCharging
-                ? Icons.battery_charging_full_rounded
-                : Icons.battery_full_rounded,
-            tone: currentBattery.isCharging
-                ? palette.accent
-                : currentBattery.isLow
-                ? palette.warning
-                : palette.success,
-            label: strings.devicesBatteryLabel,
-            value: currentBattery.isCharging
-                ? strings.devicesBatteryCharging(currentBattery.percent)
-                : strings.devicesBatteryPercent(currentBattery.percent),
-          ),
-        );
-      }
-
-      final DeviceGpsSignal? signal = link.isConnected ? gpsSignal : null;
-      if (signal != null) {
-        rows.add(
-          _InfoRow(
-            icon: signal.accuracyM != null
-                ? Icons.gps_fixed_rounded
-                : Icons.gps_not_fixed_rounded,
-            tone: signal.accuracyM != null ? palette.success : palette.inkFaint,
-            label: strings.devicesGpsSignalLabel,
-            value: _gpsValue(strings, units, signal),
-          ),
-        );
-      }
-
-      final (String label, String value) = _identityRow(strings, device);
       rows.add(
         _InfoRow(
-          icon: Icons.fingerprint_rounded,
-          tone: palette.inkMuted,
-          label: label,
-          value: value,
+          icon: currentBattery == null
+              ? Icons.battery_unknown_rounded
+              : currentBattery.isCharging
+              ? Icons.battery_charging_full_rounded
+              : Icons.battery_full_rounded,
+          tone: currentBattery == null
+              ? palette.inkFaint
+              : currentBattery.isCharging
+              ? palette.accent
+              : currentBattery.isLow
+              ? palette.warning
+              : palette.success,
+          label: strings.devicesBatteryLabel,
+          value: currentBattery == null
+              ? strings.devicesValuePlaceholder
+              : currentBattery.isCharging
+              ? strings.devicesBatteryCharging(currentBattery.percent)
+              : strings.devicesBatteryPercent(currentBattery.percent),
+        ),
+      );
+
+      final DeviceGpsSignal? signal = link.isConnected ? gpsSignal : null;
+      rows.add(
+        _InfoRow(
+          icon: signal == null
+              ? Icons.gps_off_rounded
+              : signal.accuracyM != null
+              ? Icons.gps_fixed_rounded
+              : Icons.gps_not_fixed_rounded,
+          tone: signal == null
+              ? palette.inkFaint
+              : signal.accuracyM != null
+              ? palette.success
+              : palette.inkFaint,
+          label: strings.devicesGpsSignalLabel,
+          value: signal == null
+              ? strings.devicesValuePlaceholder
+              : _gpsValue(strings, units, signal),
         ),
       );
     }
