@@ -8,6 +8,7 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/devices/application/device_connection_controller.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 
@@ -82,6 +83,26 @@ void main() {
       isTrue,
     );
   });
+
+  test(
+    'the sweep skips connecting entirely when Bluetooth is not ready',
+    () async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService(
+        availabilityResult: BluetoothAvailability.adapterOff,
+      );
+      final ProviderContainer container = _container(
+        bluetooth: bluetooth,
+        raceBox: 'RACEBOX-123',
+      );
+
+      await pumpEventQueue();
+
+      expect(bluetooth.connectRequests, isEmpty);
+      // Not recorded as a failure either — a quiet sweep with the radio off
+      // is not an error a driver asked about.
+      expect(container.read(deviceConnectionControllerProvider), isEmpty);
+    },
+  );
 
   test('nothing paired means nothing is scanned for', () async {
     final FakeBluetoothService bluetooth = FakeBluetoothService();

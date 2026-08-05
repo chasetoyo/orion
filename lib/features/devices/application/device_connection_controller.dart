@@ -99,8 +99,13 @@ class DeviceConnectionController
     if (_sweeping) return;
     _sweeping = true;
     try {
-      for (final MapEntry<String, ApiDeviceType> pairing
-          in rememberedPairings().entries) {
+      final Map<String, ApiDeviceType> pairings = rememberedPairings();
+      if (pairings.isEmpty) return;
+      // A background sweep must never itself prompt for permission or nag
+      // about a radio that's off — that's what the pairing flow is for. It
+      // simply has nothing useful to attempt this run.
+      if (!(await _bluetooth.availability()).isReady) return;
+      for (final MapEntry<String, ApiDeviceType> pairing in pairings.entries) {
         if (_disposed) return;
         await connect(pairing.key, pairing.value);
       }
