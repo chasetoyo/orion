@@ -71,8 +71,32 @@ class SpringBluetoothService implements BluetoothService {
       StreamController<Map<String, DeviceGpsSignal>>.broadcast();
 
   @override
-  Future<BluetoothAvailability> availability() async =>
-      _toAvailability(await _backend.availability());
+  Future<BluetoothAvailability> availability() async {
+    // `ble_core`'s reading of `adapterOff` on a cold launch can be iOS's
+    // `CBCentralManager` still settling out of its transient `unknown` state
+    // rather than the radio genuinely being off — see the note on
+    // [_availabilitySettleAttempts]. A radio that really is off keeps
+    // reporting it every time, so the retry costs nothing there beyond a
+    // fraction of a second before this method would have returned anyway.
+    for (int attempt = 0; attempt < _availabilitySettleAttempts; attempt++) {
+      final BleAvailability result = await _backend.availability();
+      if (result != BleAvailability.adapterOff) return _toAvailability(result);
+      if (attempt < _availabilitySettleAttempts - 1) {
+        await Future<void>.delayed(_availabilitySettleDelay);
+      }
+    }
+    return BluetoothAvailability.adapterOff;
+  }
+
+  /// How many times [availability] re-checks a reported `adapterOff` before
+  /// trusting it.
+  ///
+  /// `CBCentralManager` typically leaves `unknown` within milliseconds of
+  /// being created, so four attempts spaced 200ms apart — under a second
+  /// total — comfortably covers that without making a driver whose radio is
+  /// truly off wait long for the honest answer.
+  static const int _availabilitySettleAttempts = 4;
+  static const Duration _availabilitySettleDelay = Duration(milliseconds: 200);
 
   @override
   Future<BluetoothAvailability> request() async =>
