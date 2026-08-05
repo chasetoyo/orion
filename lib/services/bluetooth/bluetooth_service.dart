@@ -4,6 +4,7 @@ import '../api/models/api_device.dart';
 import '../obd/obd_channel.dart';
 import '../obd/obd_snapshot.dart';
 import 'device_battery.dart';
+import 'device_gps_signal.dart';
 import 'device_link.dart';
 import 'discovered_device.dart';
 
@@ -154,6 +155,17 @@ abstract interface class BluetoothService {
 
   /// The most recent battery levels, for a synchronous first build.
   Map<String, DeviceBattery> get currentBatteryLevels;
+
+  /// The RaceBox's GPS signal, for every connected device that reports one,
+  /// keyed by hardware identifier.
+  ///
+  /// Same absence convention as [batteryLevels]: arrives inside the telemetry
+  /// once linked, so a device that has never answered has no entry, and one
+  /// that drops keeps its last reading.
+  Stream<Map<String, DeviceGpsSignal>> gpsSignals();
+
+  /// The most recent GPS signal readings, for a synchronous first build.
+  Map<String, DeviceGpsSignal> get currentGpsSignals;
 
   /// Releases every link and any scan in progress.
   Future<void> dispose();

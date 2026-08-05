@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'bluetooth_service.dart';
 import 'device_battery.dart';
+import 'device_gps_signal.dart';
 import 'device_link.dart';
 import 'spring/spring_bluetooth_service.dart';
 
@@ -47,6 +48,13 @@ final StreamProvider<Map<String, DeviceBattery>> deviceBatteryProvider =
     StreamProvider<Map<String, DeviceBattery>>((Ref ref) {
       return ref.watch(bluetoothServiceProvider).batteryLevels();
     }, name: 'deviceBattery');
+
+/// GPS signal for every connected device that reports one, keyed by hardware
+/// identifier. Same absence convention as [deviceBatteryProvider].
+final StreamProvider<Map<String, DeviceGpsSignal>> deviceGpsSignalProvider =
+    StreamProvider<Map<String, DeviceGpsSignal>>((Ref ref) {
+      return ref.watch(bluetoothServiceProvider).gpsSignals();
+    }, name: 'deviceGpsSignal');
 
 /// The radio and permission state, for the screens that must explain
 /// themselves before scanning.

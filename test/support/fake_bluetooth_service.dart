@@ -6,6 +6,7 @@ import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/device_battery.dart';
+import 'package:orion/services/bluetooth/device_gps_signal.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/bluetooth/discovered_device.dart';
 import 'package:orion/services/obd/obd_channel.dart';
@@ -49,6 +50,10 @@ class FakeBluetoothService implements BluetoothService {
   final Map<String, DeviceBattery> _batteries = <String, DeviceBattery>{};
   final StreamController<Map<String, DeviceBattery>> _batteryStates =
       StreamController<Map<String, DeviceBattery>>.broadcast();
+
+  final Map<String, DeviceGpsSignal> _gpsSignals = <String, DeviceGpsSignal>{};
+  final StreamController<Map<String, DeviceGpsSignal>> _gpsSignalStates =
+      StreamController<Map<String, DeviceGpsSignal>>.broadcast();
 
   @override
   Future<BluetoothAvailability> availability() async => availabilityResult;
@@ -225,10 +230,29 @@ class FakeBluetoothService implements BluetoothService {
       Map<String, DeviceBattery>.unmodifiable(_batteries);
 
   @override
+  Stream<Map<String, DeviceGpsSignal>> gpsSignals() async* {
+    yield currentGpsSignals;
+    yield* _gpsSignalStates.stream;
+  }
+
+  @override
+  Map<String, DeviceGpsSignal> get currentGpsSignals =>
+      Map<String, DeviceGpsSignal>.unmodifiable(_gpsSignals);
+
+  /// Reports a GPS signal reading, as though the device had pushed a data
+  /// packet.
+  void setGpsSignal(String hardwareId, DeviceGpsSignal signal) {
+    _gpsSignals[hardwareId] = signal;
+    if (_gpsSignalStates.isClosed) return;
+    _gpsSignalStates.add(currentGpsSignals);
+  }
+
+  @override
   Future<void> dispose() async {
     disposed = true;
     await _linkStates.close();
     await _batteryStates.close();
+    await _gpsSignalStates.close();
     if (!obdController.isClosed) await obdController.close();
   }
 

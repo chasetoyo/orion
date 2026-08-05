@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 // Both packages re-export ble_core, so `hide` keeps the shared types coming
 // from exactly one of them rather than ambiguously from both.
 import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
@@ -8,6 +10,7 @@ import 'package:racebox_ble/racebox_ble.dart'
     show
         RaceBoxClient,
         RaceBoxData,
+        RaceBoxFixStatus,
         UbxFrame,
         UbxFramer,
         raceBoxProfile,
@@ -23,6 +26,7 @@ import '../../obd/obd_channel.dart';
 import '../../obd/obd_snapshot.dart';
 import '../bluetooth_service.dart';
 import '../device_battery.dart';
+import '../device_gps_signal.dart';
 import '../device_link.dart';
 import '../discovered_device.dart';
 import '../shared_device_feed.dart';
@@ -62,6 +66,10 @@ class SpringBluetoothService implements BluetoothService {
       <String, StreamSubscription<List<int>>>{};
   final StreamController<Map<String, DeviceBattery>> _batteryStates =
       StreamController<Map<String, DeviceBattery>>.broadcast();
+
+  final Map<String, DeviceGpsSignal> _gpsSignals = <String, DeviceGpsSignal>{};
+  final StreamController<Map<String, DeviceGpsSignal>> _gpsSignalStates =
+      StreamController<Map<String, DeviceGpsSignal>>.broadcast();
 
   @override
   Future<BluetoothAvailability> availability() async =>
@@ -499,7 +507,9 @@ class SpringBluetoothService implements BluetoothService {
     // charge would leave a reading with nothing to attach to, and would
     // reappear against the next device to reuse the identifier.
     _batteries.remove(hardwareId);
+    _gpsSignals.remove(hardwareId);
     if (!_batteryStates.isClosed) _batteryStates.add(currentBatteryLevels);
+    if (!_gpsSignalStates.isClosed) _gpsSignalStates.add(currentGpsSignals);
 
     // Nothing to bond against if we never learned the platform handle, which
     // is the case for a device paired in an earlier app run and not yet seen
@@ -530,6 +540,16 @@ class SpringBluetoothService implements BluetoothService {
       Map<String, DeviceBattery>.unmodifiable(_batteries);
 
   @override
+  Stream<Map<String, DeviceGpsSignal>> gpsSignals() async* {
+    yield currentGpsSignals;
+    yield* _gpsSignalStates.stream;
+  }
+
+  @override
+  Map<String, DeviceGpsSignal> get currentGpsSignals =>
+      Map<String, DeviceGpsSignal>.unmodifiable(_gpsSignals);
+
+  @override
   Future<void> dispose() async {
     for (final SharedDeviceFeed<PositionFix> feed
         in List<SharedDeviceFeed<PositionFix>>.of(_raceBoxFeeds.values)) {
@@ -553,9 +573,11 @@ class SpringBluetoothService implements BluetoothService {
     _platformIds.clear();
     _links.clear();
     _batteries.clear();
+    _gpsSignals.clear();
     await _backend.dispose();
     await _linkStates.close();
     await _batteryStates.close();
+    await _gpsSignalStates.close();
   }
 
   /// Follows a link so a mid-drive dropout reaches the card rather than
@@ -602,7 +624,9 @@ class SpringBluetoothService implements BluetoothService {
       for (final UbxFrame frame in framer.add(chunk)) {
         if (!frame.isRaceBoxData) continue;
         final RaceBoxData? reading = RaceBoxData.decode(frame.payload);
-        if (reading != null) _setBattery(hardwareId, _toBattery(reading));
+        if (reading == null) continue;
+        _setBattery(hardwareId, _toBattery(reading));
+        _setGpsSignal(hardwareId, toGpsSignal(reading));
       }
     });
   }
@@ -625,6 +649,29 @@ class SpringBluetoothService implements BluetoothService {
     _batteries[hardwareId] = battery;
     if (_batteryStates.isClosed) return;
     _batteryStates.add(currentBatteryLevels);
+  }
+
+  /// The Mini's reading of its own GPS solution.
+  ///
+  /// Public and `@visibleForTesting` rather than private: `RaceBoxData`'s
+  /// constructor is public, so a test can build one directly and check this
+  /// mapping without decoding raw UBX bytes.
+  @visibleForTesting
+  static DeviceGpsSignal toGpsSignal(RaceBoxData reading) => DeviceGpsSignal(
+    satellites: reading.satellites,
+    fix: switch (reading.fixStatus) {
+      RaceBoxFixStatus.none => GpsFixQuality.none,
+      RaceBoxFixStatus.fix2d => GpsFixQuality.twoD,
+      RaceBoxFixStatus.fix3d => GpsFixQuality.threeD,
+      RaceBoxFixStatus.unknown => GpsFixQuality.unknown,
+    },
+  );
+
+  void _setGpsSignal(String hardwareId, DeviceGpsSignal signal) {
+    if (_gpsSignals[hardwareId] == signal) return;
+    _gpsSignals[hardwareId] = signal;
+    if (_gpsSignalStates.isClosed) return;
+    _gpsSignalStates.add(currentGpsSignals);
   }
 
   /// Resolves the identifier this device will be recorded under.
