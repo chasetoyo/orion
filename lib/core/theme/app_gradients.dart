@@ -20,7 +20,7 @@ abstract final class AppGradients {
   /// with a hint of depth. Cut to a third, it does what it was for: you see it
   /// once and then stop seeing it.
   static LinearGradient canvas(AppPalette palette) {
-    final double wash = palette.isDark ? 0.07 : 0.022;
+    final double wash = 0.015;
     return LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
