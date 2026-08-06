@@ -45,8 +45,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/ble_core"
-      ref: e48fed0ef53212cc53ea5286c53b258a1d3209bc
-      resolved-ref: e48fed0ef53212cc53ea5286c53b258a1d3209bc
+      ref: "9c8d3b69a8209421096108e8929c016093c53662"
+      resolved-ref: "9c8d3b69a8209421096108e8929c016093c53662"
       url: "git@github.com:chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -270,8 +270,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/elm327_obd"
-      ref: e48fed0ef53212cc53ea5286c53b258a1d3209bc
-      resolved-ref: e48fed0ef53212cc53ea5286c53b258a1d3209bc
+      ref: "9c8d3b69a8209421096108e8929c016093c53662"
+      resolved-ref: "9c8d3b69a8209421096108e8929c016093c53662"
       url: "git@github.com:chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -279,8 +279,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/elm327_obd_bluetooth"
-      ref: diagnose-gatt-profile-failures
-      resolved-ref: e48fed0ef53212cc53ea5286c53b258a1d3209bc
+      ref: main
+      resolved-ref: "9c8d3b69a8209421096108e8929c016093c53662"
       url: "git@github.com:chasetoyo/spring.git"
     source: git
     version: "0.2.0"
@@ -1012,8 +1012,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/racebox_ble"
-      ref: diagnose-gatt-profile-failures
-      resolved-ref: e48fed0ef53212cc53ea5286c53b258a1d3209bc
+      ref: main
+      resolved-ref: "9c8d3b69a8209421096108e8929c016093c53662"
       url: "git@github.com:chasetoyo/spring.git"
     source: git
     version: "0.1.0"
