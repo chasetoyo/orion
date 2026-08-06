@@ -2953,7 +2953,7 @@ abstract class AppStrings {
   /// No description provided for @devicesStatusDisconnected.
   ///
   /// In en, this message translates to:
-  /// **'Not connected'**
+  /// **'Disconnected'**
   String get devicesStatusDisconnected;
 
   /// No description provided for @devicesBatteryLabel.
@@ -3028,6 +3028,18 @@ abstract class AppStrings {
   /// **'Unsupported device'**
   String get devicesTypeUnknown;
 
+  /// No description provided for @devicesRoleRaceBoxMini.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS lap timer'**
+  String get devicesRoleRaceBoxMini;
+
+  /// No description provided for @devicesRoleVeepeak.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD-II adapter'**
+  String get devicesRoleVeepeak;
+
   /// No description provided for @devicesConnectAction.
   ///
   /// In en, this message translates to:
@@ -3045,6 +3057,18 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Disconnect'**
   String get devicesDisconnectAction;
+
+  /// No description provided for @devicesInfoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Device info'**
+  String get devicesInfoAction;
+
+  /// No description provided for @devicesRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove device'**
+  String get devicesRemoveAction;
 
   /// No description provided for @devicesInfoTitle.
   ///
@@ -3085,13 +3109,13 @@ abstract class AppStrings {
   /// No description provided for @devicesFirmwareLabel.
   ///
   /// In en, this message translates to:
-  /// **'Firmware'**
+  /// **'Firmware revision'**
   String get devicesFirmwareLabel;
 
   /// No description provided for @devicesHardwareLabel.
   ///
   /// In en, this message translates to:
-  /// **'Hardware'**
+  /// **'Hardware revision'**
   String get devicesHardwareLabel;
 
   /// No description provided for @devicesManufacturerLabel.
@@ -3154,11 +3178,23 @@ abstract class AppStrings {
   /// **'Add a device'**
   String get pairingTitle;
 
+  /// No description provided for @pairingScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair device'**
+  String get pairingScanTitle;
+
   /// No description provided for @pairingPickTypeTitle.
   ///
   /// In en, this message translates to:
   /// **'What are you pairing?'**
   String get pairingPickTypeTitle;
+
+  /// No description provided for @pairingPickTypeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the hardware you want to pair. Orion holds one of each.'**
+  String get pairingPickTypeBody;
 
   /// No description provided for @pairingScanningLabel.
   ///

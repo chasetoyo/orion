@@ -87,7 +87,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     });
 
     return RlScaffold(
-      appBar: RlAppBar(title: strings.pairingTitle, showBackButton: true),
+      appBar: RlAppBar(title: strings.pairingScanTitle, showBackButton: true),
       body: RlPageWidth(
         child: _checked
             ? _ScanBody(state: pairing, type: widget.type)

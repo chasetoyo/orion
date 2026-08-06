@@ -1654,7 +1654,7 @@ class AppStringsEn extends AppStrings {
   String get devicesStatusConnecting => 'Connecting';
 
   @override
-  String get devicesStatusDisconnected => 'Not connected';
+  String get devicesStatusDisconnected => 'Disconnected';
 
   @override
   String get devicesBatteryLabel => 'Battery';
@@ -1700,6 +1700,12 @@ class AppStringsEn extends AppStrings {
   String get devicesTypeUnknown => 'Unsupported device';
 
   @override
+  String get devicesRoleRaceBoxMini => 'GPS lap timer';
+
+  @override
+  String get devicesRoleVeepeak => 'OBD-II adapter';
+
+  @override
   String get devicesConnectAction => 'Connect';
 
   @override
@@ -1707,6 +1713,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get devicesDisconnectAction => 'Disconnect';
+
+  @override
+  String get devicesInfoAction => 'Device info';
+
+  @override
+  String get devicesRemoveAction => 'Remove device';
 
   @override
   String get devicesInfoTitle => 'Device Info';
@@ -1727,10 +1739,10 @@ class AppStringsEn extends AppStrings {
   String get devicesModelLabel => 'Model';
 
   @override
-  String get devicesFirmwareLabel => 'Firmware';
+  String get devicesFirmwareLabel => 'Firmware revision';
 
   @override
-  String get devicesHardwareLabel => 'Hardware';
+  String get devicesHardwareLabel => 'Hardware revision';
 
   @override
   String get devicesManufacturerLabel => 'Manufacturer';
@@ -1765,7 +1777,14 @@ class AppStringsEn extends AppStrings {
   String get pairingTitle => 'Add a device';
 
   @override
+  String get pairingScanTitle => 'Pair device';
+
+  @override
   String get pairingPickTypeTitle => 'What are you pairing?';
+
+  @override
+  String get pairingPickTypeBody =>
+      'Pick the hardware you want to pair. Orion holds one of each.';
 
   @override
   String get pairingScanningLabel => 'Scanning…';

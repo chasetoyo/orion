@@ -76,17 +76,17 @@ class _DeviceLinkPillState extends State<DeviceLinkPill>
       DeviceLinkState.connected => (
         strings.devicesStatusConnected,
         palette.linkUp,
-        Icons.bluetooth_connected_rounded,
+        Icons.circle_rounded,
       ),
       DeviceLinkState.connecting => (
         strings.devicesStatusConnecting,
         palette.linkPending,
-        Icons.bluetooth_searching_rounded,
+        Icons.circle_rounded,
       ),
       DeviceLinkState.disconnected => (
         strings.devicesStatusDisconnected,
         palette.linkDown,
-        Icons.bluetooth_disabled_rounded,
+        Icons.circle_rounded,
       ),
     };
 

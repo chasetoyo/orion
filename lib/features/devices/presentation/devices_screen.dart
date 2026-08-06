@@ -23,10 +23,10 @@ import '../../../widgets/rl_swipe_action.dart';
 import '../application/device_connection_controller.dart';
 import '../application/devices_controller.dart';
 import 'device_detail_screen.dart';
+import 'device_kind_screen.dart';
 import 'pairing_screen.dart';
 import 'widgets/bluetooth_gate.dart';
 import 'widgets/device_card.dart';
-import 'widgets/device_kind_sheet.dart';
 
 /// The paired-device list, reached from the drawer.
 ///
@@ -58,13 +58,12 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
 
   Future<void> _addDevice() async {
     final NavigatorState navigator = Navigator.of(context);
-    // Before the kind sheet, not after: asking which device is being paired
+    // Before the kind screen, not after: asking which device is being paired
     // and only then admitting the radio is off wastes the one answer we got.
     if (!await ensureBluetoothReady(context, ref) || !mounted) return;
 
-    final ApiDeviceType? type = await showDeviceKindSheet(
-      context,
-      paired: _pairedTypes,
+    final ApiDeviceType? type = await navigator.push(
+      DeviceKindScreen.route(paired: _pairedTypes),
     );
     if (type == null || !mounted) return;
 

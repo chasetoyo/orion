@@ -16,6 +16,11 @@ import 'device_link_pill.dart';
 /// One paired device, in its own card: what it is, whether we can talk to it
 /// right now, and how much charge it has left.
 ///
+/// Laid out in two bands. The top names the hardware beside its mark; the
+/// bottom carries the two readings that change — charge on the left, link on
+/// the right — so a driver scanning the list reads a column of states rather
+/// than hunting for them among labels.
+///
 /// It used to carry the hardware identifier as a third line. That was a MAC
 /// address or a CoreBluetooth UUID — nothing a driver can act on, and nothing
 /// that distinguishes two cards, since an account holds one device per type.
@@ -50,10 +55,6 @@ class DeviceCard extends StatelessWidget {
           ? null
           : context.palette.ink.withValues(alpha: 0.04),
       child: RlCard(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.md,
-        ),
         child: _Body(
           device: device,
           linkState: linkState,
@@ -70,6 +71,18 @@ class DeviceCard extends StatelessWidget {
         ApiDeviceType.raceBoxMini => strings.devicesTypeRaceBoxMini,
         ApiDeviceType.veepeak => strings.devicesTypeVeepeak,
         ApiDeviceType.unknown => strings.devicesTypeUnknown,
+      };
+
+  /// What the hardware is *for*, under its name.
+  ///
+  /// Null for a type this build does not know, which is the one case where we
+  /// genuinely cannot say — inventing a role for it would be a guess printed
+  /// as a fact.
+  static String? roleLabel(AppStrings strings, ApiDeviceType type) =>
+      switch (type) {
+        ApiDeviceType.raceBoxMini => strings.devicesRoleRaceBoxMini,
+        ApiDeviceType.veepeak => strings.devicesRoleVeepeak,
+        ApiDeviceType.unknown => null,
       };
 }
 
@@ -88,31 +101,54 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final String? role = DeviceCard.roleLabel(strings, device.deviceType);
+    final bool hasCharge = battery != null && linkState.isConnected;
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const DeviceIconPlaceholder(),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                DeviceCard.typeLabel(strings, device.deviceType),
-                style: context.typography.titleMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    DeviceCard.typeLabel(strings, device.deviceType),
+                    style: context.typography.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (role != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      role,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: context.palette.inkFaint,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(height: AppSpacing.xxs),
-              if (battery != null && linkState.isConnected) ...<Widget>[
-                const SizedBox(height: AppSpacing.xs),
-                DeviceBatteryReadout(battery: battery!, compact: true),
-              ],
-            ],
-          ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            const DeviceIconPlaceholder(size: 56),
+          ],
         ),
-        const SizedBox(width: AppSpacing.md),
-        DeviceLinkPill(state: linkState),
+        const SizedBox(height: AppSpacing.lg),
+        Row(
+          children: <Widget>[
+            // The gap holds whether or not there is a reading, so the link pill
+            // sits on the same baseline across every card in the list.
+            if (hasCharge)
+              DeviceBatteryReadout(battery: battery!, compact: true),
+            const Spacer(),
+            DeviceLinkPill(state: linkState),
+          ],
+        ),
       ],
     );
   }

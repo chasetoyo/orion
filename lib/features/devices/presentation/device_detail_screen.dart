@@ -10,13 +10,9 @@ import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/device_battery.dart';
 import '../../../services/bluetooth/device_gps_signal.dart';
-import '../../../services/bluetooth/device_information.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
-import '../../../widgets/rl_card.dart';
-import '../../../widgets/rl_icon_button.dart';
-import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
@@ -25,7 +21,12 @@ import '../../obd/presentation/obd_channels_screen.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/device_connection_controller.dart';
 import '../application/devices_controller.dart';
+import 'device_info_screen.dart';
 import 'widgets/bluetooth_gate.dart';
+import 'widgets/device_action_row.dart';
+import 'widgets/device_card.dart';
+import 'widgets/device_icon_placeholder.dart';
+import 'widgets/device_readings_strip.dart';
 
 /// One device: what it is, whether we can reach it, and how to fix it if not.
 ///
@@ -33,6 +34,12 @@ import 'widgets/bluetooth_gate.dart';
 /// OBD-II adapter was tappable, straight through to its channel list, so a
 /// RaceBox that would not connect offered a driver nothing at all to do about
 /// it.
+///
+/// The screen opens on the hardware itself, then on everything it is reporting
+/// right now, read across in one strip. That is the whole question someone
+/// standing beside their car has. Everything that is a *fact* rather than a
+/// reading — serials, revisions, what the device calls itself — sits behind the
+/// Device info row, where it can be read out without being in the way.
 class DeviceDetailScreen extends ConsumerWidget {
   const DeviceDetailScreen({required this.device, super.key});
 
@@ -58,54 +65,90 @@ class DeviceDetailScreen extends ConsumerWidget {
     final DeviceGpsSignal? gpsSignal =
         (ref.watch(deviceGpsSignalProvider).valueOrNull ??
         const <String, DeviceGpsSignal>{})[device.hardwareId];
-    final DeviceInformation? info =
-        (ref.watch(deviceInformationProvider).valueOrNull ??
-        const <String, DeviceInformation>{})[device.hardwareId];
     final UnitSystem units = ref.watch(unitsProvider);
+    final bool isLowOnCharge =
+        link.isConnected &&
+        battery != null &&
+        battery.isLow &&
+        !battery.isCharging;
 
     return RlScaffold(
       appBar: RlAppBar(
-        title: strings.devicesInfoTitle,
+        title: DeviceCard.typeLabel(strings, device.deviceType),
+        eyebrow: DeviceCard.roleLabel(strings, device.deviceType),
         showBackButton: true,
-        actions: <Widget>[
-          RlIconButton(
-            icon: Icon(
-              Icons.delete_outline_rounded,
-              size: 20,
-              color: context.palette.danger,
-            ),
-            bordered: false,
-            semanticLabel: strings.devicesRemoveConfirm,
-            onPressed: () => _remove(context, ref),
-          ),
-        ],
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
         children: <Widget>[
           RlPageWidth(
-            child: _Identity(
-              device: device,
-              link: link,
-              attempt: attempt,
-              battery: battery,
-              gpsSignal: gpsSignal,
-              info: info,
-              units: units,
-            ),
-          ),
-          if (device.deviceType == ApiDeviceType.veepeak)
-            RlPageWidth(
-              child: Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.lg),
-                child: RlListRow(
-                  label: strings.devicesChannelsAction,
-                  icon: Icons.tune_rounded,
-                  onTap: () =>
-                      Navigator.of(context).push(ObdChannelsScreen.route()),
-                ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutter,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const SizedBox(height: AppSpacing.xl),
+                  const Center(child: DeviceIconPlaceholder(size: 152)),
+                  const SizedBox(height: AppSpacing.xl),
+                  DeviceReadingsStrip(
+                    device: device,
+                    link: link,
+                    units: units,
+                    battery: battery,
+                    gpsSignal: gpsSignal,
+                  ),
+                  if (isLowOnCharge) ...<Widget>[
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      strings.devicesBatteryLowHint,
+                      textAlign: TextAlign.center,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: context.palette.warning,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xl),
+                  _LinkControl(device: device, link: link, attempt: attempt),
+                  const SizedBox(height: AppSpacing.xl),
+                  DeviceActionGroup(
+                    children: <Widget>[
+                      DeviceActionRow(
+                        icon: Icons.info_outline_rounded,
+                        label: strings.devicesInfoAction,
+                        onTap: () => Navigator.of(
+                          context,
+                        ).push(DeviceInfoScreen.route(device)),
+                      ),
+                      if (device.deviceType == ApiDeviceType.veepeak)
+                        DeviceActionRow(
+                          icon: Icons.tune_rounded,
+                          label: strings.devicesChannelsAction,
+                          onTap: () => Navigator.of(
+                            context,
+                          ).push(ObdChannelsScreen.route()),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  // Its own box, a gap away from the two rows that only
+                  // navigate. Unpairing is the one thing on this screen that
+                  // cannot be undone by pressing back.
+                  DeviceActionGroup(
+                    children: <Widget>[
+                      DeviceActionRow(
+                        icon: Icons.delete_outline_rounded,
+                        label: strings.devicesRemoveAction,
+                        tone: context.palette.danger,
+                        onTap: () => _remove(context, ref),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
+          ),
         ],
       ),
     );
@@ -139,332 +182,63 @@ class DeviceDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Identity extends ConsumerWidget {
-  const _Identity({
+/// Connect or disconnect, and the reason the last attempt failed.
+class _LinkControl extends ConsumerWidget {
+  const _LinkControl({
     required this.device,
     required this.link,
     required this.attempt,
-    required this.units,
-    this.battery,
-    this.gpsSignal,
-    this.info,
   });
 
   final ApiDevice device;
   final DeviceLinkState link;
   final DeviceConnectAttempt attempt;
-  final UnitSystem units;
-  final DeviceBattery? battery;
-  final DeviceGpsSignal? gpsSignal;
-  final DeviceInformation? info;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final bool busy = attempt.inProgress || link == DeviceLinkState.connecting;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const SizedBox(height: AppSpacing.gutter),
-          RlCard(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.xs,
-            ),
-            child: _InfoTable(
-              device: device,
-              link: link,
-              battery: battery,
-              gpsSignal: gpsSignal,
-              info: info,
-              units: units,
-            ),
-          ),
-          if (link.isConnected &&
-              battery != null &&
-              battery!.isLow) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              strings.devicesBatteryLowHint,
-              style: context.typography.bodySmall?.copyWith(
-                color: context.palette.warning,
-              ),
-            ),
-          ],
-
-          // Only ever the reason for an attempt that has finished. Leaving the
-          // last failure on screen while a fresh one is running would have a
-          // driver reading about the try before the one they are watching.
-          if (attempt.failure != null && !busy) ...<Widget>[
-            const SizedBox(height: AppSpacing.md),
-            RlNotice(message: attempt.failure!.describe(strings)),
-          ],
-
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // Only ever the reason for an attempt that has finished. Leaving the
+        // last failure on screen while a fresh one is running would have a
+        // driver reading about the try before the one they are watching.
+        if (attempt.failure != null && !busy) ...<Widget>[
+          RlNotice(message: attempt.failure!.describe(strings)),
           const SizedBox(height: AppSpacing.lg),
-          if (link.isConnected)
-            RlButton(
-              label: strings.devicesDisconnectAction,
-              variant: RlButtonVariant.secondary,
-              onPressed: () => ref
-                  .read(deviceConnectionControllerProvider.notifier)
-                  .disconnect(device.hardwareId),
-            )
-          else
-            RlButton(
-              label: strings.devicesConnectAction,
-              isBusy: busy,
-              onPressed: () => _connect(context, ref),
-            ),
         ],
-      ),
+        // Connect is the screen's one gradient button: it is what a driver came
+        // to press. Once the link is up there is nothing to commit to, so the
+        // same slot drops to an outline rather than shouting an action nobody
+        // is looking for.
+        if (link.isConnected)
+          RlButton(
+            label: strings.devicesDisconnectAction,
+            icon: Icons.link_off_rounded,
+            variant: RlButtonVariant.secondary,
+            onPressed: () => ref
+                .read(deviceConnectionControllerProvider.notifier)
+                .disconnect(device.hardwareId),
+          )
+        else
+          RlButton(
+            label: strings.devicesConnectAction,
+            icon: Icons.bluetooth_rounded,
+            isBusy: busy,
+            onPressed: () => _connect(context, ref),
+          ),
+      ],
     );
   }
 
   /// The radio is checked here rather than on the way in, so a screen that is
-  /// mostly a table of facts stays a table of facts.
+  /// mostly a picture of some hardware stays a picture of some hardware.
   Future<void> _connect(BuildContext context, WidgetRef ref) async {
     if (!await ensureBluetoothReady(context, ref)) return;
     await ref
         .read(deviceConnectionControllerProvider.notifier)
         .connect(device.hardwareId, device.deviceType);
-  }
-}
-
-/// The device's facts, one icon-led row apiece: connection status always, and
-/// for a RaceBox, battery and GPS signal, then whatever it published about
-/// itself.
-///
-/// The two halves behave differently on purpose. Battery and GPS are readings
-/// off a live link, so their rows persist and their *values* fall back to a
-/// placeholder when it drops. What the device says it is — model, serial,
-/// revisions, maker — is not a reading at all, so those rows appear once the
-/// device has answered and then simply stay.
-class _InfoTable extends StatelessWidget {
-  const _InfoTable({
-    required this.device,
-    required this.link,
-    required this.units,
-    this.battery,
-    this.gpsSignal,
-    this.info,
-  });
-
-  final ApiDevice device;
-  final DeviceLinkState link;
-  final UnitSystem units;
-  final DeviceBattery? battery;
-  final DeviceGpsSignal? gpsSignal;
-  final DeviceInformation? info;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final bool isRaceBox = device.deviceType == ApiDeviceType.raceBoxMini;
-
-    final List<Widget> rows = <Widget>[
-      _InfoRow(
-        icon: Icons.label_outline_rounded,
-        tone: palette.inkMuted,
-        label: strings.devicesNameLabel,
-        value: device.deviceName,
-      ),
-      _InfoRow(
-        icon: switch (link) {
-          DeviceLinkState.connected => Icons.bluetooth_connected_rounded,
-          DeviceLinkState.connecting => Icons.bluetooth_searching_rounded,
-          DeviceLinkState.disconnected => Icons.bluetooth_disabled_rounded,
-        },
-        tone: switch (link) {
-          DeviceLinkState.connected => palette.linkUp,
-          DeviceLinkState.connecting => palette.linkPending,
-          DeviceLinkState.disconnected => palette.linkDown,
-        },
-        label: strings.devicesStatusLabel,
-        value: switch (link) {
-          DeviceLinkState.connected => strings.devicesStatusConnected,
-          DeviceLinkState.connecting => strings.devicesStatusConnecting,
-          DeviceLinkState.disconnected => strings.devicesStatusDisconnected,
-        },
-      ),
-    ];
-
-    if (isRaceBox) {
-      // Both are readings off a live link, not facts about the device — a
-      // disconnected RaceBox has nothing to say about its charge or GPS
-      // signal right now. The row stays so the table doesn't reshuffle
-      // itself on every connect/disconnect; the placeholder is what changes.
-      final DeviceBattery? currentBattery = link.isConnected ? battery : null;
-      rows.add(
-        _InfoRow(
-          icon: currentBattery == null
-              ? Icons.battery_unknown_rounded
-              : currentBattery.isCharging
-              ? Icons.battery_charging_full_rounded
-              : Icons.battery_full_rounded,
-          tone: currentBattery == null
-              ? palette.inkFaint
-              : currentBattery.isCharging
-              ? palette.accent
-              : currentBattery.isLow
-              ? palette.warning
-              : palette.success,
-          label: strings.devicesBatteryLabel,
-          value: currentBattery == null
-              ? strings.devicesValuePlaceholder
-              : currentBattery.isCharging
-              ? strings.devicesBatteryCharging(currentBattery.percent)
-              : strings.devicesBatteryPercent(currentBattery.percent),
-        ),
-      );
-
-      final DeviceGpsSignal? signal = link.isConnected ? gpsSignal : null;
-      rows.add(
-        _InfoRow(
-          icon: signal == null
-              ? Icons.gps_off_rounded
-              : signal.accuracyM != null
-              ? Icons.gps_fixed_rounded
-              : Icons.gps_not_fixed_rounded,
-          tone: signal == null
-              ? palette.inkFaint
-              : signal.accuracyM != null
-              ? palette.success
-              : palette.inkFaint,
-          label: strings.devicesGpsSignalLabel,
-          value: signal == null
-              ? strings.devicesValuePlaceholder
-              : _gpsValue(strings, units, signal),
-        ),
-      );
-
-      // Only what the device actually published. A row reading "--" beside
-      // "Hardware" forever would state that we know the revision and it is
-      // blank, when the truth is this unit does not carry that characteristic
-      // — and every field in the service is optional.
-      final DeviceInformation published = info ?? const DeviceInformation();
-      for (final (IconData icon, String label, String? value)
-          in <(IconData, String, String?)>[
-            (
-              Icons.devices_other_rounded,
-              strings.devicesModelLabel,
-              published.modelNumber,
-            ),
-            (
-              Icons.tag_rounded,
-              strings.devicesSerialNumberLabel,
-              published.serialNumber,
-            ),
-            (
-              Icons.system_update_alt_rounded,
-              strings.devicesFirmwareLabel,
-              published.firmwareRevision,
-            ),
-            (
-              Icons.memory_rounded,
-              strings.devicesHardwareLabel,
-              published.hardwareRevision,
-            ),
-            (
-              Icons.factory_rounded,
-              strings.devicesManufacturerLabel,
-              published.manufacturer,
-            ),
-          ]) {
-        if (value == null) continue;
-        rows.add(
-          _InfoRow(
-            icon: icon,
-            // Muted throughout: these are facts, not status. Tinting them the
-            // way the link and battery rows are tinted would invent a
-            // good/bad reading where there is none.
-            tone: palette.inkMuted,
-            label: label,
-            value: value,
-          ),
-        );
-      }
-    }
-
-    return Column(
-      children: <Widget>[
-        for (int i = 0; i < rows.length; i++) ...<Widget>[
-          if (i > 0) Divider(height: 1, color: palette.hairline),
-          rows[i],
-        ],
-      ],
-    );
-  }
-
-  static String _gpsValue(
-    AppStrings strings,
-    UnitSystem units,
-    DeviceGpsSignal signal,
-  ) {
-    final int? accuracyM = signal.accuracyM;
-    return <String>[
-      if (accuracyM != null)
-        units == UnitSystem.metric
-            ? strings.timerReadyAccuracyMetres(accuracyM)
-            : strings.timerReadyAccuracyFeet(
-                Distance.fromMetres(accuracyM.toDouble()).feet.round(),
-              ),
-      strings.timerReadySatellites(signal.satellites),
-    ].join(' · ');
-  }
-}
-
-/// One fact about the device: a tinted icon, what it is, and its current
-/// value in full contrast — the number a driver is here to read.
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.tone,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final Color tone;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: tone.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 16, color: tone),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              label,
-              style: context.typography.bodyMedium?.copyWith(
-                color: palette.inkMuted,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            value,
-            style: context.typography.bodyLarge?.copyWith(color: palette.ink),
-          ),
-        ],
-      ),
-    );
   }
 }

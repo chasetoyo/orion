@@ -7,6 +7,11 @@ import '../../../../core/theme/app_theme.dart';
 /// Custom-painted rather than an asset — the house rule for marks and motifs
 /// — so it inherits the palette and scales cleanly. Every device gets the
 /// same glyph today; nothing here reads the device type.
+///
+/// It serves two jobs at two very different sizes: the thumbnail on a list
+/// card, and the hero image at the top of the detail screen standing in for a
+/// product photo. The stroke scales with the box for that reason — a weight
+/// that reads as a drawn line at 40pt is a hairline at 150.
 class DeviceIconPlaceholder extends StatelessWidget {
   const DeviceIconPlaceholder({this.size = 40, super.key});
 
@@ -47,14 +52,18 @@ class _DeviceIconPainter extends CustomPainter {
       width: bodyWidth,
       height: bodyHeight,
     );
+    final double strokeWidth = (size.shortestSide * 0.04).clamp(1.6, 5.0);
     final Paint markPaint = Paint()
       ..color = mark
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
+      ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
     canvas.drawRRect(
-      RRect.fromRectAndRadius(body, const Radius.circular(2.5)),
+      RRect.fromRectAndRadius(
+        body,
+        Radius.circular(size.shortestSide * 0.0625),
+      ),
       markPaint,
     );
 
