@@ -231,7 +231,13 @@ class _ControlsState extends ConsumerState<_Controls> {
 
               Row(
                 children: <Widget>[
-                  for (final TrackEditorTool tool in TrackEditorTool.values)
+                  // Finish tool is included in the enum but kept out of the UI
+                  // until C7 adds localizable strings and C10 rebuilds this screen.
+                  for (final TrackEditorTool tool in const <TrackEditorTool>[
+                    TrackEditorTool.start,
+                    TrackEditorTool.sectors,
+                    TrackEditorTool.corners,
+                  ])
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
                       child: RlChip(
@@ -295,7 +301,9 @@ class _ControlsState extends ConsumerState<_Controls> {
     if (draft.pendingPost != null) return true;
     return switch (draft.tool) {
       TrackEditorTool.start => draft.startLine != null,
-      TrackEditorTool.finish => false, // TODO: Implement finish line undo (C5).
+      TrackEditorTool.finish => throw AssertionError(
+        'Finish tool not yet in UI',
+      ),
       TrackEditorTool.corners => draft.corners.isNotEmpty,
       TrackEditorTool.sectors => draft.splitLines.isNotEmpty,
     };
@@ -304,7 +312,9 @@ class _ControlsState extends ConsumerState<_Controls> {
   static String _toolLabel(AppStrings strings, TrackEditorTool tool) =>
       switch (tool) {
         TrackEditorTool.start => strings.trackEditorToolStart,
-        TrackEditorTool.finish => 'Finish', // TODO: Add string (C7).
+        TrackEditorTool.finish => throw AssertionError(
+          'Finish tool not yet in UI',
+        ),
         TrackEditorTool.corners => strings.trackEditorToolCorners,
         TrackEditorTool.sectors => strings.trackEditorToolSectors,
       };
@@ -321,8 +331,7 @@ class _ControlsState extends ConsumerState<_Controls> {
             ? strings.trackEditorHintStartFirst
             : strings.trackEditorHintStartDone;
       case TrackEditorTool.finish:
-        // TODO: Implement finish line hint (C5).
-        return 'Finish';
+        throw AssertionError('Finish tool not yet in UI');
       case TrackEditorTool.corners:
         return draft.corners.isEmpty
             ? strings.trackEditorHintCorners
