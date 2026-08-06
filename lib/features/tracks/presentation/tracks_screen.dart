@@ -19,6 +19,7 @@ import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/location_access_controller.dart';
+import '../application/track_editor_target.dart';
 import '../application/track_filters.dart';
 import '../application/track_listing.dart';
 import '../application/track_sync_controller.dart';
@@ -157,7 +158,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
   Future<void> _draw(BuildContext context) async {
     final NavigatorState navigator = Navigator.of(context);
     final String? created = await navigator.push<String?>(
-      TrackEditorScreen.route(),
+      TrackEditorScreen.route(const NewTrack()),
     );
     if (created == null || !mounted) return;
     await navigator.push(TrackDetailScreen.route(created));

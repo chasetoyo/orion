@@ -11,6 +11,7 @@ import '../../../../services/database/stored_track.dart';
 import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../settings/application/units_controller.dart';
+import '../../../tracks/application/track_editor_target.dart';
 import '../../../tracks/presentation/track_detail_screen.dart';
 import '../../../tracks/presentation/track_editor_screen.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
@@ -174,7 +175,7 @@ class TrackCreateNudge extends StatelessWidget {
       onAction: () async {
         final NavigatorState navigator = Navigator.of(context);
         final String? created = await navigator.push<String?>(
-          TrackEditorScreen.route(),
+          TrackEditorScreen.route(const NewTrack()),
         );
         if (created == null) return;
         // Straight to its layouts, where selecting one comes back here with the

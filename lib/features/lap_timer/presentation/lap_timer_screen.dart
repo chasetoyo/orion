@@ -23,6 +23,7 @@ import '../../devices/presentation/devices_screen.dart';
 import '../../devices/presentation/pairing_screen.dart';
 import '../../devices/presentation/widgets/device_card.dart';
 import '../../shell/shell_tab.dart';
+import '../../tracks/application/track_editor_target.dart';
 import '../../tracks/presentation/track_detail_screen.dart';
 import '../../tracks/presentation/track_editor_screen.dart';
 import '../application/nearest_track.dart';
@@ -86,7 +87,7 @@ class _NoTrack extends ConsumerWidget {
   Future<void> _draw(BuildContext context) async {
     final NavigatorState navigator = Navigator.of(context);
     final String? created = await navigator.push<String?>(
-      TrackEditorScreen.route(),
+      TrackEditorScreen.route(const NewTrack()),
     );
     if (created == null) return;
     await navigator.push(TrackDetailScreen.route(created));
