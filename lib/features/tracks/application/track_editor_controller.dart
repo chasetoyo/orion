@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,121 +11,77 @@ import '../../../services/api/models/api_track.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/api/models/track_requests.dart';
 import '../../../services/api/tracks_api.dart';
+import '../../../services/database/database_providers.dart';
+import '../../../services/database/stored_track.dart';
 import 'layout_draft.dart';
+import 'track_editor_target.dart';
 import 'track_sync_controller.dart';
-
-/// A track being drawn, before it exists anywhere.
-@immutable
-class TrackDraft {
-  const TrackDraft({
-    this.name = '',
-    this.layoutName = '',
-    this.tool = TrackEditorTool.start,
-    this.startLine,
-    this.corners = const <GeoPoint>[],
-    this.splitLines = const <GeoSegment>[],
-    this.pendingPost,
-  });
-
-  final String name;
-  final String layoutName;
-  final TrackEditorTool tool;
-
-  final GeoSegment? startLine;
-  final List<GeoPoint> corners;
-  final List<GeoSegment> splitLines;
-
-  /// The first post of a two-tap line, waiting for its partner. Held on the
-  /// draft rather than in the screen so a rebuild — a rotation, a keyboard
-  /// opening under the name field — cannot lose half a line.
-  final GeoPoint? pendingPost;
-
-  /// Everything placed so far, for framing the map and for the track's bounds.
-  List<GeoPoint> get allPoints => <GeoPoint>[
-    if (startLine != null) ...<GeoPoint>[startLine!.a, startLine!.b],
-    ...corners,
-    for (final GeoSegment split in splitLines) ...<GeoPoint>[split.a, split.b],
-    ?pendingPost,
-  ];
-
-  /// A start line is the one thing a lap timer cannot work without: it is what
-  /// a lap is measured between. Corners and splits are analysis, and a layout
-  /// is still useful with neither.
-  bool get canPublish => name.trim().isNotEmpty && startLine != null;
-
-  TrackDraft copyWith({
-    String? name,
-    String? layoutName,
-    TrackEditorTool? tool,
-    GeoSegment? startLine,
-    List<GeoPoint>? corners,
-    List<GeoSegment>? splitLines,
-    GeoPoint? pendingPost,
-    bool clearPendingPost = false,
-  }) {
-    return TrackDraft(
-      name: name ?? this.name,
-      layoutName: layoutName ?? this.layoutName,
-      tool: tool ?? this.tool,
-      startLine: startLine ?? this.startLine,
-      corners: corners ?? this.corners,
-      splitLines: splitLines ?? this.splitLines,
-      pendingPost: clearPendingPost ? null : (pendingPost ?? this.pendingPost),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is TrackDraft &&
-          other.name == name &&
-          other.layoutName == layoutName &&
-          other.tool == tool &&
-          other.startLine == startLine &&
-          other.pendingPost == pendingPost &&
-          listEquals(other.corners, corners) &&
-          listEquals(other.splitLines, splitLines);
-
-  @override
-  int get hashCode => Object.hash(
-    name,
-    layoutName,
-    tool,
-    startLine,
-    pendingPost,
-    Object.hashAll(corners),
-    Object.hashAll(splitLines),
-  );
-}
 
 @immutable
 class TrackEditorState {
   const TrackEditorState({
-    this.draft = const TrackDraft(),
-    this.isPublishing = false,
+    required this.target,
+    this.draft = const LayoutDraft(),
+    this.tool = TrackEditorTool.start,
+    this.name = '',
+    this.layoutName = '',
+    this.types = const <TrackType>[TrackType.car],
+    this.isSaving = false,
     this.failure,
-    this.publishedTrackId,
+    this.createdTrackId,
+    this.savedTrackId,
   });
 
-  final TrackDraft draft;
-  final bool isPublishing;
+  final TrackEditorTarget target;
+  final LayoutDraft draft;
+  final TrackEditorTool tool;
+  final String name;
+  final String layoutName;
+  final List<TrackType> types;
+  final bool isSaving;
   final AppFailure? failure;
 
-  /// Set once Perseus has the track, and the screen's cue to leave.
-  final String? publishedTrackId;
+  /// Set when a [NewTrack] save created the track but the layout request then
+  /// failed. Retrying sends only the layout, so the driver does not end up
+  /// with two tracks of the same name.
+  final String? createdTrackId;
+
+  /// Set once the server has everything, and the screen's cue to leave.
+  final String? savedTrackId;
+
+  /// A start line is the one thing a lap timer cannot work without: it is what
+  /// a lap is measured between. Corners and splits are analysis, and a layout
+  /// is still useful with neither.
+  bool get canSave {
+    if (isSaving) return false;
+    if (target.needsTrackName && name.trim().isEmpty) return false;
+    if (target.needsMap && draft.startLine == null) return false;
+    return true;
+  }
 
   TrackEditorState copyWith({
-    TrackDraft? draft,
-    bool? isPublishing,
+    LayoutDraft? draft,
+    TrackEditorTool? tool,
+    String? name,
+    String? layoutName,
+    List<TrackType>? types,
+    bool? isSaving,
     AppFailure? failure,
-    String? publishedTrackId,
+    String? createdTrackId,
+    String? savedTrackId,
     bool clearFailure = false,
   }) {
     return TrackEditorState(
+      target: target,
       draft: draft ?? this.draft,
-      isPublishing: isPublishing ?? this.isPublishing,
+      tool: tool ?? this.tool,
+      name: name ?? this.name,
+      layoutName: layoutName ?? this.layoutName,
+      types: types ?? this.types,
+      isSaving: isSaving ?? this.isSaving,
       failure: clearFailure ? null : (failure ?? this.failure),
-      publishedTrackId: publishedTrackId ?? this.publishedTrackId,
+      createdTrackId: createdTrackId ?? this.createdTrackId,
+      savedTrackId: savedTrackId ?? this.savedTrackId,
     );
   }
 
@@ -131,145 +89,213 @@ class TrackEditorState {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is TrackEditorState &&
+          other.target == target &&
           other.draft == draft &&
-          other.isPublishing == isPublishing &&
+          other.tool == tool &&
+          other.name == name &&
+          other.layoutName == layoutName &&
+          other.isSaving == isSaving &&
           other.failure == failure &&
-          other.publishedTrackId == publishedTrackId;
+          other.createdTrackId == createdTrackId &&
+          other.savedTrackId == savedTrackId &&
+          listEquals(other.types, types);
 
   @override
-  int get hashCode =>
-      Object.hash(draft, isPublishing, failure, publishedTrackId);
+  int get hashCode => Object.hash(
+    target,
+    draft,
+    tool,
+    name,
+    layoutName,
+    isSaving,
+    failure,
+    createdTrackId,
+    savedTrackId,
+    Object.hashAll(types),
+  );
 }
 
-/// Drawing a track and publishing it.
+/// Drawing a layout and saving it, wherever it belongs.
 ///
-/// Two requests, in order: the track, then its first configuration. They are
-/// separate rows on the server and there is no combined endpoint, so a failure
-/// between them leaves a named track with no layout — which is recoverable
-/// (the track exists and can be given one) where the reverse would not be.
-class TrackEditorController extends AutoDisposeNotifier<TrackEditorState> {
+/// One controller for four write paths — a new track, a new layout on an
+/// existing one, an edit of a published layout, and an edit of a track's own
+/// name — because they differ only in which requests [save] sends. The target
+/// carries the ids each path needs, so there is no mode with a missing id.
+class TrackEditorController
+    extends AutoDisposeFamilyNotifier<TrackEditorState, TrackEditorTarget> {
   TracksApi get _api => ref.read(tracksApiProvider);
 
+  /// Completes once the draft has been seeded from the local catalog, or
+  /// immediately when there is nothing to seed. Tests await it; the screen
+  /// simply rebuilds when the state lands.
+  Future<void> get ready => _ready;
+  Future<void> _ready = Future<void>.value();
+
   @override
-  TrackEditorState build() => const TrackEditorState();
+  TrackEditorState build(TrackEditorTarget arg) {
+    final TrackEditorState empty = TrackEditorState(target: arg);
+    final String? trackId = arg.trackId;
+    if (trackId == null) return empty;
 
-  void setName(String name) =>
-      state = state.copyWith(draft: state.draft.copyWith(name: name));
+    // Seeded from the local catalog rather than a fetch: the driver reached
+    // this screen from a list that is already backed by it, and a spinner over
+    // data we hold would be ceremony. Read once rather than watched, because
+    // the sync [save] runs afterwards would otherwise reach in and overwrite
+    // whatever the driver has since typed.
+    _ready = _seed(arg, trackId);
+    return empty;
+  }
 
-  void setLayoutName(String name) =>
-      state = state.copyWith(draft: state.draft.copyWith(layoutName: name));
+  Future<void> _seed(TrackEditorTarget target, String trackId) async {
+    final StoredTrack? track = await ref
+        .read(trackStoreProvider)
+        .trackById(trackId);
+    if (track == null) return;
 
-  /// Switching tools abandons a half-placed line rather than carrying it over
-  /// — the next tap means something different now, and pairing it with the
-  /// previous tool's post would draw a line the driver never asked for.
+    switch (target) {
+      case EditTrack():
+        state = state.copyWith(name: track.name, types: track.allTypes);
+      case EditConfig(:final String configId):
+        StoredTrackConfig? config;
+        for (final StoredTrackConfig candidate in track.configs) {
+          if (candidate.id == configId) config = candidate;
+        }
+        if (config == null) return;
+        state = state.copyWith(
+          layoutName: config.name,
+          draft: LayoutDraft(
+            startLine: TrackGeometry.parseSegment(config.startLine),
+            finishLine: TrackGeometry.parseSegment(config.finishLine),
+            splitLines: TrackGeometry.parseSegments(config.splitLines),
+            corners: TrackGeometry.parsePoints(config.corners),
+          ),
+        );
+      case NewTrack():
+      case NewConfig():
+        break;
+    }
+  }
+
+  void setName(String name) => state = state.copyWith(name: name);
+
+  void setLayoutName(String name) => state = state.copyWith(layoutName: name);
+
+  void setTypes(List<TrackType> types) => state = state.copyWith(types: types);
+
+  /// Switching tools abandons a half-placed line and the selection rather than
+  /// carrying them over — the next tap means something different now, and
+  /// pairing it with the previous tool's post would draw a line the driver
+  /// never asked for.
   void setTool(TrackEditorTool tool) {
     state = state.copyWith(
-      draft: state.draft.copyWith(tool: tool, clearPendingPost: true),
+      tool: tool,
+      draft: state.draft.copyWith(clearPendingPost: true, clearSelection: true),
     );
   }
 
   /// A tap on the map, in the terms of whichever tool is active.
-  void placeAt(GeoPoint point) {
-    final TrackDraft draft = state.draft;
+  void placeAt(GeoPoint point) =>
+      _update(state.draft.placeAt(point, state.tool));
 
-    switch (draft.tool) {
-      case TrackEditorTool.corners:
-        _update(draft.copyWith(corners: <GeoPoint>[...draft.corners, point]));
+  void selectAt(GeoPoint point, {double toleranceMetres = 25}) =>
+      _update(state.draft.selectAt(point, toleranceMetres: toleranceMetres));
 
-      case TrackEditorTool.start:
-        final GeoPoint? first = draft.pendingPost;
-        if (first == null) {
-          _update(draft.copyWith(pendingPost: point));
-          return;
-        }
-        // Replaces rather than appends: there is exactly one start line, and
-        // drawing a second one means the first was wrong.
-        _update(
-          draft.copyWith(
-            startLine: GeoSegment(a: first, b: point),
-            clearPendingPost: true,
-          ),
-        );
+  void moveSelected(GeoPoint to) => _update(state.draft.moveSelected(to));
 
-      case TrackEditorTool.finish:
-        // TODO: Implement finish line placement (C5).
-        break;
+  void deleteSelected() => _update(state.draft.deleteSelected());
 
-      case TrackEditorTool.sectors:
-        final GeoPoint? first = draft.pendingPost;
-        if (first == null) {
-          _update(draft.copyWith(pendingPost: point));
-          return;
-        }
-        _update(
-          draft.copyWith(
-            splitLines: <GeoSegment>[
-              ...draft.splitLines,
-              GeoSegment(a: first, b: point),
-            ],
-            clearPendingPost: true,
-          ),
-        );
-    }
-  }
+  void select(MarkRef? ref) => _update(
+    ref == null
+        ? state.draft.copyWith(clearSelection: true)
+        : state.draft.copyWith(selection: ref),
+  );
 
-  /// Takes back the last thing the active tool placed.
+  /// Sends whatever this target means by "save".
   ///
-  /// Scoped to the tool on purpose: undo on a screen with three kinds of mark
-  /// has to be predictable, and "the last thing you did" across all of them
-  /// would remove a corner while the driver is looking at the splits.
-  void undo() {
-    final TrackDraft draft = state.draft;
-    if (draft.pendingPost != null) {
-      _update(draft.copyWith(clearPendingPost: true));
-      return;
-    }
+  /// Returns the track id the screen should return to, or null when a request
+  /// was refused.
+  Future<String?> save() async {
+    if (!state.canSave) return null;
+    state = state.copyWith(isSaving: true, clearFailure: true);
 
-    switch (draft.tool) {
-      case TrackEditorTool.start:
-        if (draft.startLine == null) return;
-        _update(
-          TrackDraft(
-            name: draft.name,
-            layoutName: draft.layoutName,
-            tool: draft.tool,
-            corners: draft.corners,
-            splitLines: draft.splitLines,
-          ),
-        );
-      case TrackEditorTool.finish:
-        // TODO: Implement finish line undo (C5).
-        break;
-      case TrackEditorTool.corners:
-        if (draft.corners.isEmpty) return;
-        _update(
-          draft.copyWith(
-            corners: draft.corners.sublist(0, draft.corners.length - 1),
-          ),
-        );
-      case TrackEditorTool.sectors:
-        if (draft.splitLines.isEmpty) return;
-        _update(
-          draft.copyWith(
-            splitLines: draft.splitLines.sublist(
-              0,
-              draft.splitLines.length - 1,
-            ),
-          ),
-        );
-    }
-  }
-
-  /// Creates the track, then its layout.
-  ///
-  /// Returns the new track's id, or null when either request was refused.
-  Future<String?> publish() async {
-    final TrackDraft draft = state.draft;
-    if (!draft.canPublish || state.isPublishing) return null;
-
-    state = state.copyWith(isPublishing: true, clearFailure: true);
     try {
-      final GeoBounds? bounds = GeoBounds.fromPoints(draft.allPoints);
+      final String? trackId = switch (state.target) {
+        EditTrack(:final String trackId) => await _saveTrack(trackId),
+        EditConfig(:final String trackId, :final String configId) =>
+          await _saveConfig(trackId, configId),
+        NewConfig(:final String trackId) => await _createConfig(trackId),
+        NewTrack() => await _createTrackAndConfig(),
+      };
+
+      if (trackId != null) {
+        // Pull it straight into the local catalog: the list reads from there,
+        // so without this the driver returns to a screen that does not yet
+        // show what they just made.
+        await ref.read(trackSyncControllerProvider.notifier).sync();
+        state = state.copyWith(isSaving: false, savedTrackId: trackId);
+      }
+      return trackId;
+    } finally {
+      if (state.isSaving) state = state.copyWith(isSaving: false);
+    }
+  }
+
+  Future<String?> _saveTrack(String trackId) async {
+    final Result<ApiTrack> updated = await _api.updateTrack(
+      trackId,
+      UpdateTrackRequest(name: state.name.trim(), types: state.types),
+    );
+    return switch (updated) {
+      Err<ApiTrack>(:final AppFailure failure) => _fail(failure),
+      Ok<ApiTrack>() => trackId,
+    };
+  }
+
+  Future<String?> _saveConfig(String trackId, String configId) async {
+    final Result<ApiTrackConfig> updated = await _api.updateTrackConfig(
+      trackId,
+      configId,
+      UpdateTrackConfigRequest(
+        name: _layoutName,
+        startLine: state.draft.startLine,
+        finishLine: state.draft.finishLine,
+        splitLines: state.draft.splitLines.isEmpty
+            ? null
+            : state.draft.splitLines,
+        corners: state.draft.corners.isEmpty ? null : state.draft.corners,
+      ),
+    );
+    return switch (updated) {
+      Err<ApiTrackConfig>(:final AppFailure failure) => _fail(failure),
+      Ok<ApiTrackConfig>() => trackId,
+    };
+  }
+
+  /// `is_default` is deliberately omitted: a layout the driver adds to a
+  /// circuit they do not own must not reorder it for everybody else, and the
+  /// server refuses to set it anyway.
+  Future<String?> _createConfig(String trackId) async {
+    final Result<ApiTrackConfig> created = await _api.createTrackConfig(
+      trackId,
+      _createConfigBody(),
+    );
+    return switch (created) {
+      Err<ApiTrackConfig>(:final AppFailure failure) => _fail(failure),
+      Ok<ApiTrackConfig>() => trackId,
+    };
+  }
+
+  /// Creates the track, then its first layout.
+  ///
+  /// Two requests, in order: they are separate rows on the server and there is
+  /// no combined endpoint, so a failure between them leaves a named track with
+  /// no layout. That is recoverable in that direction and not the other, and
+  /// the id is kept so a retry sends only the layout.
+  Future<String?> _createTrackAndConfig() async {
+    String? trackId = state.createdTrackId;
+
+    if (trackId == null) {
+      final GeoBounds? bounds = state.draft.bounds;
 
       // `official` is deliberately not sent. It is the server's word for
       // "this is catalog data", and a client that could claim it would make
@@ -281,8 +307,8 @@ class TrackEditorController extends AutoDisposeNotifier<TrackEditorState> {
       // length served as fact is worse than the null it replaced.
       final Result<ApiTrack> created = await _api.createTrack(
         CreateTrackRequest(
-          name: draft.name.trim(),
-          center: draft.startLine?.midpoint,
+          name: state.name.trim(),
+          center: state.draft.startLine?.midpoint,
           bounds: bounds == null
               ? null
               : TrackBounds(
@@ -291,66 +317,67 @@ class TrackEditorController extends AutoDisposeNotifier<TrackEditorState> {
                   south: bounds.south,
                   west: bounds.west,
                 ),
-          types: const <TrackType>[TrackType.car],
+          types: state.types,
         ),
       );
 
-      final ApiTrack track;
       switch (created) {
         case Err<ApiTrack>(:final AppFailure failure):
-          state = state.copyWith(isPublishing: false, failure: failure);
-          return null;
+          return _fail(failure);
         case Ok<ApiTrack>(:final ApiTrack value):
-          track = value;
-      }
-
-      final Result<ApiTrackConfig> config = await _api.createTrackConfig(
-        track.id,
-        CreateTrackConfigRequest(
-          name: draft.layoutName.trim().isEmpty
-              ? _defaultLayoutName
-              : draft.layoutName.trim(),
-          isDefault: true,
-          startLine: draft.startLine,
-          splitLines: draft.splitLines.isEmpty ? null : draft.splitLines,
-          corners: draft.corners.isEmpty ? null : draft.corners,
-        ),
-      );
-
-      switch (config) {
-        case Err<ApiTrackConfig>(:final AppFailure failure):
-          state = state.copyWith(isPublishing: false, failure: failure);
-          return null;
-        case Ok<ApiTrackConfig>():
-          // Pull it straight into the local catalog: the list reads from
-          // there, so without this the driver is sent back to a screen that
-          // does not yet show what they just made.
-          await ref.read(trackSyncControllerProvider.notifier).sync();
-          state = state.copyWith(
-            isPublishing: false,
-            publishedTrackId: track.id,
-          );
-          return track.id;
-      }
-    } finally {
-      if (state.isPublishing) {
-        state = state.copyWith(isPublishing: false);
+          trackId = value.id;
+          state = state.copyWith(createdTrackId: trackId);
       }
     }
+
+    // The first layout on a brand-new track is the one to time against.
+    final Result<ApiTrackConfig> config = await _api.createTrackConfig(
+      trackId,
+      _createConfigBody(isDefault: true),
+    );
+    return switch (config) {
+      Err<ApiTrackConfig>(:final AppFailure failure) => _fail(failure),
+      Ok<ApiTrackConfig>() => trackId,
+    };
   }
 
-  /// What a layout is called when the driver did not name it. Most custom
-  /// tracks have exactly one, and making them type "Main" to get past a
-  /// required field would be ceremony.
+  CreateTrackConfigRequest _createConfigBody({bool? isDefault}) =>
+      CreateTrackConfigRequest(
+        name: _layoutName,
+        isDefault: isDefault,
+        startLine: state.draft.startLine,
+        finishLine: state.draft.finishLine,
+        splitLines: state.draft.splitLines.isEmpty
+            ? null
+            : state.draft.splitLines,
+        corners: state.draft.corners.isEmpty ? null : state.draft.corners,
+      );
+
+  /// Most custom tracks have exactly one layout, and making the driver type
+  /// "Main" to get past a required field would be ceremony.
+  String get _layoutName => state.layoutName.trim().isEmpty
+      ? _defaultLayoutName
+      : state.layoutName.trim();
+
   static const String _defaultLayoutName = 'Main';
 
-  void _update(TrackDraft draft) =>
+  String? _fail(AppFailure failure) {
+    state = state.copyWith(isSaving: false, failure: failure);
+    return null;
+  }
+
+  void _update(LayoutDraft draft) =>
       state = state.copyWith(draft: draft, clearFailure: true);
 }
 
-final AutoDisposeNotifierProvider<TrackEditorController, TrackEditorState>
+final AutoDisposeNotifierProviderFamily<
+  TrackEditorController,
+  TrackEditorState,
+  TrackEditorTarget
+>
 trackEditorControllerProvider =
-    AutoDisposeNotifierProvider<TrackEditorController, TrackEditorState>(
-      TrackEditorController.new,
-      name: 'trackEditor',
-    );
+    AutoDisposeNotifierProviderFamily<
+      TrackEditorController,
+      TrackEditorState,
+      TrackEditorTarget
+    >(TrackEditorController.new, name: 'trackEditor');

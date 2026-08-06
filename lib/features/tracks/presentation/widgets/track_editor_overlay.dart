@@ -4,7 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/geo_point.dart';
 import '../../../../services/api/models/track_geometry.dart';
 import '../../../../widgets/rl_map.dart';
-import '../../application/track_editor_controller.dart';
+import '../../application/layout_draft.dart';
 
 /// The marks a driver has placed, drawn over the tiles.
 ///
@@ -19,7 +19,7 @@ class TrackEditorOverlay extends StatelessWidget {
     super.key,
   });
 
-  final TrackDraft draft;
+  final LayoutDraft draft;
   final MapCamera camera;
 
   @override
@@ -50,7 +50,7 @@ class _EditorPainter extends CustomPainter {
     required this.halo,
   });
 
-  final TrackDraft draft;
+  final LayoutDraft draft;
   final MapCamera camera;
   final Color start;
   final Color corner;

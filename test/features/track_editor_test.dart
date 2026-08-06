@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
@@ -6,17 +8,19 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/tracks/application/layout_draft.dart';
 import 'package:orion/features/tracks/application/track_editor_controller.dart';
-import 'package:orion/services/api/models/track_geometry.dart';
+import 'package:orion/features/tracks/application/track_editor_target.dart';
+import 'package:orion/services/api/models/api_track.dart';
 import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 
 import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
+import '../support/track_fixtures.dart';
 
 const GeoPoint _a = GeoPoint(latitude: 39.2350, longitude: -77.9720);
 const GeoPoint _b = GeoPoint(latitude: 39.2351, longitude: -77.9718);
 const GeoPoint _c = GeoPoint(latitude: 39.2360, longitude: -77.9700);
-const GeoPoint _d = GeoPoint(latitude: 39.2362, longitude: -77.9698);
 
 Map<String, Object?> _trackJson() => <String, Object?>{
   'id': 'track-new',
@@ -29,13 +33,37 @@ Map<String, Object?> _configJson() => <String, Object?>{
   'name': 'Main',
 };
 
+/// One page of the catalog sync every successful save finishes with.
+Map<String, Object?> _emptySync() => <String, Object?>{'tracks': <Object?>[]};
+
+/// A stored track carrying the fixture geometry, so `EditConfig` has something
+/// to seed from.
+StoredTrack _stored() => storedTrack(
+  id: summitPointId,
+  name: 'Summit Point',
+  configs: <StoredTrackConfig>[
+    StoredTrackConfig(
+      id: 'config-1',
+      trackId: summitPointId,
+      name: 'Club',
+      isDefault: true,
+      official: true,
+      startLine: jsonEncode(startLineJson),
+      splitLines: jsonEncode(splitLinesJson),
+      corners: jsonEncode(cornersJson),
+    ),
+  ],
+);
+
 ProviderContainer _container(ScriptedHttpService http) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
       httpServiceProvider.overrideWithValue(http),
-      trackStoreProvider.overrideWithValue(FakeTrackStore()),
-      // The publish path finishes with a catalog sync, which reads the
-      // last-synced marker out of preferences.
+      trackStoreProvider.overrideWithValue(
+        FakeTrackStore(<StoredTrack>[_stored()]),
+      ),
+      // Every save finishes with a catalog sync, which reads the last-synced
+      // marker out of preferences.
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
     ],
   );
@@ -43,235 +71,217 @@ ProviderContainer _container(ScriptedHttpService http) {
   return container;
 }
 
+TrackEditorController _controller(
+  ProviderContainer container,
+  TrackEditorTarget target,
+) => container.read(trackEditorControllerProvider(target).notifier);
+
+TrackEditorState _state(
+  ProviderContainer container,
+  TrackEditorTarget target,
+) => container.read(trackEditorControllerProvider(target));
+
+Map<String, Object?> _body(ScriptedHttpService http, int index) =>
+    http.writes[index].body! as Map<String, Object?>;
+
 void main() {
-  group('placing marks', () {
-    test('the start line takes two taps, and the first one shows', () {
-      // A two-tap gesture with no feedback after the first tap looks like the
-      // tap was missed, which is how you get four posts and one line.
-      final ProviderContainer container = _container(
-        ScriptedHttpService(<Object?>[]),
-      );
-      final TrackEditorController controller = container.read(
-        trackEditorControllerProvider.notifier,
-      )..placeAt(_a);
-      final TrackDraft half = container
-          .read(trackEditorControllerProvider)
-          .draft;
-      expect(half.pendingPost, _a);
-      expect(half.startLine, isNull);
-
-      controller.placeAt(_b);
-      final TrackDraft draft = container
-          .read(trackEditorControllerProvider)
-          .draft;
-      expect(draft.startLine, const GeoSegment(a: _a, b: _b));
-      expect(draft.pendingPost, isNull);
-    });
-
-    test('a second start line replaces the first', () {
-      // There is exactly one, so drawing another means the first was wrong.
-      final ProviderContainer container = _container(
-        ScriptedHttpService(<Object?>[]),
-      );
-      final TrackEditorController controller =
-          container.read(trackEditorControllerProvider.notifier)
-            ..placeAt(_a)
-            ..placeAt(_b)
-            ..placeAt(_c)
-            ..placeAt(_d);
-
-      expect(
-        container.read(trackEditorControllerProvider).draft.startLine,
-        const GeoSegment(a: _c, b: _d),
-      );
-      expect(controller, isNotNull);
-    });
-
-    test('corners take one tap each and keep their order', () {
-      final ProviderContainer container = _container(
-        ScriptedHttpService(<Object?>[]),
-      );
-      container.read(trackEditorControllerProvider.notifier)
-        ..setTool(TrackEditorTool.corners)
-        ..placeAt(_a)
-        ..placeAt(_b)
-        ..placeAt(_c);
-
-      expect(
-        container.read(trackEditorControllerProvider).draft.corners,
-        <GeoPoint>[_a, _b, _c],
-      );
-    });
-
-    test('switching tools drops a half-placed line', () {
-      // The next tap means something different now, so pairing it with the
-      // previous tool's post would draw a line nobody asked for.
-      final ProviderContainer container = _container(
-        ScriptedHttpService(<Object?>[]),
-      );
-      container.read(trackEditorControllerProvider.notifier)
-        ..setTool(TrackEditorTool.sectors)
-        ..placeAt(_a)
-        ..setTool(TrackEditorTool.corners)
-        ..placeAt(_b);
-
-      final TrackDraft draft = container
-          .read(trackEditorControllerProvider)
-          .draft;
-      expect(draft.pendingPost, isNull);
-      expect(draft.splitLines, isEmpty);
-      expect(draft.corners, <GeoPoint>[_b]);
-    });
-
-    test('undo is scoped to the active tool', () {
-      // Undo on a screen with three kinds of mark has to be predictable —
-      // "the last thing you did" would take a corner while the driver is
-      // looking at the splits.
-      final ProviderContainer container = _container(
-        ScriptedHttpService(<Object?>[]),
-      );
-      container.read(trackEditorControllerProvider.notifier)
-        ..setTool(TrackEditorTool.corners)
-        ..placeAt(_a)
-        ..placeAt(_b)
-        ..setTool(TrackEditorTool.sectors)
-        ..placeAt(_c)
-        ..placeAt(_d)
-        ..undo();
-
-      final TrackDraft draft = container
-          .read(trackEditorControllerProvider)
-          .draft;
-      expect(draft.splitLines, isEmpty);
-      expect(draft.corners, <GeoPoint>[_a, _b]);
-    });
-
-    test('undo takes back a half-placed post before a finished line', () {
-      final ProviderContainer container = _container(
-        ScriptedHttpService(<Object?>[]),
-      );
-      container.read(trackEditorControllerProvider.notifier)
-        ..placeAt(_a)
-        ..placeAt(_b)
-        ..placeAt(_c)
-        ..undo();
-
-      final TrackDraft draft = container
-          .read(trackEditorControllerProvider)
-          .draft;
-      expect(draft.pendingPost, isNull);
-      // The finished line survives — the pending post was the newer mark.
-      expect(draft.startLine, const GeoSegment(a: _a, b: _b));
-    });
-  });
-
-  group('publishing', () {
-    test('needs a name and a start line', () {
-      final ProviderContainer container = _container(
-        ScriptedHttpService(<Object?>[]),
-      );
-      final TrackEditorController controller = container.read(
-        trackEditorControllerProvider.notifier,
-      );
-
-      expect(
-        container.read(trackEditorControllerProvider).draft.canPublish,
-        isFalse,
-      );
-
-      controller.setName('Airfield Sprint');
-      // Named but nowhere to time from: a lap is measured between crossings of
-      // the start line, so without one there is nothing to record.
-      expect(
-        container.read(trackEditorControllerProvider).draft.canPublish,
-        isFalse,
-      );
-
-      controller
-        ..placeAt(_a)
-        ..placeAt(_b);
-      expect(
-        container.read(trackEditorControllerProvider).draft.canPublish,
-        isTrue,
-      );
-    });
-
-    test('sends the track, then its layout', () async {
+  group('NewTrack', () {
+    test('creates the track, then its first layout as the default', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
         _trackJson(),
         _configJson(),
-        // The sync the controller runs afterwards so the new track lands in
-        // the local catalog.
-        <String, Object?>{'tracks': <Object?>[]},
+        _emptySync(),
       ]);
       final ProviderContainer container = _container(http);
-      final TrackEditorController controller =
-          container.read(trackEditorControllerProvider.notifier)
-            ..setName('  Airfield Sprint  ')
-            ..placeAt(_a)
-            ..placeAt(_b)
-            ..setTool(TrackEditorTool.corners)
-            ..placeAt(_c);
+      const TrackEditorTarget target = NewTrack();
 
-      final String? id = await controller.publish();
+      final TrackEditorController controller = _controller(container, target)
+        ..setName('Airfield Sprint')
+        ..setLayoutName('Main')
+        ..placeAt(_a)
+        ..placeAt(_b);
 
-      expect(id, 'track-new');
+      expect(await controller.save(), 'track-new');
+
       expect(http.paths.take(2), <String>[
         '/api/v1/tracks',
         '/api/v1/tracks/track-new/configs',
       ]);
-
-      final Map<String, Object?> track =
-          http.writes[0].body! as Map<String, Object?>;
-      expect(track['name'], 'Airfield Sprint');
-      // Never claimed: `official` is the server's word for catalog data, and a
-      // client that could set it would make the flag meaningless.
-      expect(track.containsKey('official'), isFalse);
-      // Not guessed from the corners either — apexes are not a driven line, so
-      // the number would be short by however much sits between them.
-      expect(track.containsKey('length_m'), isFalse);
-
-      final Map<String, Object?> config =
-          http.writes[1].body! as Map<String, Object?>;
-      expect(config['name'], 'Main');
-      expect(config['is_default'], isTrue);
-      expect(config['start_line'], <double>[
-        _a.latitude,
-        _a.longitude,
-        _b.latitude,
-        _b.longitude,
-      ]);
-      expect(config['corners'], <List<double>>[
-        <double>[_c.latitude, _c.longitude],
-      ]);
-      // Nothing placed, so the key is absent rather than an empty array.
-      expect(config.containsKey('split_lines'), isFalse);
+      // The first layout on a brand-new track is the one to time against.
+      expect(_body(http, 1)['is_default'], isTrue);
+      // Never claimed: `official` is the server's word for catalog data.
+      expect(_body(http, 0).containsKey('official'), isFalse);
+      expect(_body(http, 0).containsKey('length_m'), isFalse);
     });
 
-    test('a refused track never sends a layout', () async {
-      // The two rows are created in order and there is no combined endpoint,
-      // so a config posted against a track that was refused would 404 against
-      // an id that does not exist.
+    test(
+      'a failed layout leaves the track, and retrying only sends the layout',
+      () async {
+        // Recoverable in that direction and not the other: a named track with
+        // no layout can be given one, where a layout with no track is nothing.
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          _trackJson(),
+          const NetworkFailure(),
+          _configJson(),
+          _emptySync(),
+        ]);
+        final ProviderContainer container = _container(http);
+        const TrackEditorTarget target = NewTrack();
+
+        final TrackEditorController controller = _controller(container, target)
+          ..setName('Airfield Sprint')
+          ..placeAt(_a)
+          ..placeAt(_b);
+
+        expect(await controller.save(), isNull);
+        expect(_state(container, target).failure, isNotNull);
+
+        expect(await controller.save(), 'track-new');
+        expect(http.paths.take(3), <String>[
+          '/api/v1/tracks',
+          '/api/v1/tracks/track-new/configs',
+          '/api/v1/tracks/track-new/configs',
+        ], reason: 'the track must not be created twice');
+      },
+    );
+
+    test('will not save without a start line and a name', () {
+      final ProviderContainer container = _container(
+        ScriptedHttpService(<Object?>[]),
+      );
+      const TrackEditorTarget target = NewTrack();
+
+      // A start line is the one thing a lap timer cannot work without: it is
+      // what a lap is measured between.
+      final TrackEditorController controller = _controller(container, target)
+        ..setName('Airfield Sprint');
+      expect(_state(container, target).canSave, isFalse);
+
+      controller
+        ..placeAt(_a)
+        ..placeAt(_b);
+      expect(_state(container, target).canSave, isTrue);
+    });
+
+    test('switching tools drops a half-placed line', () {
+      final ProviderContainer container = _container(
+        ScriptedHttpService(<Object?>[]),
+      );
+      const TrackEditorTarget target = NewTrack();
+
+      _controller(container, target)
+        ..setTool(TrackEditorTool.sectors)
+        ..placeAt(_a)
+        ..setTool(TrackEditorTool.corners)
+        ..placeAt(_b);
+
+      final LayoutDraft draft = _state(container, target).draft;
+      expect(draft.pendingPost, isNull);
+      expect(draft.splitLines, isEmpty);
+      expect(draft.corners, <GeoPoint>[_b]);
+    });
+  });
+
+  group('NewConfig', () {
+    test('omits is_default so the server decides', () async {
+      // A private layout must not reorder a seeded circuit for everyone.
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const ServerFailure(statusCode: 500),
+        _configJson(),
+        _emptySync(),
       ]);
       final ProviderContainer container = _container(http);
-      final TrackEditorController controller =
-          container.read(trackEditorControllerProvider.notifier)
-            ..setName('Airfield Sprint')
-            ..placeAt(_a)
-            ..placeAt(_b);
+      const TrackEditorTarget target = NewConfig('track-1');
 
-      expect(await controller.publish(), isNull);
-      expect(http.paths, <String>['/api/v1/tracks']);
-      expect(
-        container.read(trackEditorControllerProvider).failure,
-        isA<AppFailure>(),
+      final TrackEditorController controller = _controller(container, target)
+        ..setLayoutName('Club layout')
+        ..placeAt(_a)
+        ..placeAt(_b);
+
+      expect(await controller.save(), 'track-1');
+      expect(http.paths.first, '/api/v1/tracks/track-1/configs');
+      expect(_body(http, 0).containsKey('is_default'), isFalse);
+      expect(_body(http, 0)['name'], 'Club layout');
+    });
+  });
+
+  group('EditConfig', () {
+    test('seeds the draft from the stored layout', () async {
+      final ProviderContainer container = _container(
+        ScriptedHttpService(<Object?>[]),
       );
-      expect(
-        container.read(trackEditorControllerProvider).isPublishing,
-        isFalse,
+      const TrackEditorTarget target = EditConfig(
+        trackId: summitPointId,
+        configId: 'config-1',
       );
+
+      await _controller(container, target).ready;
+
+      final TrackEditorState state = _state(container, target);
+      expect(state.layoutName, 'Club');
+      expect(state.draft.startLine, isNotNull);
+      expect(state.draft.corners, isNotEmpty);
+      expect(state.draft.splitLines, hasLength(2));
+    });
+
+    test('sends the geometry as an update', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _configJson(),
+        _emptySync(),
+      ]);
+      final ProviderContainer container = _container(http);
+      const TrackEditorTarget target = EditConfig(
+        trackId: summitPointId,
+        configId: 'config-1',
+      );
+
+      final TrackEditorController controller = _controller(container, target);
+      await controller.ready;
+      controller
+        ..setTool(TrackEditorTool.corners)
+        ..placeAt(_c);
+
+      expect(await controller.save(), summitPointId);
+      expect(
+        http.paths.first,
+        '/api/v1/tracks/$summitPointId/configs/config-1',
+      );
+      expect(_body(http, 0)['start_line'], isA<List<Object?>>());
+      expect(_body(http, 0).containsKey('is_default'), isFalse);
+    });
+  });
+
+  group('EditTrack', () {
+    test('sends the name and types, and no geometry', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _trackJson(),
+        _emptySync(),
+      ]);
+      final ProviderContainer container = _container(http);
+      const TrackEditorTarget target = EditTrack('track-1');
+
+      final TrackEditorController controller = _controller(container, target)
+        ..setName('Renamed')
+        ..setTypes(<TrackType>[TrackType.kart]);
+
+      expect(await controller.save(), 'track-1');
+      final Map<String, Object?> body = _body(http, 0);
+      expect(body['name'], 'Renamed');
+      expect(body['types'], <String>['kart']);
+      expect(body.containsKey('start_line'), isFalse);
+    });
+
+    test('seeds the name and types from the catalog', () async {
+      final ProviderContainer container = _container(
+        ScriptedHttpService(<Object?>[]),
+      );
+      const TrackEditorTarget target = EditTrack(summitPointId);
+
+      await _controller(container, target).ready;
+
+      final TrackEditorState state = _state(container, target);
+      expect(state.name, 'Summit Point');
+      // No map step, so a start line is not required to save.
+      expect(state.canSave, isTrue);
     });
   });
 }

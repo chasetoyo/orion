@@ -24,6 +24,7 @@ import '../../../widgets/rl_text_field.dart';
 import '../application/layout_draft.dart';
 import '../application/location_access_controller.dart';
 import '../application/track_editor_controller.dart';
+import '../application/track_editor_target.dart';
 import 'widgets/track_editor_overlay.dart';
 
 /// Drawing a track that isn't in the catalog.
@@ -57,10 +58,12 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
   Future<void> _confirmLeave() async {
     final AppStrings strings = context.strings;
     final NavigatorState navigator = Navigator.of(context);
-    final TrackDraft draft = ref.read(trackEditorControllerProvider).draft;
+    final TrackEditorState editor = ref.read(
+      trackEditorControllerProvider(const NewTrack()),
+    );
 
     // Nothing drawn and nothing typed is not a decision worth interrupting.
-    if (draft.allPoints.isEmpty && draft.name.trim().isEmpty) {
+    if (editor.draft.allPoints.isEmpty && editor.name.trim().isEmpty) {
       navigator.pop();
       return;
     }
@@ -79,8 +82,8 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
   Future<void> _publish() async {
     final NavigatorState navigator = Navigator.of(context);
     final String? trackId = await ref
-        .read(trackEditorControllerProvider.notifier)
-        .publish();
+        .read(trackEditorControllerProvider(const NewTrack()).notifier)
+        .save();
     // A failure is reported inline by the notice, driven by state.
     if (trackId != null) navigator.pop(trackId);
   }
@@ -88,7 +91,9 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final TrackEditorState editor = ref.watch(trackEditorControllerProvider);
+    final TrackEditorState editor = ref.watch(
+      trackEditorControllerProvider(const NewTrack()),
+    );
     final GeoPoint? here = ref.watch(currentPositionProvider).valueOrNull;
 
     // Framed on what has been placed, falling back to where the driver is.
@@ -138,7 +143,7 @@ class _NeedsLocation extends ConsumerWidget {
 class _Editor extends ConsumerWidget {
   const _Editor({required this.draft, required this.bounds});
 
-  final TrackDraft draft;
+  final LayoutDraft draft;
   final GeoBounds bounds;
 
   @override
@@ -161,7 +166,7 @@ class _Editor extends ConsumerWidget {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapUp: (TapUpDetails details) => ref
-              .read(trackEditorControllerProvider.notifier)
+              .read(trackEditorControllerProvider(const NewTrack()).notifier)
               .placeAt(camera.toGeo(details.localPosition)),
           child: TrackEditorOverlay(draft: draft, camera: camera),
         );
@@ -198,10 +203,9 @@ class _ControlsState extends ConsumerState<_Controls> {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final TrackEditorController controller = ref.read(
-      trackEditorControllerProvider.notifier,
+      trackEditorControllerProvider(const NewTrack()).notifier,
     );
     final TrackEditorState editor = widget.editor;
-    final TrackDraft draft = editor.draft;
 
     return SafeArea(
       top: false,
@@ -242,7 +246,7 @@ class _ControlsState extends ConsumerState<_Controls> {
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
                       child: RlChip(
                         label: _toolLabel(strings, tool),
-                        selected: draft.tool == tool,
+                        selected: editor.tool == tool,
                         onTap: () => controller.setTool(tool),
                       ),
                     ),
@@ -251,37 +255,23 @@ class _ControlsState extends ConsumerState<_Controls> {
               const SizedBox(height: AppSpacing.sm),
 
               Text(
-                _hint(strings, draft),
+                _hint(strings, editor),
                 style: context.typography.bodySmall?.copyWith(
                   color: palette.inkMuted,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
 
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: RlButton(
-                      label: strings.trackEditorUndo,
-                      variant: RlButtonVariant.secondary,
-                      onPressed: _canUndo(draft) ? controller.undo : null,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: RlButton(
-                      label: strings.trackEditorPublish,
-                      isBusy: editor.isPublishing,
-                      // Disabled rather than hidden, with the reason under it:
-                      // a button that appears once you have done the right
-                      // thing gives no clue what the right thing was.
-                      onPressed: draft.canPublish ? widget.onPublish : null,
-                    ),
-                  ),
-                ],
+              RlButton(
+                label: strings.trackEditorPublish,
+                isBusy: editor.isSaving,
+                // Disabled rather than hidden, with the reason under it: a
+                // button that appears once you have done the right thing gives
+                // no clue what the right thing was.
+                onPressed: editor.canSave ? widget.onPublish : null,
               ),
 
-              if (!draft.canPublish) ...<Widget>[
+              if (!editor.canSave) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   strings.trackEditorNeedsStart,
@@ -297,18 +287,6 @@ class _ControlsState extends ConsumerState<_Controls> {
     );
   }
 
-  static bool _canUndo(TrackDraft draft) {
-    if (draft.pendingPost != null) return true;
-    return switch (draft.tool) {
-      TrackEditorTool.start => draft.startLine != null,
-      TrackEditorTool.finish => throw AssertionError(
-        'Finish tool not yet in UI',
-      ),
-      TrackEditorTool.corners => draft.corners.isNotEmpty,
-      TrackEditorTool.sectors => draft.splitLines.isNotEmpty,
-    };
-  }
-
   static String _toolLabel(AppStrings strings, TrackEditorTool tool) =>
       switch (tool) {
         TrackEditorTool.start => strings.trackEditorToolStart,
@@ -321,8 +299,9 @@ class _ControlsState extends ConsumerState<_Controls> {
 
   /// What the next tap will do, which changes mid-line — the whole reason a
   /// two-tap gesture needs saying out loud.
-  static String _hint(AppStrings strings, TrackDraft draft) {
-    switch (draft.tool) {
+  static String _hint(AppStrings strings, TrackEditorState editor) {
+    final LayoutDraft draft = editor.draft;
+    switch (editor.tool) {
       case TrackEditorTool.start:
         if (draft.pendingPost != null) {
           return strings.trackEditorHintStartSecond;
