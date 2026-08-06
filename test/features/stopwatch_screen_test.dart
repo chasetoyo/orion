@@ -137,13 +137,17 @@ void main() {
     await fixes.close();
   });
 
-  testWidgets('shows the waiting caption before any fix arrives', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('opens on the out lap, with a pill for the fix that has not '
+      'landed yet', (WidgetTester tester) async {
+    // The screen no longer opens on "Waiting for GPS…". The pre-flight check
+    // will not release the start button until fixes are arriving, so a session
+    // that has just opened is a session on a live receiver — and the out lap is
+    // what the driver is genuinely doing. The pill carries the caveat.
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
-    expect(find.text('Waiting for GPS…'), findsOneWidget);
+    expect(find.textContaining('Out lap'), findsOneWidget);
+    expect(find.text('GPS…'), findsOneWidget);
 
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(StopwatchScreen)),

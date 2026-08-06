@@ -29,6 +29,26 @@ enum LapTimerPhase {
       this == LapTimerPhase.running;
 }
 
+/// Whether fixes are actually arriving.
+///
+/// Separate from [LapTimerPhase] because it is a different question. The phase
+/// says what the session is doing; this says whether the receiver behind it is
+/// still talking. A RaceBox that drops at the far end of the circuit leaves the
+/// phase exactly where it was — running, timing a lap that will never close —
+/// and before this existed nothing on the screen said so.
+enum GpsLinkState {
+  /// Opened, nothing through it yet. Brief by construction: the pre-flight
+  /// check will not release the start button until the source is live, so a
+  /// session opens on a receiver that was reporting a second ago.
+  acquiring,
+
+  live,
+
+  /// The source ended. It does not come back on its own — see
+  /// `BluetoothService.raceBoxFixes`.
+  lost,
+}
+
 /// What the lap timer knows right now.
 ///
 /// **Deliberately holds instants, not durations.** `sessionStartedAt` and
@@ -52,6 +72,7 @@ class LapTimerState {
     this.sessionBestSetAt,
     this.sampleCount = 0,
     this.isOutsideBounds = false,
+    this.gpsLink = GpsLinkState.acquiring,
     this.obdLink = ObdLinkState.off,
     this.failure,
   });
@@ -88,6 +109,9 @@ class LapTimerState {
   /// the session on its own.
   final bool isOutsideBounds;
 
+  /// Whether the source this session opened is still producing fixes.
+  final GpsLinkState gpsLink;
+
   /// Where the OBD-II adapter is, if there is one.
   ///
   /// Deliberately separate from [failure]. Engine data rides along with a lap
@@ -115,6 +139,7 @@ class LapTimerState {
     DateTime? sessionBestSetAt,
     int? sampleCount,
     bool? isOutsideBounds,
+    GpsLinkState? gpsLink,
     ObdLinkState? obdLink,
     AppFailure? failure,
     bool clearFailure = false,
@@ -132,6 +157,7 @@ class LapTimerState {
       sessionBestSetAt: sessionBestSetAt ?? this.sessionBestSetAt,
       sampleCount: sampleCount ?? this.sampleCount,
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
+      gpsLink: gpsLink ?? this.gpsLink,
       obdLink: obdLink ?? this.obdLink,
       failure: clearFailure ? null : failure ?? this.failure,
     );
@@ -154,6 +180,7 @@ class LapTimerState {
           other.sessionBestSetAt == sessionBestSetAt &&
           other.sampleCount == sampleCount &&
           other.isOutsideBounds == isOutsideBounds &&
+          other.gpsLink == gpsLink &&
           other.obdLink == obdLink &&
           other.failure == failure;
 
@@ -170,6 +197,7 @@ class LapTimerState {
     sessionBestSetAt,
     sampleCount,
     isOutsideBounds,
+    gpsLink,
     obdLink,
     failure,
   );

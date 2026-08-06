@@ -6,32 +6,48 @@ import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/services/api/models/api_device.dart';
+import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/location/location_service.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 
+import '../support/fake_bluetooth_service.dart';
 import '../support/fake_track_store.dart';
+
+/// A fix has arrived unless a test says otherwise: every state below "ready"
+/// is about something not arriving, and spelling the quality out in each case
+/// would bury which fact each test is actually pinning down.
+const GpsQuality _fix = GpsQuality(accuracyM: 3, satellites: 11);
 
 SessionReadiness _resolve({
   String? raceBoxId,
   String? obdId,
   Map<String, DeviceLinkState> links = const <String, DeviceLinkState>{},
   Map<String, DeviceBattery> batteries = const <String, DeviceBattery>{},
-  bool hasLocationAccess = true,
+  LocationAvailability? location = LocationAvailability.grantedAlways,
+  BluetoothAvailability? bluetooth = BluetoothAvailability.ready,
+  bool usePhoneGps = false,
+  GpsQuality? quality = _fix,
 }) {
   return resolveReadiness(
     raceBoxId: raceBoxId,
     obdId: obdId,
     links: links,
     batteries: batteries,
-    hasLocationAccess: hasLocationAccess,
+    location: location,
+    bluetooth: bluetooth,
+    usePhoneGps: usePhoneGps,
+    quality: quality,
   );
 }
 
 void main() {
   group('GPS slot', () {
-    test('a connected RaceBox is ready, and carries its charge', () {
+    test('a connected RaceBox reporting fixes is ready, and carries its '
+        'charge', () {
       final SessionReadiness readiness = _resolve(
         raceBoxId: 'rb-1',
         links: const <String, DeviceLinkState>{
@@ -46,6 +62,22 @@ void main() {
       expect(readiness.gps.hardwareId, 'rb-1');
       expect(readiness.gps.battery?.percent, 87);
       expect(readiness.gps.type, ApiDeviceType.raceBoxMini);
+      expect(readiness.gps.usesPhone, isFalse);
+    });
+
+    test('a connected RaceBox with no fix yet is acquiring, not ready', () {
+      // The whole point of the gate: a link is not a position, and the
+      // difference used to be discovered on the stopwatch.
+      expect(
+        _resolve(
+          raceBoxId: 'rb-1',
+          links: const <String, DeviceLinkState>{
+            'rb-1': DeviceLinkState.connected,
+          },
+          quality: null,
+        ).gps.state,
+        ReadySlotState.acquiring,
+      );
     });
 
     test('a RaceBox mid-handshake is connecting', () {
@@ -60,33 +92,102 @@ void main() {
       );
     });
 
-    test('a paired RaceBox we cannot reach is missing, not degraded', () {
-      // Paired hardware that is off or out of range is a fault to fix, not a
-      // fallback to accept — the driver brought it and expects it used.
-      expect(_resolve(raceBoxId: 'rb-1').gps.state, ReadySlotState.missing);
+    test('a paired RaceBox we cannot reach is blocked, and says which', () {
+      final ReadySlot gps = _resolve(raceBoxId: 'rb-1').gps;
+      expect(gps.state, ReadySlotState.blocked);
+      expect(gps.blocker, ReadyBlocker.deviceUnreachable);
     });
 
-    test('no RaceBox at all is degraded — the phone can still do this', () {
-      final ReadySlot gps = _resolve().gps;
-      expect(gps.state, ReadySlotState.degraded);
-      expect(gps.isPaired, isFalse);
+    test('a radio that is off outranks the link state', () {
+      final ReadySlot gps = _resolve(
+        raceBoxId: 'rb-1',
+        bluetooth: BluetoothAvailability.adapterOff,
+      ).gps;
+      expect(gps.state, ReadySlotState.blocked);
+      expect(gps.blocker, ReadyBlocker.bluetoothOff);
     });
 
-    test('an empty stored id counts as unpaired', () {
-      expect(_resolve(raceBoxId: '').gps.state, ReadySlotState.degraded);
-    });
+    test(
+      'a refused radio permission is requestable, a permanent one is not',
+      () {
+        expect(
+          _resolve(
+            raceBoxId: 'rb-1',
+            bluetooth: BluetoothAvailability.denied,
+          ).gps.blocker,
+          ReadyBlocker.bluetoothPermission,
+        );
+        expect(
+          _resolve(
+            raceBoxId: 'rb-1',
+            bluetooth: BluetoothAvailability.deniedForever,
+          ).gps.blocker,
+          ReadyBlocker.bluetoothSettings,
+        );
+      },
+    );
 
-    test('no location access outranks everything, even a live RaceBox', () {
+    test('location permission is irrelevant to a RaceBox', () {
+      // The position comes from the logger's own receiver, so a driver with one
+      // on the dash must never be nagged about a permission they do not need.
       expect(
         _resolve(
           raceBoxId: 'rb-1',
           links: const <String, DeviceLinkState>{
             'rb-1': DeviceLinkState.connected,
           },
-          hasLocationAccess: false,
+          location: LocationAvailability.denied,
         ).gps.state,
-        ReadySlotState.missing,
+        ReadySlotState.ready,
       );
+    });
+
+    test(
+      'no RaceBox at all is the phone, and it is ready once it has a fix',
+      () {
+        final ReadySlot gps = _resolve().gps;
+        expect(gps.state, ReadySlotState.ready);
+        expect(gps.usesPhone, isTrue);
+        expect(gps.isPaired, isFalse);
+      },
+    );
+
+    test('the phone with no fix yet is acquiring', () {
+      expect(_resolve(quality: null).gps.state, ReadySlotState.acquiring);
+    });
+
+    test('an empty stored id counts as unpaired', () {
+      expect(_resolve(raceBoxId: '').gps.usesPhone, isTrue);
+    });
+
+    test('the phone needs the background tier, not just any grant', () {
+      // While-in-use dies the moment the screen locks in a cradle, which is
+      // exactly how a session gets recorded.
+      expect(
+        _resolve(location: LocationAvailability.grantedWhileInUse).gps.blocker,
+        ReadyBlocker.locationPermission,
+      );
+      expect(
+        _resolve(location: LocationAvailability.deniedForever).gps.blocker,
+        ReadyBlocker.locationSettings,
+      );
+      expect(
+        _resolve(location: LocationAvailability.serviceDisabled).gps.blocker,
+        ReadyBlocker.locationService,
+      );
+    });
+
+    test('an unresolved permission waits rather than flashing red', () {
+      expect(_resolve(location: null).gps.state, ReadySlotState.connecting);
+    });
+
+    test('the phone override stands a paired RaceBox down', () {
+      final ReadySlot gps = _resolve(raceBoxId: 'rb-1', usePhoneGps: true).gps;
+      expect(gps.state, ReadySlotState.ready);
+      expect(gps.usesPhone, isTrue);
+      // Still knows which logger it is standing in for, so the screen can offer
+      // it back.
+      expect(gps.hardwareId, 'rb-1');
     });
   });
 
@@ -103,10 +204,17 @@ void main() {
       expect(vehicle.type, ApiDeviceType.veepeak);
     });
 
-    test('no adapter is missing, never degraded — there is no fallback', () {
+    test('no adapter is absent, not a fault — there is no fallback', () {
       final ReadySlot vehicle = _resolve().vehicle;
-      expect(vehicle.state, ReadySlotState.missing);
+      expect(vehicle.state, ReadySlotState.absent);
       expect(vehicle.isPaired, isFalse);
+    });
+
+    test('a paired adapter that will not answer is blocked', () {
+      expect(
+        _resolve(obdId: 'obd-1').vehicle.blocker,
+        ReadyBlocker.deviceUnreachable,
+      );
     });
 
     test('location access does not touch the vehicle slot', () {
@@ -116,7 +224,7 @@ void main() {
           links: const <String, DeviceLinkState>{
             'obd-1': DeviceLinkState.connected,
           },
-          hasLocationAccess: false,
+          location: LocationAvailability.denied,
         ).vehicle.state,
         ReadySlotState.ready,
       );
@@ -124,41 +232,43 @@ void main() {
   });
 
   group('the whole picture', () {
-    test('both connected is fully ready and lists nothing', () {
-      final SessionReadiness readiness = _resolve(
-        raceBoxId: 'rb-1',
-        obdId: 'obd-1',
-        links: const <String, DeviceLinkState>{
-          'rb-1': DeviceLinkState.connected,
-          'obd-1': DeviceLinkState.connected,
-        },
-      );
-
-      expect(readiness.isFullyReady, isTrue);
-      expect(readiness.notReady, isEmpty);
+    test('GPS alone decides whether a session can start', () {
+      // Engine data is not on the list and never will be: refusing to time laps
+      // without an adapter would refuse to time laps for most drivers.
+      expect(_resolve().canStart, isTrue);
+      expect(_resolve(quality: null).canStart, isFalse);
     });
 
-    test('a bare phone lists both slots, GPS first', () {
-      final SessionReadiness readiness = _resolve();
-      expect(readiness.isFullyReady, isFalse);
+    test('a session that cannot start yet says it is still settling', () {
+      expect(_resolve(quality: null).isSettling, isTrue);
       expect(
-        readiness.notReady.map((ReadySlot slot) => slot.kind).toList(),
-        <ReadySlotKind>[ReadySlotKind.gps, ReadySlotKind.vehicle],
-      );
-    });
-
-    test('connecting is not ready — it has not answered yet', () {
-      expect(
-        _resolve(
-          raceBoxId: 'rb-1',
-          obdId: 'obd-1',
-          links: const <String, DeviceLinkState>{
-            'rb-1': DeviceLinkState.connected,
-            'obd-1': DeviceLinkState.connecting,
-          },
-        ).isFullyReady,
+        _resolve(location: LocationAvailability.serviceDisabled).isSettling,
         isFalse,
       );
+    });
+
+    test('only hardware the driver owns is warned about', () {
+      // Nothing paired: no warning, because asking someone who has never owned
+      // an adapter about their adapter before every session is how a warning
+      // stops being read.
+      expect(_resolve().warnings, isEmpty);
+      expect(
+        _resolve(obdId: 'obd-1').warnings.single.kind,
+        ReadySlotKind.vehicle,
+      );
+    });
+
+    test('the blocked slot reported is GPS first', () {
+      final SessionReadiness both = _resolve(
+        raceBoxId: 'rb-1',
+        obdId: 'obd-1',
+        bluetooth: BluetoothAvailability.adapterOff,
+      );
+      expect(both.blocked?.kind, ReadySlotKind.gps);
+
+      final SessionReadiness vehicleOnly = _resolve(obdId: 'obd-1');
+      expect(vehicleOnly.blocked?.kind, ReadySlotKind.vehicle);
+      expect(_resolve().blocked, isNull);
     });
 
     test('identical inputs compare equal, so the screen does not rebuild', () {
@@ -179,6 +289,7 @@ void main() {
         overrides: <Override>[
           keyValueStoreProvider.overrideWithValue(store),
           locationServiceProvider.overrideWithValue(FakeLocationService()),
+          bluetoothServiceProvider.overrideWithValue(FakeBluetoothService()),
           gpsPreviewProvider.overrideWith(
             (Ref ref) => const Stream<PositionFix>.empty(),
           ),
@@ -186,19 +297,14 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      expect(
-        container.read(sessionReadinessProvider).gps.state,
-        ReadySlotState.degraded,
-      );
+      expect(container.read(sessionReadinessProvider).gps.usesPhone, isTrue);
 
       store.setString(pairedRaceBoxKey, 'rb-1');
       container.invalidate(pairedRaceBoxProvider);
 
       final ReadySlot gps = container.read(sessionReadinessProvider).gps;
       expect(gps.hardwareId, 'rb-1');
-      // Paired but not yet answering — the honest state, and no longer the
-      // "Phone GPS" that sent a driver off to pair a device they already own.
-      expect(gps.state, ReadySlotState.missing);
+      expect(gps.usesPhone, isFalse);
     });
   });
 }

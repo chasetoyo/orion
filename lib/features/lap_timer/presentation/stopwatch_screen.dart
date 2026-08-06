@@ -101,12 +101,6 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     // Captured before any await: after the teardown this element may be on its
     // way out, and `Navigator.of(context)` would be looking up a dead tree.
     final NavigatorState navigator = Navigator.of(context);
-    // Captured before the sheet: the messenger sits above this route, so it is
-    // still the right one after the awaits, and grabbing it now keeps the
-    // context read on this side of every gap.
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
-      context,
-    );
     final bool? confirmed = await RlSheet.confirm(
       context: context,
       title: strings.stopwatchEndConfirmTitle,
@@ -121,19 +115,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     _ending = true;
 
     await ref.read(sessionRecorderProvider.notifier).stop();
-    // Read before reset, which zeroes it. A session with no completed lap is
-    // reaped by the upload controller rather than sent, and that is the one
-    // outcome the driver cannot see for themselves — the row simply never
-    // appears — so it gets said out loud. The messenger sits above this route,
-    // so the message survives the pop below and lands on the screen behind it.
-    final bool discarded = ref.read(sessionRecorderProvider).completedLaps < 1;
     ref.read(sessionRecorderProvider.notifier).reset();
-
-    if (discarded) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(strings.stopwatchNoLapsDiscarded)),
-      );
-    }
 
     // Try immediately rather than waiting for a scheduled trigger. Plenty of
     // tracks have signal in the paddock, and a session that uploads before the
@@ -259,9 +241,13 @@ class _ReadoutArea extends StatelessWidget {
 
     final Widget content = switch (state.phase) {
       LapTimerPhase.idle || LapTimerPhase.finished => const SizedBox.shrink(),
-      LapTimerPhase.awaitingFix => _Caption(
-        text: strings.stopwatchWaitingForFix,
-      ),
+      // No "waiting for GPS" here any more. The pre-flight check will not
+      // release the start button until fixes are actually arriving, so a
+      // session that has just opened is a session on a live receiver — and the
+      // out-lap is what the driver is genuinely doing. If the source does drop,
+      // the pill below says so, which is a fact about the hardware rather than
+      // a screen that refuses to show the driver anything.
+      LapTimerPhase.awaitingFix ||
       LapTimerPhase.armed => _Caption(text: strings.stopwatchOutLap),
       LapTimerPhase.running => Text(
         _readout(strings),
@@ -350,8 +336,21 @@ class _StatusArea extends StatelessWidget {
             RlNotice(message: state.failure!.describe(strings)),
             const SizedBox(height: AppSpacing.md),
           ],
-          if (state.obdLink != ObdLinkState.off) ...<Widget>[
-            _ObdPill(state: state.obdLink),
+          if (state.gpsLink != GpsLinkState.live ||
+              state.obdLink != ObdLinkState.off) ...<Widget>[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  if (state.gpsLink != GpsLinkState.live)
+                    _GpsPill(state: state.gpsLink),
+                  if (state.obdLink != ObdLinkState.off)
+                    _ObdPill(state: state.obdLink),
+                ],
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
           ],
           Expanded(
@@ -380,6 +379,40 @@ class _StatusArea extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Says the receiver has gone quiet, and only then.
+///
+/// Silent while fixes are arriving — which is nearly always, because the
+/// pre-flight check would not have let the session start otherwise. A driver
+/// glancing at this screen at 90 mph should never have to read a label that
+/// says everything is fine.
+class _GpsPill extends StatelessWidget {
+  const _GpsPill({required this.state});
+
+  final GpsLinkState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+
+    final (String label, Color tone, IconData icon) = switch (state) {
+      GpsLinkState.acquiring => (
+        strings.stopwatchGpsAcquiring,
+        palette.linkPending,
+        Icons.satellite_alt_rounded,
+      ),
+      // Never rendered — the caller hides the pill when the link is live.
+      GpsLinkState.live || GpsLinkState.lost => (
+        strings.stopwatchGpsLost,
+        palette.linkDown,
+        Icons.satellite_alt_outlined,
+      ),
+    };
+
+    return RlChip.status(label: label, tone: tone, icon: icon);
   }
 }
 
@@ -418,10 +451,7 @@ class _ObdPill extends StatelessWidget {
       ),
     };
 
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: RlChip.status(label: label, tone: tone, icon: icon),
-    );
+    return RlChip.status(label: label, tone: tone, icon: icon);
   }
 }
 

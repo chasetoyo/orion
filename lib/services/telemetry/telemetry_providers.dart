@@ -46,6 +46,36 @@ final Provider<String?> pairedRaceBoxProvider = Provider<String?>((Ref ref) {
   return id == null || id.isEmpty ? null : id;
 }, name: 'pairedRaceBox');
 
+/// Records from the phone even though a RaceBox is paired.
+///
+/// The driver's escape hatch, not a preference: a logger that is flat, asleep
+/// or left in the other car would otherwise block every session behind hardware
+/// that is not going to answer today. Deliberately **not persisted** — the
+/// choice is about this afternoon, and a phone that quietly kept recording at
+/// 1 Hz next weekend because of a decision made a month ago would be far worse
+/// than asking again.
+///
+/// Resets whenever the paired logger changes, since pairing a different device
+/// is a fresh decision about a different piece of hardware.
+class PhoneGpsOverride extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.watch(pairedRaceBoxProvider);
+    return false;
+  }
+
+  void set({required bool value}) {
+    if (value == state) return;
+    state = value;
+  }
+}
+
+final NotifierProvider<PhoneGpsOverride, bool> phoneGpsOverrideProvider =
+    NotifierProvider<PhoneGpsOverride, bool>(
+      PhoneGpsOverride.new,
+      name: 'phoneGpsOverride',
+    );
+
 /// The source the next session will record from.
 ///
 /// **A RaceBox if one is paired, the phone otherwise.** No merging and no
@@ -54,7 +84,9 @@ final Provider<String?> pairedRaceBoxProvider = Provider<String?>((Ref ref) {
 /// incompatible halves with nothing to distinguish them.
 final Provider<TelemetrySource> telemetrySourceProvider =
     Provider<TelemetrySource>((Ref ref) {
-      final String? raceBox = ref.watch(pairedRaceBoxProvider);
+      final String? raceBox = ref.watch(phoneGpsOverrideProvider)
+          ? null
+          : ref.watch(pairedRaceBoxProvider);
 
       if (raceBox == null) {
         return PhoneTelemetrySource(ref.watch(locationServiceProvider));

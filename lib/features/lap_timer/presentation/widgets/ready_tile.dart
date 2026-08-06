@@ -12,7 +12,7 @@ import '../../../devices/presentation/widgets/device_card.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/session_readiness.dart';
 
-/// One input to a session: what covers it, and how well.
+/// One line of the pre-flight check: what covers this input, and how well.
 ///
 /// Tinted from the link colours rather than the delta ones. Green-for-faster
 /// and red-for-slower belong to lap timing and mean something precise there;
@@ -57,8 +57,8 @@ class _ReadyTileState extends State<ReadyTile>
     super.dispose();
   }
 
-  /// Only ever running while connecting. A settled tile that keeps a ticker
-  /// alive is a flat battery on a phone left in a cradle — and a
+  /// Only ever running while something is still happening. A settled tile that
+  /// keeps a ticker alive is a flat battery on a phone left in a cradle — and a
   /// `pumpAndSettle` that never returns.
   ///
   /// No `MediaQuery` read here: that requires an inherited-widget lookup,
@@ -66,10 +66,9 @@ class _ReadyTileState extends State<ReadyTile>
   /// tree. Whether to actually animate is decided in `build` instead, same as
   /// `DeviceLinkPill`.
   void _syncPulse() {
-    final bool shouldPulse = widget.slot.state == ReadySlotState.connecting;
-    if (shouldPulse && !_pulse.isAnimating) {
+    if (widget.slot.isWorking && !_pulse.isAnimating) {
       _pulse.repeat(reverse: true);
-    } else if (!shouldPulse && _pulse.isAnimating) {
+    } else if (!widget.slot.isWorking && _pulse.isAnimating) {
       _pulse
         ..stop()
         ..value = 0;
@@ -78,19 +77,11 @@ class _ReadyTileState extends State<ReadyTile>
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final Color tone = switch (widget.slot.state) {
-      ReadySlotState.ready => palette.linkUp,
-      ReadySlotState.connecting => palette.linkPending,
-      ReadySlotState.degraded => palette.linkPending,
-      ReadySlotState.missing => palette.linkDown,
-    };
-
+    final Color tone = readySlotTone(context.palette, widget.slot);
     final Widget body = _Body(slot: widget.slot, tone: tone);
 
     final bool animate =
-        widget.slot.state == ReadySlotState.connecting &&
-        !MediaQuery.disableAnimationsOf(context);
+        widget.slot.isWorking && !MediaQuery.disableAnimationsOf(context);
 
     return RlPressable(
       onPressed: widget.onTap,
@@ -147,6 +138,8 @@ class _Body extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (slot.isReady)
+                Icon(Icons.check_circle_rounded, size: 16, color: tone),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -187,44 +180,63 @@ class _Body extends ConsumerWidget {
   };
 }
 
-/// What covers this slot — the hardware's name, or the fallback's.
+/// The one colour a slot's state is worth.
+///
+/// [ReadySlotState.absent] is deliberately not red. A driver who has never
+/// owned an OBD adapter is not looking at a fault, and a checklist that shows
+/// one every single session teaches drivers to ignore the checklist.
+Color readySlotTone(AppPalette palette, ReadySlot slot) => switch (slot.state) {
+  ReadySlotState.ready => palette.linkUp,
+  ReadySlotState.connecting || ReadySlotState.acquiring => palette.linkPending,
+  ReadySlotState.blocked => palette.linkDown,
+  ReadySlotState.absent => palette.inkFaint,
+};
+
+/// What covers this slot — the hardware's name, or the handset standing in.
 String readySlotTitle(AppStrings strings, ReadySlot slot) {
-  if (slot.state == ReadySlotState.degraded) {
-    return strings.timerReadyPhoneGps;
-  }
+  if (slot.usesPhone) return strings.timerReadyPhoneGps;
   if (!slot.isPaired) return strings.timerReadyNotPaired;
   return DeviceCard.typeLabel(strings, slot.type);
 }
 
-/// The second line: what it is doing, or what to do about it.
+/// The second line: what it is doing, or what is stopping it.
 String readySlotDetail(AppStrings strings, ReadySlot slot) {
   return switch (slot.state) {
+    ReadySlotState.ready when slot.usesPhone => strings.timerReadyReceiving,
     ReadySlotState.ready => _batteryOr(
       strings,
       slot,
       strings.devicesStatusConnected,
     ),
     ReadySlotState.connecting => strings.devicesStatusConnecting,
-    ReadySlotState.degraded => strings.timerReadyPhoneGpsDetail,
-    ReadySlotState.missing when !slot.isPaired => strings.timerReadyTapToPair,
-    ReadySlotState.missing => strings.devicesStatusDisconnected,
+    ReadySlotState.acquiring => strings.timerReadyAcquiring,
+    ReadySlotState.absent => strings.timerReadyOptional,
+    ReadySlotState.blocked => switch (slot.blocker) {
+      ReadyBlocker.locationService => strings.timerReadyLocationServicesOff,
+      ReadyBlocker.locationPermission ||
+      ReadyBlocker.locationSettings => strings.timerReadyLocationOff,
+      ReadyBlocker.bluetoothOff => strings.timerReadyBluetoothOff,
+      ReadyBlocker.bluetoothPermission ||
+      ReadyBlocker.bluetoothSettings => strings.timerReadyBluetoothBlocked,
+      // A blocked slot always carries a reason; null can only mean the rules
+      // grew a case and forgot one, and "not answering" is the least wrong
+      // thing to say about hardware in that position.
+      ReadyBlocker.deviceUnreachable || null => strings.timerReadyUnreachable,
+    },
   };
 }
 
 /// What the receiver is managing: error radius, and satellites where they are
 /// reported.
 ///
-/// Null for the vehicle slot, which has no such thing, and for a GPS slot that
-/// has produced no fix yet — that case says so in words instead, because "no
-/// fix" is the answer a driver at the assembly area actually needs, and it is
-/// the one that used to only surface as "Waiting for GPS…" once the session had
-/// already started.
+/// Only ever shown for a slot that is [ReadySlotState.ready] — the states below
+/// it say what they are waiting on in words, and a stale accuracy figure under
+/// "Acquiring…" would describe a fix that is no longer arriving.
 String? gpsQualityLine(AppStrings strings, UnitSystem units, ReadySlot slot) {
-  if (slot.kind != ReadySlotKind.gps) return null;
-  if (slot.state == ReadySlotState.missing && !slot.isPaired) return null;
+  if (slot.kind != ReadySlotKind.gps || !slot.isReady) return null;
 
   final GpsQuality? quality = slot.quality;
-  if (quality == null) return strings.timerReadyNoFix;
+  if (quality == null) return null;
 
   final int? accuracyM = quality.accuracyM;
   final int? satellites = quality.satellites;

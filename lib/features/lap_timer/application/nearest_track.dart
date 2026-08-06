@@ -71,6 +71,23 @@ final Provider<NearbyTrack?> nearestTrackProvider = Provider<NearbyTrack?>((
   );
 }, name: 'nearestTrack');
 
+/// True when the phone knows where it is and no track in the catalog is
+/// anywhere near it.
+///
+/// The signal behind the offer to draw one. Deliberately false while anything
+/// is still unknown: a position that has not arrived, or a catalog that has not
+/// finished loading, would otherwise tell every driver on the tab that they are
+/// somewhere new — which is the fastest imaginable way to fill Perseus with
+/// duplicate tracks.
+final Provider<bool> notAtAnyKnownTrackProvider = Provider<bool>((Ref ref) {
+  if (ref.watch(currentPositionProvider).valueOrNull == null) return false;
+
+  final List<StoredTrack>? tracks = ref.watch(storedTracksProvider).valueOrNull;
+  if (tracks == null || tracks.isEmpty) return false;
+
+  return ref.watch(nearestTrackProvider) == null;
+}, name: 'notAtAnyKnownTrack');
+
 /// What the timer screen shows, and whether the driver chose it.
 @immutable
 class TimerTrack {

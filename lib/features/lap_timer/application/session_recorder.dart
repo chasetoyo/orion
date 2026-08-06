@@ -203,9 +203,18 @@ class SessionRecorder extends Notifier<LapTimerState> {
         // Bluetooth on" rather than a shrug.
         _set(
           state.copyWith(
+            gpsLink: GpsLinkState.lost,
             failure: error is AppFailure ? error : const UnknownFailure(),
           ),
         );
+      },
+      // **A source that ends is a source that is gone**, and it does not come
+      // back: `raceBoxFixes` closes when the link drops and never reconnects.
+      // Nothing used to say so, so a logger that went flat on the back straight
+      // left a stopwatch counting up against a lap that would never close.
+      onDone: () {
+        if (!state.phase.isRecording) return;
+        _set(state.copyWith(gpsLink: GpsLinkState.lost));
       },
     );
 
@@ -276,6 +285,12 @@ class SessionRecorder extends Notifier<LapTimerState> {
     LapTimerState next = state;
     if (next.phase == LapTimerPhase.awaitingFix) {
       next = next.copyWith(phase: LapTimerPhase.armed, clearFailure: true);
+    }
+    // A fix after a drop is the link coming back — which the RaceBox stream
+    // cannot do, but the phone's can, and either way the pill should stop
+    // saying it is gone.
+    if (next.gpsLink != GpsLinkState.live) {
+      next = next.copyWith(gpsLink: GpsLinkState.live);
     }
 
     final DateTime? crossing = _detector?.offer(fix);

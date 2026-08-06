@@ -6,29 +6,36 @@ import 'package:orion/features/lap_timer/presentation/widgets/pre_start_sheet.da
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_device.dart';
 
-const SessionReadiness _barePhone = SessionReadiness(
-  gps: ReadySlot(
-    kind: ReadySlotKind.gps,
-    state: ReadySlotState.degraded,
-    type: ApiDeviceType.raceBoxMini,
-  ),
-  vehicle: ReadySlot(
-    kind: ReadySlotKind.vehicle,
-    state: ReadySlotState.missing,
-    type: ApiDeviceType.veepeak,
-  ),
-);
-
-const SessionReadiness _gpsOnly = SessionReadiness(
+/// A live phone and an adapter that is paired but will not answer — the only
+/// shape that reaches this sheet at all.
+const SessionReadiness _adapterMissing = SessionReadiness(
   gps: ReadySlot(
     kind: ReadySlotKind.gps,
     state: ReadySlotState.ready,
     type: ApiDeviceType.raceBoxMini,
-    hardwareId: 'rb-1',
+    usesPhone: true,
   ),
   vehicle: ReadySlot(
     kind: ReadySlotKind.vehicle,
-    state: ReadySlotState.missing,
+    state: ReadySlotState.blocked,
+    type: ApiDeviceType.veepeak,
+    hardwareId: 'obd-1',
+    blocker: ReadyBlocker.deviceUnreachable,
+  ),
+);
+
+/// Nothing paired for the vehicle at all. Not a warning, and the sheet has to
+/// have nothing to say about it.
+const SessionReadiness _noAdapterOwned = SessionReadiness(
+  gps: ReadySlot(
+    kind: ReadySlotKind.gps,
+    state: ReadySlotState.ready,
+    type: ApiDeviceType.raceBoxMini,
+    usesPhone: true,
+  ),
+  vehicle: ReadySlot(
+    kind: ReadySlotKind.vehicle,
+    state: ReadySlotState.absent,
     type: ApiDeviceType.veepeak,
   ),
 );
@@ -54,33 +61,34 @@ Widget _host(SessionReadiness readiness, void Function(PreStartChoice?) sink) {
 }
 
 void main() {
-  testWidgets('it names both problems for a bare phone', (
+  testWidgets('it names the adapter the driver brought and we cannot reach', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_host(_barePhone, (PreStartChoice? _) {}));
+    await tester.pumpWidget(_host(_adapterMissing, (PreStartChoice? _) {}));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Start without your hardware?'), findsOneWidget);
-    expect(find.textContaining('phone'), findsOneWidget);
+    expect(find.text('Start without your adapter?'), findsOneWidget);
     expect(find.textContaining('engine channels'), findsOneWidget);
+    // GPS is gated at the start button, so it is never something this sheet
+    // has an opinion about.
+    expect(find.textContaining("phone's GPS"), findsNothing);
   });
 
-  testWidgets('it names only the real problem when GPS is fine', (
+  testWidgets('hardware nobody owns is not a warning', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_host(_gpsOnly, (PreStartChoice? _) {}));
+    await tester.pumpWidget(_host(_noAdapterOwned, (PreStartChoice? _) {}));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('engine channels'), findsOneWidget);
-    expect(find.textContaining("phone's GPS"), findsNothing);
+    expect(find.textContaining('engine channels'), findsNothing);
   });
 
   testWidgets('Start anyway returns start', (WidgetTester tester) async {
     PreStartChoice? choice;
     await tester.pumpWidget(
-      _host(_barePhone, (PreStartChoice? value) => choice = value),
+      _host(_adapterMissing, (PreStartChoice? value) => choice = value),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -96,7 +104,7 @@ void main() {
   ) async {
     PreStartChoice? choice;
     await tester.pumpWidget(
-      _host(_barePhone, (PreStartChoice? value) => choice = value),
+      _host(_adapterMissing, (PreStartChoice? value) => choice = value),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -107,18 +115,20 @@ void main() {
     expect(choice, PreStartChoice.startAndSilence);
   });
 
-  testWidgets('Pair a device returns pair', (WidgetTester tester) async {
+  testWidgets('the second button goes to the device, not to a scan list', (
+    WidgetTester tester,
+  ) async {
     PreStartChoice? choice;
     await tester.pumpWidget(
-      _host(_barePhone, (PreStartChoice? value) => choice = value),
+      _host(_adapterMissing, (PreStartChoice? value) => choice = value),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Pair a device'));
+    await tester.tap(find.text('Check the adapter'));
     await tester.pumpAndSettle();
 
-    expect(choice, PreStartChoice.pair);
+    expect(choice, PreStartChoice.fix);
   });
 
   testWidgets('dismissing returns null — not a decision to start', (
@@ -126,7 +136,7 @@ void main() {
   ) async {
     PreStartChoice? choice = PreStartChoice.start;
     await tester.pumpWidget(
-      _host(_barePhone, (PreStartChoice? value) => choice = value),
+      _host(_adapterMissing, (PreStartChoice? value) => choice = value),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();

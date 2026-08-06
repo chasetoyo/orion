@@ -14,11 +14,17 @@ enum PreStartChoice {
   /// Start, and never ask again.
   startAndSilence,
 
-  /// Go and fix it instead.
-  pair,
+  /// Go and look at the device instead.
+  fix,
 }
 
 /// Warns, once, before a session that will record less than it could.
+///
+/// **Only ever about hardware the driver owns and we cannot reach.** A slot
+/// with nothing paired never gets here — asking someone who has never owned an
+/// OBD adapter about their OBD adapter before every session is how a warning
+/// becomes something drivers tap through without reading. Nor does GPS: that is
+/// gated at the start button itself, because there is no session without it.
 ///
 /// Returns null when dismissed, which is **not** consent to start. Backing out
 /// of a warning is the clearest way a driver can say "wait".
@@ -40,9 +46,9 @@ Future<PreStartChoice?> showPreStartSheet({
         ),
         const SizedBox(height: AppSpacing.md),
         RlButton(
-          label: strings.timerWarnPair,
+          label: strings.timerWarnFix,
           variant: RlButtonVariant.secondary,
-          onPressed: () => Navigator.of(sheetContext).pop(PreStartChoice.pair),
+          onPressed: () => Navigator.of(sheetContext).pop(PreStartChoice.fix),
         ),
         const SizedBox(height: AppSpacing.md),
         // A ghost third button rather than a checkbox. Sheets in this app are
@@ -65,7 +71,7 @@ Future<PreStartChoice?> showPreStartSheet({
 /// live RaceBox and a dead adapter should not be told their GPS is a problem.
 String preStartMessage(AppStrings strings, SessionReadiness readiness) {
   return <String>[
-    for (final ReadySlot slot in readiness.notReady)
+    for (final ReadySlot slot in readiness.warnings)
       switch (slot.kind) {
         ReadySlotKind.gps => strings.timerWarnPhoneGps,
         ReadySlotKind.vehicle => strings.timerWarnNoVehicle,

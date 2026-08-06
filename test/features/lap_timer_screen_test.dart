@@ -5,12 +5,16 @@ import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/measurements.dart';
+import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/application/start_warning_preference.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/shell/shell_tab.dart';
+import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -20,6 +24,7 @@ import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
@@ -53,6 +58,17 @@ final StoredTrack _summit = storedTrack(
   configs: <StoredTrackConfig>[_config()],
 );
 
+/// A fix the phone has already produced.
+///
+/// The pre-flight gate refuses to release Start until one has arrived, so
+/// nearly every test here needs the GPS preview to be live — the same thing a
+/// driver standing in the assembly area with a lock has.
+final PositionFix _fix = PositionFix(
+  position: const GeoPoint(latitude: 39.1, longitude: -77.9),
+  timestamp: DateTime.utc(2026, 7, 20, 10),
+  accuracyM: 4,
+);
+
 Widget _host({
   bool withTrack = true,
   StoredTrack? overrideTrack,
@@ -60,6 +76,8 @@ Widget _host({
   LocationAvailability availability = LocationAvailability.grantedAlways,
   ScriptedHttpService? http,
   bool warnBeforeStart = true,
+  bool hasFix = true,
+  String? pairedObdAdapter,
   bool dark = false,
 }) {
   final StoredTrack? track = withTrack ? (overrideTrack ?? _summit) : null;
@@ -71,6 +89,18 @@ Widget _host({
   // tap through it to reach anything behind Start.
   if (!warnBeforeStart) {
     keyValueStore.setBool('lapTimer.warnBeforeStart', value: false);
+  }
+  if (pairedObdAdapter != null) {
+    keyValueStore.setString(pairedObdAdapterKey, pairedObdAdapter);
+  }
+
+  final FakeBluetoothService bluetooth = FakeBluetoothService();
+  if (pairedObdAdapter != null) {
+    // Paired, and not answering — the only shape that reaches the pre-start
+    // warning at all.
+    bluetooth.connectFailures[pairedObdAdapter] = const BluetoothFailure(
+      BluetoothFailureReason.deviceNotFound,
+    );
   }
 
   return ProviderScope(
@@ -92,7 +122,12 @@ Widget _host({
       screenWakeServiceProvider.overrideWithValue(FakeScreenWakeService()),
       // Without this the link-state stream reaches a platform channel and
       // the readiness tiles never resolve.
-      bluetoothServiceProvider.overrideWithValue(FakeBluetoothService()),
+      bluetoothServiceProvider.overrideWithValue(bluetooth),
+      gpsPreviewProvider.overrideWith(
+        (Ref ref) => hasFix
+            ? Stream<PositionFix>.value(_fix)
+            : const Stream<PositionFix>.empty(),
+      ),
       keyValueStoreProvider.overrideWithValue(keyValueStore),
     ],
     child: MaterialApp(
@@ -376,6 +411,8 @@ void main() {
     // The row's own button opens a confirm sheet, which repeats the same
     // "Discard" label on its confirm action — so the second tap has to be
     // scoped to the sheet to avoid hitting the (still-present) row button.
+    await tester.ensureVisible(find.text('Discard'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
     await tester.tap(
@@ -386,17 +423,42 @@ void main() {
     expect(await store.recordingById('rec-1'), isNull);
   });
 
-  testWidgets('a bare phone shows a degraded GPS tile and a missing vehicle', (
+  testWidgets('a bare phone reads as ready, not as a fault', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
     expect(find.text('Phone GPS'), findsOneWidget);
+    expect(find.text('Receiving'), findsOneWidget);
     expect(find.text('Not paired'), findsOneWidget);
+    // A driver with no hardware at all can drive. Nothing here is a problem.
+    expect(
+      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
+      isNotNull,
+    );
   });
 
-  testWidgets('tapping the track card opens its layouts', (
+  testWidgets('no fix yet holds the start button and says why', (
+    WidgetTester tester,
+  ) async {
+    // The complaint this whole gate exists for: the stopwatch used to open on
+    // "Waiting for GPS…", where the driver could do nothing about it.
+    await tester.pumpWidget(_host(hasFix: false));
+    // Not pumpAndSettle: a slot that is still working pulses, and a repeating
+    // pulse never settles.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Acquiring…'), findsOneWidget);
+    expect(find.text('Waiting for a GPS fix…'), findsOneWidget);
+    expect(
+      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('tapping the track card opens the layout screen', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host());
@@ -405,22 +467,44 @@ void main() {
     await tester.tap(find.text('Summit Point'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Choose a layout'), findsOneWidget);
-    expect(find.text('Choose another track'), findsOneWidget);
+    expect(find.byType(TrackDetailScreen), findsOneWidget);
+    expect(find.text('Club'), findsWidgets);
   });
 
-  testWidgets('starting without hardware warns first, and can be waved off', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_host());
+  testWidgets('an adapter that will not answer warns first, and can be waved '
+      'off', (WidgetTester tester) async {
+    await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start session'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Start without your hardware?'), findsOneWidget);
+    expect(find.text('Start without your adapter?'), findsOneWidget);
 
     await tester.tap(find.text('Start anyway'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    await tester.runAsync(
+      () => container.read(sessionRecorderProvider.notifier).stop(),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('hardware nobody owns is never warned about', (
+    WidgetTester tester,
+  ) async {
+    // Asking a driver with no OBD adapter about their OBD adapter before every
+    // single session is how a warning stops being read.
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start session'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
@@ -438,7 +522,7 @@ void main() {
   testWidgets('silencing the warning persists and skips it next time', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_host());
+    await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start session'));
@@ -462,7 +546,7 @@ void main() {
   testWidgets('dismissing the warning does not start anything', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_host());
+    await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start session'));

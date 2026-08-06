@@ -61,25 +61,27 @@ void main() {
       _host(
         const ReadySlot(
           kind: ReadySlotKind.gps,
-          state: ReadySlotState.degraded,
+          state: ReadySlotState.ready,
           type: ApiDeviceType.raceBoxMini,
+          usesPhone: true,
+          quality: GpsQuality(accuracyM: 6),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Phone GPS'), findsOneWidget);
-    expect(find.text('Lower accuracy'), findsOneWidget);
+    expect(find.text('Receiving'), findsOneWidget);
   });
 
-  testWidgets('an unpaired vehicle slot says so and invites a tap', (
+  testWidgets('an unpaired vehicle slot says so, and says it is optional', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       _host(
         const ReadySlot(
           kind: ReadySlotKind.vehicle,
-          state: ReadySlotState.missing,
+          state: ReadySlotState.absent,
           type: ApiDeviceType.veepeak,
         ),
       ),
@@ -88,7 +90,7 @@ void main() {
 
     expect(find.text('Vehicle'), findsOneWidget);
     expect(find.text('Not paired'), findsOneWidget);
-    expect(find.text('Tap to pair'), findsOneWidget);
+    expect(find.textContaining('Optional'), findsOneWidget);
   });
 
   testWidgets('it reports taps', (WidgetTester tester) async {
@@ -97,7 +99,7 @@ void main() {
       _host(
         const ReadySlot(
           kind: ReadySlotKind.vehicle,
-          state: ReadySlotState.missing,
+          state: ReadySlotState.absent,
           type: ApiDeviceType.veepeak,
         ),
         onTap: () => taps++,
@@ -138,8 +140,9 @@ void main() {
       _host(
         const ReadySlot(
           kind: ReadySlotKind.gps,
-          state: ReadySlotState.degraded,
+          state: ReadySlotState.ready,
           type: ApiDeviceType.raceBoxMini,
+          usesPhone: true,
           // Geolocator hands an app no space-vehicle count on either platform,
           // so the absence here is the honest reading, not a gap in the fake.
           quality: GpsQuality(accuracyM: 8),
@@ -171,21 +174,43 @@ void main() {
     expect(find.textContaining('14 sats'), findsOneWidget);
   });
 
-  testWidgets('no fix yet says so, before anyone commits to a session', (
+  testWidgets('a receiver with no fix says so, before anyone commits', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       _host(
         const ReadySlot(
           kind: ReadySlotKind.gps,
-          state: ReadySlotState.degraded,
+          state: ReadySlotState.acquiring,
           type: ApiDeviceType.raceBoxMini,
+          hardwareId: 'rb-1',
+        ),
+      ),
+    );
+    // Not pumpAndSettle: acquiring pulses, and a repeating pulse never settles.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Acquiring…'), findsOneWidget);
+  });
+
+  testWidgets('a blocked slot names what is stopping it', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const ReadySlot(
+          kind: ReadySlotKind.gps,
+          state: ReadySlotState.blocked,
+          type: ApiDeviceType.raceBoxMini,
+          hardwareId: 'rb-1',
+          blocker: ReadyBlocker.bluetoothOff,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No fix yet'), findsOneWidget);
+    expect(find.text('Bluetooth off'), findsOneWidget);
   });
 
   testWidgets('the vehicle tile has no GPS quality line at all', (
@@ -203,7 +228,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No fix yet'), findsNothing);
     expect(find.textContaining('sats'), findsNothing);
   });
 }

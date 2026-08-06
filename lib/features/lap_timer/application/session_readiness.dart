@@ -4,35 +4,71 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/units/position_fix.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/device_battery.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../services/location/location_providers.dart';
+import '../../../services/location/location_service.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import 'gps_preview.dart';
 
 /// How well one input to a session is covered.
+///
+/// The order is the order of a pre-flight check: every state below [ready] is
+/// something still happening or something the driver has to deal with, and the
+/// screen decides what to do from that alone.
 enum ReadySlotState {
-  /// Hardware is paired and answering.
+  /// Live. Fixes are arriving, or the adapter is answering.
   ready,
 
-  /// Paired, and the radio is mid-handshake.
+  /// A link is being opened.
   connecting,
 
-  /// Something will be recorded, and it will be worse.
-  ///
-  /// The case that earns this enum its fourth value. A phone with no RaceBox
-  /// is not broken — it will time laps — but a driver who could do better
-  /// should be told, and calling that either "ready" or "missing" is a lie in
-  /// one direction or the other.
-  degraded,
+  /// Linked, but nothing usable has come out of it yet — a receiver with no
+  /// fix. The state that used to be discovered as "Waiting for GPS…" *after*
+  /// the driver had committed to a session.
+  acquiring,
 
-  /// Nothing usable. Either no hardware is paired for a slot with no
-  /// fallback, or paired hardware is not answering.
-  missing,
+  /// Stopped on something only the driver can clear: a radio switched off, a
+  /// permission never granted, hardware that will not answer. Always carries a
+  /// [ReadySlot.blocker] saying which.
+  blocked,
+
+  /// Nothing paired, and nothing required. The vehicle slot on a phone that
+  /// has never seen an adapter — not a fault, and not worth a red tile.
+  absent,
 }
 
 enum ReadySlotKind { gps, vehicle }
+
+/// What has to change before a [ReadySlotState.blocked] slot can go green.
+///
+/// Each value maps to exactly one action the pre-flight card can offer, which
+/// is the whole reason the distinctions exist — "Bluetooth is off" and
+/// "Bluetooth was refused" read the same to a driver but need different
+/// buttons.
+enum ReadyBlocker {
+  /// Location is granted for the foreground only, or not at all. Requestable.
+  locationPermission,
+
+  /// The driver has to open settings for it — refused for good.
+  locationSettings,
+
+  /// The device's location switch is off entirely.
+  locationService,
+
+  bluetoothOff,
+
+  /// Refused, but asking again could still work.
+  bluetoothPermission,
+
+  /// Refused for good, or the platform has no radio to offer.
+  bluetoothSettings,
+
+  /// Radio fine, permission fine, hardware not answering.
+  deviceUnreachable,
+}
 
 /// What the receiver is actually managing right now.
 ///
@@ -74,6 +110,8 @@ class ReadySlot {
     required this.state,
     required this.type,
     this.hardwareId,
+    this.usesPhone = false,
+    this.blocker,
     this.battery,
     this.quality,
   });
@@ -87,20 +125,32 @@ class ReadySlot {
   /// Null when nothing is paired for this slot.
   final String? hardwareId;
 
+  /// Whether the phone's own receiver is covering this slot.
+  ///
+  /// Not the same as `hardwareId == null`: a driver whose RaceBox will not
+  /// answer can fall back to the handset for one session, and that slot still
+  /// knows which logger it is standing in for.
+  final bool usesPhone;
+
+  /// Set exactly when [state] is [ReadySlotState.blocked].
+  final ReadyBlocker? blocker;
+
   /// Charge, for hardware that reports it and has. Sparse by design — absence
   /// means "does not say", never "empty".
   final DeviceBattery? battery;
 
   /// How good the last fix was, for the GPS slot only.
-  ///
-  /// Null means no fix yet — which is exactly the state that used to be
-  /// discovered as "Waiting for GPS…" on the stopwatch, after the driver had
-  /// already committed to a session. It belongs here, before the green flag.
   final GpsQuality? quality;
 
   bool get isPaired => hardwareId != null;
 
   bool get isReady => state == ReadySlotState.ready;
+
+  /// Whether something is happening that will resolve itself if the driver
+  /// waits. The one distinction the start button cares about, because it is
+  /// the difference between "not yet" and "not going to".
+  bool get isWorking =>
+      state == ReadySlotState.connecting || state == ReadySlotState.acquiring;
 
   @override
   bool operator ==(Object other) =>
@@ -110,12 +160,22 @@ class ReadySlot {
           other.state == state &&
           other.type == type &&
           other.hardwareId == hardwareId &&
+          other.usesPhone == usesPhone &&
+          other.blocker == blocker &&
           other.battery == battery &&
           other.quality == quality;
 
   @override
-  int get hashCode =>
-      Object.hash(kind, state, type, hardwareId, battery, quality);
+  int get hashCode => Object.hash(
+    kind,
+    state,
+    type,
+    hardwareId,
+    usesPhone,
+    blocker,
+    battery,
+    quality,
+  );
 }
 
 /// Whether a session started right now would record everything it could.
@@ -128,14 +188,36 @@ class SessionReadiness {
 
   List<ReadySlot> get slots => <ReadySlot>[gps, vehicle];
 
-  /// The slots to warn about, GPS first. Ordered, not a set: the warning sheet
-  /// reads them out in this order and position is what makes it legible.
-  List<ReadySlot> get notReady => <ReadySlot>[
-    for (final ReadySlot slot in slots)
-      if (!slot.isReady) slot,
+  /// **The gate.** No position, no session.
+  ///
+  /// Engine data is not on this list and never will be: nothing on a phone
+  /// measures manifold pressure, so refusing to time laps without an adapter
+  /// would refuse to time laps for most drivers. A position is different —
+  /// without one there is nothing to time, and a stopwatch that opens and then
+  /// says "waiting for GPS" has simply moved the wait somewhere the driver can
+  /// do less about it.
+  bool get canStart => gps.isReady;
+
+  /// True while the answer is still arriving, so the button can say "nearly"
+  /// rather than "no".
+  bool get isSettling => gps.isWorking;
+
+  /// Hardware the driver owns that will not be recorded from.
+  ///
+  /// Only ever the vehicle adapter: GPS is gated by [canStart], and a slot with
+  /// nothing paired is not a disappointment worth a sheet — it is a driver who
+  /// does not own an adapter, being asked about it before every session.
+  List<ReadySlot> get warnings => <ReadySlot>[
+    if (vehicle.isPaired && !vehicle.isReady) vehicle,
   ];
 
-  bool get isFullyReady => notReady.isEmpty;
+  /// The one thing to explain on screen, GPS first — it is the slot that stops
+  /// a session, and a radio that is off blocks both slots with one cause.
+  ReadySlot? get blocked {
+    if (gps.state == ReadySlotState.blocked) return gps;
+    if (vehicle.state == ReadySlotState.blocked) return vehicle;
+    return null;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -155,7 +237,9 @@ SessionReadiness resolveReadiness({
   required String? obdId,
   required Map<String, DeviceLinkState> links,
   required Map<String, DeviceBattery> batteries,
-  required bool? hasLocationAccess,
+  required LocationAvailability? location,
+  required BluetoothAvailability? bluetooth,
+  bool usePhoneGps = false,
   GpsQuality? quality,
 }) {
   return SessionReadiness(
@@ -163,13 +247,16 @@ SessionReadiness resolveReadiness({
       raceBoxId: _normalise(raceBoxId),
       links: links,
       batteries: batteries,
-      hasLocationAccess: hasLocationAccess,
+      location: location,
+      bluetooth: bluetooth,
+      usePhoneGps: usePhoneGps,
       quality: quality,
     ),
     vehicle: _vehicleSlot(
       obdId: _normalise(obdId),
       links: links,
       batteries: batteries,
+      bluetooth: bluetooth,
     ),
   );
 }
@@ -182,80 +269,116 @@ ReadySlot _gpsSlot({
   required String? raceBoxId,
   required Map<String, DeviceLinkState> links,
   required Map<String, DeviceBattery> batteries,
-  required bool? hasLocationAccess,
+  required LocationAvailability? location,
+  required BluetoothAvailability? bluetooth,
+  required bool usePhoneGps,
   required GpsQuality? quality,
 }) {
-  // Outranks the hardware question entirely. Without a position there is no
-  // timing at all, and a green tile over a permission the app does not have
-  // would be the most expensive lie on the screen.
-  //
-  // Null is "not answered yet", not "denied". The platform takes a frame or
-  // two, and blocking on unknown painted every visit to the tab with a red
-  // "Location off" that corrected itself a moment later. Nothing is risked by
-  // waiting: the start button gates on the resolved permission separately, so
-  // an optimistic tile cannot start a session that a denial would refuse.
-  if (hasLocationAccess == false) {
-    return ReadySlot(
-      kind: ReadySlotKind.gps,
-      state: ReadySlotState.missing,
-      type: ApiDeviceType.raceBoxMini,
-      hardwareId: raceBoxId,
-    );
-  }
+  // Which receiver this session would actually record from — the same question
+  // `telemetrySourceProvider` answers, asked the same way round, so the tile
+  // can never describe a source the recorder would not open.
+  final bool phone = raceBoxId == null || usePhoneGps;
 
-  if (raceBoxId == null) {
-    // The phone can do this. Worse, but it can.
-    return ReadySlot(
-      kind: ReadySlotKind.gps,
-      state: ReadySlotState.degraded,
-      type: ApiDeviceType.raceBoxMini,
-      quality: quality,
-    );
-  }
-
-  return ReadySlot(
+  ReadySlot slot(ReadySlotState state, {ReadyBlocker? blocker}) => ReadySlot(
     kind: ReadySlotKind.gps,
-    state: _fromLink(links[raceBoxId]),
+    state: state,
     type: ApiDeviceType.raceBoxMini,
     hardwareId: raceBoxId,
-    battery: batteries[raceBoxId],
+    usesPhone: phone,
+    blocker: blocker,
+    battery: phone ? null : batteries[raceBoxId],
     quality: quality,
   );
+
+  if (phone) {
+    // Null is "not answered yet", not "denied". The platform takes a frame or
+    // two, and blocking on unknown painted every visit to the tab with a red
+    // tile that corrected itself a moment later.
+    if (location == null) return slot(ReadySlotState.connecting);
+
+    final ReadyBlocker? denied = switch (location) {
+      LocationAvailability.grantedAlways => null,
+      LocationAvailability.serviceDisabled => ReadyBlocker.locationService,
+      LocationAvailability.deniedForever => ReadyBlocker.locationSettings,
+      // Foreground-only counts as blocked: recording continues with the phone
+      // in a cradle and the screen off, which the while-in-use tier does not
+      // survive.
+      LocationAvailability.denied ||
+      LocationAvailability.grantedWhileInUse => ReadyBlocker.locationPermission,
+    };
+    if (denied != null) return slot(ReadySlotState.blocked, blocker: denied);
+
+    return slot(
+      quality == null ? ReadySlotState.acquiring : ReadySlotState.ready,
+    );
+  }
+
+  // A RaceBox needs a radio, not location permission — the position comes from
+  // the logger's own receiver, which is why a driver with one on the dash is
+  // never asked about location at all.
+  final ReadyBlocker? radio = _radioBlocker(bluetooth);
+  if (radio != null) return slot(ReadySlotState.blocked, blocker: radio);
+
+  return switch (links[raceBoxId] ?? DeviceLinkState.disconnected) {
+    DeviceLinkState.connecting => slot(ReadySlotState.connecting),
+    DeviceLinkState.connected => slot(
+      quality == null ? ReadySlotState.acquiring : ReadySlotState.ready,
+    ),
+    DeviceLinkState.disconnected => slot(
+      ReadySlotState.blocked,
+      blocker: ReadyBlocker.deviceUnreachable,
+    ),
+  };
 }
 
 ReadySlot _vehicleSlot({
   required String? obdId,
   required Map<String, DeviceLinkState> links,
   required Map<String, DeviceBattery> batteries,
+  required BluetoothAvailability? bluetooth,
 }) {
-  // No `degraded` tier here, and there never will be. A missing adapter does
-  // not mean coarser engine data, it means none — nothing on a phone measures
-  // manifold pressure.
+  // No phone fallback here, and there never will be. A missing adapter does not
+  // mean coarser engine data, it means none.
   if (obdId == null) {
     return const ReadySlot(
       kind: ReadySlotKind.vehicle,
-      state: ReadySlotState.missing,
+      state: ReadySlotState.absent,
       type: ApiDeviceType.veepeak,
     );
   }
 
-  return ReadySlot(
+  ReadySlot slot(ReadySlotState state, {ReadyBlocker? blocker}) => ReadySlot(
     kind: ReadySlotKind.vehicle,
-    state: _fromLink(links[obdId]),
+    state: state,
     type: ApiDeviceType.veepeak,
     hardwareId: obdId,
+    blocker: blocker,
     battery: batteries[obdId],
   );
+
+  final ReadyBlocker? radio = _radioBlocker(bluetooth);
+  if (radio != null) return slot(ReadySlotState.blocked, blocker: radio);
+
+  return switch (links[obdId] ?? DeviceLinkState.disconnected) {
+    DeviceLinkState.connected => slot(ReadySlotState.ready),
+    DeviceLinkState.connecting => slot(ReadySlotState.connecting),
+    DeviceLinkState.disconnected => slot(
+      ReadySlotState.blocked,
+      blocker: ReadyBlocker.deviceUnreachable,
+    ),
+  };
 }
 
-/// A device with no entry in the link map has never been reached this run,
-/// which is [DeviceLinkState.disconnected] — the honest answer to "can I talk
-/// to it right now".
-ReadySlotState _fromLink(DeviceLinkState? link) =>
-    switch (link ?? DeviceLinkState.disconnected) {
-      DeviceLinkState.connected => ReadySlotState.ready,
-      DeviceLinkState.connecting => ReadySlotState.connecting,
-      DeviceLinkState.disconnected => ReadySlotState.missing,
+/// Unresolved availability is optimistic for the same reason location is: the
+/// answer is one platform call away and a tile that flashes red first is worse
+/// than one that waits a frame.
+ReadyBlocker? _radioBlocker(BluetoothAvailability? bluetooth) =>
+    switch (bluetooth) {
+      null || BluetoothAvailability.ready => null,
+      BluetoothAvailability.adapterOff => ReadyBlocker.bluetoothOff,
+      BluetoothAvailability.denied => ReadyBlocker.bluetoothPermission,
+      BluetoothAvailability.deniedForever ||
+      BluetoothAvailability.unsupported => ReadyBlocker.bluetoothSettings,
     };
 
 /// What the timer screen watches.
@@ -284,13 +407,9 @@ final Provider<SessionReadiness> sessionReadinessProvider =
         batteries:
             ref.watch(deviceBatteryProvider).valueOrNull ??
             const <String, DeviceBattery>{},
-        // Unresolved reads as no access: the tile says "Location off" for the
-        // frame or two before the platform answers, which is the safe way
-        // round — a green tile that turns red is worse than the reverse.
-        hasLocationAccess: ref
-            .watch(locationAvailabilityProvider)
-            .valueOrNull
-            ?.allowsBackground,
+        location: ref.watch(locationAvailabilityProvider).valueOrNull,
+        bluetooth: ref.watch(bluetoothAvailabilityProvider).valueOrNull,
+        usePhoneGps: ref.watch(phoneGpsOverrideProvider),
         quality: ref.watch(gpsPreviewProvider).whenOrNull(data: GpsQuality.of),
       );
     }, name: 'sessionReadiness');

@@ -220,6 +220,47 @@ void main() {
     });
   });
 
+  group('an external receiver at 25 Hz', () {
+    /// One second of 25 Hz eastbound driving, crossing the line mid-second.
+    ///
+    /// **The sub-second part of the timestamp is the point.** Every other test
+    /// here samples at 1 Hz, where the seconds field alone tells fixes apart;
+    /// a RaceBox delivers twenty-five a second, and the crossing lands
+    /// somewhere inside one rather than obligingly on the tick. A source that
+    /// reported whole seconds would make twenty-four of these twenty-five
+    /// fixes look like duplicate deliveries of the same instant, and [offer]
+    /// would discard the pair that straddles the line along with them.
+    List<PositionFix> sweep({required int second}) {
+      return <PositionFix>[
+        for (int i = 0; i < 25; i++)
+          PositionFix(
+            position: GeoPoint(latitude: 0, longitude: -0.0005 + i * 0.00004),
+            timestamp: origin.add(
+              Duration(seconds: second, milliseconds: i * 40),
+            ),
+            speedMph: 80,
+            accuracyM: 4,
+            heading: 90,
+          ),
+      ];
+    }
+
+    test('detects the crossing once, not once per fix', () {
+      final List<DateTime> crossings = feed(
+        LapCrossingDetector(startLine: equatorGate),
+        sweep(second: 0),
+      );
+
+      expect(crossings, hasLength(1));
+      // Halfway along a sweep that spans a second: the line at lng 0 sits
+      // between the twelfth and thirteenth fix.
+      expect(
+        crossings.single.difference(origin).inMilliseconds,
+        closeTo(480, 40),
+      );
+    });
+  });
+
   group('configuration', () {
     test('honours a custom minimum lap interval', () {
       final List<DateTime> crossings = feed(

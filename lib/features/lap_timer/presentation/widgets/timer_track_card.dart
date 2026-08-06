@@ -9,21 +9,22 @@ import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_track.dart';
 import '../../../../widgets/rl_chip.dart';
-import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_pressable.dart';
-import '../../../../widgets/rl_sheet.dart';
 import '../../../settings/application/units_controller.dart';
-import '../../../shell/shell_tab.dart';
+import '../../../tracks/presentation/track_detail_screen.dart';
+import '../../../tracks/presentation/track_editor_screen.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/nearest_track.dart';
 import '../../application/selected_track_controller.dart';
 
 /// The track the timer is pointed at.
 ///
-/// Tapping opens this track's layouts rather than the whole catalogue: a
-/// driver at a circuit is nearly always changing which way round they are
-/// going, not which circuit they are at. Changing the circuit is one row
-/// further down the same sheet.
+/// Tapping opens this track's layouts, on the layout screen the Tracks tab
+/// uses — not a sheet of its own. A driver at a circuit is nearly always
+/// changing which way round they are going, and that decision wants the map
+/// and the length beside it rather than a list of names in a drawer. Changing
+/// *circuit* is a different job and is done from the Tracks tab, which the
+/// caption under this card says.
 class TimerTrackCard extends ConsumerWidget {
   const TimerTrackCard({required this.timerTrack, super.key});
 
@@ -39,7 +40,7 @@ class TimerTrackCard extends ConsumerWidget {
 
     return RlPressable(
       onPressed: () =>
-          showTrackLayoutSheet(context: context, ref: ref, track: track.track),
+          Navigator.of(context).push(TrackDetailScreen.route(track.track.id)),
       scale: 0.99,
       highlight: palette.ink.withValues(alpha: 0.04),
       child: Container(
@@ -101,6 +102,32 @@ class TimerTrackCard extends ConsumerWidget {
   }
 }
 
+/// Where the other circuits are, said once and quietly.
+///
+/// The card above it leads to layouts, which is the change a driver at a track
+/// actually makes. Without this line there is nothing on the screen to say that
+/// changing circuit is possible at all.
+class TimerTrackHint extends StatelessWidget {
+  const TimerTrackHint({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: AppSpacing.sm,
+        left: AppSpacing.xs,
+        right: AppSpacing.xs,
+      ),
+      child: Text(
+        context.strings.timerTrackPickAnother,
+        style: context.typography.labelSmall?.copyWith(
+          color: context.palette.inkFaint,
+        ),
+      ),
+    );
+  }
+}
+
 /// Offers a nearer circuit than the one selected.
 ///
 /// An offer, never an act. A phone that drives past a track must not rewrite
@@ -113,9 +140,68 @@ class TrackSwitchNudge extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final StoredTrackConfig? config = nearby.track.defaultConfig;
     if (config == null) return const SizedBox.shrink();
+
+    return _Nudge(
+      icon: Icons.place_outlined,
+      label: strings.timerTrackNearbyTitle(nearby.track.name),
+      action: strings.timerTrackSwitch,
+      onAction: () =>
+          ref.read(selectedTrackConfigIdProvider.notifier).select(config.id),
+    );
+  }
+}
+
+/// Offers to draw the place the driver is actually standing in.
+///
+/// The catalog is 295 seeded circuits and every one of them is American, so a
+/// driver at an airfield sprint, a car park autocross or anywhere outside the
+/// United States is at a venue Orion has never heard of. Timing their laps
+/// against a circuit two hundred miles away is the one outcome worse than
+/// having no track at all, and this is the moment to say so — before the
+/// session, not after it.
+class TrackCreateNudge extends StatelessWidget {
+  const TrackCreateNudge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    return _Nudge(
+      icon: Icons.add_location_alt_outlined,
+      label: strings.timerTrackNotAtTrack,
+      action: strings.timerTrackDraw,
+      onAction: () async {
+        final NavigatorState navigator = Navigator.of(context);
+        final String? created = await navigator.push<String?>(
+          TrackEditorScreen.route(),
+        );
+        if (created == null) return;
+        // Straight to its layouts, where selecting one comes back here with the
+        // timer pointed at what was just drawn.
+        await navigator.push(TrackDetailScreen.route(created));
+      },
+    );
+  }
+}
+
+/// One accent-tinted line with one thing to do about it.
+class _Nudge extends StatelessWidget {
+  const _Nudge({
+    required this.icon,
+    required this.label,
+    required this.action,
+    required this.onAction,
+  });
+
+  final IconData icon;
+  final String label;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -128,11 +214,11 @@ class TrackSwitchNudge extends ConsumerWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(Icons.place_outlined, size: 16, color: palette.accent),
+          Icon(icon, size: 16, color: palette.accent),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              strings.timerTrackNearbyTitle(nearby.track.name),
+              label,
               style: context.typography.bodySmall?.copyWith(
                 color: palette.accent,
               ),
@@ -141,16 +227,14 @@ class TrackSwitchNudge extends ConsumerWidget {
             ),
           ),
           RlPressable(
-            onPressed: () => ref
-                .read(selectedTrackConfigIdProvider.notifier)
-                .select(config.id),
+            onPressed: onAction,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
                 vertical: AppSpacing.xs,
               ),
               child: Text(
-                strings.timerTrackSwitch,
+                action,
                 style: context.typography.labelSmall?.copyWith(
                   color: palette.accent,
                 ),
@@ -162,58 +246,3 @@ class TrackSwitchNudge extends ConsumerWidget {
     );
   }
 }
-
-/// This track's layouts, plus a way out to the catalogue.
-Future<void> showTrackLayoutSheet({
-  required BuildContext context,
-  required WidgetRef ref,
-  required StoredTrack track,
-}) {
-  final AppStrings strings = context.strings;
-
-  // Read once, outside the builder: `ref.watch` only belongs in a build
-  // method, and the sheet is short-lived — it closes as soon as a layout is
-  // picked, so it never needs to react to the selection changing under it.
-  final String? selectedId = ref.read(selectedTrackConfigIdProvider);
-
-  return showRlSheet<void>(
-    context: context,
-    builder: (BuildContext sheetContext) => RlSheet(
-      title: strings.timerTrackSheetTitle,
-      children: <Widget>[
-        for (final StoredTrackConfig config in track.configs)
-          RlListRow(
-            label: config.name,
-            subtitle: _hasStartLine(config)
-                ? null
-                : strings.lapTimerNoStartLine,
-            trailing: selectedId == config.id
-                ? Icon(
-                    Icons.check_rounded,
-                    size: 18,
-                    color: sheetContext.palette.accent,
-                  )
-                : null,
-            onTap: () {
-              ref
-                  .read(selectedTrackConfigIdProvider.notifier)
-                  .select(config.id);
-              Navigator.of(sheetContext).pop();
-            },
-          ),
-        Divider(color: sheetContext.palette.hairline),
-        RlListRow(
-          label: strings.timerTrackOtherTrack,
-          icon: Icons.swap_horiz_rounded,
-          onTap: () {
-            Navigator.of(sheetContext).pop();
-            ref.read(shellTabProvider.notifier).select(ShellTab.tracks);
-          },
-        ),
-      ],
-    ),
-  );
-}
-
-bool _hasStartLine(StoredTrackConfig config) =>
-    (config.startLine ?? config.finishLine) != null;
