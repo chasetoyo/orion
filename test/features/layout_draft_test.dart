@@ -83,4 +83,104 @@ void main() {
       ]);
     });
   });
+
+  group('selection', () {
+    // Roughly 11m of latitude, well inside a 25m tolerance and well outside
+    // the sub-metre equality GeoPoint uses.
+    const GeoPoint near = GeoPoint(latitude: 39.23510, longitude: -77.9720);
+    const GeoPoint far = GeoPoint(latitude: 39.9000, longitude: -77.9720);
+
+    LayoutDraft withCorners() => const LayoutDraft()
+        .placeAt(_a, TrackEditorTool.corners)
+        .placeAt(_c, TrackEditorTool.corners);
+
+    test('a tap near a corner selects it', () {
+      final LayoutDraft draft = withCorners().selectAt(
+        near,
+        toleranceMetres: 25,
+      );
+      expect(draft.selection, const MarkRef(kind: MarkKind.corner, index: 0));
+    });
+
+    test('a tap in open ground clears the selection', () {
+      // Otherwise a selection made minutes ago silently captures the next drag.
+      final LayoutDraft draft = withCorners()
+          .selectAt(near, toleranceMetres: 25)
+          .selectAt(far, toleranceMetres: 25);
+      expect(draft.selection, isNull);
+    });
+
+    test('the nearest mark wins when two are in range', () {
+      final LayoutDraft draft = withCorners().selectAt(
+        _c,
+        toleranceMetres: 100000,
+      );
+      expect(draft.selection, const MarkRef(kind: MarkKind.corner, index: 1));
+    });
+
+    test('a line selects the post that was tapped, not the line', () {
+      // You drag a post, so that is what selection has to resolve to.
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.start)
+          .placeAt(_b, TrackEditorTool.start)
+          .selectAt(_b, toleranceMetres: 25);
+
+      expect(
+        draft.selection,
+        const MarkRef(kind: MarkKind.start, index: 0, end: 1),
+      );
+    });
+  });
+
+  group('move and delete', () {
+    test('moving the selected post moves only that end', () {
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.start)
+          .placeAt(_b, TrackEditorTool.start)
+          .selectAt(_b, toleranceMetres: 25)
+          .moveSelected(_d);
+
+      expect(draft.startLine, const GeoSegment(a: _a, b: _d));
+    });
+
+    test('moving with nothing selected changes nothing', () {
+      final LayoutDraft before = withCornersForMove();
+      expect(before.moveSelected(_d), before);
+    });
+
+    test('deleting a corner renumbers the ones after it', () {
+      // The rail lists marks by index, so a stale index would point the driver
+      // at the wrong apex.
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.corners)
+          .placeAt(_b, TrackEditorTool.corners)
+          .placeAt(_c, TrackEditorTool.corners)
+          .selectAt(_b, toleranceMetres: 25)
+          .deleteSelected();
+
+      expect(draft.corners, <GeoPoint>[_a, _c]);
+      expect(draft.selection, isNull);
+      expect(draft.marksFor(TrackEditorTool.corners), <MarkRef>[
+        const MarkRef(kind: MarkKind.corner, index: 0),
+        const MarkRef(kind: MarkKind.corner, index: 1),
+      ]);
+    });
+
+    test('deleting a post deletes the whole line', () {
+      // Half a start line is not a thing the timer can use, and leaving one
+      // post floating would look like a mark the driver placed on purpose.
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.start)
+          .placeAt(_b, TrackEditorTool.start)
+          .selectAt(_b, toleranceMetres: 25)
+          .deleteSelected();
+
+      expect(draft.startLine, isNull);
+      expect(draft.selection, isNull);
+    });
+  });
 }
+
+LayoutDraft withCornersForMove() => const LayoutDraft()
+    .placeAt(_a, TrackEditorTool.corners)
+    .placeAt(_c, TrackEditorTool.corners);

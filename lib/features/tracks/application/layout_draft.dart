@@ -195,6 +195,132 @@ class LayoutDraft {
     };
   }
 
+  /// Every selectable point, paired with the reference that names it. Lines
+  /// contribute their two posts rather than themselves, because a post is what
+  /// a finger lands on and what a drag moves.
+  List<(MarkRef, GeoPoint)> get _selectable => <(MarkRef, GeoPoint)>[
+    if (startLine case final GeoSegment line) ...<(MarkRef, GeoPoint)>[
+      (const MarkRef(kind: MarkKind.start, index: 0, end: 0), line.a),
+      (const MarkRef(kind: MarkKind.start, index: 0, end: 1), line.b),
+    ],
+    if (finishLine case final GeoSegment line) ...<(MarkRef, GeoPoint)>[
+      (const MarkRef(kind: MarkKind.finish, index: 0, end: 0), line.a),
+      (const MarkRef(kind: MarkKind.finish, index: 0, end: 1), line.b),
+    ],
+    for (int i = 0; i < splitLines.length; i++) ...<(MarkRef, GeoPoint)>[
+      (MarkRef(kind: MarkKind.split, index: i, end: 0), splitLines[i].a),
+      (MarkRef(kind: MarkKind.split, index: i, end: 1), splitLines[i].b),
+    ],
+    for (int i = 0; i < corners.length; i++)
+      (MarkRef(kind: MarkKind.corner, index: i), corners[i]),
+  ];
+
+  /// Selects the mark nearest [point], or clears the selection when the
+  /// nearest is further than [toleranceMetres].
+  ///
+  /// Clearing on a miss is deliberate. A selection that survived a tap in open
+  /// ground would silently capture the next drag, and the driver would move a
+  /// mark they had stopped thinking about.
+  LayoutDraft selectAt(GeoPoint point, {required double toleranceMetres}) {
+    MarkRef? best;
+    double bestMetres = double.infinity;
+
+    for (final (MarkRef ref, GeoPoint at) in _selectable) {
+      final double metres = haversineBetween(point, at).metres;
+      if (metres < bestMetres) {
+        bestMetres = metres;
+        best = ref;
+      }
+    }
+
+    if (best == null || bestMetres > toleranceMetres) {
+      return copyWith(clearSelection: true);
+    }
+    return copyWith(selection: best);
+  }
+
+  /// Puts the selected mark at [to]. A no-op when nothing is selected, so a
+  /// stray drag cannot invent a mark.
+  LayoutDraft moveSelected(GeoPoint to) {
+    final MarkRef? ref = selection;
+    if (ref == null) return this;
+
+    switch (ref.kind) {
+      case MarkKind.start:
+        final GeoSegment? moved = _movedSegment(startLine, ref.end, to);
+        return moved == null ? this : copyWith(startLine: moved);
+      case MarkKind.finish:
+        final GeoSegment? moved = _movedSegment(finishLine, ref.end, to);
+        return moved == null ? this : copyWith(finishLine: moved);
+      case MarkKind.split:
+        if (ref.index < 0 || ref.index >= splitLines.length) return this;
+        final GeoSegment? moved = _movedSegment(
+          splitLines[ref.index],
+          ref.end,
+          to,
+        );
+        if (moved == null) return this;
+        return copyWith(
+          splitLines: <GeoSegment>[
+            for (int i = 0; i < splitLines.length; i++)
+              if (i == ref.index) moved else splitLines[i],
+          ],
+        );
+      case MarkKind.corner:
+        if (ref.index < 0 || ref.index >= corners.length) return this;
+        return copyWith(
+          corners: <GeoPoint>[
+            for (int i = 0; i < corners.length; i++)
+              if (i == ref.index) to else corners[i],
+          ],
+        );
+    }
+  }
+
+  /// Removes the selected mark. Selecting a post removes the whole line: half
+  /// a start line times nothing, and a lone post reads as a mark placed on
+  /// purpose.
+  LayoutDraft deleteSelected() {
+    final MarkRef? ref = selection;
+    if (ref == null) return this;
+
+    switch (ref.kind) {
+      case MarkKind.start:
+        return copyWith(clearStartLine: true, clearSelection: true);
+      case MarkKind.finish:
+        return copyWith(clearFinishLine: true, clearSelection: true);
+      case MarkKind.split:
+        if (ref.index < 0 || ref.index >= splitLines.length) return this;
+        return copyWith(
+          splitLines: <GeoSegment>[
+            for (int i = 0; i < splitLines.length; i++)
+              if (i != ref.index) splitLines[i],
+          ],
+          clearSelection: true,
+        );
+      case MarkKind.corner:
+        if (ref.index < 0 || ref.index >= corners.length) return this;
+        return copyWith(
+          corners: <GeoPoint>[
+            for (int i = 0; i < corners.length; i++)
+              if (i != ref.index) corners[i],
+          ],
+          clearSelection: true,
+        );
+    }
+  }
+
+  static GeoSegment? _movedSegment(GeoSegment? segment, int? end, GeoPoint to) {
+    if (segment == null) return null;
+    return switch (end) {
+      0 => GeoSegment(a: to, b: segment.b),
+      1 => GeoSegment(a: segment.a, b: to),
+      // A whole-line reference, which the rail produces. Dragging one is not
+      // offered, so there is nothing sensible to move.
+      _ => null,
+    };
+  }
+
   LayoutDraft copyWith({
     GeoSegment? startLine,
     GeoSegment? finishLine,
