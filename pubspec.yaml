@@ -83,12 +83,12 @@ dependencies:
   elm327_obd_bluetooth:
     git:
       url: git@github.com:chasetoyo/spring.git
-      ref: main
+      ref: diagnose-gatt-profile-failures
       path: packages/elm327_obd_bluetooth
   racebox_ble:
     git:
       url: git@github.com:chasetoyo/spring.git
-      ref: main
+      ref: diagnose-gatt-profile-failures
       path: packages/racebox_ble
 
   # Hands an exported file to the OS share sheet. Confined to
