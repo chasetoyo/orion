@@ -12,8 +12,10 @@ import 'package:orion/features/devices/presentation/device_detail_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_gps_signal.dart';
+import 'package:orion/services/bluetooth/device_information.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
@@ -172,19 +174,97 @@ void main() {
     },
   );
 
-  testWidgets('the serial number is shown without its RACEBOX- prefix', (
+  testWidgets('a RaceBox reports what it published about itself', (
     WidgetTester tester,
   ) async {
-    // The digits are the unit's own serial, printed on the device — worth
-    // showing. The `RACEBOX-` wrapper is this app's own identifier scheme and
-    // means nothing to a driver holding the hardware.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected)
+      ..setDeviceInformation(
+        'RACEBOX-3241059358',
+        const DeviceInformation(
+          modelNumber: 'RaceBox Mini',
+          serialNumber: '3241059358',
+          firmwareRevision: '2.3',
+          hardwareRevision: '4.1',
+          manufacturer: 'RaceBox',
+        ),
+      );
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Model'), findsOneWidget);
+    expect(find.text('RaceBox Mini'), findsOneWidget);
+    expect(find.text('Serial number'), findsOneWidget);
+    expect(find.text('3241059358'), findsOneWidget);
+    expect(find.text('Firmware'), findsOneWidget);
+    expect(find.text('2.3'), findsOneWidget);
+    expect(find.text('Hardware'), findsOneWidget);
+    expect(find.text('4.1'), findsOneWidget);
+    expect(find.text('Manufacturer'), findsOneWidget);
+    // The serial the device published, not this app's own identifier scheme,
+    // which means nothing to a driver holding the hardware.
+    expect(find.textContaining('RACEBOX-'), findsNothing);
+  });
+
+  testWidgets('a field the device does not publish gets no row at all', (
+    WidgetTester tester,
+  ) async {
+    // Every characteristic in the service is optional. A row reading "--"
+    // beside "Hardware" would claim we know the revision and it is blank.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected)
+      ..setDeviceInformation(
+        'RACEBOX-3241059358',
+        const DeviceInformation(firmwareRevision: '2.3'),
+      );
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Firmware'), findsOneWidget);
+    expect(find.text('Hardware'), findsNothing);
+    expect(find.text('Serial number'), findsNothing);
+  });
+
+  testWidgets('the rows stay after a disconnect, unlike the readings', (
+    WidgetTester tester,
+  ) async {
+    // The distinction the whole feature rests on: charge is a reading off a
+    // live link and reverts to a placeholder, while a firmware revision does
+    // not stop being true because the device went out of range.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setDeviceInformation(
+        'RACEBOX-3241059358',
+        const DeviceInformation(firmwareRevision: '2.3'),
+      )
+      ..setBattery(
+        'RACEBOX-3241059358',
+        const DeviceBattery(percent: 82, isCharging: false),
+      );
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Not connected'), findsOneWidget);
+    expect(find.text('2.3'), findsOneWidget);
+    expect(find.text('82%'), findsNothing);
+  });
+
+  testWidgets('an adapter is not described by a service it does not carry', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
-      _host(bluetooth: FakeBluetoothService(), remembered: false),
+      _host(
+        bluetooth: FakeBluetoothService(),
+        device: _adapter,
+        remembered: false,
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('3241059358'), findsOneWidget);
-    expect(find.textContaining('RACEBOX-'), findsNothing);
+    expect(find.text('Model'), findsNothing);
+    expect(find.text('Manufacturer'), findsNothing);
   });
 
   testWidgets('a disconnected device gets a Connect button that connects', (
@@ -226,18 +306,18 @@ void main() {
     // The failure is already scripted, but it has not happened yet. Showing it
     // now would have the driver reading about a different attempt.
     expect(find.byType(RlNotice), findsNothing);
-    expect(_button('Pair again'), findsNothing);
 
     bluetooth.connectGate!.complete();
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a device that could not be found offers a re-pair', (
+  testWidgets('a device that could not be found says so, and nothing more', (
     WidgetTester tester,
   ) async {
-    // The scenario this whole path exists for: the driver forgot the device in
-    // the phone's Bluetooth settings, so the identifier Orion recorded no
-    // longer matches anything advertising.
+    // A scan that found nothing is the device being off, out of range, or in
+    // another car park. None of those are repaired by unpairing hardware that
+    // was never broken, so the screen states the fact and leaves Connect as
+    // the way to try again.
     final FakeBluetoothService bluetooth = FakeBluetoothService()
       ..connectFailures['RACEBOX-3241059358'] = const BluetoothFailure(
         BluetoothFailureReason.deviceNotFound,
@@ -252,25 +332,77 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text("Can't find this device"), findsOneWidget);
-    expect(_button('Pair again'), findsOneWidget);
+    expect(_button('Connect'), findsOneWidget);
+    expect(find.textContaining('Bluetooth settings'), findsNothing);
   });
 
-  testWidgets('a device that refused the link is not told to re-pair', (
-    WidgetTester tester,
-  ) async {
-    // It answered, so the pairing is fine. Suggesting a re-pair here would
-    // teach drivers to unpair hardware that was only out of range.
-    final FakeBluetoothService bluetooth = FakeBluetoothService()
-      ..connectFailures['RACEBOX-3241059358'] = const BluetoothFailure(
-        BluetoothFailureReason.connectionFailed,
+  group('Bluetooth off', () {
+    testWidgets('Connect still shows, and asks for the radio when pressed', (
+      WidgetTester tester,
+    ) async {
+      // The button is never taken away: a driver who has switched Bluetooth on
+      // since opening the screen has something to press, and one who has not
+      // is told why in a sheet rather than by a screen that rearranged itself.
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..availabilityResult = BluetoothAvailability.adapterOff;
+
+      await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+      await tester.pumpAndSettle();
+
+      await tester.tap(_button('Connect'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bluetooth is off'), findsOneWidget);
+      expect(bluetooth.connectRequests, isEmpty);
+
+      await tester.tap(_button('Open Settings'));
+      await tester.pumpAndSettle();
+
+      expect(bluetooth.openSettingsCount, 1);
+    });
+
+    testWidgets('the sheet never mentions forgetting the device', (
+      WidgetTester tester,
+    ) async {
+      // Neither a RaceBox nor a VEEPEAK bonds, so neither has a row in the
+      // phone's Bluetooth list to forget.
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..availabilityResult = BluetoothAvailability.deniedForever;
+
+      await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+      await tester.pumpAndSettle();
+
+      await tester.tap(_button('Connect'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bluetooth access is off'), findsOneWidget);
+      expect(find.textContaining('forget'), findsNothing);
+    });
+
+    testWidgets('a permission never asked for is asked for, not deflected', (
+      WidgetTester tester,
+    ) async {
+      // First run. Sending a driver to Settings for a permission the system
+      // has never offered them is a dead end.
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..availabilityResult = BluetoothAvailability.denied
+        ..requestResult = BluetoothAvailability.ready;
+
+      await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+      await tester.pumpAndSettle();
+
+      await tester.tap(_button('Connect'));
+      await tester.pumpAndSettle();
+
+      expect(bluetooth.requestCount, 1);
+      expect(find.text('Bluetooth is off'), findsNothing);
+      expect(
+        bluetooth.connectRequests,
+        <({String hardwareId, ApiDeviceType type})>[
+          (hardwareId: 'RACEBOX-3241059358', type: ApiDeviceType.raceBoxMini),
+        ],
       );
-
-    await tester.pumpWidget(_host(bluetooth: bluetooth));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(RlNotice), findsOneWidget);
-    expect(_button('Pair again'), findsNothing);
+    });
   });
 
   testWidgets('only an adapter offers its channel list', (

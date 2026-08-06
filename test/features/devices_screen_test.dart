@@ -11,6 +11,7 @@ import 'package:orion/features/devices/presentation/widgets/device_battery_reado
 import 'package:orion/features/devices/presentation/widgets/device_card.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
@@ -85,19 +86,33 @@ Future<void> _swipeToRemove(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('lists paired devices', (WidgetTester tester) async {
+  testWidgets('lists paired devices, named by what they are', (
+    WidgetTester tester,
+  ) async {
+    // The card carries the device type, not the name on the account row. An
+    // account holds one device per type, so the type is what tells two cards
+    // apart — and "My Veepeak" says nothing "VEEPEAK" does not. The name is
+    // still the first row of the detail screen, where there is room for it.
     await tester.pumpWidget(
       _host(
         script: <Object?>[
-          <Object?>[_deviceJson(), _deviceJson(id: 'device-2', name: 'Spare')],
+          <Object?>[
+            _deviceJson(),
+            _deviceJson(
+              id: 'device-2',
+              name: 'Spare',
+              mac: 'RACEBOX-3241059358',
+              type: 1,
+            ),
+          ],
         ],
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(DeviceCard), findsNWidgets(2));
-    expect(find.text('My Veepeak'), findsOneWidget);
-    expect(find.text('Spare'), findsOneWidget);
+    expect(find.text('VEEPEAK'), findsOneWidget);
+    expect(find.text('RaceBox Mini'), findsOneWidget);
   });
 
   testWidgets('an empty list offers one way to add, not two', (
@@ -208,7 +223,10 @@ void main() {
   testWidgets('charging outranks low, so a low number is not warned about', (
     WidgetTester tester,
   ) async {
+    // Connected, because the card only reports charge off a live link — a
+    // reading from a device that is no longer answering is stale.
     final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('AA:BB:CC:DD:EE:FF', DeviceLinkState.connected)
       ..setBattery(
         'AA:BB:CC:DD:EE:FF',
         const DeviceBattery(percent: 12, isCharging: true),
@@ -391,6 +409,37 @@ void main() {
     // Never loaded, so no empty state either — claiming "no devices paired"
     // when the request simply failed would be a different lie.
     expect(find.byType(RlEmptyState), findsNothing);
+  });
+
+  testWidgets('adding a device with the radio off asks for it, once', (
+    WidgetTester tester,
+  ) async {
+    // The gate sits ahead of the kind sheet: asking which device is being
+    // paired and only then admitting Bluetooth is off wastes the answer.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..availabilityResult = BluetoothAvailability.adapterOff;
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bluetooth is off'), findsOneWidget);
+    expect(find.text('What are you pairing?'), findsNothing);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Cancelling means cancelling. It must not fall through to the scan.
+    expect(find.byType(RlSheet), findsNothing);
+    expect(bluetooth.scanCount, 0);
   });
 
   group('one device per type', () {

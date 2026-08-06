@@ -40,6 +40,33 @@ class FakeBleConnection implements BleConnection {
   @override
   Future<void> write(List<int> bytes) async {}
 
+  /// Values [readCharacteristic] returns, keyed by characteristic UUID. A
+  /// characteristic with no entry is one the device does not carry, which is
+  /// the ordinary case across most of the Device Information Service.
+  final Map<String, List<int>> characteristicValues = <String, List<int>>{};
+
+  /// Characteristic UUIDs [readCharacteristic] was asked for, in order, so a
+  /// test can assert a reconnect did not re-read what was already cached.
+  final List<String> reads = <String>[];
+
+  @override
+  Future<List<int>?> readCharacteristic({
+    required String serviceUuid,
+    required String characteristicUuid,
+  }) async {
+    reads.add(characteristicUuid);
+    if (!_currentState.isConnected) {
+      throw BleConnectionException('Link to $deviceId is not connected');
+    }
+    for (final MapEntry<String, List<int>> entry
+        in characteristicValues.entries) {
+      if (bleUuidEquals(entry.key, characteristicUuid)) {
+        return List<int>.unmodifiable(entry.value);
+      }
+    }
+    return null;
+  }
+
   @override
   Future<void> disconnect() async {
     if (_currentState == BleConnectionState.disconnected) return;

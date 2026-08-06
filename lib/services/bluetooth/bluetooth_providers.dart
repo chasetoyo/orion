@@ -2,12 +2,18 @@
 // on ble_core directly would declare the same package from the same repo
 // under a second identity — a branch ref here against the commit ref pub
 // derives for the transitive copy — which pub refuses to unify.
-import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
+// `hide` because `ble_core` now publishes a DeviceInformation of its own and
+// this file names Orion's. Nothing above the service boundary should ever see
+// Spring's; the mapping happens in `spring/spring_bluetooth_service.dart`.
+import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart'
+    hide DeviceInformation;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'bluetooth_service.dart';
 import 'device_battery.dart';
 import 'device_gps_signal.dart';
+import 'device_information.dart';
 import 'device_link.dart';
 import 'spring/spring_bluetooth_service.dart';
 
@@ -56,9 +62,30 @@ final StreamProvider<Map<String, DeviceGpsSignal>> deviceGpsSignalProvider =
       return ref.watch(bluetoothServiceProvider).gpsSignals();
     }, name: 'deviceGpsSignal');
 
+/// What each device published about itself, keyed by hardware identifier.
+///
+/// Not a reading: read once off the standby link and kept across a disconnect,
+/// because a firmware revision does not stop being true when the device goes
+/// out of range. Same sparse lookup as the two above — null means the device
+/// has not answered yet.
+final StreamProvider<Map<String, DeviceInformation>> deviceInformationProvider =
+    StreamProvider<Map<String, DeviceInformation>>((Ref ref) {
+      return ref.watch(bluetoothServiceProvider).deviceInformation();
+    }, name: 'deviceInformation');
+
 /// The radio and permission state, for the screens that must explain
 /// themselves before scanning.
+///
+/// Re-read on every resume, for the same reason as `locationAvailability`: the
+/// radio is switched on somewhere this app cannot see — Control Centre, the
+/// quick settings shade, the system settings app — and none of those call back
+/// when it happens. Returning to Orion is the only signal there is, and without
+/// it the pre-flight card keeps reporting a radio that has been on for a minute.
 final FutureProvider<BluetoothAvailability> bluetoothAvailabilityProvider =
     FutureProvider<BluetoothAvailability>((Ref ref) {
+      final AppLifecycleListener listener = AppLifecycleListener(
+        onResume: ref.invalidateSelf,
+      );
+      ref.onDispose(listener.dispose);
       return ref.watch(bluetoothServiceProvider).availability();
     }, name: 'bluetoothAvailability');

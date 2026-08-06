@@ -33,16 +33,6 @@ class DeviceConnectAttempt {
   /// about one. The detail screen shows it, because going there is asking.
   final AppFailure? failure;
 
-  /// Whether the last failure was a completed scan that found nothing.
-  ///
-  /// The one failure that can mean the *pairing* is stale rather than the
-  /// device merely being off or out of range, so it is what the detail screen
-  /// offers to re-pair against.
-  bool get isMissing =>
-      failure is BluetoothFailure &&
-      (failure! as BluetoothFailure).reason ==
-          BluetoothFailureReason.deviceNotFound;
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

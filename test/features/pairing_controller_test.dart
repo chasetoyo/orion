@@ -5,7 +5,6 @@ import 'package:orion/core/result/result.dart';
 import 'package:orion/features/devices/application/pairing_controller.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
-import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/discovered_device.dart';
 import 'package:orion/services/http/http_providers.dart';
 
@@ -82,31 +81,6 @@ void main() {
       'Closer',
       'OBDII',
     ]);
-  });
-
-  test('parks in blocked when Bluetooth permission is refused', () async {
-    final FakeBluetoothService bluetooth = FakeBluetoothService(
-      availabilityResult: BluetoothAvailability.denied,
-    );
-    final container = makeContainer(
-      script: <Object?>[],
-      bluetooth: bluetooth,
-    ).container;
-
-    await container
-        .read(pairingControllerProvider(ApiDeviceType.veepeak).notifier)
-        .start();
-
-    final PairingState state = container.read(
-      pairingControllerProvider(ApiDeviceType.veepeak),
-    );
-    expect(state.stage, PairingStage.blocked);
-    expect(state.availability, BluetoothAvailability.denied);
-    expect(
-      bluetooth.scanCount,
-      isZero,
-      reason: 'must not scan without permission',
-    );
   });
 
   // The invariant the pairing flow exists to hold.
@@ -212,35 +186,6 @@ void main() {
       DeviceConflictReason.typeAlreadyPaired,
     );
     expect(bluetooth.disconnected, <String>['AA:BB:CC:DD:EE:FF']);
-  });
-
-  test('requestPermission scans once the prompt is granted', () async {
-    final FakeBluetoothService bluetooth = FakeBluetoothService(
-      availabilityResult: BluetoothAvailability.denied,
-      scanResults: <DiscoveredDevice>[adapter],
-    )..requestResult = BluetoothAvailability.ready;
-    final container = makeContainer(
-      script: <Object?>[],
-      bluetooth: bluetooth,
-    ).container;
-    final PairingController controller = container.read(
-      pairingControllerProvider(ApiDeviceType.veepeak).notifier,
-    );
-
-    await controller.start();
-    expect(
-      container.read(pairingControllerProvider(ApiDeviceType.veepeak)).stage,
-      PairingStage.blocked,
-    );
-
-    await controller.requestPermission();
-    await _settle();
-
-    final PairingState state = container.read(
-      pairingControllerProvider(ApiDeviceType.veepeak),
-    );
-    expect(state.found, hasLength(1));
-    expect(bluetooth.scanCount, 1);
   });
 
   test('a scan for one family ignores devices of another', () async {

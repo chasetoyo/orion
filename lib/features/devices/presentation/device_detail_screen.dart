@@ -8,9 +8,9 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
-import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/device_battery.dart';
 import '../../../services/bluetooth/device_gps_signal.dart';
+import '../../../services/bluetooth/device_information.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
@@ -25,8 +25,7 @@ import '../../obd/presentation/obd_channels_screen.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/device_connection_controller.dart';
 import '../application/devices_controller.dart';
-import 'pairing_screen.dart';
-import 'widgets/device_card.dart';
+import 'widgets/bluetooth_gate.dart';
 
 /// One device: what it is, whether we can reach it, and how to fix it if not.
 ///
@@ -59,6 +58,9 @@ class DeviceDetailScreen extends ConsumerWidget {
     final DeviceGpsSignal? gpsSignal =
         (ref.watch(deviceGpsSignalProvider).valueOrNull ??
         const <String, DeviceGpsSignal>{})[device.hardwareId];
+    final DeviceInformation? info =
+        (ref.watch(deviceInformationProvider).valueOrNull ??
+        const <String, DeviceInformation>{})[device.hardwareId];
     final UnitSystem units = ref.watch(unitsProvider);
 
     return RlScaffold(
@@ -88,6 +90,7 @@ class DeviceDetailScreen extends ConsumerWidget {
               attempt: attempt,
               battery: battery,
               gpsSignal: gpsSignal,
+              info: info,
               units: units,
             ),
           ),
@@ -144,6 +147,7 @@ class _Identity extends ConsumerWidget {
     required this.units,
     this.battery,
     this.gpsSignal,
+    this.info,
   });
 
   final ApiDevice device;
@@ -152,18 +156,12 @@ class _Identity extends ConsumerWidget {
   final UnitSystem units;
   final DeviceBattery? battery;
   final DeviceGpsSignal? gpsSignal;
+  final DeviceInformation? info;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final bool busy = attempt.inProgress || link == DeviceLinkState.connecting;
-    final BluetoothAvailability availability =
-        ref.watch(bluetoothAvailabilityProvider).valueOrNull ??
-        BluetoothAvailability.ready;
-    // A device already linked has nothing to gain from this notice — nothing
-    // is about to scan — so it is scoped to the moment a connect would
-    // actually be attempted.
-    final bool bluetoothBlocked = !availability.isReady && !link.isConnected;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
@@ -181,6 +179,7 @@ class _Identity extends ConsumerWidget {
               link: link,
               battery: battery,
               gpsSignal: gpsSignal,
+              info: info,
               units: units,
             ),
           ),
@@ -199,52 +198,50 @@ class _Identity extends ConsumerWidget {
           // Only ever the reason for an attempt that has finished. Leaving the
           // last failure on screen while a fresh one is running would have a
           // driver reading about the try before the one they are watching.
-          if (attempt.failure != null &&
-              !busy &&
-              !bluetoothBlocked) ...<Widget>[
+          if (attempt.failure != null && !busy) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
             RlNotice(message: attempt.failure!.describe(strings)),
           ],
 
-          if (bluetoothBlocked) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
-            _BluetoothBlockedNotice(availability: availability),
-          ] else if (link.isConnected) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.lg),
+          if (link.isConnected)
             RlButton(
               label: strings.devicesDisconnectAction,
               variant: RlButtonVariant.secondary,
               onPressed: () => ref
                   .read(deviceConnectionControllerProvider.notifier)
                   .disconnect(device.hardwareId),
-            ),
-          ] else ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
+            )
+          else
             RlButton(
               label: strings.devicesConnectAction,
               isBusy: busy,
-              onPressed: () => ref
-                  .read(deviceConnectionControllerProvider.notifier)
-                  .connect(device.hardwareId, device.deviceType),
+              onPressed: () => _connect(context, ref),
             ),
-          ],
-
-          // The repair path, offered only for the failure that can actually
-          // mean the pairing is stale. Suggesting a re-pair for a device that
-          // is simply switched off would teach drivers to unpair hardware that
-          // was never broken.
-          if (attempt.isMissing && !busy && !bluetoothBlocked) ...<Widget>[
-            const SizedBox(height: AppSpacing.xl),
-            _StalePairing(device: device),
-          ],
         ],
       ),
     );
   }
+
+  /// The radio is checked here rather than on the way in, so a screen that is
+  /// mostly a table of facts stays a table of facts.
+  Future<void> _connect(BuildContext context, WidgetRef ref) async {
+    if (!await ensureBluetoothReady(context, ref)) return;
+    await ref
+        .read(deviceConnectionControllerProvider.notifier)
+        .connect(device.hardwareId, device.deviceType);
+  }
 }
 
-/// The device's facts, one icon-led row apiece: connection status always,
-/// and for a RaceBox, battery and GPS signal
+/// The device's facts, one icon-led row apiece: connection status always, and
+/// for a RaceBox, battery and GPS signal, then whatever it published about
+/// itself.
+///
+/// The two halves behave differently on purpose. Battery and GPS are readings
+/// off a live link, so their rows persist and their *values* fall back to a
+/// placeholder when it drops. What the device says it is — model, serial,
+/// revisions, maker — is not a reading at all, so those rows appear once the
+/// device has answered and then simply stay.
 class _InfoTable extends StatelessWidget {
   const _InfoTable({
     required this.device,
@@ -252,6 +249,7 @@ class _InfoTable extends StatelessWidget {
     required this.units,
     this.battery,
     this.gpsSignal,
+    this.info,
   });
 
   final ApiDevice device;
@@ -259,6 +257,7 @@ class _InfoTable extends StatelessWidget {
   final UnitSystem units;
   final DeviceBattery? battery;
   final DeviceGpsSignal? gpsSignal;
+  final DeviceInformation? info;
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +340,53 @@ class _InfoTable extends StatelessWidget {
               : _gpsValue(strings, units, signal),
         ),
       );
+
+      // Only what the device actually published. A row reading "--" beside
+      // "Hardware" forever would state that we know the revision and it is
+      // blank, when the truth is this unit does not carry that characteristic
+      // — and every field in the service is optional.
+      final DeviceInformation published = info ?? const DeviceInformation();
+      for (final (IconData icon, String label, String? value)
+          in <(IconData, String, String?)>[
+            (
+              Icons.devices_other_rounded,
+              strings.devicesModelLabel,
+              published.modelNumber,
+            ),
+            (
+              Icons.tag_rounded,
+              strings.devicesSerialNumberLabel,
+              published.serialNumber,
+            ),
+            (
+              Icons.system_update_alt_rounded,
+              strings.devicesFirmwareLabel,
+              published.firmwareRevision,
+            ),
+            (
+              Icons.memory_rounded,
+              strings.devicesHardwareLabel,
+              published.hardwareRevision,
+            ),
+            (
+              Icons.factory_rounded,
+              strings.devicesManufacturerLabel,
+              published.manufacturer,
+            ),
+          ]) {
+        if (value == null) continue;
+        rows.add(
+          _InfoRow(
+            icon: icon,
+            // Muted throughout: these are facts, not status. Tinting them the
+            // way the link and battery rows are tinted would invent a
+            // good/bad reading where there is none.
+            tone: palette.inkMuted,
+            label: label,
+            value: value,
+          ),
+        );
+      }
     }
 
     return Column(
@@ -420,131 +466,5 @@ class _InfoRow extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// Bluetooth is off, or the permission was refused — shown in place of the
-/// Connect button, since attempting one would only run out a scan window.
-class _BluetoothBlockedNotice extends ConsumerWidget {
-  const _BluetoothBlockedNotice({required this.availability});
-
-  final BluetoothAvailability availability;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final bool isAdapterOff = availability == BluetoothAvailability.adapterOff;
-    final String message = isAdapterOff
-        ? strings.pairingAdapterOffBody
-        : strings.pairingPermissionBody;
-
-    final (
-      String actionLabel,
-      VoidCallback onAction,
-    ) = availability.isRequestable
-        ? (strings.pairingPermissionAllow, () => _request(ref))
-        : !isAdapterOff
-        ? (
-            strings.pairingPermissionSettings,
-            () => ref.read(bluetoothServiceProvider).openAppSettings(),
-          )
-        : (
-            strings.actionRetry,
-            () => ref.invalidate(bluetoothAvailabilityProvider),
-          );
-
-    return RlNotice(
-      message: message,
-      tone: RlNoticeTone.info,
-      actionLabel: actionLabel,
-      onAction: onAction,
-    );
-  }
-
-  Future<void> _request(WidgetRef ref) async {
-    await ref.read(bluetoothServiceProvider).request();
-    ref.invalidate(bluetoothAvailabilityProvider);
-  }
-}
-
-/// Unpair-and-rescan, for a device the radio can no longer recognise.
-///
-/// The case this exists for: a driver forgets the adapter in the phone's
-/// Bluetooth settings. Neither a RaceBox nor a VEEPEAK encrypts its
-/// characteristics, so no bond is needed to talk to either and no OS pairing
-/// dialog stands in the way — but on iOS the identifier Orion recorded is a
-/// Core Bluetooth UUID, which is a fact about that pairing rather than about
-/// the device, and forgetting can retire it. The hardware is then sitting
-/// there advertising and Orion cannot match it to the row on the account.
-///
-/// The only repair is a new identifier, which means a new pairing. Perseus
-/// permits one device per type per account, so the old row has to go first or
-/// the registration is refused as a duplicate.
-class _StalePairing extends ConsumerWidget {
-  const _StalePairing({required this.device});
-
-  final ApiDevice device;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(strings.devicesRepairTitle, style: context.typography.titleSmall),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          strings.devicesRepairBody,
-          style: context.typography.bodySmall?.copyWith(
-            color: context.palette.inkMuted,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        RlButton(
-          label: strings.devicesRepairAction,
-          variant: RlButtonVariant.secondary,
-          onPressed: () => _repair(context, ref),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _repair(BuildContext context, WidgetRef ref) async {
-    final AppStrings strings = context.strings;
-    final NavigatorState navigator = Navigator.of(context);
-
-    final bool? confirmed = await RlSheet.confirm(
-      context: context,
-      title: strings.devicesRepairSheetTitle,
-      message: strings.devicesRepairSheetBody(device.deviceName),
-      confirmLabel: strings.devicesRepairConfirm,
-      cancelLabel: strings.actionCancel,
-      isDestructive: true,
-    );
-    if (confirmed != true) return;
-
-    final DevicesController devices = ref.read(
-      devicesControllerProvider.notifier,
-    );
-
-    // Server first, exactly as an ordinary removal is. If Perseus refuses, the
-    // device is still paired and the pairing screen would only walk into a
-    // duplicate — the list's own notice reports it.
-    final DeviceRemoval removal = await devices.remove(device);
-    if (!removal.didRemove) {
-      navigator.pop();
-      return;
-    }
-    ref
-        .read(deviceConnectionControllerProvider.notifier)
-        .forget(device.hardwareId);
-
-    // Replaces this screen rather than stacking on it: the device it describes
-    // no longer exists, so there is nothing to come back to.
-    final ApiDevice? paired = await navigator.pushReplacement(
-      PairingScreen.route(device.deviceType),
-    );
-    if (paired != null) await devices.addPaired(paired);
   }
 }

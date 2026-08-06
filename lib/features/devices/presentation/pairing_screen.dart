@@ -8,7 +8,6 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
-import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/discovered_device.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_app_bar.dart';
@@ -20,6 +19,7 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../application/pairing_controller.dart';
+import 'widgets/bluetooth_gate.dart';
 
 /// Scans for one kind of device and pairs the one the driver taps.
 ///
@@ -38,15 +38,33 @@ class PairingScreen extends ConsumerStatefulWidget {
 }
 
 class _PairingScreenState extends ConsumerState<PairingScreen> {
+  /// Whether the radio has been asked about yet. The body is held back until
+  /// it has: the scan state starts out as "Scanning…", and showing that behind
+  /// the sheet would have the screen claiming to do the one thing the sheet is
+  /// explaining it cannot.
+  bool _checked = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(
-        ref.read(pairingControllerProvider(widget.type).notifier).start(),
-      );
+      unawaited(_scan());
     });
+  }
+
+  /// Nothing on this screen means anything without the radio, so a refusal
+  /// leaves rather than parking on a screen that can only apologise. The
+  /// driver is returned to the list they pressed Add from, having read why in
+  /// the sheet.
+  Future<void> _scan() async {
+    if (!await ensureBluetoothReady(context, ref)) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _checked = true);
+    await ref.read(pairingControllerProvider(widget.type).notifier).start();
   }
 
   @override
@@ -71,74 +89,9 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     return RlScaffold(
       appBar: RlAppBar(title: strings.pairingTitle, showBackButton: true),
       body: RlPageWidth(
-        child: switch (pairing.stage) {
-          PairingStage.blocked => _Blocked(
-            availability: pairing.availability,
-            type: widget.type,
-          ),
-          _ => _ScanBody(state: pairing, type: widget.type),
-        },
-      ),
-    );
-  }
-}
-
-/// Bluetooth is off, or the permission was refused.
-class _Blocked extends ConsumerWidget {
-  const _Blocked({required this.availability, required this.type});
-
-  final BluetoothAvailability availability;
-  final ApiDeviceType type;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final PairingController controller = ref.read(
-      pairingControllerProvider(type).notifier,
-    );
-
-    final bool isAdapterOff = availability == BluetoothAvailability.adapterOff;
-
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.gutter),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            isAdapterOff
-                ? strings.pairingAdapterOffTitle
-                : strings.pairingPermissionTitle,
-            style: context.typography.titleLarge,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            isAdapterOff
-                ? strings.pairingAdapterOffBody
-                : strings.pairingPermissionBody,
-            style: context.typography.bodyMedium,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          if (availability.isRequestable)
-            RlButton(
-              label: strings.pairingPermissionAllow,
-              onPressed: controller.requestPermission,
-            )
-          else if (!isAdapterOff)
-            // Denied for good: the system will not show a prompt again, so the
-            // only way forward is settings.
-            RlButton(
-              label: strings.pairingPermissionSettings,
-              variant: RlButtonVariant.secondary,
-              onPressed: controller.openSettings,
-            )
-          else
-            RlButton(
-              label: strings.actionRetry,
-              variant: RlButtonVariant.secondary,
-              onPressed: controller.start,
-            ),
-        ],
+        child: _checked
+            ? _ScanBody(state: pairing, type: widget.type)
+            : const SizedBox.shrink(),
       ),
     );
   }
@@ -192,7 +145,7 @@ class _ScanBody extends ConsumerWidget {
                       ? strings.pairingNoDevicesBody
                       : strings.pairingSearchingBody,
                   actionLabel: strings.pairingRescanAction,
-                  onAction: scanOver ? controller.rescan : null,
+                  onAction: scanOver ? () => _rescan(context, ref) : null,
                 )
               : ListView.separated(
                   itemCount: state.found.length,
@@ -237,11 +190,19 @@ class _ScanBody extends ConsumerWidget {
             child: RlButton(
               label: strings.pairingRescanAction,
               variant: RlButtonVariant.ghost,
-              onPressed: controller.rescan,
+              onPressed: () => _rescan(context, ref),
             ),
           ),
       ],
     );
+  }
+
+  /// Checked again here, because the radio can be switched off while this
+  /// screen is open and a scan that cannot run would otherwise report itself
+  /// as simply having found nothing.
+  Future<void> _rescan(BuildContext context, WidgetRef ref) async {
+    if (!await ensureBluetoothReady(context, ref)) return;
+    await ref.read(pairingControllerProvider(type).notifier).rescan();
   }
 }
 

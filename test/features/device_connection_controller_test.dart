@@ -134,34 +134,11 @@ void main() {
     )['RACEBOX-123']!;
     expect(attempt.inProgress, isFalse);
     expect(attempt.failure, isA<BluetoothFailure>());
-    expect(attempt.isMissing, isTrue);
+    expect(
+      (attempt.failure! as BluetoothFailure).reason,
+      BluetoothFailureReason.deviceNotFound,
+    );
   });
-
-  test(
-    'only a scan that found nothing suggests the pairing is stale',
-    () async {
-      // A device that is simply switched off must not send a driver into
-      // unpairing hardware that was never broken.
-      final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..connectFailures['RACEBOX-123'] = const BluetoothFailure(
-          BluetoothFailureReason.connectionFailed,
-        );
-      final ProviderContainer container = _container(
-        bluetooth: bluetooth,
-        raceBox: 'RACEBOX-123',
-      );
-
-      await container
-          .read(deviceConnectionControllerProvider.notifier)
-          .connect('RACEBOX-123', ApiDeviceType.raceBoxMini);
-
-      final DeviceConnectAttempt attempt = container.read(
-        deviceConnectionControllerProvider,
-      )['RACEBOX-123']!;
-      expect(attempt.failure, isNotNull);
-      expect(attempt.isMissing, isFalse);
-    },
-  );
 
   test('a successful retry clears the previous failure', () async {
     final FakeBluetoothService bluetooth = FakeBluetoothService()

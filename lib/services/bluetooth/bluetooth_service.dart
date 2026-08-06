@@ -5,6 +5,7 @@ import '../obd/obd_channel.dart';
 import '../obd/obd_snapshot.dart';
 import 'device_battery.dart';
 import 'device_gps_signal.dart';
+import 'device_information.dart';
 import 'device_link.dart';
 import 'discovered_device.dart';
 
@@ -166,6 +167,26 @@ abstract interface class BluetoothService {
 
   /// The most recent GPS signal readings, for a synchronous first build.
   Map<String, DeviceGpsSignal> get currentGpsSignals;
+
+  /// What each device published about itself, keyed by hardware identifier.
+  ///
+  /// **Not a reading, unlike [batteryLevels] and [gpsSignals].** These are read
+  /// once off the standby link and are facts about the hardware rather than
+  /// about this moment, so an entry survives a disconnect intact rather than
+  /// reverting to a placeholder. A firmware revision does not stop being true
+  /// because the device is out of range.
+  ///
+  /// Read once per link rather than polled, because none of it can change while
+  /// the link is up: the only way a RaceBox's firmware revision changes is a
+  /// flash, which drops the connection.
+  ///
+  /// Sparse, like the others. A device with no entry has not answered yet; a
+  /// device with an entry whose fields are all null answered and had nothing to
+  /// publish, which is a different thing and is why the entry exists at all.
+  Stream<Map<String, DeviceInformation>> deviceInformation();
+
+  /// The most recent device information, for a synchronous first build.
+  Map<String, DeviceInformation> get currentDeviceInformation;
 
   /// Releases every link and any scan in progress.
   Future<void> dispose();

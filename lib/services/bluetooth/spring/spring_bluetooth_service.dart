@@ -3,7 +3,11 @@ import 'dart:io';
 
 // Both packages re-export ble_core, so `hide` keeps the shared types coming
 // from exactly one of them rather than ambiguously from both.
-import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
+// `hide` rather than a prefix: Orion has its own DeviceInformation, and this
+// file's job is to translate between the two. The Spring one comes in below
+// under a prefix so the mapping reads as the boundary crossing it is.
+import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart'
+    hide DeviceInformation, readDeviceInformation;
 import 'package:flutter/foundation.dart';
 import 'package:racebox_ble/racebox_ble.dart'
     show
@@ -13,6 +17,9 @@ import 'package:racebox_ble/racebox_ble.dart'
         UbxFramer,
         raceBoxProfile,
         raceBoxSerialFrom;
+import 'package:racebox_ble/racebox_ble.dart'
+    as spring
+    show DeviceInformation, readDeviceInformation;
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
@@ -25,6 +32,7 @@ import '../../obd/obd_snapshot.dart';
 import '../bluetooth_service.dart';
 import '../device_battery.dart';
 import '../device_gps_signal.dart';
+import '../device_information.dart';
 import '../device_link.dart';
 import '../discovered_device.dart';
 import '../shared_device_feed.dart';
@@ -75,6 +83,12 @@ class SpringBluetoothService implements BluetoothService {
   final StreamController<Map<String, DeviceGpsSignal>> _gpsSignalStates =
       StreamController<Map<String, DeviceGpsSignal>>.broadcast();
 
+  final Map<String, DeviceInformation> _deviceInformation =
+      <String, DeviceInformation>{};
+  final StreamController<Map<String, DeviceInformation>>
+  _deviceInformationStates =
+      StreamController<Map<String, DeviceInformation>>.broadcast();
+
   @override
   Future<BluetoothAvailability> availability() async {
     // `ble_core`'s reading of `adapterOff` on a cold launch can be iOS's
@@ -114,16 +128,23 @@ class SpringBluetoothService implements BluetoothService {
   Stream<DiscoveredDevice> scan(ApiDeviceType type) {
     final DeviceProfile? profile = _profileFor(type);
     if (profile == null) return const Stream<DiscoveredDevice>.empty();
-    return _backend
-        .scan(profile: profile)
-        .map(
-          (BleDevice device) => DiscoveredDevice(
-            platformId: device.id,
-            name: device.name,
-            rssi: device.rssi,
-            type: type,
-          ),
-        );
+    debugPrint('Orion: scanning for ${type.name} on ${profile.name} profile');
+    return _backend.scan(profile: profile).map((BleDevice device) {
+      // An adapter that advertises no name is filtered out by
+      // `veepeakProfile`, and a driver staring at an empty picker has no
+      // way to tell that from "nothing is in range". This is where that
+      // shows up.
+      debugPrint(
+        'Orion: discovered "${device.name}" (${device.id}, '
+        '${device.rssi} dBm, services: ${device.serviceUuids})',
+      );
+      return DiscoveredDevice(
+        platformId: device.id,
+        name: device.name,
+        rssi: device.rssi,
+        type: type,
+      );
+    });
   }
 
   @override
@@ -135,6 +156,12 @@ class SpringBluetoothService implements BluetoothService {
       );
     }
 
+    debugPrint(
+      'Orion: verifying ${device.type.name} "${device.name}" '
+      '(${device.platformId}, ${device.rssi} dBm) against ${profile.name} '
+      'profile ${profile.serviceUuid}/${profile.writeCharacteristicUuid}/'
+      '${profile.notifyCharacteristicUuid}',
+    );
     _setLink(device.platformId, DeviceLinkState.connecting);
     try {
       final BleConnection connection = await _backend.connect(
@@ -152,6 +179,7 @@ class SpringBluetoothService implements BluetoothService {
       _setLink(hardwareId, DeviceLinkState.connected);
       _watchLink(hardwareId, connection);
       _watchBattery(hardwareId, connection, device.type);
+      unawaited(_readDeviceInformation(hardwareId, connection, device.type));
 
       return Ok<VerifiedDevice>(
         VerifiedDevice(
@@ -163,11 +191,24 @@ class SpringBluetoothService implements BluetoothService {
         ),
       );
     } on BleException catch (error, stackTrace) {
+      // The message carries the device's actual GATT dump when the profile is
+      // what failed, which is the one thing that says *why* a pairing that
+      // should work did not. It never reaches the screen — the user-facing
+      // copy is deliberately plain — so this is the only place it survives.
+      debugPrint('Orion: verify failed for ${device.platformId}: $error');
       _setLink(device.platformId, DeviceLinkState.disconnected);
       _links.remove(device.platformId);
       _publish();
       return Err<VerifiedDevice>(_toFailure(error, stackTrace: stackTrace));
     } catch (error, stackTrace) {
+      // Not a BleException at all, which is the case that reaches a driver as
+      // the bare "an unexpected error occurred" — so the stack is the only
+      // evidence there will ever be.
+      debugPrint(
+        'Orion: verify threw a non-BLE error for '
+        '${device.platformId}: $error',
+      );
+      debugPrintStack(stackTrace: stackTrace);
       _setLink(device.platformId, DeviceLinkState.disconnected);
       _links.remove(device.platformId);
       _publish();
@@ -209,6 +250,10 @@ class SpringBluetoothService implements BluetoothService {
     try {
       final BleDevice? found = await _findPaired(hardwareId, type);
       if (found == null) {
+        debugPrint(
+          'Orion: no ${type.name} answering to $hardwareId after a '
+          '${_scanTimeout.inSeconds}s scan',
+        );
         _clearLink(hardwareId);
         return const Err<void>(
           BluetoothFailure(BluetoothFailureReason.deviceNotFound),
@@ -224,11 +269,17 @@ class SpringBluetoothService implements BluetoothService {
       _setLink(hardwareId, DeviceLinkState.connected);
       _watchLink(hardwareId, connection);
       _watchBattery(hardwareId, connection, type);
+      unawaited(_readDeviceInformation(hardwareId, connection, type));
       return const Ok<void>(null);
     } on BleException catch (error, stackTrace) {
+      debugPrint('Orion: connect failed for $hardwareId: $error');
       _clearLink(hardwareId);
       return Err<void>(_toFailure(error, stackTrace: stackTrace));
     } catch (error, stackTrace) {
+      debugPrint(
+        'Orion: connect threw a non-BLE error for $hardwareId: $error',
+      );
+      debugPrintStack(stackTrace: stackTrace);
       _clearLink(hardwareId);
       return Err<void>(
         BluetoothFailure(
@@ -595,7 +646,9 @@ class SpringBluetoothService implements BluetoothService {
     // The last battery reading deliberately stays. It was true when the link
     // was up and it is still the most recent thing the device said about
     // itself; blanking it on disconnect would hide exactly the reading a
-    // driver needs when a RaceBox stops answering because it went flat.
+    // driver needs when a RaceBox stops answering because it went flat. The
+    // device information stays for a stronger reason still: it was never a
+    // reading in the first place.
     _publish();
   }
 
@@ -610,8 +663,12 @@ class SpringBluetoothService implements BluetoothService {
     // reappear against the next device to reuse the identifier.
     _batteries.remove(hardwareId);
     _gpsSignals.remove(hardwareId);
+    _deviceInformation.remove(hardwareId);
     if (!_batteryStates.isClosed) _batteryStates.add(currentBatteryLevels);
     if (!_gpsSignalStates.isClosed) _gpsSignalStates.add(currentGpsSignals);
+    if (!_deviceInformationStates.isClosed) {
+      _deviceInformationStates.add(currentDeviceInformation);
+    }
 
     // Nothing to bond against if we never learned the platform handle, which
     // is the case for a device paired in an earlier app run and not yet seen
@@ -652,6 +709,16 @@ class SpringBluetoothService implements BluetoothService {
       Map<String, DeviceGpsSignal>.unmodifiable(_gpsSignals);
 
   @override
+  Stream<Map<String, DeviceInformation>> deviceInformation() async* {
+    yield currentDeviceInformation;
+    yield* _deviceInformationStates.stream;
+  }
+
+  @override
+  Map<String, DeviceInformation> get currentDeviceInformation =>
+      Map<String, DeviceInformation>.unmodifiable(_deviceInformation);
+
+  @override
   Future<void> dispose() async {
     for (final SharedDeviceFeed<PositionFix> feed
         in List<SharedDeviceFeed<PositionFix>>.of(_raceBoxFeeds.values)) {
@@ -676,10 +743,12 @@ class SpringBluetoothService implements BluetoothService {
     _links.clear();
     _batteries.clear();
     _gpsSignals.clear();
+    _deviceInformation.clear();
     await _backend.dispose();
     await _linkStates.close();
     await _batteryStates.close();
     await _gpsSignalStates.close();
+    await _deviceInformationStates.close();
   }
 
   /// Follows a link so a mid-drive dropout reaches the card rather than
@@ -731,6 +800,63 @@ class SpringBluetoothService implements BluetoothService {
         _setGpsSignal(hardwareId, toGpsSignal(reading));
       }
     });
+  }
+
+  /// Asks the device what it is, once per link.
+  ///
+  /// Off the standby connection that is already open, and off the main thread
+  /// of the connect: five GATT reads take a moment, and nothing about the card
+  /// should wait on a model number. The result arrives on
+  /// [deviceInformation] whenever it arrives.
+  ///
+  /// Skipped entirely once we already hold an answer. It cannot change while
+  /// the link is up — a firmware flash drops the connection — so re-reading on
+  /// every reconnect would spend five round trips to confirm what is already
+  /// on screen.
+  ///
+  /// Skipped for a VEEPEAK too. The generic ELM327 clones sold under that name
+  /// publish no Device Information Service at all, and five reads that each
+  /// return null is five round trips on a link the OBD layer is about to take
+  /// over.
+  ///
+  /// A failure is swallowed rather than reported: nothing depends on this, and
+  /// a link that dropped mid-read is already about to be reported as
+  /// disconnected by the watcher. Leaving the entry unset is right — it means
+  /// "not answered yet", so the next connect asks again.
+  Future<void> _readDeviceInformation(
+    String hardwareId,
+    BleConnection connection,
+    ApiDeviceType type,
+  ) async {
+    if (type != ApiDeviceType.raceBoxMini) return;
+    if (_deviceInformation.containsKey(hardwareId)) return;
+
+    try {
+      final DeviceInformation info = _toDeviceInformation(
+        await spring.readDeviceInformation(connection),
+      );
+      _setDeviceInformation(hardwareId, info);
+    } catch (_) {
+      // Deliberately silent; see above.
+    }
+  }
+
+  /// Spring's reading of the service, in Orion's own type.
+  static DeviceInformation _toDeviceInformation(
+    spring.DeviceInformation info,
+  ) => DeviceInformation(
+    modelNumber: info.modelNumber,
+    serialNumber: info.serialNumber,
+    firmwareRevision: info.firmwareRevision,
+    hardwareRevision: info.hardwareRevision,
+    manufacturer: info.manufacturer,
+  );
+
+  void _setDeviceInformation(String hardwareId, DeviceInformation info) {
+    if (_deviceInformation[hardwareId] == info) return;
+    _deviceInformation[hardwareId] = info;
+    if (_deviceInformationStates.isClosed) return;
+    _deviceInformationStates.add(currentDeviceInformation);
   }
 
   /// The Mini's reading of the battery byte.

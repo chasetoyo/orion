@@ -12,21 +12,17 @@ import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/discovered_device.dart';
 
 /// Where the pairing flow currently stands.
-enum PairingStage {
-  /// Waiting on the Bluetooth permission or the radio.
-  blocked,
-  scanning,
-  idle,
-  connecting,
-  registering,
-  paired,
-}
+///
+/// There is no state here for "the radio is unavailable". Whether Bluetooth
+/// can be used is settled by `ensureBluetoothReady` before this screen is ever
+/// pushed, so a controller that also modelled it would give the screen a
+/// second, later answer to a question already asked.
+enum PairingStage { scanning, idle, connecting, registering, paired }
 
 @immutable
 class PairingState {
   const PairingState({
     this.stage = PairingStage.scanning,
-    this.availability = BluetoothAvailability.ready,
     this.found = const <DiscoveredDevice>[],
     this.connectingTo,
     this.failure,
@@ -34,7 +30,6 @@ class PairingState {
   });
 
   final PairingStage stage;
-  final BluetoothAvailability availability;
 
   /// Candidates so far, strongest signal first, so the device in the driver's
   /// hand floats to the top of the list.
@@ -48,7 +43,6 @@ class PairingState {
 
   PairingState copyWith({
     PairingStage? stage,
-    BluetoothAvailability? availability,
     List<DiscoveredDevice>? found,
     DiscoveredDevice? connectingTo,
     AppFailure? failure,
@@ -58,7 +52,6 @@ class PairingState {
   }) {
     return PairingState(
       stage: stage ?? this.stage,
-      availability: availability ?? this.availability,
       found: found ?? this.found,
       connectingTo: clearConnectingTo
           ? null
@@ -73,21 +66,14 @@ class PairingState {
       identical(this, other) ||
       other is PairingState &&
           other.stage == stage &&
-          other.availability == availability &&
           listEquals(other.found, found) &&
           other.connectingTo == connectingTo &&
           other.failure == failure &&
           other.paired == paired;
 
   @override
-  int get hashCode => Object.hash(
-    stage,
-    availability,
-    Object.hashAll(found),
-    connectingTo,
-    failure,
-    paired,
-  );
+  int get hashCode =>
+      Object.hash(stage, Object.hashAll(found), connectingTo, failure, paired);
 }
 
 /// Drives scan → verify → register for one device family.
@@ -112,37 +98,11 @@ class PairingController
     return const PairingState();
   }
 
-  /// Checks permission and starts scanning, or parks in [PairingStage.blocked]
-  /// with the reason.
-  Future<void> start() async {
-    final BluetoothAvailability availability = await _bluetooth.availability();
-    if (!availability.isReady) {
-      state = state.copyWith(
-        stage: PairingStage.blocked,
-        availability: availability,
-      );
-      return;
-    }
-    await _beginScan();
-  }
-
-  /// Prompts for Bluetooth, then scans if the answer was yes.
-  Future<void> requestPermission() async {
-    final BluetoothAvailability availability = await _bluetooth.request();
-    if (!availability.isReady) {
-      state = state.copyWith(
-        stage: PairingStage.blocked,
-        availability: availability,
-      );
-      return;
-    }
-    state = state.copyWith(availability: availability);
-    await _beginScan();
-  }
+  /// Starts scanning. The caller has already established that the radio is
+  /// available; a scan without it fails on the stream and is reported there.
+  Future<void> start() => _beginScan();
 
   Future<void> rescan() => _beginScan();
-
-  Future<void> openSettings() => _bluetooth.openAppSettings();
 
   Future<void> _beginScan() async {
     await _scan?.cancel();
@@ -174,6 +134,8 @@ class PairingController
             }
           },
           onError: (Object error, StackTrace stackTrace) {
+            debugPrint('Orion: pairing scan failed: $error');
+            debugPrintStack(stackTrace: stackTrace);
             state = state.copyWith(
               stage: PairingStage.idle,
               failure: BluetoothFailure(
@@ -203,6 +165,13 @@ class PairingController
     final Result<VerifiedDevice> verified = await _bluetooth.verify(device);
     switch (verified) {
       case Err<VerifiedDevice>(:final AppFailure failure):
+        // `failure` renders as one plain sentence on screen. Its `cause` is
+        // where the actual BLE exception lives, and nothing else ever prints
+        // it — so a pairing that failed in the field is undiagnosable without
+        // this line.
+        debugPrint(
+          'Orion: pairing verify rejected ${device.platformId}: $failure',
+        );
         state = state.copyWith(
           stage: PairingStage.idle,
           failure: failure,
@@ -223,6 +192,13 @@ class PairingController
 
         switch (created) {
           case Err<ApiDevice>(:final AppFailure failure):
+            // The device answered and Perseus refused it, which is a wholly
+            // different failure from the radio one above and reaches the
+            // driver through the same single-sentence notice.
+            debugPrint(
+              'Orion: Perseus refused ${value.type.name} ${value.hardwareId} '
+              '(identity: ${value.identitySource.name}): $failure',
+            );
             // Registration failed, so the link we opened to verify is now
             // orphaned. Drop it.
             await _bluetooth.disconnect(value.hardwareId);
