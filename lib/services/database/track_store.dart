@@ -37,5 +37,15 @@ abstract interface class TrackStore {
   /// incremental sync. Null when nothing is stored.
   Future<DateTime?> latestUpdatedAt();
 
+  /// Removes a track and its configurations.
+  ///
+  /// Deletion is applied here rather than left to the next sync because the
+  /// list endpoint hard-filters `deleted = false` and so can never report one
+  /// — `updated_after` only ever adds or changes rows.
+  Future<void> deleteTrack(String id);
+
+  /// Removes one configuration, leaving its track alone.
+  Future<void> deleteConfig(String configId);
+
   Future<void> clear();
 }
