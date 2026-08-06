@@ -21,6 +21,7 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../../widgets/rl_text_field.dart';
+import '../application/layout_draft.dart';
 import '../application/location_access_controller.dart';
 import '../application/track_editor_controller.dart';
 import 'widgets/track_editor_overlay.dart';
@@ -294,6 +295,7 @@ class _ControlsState extends ConsumerState<_Controls> {
     if (draft.pendingPost != null) return true;
     return switch (draft.tool) {
       TrackEditorTool.start => draft.startLine != null,
+      TrackEditorTool.finish => false, // TODO: Implement finish line undo (C5).
       TrackEditorTool.corners => draft.corners.isNotEmpty,
       TrackEditorTool.sectors => draft.splitLines.isNotEmpty,
     };
@@ -302,6 +304,7 @@ class _ControlsState extends ConsumerState<_Controls> {
   static String _toolLabel(AppStrings strings, TrackEditorTool tool) =>
       switch (tool) {
         TrackEditorTool.start => strings.trackEditorToolStart,
+        TrackEditorTool.finish => 'Finish', // TODO: Add string (C7).
         TrackEditorTool.corners => strings.trackEditorToolCorners,
         TrackEditorTool.sectors => strings.trackEditorToolSectors,
       };
@@ -317,6 +320,9 @@ class _ControlsState extends ConsumerState<_Controls> {
         return draft.startLine == null
             ? strings.trackEditorHintStartFirst
             : strings.trackEditorHintStartDone;
+      case TrackEditorTool.finish:
+        // TODO: Implement finish line hint (C5).
+        return 'Finish';
       case TrackEditorTool.corners:
         return draft.corners.isEmpty
             ? strings.trackEditorHintCorners

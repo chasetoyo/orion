@@ -9,24 +9,8 @@ import '../../../services/api/models/api_track.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/api/models/track_requests.dart';
 import '../../../services/api/tracks_api.dart';
+import 'layout_draft.dart';
 import 'track_sync_controller.dart';
-
-/// What a tap on the map means right now.
-///
-/// A modal tool rather than three separate steps. Placing a track is not
-/// linear — a driver walking the paddock remembers a corner they missed after
-/// they have marked the splits — and a wizard that only goes forwards would
-/// make that a restart.
-enum TrackEditorTool {
-  /// Two taps: the two posts of the start/finish line.
-  start,
-
-  /// One tap per apex.
-  corners,
-
-  /// Two taps each, one pair per sector split.
-  sectors,
-}
 
 /// A track being drawn, before it exists anywhere.
 @immutable
@@ -207,6 +191,10 @@ class TrackEditorController extends AutoDisposeNotifier<TrackEditorState> {
           ),
         );
 
+      case TrackEditorTool.finish:
+        // TODO: Implement finish line placement (C5).
+        break;
+
       case TrackEditorTool.sectors:
         final GeoPoint? first = draft.pendingPost;
         if (first == null) {
@@ -249,6 +237,9 @@ class TrackEditorController extends AutoDisposeNotifier<TrackEditorState> {
             splitLines: draft.splitLines,
           ),
         );
+      case TrackEditorTool.finish:
+        // TODO: Implement finish line undo (C5).
+        break;
       case TrackEditorTool.corners:
         if (draft.corners.isEmpty) return;
         _update(
