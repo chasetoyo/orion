@@ -471,13 +471,17 @@
 
   "timerReadyGps": "GPS",
   "timerReadyVehicle": "Vehicle",
-  "timerReadySection": "Ready",
+  "timerReadySection": "Pre-flight",
   "timerReadyPhoneGps": "Phone GPS",
-  "timerReadyPhoneGpsDetail": "Lower accuracy",
   "timerReadyNotPaired": "Not paired",
-  "timerReadyTapToPair": "Tap to pair",
+  "timerReadyOptional": "Optional \u00b7 tap to pair",
+  "timerReadyReceiving": "Receiving",
+  "timerReadyAcquiring": "Acquiring\u2026",
   "timerReadyLocationOff": "Location off",
-  "timerReadyNoFix": "No fix yet",
+  "timerReadyLocationServicesOff": "Location services off",
+  "timerReadyBluetoothOff": "Bluetooth off",
+  "timerReadyBluetoothBlocked": "Bluetooth blocked",
+  "timerReadyUnreachable": "Not answering",
   "timerReadyAccuracyMetres": "±{metres} m",
   "@timerReadyAccuracyMetres": {
     "placeholders": { "metres": { "type": "int" } }
@@ -495,23 +499,54 @@
     "placeholders": { "percent": { "type": "int" } }
   },
 
-  "timerTrackSheetTitle": "Choose a layout",
-  "timerTrackOtherTrack": "Choose another track",
+  "timerTrackPickAnother": "To time laps somewhere else, pick a track from the Tracks tab.",
   "timerTrackNearbyTitle": "You're at {name}",
   "@timerTrackNearbyTitle": {
     "placeholders": { "name": { "type": "String" } }
   },
   "timerTrackSwitch": "Switch",
   "timerTrackSuggested": "Nearest track",
+  "timerTrackNotAtTrack": "Not at a track Orion knows",
+  "timerTrackDraw": "Draw it",
 
-  "timerWarnTitle": "Start without your hardware?",
-  "timerWarnPhoneGps": "No RaceBox is connected, so your phone's GPS will be used. It samples slower and less precisely.",
-  "timerWarnNoVehicle": "No vehicle adapter is connected, so engine channels won't be recorded. Lap times are unaffected.",
+  "timerStartWaitingFix": "Waiting for a GPS fix\u2026",
+  "timerUsingPhoneGps": "Recording with the phone's GPS this session.",
+  "timerUseRaceBoxAgain": "Use {device}",
+  "@timerUseRaceBoxAgain": {
+    "placeholders": { "device": { "type": "String" } }
+  },
+
+  "timerBlockLocationServiceTitle": "Location is switched off",
+  "timerBlockLocationServiceBody": "Location services are off for this device, so nothing can read a position \u2014 including the lap timer.",
+  "timerBlockBluetoothOffTitle": "Bluetooth is off",
+  "timerBlockBluetoothOffBody": "Your {device} connects over Bluetooth, and the radio is switched off.",
+  "@timerBlockBluetoothOffBody": {
+    "placeholders": { "device": { "type": "String" } }
+  },
+  "timerBlockBluetoothDeniedTitle": "Bluetooth access needed",
+  "timerBlockBluetoothDeniedBody": "Orion reaches your {device} over Bluetooth, and hasn't been allowed to use it.",
+  "@timerBlockBluetoothDeniedBody": {
+    "placeholders": { "device": { "type": "String" } }
+  },
+  "timerBlockUnreachableTitle": "Can't reach your {device}",
+  "@timerBlockUnreachableTitle": {
+    "placeholders": { "device": { "type": "String" } }
+  },
+  "timerBlockUnreachableBody": "It may be switched off, asleep, or out of range. Wake it and try again.",
+  "timerBlockCheckAgain": "Check again",
+  "timerBlockTryAgain": "Try again",
+  "timerBlockAllowBluetooth": "Allow Bluetooth",
+  "timerBlockUsePhoneGps": "Use the phone's GPS instead",
+
+  "timerWarnTitle": "Start without your adapter?",
+  "timerWarnPhoneGps": "Your RaceBox isn't connected, so your phone's GPS will be used. It samples slower and less precisely.",
+  "timerWarnNoVehicle": "Your vehicle adapter isn't connected, so engine channels won't be recorded. Lap times are unaffected.",
   "timerWarnStartAnyway": "Start anyway",
-  "timerWarnPair": "Pair a device",
+  "timerWarnFix": "Check the adapter",
   "timerWarnSilence": "Start and stop reminding me",
 
-  "stopwatchWaitingForFix": "Waiting for GPS…",
+  "stopwatchGpsAcquiring": "GPS\u2026",
+  "stopwatchGpsLost": "GPS lost",
   "stopwatchOutLap": "Out lap — cross the line to start timing",
   "stopwatchLastLap": "Last lap",
   "stopwatchBestLap": "Best lap",
@@ -519,7 +554,6 @@
   "stopwatchEnd": "End",
   "stopwatchEndConfirmTitle": "End this session?",
   "stopwatchEndConfirmBody": "Your laps so far will be saved and uploaded when you have a connection.",
-  "stopwatchNoLapsDiscarded": "No laps completed, so this session wasn't saved.",
   "stopwatchEndConfirmAction": "End session",
 
   "profileTitle": "Profile",
@@ -681,23 +715,25 @@
 
   "devicesConnectAction": "Connect",
   "devicesChannelsAction": "Engine channels",
-  "devicesRepairTitle": "Can't find this device",
-  "devicesRepairBody": "If you removed it from your phone's Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.",
-  "devicesRepairAction": "Pair again",
-  "devicesRepairSheetTitle": "Pair this device again?",
-  "devicesRepairSheetBody": "{name} will be unpaired, then Orion will scan for it. Your recorded sessions aren't affected.",
-  "@devicesRepairSheetBody": {
-    "placeholders": { "name": { "type": "String" } }
-  },
-  "devicesRepairConfirm": "Unpair and scan",
   "devicesDisconnectAction": "Disconnect",
   "devicesInfoTitle": "Device Info",
   "devicesNameLabel": "Name",
   "devicesStatusLabel": "Status",
   "devicesGpsSignalLabel": "GPS signal",
   "devicesSerialNumberLabel": "Serial number",
+  "devicesModelLabel": "Model",
+  "devicesFirmwareLabel": "Firmware",
+  "devicesHardwareLabel": "Hardware",
+  "devicesManufacturerLabel": "Manufacturer",
   "devicesDeviceIdLabel": "Device ID",
   "devicesValuePlaceholder": "--",
+
+  "bluetoothOffSheetTitle": "Bluetooth is off",
+  "bluetoothOffSheetBody": "Orion needs Bluetooth to reach your timing hardware. Turn it on in Settings, then try again.",
+  "bluetoothAccessSheetTitle": "Bluetooth access is off",
+  "bluetoothAccessSheetBody": "Orion needs Bluetooth access to find your hardware. You can turn it back on in Settings.",
+  "bluetoothUnsupportedSheetTitle": "No Bluetooth here",
+  "bluetoothSettingsAction": "Open Settings",
 
   "pairingTitle": "Add a device",
   "pairingPickTypeTitle": "What are you pairing?",
@@ -712,12 +748,6 @@
   "@pairingConnectingLabel": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "pairingPermissionTitle": "Bluetooth access",
-  "pairingPermissionBody": "Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.",
-  "pairingPermissionAllow": "Allow Bluetooth",
-  "pairingPermissionSettings": "Open settings",
-  "pairingAdapterOffTitle": "Bluetooth is off",
-  "pairingAdapterOffBody": "Turn Bluetooth on to pair a device.",
   "pairingAlreadyPaired": "That device is already paired.",
   "pairingTypeAlreadyPaired": "You already have one of these paired. Remove it first.",
   "devicesAlreadyPaired": "Already paired",

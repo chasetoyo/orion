@@ -1909,7 +1909,7 @@ abstract class AppStrings {
   /// No description provided for @timerReadySection.
   ///
   /// In en, this message translates to:
-  /// **'Ready'**
+  /// **'Pre-flight'**
   String get timerReadySection;
 
   /// No description provided for @timerReadyPhoneGps.
@@ -1918,23 +1918,29 @@ abstract class AppStrings {
   /// **'Phone GPS'**
   String get timerReadyPhoneGps;
 
-  /// No description provided for @timerReadyPhoneGpsDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Lower accuracy'**
-  String get timerReadyPhoneGpsDetail;
-
   /// No description provided for @timerReadyNotPaired.
   ///
   /// In en, this message translates to:
   /// **'Not paired'**
   String get timerReadyNotPaired;
 
-  /// No description provided for @timerReadyTapToPair.
+  /// No description provided for @timerReadyOptional.
   ///
   /// In en, this message translates to:
-  /// **'Tap to pair'**
-  String get timerReadyTapToPair;
+  /// **'Optional · tap to pair'**
+  String get timerReadyOptional;
+
+  /// No description provided for @timerReadyReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving'**
+  String get timerReadyReceiving;
+
+  /// No description provided for @timerReadyAcquiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Acquiring…'**
+  String get timerReadyAcquiring;
 
   /// No description provided for @timerReadyLocationOff.
   ///
@@ -1942,11 +1948,29 @@ abstract class AppStrings {
   /// **'Location off'**
   String get timerReadyLocationOff;
 
-  /// No description provided for @timerReadyNoFix.
+  /// No description provided for @timerReadyLocationServicesOff.
   ///
   /// In en, this message translates to:
-  /// **'No fix yet'**
-  String get timerReadyNoFix;
+  /// **'Location services off'**
+  String get timerReadyLocationServicesOff;
+
+  /// No description provided for @timerReadyBluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth off'**
+  String get timerReadyBluetoothOff;
+
+  /// No description provided for @timerReadyBluetoothBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth blocked'**
+  String get timerReadyBluetoothBlocked;
+
+  /// No description provided for @timerReadyUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answering'**
+  String get timerReadyUnreachable;
 
   /// No description provided for @timerReadyAccuracyMetres.
   ///
@@ -1972,17 +1996,11 @@ abstract class AppStrings {
   /// **'Connected · {percent}%'**
   String timerReadyCharge(int percent);
 
-  /// No description provided for @timerTrackSheetTitle.
+  /// No description provided for @timerTrackPickAnother.
   ///
   /// In en, this message translates to:
-  /// **'Choose a layout'**
-  String get timerTrackSheetTitle;
-
-  /// No description provided for @timerTrackOtherTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose another track'**
-  String get timerTrackOtherTrack;
+  /// **'To time laps somewhere else, pick a track from the Tracks tab.'**
+  String get timerTrackPickAnother;
 
   /// No description provided for @timerTrackNearbyTitle.
   ///
@@ -2002,22 +2020,124 @@ abstract class AppStrings {
   /// **'Nearest track'**
   String get timerTrackSuggested;
 
+  /// No description provided for @timerTrackNotAtTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Not at a track Orion knows'**
+  String get timerTrackNotAtTrack;
+
+  /// No description provided for @timerTrackDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it'**
+  String get timerTrackDraw;
+
+  /// No description provided for @timerStartWaitingFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a GPS fix…'**
+  String get timerStartWaitingFix;
+
+  /// No description provided for @timerUsingPhoneGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording with the phone\'s GPS this session.'**
+  String get timerUsingPhoneGps;
+
+  /// No description provided for @timerUseRaceBoxAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {device}'**
+  String timerUseRaceBoxAgain(String device);
+
+  /// No description provided for @timerBlockLocationServiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off'**
+  String get timerBlockLocationServiceTitle;
+
+  /// No description provided for @timerBlockLocationServiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Location services are off for this device, so nothing can read a position — including the lap timer.'**
+  String get timerBlockLocationServiceBody;
+
+  /// No description provided for @timerBlockBluetoothOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off'**
+  String get timerBlockBluetoothOffTitle;
+
+  /// No description provided for @timerBlockBluetoothOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {device} connects over Bluetooth, and the radio is switched off.'**
+  String timerBlockBluetoothOffBody(String device);
+
+  /// No description provided for @timerBlockBluetoothDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth access needed'**
+  String get timerBlockBluetoothDeniedTitle;
+
+  /// No description provided for @timerBlockBluetoothDeniedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion reaches your {device} over Bluetooth, and hasn\'t been allowed to use it.'**
+  String timerBlockBluetoothDeniedBody(String device);
+
+  /// No description provided for @timerBlockUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach your {device}'**
+  String timerBlockUnreachableTitle(String device);
+
+  /// No description provided for @timerBlockUnreachableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It may be switched off, asleep, or out of range. Wake it and try again.'**
+  String get timerBlockUnreachableBody;
+
+  /// No description provided for @timerBlockCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get timerBlockCheckAgain;
+
+  /// No description provided for @timerBlockTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get timerBlockTryAgain;
+
+  /// No description provided for @timerBlockAllowBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Bluetooth'**
+  String get timerBlockAllowBluetooth;
+
+  /// No description provided for @timerBlockUsePhoneGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the phone\'s GPS instead'**
+  String get timerBlockUsePhoneGps;
+
   /// No description provided for @timerWarnTitle.
   ///
   /// In en, this message translates to:
-  /// **'Start without your hardware?'**
+  /// **'Start without your adapter?'**
   String get timerWarnTitle;
 
   /// No description provided for @timerWarnPhoneGps.
   ///
   /// In en, this message translates to:
-  /// **'No RaceBox is connected, so your phone\'s GPS will be used. It samples slower and less precisely.'**
+  /// **'Your RaceBox isn\'t connected, so your phone\'s GPS will be used. It samples slower and less precisely.'**
   String get timerWarnPhoneGps;
 
   /// No description provided for @timerWarnNoVehicle.
   ///
   /// In en, this message translates to:
-  /// **'No vehicle adapter is connected, so engine channels won\'t be recorded. Lap times are unaffected.'**
+  /// **'Your vehicle adapter isn\'t connected, so engine channels won\'t be recorded. Lap times are unaffected.'**
   String get timerWarnNoVehicle;
 
   /// No description provided for @timerWarnStartAnyway.
@@ -2026,11 +2146,11 @@ abstract class AppStrings {
   /// **'Start anyway'**
   String get timerWarnStartAnyway;
 
-  /// No description provided for @timerWarnPair.
+  /// No description provided for @timerWarnFix.
   ///
   /// In en, this message translates to:
-  /// **'Pair a device'**
-  String get timerWarnPair;
+  /// **'Check the adapter'**
+  String get timerWarnFix;
 
   /// No description provided for @timerWarnSilence.
   ///
@@ -2038,11 +2158,17 @@ abstract class AppStrings {
   /// **'Start and stop reminding me'**
   String get timerWarnSilence;
 
-  /// No description provided for @stopwatchWaitingForFix.
+  /// No description provided for @stopwatchGpsAcquiring.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for GPS…'**
-  String get stopwatchWaitingForFix;
+  /// **'GPS…'**
+  String get stopwatchGpsAcquiring;
+
+  /// No description provided for @stopwatchGpsLost.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS lost'**
+  String get stopwatchGpsLost;
 
   /// No description provided for @stopwatchOutLap.
   ///
@@ -2085,12 +2211,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Your laps so far will be saved and uploaded when you have a connection.'**
   String get stopwatchEndConfirmBody;
-
-  /// No description provided for @stopwatchNoLapsDiscarded.
-  ///
-  /// In en, this message translates to:
-  /// **'No laps completed, so this session wasn\'t saved.'**
-  String get stopwatchNoLapsDiscarded;
 
   /// No description provided for @stopwatchEndConfirmAction.
   ///
@@ -2740,42 +2860,6 @@ abstract class AppStrings {
   /// **'Engine channels'**
   String get devicesChannelsAction;
 
-  /// No description provided for @devicesRepairTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Can\'t find this device'**
-  String get devicesRepairTitle;
-
-  /// No description provided for @devicesRepairBody.
-  ///
-  /// In en, this message translates to:
-  /// **'If you removed it from your phone\'s Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.'**
-  String get devicesRepairBody;
-
-  /// No description provided for @devicesRepairAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair again'**
-  String get devicesRepairAction;
-
-  /// No description provided for @devicesRepairSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair this device again?'**
-  String get devicesRepairSheetTitle;
-
-  /// No description provided for @devicesRepairSheetBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} will be unpaired, then Orion will scan for it. Your recorded sessions aren\'t affected.'**
-  String devicesRepairSheetBody(String name);
-
-  /// No description provided for @devicesRepairConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Unpair and scan'**
-  String get devicesRepairConfirm;
-
   /// No description provided for @devicesDisconnectAction.
   ///
   /// In en, this message translates to:
@@ -2812,6 +2896,30 @@ abstract class AppStrings {
   /// **'Serial number'**
   String get devicesSerialNumberLabel;
 
+  /// No description provided for @devicesModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get devicesModelLabel;
+
+  /// No description provided for @devicesFirmwareLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Firmware'**
+  String get devicesFirmwareLabel;
+
+  /// No description provided for @devicesHardwareLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware'**
+  String get devicesHardwareLabel;
+
+  /// No description provided for @devicesManufacturerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Manufacturer'**
+  String get devicesManufacturerLabel;
+
   /// No description provided for @devicesDeviceIdLabel.
   ///
   /// In en, this message translates to:
@@ -2823,6 +2931,42 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'--'**
   String get devicesValuePlaceholder;
+
+  /// No description provided for @bluetoothOffSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off'**
+  String get bluetoothOffSheetTitle;
+
+  /// No description provided for @bluetoothOffSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion needs Bluetooth to reach your timing hardware. Turn it on in Settings, then try again.'**
+  String get bluetoothOffSheetBody;
+
+  /// No description provided for @bluetoothAccessSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth access is off'**
+  String get bluetoothAccessSheetTitle;
+
+  /// No description provided for @bluetoothAccessSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion needs Bluetooth access to find your hardware. You can turn it back on in Settings.'**
+  String get bluetoothAccessSheetBody;
+
+  /// No description provided for @bluetoothUnsupportedSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Bluetooth here'**
+  String get bluetoothUnsupportedSheetTitle;
+
+  /// No description provided for @bluetoothSettingsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get bluetoothSettingsAction;
 
   /// No description provided for @pairingTitle.
   ///
@@ -2883,42 +3027,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Connecting to {name}…'**
   String pairingConnectingLabel(String name);
-
-  /// No description provided for @pairingPermissionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Bluetooth access'**
-  String get pairingPermissionTitle;
-
-  /// No description provided for @pairingPermissionBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.'**
-  String get pairingPermissionBody;
-
-  /// No description provided for @pairingPermissionAllow.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow Bluetooth'**
-  String get pairingPermissionAllow;
-
-  /// No description provided for @pairingPermissionSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Open settings'**
-  String get pairingPermissionSettings;
-
-  /// No description provided for @pairingAdapterOffTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Bluetooth is off'**
-  String get pairingAdapterOffTitle;
-
-  /// No description provided for @pairingAdapterOffBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn Bluetooth on to pair a device.'**
-  String get pairingAdapterOffBody;
 
   /// No description provided for @pairingAlreadyPaired.
   ///

@@ -1079,25 +1079,37 @@ class AppStringsEn extends AppStrings {
   String get timerReadyVehicle => 'Vehicle';
 
   @override
-  String get timerReadySection => 'Ready';
+  String get timerReadySection => 'Pre-flight';
 
   @override
   String get timerReadyPhoneGps => 'Phone GPS';
 
   @override
-  String get timerReadyPhoneGpsDetail => 'Lower accuracy';
-
-  @override
   String get timerReadyNotPaired => 'Not paired';
 
   @override
-  String get timerReadyTapToPair => 'Tap to pair';
+  String get timerReadyOptional => 'Optional · tap to pair';
+
+  @override
+  String get timerReadyReceiving => 'Receiving';
+
+  @override
+  String get timerReadyAcquiring => 'Acquiring…';
 
   @override
   String get timerReadyLocationOff => 'Location off';
 
   @override
-  String get timerReadyNoFix => 'No fix yet';
+  String get timerReadyLocationServicesOff => 'Location services off';
+
+  @override
+  String get timerReadyBluetoothOff => 'Bluetooth off';
+
+  @override
+  String get timerReadyBluetoothBlocked => 'Bluetooth blocked';
+
+  @override
+  String get timerReadyUnreachable => 'Not answering';
 
   @override
   String timerReadyAccuracyMetres(int metres) {
@@ -1120,10 +1132,8 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get timerTrackSheetTitle => 'Choose a layout';
-
-  @override
-  String get timerTrackOtherTrack => 'Choose another track';
+  String get timerTrackPickAnother =>
+      'To time laps somewhere else, pick a track from the Tracks tab.';
 
   @override
   String timerTrackNearbyTitle(String name) {
@@ -1137,27 +1147,92 @@ class AppStringsEn extends AppStrings {
   String get timerTrackSuggested => 'Nearest track';
 
   @override
-  String get timerWarnTitle => 'Start without your hardware?';
+  String get timerTrackNotAtTrack => 'Not at a track Orion knows';
+
+  @override
+  String get timerTrackDraw => 'Draw it';
+
+  @override
+  String get timerStartWaitingFix => 'Waiting for a GPS fix…';
+
+  @override
+  String get timerUsingPhoneGps =>
+      'Recording with the phone\'s GPS this session.';
+
+  @override
+  String timerUseRaceBoxAgain(String device) {
+    return 'Use $device';
+  }
+
+  @override
+  String get timerBlockLocationServiceTitle => 'Location is switched off';
+
+  @override
+  String get timerBlockLocationServiceBody =>
+      'Location services are off for this device, so nothing can read a position — including the lap timer.';
+
+  @override
+  String get timerBlockBluetoothOffTitle => 'Bluetooth is off';
+
+  @override
+  String timerBlockBluetoothOffBody(String device) {
+    return 'Your $device connects over Bluetooth, and the radio is switched off.';
+  }
+
+  @override
+  String get timerBlockBluetoothDeniedTitle => 'Bluetooth access needed';
+
+  @override
+  String timerBlockBluetoothDeniedBody(String device) {
+    return 'Orion reaches your $device over Bluetooth, and hasn\'t been allowed to use it.';
+  }
+
+  @override
+  String timerBlockUnreachableTitle(String device) {
+    return 'Can\'t reach your $device';
+  }
+
+  @override
+  String get timerBlockUnreachableBody =>
+      'It may be switched off, asleep, or out of range. Wake it and try again.';
+
+  @override
+  String get timerBlockCheckAgain => 'Check again';
+
+  @override
+  String get timerBlockTryAgain => 'Try again';
+
+  @override
+  String get timerBlockAllowBluetooth => 'Allow Bluetooth';
+
+  @override
+  String get timerBlockUsePhoneGps => 'Use the phone\'s GPS instead';
+
+  @override
+  String get timerWarnTitle => 'Start without your adapter?';
 
   @override
   String get timerWarnPhoneGps =>
-      'No RaceBox is connected, so your phone\'s GPS will be used. It samples slower and less precisely.';
+      'Your RaceBox isn\'t connected, so your phone\'s GPS will be used. It samples slower and less precisely.';
 
   @override
   String get timerWarnNoVehicle =>
-      'No vehicle adapter is connected, so engine channels won\'t be recorded. Lap times are unaffected.';
+      'Your vehicle adapter isn\'t connected, so engine channels won\'t be recorded. Lap times are unaffected.';
 
   @override
   String get timerWarnStartAnyway => 'Start anyway';
 
   @override
-  String get timerWarnPair => 'Pair a device';
+  String get timerWarnFix => 'Check the adapter';
 
   @override
   String get timerWarnSilence => 'Start and stop reminding me';
 
   @override
-  String get stopwatchWaitingForFix => 'Waiting for GPS…';
+  String get stopwatchGpsAcquiring => 'GPS…';
+
+  @override
+  String get stopwatchGpsLost => 'GPS lost';
 
   @override
   String get stopwatchOutLap => 'Out lap — cross the line to start timing';
@@ -1180,10 +1255,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get stopwatchEndConfirmBody =>
       'Your laps so far will be saved and uploaded when you have a connection.';
-
-  @override
-  String get stopwatchNoLapsDiscarded =>
-      'No laps completed, so this session wasn\'t saved.';
 
   @override
   String get stopwatchEndConfirmAction => 'End session';
@@ -1539,27 +1610,6 @@ class AppStringsEn extends AppStrings {
   String get devicesChannelsAction => 'Engine channels';
 
   @override
-  String get devicesRepairTitle => 'Can\'t find this device';
-
-  @override
-  String get devicesRepairBody =>
-      'If you removed it from your phone\'s Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.';
-
-  @override
-  String get devicesRepairAction => 'Pair again';
-
-  @override
-  String get devicesRepairSheetTitle => 'Pair this device again?';
-
-  @override
-  String devicesRepairSheetBody(String name) {
-    return '$name will be unpaired, then Orion will scan for it. Your recorded sessions aren\'t affected.';
-  }
-
-  @override
-  String get devicesRepairConfirm => 'Unpair and scan';
-
-  @override
   String get devicesDisconnectAction => 'Disconnect';
 
   @override
@@ -1578,10 +1628,42 @@ class AppStringsEn extends AppStrings {
   String get devicesSerialNumberLabel => 'Serial number';
 
   @override
+  String get devicesModelLabel => 'Model';
+
+  @override
+  String get devicesFirmwareLabel => 'Firmware';
+
+  @override
+  String get devicesHardwareLabel => 'Hardware';
+
+  @override
+  String get devicesManufacturerLabel => 'Manufacturer';
+
+  @override
   String get devicesDeviceIdLabel => 'Device ID';
 
   @override
   String get devicesValuePlaceholder => '--';
+
+  @override
+  String get bluetoothOffSheetTitle => 'Bluetooth is off';
+
+  @override
+  String get bluetoothOffSheetBody =>
+      'Orion needs Bluetooth to reach your timing hardware. Turn it on in Settings, then try again.';
+
+  @override
+  String get bluetoothAccessSheetTitle => 'Bluetooth access is off';
+
+  @override
+  String get bluetoothAccessSheetBody =>
+      'Orion needs Bluetooth access to find your hardware. You can turn it back on in Settings.';
+
+  @override
+  String get bluetoothUnsupportedSheetTitle => 'No Bluetooth here';
+
+  @override
+  String get bluetoothSettingsAction => 'Open Settings';
 
   @override
   String get pairingTitle => 'Add a device';
@@ -1616,25 +1698,6 @@ class AppStringsEn extends AppStrings {
   String pairingConnectingLabel(String name) {
     return 'Connecting to $name…';
   }
-
-  @override
-  String get pairingPermissionTitle => 'Bluetooth access';
-
-  @override
-  String get pairingPermissionBody =>
-      'Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.';
-
-  @override
-  String get pairingPermissionAllow => 'Allow Bluetooth';
-
-  @override
-  String get pairingPermissionSettings => 'Open settings';
-
-  @override
-  String get pairingAdapterOffTitle => 'Bluetooth is off';
-
-  @override
-  String get pairingAdapterOffBody => 'Turn Bluetooth on to pair a device.';
 
   @override
   String get pairingAlreadyPaired => 'That device is already paired.';
