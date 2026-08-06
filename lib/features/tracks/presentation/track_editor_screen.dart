@@ -160,15 +160,18 @@ class _Editor extends ConsumerWidget {
       onAttributionTap: () =>
           ref.read(linkServiceProvider).open(tiles.copyright),
       overlayBuilder: (BuildContext context, MapCamera camera) {
-        // A tap detector and nothing else: it claims taps, and leaves drags
-        // and pinches to the map's own recogniser underneath, so placing a
-        // mark and panning to find the next one are the same gesture surface.
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (TapUpDetails details) => ref
-              .read(trackEditorControllerProvider(const NewTrack()).notifier)
-              .placeAt(camera.toGeo(details.localPosition)),
-          child: TrackEditorOverlay(draft: draft, camera: camera),
+        // The overlay claims taps and drags that land on the selected mark,
+        // and leaves everything else to the map's own recogniser underneath —
+        // so placing a mark and panning to find the next one stay the same
+        // gesture surface.
+        final TrackEditorController controller = ref.read(
+          trackEditorControllerProvider(const NewTrack()).notifier,
+        );
+        return TrackEditorOverlay(
+          draft: draft,
+          camera: camera,
+          onTap: controller.placeAt,
+          onDrag: controller.moveSelected,
         );
       },
     );
