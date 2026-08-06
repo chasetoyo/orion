@@ -34,7 +34,10 @@ class RecordingSettingsScreen extends ConsumerWidget {
       appBar: RlAppBar(title: strings.settingsRecording, showBackButton: true),
       body: RlPageWidth(
         child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.gutter,
+            vertical: AppSpacing.sm,
+          ),
           children: <Widget>[
             RlSwitchRow(
               label: strings.settingsWarnBeforeStart,
