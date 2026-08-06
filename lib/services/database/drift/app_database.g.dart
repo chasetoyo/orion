@@ -744,6 +744,17 @@ class $TrackConfigRowsTable extends TrackConfigRows
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lengthMMeta = const VerificationMeta(
     'lengthM',
   );
@@ -818,6 +829,7 @@ class $TrackConfigRowsTable extends TrackConfigRows
     name,
     isDefault,
     official,
+    createdBy,
     lengthM,
     startLine,
     finishLine,
@@ -868,6 +880,12 @@ class $TrackConfigRowsTable extends TrackConfigRows
       context.handle(
         _officialMeta,
         official.isAcceptableOrUnknown(data['official']!, _officialMeta),
+      );
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
       );
     }
     if (data.containsKey('length_m')) {
@@ -938,6 +956,10 @@ class $TrackConfigRowsTable extends TrackConfigRows
         DriftSqlType.bool,
         data['${effectivePrefix}official'],
       )!,
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      ),
       lengthM: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}length_m'],
@@ -977,6 +999,12 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
   final String name;
   final bool isDefault;
   final bool official;
+
+  /// Who made this layout. Null for every seeded one. The server only ever
+  /// sends this device configs it may see (its list filters to
+  /// `official = true OR created_by = caller`), so a non-null value here means
+  /// the layout is this driver's — which is what gates editing and deleting it.
+  final String? createdBy;
   final double? lengthM;
   final String? startLine;
   final String? finishLine;
@@ -989,6 +1017,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     required this.name,
     required this.isDefault,
     required this.official,
+    this.createdBy,
     this.lengthM,
     this.startLine,
     this.finishLine,
@@ -1004,6 +1033,9 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     map['name'] = Variable<String>(name);
     map['is_default'] = Variable<bool>(isDefault);
     map['official'] = Variable<bool>(official);
+    if (!nullToAbsent || createdBy != null) {
+      map['created_by'] = Variable<String>(createdBy);
+    }
     if (!nullToAbsent || lengthM != null) {
       map['length_m'] = Variable<double>(lengthM);
     }
@@ -1032,6 +1064,9 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       name: Value(name),
       isDefault: Value(isDefault),
       official: Value(official),
+      createdBy: createdBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdBy),
       lengthM: lengthM == null && nullToAbsent
           ? const Value.absent()
           : Value(lengthM),
@@ -1064,6 +1099,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       name: serializer.fromJson<String>(json['name']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
       official: serializer.fromJson<bool>(json['official']),
+      createdBy: serializer.fromJson<String?>(json['createdBy']),
       lengthM: serializer.fromJson<double?>(json['lengthM']),
       startLine: serializer.fromJson<String?>(json['startLine']),
       finishLine: serializer.fromJson<String?>(json['finishLine']),
@@ -1083,6 +1119,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       'name': serializer.toJson<String>(name),
       'isDefault': serializer.toJson<bool>(isDefault),
       'official': serializer.toJson<bool>(official),
+      'createdBy': serializer.toJson<String?>(createdBy),
       'lengthM': serializer.toJson<double?>(lengthM),
       'startLine': serializer.toJson<String?>(startLine),
       'finishLine': serializer.toJson<String?>(finishLine),
@@ -1098,6 +1135,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     String? name,
     bool? isDefault,
     bool? official,
+    Value<String?> createdBy = const Value.absent(),
     Value<double?> lengthM = const Value.absent(),
     Value<String?> startLine = const Value.absent(),
     Value<String?> finishLine = const Value.absent(),
@@ -1110,6 +1148,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     name: name ?? this.name,
     isDefault: isDefault ?? this.isDefault,
     official: official ?? this.official,
+    createdBy: createdBy.present ? createdBy.value : this.createdBy,
     lengthM: lengthM.present ? lengthM.value : this.lengthM,
     startLine: startLine.present ? startLine.value : this.startLine,
     finishLine: finishLine.present ? finishLine.value : this.finishLine,
@@ -1126,6 +1165,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       name: data.name.present ? data.name.value : this.name,
       isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
       official: data.official.present ? data.official.value : this.official,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       lengthM: data.lengthM.present ? data.lengthM.value : this.lengthM,
       startLine: data.startLine.present ? data.startLine.value : this.startLine,
       finishLine: data.finishLine.present
@@ -1149,6 +1189,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           ..write('name: $name, ')
           ..write('isDefault: $isDefault, ')
           ..write('official: $official, ')
+          ..write('createdBy: $createdBy, ')
           ..write('lengthM: $lengthM, ')
           ..write('startLine: $startLine, ')
           ..write('finishLine: $finishLine, ')
@@ -1166,6 +1207,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     name,
     isDefault,
     official,
+    createdBy,
     lengthM,
     startLine,
     finishLine,
@@ -1182,6 +1224,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           other.name == this.name &&
           other.isDefault == this.isDefault &&
           other.official == this.official &&
+          other.createdBy == this.createdBy &&
           other.lengthM == this.lengthM &&
           other.startLine == this.startLine &&
           other.finishLine == this.finishLine &&
@@ -1196,6 +1239,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
   final Value<String> name;
   final Value<bool> isDefault;
   final Value<bool> official;
+  final Value<String?> createdBy;
   final Value<double?> lengthM;
   final Value<String?> startLine;
   final Value<String?> finishLine;
@@ -1209,6 +1253,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     this.name = const Value.absent(),
     this.isDefault = const Value.absent(),
     this.official = const Value.absent(),
+    this.createdBy = const Value.absent(),
     this.lengthM = const Value.absent(),
     this.startLine = const Value.absent(),
     this.finishLine = const Value.absent(),
@@ -1223,6 +1268,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     required String name,
     this.isDefault = const Value.absent(),
     this.official = const Value.absent(),
+    this.createdBy = const Value.absent(),
     this.lengthM = const Value.absent(),
     this.startLine = const Value.absent(),
     this.finishLine = const Value.absent(),
@@ -1239,6 +1285,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     Expression<String>? name,
     Expression<bool>? isDefault,
     Expression<bool>? official,
+    Expression<String>? createdBy,
     Expression<double>? lengthM,
     Expression<String>? startLine,
     Expression<String>? finishLine,
@@ -1253,6 +1300,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
       if (name != null) 'name': name,
       if (isDefault != null) 'is_default': isDefault,
       if (official != null) 'official': official,
+      if (createdBy != null) 'created_by': createdBy,
       if (lengthM != null) 'length_m': lengthM,
       if (startLine != null) 'start_line': startLine,
       if (finishLine != null) 'finish_line': finishLine,
@@ -1269,6 +1317,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     Value<String>? name,
     Value<bool>? isDefault,
     Value<bool>? official,
+    Value<String?>? createdBy,
     Value<double?>? lengthM,
     Value<String?>? startLine,
     Value<String?>? finishLine,
@@ -1283,6 +1332,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
       name: name ?? this.name,
       isDefault: isDefault ?? this.isDefault,
       official: official ?? this.official,
+      createdBy: createdBy ?? this.createdBy,
       lengthM: lengthM ?? this.lengthM,
       startLine: startLine ?? this.startLine,
       finishLine: finishLine ?? this.finishLine,
@@ -1310,6 +1360,9 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     }
     if (official.present) {
       map['official'] = Variable<bool>(official.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
     }
     if (lengthM.present) {
       map['length_m'] = Variable<double>(lengthM.value);
@@ -1343,6 +1396,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
           ..write('name: $name, ')
           ..write('isDefault: $isDefault, ')
           ..write('official: $official, ')
+          ..write('createdBy: $createdBy, ')
           ..write('lengthM: $lengthM, ')
           ..write('startLine: $startLine, ')
           ..write('finishLine: $finishLine, ')
@@ -5758,10 +5812,7 @@ final class $$TrackRowsTableReferences
   static MultiTypedResultKey<$TrackConfigRowsTable, List<TrackConfigRow>>
   _trackConfigRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.trackConfigRows,
-    aliasName: $_aliasNameGenerator(
-      db.trackRows.id,
-      db.trackConfigRows.trackId,
-    ),
+    aliasName: 'track_rows__id__track_config_rows__track_id',
   );
 
   $$TrackConfigRowsTableProcessedTableManager get trackConfigRowsRefs {
@@ -6149,6 +6200,7 @@ typedef $$TrackConfigRowsTableCreateCompanionBuilder =
       required String name,
       Value<bool> isDefault,
       Value<bool> official,
+      Value<String?> createdBy,
       Value<double?> lengthM,
       Value<String?> startLine,
       Value<String?> finishLine,
@@ -6164,6 +6216,7 @@ typedef $$TrackConfigRowsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<bool> isDefault,
       Value<bool> official,
+      Value<String?> createdBy,
       Value<double?> lengthM,
       Value<String?> startLine,
       Value<String?> finishLine,
@@ -6183,9 +6236,7 @@ final class $$TrackConfigRowsTableReferences
   );
 
   static $TrackRowsTable _trackIdTable(_$AppDatabase db) =>
-      db.trackRows.createAlias(
-        $_aliasNameGenerator(db.trackConfigRows.trackId, db.trackRows.id),
-      );
+      db.trackRows.createAlias('track_config_rows__track_id__track_rows__id');
 
   $$TrackRowsTableProcessedTableManager get trackId {
     final $_column = $_itemColumn<String>('track_id')!;
@@ -6228,6 +6279,11 @@ class $$TrackConfigRowsTableFilterComposer
 
   ColumnFilters<bool> get official => $composableBuilder(
     column: $table.official,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6314,6 +6370,11 @@ class $$TrackConfigRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get lengthM => $composableBuilder(
     column: $table.lengthM,
     builder: (column) => ColumnOrderings(column),
@@ -6388,6 +6449,9 @@ class $$TrackConfigRowsTableAnnotationComposer
 
   GeneratedColumn<bool> get official =>
       $composableBuilder(column: $table.official, builder: (column) => column);
+
+  GeneratedColumn<String> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
 
   GeneratedColumn<double> get lengthM =>
       $composableBuilder(column: $table.lengthM, builder: (column) => column);
@@ -6472,6 +6536,7 @@ class $$TrackConfigRowsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> official = const Value.absent(),
+                Value<String?> createdBy = const Value.absent(),
                 Value<double?> lengthM = const Value.absent(),
                 Value<String?> startLine = const Value.absent(),
                 Value<String?> finishLine = const Value.absent(),
@@ -6485,6 +6550,7 @@ class $$TrackConfigRowsTableTableManager
                 name: name,
                 isDefault: isDefault,
                 official: official,
+                createdBy: createdBy,
                 lengthM: lengthM,
                 startLine: startLine,
                 finishLine: finishLine,
@@ -6500,6 +6566,7 @@ class $$TrackConfigRowsTableTableManager
                 required String name,
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> official = const Value.absent(),
+                Value<String?> createdBy = const Value.absent(),
                 Value<double?> lengthM = const Value.absent(),
                 Value<String?> startLine = const Value.absent(),
                 Value<String?> finishLine = const Value.absent(),
@@ -6513,6 +6580,7 @@ class $$TrackConfigRowsTableTableManager
                 name: name,
                 isDefault: isDefault,
                 official: official,
+                createdBy: createdBy,
                 lengthM: lengthM,
                 startLine: startLine,
                 finishLine: finishLine,
@@ -6623,10 +6691,7 @@ final class $$SessionRowsTableReferences
   _sessionSummaryRowsRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.sessionSummaryRows,
-        aliasName: $_aliasNameGenerator(
-          db.sessionRows.id,
-          db.sessionSummaryRows.sessionId,
-        ),
+        aliasName: 'session_rows__id__session_summary_rows__session_id',
       );
 
   $$SessionSummaryRowsTableProcessedTableManager get sessionSummaryRowsRefs {
@@ -6647,7 +6712,7 @@ final class $$SessionRowsTableReferences
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.lapRows,
-    aliasName: $_aliasNameGenerator(db.sessionRows.id, db.lapRows.sessionId),
+    aliasName: 'session_rows__id__lap_rows__session_id',
   );
 
   $$LapRowsTableProcessedTableManager get lapRowsRefs {
@@ -6665,7 +6730,7 @@ final class $$SessionRowsTableReferences
   static MultiTypedResultKey<$SampleRowsTable, List<SampleRow>>
   _sampleRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.sampleRows,
-    aliasName: $_aliasNameGenerator(db.sessionRows.id, db.sampleRows.sessionId),
+    aliasName: 'session_rows__id__sample_rows__session_id',
   );
 
   $$SampleRowsTableProcessedTableManager get sampleRowsRefs {
@@ -7203,13 +7268,8 @@ final class $$SessionSummaryRowsTableReferences
     super.$_typedResult,
   );
 
-  static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
-      db.sessionRows.createAlias(
-        $_aliasNameGenerator(
-          db.sessionSummaryRows.sessionId,
-          db.sessionRows.id,
-        ),
-      );
+  static $SessionRowsTable _sessionIdTable(_$AppDatabase db) => db.sessionRows
+      .createAlias('session_summary_rows__session_id__session_rows__id');
 
   $$SessionRowsTableProcessedTableManager get sessionId {
     final $_column = $_itemColumn<String>('session_id')!;
@@ -7687,9 +7747,7 @@ final class $$LapRowsTableReferences
   $$LapRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
-      db.sessionRows.createAlias(
-        $_aliasNameGenerator(db.lapRows.sessionId, db.sessionRows.id),
-      );
+      db.sessionRows.createAlias('lap_rows__session_id__session_rows__id');
 
   $$SessionRowsTableProcessedTableManager get sessionId {
     final $_column = $_itemColumn<String>('session_id')!;
@@ -8070,9 +8128,7 @@ final class $$SampleRowsTableReferences
   $$SampleRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
-      db.sessionRows.createAlias(
-        $_aliasNameGenerator(db.sampleRows.sessionId, db.sessionRows.id),
-      );
+      db.sessionRows.createAlias('sample_rows__session_id__session_rows__id');
 
   $$SessionRowsTableProcessedTableManager get sessionId {
     final $_column = $_itemColumn<String>('session_id')!;
@@ -8649,10 +8705,8 @@ final class $$RecordedSessionRowsTableReferences
   _recordedSampleRowsRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.recordedSampleRows,
-        aliasName: $_aliasNameGenerator(
-          db.recordedSessionRows.id,
-          db.recordedSampleRows.recordingId,
-        ),
+        aliasName:
+            'recorded_session_rows__id__recorded_sample_rows__recording_id',
       );
 
   $$RecordedSampleRowsTableProcessedTableManager get recordedSampleRowsRefs {
@@ -9055,10 +9109,7 @@ final class $$RecordedSampleRowsTableReferences
 
   static $RecordedSessionRowsTable _recordingIdTable(_$AppDatabase db) =>
       db.recordedSessionRows.createAlias(
-        $_aliasNameGenerator(
-          db.recordedSampleRows.recordingId,
-          db.recordedSessionRows.id,
-        ),
+        'recorded_sample_rows__recording_id__recorded_session_rows__id',
       );
 
   $$RecordedSessionRowsTableProcessedTableManager get recordingId {

@@ -131,6 +131,7 @@ class ApiTrackConfig {
     required this.name,
     required this.isDefault,
     required this.official,
+    this.createdBy,
     this.lengthM,
     this.startLine,
     this.finishLine,
@@ -146,6 +147,7 @@ class ApiTrackConfig {
       name: json.string('name'),
       isDefault: json.boolean('is_default'),
       official: json.boolean('official'),
+      createdBy: json.stringOrNull('created_by'),
       lengthM: json.doubleOrNull('length_m'),
       startLine: json['start_line'],
       finishLine: json['finish_line'],
@@ -160,6 +162,10 @@ class ApiTrackConfig {
   final String name;
   final bool isDefault;
   final bool official;
+
+  /// Who made this layout. Null for every seeded one.
+  final String? createdBy;
+
   final double? lengthM;
 
   // Opaque until drawn. See TrackGeometry.

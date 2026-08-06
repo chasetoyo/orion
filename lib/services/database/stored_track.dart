@@ -90,6 +90,7 @@ class StoredTrackConfig {
     required this.name,
     required this.isDefault,
     required this.official,
+    this.createdBy,
     this.length,
     this.startLine,
     this.finishLine,
@@ -103,7 +104,17 @@ class StoredTrackConfig {
   final String name;
   final bool isDefault;
   final bool official;
+
+  /// Who made this layout. Null for every seeded one. The server only ever
+  /// sends this device configs it may see (its list filters to
+  /// `official = true OR created_by = caller`), so a non-null value here means
+  /// the layout is this driver's — which is what gates editing and deleting it.
+  final String? createdBy;
+
   final Distance? length;
+
+  /// See [createdBy]. Mirrors [StoredTrack.isMine].
+  bool get isMine => createdBy != null;
 
   // Raw JSON, parsed on demand.
   final String? startLine;

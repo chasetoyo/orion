@@ -9,6 +9,7 @@ import 'package:orion/services/api/tracks_api.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/drift/app_database.dart';
 import 'package:orion/services/database/drift/drift_track_store.dart';
+import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/database/track_store.dart';
 import 'package:orion/services/http/http_providers.dart';
 
@@ -316,5 +317,28 @@ void main() {
         expect(http.paths, hasLength(1));
       },
     );
+
+    test('a config created by this driver is theirs to edit', () async {
+      // The server filters configs to `official OR created_by = caller`, so a
+      // non-null created_by on a row that got here means it is ours.
+      const StoredTrackConfig mine = StoredTrackConfig(
+        id: 'config-1',
+        trackId: 'track-1',
+        name: 'Club layout',
+        isDefault: false,
+        official: false,
+        createdBy: 'user-1',
+      );
+      const StoredTrackConfig seeded = StoredTrackConfig(
+        id: 'config-2',
+        trackId: 'track-1',
+        name: 'Full course',
+        isDefault: true,
+        official: true,
+      );
+
+      expect(mine.isMine, isTrue);
+      expect(seeded.isMine, isFalse);
+    });
   });
 }

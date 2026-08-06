@@ -185,6 +185,7 @@ class DriftTrackStore implements TrackStore {
                 name: config.name,
                 isDefault: config.isDefault,
                 official: config.official,
+                createdBy: config.createdBy,
                 length: config.lengthM == null
                     ? null
                     : Distance.fromMetres(config.lengthM!),
@@ -224,6 +225,7 @@ class DriftTrackStore implements TrackStore {
       name: config.name,
       isDefault: Value<bool>(config.isDefault),
       official: Value<bool>(config.official),
+      createdBy: Value<String?>(config.createdBy),
       lengthM: Value<double?>(config.lengthM),
       startLine: Value<String?>(_encode(config.startLine)),
       finishLine: Value<String?>(_encode(config.finishLine)),
