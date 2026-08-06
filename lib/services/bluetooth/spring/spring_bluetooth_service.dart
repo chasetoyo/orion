@@ -73,6 +73,21 @@ class SpringBluetoothService implements BluetoothService {
   /// standby is still standby's to manage.
   final Set<String> _raceBoxOwnedLinks = <String>{};
 
+  /// Hardware ids currently being reached — scanned for and connected to —
+  /// by either [connect]/[verify]'s own attempt or a RaceBox feed's
+  /// [_openFreshRaceBoxLink], whichever got there first.
+  ///
+  /// A concurrent caller joins the one already running rather than starting
+  /// a second scan+connect at the same peripheral. [_discoveryLock] only
+  /// serialises the *scanning*; the peripheral itself still only grants one
+  /// central, so without this a reconnect sweep and a session's telemetry
+  /// request reaching for the same RaceBox at launch would have one of them
+  /// come back "not found" and never try again — the lap timer's readiness
+  /// tile stayed on "Acquiring" forever that way, even though the devices
+  /// screen, riding whichever attempt won, showed a live signal the whole
+  /// time.
+  final Map<String, Future<void>> _connecting = <String, Future<void>>{};
+
   final Map<String, DeviceBattery> _batteries = <String, DeviceBattery>{};
   final Map<String, StreamSubscription<List<int>>> _batteryWatchers =
       <String, StreamSubscription<List<int>>>{};
@@ -231,23 +246,52 @@ class SpringBluetoothService implements BluetoothService {
       );
     }
     final BleConnection? existing = _connections[hardwareId];
-    if (existing != null) {
-      // Already holding one. Reporting success rather than reconnecting keeps
-      // a launch-time sweep from tearing down a link that is already working
-      // — but only when it actually still is. A link the radio dropped
-      // without [_watchLink] catching it in time (a real risk across the
-      // sign-out/sign-in transition, since the singleton this class lives on
-      // is never torn down or reset then) must not be reported as live.
-      if (existing.currentState == BleConnectionState.connected) {
-        return const Ok<void>(null);
-      }
-      await _linkWatchers.remove(hardwareId)?.cancel();
-      await _batteryWatchers.remove(hardwareId)?.cancel();
-      _connections.remove(hardwareId);
+    // Already holding one. Reporting success rather than reconnecting keeps a
+    // launch-time sweep from tearing down a link that is already working —
+    // but only when it actually still is. A link the radio dropped without
+    // [_watchLink] catching it in time (a real risk across the sign-out/
+    // sign-in transition, since the singleton this class lives on is never
+    // torn down or reset then) must not be reported as live.
+    if (existing != null &&
+        existing.currentState == BleConnectionState.connected) {
+      return const Ok<void>(null);
     }
 
-    _setLink(hardwareId, DeviceLinkState.connecting);
+    // Someone else is already reaching this device — the reconnect sweep and
+    // a session's telemetry request both ask for the same RaceBox at launch.
+    // Join their attempt rather than starting a second scan+connect: the
+    // discovery lock only serialises the *scanning*, the peripheral still
+    // only grants one central, and the loser of two live connects would come
+    // back "not found" and never try again — which is how the lap timer's
+    // readiness tile stayed on "Acquiring" forever even though the devices
+    // screen, riding the winning attempt, showed a live signal. See
+    // [_openRaceBox] for the other side of this.
+    final Future<void>? inFlight = _connecting[hardwareId];
+    if (inFlight != null) {
+      await inFlight;
+      final BleConnection? standby = _connections[hardwareId];
+      if (standby != null &&
+          standby.currentState == BleConnectionState.connected) {
+        return const Ok<void>(null);
+      }
+      if (_raceBoxFeeds[hardwareId]?.isOpen ?? false) {
+        return const Ok<void>(null);
+      }
+      // Whoever we waited on did not leave a usable link. _connecting is
+      // clear now, so the registration below claims it rather than joining
+      // an attempt that has already finished.
+    }
+
+    final Completer<void> done = Completer<void>();
+    _connecting[hardwareId] = done.future;
     try {
+      if (existing != null) {
+        await _linkWatchers.remove(hardwareId)?.cancel();
+        await _batteryWatchers.remove(hardwareId)?.cancel();
+        _connections.remove(hardwareId);
+      }
+
+      _setLink(hardwareId, DeviceLinkState.connecting);
       final BleDevice? found = await _findPaired(hardwareId, type);
       if (found == null) {
         debugPrint(
@@ -288,6 +332,11 @@ class SpringBluetoothService implements BluetoothService {
           stackTrace: stackTrace,
         ),
       );
+    } finally {
+      if (identical(_connecting[hardwareId], done.future)) {
+        _connecting.remove(hardwareId);
+      }
+      done.complete();
     }
   }
 
@@ -323,12 +372,27 @@ class SpringBluetoothService implements BluetoothService {
   /// standing on the devices screen watching a connected card would see it
   /// flicker through disconnected and connecting the instant anything else —
   /// the lap timer's readiness preview, in particular — asked for fixes.
+  ///
+  /// When there is no standby *yet* — [connect]'s own reconnect sweep is
+  /// still scanning — this waits for it rather than racing a second scan of
+  /// its own. See the note on [_connecting] in [connect].
   Future<SharedFeedLink<PositionFix>> _openRaceBox(String hardwareId) async {
     final BleConnection? standby = _connections[hardwareId];
     if (standby != null &&
         standby.currentState == BleConnectionState.connected) {
       return _shareStandbyLink(hardwareId, standby);
     }
+
+    final Future<void>? inFlight = _connecting[hardwareId];
+    if (inFlight != null) {
+      await inFlight;
+      final BleConnection? standbyAfter = _connections[hardwareId];
+      if (standbyAfter != null &&
+          standbyAfter.currentState == BleConnectionState.connected) {
+        return _shareStandbyLink(hardwareId, standbyAfter);
+      }
+    }
+
     return _openFreshRaceBoxLink(hardwareId);
   }
 
@@ -360,54 +424,70 @@ class SpringBluetoothService implements BluetoothService {
   /// Scans for the device and opens a link the feed owns outright, for when
   /// there is no standby connection to ride — cold launch straight into the
   /// lap timer, or a device this app has never connected to yet.
+  ///
+  /// Registers itself in [_connecting] for the duration, as the first thing
+  /// it does — see the note on that field in [connect] — so a reconnect
+  /// sweep arriving moments later joins this attempt instead of racing it.
   Future<SharedFeedLink<PositionFix>> _openFreshRaceBoxLink(
     String hardwareId,
   ) async {
-    // Whatever is in [_connections] here is not a live standby link — that
-    // case already returned from [_openRaceBox] — so this can only be a
-    // stale entry the link watcher hasn't caught up on yet. Clear it rather
-    // than leaving it to shadow the connection this method is about to open.
-    await _releaseStandby(hardwareId);
-
-    // Connecting from the first moment rather than once discovery is done. The
-    // scan window is twelve seconds, and a card reading "not connected" for
-    // twelve seconds while the app is actively looking is simply wrong.
-    _setLink(hardwareId, DeviceLinkState.connecting);
-
-    // Scan rather than reconnect by a remembered handle: the platform id is
-    // not stable on iOS, and a scan also proves the device is actually here
-    // before a session starts depending on it.
-    final BleDevice? found = await _findPaired(
-      hardwareId,
-      ApiDeviceType.raceBoxMini,
-    );
-    if (found == null) {
-      _clearLink(hardwareId);
-      throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
-    }
-
-    final RaceBoxClient client = RaceBoxClient(
-      backend: _backend,
-      deviceId: found.id,
-    );
+    final Completer<void> done = Completer<void>();
+    _connecting[hardwareId] = done.future;
     try {
-      await client.connect();
-    } catch (_) {
-      _clearLink(hardwareId);
-      await client.dispose();
-      rethrow;
-    }
-    _platformIds[hardwareId] = found.id;
-    _setLink(hardwareId, DeviceLinkState.connected);
-    _raceBoxOwnedLinks.add(hardwareId);
+      // Whatever is in [_connections] here is not a live standby link —
+      // [_openRaceBox] already checked, both before asking and again after
+      // waiting out anyone else already reaching this device — so this can
+      // only be a stale entry the link watcher hasn't caught up on yet. Clear
+      // it rather than leaving it to shadow the connection this method is
+      // about to open.
+      await _releaseStandby(hardwareId);
 
-    return SharedFeedLink<PositionFix>(
-      data: client.data
-          .map((RaceBoxData reading) => _recordReading(hardwareId, reading))
-          .where((PositionFix? fix) => fix != null)
-          .cast<PositionFix>(),
-      dispose: client.dispose,
-    );
+      // Connecting from the first moment rather than once discovery is done.
+      // The scan window is twelve seconds, and a card reading "not
+      // connected" for twelve seconds while the app is actively looking is
+      // simply wrong.
+      _setLink(hardwareId, DeviceLinkState.connecting);
+
+      // Scan rather than reconnect by a remembered handle: the platform id is
+      // not stable on iOS, and a scan also proves the device is actually here
+      // before a session starts depending on it.
+      final BleDevice? found = await _findPaired(
+        hardwareId,
+        ApiDeviceType.raceBoxMini,
+      );
+      if (found == null) {
+        _clearLink(hardwareId);
+        throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
+      }
+
+      final RaceBoxClient client = RaceBoxClient(
+        backend: _backend,
+        deviceId: found.id,
+      );
+      try {
+        await client.connect();
+      } catch (_) {
+        _clearLink(hardwareId);
+        await client.dispose();
+        rethrow;
+      }
+      _platformIds[hardwareId] = found.id;
+      _setLink(hardwareId, DeviceLinkState.connected);
+      _raceBoxOwnedLinks.add(hardwareId);
+
+      return SharedFeedLink<PositionFix>(
+        data: client.data
+            .map((RaceBoxData reading) => _recordReading(hardwareId, reading))
+            .where((PositionFix? fix) => fix != null)
+            .cast<PositionFix>(),
+        dispose: client.dispose,
+      );
+    } finally {
+      if (identical(_connecting[hardwareId], done.future)) {
+        _connecting.remove(hardwareId);
+      }
+      done.complete();
+    }
   }
 
   /// Folds one packet into battery/GPS-signal state and, if the receiver

@@ -13,6 +13,7 @@ import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/application/start_warning_preference.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -221,16 +222,14 @@ void main() {
     );
   });
 
-  testWidgets('a denied permission explains itself and offers to ask again', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a denied permission blocks start, and the GPS tile asks again '
+      'on tap', (WidgetTester tester) async {
     await tester.pumpWidget(_host(availability: LocationAvailability.denied));
     await tester.pumpAndSettle();
 
-    expect(find.text('Location access needed'), findsOneWidget);
-    expect(find.text('Allow location access'), findsOneWidget);
     // The call to action stays put and goes grey. A screen with no visible
-    // action reads as broken, not as blocked.
+    // action reads as broken, not as blocked. No card explains why — the
+    // tile's colour does, and tapping it acts.
     expect(find.text('Start session'), findsOneWidget);
     expect(
       tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
@@ -243,7 +242,7 @@ void main() {
     final FakeLocationService service =
         container.read(locationServiceProvider) as FakeLocationService;
 
-    await tester.tap(find.text('Allow location access'));
+    await tester.tap(find.byType(ReadyTile).first);
     await tester.pumpAndSettle();
 
     expect(service.didRequestAlways, isTrue);
@@ -257,7 +256,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Allow location access'), findsOneWidget);
     // The call to action stays put and goes grey. A screen with no visible
     // action reads as broken, not as blocked.
     expect(find.text('Start session'), findsOneWidget);
@@ -273,14 +271,17 @@ void main() {
         container.read(locationServiceProvider) as FakeLocationService
           ..grantOnRequestAlways = LocationAvailability.grantedAlways;
 
-    await tester.tap(find.text('Allow location access'));
+    await tester.tap(find.byType(ReadyTile).first);
     await tester.pumpAndSettle();
 
     expect(service.didRequestAlways, isTrue);
     expect(service.didOpenAppSettings, isFalse);
-    // The invalidate has to land too, or the notice outlives the grant that
-    // dismissed it and the button reads as broken.
-    expect(find.text('Start session'), findsOneWidget);
+    // The invalidate has to land too, or the button stays grey after the
+    // grant that should have freed it.
+    expect(
+      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('a background escalation the OS refuses to prompt for falls back '
@@ -288,7 +289,7 @@ void main() {
     // The reported bug: on Android 11+ the background tier is only grantable
     // from the settings page and no dialog is ever shown, so an escalation
     // that leaves the answer exactly where it was is not a refusal — it is a
-    // prompt that never happened, and the button must go somewhere.
+    // prompt that never happened, and the tap must go somewhere.
     await tester.pumpWidget(
       _host(availability: LocationAvailability.grantedWhileInUse),
     );
@@ -300,7 +301,7 @@ void main() {
     final FakeLocationService service =
         container.read(locationServiceProvider) as FakeLocationService;
 
-    await tester.tap(find.text('Allow location access'));
+    await tester.tap(find.byType(ReadyTile).first);
     await tester.pumpAndSettle();
 
     expect(service.didRequestAlways, isTrue);
@@ -321,7 +322,7 @@ void main() {
     final FakeLocationService service =
         container.read(locationServiceProvider) as FakeLocationService;
 
-    await tester.tap(find.text('Allow location access'));
+    await tester.tap(find.byType(ReadyTile).first);
     await tester.pumpAndSettle();
 
     expect(service.didOpenAppSettings, isFalse);
@@ -335,15 +336,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Open settings'), findsOneWidget);
-
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(LapTimerScreen)),
     );
     final FakeLocationService service =
         container.read(locationServiceProvider) as FakeLocationService;
 
-    await tester.tap(find.text('Open settings'));
+    await tester.tap(find.byType(ReadyTile).first);
     await tester.pumpAndSettle();
 
     expect(service.didOpenAppSettings, isTrue);
@@ -430,7 +429,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Phone GPS'), findsOneWidget);
-    expect(find.text('Receiving'), findsOneWidget);
     expect(find.text('Not paired'), findsOneWidget);
     // A driver with no hardware at all can drive. Nothing here is a problem.
     expect(
@@ -450,7 +448,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Acquiring…'), findsOneWidget);
     expect(find.text('Waiting for a GPS fix…'), findsOneWidget);
     expect(
       tester.widget<RlButton>(find.byType(RlButton).last).onPressed,

@@ -1124,19 +1124,6 @@ class AppStringsEn extends AppStrings {
       'There\'s no recorded start/finish line for this layout, so the timer has nothing to trigger against.';
 
   @override
-  String get lapTimerPermissionTitle => 'Location access needed';
-
-  @override
-  String get lapTimerPermissionBody =>
-      'Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.';
-
-  @override
-  String get lapTimerPermissionAllow => 'Allow location access';
-
-  @override
-  String get lapTimerPermissionSettings => 'Open settings';
-
-  @override
   String get lapTimerStart => 'Start session';
 
   @override
@@ -1175,37 +1162,13 @@ class AppStringsEn extends AppStrings {
   String get timerReadyVehicle => 'Vehicle';
 
   @override
-  String get timerReadySection => 'Pre-flight';
+  String get timerReadySection => 'Device status';
 
   @override
   String get timerReadyPhoneGps => 'Phone GPS';
 
   @override
   String get timerReadyNotPaired => 'Not paired';
-
-  @override
-  String get timerReadyOptional => 'Optional · tap to pair';
-
-  @override
-  String get timerReadyReceiving => 'Receiving';
-
-  @override
-  String get timerReadyAcquiring => 'Acquiring…';
-
-  @override
-  String get timerReadyLocationOff => 'Location off';
-
-  @override
-  String get timerReadyLocationServicesOff => 'Location services off';
-
-  @override
-  String get timerReadyBluetoothOff => 'Bluetooth off';
-
-  @override
-  String get timerReadyBluetoothBlocked => 'Bluetooth blocked';
-
-  @override
-  String get timerReadyUnreachable => 'Not answering';
 
   @override
   String timerReadyAccuracyMetres(int metres) {
@@ -1224,7 +1187,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String timerReadyCharge(int percent) {
-    return 'Connected · $percent%';
+    return '$percent%';
   }
 
   @override
@@ -1259,50 +1222,6 @@ class AppStringsEn extends AppStrings {
   String timerUseRaceBoxAgain(String device) {
     return 'Use $device';
   }
-
-  @override
-  String get timerBlockLocationServiceTitle => 'Location is switched off';
-
-  @override
-  String get timerBlockLocationServiceBody =>
-      'Location services are off for this device, so nothing can read a position — including the lap timer.';
-
-  @override
-  String get timerBlockBluetoothOffTitle => 'Bluetooth is off';
-
-  @override
-  String timerBlockBluetoothOffBody(String device) {
-    return 'Your $device connects over Bluetooth, and the radio is switched off.';
-  }
-
-  @override
-  String get timerBlockBluetoothDeniedTitle => 'Bluetooth access needed';
-
-  @override
-  String timerBlockBluetoothDeniedBody(String device) {
-    return 'Orion reaches your $device over Bluetooth, and hasn\'t been allowed to use it.';
-  }
-
-  @override
-  String timerBlockUnreachableTitle(String device) {
-    return 'Can\'t reach your $device';
-  }
-
-  @override
-  String get timerBlockUnreachableBody =>
-      'It may be switched off, asleep, or out of range. Wake it and try again.';
-
-  @override
-  String get timerBlockCheckAgain => 'Check again';
-
-  @override
-  String get timerBlockTryAgain => 'Try again';
-
-  @override
-  String get timerBlockAllowBluetooth => 'Allow Bluetooth';
-
-  @override
-  String get timerBlockUsePhoneGps => 'Use the phone\'s GPS instead';
 
   @override
   String get timerWarnTitle => 'Start without your adapter?';
@@ -1668,6 +1587,9 @@ class AppStringsEn extends AppStrings {
   String devicesBatteryCharging(int percent) {
     return '$percent% · Charging';
   }
+
+  @override
+  String get devicesBatteryChargingDetail => 'Charging';
 
   @override
   String get devicesBatteryLowHint => 'Charge this before your next session.';

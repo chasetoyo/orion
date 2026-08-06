@@ -482,10 +482,6 @@
   "lapTimerNoStartLine": "no start line recorded",
   "lapTimerNoStartLineTitle": "This layout can't be timed",
   "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
-  "lapTimerPermissionTitle": "Location access needed",
-  "lapTimerPermissionBody": "Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.",
-  "lapTimerPermissionAllow": "Allow location access",
-  "lapTimerPermissionSettings": "Open settings",
   "lapTimerStart": "Start session",
   "lapTimerPendingSection": "Not yet uploaded",
   "lapTimerPendingSubtitle": "{count} laps, {samples} points",
@@ -507,17 +503,9 @@
 
   "timerReadyGps": "GPS",
   "timerReadyVehicle": "Vehicle",
-  "timerReadySection": "Pre-flight",
+  "timerReadySection": "Device status",
   "timerReadyPhoneGps": "Phone GPS",
   "timerReadyNotPaired": "Not paired",
-  "timerReadyOptional": "Optional \u00b7 tap to pair",
-  "timerReadyReceiving": "Receiving",
-  "timerReadyAcquiring": "Acquiring\u2026",
-  "timerReadyLocationOff": "Location off",
-  "timerReadyLocationServicesOff": "Location services off",
-  "timerReadyBluetoothOff": "Bluetooth off",
-  "timerReadyBluetoothBlocked": "Bluetooth blocked",
-  "timerReadyUnreachable": "Not answering",
   "timerReadyAccuracyMetres": "±{metres} m",
   "@timerReadyAccuracyMetres": {
     "placeholders": { "metres": { "type": "int" } }
@@ -530,7 +518,7 @@
   "@timerReadySatellites": {
     "placeholders": { "count": { "type": "int" } }
   },
-  "timerReadyCharge": "Connected · {percent}%",
+  "timerReadyCharge": "{percent}%",
   "@timerReadyCharge": {
     "placeholders": { "percent": { "type": "int" } }
   },
@@ -551,28 +539,6 @@
   "@timerUseRaceBoxAgain": {
     "placeholders": { "device": { "type": "String" } }
   },
-
-  "timerBlockLocationServiceTitle": "Location is switched off",
-  "timerBlockLocationServiceBody": "Location services are off for this device, so nothing can read a position \u2014 including the lap timer.",
-  "timerBlockBluetoothOffTitle": "Bluetooth is off",
-  "timerBlockBluetoothOffBody": "Your {device} connects over Bluetooth, and the radio is switched off.",
-  "@timerBlockBluetoothOffBody": {
-    "placeholders": { "device": { "type": "String" } }
-  },
-  "timerBlockBluetoothDeniedTitle": "Bluetooth access needed",
-  "timerBlockBluetoothDeniedBody": "Orion reaches your {device} over Bluetooth, and hasn't been allowed to use it.",
-  "@timerBlockBluetoothDeniedBody": {
-    "placeholders": { "device": { "type": "String" } }
-  },
-  "timerBlockUnreachableTitle": "Can't reach your {device}",
-  "@timerBlockUnreachableTitle": {
-    "placeholders": { "device": { "type": "String" } }
-  },
-  "timerBlockUnreachableBody": "It may be switched off, asleep, or out of range. Wake it and try again.",
-  "timerBlockCheckAgain": "Check again",
-  "timerBlockTryAgain": "Try again",
-  "timerBlockAllowBluetooth": "Allow Bluetooth",
-  "timerBlockUsePhoneGps": "Use the phone's GPS instead",
 
   "timerWarnTitle": "Start without your adapter?",
   "timerWarnPhoneGps": "Your RaceBox isn't connected, so your phone's GPS will be used. It samples slower and less precisely.",
@@ -736,6 +702,7 @@
     "description": "Shown while the device is on a charger, so a low number isn't read as a problem.",
     "placeholders": { "percent": { "type": "int" } }
   },
+  "devicesBatteryChargingDetail": "Charging",
   "devicesBatteryLowHint": "Charge this before your next session.",
   "devicesRemoveSheetTitle": "Remove this device?",
   "devicesRemoveSheetBody": "{name} will be unpaired from your account. You can add it again at any time.",

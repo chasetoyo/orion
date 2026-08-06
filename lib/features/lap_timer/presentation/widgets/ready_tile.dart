@@ -107,6 +107,7 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
+    final String? charge = readySlotChargeLine(strings, slot);
     final String? quality = gpsQualityLine(
       strings,
       ref.watch(unitsProvider),
@@ -149,15 +150,17 @@ class _Body extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            readySlotDetail(strings, slot),
-            style: context.typography.labelSmall?.copyWith(
-              color: palette.inkFaint,
+          if (charge != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              charge,
+              style: context.typography.labelSmall?.copyWith(
+                color: palette.inkFaint,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          ],
           if (quality != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xxs),
             Text(
@@ -199,31 +202,16 @@ String readySlotTitle(AppStrings strings, ReadySlot slot) {
   return DeviceCard.typeLabel(strings, slot.type);
 }
 
-/// The second line: what it is doing, or what is stopping it.
-String readySlotDetail(AppStrings strings, ReadySlot slot) {
-  return switch (slot.state) {
-    ReadySlotState.ready when slot.usesPhone => strings.timerReadyReceiving,
-    ReadySlotState.ready => _batteryOr(
-      strings,
-      slot,
-      strings.devicesStatusConnected,
-    ),
-    ReadySlotState.connecting => strings.devicesStatusConnecting,
-    ReadySlotState.acquiring => strings.timerReadyAcquiring,
-    ReadySlotState.absent => strings.timerReadyOptional,
-    ReadySlotState.blocked => switch (slot.blocker) {
-      ReadyBlocker.locationService => strings.timerReadyLocationServicesOff,
-      ReadyBlocker.locationPermission ||
-      ReadyBlocker.locationSettings => strings.timerReadyLocationOff,
-      ReadyBlocker.bluetoothOff => strings.timerReadyBluetoothOff,
-      ReadyBlocker.bluetoothPermission ||
-      ReadyBlocker.bluetoothSettings => strings.timerReadyBluetoothBlocked,
-      // A blocked slot always carries a reason; null can only mean the rules
-      // grew a case and forgot one, and "not answering" is the least wrong
-      // thing to say about hardware in that position.
-      ReadyBlocker.deviceUnreachable || null => strings.timerReadyUnreachable,
-    },
-  };
+/// Charge, for hardware that reports it and is actually ready — the one
+/// reading worth a line of its own now that the tile no longer spells out
+/// "Connecting", "Acquiring…" or a blocker in words. The border and icon
+/// carry that; a number the driver would act on (a RaceBox at 8%) still gets
+/// printed.
+String? readySlotChargeLine(AppStrings strings, ReadySlot slot) {
+  if (!slot.isReady || slot.usesPhone) return null;
+  final DeviceBattery? battery = slot.battery;
+  if (battery == null) return null;
+  return strings.timerReadyCharge(battery.percent);
 }
 
 /// What the receiver is managing: error radius, and satellites where they are
@@ -250,13 +238,4 @@ String? gpsQualityLine(AppStrings strings, UnitSystem units, ReadySlot slot) {
             ),
     if (satellites != null) strings.timerReadySatellites(satellites),
   ].join(' · ');
-}
-
-/// Charge when the device reports it, the plain status when it does not. An
-/// adapter powered by the car has nothing to say here, and a zero would read
-/// as empty rather than as silent.
-String _batteryOr(AppStrings strings, ReadySlot slot, String fallback) {
-  final DeviceBattery? battery = slot.battery;
-  if (battery == null) return fallback;
-  return strings.timerReadyCharge(battery.percent);
 }

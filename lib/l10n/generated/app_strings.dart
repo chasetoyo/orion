@@ -1996,30 +1996,6 @@ abstract class AppStrings {
   /// **'There\'s no recorded start/finish line for this layout, so the timer has nothing to trigger against.'**
   String get lapTimerNoStartLineBody;
 
-  /// No description provided for @lapTimerPermissionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Location access needed'**
-  String get lapTimerPermissionTitle;
-
-  /// No description provided for @lapTimerPermissionBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.'**
-  String get lapTimerPermissionBody;
-
-  /// No description provided for @lapTimerPermissionAllow.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow location access'**
-  String get lapTimerPermissionAllow;
-
-  /// No description provided for @lapTimerPermissionSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Open settings'**
-  String get lapTimerPermissionSettings;
-
   /// No description provided for @lapTimerStart.
   ///
   /// In en, this message translates to:
@@ -2089,7 +2065,7 @@ abstract class AppStrings {
   /// No description provided for @timerReadySection.
   ///
   /// In en, this message translates to:
-  /// **'Pre-flight'**
+  /// **'Device status'**
   String get timerReadySection;
 
   /// No description provided for @timerReadyPhoneGps.
@@ -2103,54 +2079,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not paired'**
   String get timerReadyNotPaired;
-
-  /// No description provided for @timerReadyOptional.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional · tap to pair'**
-  String get timerReadyOptional;
-
-  /// No description provided for @timerReadyReceiving.
-  ///
-  /// In en, this message translates to:
-  /// **'Receiving'**
-  String get timerReadyReceiving;
-
-  /// No description provided for @timerReadyAcquiring.
-  ///
-  /// In en, this message translates to:
-  /// **'Acquiring…'**
-  String get timerReadyAcquiring;
-
-  /// No description provided for @timerReadyLocationOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Location off'**
-  String get timerReadyLocationOff;
-
-  /// No description provided for @timerReadyLocationServicesOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Location services off'**
-  String get timerReadyLocationServicesOff;
-
-  /// No description provided for @timerReadyBluetoothOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Bluetooth off'**
-  String get timerReadyBluetoothOff;
-
-  /// No description provided for @timerReadyBluetoothBlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Bluetooth blocked'**
-  String get timerReadyBluetoothBlocked;
-
-  /// No description provided for @timerReadyUnreachable.
-  ///
-  /// In en, this message translates to:
-  /// **'Not answering'**
-  String get timerReadyUnreachable;
 
   /// No description provided for @timerReadyAccuracyMetres.
   ///
@@ -2173,7 +2101,7 @@ abstract class AppStrings {
   /// No description provided for @timerReadyCharge.
   ///
   /// In en, this message translates to:
-  /// **'Connected · {percent}%'**
+  /// **'{percent}%'**
   String timerReadyCharge(int percent);
 
   /// No description provided for @timerTrackPickAnother.
@@ -2229,78 +2157,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Use {device}'**
   String timerUseRaceBoxAgain(String device);
-
-  /// No description provided for @timerBlockLocationServiceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Location is switched off'**
-  String get timerBlockLocationServiceTitle;
-
-  /// No description provided for @timerBlockLocationServiceBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Location services are off for this device, so nothing can read a position — including the lap timer.'**
-  String get timerBlockLocationServiceBody;
-
-  /// No description provided for @timerBlockBluetoothOffTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Bluetooth is off'**
-  String get timerBlockBluetoothOffTitle;
-
-  /// No description provided for @timerBlockBluetoothOffBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your {device} connects over Bluetooth, and the radio is switched off.'**
-  String timerBlockBluetoothOffBody(String device);
-
-  /// No description provided for @timerBlockBluetoothDeniedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Bluetooth access needed'**
-  String get timerBlockBluetoothDeniedTitle;
-
-  /// No description provided for @timerBlockBluetoothDeniedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Orion reaches your {device} over Bluetooth, and hasn\'t been allowed to use it.'**
-  String timerBlockBluetoothDeniedBody(String device);
-
-  /// No description provided for @timerBlockUnreachableTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Can\'t reach your {device}'**
-  String timerBlockUnreachableTitle(String device);
-
-  /// No description provided for @timerBlockUnreachableBody.
-  ///
-  /// In en, this message translates to:
-  /// **'It may be switched off, asleep, or out of range. Wake it and try again.'**
-  String get timerBlockUnreachableBody;
-
-  /// No description provided for @timerBlockCheckAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Check again'**
-  String get timerBlockCheckAgain;
-
-  /// No description provided for @timerBlockTryAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-  String get timerBlockTryAgain;
-
-  /// No description provided for @timerBlockAllowBluetooth.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow Bluetooth'**
-  String get timerBlockAllowBluetooth;
-
-  /// No description provided for @timerBlockUsePhoneGps.
-  ///
-  /// In en, this message translates to:
-  /// **'Use the phone\'s GPS instead'**
-  String get timerBlockUsePhoneGps;
 
   /// No description provided for @timerWarnTitle.
   ///
@@ -2973,6 +2829,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{percent}% · Charging'**
   String devicesBatteryCharging(int percent);
+
+  /// No description provided for @devicesBatteryChargingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging'**
+  String get devicesBatteryChargingDetail;
 
   /// No description provided for @devicesBatteryLowHint.
   ///

@@ -8,6 +8,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/database/recorded_session.dart';
+import '../../../services/location/location_providers.dart';
+import '../../../services/location/location_service.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -34,7 +36,6 @@ import '../application/session_recorder.dart';
 import '../application/start_warning_preference.dart';
 import 'stopwatch_screen.dart';
 import 'widgets/pre_start_sheet.dart';
-import 'widgets/preflight_blocker.dart';
 import 'widgets/ready_tile.dart';
 import 'widgets/timer_track_card.dart';
 
@@ -106,7 +107,6 @@ class _TrackReady extends ConsumerWidget {
     final SelectedTrack track = timerTrack.track;
     final NearbyTrack? nearby = ref.watch(trackSwitchSuggestionProvider);
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
-    final ReadySlot? blocked = readiness.blocked;
     final List<RecordedSession> pending =
         ref.watch(recordingsProvider).valueOrNull ?? const <RecordedSession>[];
 
@@ -135,10 +135,6 @@ class _TrackReady extends ConsumerWidget {
                 RlSectionHeader(label: strings.timerReadySection),
                 _ReadyRow(readiness: readiness),
                 const _PhoneGpsNotice(),
-                if (blocked != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.lg),
-                  PreflightBlocker(slot: blocked),
-                ],
                 if (!track.canTimeLaps) ...<Widget>[
                   const SizedBox(height: AppSpacing.xl),
                   _InlineExplainer(
@@ -164,12 +160,18 @@ class _TrackReady extends ConsumerWidget {
 
 /// Where a pre-flight slot leads.
 ///
-/// Nothing paired means pairing. Something paired means its detail screen,
-/// which needs a whole [ApiDevice] — and the local pairing mirror holds only a
-/// hardware identifier, so the list has to be fetched to turn one into the
-/// other.
+/// A GPS slot blocked by the phone's own location permission or service goes
+/// straight to [_resolveLocationBlock] — there is no device to send a driver
+/// to for that, so the tap acts instead of navigating.
 ///
-/// That fetch happens **here, on the tap**, not when the screen builds. The
+/// Otherwise: nothing paired means pairing. Something paired means its detail
+/// screen, which needs a whole [ApiDevice] — and the local pairing mirror
+/// holds only a hardware identifier, so the list has to be fetched to turn
+/// one into the other. That screen is also where a device the radio can't
+/// reach gets fixed: its Connect button already asks for the Bluetooth
+/// permission or settings a blocked tile needed, so nothing here has to.
+///
+/// The fetch happens **here, on the tap**, not when the screen builds. The
 /// timer is the tab a driver sits on with the engine running; spending a
 /// request every time the shell rebuilds it, for a screen whose tiles are
 /// mostly never tapped, is a cost paid by everyone for the few who tap.
@@ -182,6 +184,12 @@ Future<void> _openSlot(
   WidgetRef ref,
   ReadySlot slot,
 ) async {
+  final ReadyBlocker? blocker = slot.blocker;
+  if (slot.kind == ReadySlotKind.gps && _isLocationBlocker(blocker)) {
+    await _resolveLocationBlock(ref, blocker!);
+    return;
+  }
+
   final NavigatorState navigator = Navigator.of(context);
   final String? hardwareId = slot.hardwareId;
 
@@ -203,6 +211,39 @@ Future<void> _openSlot(
   await navigator.push(
     known == null ? DevicesScreen.route() : DeviceDetailScreen.route(known),
   );
+}
+
+bool _isLocationBlocker(ReadyBlocker? blocker) => switch (blocker) {
+  ReadyBlocker.locationPermission ||
+  ReadyBlocker.locationSettings ||
+  ReadyBlocker.locationService => true,
+  _ => false,
+};
+
+/// Asks for location directly, the way [PairingScreen] asks for a device —
+/// no RaceBox is involved when the phone's own receiver is what a driver is
+/// falling back to, so nothing here should send them toward one.
+Future<void> _resolveLocationBlock(WidgetRef ref, ReadyBlocker blocker) async {
+  final LocationService service = ref.read(locationServiceProvider);
+  switch (blocker) {
+    case ReadyBlocker.locationPermission:
+      final LocationAvailability before = await service.availability();
+      final LocationAvailability after = await service.requestAlways();
+      // A foreground-only grant that survives the escalation means no prompt
+      // was shown and none ever will be: Android 11+ only takes the
+      // background tier from the app's own settings page, and iOS will not
+      // re-ask once Always has been declined once.
+      if (after == LocationAvailability.grantedWhileInUse && after == before) {
+        await service.openAppSettings();
+      }
+    case ReadyBlocker.locationSettings:
+      await service.openAppSettings();
+    case ReadyBlocker.locationService:
+      await service.openLocationSettings();
+    default:
+      return;
+  }
+  ref.invalidate(locationAvailabilityProvider);
 }
 
 ApiDevice? _findDevice(WidgetRef ref, String hardwareId) {
