@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurement_labels.dart';
@@ -13,12 +14,20 @@ import '../../../services/database/stored_track.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_icon_button.dart';
+import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_sheet.dart';
+import '../../../widgets/rl_swipe_action.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../settings/application/units_controller.dart';
+import '../application/track_editor_target.dart';
 import '../application/track_filters.dart';
+import '../application/track_removal_controller.dart';
 import '../application/tracks_providers.dart';
+import 'track_editor_details_screen.dart';
+import 'track_editor_screen.dart';
 import 'track_map_screen.dart';
 import 'widgets/track_layout_mark.dart';
 import 'widgets/track_sessions_section.dart';
@@ -53,6 +62,20 @@ class TrackDetailScreen extends ConsumerWidget {
         title: value?.name ?? strings.tracksTitle,
         eyebrow: value == null ? null : _eyebrow(value, strings),
         showBackButton: true,
+        actions: <Widget>[
+          // Only a track this driver created: the server refuses the rest, and
+          // an action that always fails is worse than no action.
+          if (value != null && value.isMine) ...<Widget>[
+            RlIconButton.plain(
+              icon: const Icon(Icons.edit_outlined),
+              semanticLabel: strings.trackEditTrackAction,
+              onPressed: () => Navigator.of(
+                context,
+              ).push(TrackEditorDetailsScreen.route(EditTrack(trackId))),
+            ),
+            _DeleteTrackButton(trackId: trackId),
+          ],
+        ],
       ),
       body: switch (track) {
         AsyncLoading<StoredTrack?>() => const SizedBox.shrink(),
@@ -115,6 +138,9 @@ class _Layouts extends StatelessWidget {
             ),
           _ConfigRow(track: track, config: track.configs[i], units: units),
         ],
+        // Offered on every track, seeded circuits included: a driver running a
+        // layout the catalog does not carry has to be able to add it.
+        _AddLayoutRow(trackId: track.id),
         TrackSessionsSection(trackId: track.id),
       ],
     );
@@ -140,6 +166,7 @@ class _ConfigRow extends ConsumerWidget {
   void _preview(BuildContext context) {
     Navigator.of(context).push(
       TrackMapScreen.route(
+        trackId: track.id,
         config: config,
         trackName: track.name,
         centre: track.center,
@@ -154,7 +181,7 @@ class _ConfigRow extends ConsumerWidget {
     final bool isSelected =
         ref.watch(selectedTrackConfigIdProvider) == config.id;
 
-    return RlPressable(
+    final Widget row = RlPressable(
       onPressed: () => _preview(context),
       scale: 0.99,
       semanticLabel: strings.trackMapOpenSemantics(config.name),
@@ -213,6 +240,32 @@ class _ConfigRow extends ConsumerWidget {
         ),
       ),
     );
+
+    // Swipe reveals one destructive action in one direction, so editing does
+    // not go here — it lives on the map screen this row opens, which shows the
+    // driver what they would be changing.
+    if (!config.isMine) return row;
+    return RlSwipeAction(
+      actionLabel: strings.trackDeleteLayoutTitle,
+      onTriggered: () => _confirmDelete(context, ref),
+      child: row,
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final AppStrings strings = context.strings;
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.trackDeleteLayoutTitle,
+      message: strings.trackDeleteLayoutBody,
+      confirmLabel: strings.trackDeleteTrackConfirm,
+      cancelLabel: strings.actionCancel,
+      isDestructive: true,
+    );
+    if (confirmed != true) return;
+    await ref
+        .read(trackRemovalControllerProvider.notifier)
+        .removeConfig(track.id, config.id);
   }
 
   /// Length, plus a warning when this layout has no start line — picking it
@@ -228,5 +281,97 @@ class _ConfigRow extends ConsumerWidget {
       if (length != null) length.lengthLabel(units, strings),
       if (!timeable) strings.lapTimerNoStartLine,
     ].join(' · ');
+  }
+}
+
+/// Deleting the whole track, with the confirmation and the failure notice it
+/// needs. Its own widget so the app bar stays a list of actions.
+class _DeleteTrackButton extends ConsumerWidget {
+  const _DeleteTrackButton({required this.trackId});
+
+  final String trackId;
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final AppStrings strings = context.strings;
+    final NavigatorState navigator = Navigator.of(context);
+
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.trackDeleteTrackTitle,
+      message: strings.trackDeleteTrackBody,
+      confirmLabel: strings.trackDeleteTrackConfirm,
+      cancelLabel: strings.actionCancel,
+      isDestructive: true,
+    );
+    if (confirmed != true) return;
+
+    final bool removed = await ref
+        .read(trackRemovalControllerProvider.notifier)
+        .removeTrack(trackId);
+    // A failure is reported inline by the notice below the app bar.
+    if (removed) navigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+
+    return RlIconButton.plain(
+      icon: const Icon(Icons.delete_outline_rounded),
+      semanticLabel: strings.trackDeleteTrackAction,
+      onPressed: () => _delete(context, ref),
+    );
+  }
+}
+
+/// The last row of the layouts list.
+class _AddLayoutRow extends ConsumerWidget {
+  const _AddLayoutRow({required this.trackId});
+
+  final String trackId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final AppFailure? failure = ref.watch(trackRemovalControllerProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (failure != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.gutter,
+              vertical: AppSpacing.sm,
+            ),
+            child: RlNotice(message: strings.trackDeleteLayoutFailed),
+          ),
+        RlPressable(
+          onPressed: () => Navigator.of(
+            context,
+          ).push(TrackEditorScreen.route(NewConfig(trackId))),
+          scale: 0.99,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.gutter,
+              vertical: AppSpacing.md,
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.add_rounded, size: 20, color: palette.accent),
+                const SizedBox(width: AppSpacing.md),
+                Text(
+                  strings.trackAddLayoutAction,
+                  style: context.typography.titleMedium?.copyWith(
+                    color: palette.accent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

@@ -15,10 +15,13 @@ import '../../../services/maps/map_tile_source.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_map.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../shell/shell_tab.dart';
+import '../application/track_editor_target.dart';
+import 'track_editor_screen.dart';
 import 'widgets/track_layout_geometry.dart';
 import 'widgets/track_map_overlay.dart';
 
@@ -34,6 +37,7 @@ import 'widgets/track_map_overlay.dart';
 /// is made against the map: take this one, or go back and look at another.
 class TrackMapScreen extends ConsumerStatefulWidget {
   const TrackMapScreen({
+    required this.trackId,
     required this.config,
     required this.trackName,
     this.centre,
@@ -41,16 +45,22 @@ class TrackMapScreen extends ConsumerStatefulWidget {
   });
 
   static Route<void> route({
+    required String trackId,
     required StoredTrackConfig config,
     required String trackName,
     GeoPoint? centre,
   }) {
     return MaterialPageRoute<void>(
-      builder: (_) =>
-          TrackMapScreen(config: config, trackName: trackName, centre: centre),
+      builder: (_) => TrackMapScreen(
+        trackId: trackId,
+        config: config,
+        trackName: trackName,
+        centre: centre,
+      ),
     );
   }
 
+  final String trackId;
   final StoredTrackConfig config;
   final String trackName;
 
@@ -86,6 +96,23 @@ class _TrackMapScreenState extends ConsumerState<TrackMapScreen> {
         title: widget.config.name,
         eyebrow: widget.trackName,
         showBackButton: true,
+        actions: <Widget>[
+          // Only a layout this driver made: the server refuses the rest, and
+          // an action that always fails is worse than no action.
+          if (widget.config.isMine)
+            RlIconButton.plain(
+              icon: const Icon(Icons.edit_outlined),
+              semanticLabel: strings.trackEditLayoutAction,
+              onPressed: () => Navigator.of(context).push(
+                TrackEditorScreen.route(
+                  EditConfig(
+                    trackId: widget.trackId,
+                    configId: widget.config.id,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       body: bounds == null
           ? RlEmptyState(
