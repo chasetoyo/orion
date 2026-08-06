@@ -1361,12 +1361,6 @@
                             "$ref": "#/definitions/model.ErrorResponse"
                         }
                     },
-                    "403": {
-                        "description": "Forbidden",
-                        "schema": {
-                            "$ref": "#/definitions/model.ErrorResponse"
-                        }
-                    },
                     "404": {
                         "description": "Not Found",
                         "schema": {
@@ -2454,6 +2448,16 @@
                 },
                 "finish_line": {
                     "type": "object"
+                },
+                "geometry_source": {
+                    "description": "GeometrySource is where the geometry came from: seed, osm, derived or\nuser. Server-assigned — a client cannot claim its submission is curated\ndata, which is the whole point of recording it.",
+                    "type": "string"
+                },
+                "geometry_verified_at": {
+                    "type": "string"
+                },
+                "geometry_verified_by": {
+                    "type": "string"
                 },
                 "hill_climb": {
                     "type": "boolean"
