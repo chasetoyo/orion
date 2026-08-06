@@ -838,12 +838,6 @@ abstract class AppStrings {
   /// **'Now tap the other edge.'**
   String get trackEditorHintStartSecond;
 
-  /// No description provided for @trackEditorHintStartDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Start line placed. Tap again to move it.'**
-  String get trackEditorHintStartDone;
-
   /// No description provided for @trackEditorHintCorners.
   ///
   /// In en, this message translates to:
@@ -874,12 +868,6 @@ abstract class AppStrings {
   /// **'{count, plural, =0{No splits} =1{1 split} other{{count} splits}}'**
   String trackEditorSectorCount(int count);
 
-  /// No description provided for @trackEditorUndo.
-  ///
-  /// In en, this message translates to:
-  /// **'Undo'**
-  String get trackEditorUndo;
-
   /// No description provided for @trackEditorPublish.
   ///
   /// In en, this message translates to:
@@ -909,6 +897,198 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Drawing a track needs a map of where you are, so Orion needs location access.'**
   String get trackEditorNoLocationBody;
+
+  /// No description provided for @trackEditorToolFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish line'**
+  String get trackEditorToolFinish;
+
+  /// No description provided for @trackEditorHintFinishFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap one edge of the finish line.'**
+  String get trackEditorHintFinishFirst;
+
+  /// No description provided for @trackEditorHintFinishSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Now tap the other edge.'**
+  String get trackEditorHintFinishSecond;
+
+  /// No description provided for @trackEditorSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a mark to select it, then drag to move it.'**
+  String get trackEditorSelectHint;
+
+  /// No description provided for @trackEditorDeleteMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete mark'**
+  String get trackEditorDeleteMark;
+
+  /// No description provided for @trackEditorNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get trackEditorNext;
+
+  /// No description provided for @trackEditorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get trackEditorSave;
+
+  /// No description provided for @trackEditorRailExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tools'**
+  String get trackEditorRailExpand;
+
+  /// No description provided for @trackEditorRailCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide tools'**
+  String get trackEditorRailCollapse;
+
+  /// No description provided for @trackEditorMarkStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start line'**
+  String get trackEditorMarkStart;
+
+  /// No description provided for @trackEditorMarkFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish line'**
+  String get trackEditorMarkFinish;
+
+  /// No description provided for @trackEditorMarkSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split {number}'**
+  String trackEditorMarkSplit(int number);
+
+  /// No description provided for @trackEditorMarkCorner.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner {number}'**
+  String trackEditorMarkCorner(int number);
+
+  /// No description provided for @trackEditorTypesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for'**
+  String get trackEditorTypesLabel;
+
+  /// No description provided for @trackEditorDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track details'**
+  String get trackEditorDetailsTitle;
+
+  /// No description provided for @trackEditorLayoutDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout details'**
+  String get trackEditorLayoutDetailsTitle;
+
+  /// No description provided for @trackEditorSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that.'**
+  String get trackEditorSaveFailed;
+
+  /// No description provided for @trackEditorTrackSavedNoLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'The track was created, but its layout wasn\'t saved. Try again to add it.'**
+  String get trackEditorTrackSavedNoLayout;
+
+  /// No description provided for @trackEditTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit track'**
+  String get trackEditTrackTitle;
+
+  /// No description provided for @trackEditLayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit layout'**
+  String get trackEditLayoutTitle;
+
+  /// No description provided for @trackAddLayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add layout'**
+  String get trackAddLayoutTitle;
+
+  /// No description provided for @trackAddLayoutAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add layout'**
+  String get trackAddLayoutAction;
+
+  /// No description provided for @trackDeleteTrackAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete track'**
+  String get trackDeleteTrackAction;
+
+  /// No description provided for @trackDeleteTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this track?'**
+  String get trackDeleteTrackTitle;
+
+  /// No description provided for @trackDeleteTrackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The track and all of its layouts will go. Sessions you recorded there are kept.'**
+  String get trackDeleteTrackBody;
+
+  /// No description provided for @trackDeleteTrackConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get trackDeleteTrackConfirm;
+
+  /// No description provided for @trackDeleteTrackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete that track.'**
+  String get trackDeleteTrackFailed;
+
+  /// No description provided for @trackDeleteLayoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this layout?'**
+  String get trackDeleteLayoutTitle;
+
+  /// No description provided for @trackDeleteLayoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions you recorded on it are kept.'**
+  String get trackDeleteLayoutBody;
+
+  /// No description provided for @trackDeleteLayoutFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete that layout.'**
+  String get trackDeleteLayoutFailed;
+
+  /// No description provided for @trackEditTrackAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit track'**
+  String get trackEditTrackAction;
+
+  /// No description provided for @trackEditLayoutAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit layout'**
+  String get trackEditLayoutAction;
 
   /// No description provided for @trackEditorDiscardTitle.
   ///

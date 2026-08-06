@@ -420,10 +420,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditorHintStartSecond => 'Now tap the other edge.';
 
   @override
-  String get trackEditorHintStartDone =>
-      'Start line placed. Tap again to move it.';
-
-  @override
   String get trackEditorHintCorners =>
       'Tap each apex, in the order you drive them.';
 
@@ -458,9 +454,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get trackEditorUndo => 'Undo';
-
-  @override
   String get trackEditorPublish => 'Publish track';
 
   @override
@@ -476,6 +469,109 @@ class AppStringsEn extends AppStrings {
   @override
   String get trackEditorNoLocationBody =>
       'Drawing a track needs a map of where you are, so Orion needs location access.';
+
+  @override
+  String get trackEditorToolFinish => 'Finish line';
+
+  @override
+  String get trackEditorHintFinishFirst => 'Tap one edge of the finish line.';
+
+  @override
+  String get trackEditorHintFinishSecond => 'Now tap the other edge.';
+
+  @override
+  String get trackEditorSelectHint =>
+      'Tap a mark to select it, then drag to move it.';
+
+  @override
+  String get trackEditorDeleteMark => 'Delete mark';
+
+  @override
+  String get trackEditorNext => 'Next';
+
+  @override
+  String get trackEditorSave => 'Save';
+
+  @override
+  String get trackEditorRailExpand => 'Show tools';
+
+  @override
+  String get trackEditorRailCollapse => 'Hide tools';
+
+  @override
+  String get trackEditorMarkStart => 'Start line';
+
+  @override
+  String get trackEditorMarkFinish => 'Finish line';
+
+  @override
+  String trackEditorMarkSplit(int number) {
+    return 'Split $number';
+  }
+
+  @override
+  String trackEditorMarkCorner(int number) {
+    return 'Corner $number';
+  }
+
+  @override
+  String get trackEditorTypesLabel => 'Used for';
+
+  @override
+  String get trackEditorDetailsTitle => 'Track details';
+
+  @override
+  String get trackEditorLayoutDetailsTitle => 'Layout details';
+
+  @override
+  String get trackEditorSaveFailed => 'Couldn\'t save that.';
+
+  @override
+  String get trackEditorTrackSavedNoLayout =>
+      'The track was created, but its layout wasn\'t saved. Try again to add it.';
+
+  @override
+  String get trackEditTrackTitle => 'Edit track';
+
+  @override
+  String get trackEditLayoutTitle => 'Edit layout';
+
+  @override
+  String get trackAddLayoutTitle => 'Add layout';
+
+  @override
+  String get trackAddLayoutAction => 'Add layout';
+
+  @override
+  String get trackDeleteTrackAction => 'Delete track';
+
+  @override
+  String get trackDeleteTrackTitle => 'Delete this track?';
+
+  @override
+  String get trackDeleteTrackBody =>
+      'The track and all of its layouts will go. Sessions you recorded there are kept.';
+
+  @override
+  String get trackDeleteTrackConfirm => 'Delete';
+
+  @override
+  String get trackDeleteTrackFailed => 'Couldn\'t delete that track.';
+
+  @override
+  String get trackDeleteLayoutTitle => 'Delete this layout?';
+
+  @override
+  String get trackDeleteLayoutBody => 'Sessions you recorded on it are kept.';
+
+  @override
+  String get trackDeleteLayoutFailed => 'Couldn\'t delete that layout.';
+
+  @override
+  String get trackEditTrackAction => 'Edit track';
+
+  @override
+  String get trackEditLayoutAction => 'Edit layout';
 
   @override
   String get trackEditorDiscardTitle => 'Discard this track?';

@@ -308,7 +308,7 @@ class _ControlsState extends ConsumerState<_Controls> {
         }
         return draft.startLine == null
             ? strings.trackEditorHintStartFirst
-            : strings.trackEditorHintStartDone;
+            : strings.trackEditorSelectHint;
       case TrackEditorTool.finish:
         throw AssertionError('Finish tool not yet in UI');
       case TrackEditorTool.corners:
