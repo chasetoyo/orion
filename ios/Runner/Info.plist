@@ -68,5 +68,16 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Debug and profile builds get a permissive ATS exception for free from
+	     Flutter's generated entitlements; release does not. Perseus and the
+	     Firebase Auth emulator are both reachable over plain HTTP during
+	     development, including in release builds run against a LAN endpoint,
+	     so ATS is relaxed everywhere rather than only for one hostname that
+	     changes with every dev machine. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

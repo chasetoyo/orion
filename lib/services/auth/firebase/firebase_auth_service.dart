@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart' as fb;
-import 'package:flutter/foundation.dart';
 
 import '../../../core/config/firebase_options.dart';
 import '../../../core/result/app_failure.dart';
@@ -28,11 +27,13 @@ class FirebaseAuthService implements AuthService {
   factory FirebaseAuthService.instance() =>
       FirebaseAuthService(fb.FirebaseAuth.instance);
 
-  /// Points the Auth SDK at the local emulator. Call this once, immediately
-  /// after [Firebase.initializeApp], before any auth operations. No-ops in
-  /// release builds and when [emulatorHost] is empty.
+  /// Points the Auth SDK at the emulator named by [emulatorHost]. Call this
+  /// once, immediately after [Firebase.initializeApp], before any auth
+  /// operations. No-ops when [emulatorHost] is empty — including release
+  /// builds, unless `FIREBASE_AUTH_EMULATOR_HOST` was set at build time via
+  /// `--dart-define-from-file`.
   static Future<void> useAuthEmulatorIfConfigured(String emulatorHost) async {
-    if (kReleaseMode || emulatorHost.isEmpty) return;
+    if (emulatorHost.isEmpty) return;
     final int colon = emulatorHost.lastIndexOf(':');
     if (colon < 0) return;
     final String host = emulatorHost.substring(0, colon);

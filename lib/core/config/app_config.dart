@@ -65,7 +65,8 @@ class AppConfig {
   final int mqttPort;
 
   /// Firebase Auth emulator address in "host:port" format, or empty to use
-  /// the production endpoint. Only honoured in debug and profile builds.
+  /// the production endpoint. Honoured in every build mode, including
+  /// release — a release build with this set still points at the emulator.
   final String firebaseAuthEmulatorHost;
 
   bool get isProduction => environment == AppEnvironment.prod;

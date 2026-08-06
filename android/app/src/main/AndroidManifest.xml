@@ -58,10 +58,18 @@
     <uses-feature android:name="android.hardware.bluetooth_le"
         android:required="false"/>
 
+    <!-- Debug and profile builds get cleartext traffic for free from
+         Flutter's generated manifest; release does not, and Android blocks
+         plain HTTP by default from API 28 on. Perseus and the Firebase Auth
+         emulator are both reachable over plain HTTP during development,
+         including release builds run against a LAN endpoint, so cleartext is
+         allowed app-wide rather than pinned to one hostname that changes with
+         every dev machine. -->
     <application
         android:label="Orion"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
