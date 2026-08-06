@@ -178,6 +178,125 @@ void main() {
       expect(draft.startLine, isNull);
       expect(draft.selection, isNull);
     });
+
+    test('moveSelected on a corner moves only that corner', () {
+      // The corners list is a list of individual points; moving one changes
+      // only that one.
+      const GeoPoint e = GeoPoint(latitude: 39.2365, longitude: -77.9690);
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.corners)
+          .placeAt(_b, TrackEditorTool.corners)
+          .placeAt(_c, TrackEditorTool.corners)
+          .selectAt(_b, toleranceMetres: 25)
+          .moveSelected(e);
+
+      expect(draft.corners, <GeoPoint>[_a, e, _c]);
+    });
+
+    test('moveSelected on a split post moves only that post', () {
+      // A split has two posts; moving one leaves the other and other splits
+      // untouched.
+      const GeoPoint e = GeoPoint(latitude: 39.2365, longitude: -77.9690);
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.sectors)
+          .placeAt(_b, TrackEditorTool.sectors)
+          .placeAt(_c, TrackEditorTool.sectors)
+          .placeAt(_d, TrackEditorTool.sectors)
+          .selectAt(_b, toleranceMetres: 25)
+          .moveSelected(e);
+
+      expect(draft.splitLines, <GeoSegment>[
+        const GeoSegment(a: _a, b: e),
+        const GeoSegment(a: _c, b: _d),
+      ]);
+    });
+
+    test('moveSelected no-ops on a whole-line reference', () {
+      // The rail produces refs with end: null for whole lines. Dragging one
+      // is not offered, and the method must return the draft unchanged rather
+      // than doing something arbitrary.
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.start)
+          .placeAt(_b, TrackEditorTool.start)
+          .copyWith(selection: const MarkRef(kind: MarkKind.start, index: 0));
+
+      expect(draft.moveSelected(_c), draft);
+    });
+
+    test('deleteSelected no-ops when nothing is selected', () {
+      // A stray call to delete with no selection should do nothing rather than
+      // crash or delete something arbitrary.
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.corners)
+          .placeAt(_b, TrackEditorTool.corners);
+
+      expect(draft.deleteSelected(), draft);
+    });
+
+    test('deleteSelected on a split renumbers the remaining splits', () {
+      // The rail lists marks by index, so a stale index would point the driver
+      // at the wrong split.
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.sectors)
+          .placeAt(_b, TrackEditorTool.sectors)
+          .placeAt(_c, TrackEditorTool.sectors)
+          .placeAt(_d, TrackEditorTool.sectors)
+          .selectAt(_b, toleranceMetres: 25)
+          .deleteSelected();
+
+      expect(draft.splitLines, <GeoSegment>[const GeoSegment(a: _c, b: _d)]);
+      expect(draft.marksFor(TrackEditorTool.sectors), <MarkRef>[
+        const MarkRef(kind: MarkKind.split, index: 0),
+      ]);
+    });
+
+    test('deleteSelected on a finish post deletes the whole finish line', () {
+      // The finish line is distinct from start; deleting its post must clear
+      // only finish, not start.
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.start)
+          .placeAt(_b, TrackEditorTool.start)
+          .placeAt(_c, TrackEditorTool.finish)
+          .placeAt(_d, TrackEditorTool.finish)
+          .selectAt(_c, toleranceMetres: 25)
+          .deleteSelected();
+
+      expect(draft.finishLine, isNull);
+      expect(draft.startLine, const GeoSegment(a: _a, b: _b));
+      expect(draft.selection, isNull);
+    });
+
+    test('out-of-range indices do not throw', () {
+      // Guards against stale or invalid indices prevent crashes.
+      final LayoutDraft draft = const LayoutDraft()
+          .placeAt(_a, TrackEditorTool.corners)
+          .placeAt(_b, TrackEditorTool.corners);
+
+      // pointOf with out-of-range index
+      expect(
+        draft.pointOf(const MarkRef(kind: MarkKind.corner, index: 10)),
+        isNull,
+      );
+      expect(
+        draft.pointOf(const MarkRef(kind: MarkKind.corner, index: -1)),
+        isNull,
+      );
+
+      // moveSelected with out-of-range index
+      final LayoutDraft withOutOfRangeSelection = draft.copyWith(
+        selection: const MarkRef(kind: MarkKind.corner, index: 10),
+      );
+      expect(withOutOfRangeSelection.moveSelected(_c), withOutOfRangeSelection);
+
+      final LayoutDraft withNegativeSelection = draft.copyWith(
+        selection: const MarkRef(kind: MarkKind.corner, index: -1),
+      );
+      expect(withNegativeSelection.moveSelected(_c), withNegativeSelection);
+
+      // deleteSelected with out-of-range index
+      expect(withOutOfRangeSelection.deleteSelected(), withOutOfRangeSelection);
+      expect(withNegativeSelection.deleteSelected(), withNegativeSelection);
+    });
   });
 }
 
