@@ -46,7 +46,7 @@ class HomeShell extends ConsumerWidget {
       appBar: RlAppBar(
         title: current.title(strings),
         showSettingsButton: true,
-        showMenuButton: true,
+        showProfileButton: true,
       ),
       bottomBar: RlTabBar(
         currentIndex: current.index,

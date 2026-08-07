@@ -18,7 +18,7 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.eyebrow,
     this.actions = const <Widget>[],
-    this.showMenuButton = false,
+    this.showProfileButton = false,
     this.showBackButton = false,
     this.showSettingsButton = false,
     this.onBack,
@@ -34,7 +34,7 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget> actions;
 
   /// Opens the enclosing [Scaffold]'s drawer.
-  final bool showMenuButton;
+  final bool showProfileButton;
 
   final bool showBackButton;
   final VoidCallback? onBack;
@@ -80,7 +80,7 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             child: Row(
               children: <Widget>[
-                if (showMenuButton) ...<Widget>[
+                if (showProfileButton) ...<Widget>[
                   RlIconButton(
                     icon: Icon(Icons.person_outline_rounded),
                     bordered: false,

@@ -11,6 +11,7 @@ import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
+import 'pairing_screen.dart';
 import 'widgets/device_card.dart';
 import 'widgets/device_icon_placeholder.dart';
 
@@ -20,12 +21,19 @@ const List<ApiDeviceType> pairableDeviceTypes = <ApiDeviceType>[
   ApiDeviceType.raceBoxMini,
 ];
 
-/// Asks which kind of device is being paired, then hands the answer back.
+/// Asks which kind of device is being paired, then carries the driver through
+/// pairing it and hands the finished [ApiDevice] back.
 ///
 /// A pushed screen rather than the sheet this used to be. The rows carry the
 /// same artwork and the same two lines as the cards on the list behind them, so
 /// picking hardware to add looks like the thing being added — which a sheet's
 /// cramped rows could not do.
+///
+/// [PairingScreen] is pushed from here rather than by the caller, so it stays
+/// on the stack under it: a back gesture on the pairing screen lands on the
+/// type picker, not on the list two screens back. A successful pair instead
+/// pops this screen too, with the finished device, so the caller lands
+/// directly on the list rather than passing back through the picker.
 ///
 /// [paired] is the set of types the account already holds. Perseus allows one
 /// device of each type, so those cards are shown disabled rather than removed:
@@ -34,9 +42,9 @@ const List<ApiDeviceType> pairableDeviceTypes = <ApiDeviceType>[
 class DeviceKindScreen extends StatelessWidget {
   const DeviceKindScreen({this.paired = const <ApiDeviceType>{}, super.key});
 
-  static Route<ApiDeviceType> route({
+  static Route<ApiDevice> route({
     Set<ApiDeviceType> paired = const <ApiDeviceType>{},
-  }) => MaterialPageRoute<ApiDeviceType>(
+  }) => MaterialPageRoute<ApiDevice>(
     builder: (_) => DeviceKindScreen(paired: paired),
   );
 
@@ -82,8 +90,7 @@ class DeviceKindScreen extends StatelessWidget {
                       child: _KindCard(
                         type: pairableDeviceTypes[i],
                         isPaired: paired.contains(pairableDeviceTypes[i]),
-                        onTap: () =>
-                            Navigator.of(context).pop(pairableDeviceTypes[i]),
+                        onTap: () => _pair(context, pairableDeviceTypes[i]),
                       ),
                     ),
                   ],
@@ -95,6 +102,16 @@ class DeviceKindScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pushes the scan/pairing flow for [type] and, on success, pops this screen
+/// too — chained straight after the pairing screen's own pop, with no `await`
+/// gap between them, so both leave in the same frame and the driver sees one
+/// motion back to the device list rather than a stop on the picker in between.
+Future<void> _pair(BuildContext context, ApiDeviceType type) async {
+  final NavigatorState navigator = Navigator.of(context);
+  final ApiDevice? paired = await navigator.push(PairingScreen.route(type));
+  if (paired != null && context.mounted) navigator.pop(paired);
 }
 
 /// One pairable family: its mark, what it is called, and what it does.

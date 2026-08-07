@@ -23,7 +23,6 @@ import '../application/device_connection_controller.dart';
 import '../application/devices_controller.dart';
 import 'device_detail_screen.dart';
 import 'device_kind_screen.dart';
-import 'pairing_screen.dart';
 import 'widgets/bluetooth_gate.dart';
 import 'widgets/device_card.dart';
 
@@ -61,15 +60,15 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
     // and only then admitting the radio is off wastes the one answer we got.
     if (!await ensureBluetoothReady(context, ref) || !mounted) return;
 
-    final ApiDeviceType? type = await navigator.push(
+    // The kind screen owns the rest of the flow — picking a type, scanning,
+    // pairing — and only pops once a device exists, so this is one push and
+    // one wait rather than a hand-off between two routes.
+    final ApiDevice? paired = await navigator.push(
       DeviceKindScreen.route(paired: _pairedTypes),
     );
-    if (type == null || !mounted) return;
-
-    final ApiDevice? paired = await navigator.push(PairingScreen.route(type));
     if (paired == null || !mounted) return;
-    // The pairing screen already holds the created device, so showing it needs
-    // no round trip — a spinner between the driver and the card they just made
+    // The kind screen already holds the created device, so showing it needs no
+    // round trip — a spinner between the driver and the card they just made
     // would be pure ceremony.
     ref.read(devicesControllerProvider.notifier).addPaired(paired);
   }

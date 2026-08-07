@@ -8,13 +8,16 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/devices/presentation/device_detail_screen.dart';
 import 'package:orion/features/devices/presentation/device_kind_screen.dart';
 import 'package:orion/features/devices/presentation/devices_screen.dart';
+import 'package:orion/features/devices/presentation/pairing_screen.dart';
 import 'package:orion/features/devices/presentation/widgets/device_battery_readout.dart';
 import 'package:orion/features/devices/presentation/widgets/device_card.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
+import 'package:orion/services/bluetooth/discovered_device.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_notice.dart';
@@ -445,6 +448,45 @@ void main() {
     expect(find.byType(DeviceKindScreen), findsNothing);
     expect(bluetooth.scanCount, 0);
   });
+
+  testWidgets(
+    'picking a type pushes pairing on top of the kind screen, not in its '
+    'place',
+    (WidgetTester tester) async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService(
+        scanResults: <DiscoveredDevice>[
+          const DiscoveredDevice(
+            platformId: 'aa:bb:cc:dd:ee:ff',
+            name: 'OBDII',
+            rssi: -55,
+            type: ApiDeviceType.veepeak,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _host(script: <Object?>[<Object?>[]], bluetooth: bluetooth),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add device'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DeviceKindScreen), findsOneWidget);
+
+      await tester.tap(_onKindScreen('VEEPEAK'));
+      await tester.pumpAndSettle();
+
+      // Pushed on top of the picker, not in its place — a back gesture from
+      // here has somewhere other than the device list to land on. The picker
+      // is offstage (obscured by the opaque pairing route on top of it), so
+      // the finder has to be told not to skip it.
+      expect(find.byType(PairingScreen), findsOneWidget);
+      expect(
+        find.byType(DeviceKindScreen, skipOffstage: false),
+        findsOneWidget,
+      );
+    },
+  );
 
   group('one device per type', () {
     testWidgets('the kind screen greys out a type already paired', (
