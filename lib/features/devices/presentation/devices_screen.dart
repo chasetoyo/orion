@@ -10,7 +10,6 @@ import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/device_battery.dart';
 import '../../../services/bluetooth/device_link.dart';
-import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_motion.dart';
@@ -137,7 +136,6 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
         const <String, DeviceBattery>{};
 
     return RlScaffold(
-      appBar: RlAppBar(title: strings.devicesTitle, showBackButton: true),
       body: RlFabLayer(
         fab: isEmpty
             ? const SizedBox.shrink()

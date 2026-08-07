@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
@@ -305,6 +306,78 @@ void main() {
       final ReadySlot gps = container.read(sessionReadinessProvider).gps;
       expect(gps.hardwareId, 'rb-1');
       expect(gps.usesPhone, isFalse);
+    });
+
+    test('a RaceBox link that drops and reconnects is asked for fixes again, '
+        'rather than reporting the pre-drop fix as still current', () async {
+      // The regression this exists for: [TelemetrySource.watch] documents
+      // its stream as ending for good once a RaceBox's link drops — the
+      // recorder relies on that to leave a gap rather than paper over a
+      // lost link. But the readiness preview is read *before* anyone has
+      // committed to a session, and nothing was re-asking the source for a
+      // fresh stream on a reconnect: the tile kept whatever fix arrived
+      // right before the drop and reported it, instantly, as the current
+      // one — the card going straight to "ready" with an accuracy and
+      // satellite count that were true a connection ago, not this one.
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..raceBoxFixes_ = <PositionFix>[
+          PositionFix(
+            position: const GeoPoint(latitude: 45, longitude: -122),
+            timestamp: DateTime.utc(2026, 8, 6),
+            accuracyM: 1,
+            satellites: 16,
+          ),
+        ]
+        ..setLink('rb-1', DeviceLinkState.connected);
+
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
+        ..setString(pairedRaceBoxKey, 'rb-1');
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          keyValueStoreProvider.overrideWithValue(prefs),
+          locationServiceProvider.overrideWithValue(FakeLocationService()),
+          bluetoothServiceProvider.overrideWithValue(bluetooth),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Establishes the watch, the way a widget's first build would — the
+      // link map itself resolves a tick later, which is one more legitimate
+      // rebuild this settles out before the part under test starts.
+      container.read(sessionReadinessProvider);
+      await pumpEventQueue();
+      await pumpEventQueue();
+      expect(
+        container.read(sessionReadinessProvider).gps.state,
+        ReadySlotState.ready,
+      );
+      final int settledRequests = bluetooth.raceBoxRequests.length;
+
+      // The radio genuinely drops — not a screen handover, which never
+      // touches link state at all.
+      bluetooth
+        ..raceBoxFixes_ = <PositionFix>[]
+        ..setLink('rb-1', DeviceLinkState.disconnected);
+      await pumpEventQueue();
+      expect(
+        container.read(sessionReadinessProvider).gps.state,
+        ReadySlotState.blocked,
+      );
+
+      // It reconnects, but has not produced a fresh fix yet.
+      bluetooth.setLink('rb-1', DeviceLinkState.connected);
+      await pumpEventQueue();
+
+      expect(
+        bluetooth.raceBoxRequests.length,
+        greaterThan(settledRequests),
+        reason: 'a real reconnect must ask the source for a fresh stream',
+      );
+      expect(
+        container.read(sessionReadinessProvider).gps.state,
+        ReadySlotState.acquiring,
+      );
     });
   });
 }

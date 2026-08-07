@@ -89,7 +89,7 @@ class _RlTextFieldState extends State<RlTextField> {
           duration: AppDurations.instant,
           decoration: BoxDecoration(
             color: palette.surfaceRaised,
-            borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
             border: Border.all(color: borderColor, width: _focused ? 1.5 : 1),
           ),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),

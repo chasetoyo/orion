@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../widgets/rl_card.dart';
+import '../../../../widgets/rl_activity_dots.dart';
 import '../../../../widgets/rl_pressable.dart';
 
-/// A boxed group of device actions.
+/// The things this screen can do, as one unbroken list.
 ///
-/// [RlListRow] is the right thing on a settings screen, where a long ruled
-/// scroll is the whole page. This screen is a picture of some hardware with a
-/// couple of places to go from it, and bare rows under that read as leftovers.
-/// Boxing them — and splitting the navigation from the destructive action into
-/// separate boxes — makes the grouping the layout rather than a gap.
+/// No box and no rules but the hairlines between rows: the readings strip above
+/// is the only framed thing on the page, and boxing the actions as well gave
+/// the screen two competing containers and no hierarchy. A list that sits
+/// straight on the canvas puts the weight back on the strip, where the answer
+/// a driver came for is.
 class DeviceActionGroup extends StatelessWidget {
   const DeviceActionGroup({required this.children, super.key});
 
@@ -21,38 +21,38 @@ class DeviceActionGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
 
-    return RlCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: <Widget>[
-          for (int i = 0; i < children.length; i++) ...<Widget>[
-            if (i > 0)
-              Divider(
-                height: 1,
-                // Clears the icon badge, so the rule separates the labels
-                // rather than cutting the column of marks in half.
-                indent: AppSpacing.gutter * 2 + 32,
-                color: palette.hairline,
-              ),
-            children[i],
-          ],
+    return Column(
+      children: <Widget>[
+        for (int i = 0; i < children.length; i++) ...<Widget>[
+          if (i > 0)
+            Divider(
+              height: 1,
+              // Clears the icon, so the rule separates labels rather than
+              // cutting the column of marks in half.
+              indent: 20 + AppSpacing.gutter,
+              color: palette.hairline,
+            ),
+          children[i],
         ],
-      ),
+      ],
     );
   }
 }
 
-/// One place this screen can take you: a tinted mark, a label, and a chevron.
+/// One thing the screen can do: a mark, a label, and — only where the row
+/// actually goes somewhere — a chevron.
 ///
-/// The mark is a badge rather than a bare glyph so it matches the readings
-/// above it — the same 32pt tinted disc, so the screen reads as one set of
-/// parts instead of a hero, a table and a menu that happen to be stacked.
+/// Everything here is drawn in ink. A tinted disc behind each icon and a red
+/// label on the last row made a list of four ordinary actions read as four
+/// separate warnings; the confirmation sheet is where unpairing is treated as
+/// destructive, which is the moment it matters.
 class DeviceActionRow extends StatelessWidget {
   const DeviceActionRow({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.tone,
+    this.showChevron = false,
+    this.isBusy = false,
     super.key,
   });
 
@@ -60,50 +60,49 @@ class DeviceActionRow extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  /// Overrides the mark and label colour — used for the destructive row.
-  final Color? tone;
+  /// Whether the row pushes a screen. The chevron is a promise about where the
+  /// tap goes, so a row that acts in place must not carry one.
+  final bool showChevron;
+
+  /// Swaps the trailing slot for activity and blocks the tap. A connect runs
+  /// for long enough that a row which looks idle reads as one that missed the
+  /// press.
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color mark = tone ?? palette.accent;
 
     return RlPressable(
-      onPressed: onTap,
+      onPressed: isBusy ? null : onTap,
       scale: 0.99,
-      highlight: mark.withValues(alpha: 0.05),
+      highlight: palette.ink.withValues(alpha: 0.04),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 60),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.md,
-        ),
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
           children: <Widget>[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: mark.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 16, color: mark),
-            ),
+            Icon(icon, size: 20, color: palette.inkMuted),
             const SizedBox(width: AppSpacing.gutter),
             Expanded(
               child: Text(
                 label,
                 style: context.typography.bodyLarge?.copyWith(
-                  color: tone ?? palette.ink,
+                  color: palette.ink,
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: palette.inkFaint,
-            ),
+            if (isBusy) ...<Widget>[
+              const SizedBox(width: AppSpacing.sm),
+              const RlActivityDots(),
+            ] else if (showChevron) ...<Widget>[
+              const SizedBox(width: AppSpacing.sm),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: palette.inkFaint,
+              ),
+            ],
           ],
         ),
       ),

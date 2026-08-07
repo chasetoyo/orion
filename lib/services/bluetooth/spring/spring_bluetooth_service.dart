@@ -10,13 +10,7 @@ import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart'
     hide DeviceInformation, readDeviceInformation;
 import 'package:flutter/foundation.dart';
 import 'package:racebox_ble/racebox_ble.dart'
-    show
-        RaceBoxClient,
-        RaceBoxData,
-        UbxFrame,
-        UbxFramer,
-        raceBoxProfile,
-        raceBoxSerialFrom;
+    show RaceBoxData, UbxFrame, UbxFramer, raceBoxProfile, raceBoxSerialFrom;
 import 'package:racebox_ble/racebox_ble.dart'
     as spring
     show DeviceInformation, readDeviceInformation;
@@ -404,26 +398,51 @@ class SpringBluetoothService implements BluetoothService {
     BleConnection connection,
   ) {
     _raceBoxOwnedLinks.remove(hardwareId);
-    final UbxFramer framer = UbxFramer();
     return SharedFeedLink<PositionFix>(
-      data: connection.input
-          .expand(framer.add)
-          .where((UbxFrame frame) => frame.isRaceBoxData)
-          .map((UbxFrame frame) => RaceBoxData.decode(frame.payload))
-          .where((RaceBoxData? reading) => reading != null)
-          .cast<RaceBoxData>()
-          .map((RaceBoxData reading) => _recordReading(hardwareId, reading))
-          .where((PositionFix? fix) => fix != null)
-          .cast<PositionFix>(),
+      data: _decodeFixes(hardwareId, connection.input),
       // Standby owns this connection; the feed closing must not disconnect
       // it out from under [connect]/[verify]'s own watchers.
       dispose: () async {},
     );
   }
 
-  /// Scans for the device and opens a link the feed owns outright, for when
-  /// there is no standby connection to ride — cold launch straight into the
-  /// lap timer, or a device this app has never connected to yet.
+  /// The frame-to-fix decode every RaceBox connection feeds through, shared
+  /// by [_shareStandbyLink] and [_openFreshRaceBoxLink] — both are watching
+  /// raw bytes off a [BleConnection] now, not just one of them.
+  Stream<PositionFix> _decodeFixes(String hardwareId, Stream<List<int>> input) {
+    final UbxFramer framer = UbxFramer();
+    return input
+        .expand(framer.add)
+        .where((UbxFrame frame) => frame.isRaceBoxData)
+        .map((UbxFrame frame) => RaceBoxData.decode(frame.payload))
+        .where((RaceBoxData? reading) => reading != null)
+        .cast<RaceBoxData>()
+        .map((RaceBoxData reading) => _recordReading(hardwareId, reading))
+        .where((PositionFix? fix) => fix != null)
+        .cast<PositionFix>();
+  }
+
+  /// Scans for the device and opens the link outright, for when there is no
+  /// standby connection to ride — cold launch straight into the lap timer, or
+  /// a device this app has never connected to yet.
+  ///
+  /// Registers in [_connections] and starts [_watchLink]/[_watchBattery]
+  /// exactly as [connect] does, so this becomes the standby the instant it
+  /// opens rather than a link only this feed knows about.
+  ///
+  /// **That registration is not optional.** [connect] only recognises a
+  /// RaceBox someone else is *currently* reaching — via [_connecting] — never
+  /// one that finished settling earlier. A driver who opened the lap timer
+  /// before ever visiting the devices screen connected exactly that way, and
+  /// once it did, the next reconnect sweep or a tap on "Connect" found
+  /// nothing in [_connections], saw no in-flight attempt to join, and scanned
+  /// for the same peripheral again — a second, competing connection that won
+  /// the one notification stream a RaceBox hands out and left this one
+  /// hearing nothing further. The readiness tile then held whatever fix had
+  /// already decoded, forever: the exact "±1 m, 16 satellites" a receiver
+  /// reports for a good fix acquired standing still, frozen rather than
+  /// tracking, while the devices screen — on the connection that won —
+  /// looked perfectly live.
   ///
   /// Registers itself in [_connecting] for the duration, as the first thing
   /// it does — see the note on that field in [connect] — so a reconnect
@@ -460,27 +479,33 @@ class SpringBluetoothService implements BluetoothService {
         throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
       }
 
-      final RaceBoxClient client = RaceBoxClient(
-        backend: _backend,
-        deviceId: found.id,
-      );
+      final BleConnection connection;
       try {
-        await client.connect();
+        connection = await _backend.connect(found.id, raceBoxProfile);
       } catch (_) {
         _clearLink(hardwareId);
-        await client.dispose();
         rethrow;
       }
+      _connections[hardwareId] = connection;
       _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
       _raceBoxOwnedLinks.add(hardwareId);
+      _watchLink(hardwareId, connection);
+      _watchBattery(hardwareId, connection, ApiDeviceType.raceBoxMini);
+      unawaited(
+        _readDeviceInformation(
+          hardwareId,
+          connection,
+          ApiDeviceType.raceBoxMini,
+        ),
+      );
 
       return SharedFeedLink<PositionFix>(
-        data: client.data
-            .map((RaceBoxData reading) => _recordReading(hardwareId, reading))
-            .where((PositionFix? fix) => fix != null)
-            .cast<PositionFix>(),
-        dispose: client.dispose,
+        data: _decodeFixes(hardwareId, connection.input),
+        // The same teardown a standby link gets on disconnect — this
+        // connection now is one, so [connect]'s next caller must see it go
+        // rather than find a dead entry still shadowing a fresh scan.
+        dispose: () => _releaseStandby(hardwareId),
       );
     } finally {
       if (identical(_connecting[hardwareId], done.future)) {

@@ -48,7 +48,7 @@ class TimerTrackCard extends ConsumerWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
           color: palette.surface,
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
           border: Border.all(color: palette.hairline),
         ),
         child: Row(

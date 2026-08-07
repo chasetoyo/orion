@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurements.dart';
@@ -12,7 +13,6 @@ import '../../../services/bluetooth/device_battery.dart';
 import '../../../services/bluetooth/device_gps_signal.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
@@ -110,13 +110,13 @@ class DeviceDetailScreen extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xl),
-                  _LinkControl(device: device, link: link, attempt: attempt),
-                  const SizedBox(height: AppSpacing.xl),
+                  _LinkFailure(attempt: attempt, link: link),
                   DeviceActionGroup(
                     children: <Widget>[
                       DeviceActionRow(
                         icon: Icons.info_outline_rounded,
                         label: strings.devicesInfoAction,
+                        showChevron: true,
                         onTap: () => Navigator.of(
                           context,
                         ).push(DeviceInfoScreen.route(device)),
@@ -125,22 +125,15 @@ class DeviceDetailScreen extends ConsumerWidget {
                         DeviceActionRow(
                           icon: Icons.tune_rounded,
                           label: strings.devicesChannelsAction,
+                          showChevron: true,
                           onTap: () => Navigator.of(
                             context,
                           ).push(ObdChannelsScreen.route()),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  // Its own box, a gap away from the two rows that only
-                  // navigate. Unpairing is the one thing on this screen that
-                  // cannot be undone by pressing back.
-                  DeviceActionGroup(
-                    children: <Widget>[
+                      _LinkRow(device: device, link: link, attempt: attempt),
                       DeviceActionRow(
                         icon: Icons.delete_outline_rounded,
                         label: strings.devicesRemoveAction,
-                        tone: context.palette.danger,
                         onTap: () => _remove(context, ref),
                       ),
                     ],
@@ -182,9 +175,40 @@ class DeviceDetailScreen extends ConsumerWidget {
   }
 }
 
-/// Connect or disconnect, and the reason the last attempt failed.
-class _LinkControl extends ConsumerWidget {
-  const _LinkControl({
+/// Why the last attempt failed, above the row that will try again.
+///
+/// Only ever the reason for an attempt that has *finished*. Leaving the last
+/// failure on screen while a fresh one is running would have a driver reading
+/// about the try before the one they are watching.
+class _LinkFailure extends StatelessWidget {
+  const _LinkFailure({required this.attempt, required this.link});
+
+  final DeviceConnectAttempt attempt;
+  final DeviceLinkState link;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppFailure? failure = attempt.failure;
+    final bool busy = attempt.inProgress || link == DeviceLinkState.connecting;
+    if (failure == null || busy) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: RlNotice(message: failure.describe(context.strings)),
+    );
+  }
+}
+
+/// Open the link, or close it — one row that reads back which of the two it
+/// is about to do.
+///
+/// It sits in the action list rather than above it as a button. The link is
+/// already reported by the strip at the top of the screen, so a full-width
+/// gradient button underneath was a second, louder statement of the same
+/// state; as a row it is simply the thing you tap when the strip says the
+/// link is down.
+class _LinkRow extends ConsumerWidget {
+  const _LinkRow({
     required this.device,
     required this.link,
     required this.attempt,
@@ -199,37 +223,21 @@ class _LinkControl extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final bool busy = attempt.inProgress || link == DeviceLinkState.connecting;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        // Only ever the reason for an attempt that has finished. Leaving the
-        // last failure on screen while a fresh one is running would have a
-        // driver reading about the try before the one they are watching.
-        if (attempt.failure != null && !busy) ...<Widget>[
-          RlNotice(message: attempt.failure!.describe(strings)),
-          const SizedBox(height: AppSpacing.lg),
-        ],
-        // Connect is the screen's one gradient button: it is what a driver came
-        // to press. Once the link is up there is nothing to commit to, so the
-        // same slot drops to an outline rather than shouting an action nobody
-        // is looking for.
-        if (link.isConnected)
-          RlButton(
-            label: strings.devicesDisconnectAction,
-            icon: Icons.link_off_rounded,
-            variant: RlButtonVariant.secondary,
-            onPressed: () => ref
-                .read(deviceConnectionControllerProvider.notifier)
-                .disconnect(device.hardwareId),
-          )
-        else
-          RlButton(
-            label: strings.devicesConnectAction,
-            icon: Icons.bluetooth_rounded,
-            isBusy: busy,
-            onPressed: () => _connect(context, ref),
-          ),
-      ],
+    if (link.isConnected) {
+      return DeviceActionRow(
+        icon: Icons.link_off_rounded,
+        label: strings.devicesDisconnectAction,
+        onTap: () => ref
+            .read(deviceConnectionControllerProvider.notifier)
+            .disconnect(device.hardwareId),
+      );
+    }
+
+    return DeviceActionRow(
+      icon: Icons.bluetooth_rounded,
+      label: strings.devicesConnectAction,
+      isBusy: busy,
+      onTap: () => _connect(context, ref),
     );
   }
 

@@ -14,18 +14,20 @@ import '../../l10n/generated/app_strings.dart';
 /// earn a tab — profile, settings, leaderboard, vehicle — live in
 /// [AppDrawer] instead.
 enum ShellTab {
-  tracks(Icons.map_outlined),
   lapTimer(Icons.timer_outlined),
-  sessions(Icons.flag_outlined);
+  sessions(Icons.flag_outlined),
+  tracks(Icons.map_outlined),
+  devices(Icons.settings_input_component_outlined);
 
   const ShellTab(this.icon);
 
   final IconData icon;
 
   String title(AppStrings strings) => switch (this) {
-    ShellTab.tracks => strings.tabTracks,
     ShellTab.lapTimer => strings.tabTimer,
     ShellTab.sessions => strings.tabSessions,
+    ShellTab.tracks => strings.tabTracks,
+    ShellTab.devices => strings.menuDevices,
   };
 }
 

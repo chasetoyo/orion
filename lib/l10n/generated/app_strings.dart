@@ -1045,7 +1045,7 @@ abstract class AppStrings {
   /// No description provided for @trackDeleteTrackBody.
   ///
   /// In en, this message translates to:
-  /// **'The track and all of its layouts will go. Sessions you recorded there are kept.'**
+  /// **'The track and all of its layouts will be deleted.'**
   String get trackDeleteTrackBody;
 
   /// No description provided for @trackDeleteTrackConfirm.
@@ -1273,7 +1273,7 @@ abstract class AppStrings {
   /// No description provided for @sessionsRemoveSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'{name} and its laps and telemetry will be deleted. This can\'t be undone.'**
+  /// **'This can\'t be undone.'**
   String sessionsRemoveSheetBody(String name);
 
   /// No description provided for @sessionsRemoveConfirm.
@@ -3055,7 +3055,7 @@ abstract class AppStrings {
   /// No description provided for @pairingPickTypeBody.
   ///
   /// In en, this message translates to:
-  /// **'Pick the hardware you want to pair. Orion holds one of each.'**
+  /// **'Pick the device that you want to pair.'**
   String get pairingPickTypeBody;
 
   /// No description provided for @pairingScanningLabel.

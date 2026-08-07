@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../core/localization/strings_context.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import '../features/profile/presentation/profile_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../l10n/generated/app_strings.dart';
 import 'rl_icon_button.dart';
 
 /// The title bar.
@@ -16,6 +20,7 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions = const <Widget>[],
     this.showMenuButton = false,
     this.showBackButton = false,
+    this.showSettingsButton = false,
     this.onBack,
     this.showHairline = true,
     super.key,
@@ -35,6 +40,8 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onBack;
   final bool showHairline;
 
+  final bool showSettingsButton;
+
   static const double _height = 64;
 
   @override
@@ -42,7 +49,16 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
+
+    // The settings button is unbordered like the leading icon, so when it's
+    // the last thing in the row its own ~13pt of centring already reads as
+    // the gutter — adding the full gutter on top of that pushed it noticeably
+    // further from the edge than the leading icon sits from its own. Only the
+    // bordered action boxes need the outer gutter to keep their edge off the
+    // screen.
+    final bool trailingIsUnborderedIcon = showSettingsButton && actions.isEmpty;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -59,17 +75,18 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
             // 13pt of centring already reads as the page gutter; the trailing
             // ones are bordered boxes whose edge would otherwise touch the
             // screen.
-            padding: const EdgeInsets.only(right: AppSpacing.gutter),
+            padding: EdgeInsets.only(
+              right: trailingIsUnborderedIcon ? 0 : AppSpacing.gutter,
+            ),
             child: Row(
               children: <Widget>[
                 if (showMenuButton) ...<Widget>[
                   RlIconButton(
-                    icon: const RlMenuIcon(),
+                    icon: Icon(Icons.person_outline_rounded),
                     bordered: false,
-                    semanticLabel: MaterialLocalizations.of(
-                      context,
-                    ).openAppDrawerTooltip,
-                    onPressed: Scaffold.of(context).openDrawer,
+                    semanticLabel: strings.menuProfile,
+                    onPressed: () =>
+                        Navigator.of(context).push(ProfileScreen.route()),
                   ),
                   const SizedBox(width: AppSpacing.md),
                 ] else if (showBackButton) ...<Widget>[
@@ -111,6 +128,19 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
                 // Tight. Two bordered 44pt boxes with a wide gap between them
                 // read as two separate controls that happen to share a corner;
                 // at 4pt they read as one cluster, which is what they are.
+                if (showSettingsButton) ...<Widget>[
+                  RlIconButton(
+                    icon: Icon(
+                      Icons.settings_rounded,
+                      size: 20,
+                      color: palette.ink,
+                    ),
+                    bordered: false,
+                    semanticLabel: strings.menuSettings,
+                    onPressed: () =>
+                        Navigator.of(context).push(SettingsScreen.route()),
+                  ),
+                ],
                 for (final Widget action in actions) ...<Widget>[
                   const SizedBox(width: AppSpacing.xs),
                   action,

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/units/position_fix.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/device_link.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import 'lap_timer_state.dart';
@@ -18,12 +20,35 @@ import 'session_recorder.dart';
 /// `autoDispose` so the radio is released the moment nothing is watching: this
 /// wakes the phone's GNSS, which is not something to leave running because a
 /// tab happens to exist in an `IndexedStack`.
+///
+/// **Rebuilds on a RaceBox link drop, deliberately.** [TelemetrySource.watch]
+/// documents its stream as ending when the link is gone and never resuming on
+/// its own — the recorder relies on exactly that to leave a gap rather than
+/// paper over a lost link mid-session. This preview has the opposite job: it
+/// is read before anyone has committed to a session, so a link that drops and
+/// comes back should show the tile re-acquiring, not the last fix the RaceBox
+/// sent before it dropped. Riverpod only calls [TelemetrySource.watch] again
+/// when one of its dependencies changes, so without watching the link here
+/// the provider kept its old subscription — dead the moment the stream ended
+/// — and `whenOrNull(data: ...)` in `session_readiness.dart` kept answering
+/// with the fix that was live right before the disconnect, forever, because
+/// nothing ever asked the source for a fresh stream.
 final AutoDisposeStreamProvider<PositionFix> gpsPreviewProvider =
     StreamProvider.autoDispose<PositionFix>((Ref ref) {
       final LapTimerPhase phase = ref.watch(
         sessionRecorderProvider.select((LapTimerState state) => state.phase),
       );
       if (phase.isRecording) return const Stream<PositionFix>.empty();
+
+      final String? raceBoxId = ref.watch(activeRaceBoxIdProvider);
+      if (raceBoxId != null) {
+        ref.watch(
+          deviceLinkStatesProvider.select(
+            (AsyncValue<Map<String, DeviceLinkState>> links) =>
+                links.valueOrNull?[raceBoxId],
+          ),
+        );
+      }
 
       return ref.watch(telemetrySourceProvider).watch();
     }, name: 'gpsPreview');

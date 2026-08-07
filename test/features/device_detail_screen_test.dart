@@ -10,6 +10,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/devices/presentation/device_detail_screen.dart';
 import 'package:orion/features/devices/presentation/device_info_screen.dart';
+import 'package:orion/features/devices/presentation/widgets/device_action_row.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
@@ -72,6 +73,12 @@ Widget _host({
   );
 }
 
+/// A row in the screen's action list. Connect, Disconnect, Device info and
+/// Remove device all live there now — the screen has no buttons of its own.
+Finder _action(String label) => find.widgetWithText(DeviceActionRow, label);
+
+/// A button inside a sheet the screen put up, which is the only place one is
+/// left.
 Finder _button(String label) => find.widgetWithText(RlButton, label);
 
 void main() {
@@ -85,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Connected'), findsOneWidget);
-    expect(_button('Connect'), findsNothing);
+    expect(_action('Connect'), findsNothing);
   });
 
   testWidgets('a RaceBox reports its charge, and warns when it is low', (
@@ -217,7 +224,7 @@ void main() {
       await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
       await tester.pumpAndSettle();
 
-      await tester.tap(_button('Disconnect'));
+      await tester.tap(_action('Disconnect'));
       await tester.pumpAndSettle();
 
       expect(bluetooth.disconnected, <String>['RACEBOX-3241059358']);
@@ -233,7 +240,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Disconnected'), findsOneWidget);
-    await tester.tap(_button('Connect'));
+    await tester.tap(_action('Connect'));
     await tester.pumpAndSettle();
 
     expect(
@@ -256,7 +263,7 @@ void main() {
 
     await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
     await tester.pumpAndSettle();
-    await tester.tap(_button('Connect'));
+    await tester.tap(_action('Connect'));
     await tester.pump();
 
     expect(find.text('Connecting'), findsOneWidget);
@@ -289,7 +296,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(_button('Connect'), findsOneWidget);
+    expect(_action('Connect'), findsOneWidget);
     expect(find.textContaining('Bluetooth settings'), findsNothing);
   });
 
@@ -306,7 +313,7 @@ void main() {
       await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
       await tester.pumpAndSettle();
 
-      await tester.tap(_button('Connect'));
+      await tester.tap(_action('Connect'));
       await tester.pumpAndSettle();
 
       expect(find.text('Bluetooth is off'), findsOneWidget);
@@ -329,7 +336,7 @@ void main() {
       await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
       await tester.pumpAndSettle();
 
-      await tester.tap(_button('Connect'));
+      await tester.tap(_action('Connect'));
       await tester.pumpAndSettle();
 
       expect(find.text('Bluetooth access is off'), findsOneWidget);
@@ -348,7 +355,7 @@ void main() {
       await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
       await tester.pumpAndSettle();
 
-      await tester.tap(_button('Connect'));
+      await tester.tap(_action('Connect'));
       await tester.pumpAndSettle();
 
       expect(bluetooth.requestCount, 1);
@@ -381,6 +388,45 @@ void main() {
     await tester.pumpAndSettle();
     // A RaceBox streams what it streams; there is nothing to configure.
     expect(find.text('Engine channels'), findsNothing);
+  });
+
+  testWidgets('the actions run info, link, remove — in that order', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected);
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widgetList<DeviceActionRow>(find.byType(DeviceActionRow))
+          .map((DeviceActionRow row) => row.label),
+      <String>['Device info', 'Disconnect', 'Remove device'],
+    );
+  });
+
+  testWidgets('only the rows that go somewhere carry a chevron', (
+    WidgetTester tester,
+  ) async {
+    // The chevron is a promise about where the tap goes. Unpairing opens a
+    // sheet in place and disconnecting does not move at all, so neither gets
+    // one — and a driver who sees a chevron can trust it.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected);
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    Finder chevronIn(String label) => find.descendant(
+      of: _action(label),
+      matching: find.byIcon(Icons.chevron_right_rounded),
+    );
+
+    expect(chevronIn('Device info'), findsOneWidget);
+    expect(chevronIn('Remove device'), findsNothing);
+    expect(chevronIn('Disconnect'), findsNothing);
   });
 
   testWidgets('the facts are one tap away, not stacked under the hero', (

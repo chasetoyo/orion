@@ -42,7 +42,7 @@ class RlIconButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: bordered ? palette.surfaceRaised : null,
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
           border: bordered ? Border.all(color: palette.hairline) : null,
         ),
         child: icon,

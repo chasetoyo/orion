@@ -507,7 +507,7 @@ class _EndButton extends StatelessWidget {
         height: 54,
         decoration: BoxDecoration(
           border: Border.all(color: palette.onTimer.withValues(alpha: 0.5)),
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
         ),
         alignment: Alignment.center,
         child: Text(

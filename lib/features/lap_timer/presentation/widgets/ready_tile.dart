@@ -118,7 +118,7 @@ class _Body extends ConsumerWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
         border: Border.all(color: tone.withValues(alpha: 0.45)),
       ),
       child: Column(

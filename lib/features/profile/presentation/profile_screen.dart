@@ -189,9 +189,6 @@ class _ProfileDetail extends ConsumerWidget {
                   ),
             onTap: edit,
           ),
-
-          RlSectionHeader(label: strings.profileSessionHistory),
-          Text(strings.sessionsEmptyBody, style: context.typography.bodyMedium),
         ],
       ),
     );

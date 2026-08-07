@@ -92,7 +92,7 @@ abstract final class AppTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: palette.canvas),
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.md)),
+          borderRadius: BorderRadius.all(Radius.circular(AppRadii.xl)),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

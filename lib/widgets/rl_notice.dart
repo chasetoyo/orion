@@ -55,7 +55,7 @@ class RlNotice extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: tint.withValues(alpha: 0.08),
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
         // A single accent rule on the leading edge instead of a full border.
         border: Border(left: BorderSide(color: tint, width: 3)),
       ),

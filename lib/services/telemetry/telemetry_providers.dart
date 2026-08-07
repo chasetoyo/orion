@@ -76,6 +76,19 @@ final NotifierProvider<PhoneGpsOverride, bool> phoneGpsOverrideProvider =
       name: 'phoneGpsOverride',
     );
 
+/// The RaceBox [telemetrySourceProvider] would actually hand a session, or
+/// null while the phone is covering GPS — pairing cleared or the driver's own
+/// override.
+///
+/// Split out so [gpsPreviewProvider] can watch the same hardware id
+/// [telemetrySourceProvider] resolved to without duplicating the
+/// pairing/override rule in a second place.
+final Provider<String?> activeRaceBoxIdProvider = Provider<String?>((Ref ref) {
+  return ref.watch(phoneGpsOverrideProvider)
+      ? null
+      : ref.watch(pairedRaceBoxProvider);
+}, name: 'activeRaceBoxId');
+
 /// The source the next session will record from.
 ///
 /// **A RaceBox if one is paired, the phone otherwise.** No merging and no
@@ -84,9 +97,7 @@ final NotifierProvider<PhoneGpsOverride, bool> phoneGpsOverrideProvider =
 /// incompatible halves with nothing to distinguish them.
 final Provider<TelemetrySource> telemetrySourceProvider =
     Provider<TelemetrySource>((Ref ref) {
-      final String? raceBox = ref.watch(phoneGpsOverrideProvider)
-          ? null
-          : ref.watch(pairedRaceBoxProvider);
+      final String? raceBox = ref.watch(activeRaceBoxIdProvider);
 
       if (raceBox == null) {
         return PhoneTelemetrySource(ref.watch(locationServiceProvider));

@@ -550,7 +550,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackDeleteTrackBody =>
-      'The track and all of its layouts will go. Sessions you recorded there are kept.';
+      'The track and all of its layouts will be deleted.';
 
   @override
   String get trackDeleteTrackConfirm => 'Delete';
@@ -685,7 +685,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String sessionsRemoveSheetBody(String name) {
-    return '$name and its laps and telemetry will be deleted. This can\'t be undone.';
+    return 'This can\'t be undone.';
   }
 
   @override
@@ -1705,8 +1705,7 @@ class AppStringsEn extends AppStrings {
   String get pairingPickTypeTitle => 'What are you pairing?';
 
   @override
-  String get pairingPickTypeBody =>
-      'Pick the hardware you want to pair. Orion holds one of each.';
+  String get pairingPickTypeBody => 'Pick the device that you want to pair.';
 
   @override
   String get pairingScanningLabel => 'Scanning…';

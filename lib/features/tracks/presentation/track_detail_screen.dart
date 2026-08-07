@@ -256,6 +256,7 @@ class _ConfigRow extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final bool? confirmed = await RlSheet.confirm(
       context: context,
+      icon: Icons.delete_outline,
       title: strings.trackDeleteLayoutTitle,
       message: strings.trackDeleteLayoutBody,
       confirmLabel: strings.trackDeleteTrackConfirm,
@@ -297,6 +298,7 @@ class _DeleteTrackButton extends ConsumerWidget {
 
     final bool? confirmed = await RlSheet.confirm(
       context: context,
+      icon: Icons.delete_outlined,
       title: strings.trackDeleteTrackTitle,
       message: strings.trackDeleteTrackBody,
       confirmLabel: strings.trackDeleteTrackConfirm,

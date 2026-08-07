@@ -82,7 +82,7 @@ class RlButton extends StatelessWidget {
               ? AppGradients.accent(palette)
               : null,
           color: _fill(palette),
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
           border: _border(palette),
         ),
         child: Center(
@@ -136,20 +136,18 @@ class RlButton extends StatelessWidget {
       palette.isDark ? AppColors.asphalt900 : AppColors.white,
     RlButtonVariant.secondary => palette.ink,
     RlButtonVariant.ghost => palette.accent,
-    RlButtonVariant.danger => palette.danger,
+    RlButtonVariant.danger => AppColors.white,
   };
 
   Color? _fill(AppPalette palette) => switch (variant) {
     RlButtonVariant.primary || RlButtonVariant.ghost => null,
     RlButtonVariant.secondary => palette.surfaceRaised,
-    RlButtonVariant.danger => palette.danger.withValues(alpha: 0.08),
+    RlButtonVariant.danger => palette.danger,
   };
 
   BoxBorder? _border(AppPalette palette) => switch (variant) {
     RlButtonVariant.primary || RlButtonVariant.ghost => null,
-    RlButtonVariant.secondary => Border.all(color: palette.hairline),
-    RlButtonVariant.danger => Border.all(
-      color: palette.danger.withValues(alpha: 0.35),
-    ),
+    RlButtonVariant.secondary ||
+    RlButtonVariant.danger => Border.all(color: palette.hairline),
   };
 }

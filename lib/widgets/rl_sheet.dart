@@ -72,6 +72,7 @@ class RlSheet extends StatelessWidget {
     required this.children,
     this.actions = const <Widget>[],
     this.message,
+    this.icon,
     super.key,
   });
 
@@ -85,12 +86,14 @@ class RlSheet extends StatelessWidget {
     required String confirmLabel,
     required String cancelLabel,
     bool isDestructive = false,
+    IconData? icon,
   }) {
     return showRlSheet<bool>(
       context: context,
       builder: (BuildContext sheetContext) => RlSheet(
         title: title,
         message: message,
+        icon: icon ?? (isDestructive ? Icons.delete_outlined : null),
         children: <Widget>[
           RlButton(
             label: confirmLabel,
@@ -102,7 +105,7 @@ class RlSheet extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           RlButton(
             label: cancelLabel,
-            variant: RlButtonVariant.ghost,
+            variant: RlButtonVariant.secondary,
             onPressed: () => Navigator.of(sheetContext).pop(),
           ),
         ],
@@ -112,6 +115,10 @@ class RlSheet extends StatelessWidget {
 
   final String title;
   final String? message;
+
+  /// Shown above the title, centered. Marks what the sheet is about before
+  /// the title names it — a destructive confirm, a device, a status.
+  final IconData? icon;
 
   /// Sheet body. Usually actions, sometimes a form or a list.
   final List<Widget> children;
@@ -193,10 +200,26 @@ class RlSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text(title, style: context.typography.titleLarge),
+          if (icon != null) ...<Widget>[
+            Center(child: Icon(icon, size: 30, color: palette.ink)),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          Center(
+            child: Text(
+              title,
+              style: context.typography.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+          ),
           if (message != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
-            Text(message!, style: context.typography.bodyMedium),
+            const SizedBox(height: AppSpacing.md),
+            Center(
+              child: Text(
+                message!,
+                style: context.typography.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
           ],
           if (!startsWithHeader) const SizedBox(height: AppSpacing.lg),
           // Flexible, not a bare spread: a sheet with more rows than fit — a
@@ -217,7 +240,7 @@ class RlSheet extends StatelessWidget {
             ),
           ),
           if (actions.isNotEmpty) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             ...actions,
           ],
         ],

@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_tab_bar.dart';
 import '../../devices/application/device_connection_controller.dart';
+import '../../devices/presentation/devices_screen.dart';
 import '../../lap_timer/presentation/lap_timer_screen.dart';
 import '../../sessions/presentation/sessions_screen.dart';
 import '../../tracks/presentation/tracks_screen.dart';
 import '../application/upload_scheduler.dart';
 import '../shell_tab.dart';
-import 'widgets/app_drawer.dart';
 
 /// The signed-in frame: title bar with hamburger, tab content, tab bar.
 ///
@@ -24,6 +25,7 @@ class HomeShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
     final ShellTab current = ref.watch(shellTabProvider);
 
     // Starts the background upload schedule and ties its lifetime to the
@@ -41,11 +43,9 @@ class HomeShell extends ConsumerWidget {
       ..watch(deviceConnectionControllerProvider);
 
     return RlScaffold(
-      drawer: const AppDrawer(),
       appBar: RlAppBar(
         title: current.title(strings),
-        // No actions. Settings is in the drawer, under the same tune icon —
-        // a second entry point to one screen, two taps apart, was just noise.
+        showSettingsButton: true,
         showMenuButton: true,
       ),
       bottomBar: RlTabBar(
@@ -62,9 +62,10 @@ class HomeShell extends ConsumerWidget {
       body: IndexedStack(
         index: current.index,
         children: const <Widget>[
-          TracksScreen(),
           LapTimerScreen(),
           SessionsScreen(),
+          TracksScreen(),
+          DevicesScreen(),
         ],
       ),
     );

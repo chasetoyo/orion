@@ -202,7 +202,7 @@
   "trackAddLayoutAction": "Add layout",
   "trackDeleteTrackAction": "Delete track",
   "trackDeleteTrackTitle": "Delete this track?",
-  "trackDeleteTrackBody": "The track and all of its layouts will go. Sessions you recorded there are kept.",
+  "trackDeleteTrackBody": "The track and all of its layouts will be deleted.",
   "trackDeleteTrackConfirm": "Delete",
   "trackDeleteTrackFailed": "Couldn't delete that track.",
   "trackDeleteLayoutTitle": "Delete this layout?",
@@ -269,7 +269,7 @@
   "sessionsNoMatchTitle": "No sessions match",
   "sessionsNoMatchBody": "Try a different search, or clear the filters you've set.",
   "sessionsRemoveSheetTitle": "Delete this session?",
-  "sessionsRemoveSheetBody": "{name} and its laps and telemetry will be deleted. This can't be undone.",
+  "sessionsRemoveSheetBody": "This can't be undone.",
   "@sessionsRemoveSheetBody": {
     "placeholders": { "name": { "type": "String" } }
   },
@@ -745,7 +745,7 @@
   "pairingTitle": "Add a device",
   "pairingScanTitle": "Pair device",
   "pairingPickTypeTitle": "What are you pairing?",
-  "pairingPickTypeBody": "Pick the hardware you want to pair. Orion holds one of each.",
+  "pairingPickTypeBody": "Pick the device that you want to pair.",
   "pairingScanningLabel": "Scanning…",
   "pairingScanDoneLabel": "Scan finished",
   "pairingRescanAction": "Scan again",
