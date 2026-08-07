@@ -66,10 +66,11 @@ class _TrackEditorDetailsScreenState
         .save();
     if (trackId == null) return; // Reported inline by the notice.
 
-    // Pop the map step underneath too, so the driver lands back where they
-    // started rather than on a half-finished editor.
+    // Only this route. The map step underneath is watching for a result and
+    // pops itself when it gets one — popping it from here too was a third pop
+    // for two routes, and the one it took was the screen that opened the
+    // editor, leaving the driver on a track with nothing to go back to.
     navigator.pop(trackId);
-    if (widget.target.needsMap && navigator.canPop()) navigator.pop(trackId);
   }
 
   @override

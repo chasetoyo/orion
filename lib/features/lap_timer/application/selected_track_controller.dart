@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../../../core/units/geo_bounds.dart';
 import '../../../services/api/models/track_geometry.dart';
+import '../../../services/database/database_providers.dart';
 import '../../../services/database/stored_track.dart';
 import '../../tracks/application/tracks_providers.dart';
 import 'session_recorder.dart';
@@ -58,6 +59,22 @@ class SelectedTrackController extends Notifier<String?> {
     if (configId == state) return;
     state = configId;
     await ref.read(keyValueStoreProvider).setString(_storageKey, configId);
+  }
+
+  /// Point the timer at a whole track, by its default layout.
+  ///
+  /// Drawing a track from the timer is a statement about where the driver is
+  /// standing, so the timer follows it rather than asking them to pick the
+  /// layout they just drew out of a list of one. The editor hands back a track
+  /// id and the timer is chosen by layout, so the catalogue — already written
+  /// by the save's sync — is what turns one into the other.
+  Future<void> selectTrack(String trackId) async {
+    final StoredTrack? track = await ref
+        .read(trackStoreProvider)
+        .trackById(trackId);
+    final StoredTrackConfig? config = track?.defaultConfig;
+    if (config == null) return;
+    await select(config.id);
   }
 
   Future<void> clear() async {

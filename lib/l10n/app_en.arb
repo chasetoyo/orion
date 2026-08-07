@@ -38,7 +38,7 @@
     "placeholders": { "email": { "type": "String" } }
   },
 
-  "authSignOutSheetTitle": "Sign out of Orion?",
+  "authSignOutSheetTitle": "Sign out?",
   "authSignOutSheetBody": "Your recorded sessions stay on this device. You'll need to sign in again to sync them.",
 
   "authVerifyTitle": "Confirm your email",
@@ -229,7 +229,7 @@
   "trackEditorDiscardBody": "Nothing you've drawn will be kept.",
   "trackEditorDiscardConfirm": "Discard",
 
-  "trackSessionsSection": "Your sessions here",
+  "trackSessionsSection": "Sessions",
   "trackSessionsEmpty": "No sessions recorded on this track yet.",
   "trackSessionsShowAll": "Show all {count}",
   "@trackSessionsShowAll": {
@@ -538,6 +538,7 @@
     "placeholders": { "percent": { "type": "int" } }
   },
 
+  "timerTrackSection": "Selected track",
   "timerTrackPickAnother": "To time laps somewhere else, pick a track from the Tracks tab.",
   "timerTrackNearbyTitle": "You're at {name}",
   "@timerTrackNearbyTitle": {
@@ -545,7 +546,7 @@
   },
   "timerTrackSwitch": "Switch",
   "timerTrackSuggested": "Nearest track",
-  "timerTrackNotAtTrack": "Not at a track Orion knows",
+  "timerTrackNotAtTrack": "No nearby tracks found",
   "timerTrackDraw": "Draw it",
 
   "timerStartWaitingFix": "Waiting for a GPS fix\u2026",
@@ -674,7 +675,7 @@
   },
   "settingsDeleteAccount": "Delete account",
   "settingsDeleteAccountSheetTitle": "Delete your account?",
-  "settingsDeleteAccountSheetBody": "This permanently removes your Orion account and everything tied to it. This can't be undone.",
+  "settingsDeleteAccountSheetBody": "This permanently removes your account.",
   "settingsDeleteAccountConfirm": "Delete account",
 
   "settingsAbout": "About",

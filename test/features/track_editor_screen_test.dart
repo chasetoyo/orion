@@ -16,6 +16,7 @@ import 'package:orion/services/links/link_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_map.dart';
+import 'package:orion/widgets/rl_text_field.dart';
 
 import '../support/fake_link_service.dart';
 import '../support/fake_map_tile_source.dart';
@@ -218,4 +219,101 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets('saving leaves the screen the editor was opened from standing', (
+    WidgetTester tester,
+  ) async {
+    // The whole flow, from the screen that pushed the editor: draw, name, save.
+    // Two routes go on the stack and two have to come off — a third pop takes
+    // the caller with them and strands the driver with nothing to go back to.
+    await tester.pumpWidget(_flowHost());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Draw a track'));
+    await tester.pumpAndSettle();
+
+    final Offset centre = tester.getCenter(find.byType(RlMap));
+    await tester.tapAt(centre);
+    await tester.pumpAndSettle();
+    await tester.tapAt(centre + const Offset(40, 0));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(_Caller), findsOneWidget);
+    expect(find.text('created track-new'), findsOneWidget);
+  });
+}
+
+/// The editor opened the way every caller opens it: pushed from a screen that
+/// wants the new track's id back.
+Widget _flowHost() {
+  return ProviderScope(
+    overrides: <Override>[
+      trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(position: _here),
+      ),
+      httpServiceProvider.overrideWithValue(
+        ScriptedHttpService(<Object?>[
+          <String, Object?>{'id': 'track-new', 'name': 'Airfield Sprint'},
+          <String, Object?>{
+            'id': 'config-new',
+            'track_id': 'track-new',
+            'name': 'Main',
+          },
+          <String, Object?>{'tracks': <Object?>[]},
+        ]),
+      ),
+      keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+      mapTileSourceProvider.overrideWithValue(FakeMapTileSource()),
+      linkServiceProvider.overrideWithValue(FakeLinkService()),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppStrings.localizationsDelegates,
+      supportedLocales: AppStrings.supportedLocales,
+      home: const _Caller(),
+    ),
+  );
+}
+
+class _Caller extends StatefulWidget {
+  const _Caller();
+
+  @override
+  State<_Caller> createState() => _CallerState();
+}
+
+class _CallerState extends State<_Caller> {
+  String? _created;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextButton(
+              onPressed: () async {
+                final String? created = await Navigator.of(
+                  context,
+                ).push<String?>(TrackEditorScreen.route(const NewTrack()));
+                if (mounted) setState(() => _created = created);
+              },
+              child: const Text('Draw a track'),
+            ),
+            Text('created ${_created ?? '-'}'),
+          ],
+        ),
+      ),
+    );
+  }
 }

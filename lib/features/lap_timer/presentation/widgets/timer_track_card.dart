@@ -162,28 +162,33 @@ class TrackSwitchNudge extends ConsumerWidget {
 /// against a circuit two hundred miles away is the one outcome worse than
 /// having no track at all, and this is the moment to say so — before the
 /// session, not after it.
-class TrackCreateNudge extends StatelessWidget {
+class TrackCreateNudge extends ConsumerWidget {
   const TrackCreateNudge({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     return _Nudge(
       icon: Icons.add_location_alt_outlined,
       label: strings.timerTrackNotAtTrack,
       action: strings.timerTrackDraw,
-      onAction: () async {
-        final NavigatorState navigator = Navigator.of(context);
-        final String? created = await navigator.push<String?>(
-          TrackEditorScreen.route(const NewTrack()),
-        );
-        if (created == null) return;
-        // Straight to its layouts, where selecting one comes back here with the
-        // timer pointed at what was just drawn.
-        await navigator.push(TrackDetailScreen.route(created));
-      },
+      onAction: () => createTrackForTimer(context, ref),
     );
   }
+}
+
+/// Draw a track, then time laps on it — one gesture, not two.
+///
+/// The editor pops itself back to the timer, so leaving the layout list out of
+/// the way is the whole trick: the driver ends up on the screen they started
+/// from, pointed at what they just drew. Anything in between is a list with one
+/// row in it, asking a question whose answer is already known.
+Future<void> createTrackForTimer(BuildContext context, WidgetRef ref) async {
+  final String? created = await Navigator.of(
+    context,
+  ).push<String?>(TrackEditorScreen.route(const NewTrack()));
+  if (created == null) return;
+  await ref.read(selectedTrackConfigIdProvider.notifier).selectTrack(created);
 }
 
 /// One accent-tinted line with one thing to do about it.

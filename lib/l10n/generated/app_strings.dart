@@ -271,7 +271,7 @@ abstract class AppStrings {
   /// No description provided for @authSignOutSheetTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign out of Orion?'**
+  /// **'Sign out?'**
   String get authSignOutSheetTitle;
 
   /// No description provided for @authSignOutSheetBody.
@@ -1201,7 +1201,7 @@ abstract class AppStrings {
   /// No description provided for @trackSessionsSection.
   ///
   /// In en, this message translates to:
-  /// **'Your sessions here'**
+  /// **'Sessions'**
   String get trackSessionsSection;
 
   /// No description provided for @trackSessionsEmpty.
@@ -2194,6 +2194,12 @@ abstract class AppStrings {
   /// **'{percent}%'**
   String timerReadyCharge(int percent);
 
+  /// No description provided for @timerTrackSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected track'**
+  String get timerTrackSection;
+
   /// No description provided for @timerTrackPickAnother.
   ///
   /// In en, this message translates to:
@@ -2221,7 +2227,7 @@ abstract class AppStrings {
   /// No description provided for @timerTrackNotAtTrack.
   ///
   /// In en, this message translates to:
-  /// **'Not at a track Orion knows'**
+  /// **'No nearby tracks found'**
   String get timerTrackNotAtTrack;
 
   /// No description provided for @timerTrackDraw.
@@ -2779,7 +2785,7 @@ abstract class AppStrings {
   /// No description provided for @settingsDeleteAccountSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'This permanently removes your Orion account and everything tied to it. This can\'t be undone.'**
+  /// **'This permanently removes your account.'**
   String get settingsDeleteAccountSheetBody;
 
   /// No description provided for @settingsDeleteAccountConfirm.

@@ -16,6 +16,7 @@ import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
+import 'package:orion/features/tracks/presentation/track_editor_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -23,15 +24,21 @@ import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/links/link_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_sheet.dart';
+import 'package:orion/widgets/rl_text_field.dart';
 
 import '../support/fake_bluetooth_service.dart';
+import '../support/fake_link_service.dart';
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_screen_wake_service.dart';
 import '../support/fake_track_store.dart';
@@ -80,6 +87,8 @@ Widget _host({
   bool hasFix = true,
   String? pairedObdAdapter,
   bool dark = false,
+  List<StoredTrack> catalogue = const <StoredTrack>[],
+  GeoPoint? here,
 }) {
   final StoredTrack? track = withTrack ? (overrideTrack ?? _summit) : null;
   final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
@@ -107,15 +116,15 @@ Widget _host({
   return ProviderScope(
     overrides: <Override>[
       trackStoreProvider.overrideWithValue(
-        FakeTrackStore(
-          track == null ? const <StoredTrack>[] : <StoredTrack>[track],
-        ),
+        FakeTrackStore(<StoredTrack>[?track, ...catalogue]),
       ),
+      mapTileSourceProvider.overrideWithValue(FakeMapTileSource()),
+      linkServiceProvider.overrideWithValue(FakeLinkService()),
       recordingStoreProvider.overrideWithValue(
         recordingStore ?? FakeRecordingStore(),
       ),
       locationServiceProvider.overrideWithValue(
-        FakeLocationService(state: availability),
+        FakeLocationService(state: availability, position: here),
       ),
       httpServiceProvider.overrideWithValue(
         http ?? ScriptedHttpService(<Object?>[]),
@@ -454,6 +463,65 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets(
+    'drawing a track points the timer at it and comes straight back',
+    (WidgetTester tester) async {
+      // A driver at a venue Orion has never heard of draws it and starts a
+      // session. Nothing in between: no layout list to pick the one layout they
+      // just drew out of, and no route left standing over the timer.
+      //
+      // The catalogue holds what the save's sync would have written, which is
+      // where the timer reads the new track's layout from.
+      await tester.pumpWidget(
+        _host(
+          withTrack: false,
+          // The editor frames the map on where the phone is, and draws nothing
+          // without a position.
+          here: _fix.position,
+          catalogue: <StoredTrack>[
+            storedTrack(
+              id: 'track-new',
+              name: 'Airfield Sprint',
+              userId: 'me',
+              configs: <StoredTrackConfig>[_config(trackId: 'track-new')],
+            ),
+          ],
+          http: ScriptedHttpService(<Object?>[
+            <String, Object?>{'id': 'track-new', 'name': 'Airfield Sprint'},
+            <String, Object?>{
+              'id': 'track-new-club',
+              'track_id': 'track-new',
+              'name': 'Club',
+            },
+            <String, Object?>{'tracks': <Object?>[]},
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Draw a track'));
+      await tester.pumpAndSettle();
+
+      final Offset centre = tester.getCenter(find.byType(RlMap));
+      await tester.tapAt(centre);
+      await tester.pumpAndSettle();
+      await tester.tapAt(centre + const Offset(40, 0));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TrackDetailScreen), findsNothing);
+      expect(find.byType(TrackEditorScreen), findsNothing);
+      expect(find.text('Airfield Sprint'), findsOneWidget);
+      expect(find.text('Start session'), findsOneWidget);
+    },
+  );
 
   testWidgets('tapping the track card opens the layout screen', (
     WidgetTester tester,

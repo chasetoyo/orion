@@ -25,9 +25,6 @@ import '../../devices/presentation/devices_screen.dart';
 import '../../devices/presentation/pairing_screen.dart';
 import '../../devices/presentation/widgets/device_card.dart';
 import '../../shell/shell_tab.dart';
-import '../../tracks/application/track_editor_target.dart';
-import '../../tracks/presentation/track_detail_screen.dart';
-import '../../tracks/presentation/track_editor_screen.dart';
 import '../application/nearest_track.dart';
 import '../application/recording_upload_controller.dart';
 import '../application/selected_track_controller.dart';
@@ -81,17 +78,8 @@ class _NoTrack extends ConsumerWidget {
       onAction: () =>
           ref.read(shellTabProvider.notifier).select(ShellTab.tracks),
       secondaryActionLabel: strings.trackEditorAction,
-      onSecondaryAction: () => _draw(context),
+      onSecondaryAction: () => createTrackForTimer(context, ref),
     );
-  }
-
-  Future<void> _draw(BuildContext context) async {
-    final NavigatorState navigator = Navigator.of(context);
-    final String? created = await navigator.push<String?>(
-      TrackEditorScreen.route(const NewTrack()),
-    );
-    if (created == null) return;
-    await navigator.push(TrackDetailScreen.route(created));
   }
 }
 
@@ -117,13 +105,16 @@ class _TrackReady extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.gutter,
-                AppSpacing.lg,
+                AppSpacing.gutter,
                 AppSpacing.gutter,
                 AppSpacing.lg,
               ),
               children: <Widget>[
+                RlSectionHeader(
+                  label: strings.timerTrackSection,
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                ),
                 TimerTrackCard(timerTrack: timerTrack),
-                const TimerTrackHint(),
                 if (nearby != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   TrackSwitchNudge(nearby: nearby),

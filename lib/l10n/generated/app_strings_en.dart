@@ -100,7 +100,7 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get authSignOutSheetTitle => 'Sign out of Orion?';
+  String get authSignOutSheetTitle => 'Sign out?';
 
   @override
   String get authSignOutSheetBody =>
@@ -630,7 +630,7 @@ class AppStringsEn extends AppStrings {
   String get trackEditorDiscardConfirm => 'Discard';
 
   @override
-  String get trackSessionsSection => 'Your sessions here';
+  String get trackSessionsSection => 'Sessions';
 
   @override
   String get trackSessionsEmpty => 'No sessions recorded on this track yet.';
@@ -1238,6 +1238,9 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get timerTrackSection => 'Selected track';
+
+  @override
   String get timerTrackPickAnother =>
       'To time laps somewhere else, pick a track from the Tracks tab.';
 
@@ -1253,7 +1256,7 @@ class AppStringsEn extends AppStrings {
   String get timerTrackSuggested => 'Nearest track';
 
   @override
-  String get timerTrackNotAtTrack => 'Not at a track Orion knows';
+  String get timerTrackNotAtTrack => 'No nearby tracks found';
 
   @override
   String get timerTrackDraw => 'Draw it';
@@ -1554,7 +1557,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsDeleteAccountSheetBody =>
-      'This permanently removes your Orion account and everything tied to it. This can\'t be undone.';
+      'This permanently removes your account.';
 
   @override
   String get settingsDeleteAccountConfirm => 'Delete account';
