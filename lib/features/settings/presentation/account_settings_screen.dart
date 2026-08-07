@@ -42,6 +42,7 @@ class AccountSettingsScreen extends ConsumerWidget {
       title: result.isOk
           ? strings.settingsChangePasswordSentTitle
           : strings.errorTitle,
+      icon: Icons.mail_outlined,
       message: result.fold(
         (_) => strings.settingsChangePasswordSentBody(email),
         (AppFailure failure) => failure.describe(strings),
@@ -61,6 +62,7 @@ class AccountSettingsScreen extends ConsumerWidget {
       confirmLabel: strings.settingsDeleteAccountConfirm,
       cancelLabel: strings.actionCancel,
       isDestructive: true,
+      icon: Icons.person_off_outlined,
     );
     if (confirmed != true) return;
 
@@ -88,7 +90,7 @@ class AccountSettingsScreen extends ConsumerWidget {
       message: strings.authSignOutSheetBody,
       confirmLabel: strings.authSignOutAction,
       cancelLabel: strings.actionCancel,
-      isDestructive: true,
+      icon: Icons.logout_outlined,
     );
     if (confirmed != true) return;
     await ref.read(authServiceProvider).signOut();
@@ -124,7 +126,6 @@ class AccountSettingsScreen extends ConsumerWidget {
             RlListRow(
               label: strings.authSignOutAction,
               icon: Icons.logout_rounded,
-              tone: palette.danger,
               onTap: () => _confirmSignOut(context, ref),
             ),
             Divider(color: palette.hairline),
