@@ -952,6 +952,96 @@ abstract class AppStrings {
   /// **'Hide tools'**
   String get trackEditorRailCollapse;
 
+  /// No description provided for @trackEditorTitleNewLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'New layout'**
+  String get trackEditorTitleNewLayout;
+
+  /// No description provided for @trackEditorTitleEditLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit layout'**
+  String get trackEditorTitleEditLayout;
+
+  /// No description provided for @trackEditorUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last change'**
+  String get trackEditorUndo;
+
+  /// No description provided for @trackEditorZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get trackEditorZoomIn;
+
+  /// No description provided for @trackEditorZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get trackEditorZoomOut;
+
+  /// No description provided for @trackEditorHintStartPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Start line placed. Drag either post to adjust it.'**
+  String get trackEditorHintStartPlaced;
+
+  /// No description provided for @trackEditorHintFinishPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish line placed. Drag either post to adjust it.'**
+  String get trackEditorHintFinishPlaced;
+
+  /// No description provided for @trackEditorMarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed marks'**
+  String get trackEditorMarksTitle;
+
+  /// No description provided for @trackEditorMarksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing placed with this tool yet.'**
+  String get trackEditorMarksEmpty;
+
+  /// No description provided for @trackEditorMarksOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Review what you have placed'**
+  String get trackEditorMarksOpen;
+
+  /// No description provided for @trackEditorStartPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Start line placed'**
+  String get trackEditorStartPlaced;
+
+  /// No description provided for @trackEditorStartMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No start line yet'**
+  String get trackEditorStartMissing;
+
+  /// No description provided for @trackEditorFinishPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish line placed'**
+  String get trackEditorFinishPlaced;
+
+  /// No description provided for @trackEditorFinishMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No finish line'**
+  String get trackEditorFinishMissing;
+
+  /// No description provided for @trackEditorDeleteMarkShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get trackEditorDeleteMarkShort;
+
   /// No description provided for @trackEditorMarkStart.
   ///
   /// In en, this message translates to:

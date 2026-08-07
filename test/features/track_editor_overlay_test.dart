@@ -18,9 +18,15 @@ LayoutDraft _draftWithSelectedCorner() => const LayoutDraft()
     .placeAt(_centre, TrackEditorTool.corners)
     .selectAt(_centre, toleranceMetres: 25);
 
+/// The same corner, left unselected — which is the state a driver is in when
+/// they reach for a mark they placed a minute ago.
+LayoutDraft _draftWithCorner() =>
+    const LayoutDraft().placeAt(_centre, TrackEditorTool.corners);
+
 Widget _host({
   required LayoutDraft draft,
-  ValueChanged<GeoPoint>? onTap,
+  void Function(GeoPoint point, double toleranceMetres)? onTap,
+  bool Function(GeoPoint point, double toleranceMetres)? onGrab,
   ValueChanged<GeoPoint>? onDrag,
 }) {
   return MaterialApp(
@@ -32,7 +38,8 @@ Widget _host({
           child: TrackEditorOverlay(
             draft: draft,
             camera: _camera,
-            onTap: onTap ?? (GeoPoint _) {},
+            onTap: onTap ?? (GeoPoint _, double _) {},
+            onGrab: onGrab ?? (GeoPoint _, double _) => true,
             onDrag: onDrag ?? (GeoPoint _) {},
           ),
         ),
@@ -42,11 +49,11 @@ Widget _host({
 }
 
 void main() {
-  testWidgets('a drag away from the selected mark is left to the map', (
+  testWidgets('a drag away from every mark is left to the map', (
     WidgetTester tester,
   ) async {
     // RlMap owns the pan. If the overlay took every drag, the map would freeze
-    // the moment anything was selected.
+    // the moment anything was placed.
     GeoPoint? dragged;
     await tester.pumpWidget(
       _host(
@@ -84,15 +91,56 @@ void main() {
     expect(dragged, isNotNull);
   });
 
-  testWidgets('a tap reports where it landed', (WidgetTester tester) async {
-    GeoPoint? tapped;
+  testWidgets('a drag on an unselected mark grabs it first', (
+    WidgetTester tester,
+  ) async {
+    // Moving a mark used to cost two gestures — tap the rail row to select,
+    // then drag. The drag now takes hold of whatever is under it.
+    GeoPoint? grabbed;
+    GeoPoint? dragged;
     await tester.pumpWidget(
-      _host(draft: const LayoutDraft(), onTap: (GeoPoint p) => tapped = p),
+      _host(
+        draft: _draftWithCorner(),
+        onGrab: (GeoPoint p, double _) {
+          grabbed = p;
+          return true;
+        },
+        onDrag: (GeoPoint p) => dragged = p,
+      ),
+    );
+
+    await tester.dragFrom(
+      tester.getCenter(find.byType(TrackEditorOverlay)),
+      const Offset(60, 0),
+    );
+    await tester.pump();
+
+    expect(grabbed, isNotNull);
+    expect(dragged, isNotNull);
+  });
+
+  testWidgets('a tap reports where it landed, and how close counts', (
+    WidgetTester tester,
+  ) async {
+    GeoPoint? tapped;
+    double? tolerance;
+    await tester.pumpWidget(
+      _host(
+        draft: const LayoutDraft(),
+        onTap: (GeoPoint p, double t) {
+          tapped = p;
+          tolerance = t;
+        },
+      ),
     );
 
     await tester.tap(find.byType(TrackEditorOverlay));
     await tester.pump();
 
     expect(tapped, isNotNull);
+    // A fingertip at zoom 17 is a handful of metres, not the fixed 25 the
+    // controller used to assume at every zoom level.
+    expect(tolerance, closeTo(24 * _camera.metresPerPixel, 1e-6));
+    expect(tolerance, lessThan(25));
   });
 }

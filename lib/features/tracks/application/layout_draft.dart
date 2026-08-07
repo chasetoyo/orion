@@ -215,6 +215,13 @@ class LayoutDraft {
       (MarkRef(kind: MarkKind.corner, index: i), corners[i]),
   ];
 
+  /// Just the positions of [_selectable], for hit-testing a finger against the
+  /// map before deciding whether a drag belongs to the editor or to the map
+  /// underneath it. The reference is not needed to answer that.
+  List<GeoPoint> get draggablePoints => <GeoPoint>[
+    for (final (MarkRef _, GeoPoint at) in _selectable) at,
+  ];
+
   /// Selects the mark nearest [point], or clears the selection when the
   /// nearest is further than [toleranceMetres].
   ///

@@ -21,6 +21,7 @@ import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/maps/map_tile_source.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_map.dart';
 
 import '../support/fake_link_service.dart';
@@ -104,6 +105,16 @@ Future<void> _openMap(WidgetTester tester, {String layout = 'Default'}) async {
 /// there to look up.
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+/// Whether the map control holding [icon] can be actioned. It is always in the
+/// column; only its enabled state changes.
+bool _isEnabled(WidgetTester tester, Finder icon) =>
+    tester
+        .widget<RlIconButton>(
+          find.ancestor(of: icon, matching: find.byType(RlIconButton)),
+        )
+        .onPressed !=
+    null;
 
 void main() {
   testWidgets('a layout row opens the map rather than selecting outright', (
@@ -197,20 +208,24 @@ void main() {
     await tester.pumpWidget(_host(tiles: tiles));
     await _openMap(tester);
 
+    // The control keeps its slot and greys out instead of appearing on the
+    // first pan. Adding a button to the stack mid-gesture moved every other
+    // control in it out from under the finger.
     final Finder recentre = find.byIcon(Icons.filter_center_focus_rounded);
+    expect(recentre, findsOneWidget);
     expect(
-      recentre,
-      findsNothing,
+      _isEnabled(tester, recentre),
+      isFalse,
       reason: 'nothing to recentre until the camera has been moved',
     );
 
     await tester.drag(find.byType(RlMap), const Offset(-60, -40));
     await tester.pumpAndSettle();
-    expect(recentre, findsOneWidget);
+    expect(_isEnabled(tester, recentre), isTrue);
 
     await tester.tap(recentre);
     await tester.pumpAndSettle();
-    expect(recentre, findsNothing);
+    expect(_isEnabled(tester, recentre), isFalse);
   });
 
   testWidgets('the dark theme dims the tiles rather than dropping them', (

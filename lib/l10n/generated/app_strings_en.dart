@@ -499,6 +499,53 @@ class AppStringsEn extends AppStrings {
   String get trackEditorRailCollapse => 'Hide tools';
 
   @override
+  String get trackEditorTitleNewLayout => 'New layout';
+
+  @override
+  String get trackEditorTitleEditLayout => 'Edit layout';
+
+  @override
+  String get trackEditorUndo => 'Undo the last change';
+
+  @override
+  String get trackEditorZoomIn => 'Zoom in';
+
+  @override
+  String get trackEditorZoomOut => 'Zoom out';
+
+  @override
+  String get trackEditorHintStartPlaced =>
+      'Start line placed. Drag either post to adjust it.';
+
+  @override
+  String get trackEditorHintFinishPlaced =>
+      'Finish line placed. Drag either post to adjust it.';
+
+  @override
+  String get trackEditorMarksTitle => 'Placed marks';
+
+  @override
+  String get trackEditorMarksEmpty => 'Nothing placed with this tool yet.';
+
+  @override
+  String get trackEditorMarksOpen => 'Review what you have placed';
+
+  @override
+  String get trackEditorStartPlaced => 'Start line placed';
+
+  @override
+  String get trackEditorStartMissing => 'No start line yet';
+
+  @override
+  String get trackEditorFinishPlaced => 'Finish line placed';
+
+  @override
+  String get trackEditorFinishMissing => 'No finish line';
+
+  @override
+  String get trackEditorDeleteMarkShort => 'Delete';
+
+  @override
   String get trackEditorMarkStart => 'Start line';
 
   @override

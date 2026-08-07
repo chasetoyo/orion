@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import '../core/units/geo_bounds.dart';
@@ -63,6 +64,20 @@ class MapCamera {
 
   GeoPoint toGeo(Offset local) => WebMercator.unproject(local + origin, zoom);
 
+  /// Ground covered by one logical pixel, for turning a finger-sized target
+  /// into a distance on the earth.
+  ///
+  /// Mercator's scale climbs with latitude, so this is only exact along the
+  /// centre parallel — which is where a hit-test tolerance is measured from,
+  /// and the error across a phone-sized viewport is far below the slop a
+  /// fingertip brings anyway.
+  double get metresPerPixel =>
+      _equatorMetres *
+      math.cos(centre.latitude * math.pi / 180) /
+      WebMercator.worldSize(zoom);
+
+  static const double _equatorMetres = 40075016.686;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -93,6 +108,10 @@ class RlMap extends StatefulWidget {
     required this.attribution,
     required this.attributionSemanticLabel,
     required this.recentreSemanticLabel,
+    this.zoomInSemanticLabel,
+    this.zoomOutSemanticLabel,
+    this.leadingControls = const <Widget>[],
+    this.controlsInset = EdgeInsets.zero,
     this.onAttributionTap,
     this.overlayBuilder,
     super.key,
@@ -109,6 +128,22 @@ class RlMap extends StatefulWidget {
   final String attributionSemanticLabel;
   final String recentreSemanticLabel;
 
+  /// Supplying both adds the step-zoom pair to the control column. Worth it
+  /// wherever a pinch is the wrong instrument — placing a mark to within a few
+  /// metres means zooming without a second finger on the thing you are aiming
+  /// at.
+  final String? zoomInSemanticLabel;
+  final String? zoomOutSemanticLabel;
+
+  /// Caller-owned controls stacked above the map's own, so a screen that needs
+  /// its own map affordance gets one column rather than two competing ones.
+  final List<Widget> leadingControls;
+
+  /// Room to leave for whatever the caller has floating over the map. The
+  /// controls and the attribution both sit inside it, so a bottom sheet or a
+  /// tool dock never buries them.
+  final EdgeInsets controlsInset;
+
   final VoidCallback? onAttributionTap;
   final RlMapOverlayBuilder? overlayBuilder;
 
@@ -124,7 +159,7 @@ class RlMap extends StatefulWidget {
   State<RlMap> createState() => _RlMapState();
 }
 
-class _RlMapState extends State<RlMap> {
+class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
   MapCamera? _camera;
   Size _size = Size.zero;
   GeoBounds? _framed;
@@ -135,6 +170,28 @@ class _RlMapState extends State<RlMap> {
 
   double _gestureZoom = 0;
   GeoPoint? _gestureAnchor;
+
+  /// Built in [initState] rather than lazily. A `late final` here would be
+  /// created by the first thing that touched it — and on a map nobody zoomed,
+  /// that is `dispose`, where asking the mixin for a ticker means looking up an
+  /// inherited widget on an element that has already gone.
+  late AnimationController _stepper;
+  double _stepFrom = 0;
+  double _stepTo = 0;
+  GeoPoint? _stepAround;
+
+  @override
+  void initState() {
+    super.initState();
+    _stepper = AnimationController(vsync: this, duration: AppDurations.quick)
+      ..addListener(_onStep);
+  }
+
+  @override
+  void dispose() {
+    _stepper.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -148,6 +205,7 @@ class _RlMapState extends State<RlMap> {
           child: GestureDetector(
             onScaleStart: _onScaleStart,
             onScaleUpdate: _onScaleUpdate,
+            onScaleEnd: _onScaleEnd,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -156,7 +214,24 @@ class _RlMapState extends State<RlMap> {
                 // as whatever was behind the screen.
                 ColoredBox(color: palette.surface),
                 RepaintBoundary(
-                  child: _TileLayer(camera: camera, tiles: widget.tiles),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      // A coarser level held under the sharp one. Crossing a
+                      // level boundary replaces every tile at once, and the
+                      // replacements are not decoded yet — without something
+                      // beneath them the map blinks to empty on every pinch.
+                      // This level was already fetched on the way here, so it
+                      // paints on the same frame and the blink becomes a
+                      // half-second of softness.
+                      _TileLayer(
+                        camera: camera,
+                        tiles: widget.tiles,
+                        levelsBack: _TileLayer.backdropLevels,
+                      ),
+                      _TileLayer(camera: camera, tiles: widget.tiles),
+                    ],
+                  ),
                 ),
                 // Raster tiles are drawn for a light background. Dimming them
                 // in the dark theme is what keeps a bright rectangle from
@@ -166,23 +241,55 @@ class _RlMapState extends State<RlMap> {
                   ColoredBox(color: palette.canvas.withValues(alpha: 0.42)),
                 if (widget.overlayBuilder case final RlMapOverlayBuilder build)
                   build(context, camera),
-                if (_moved)
-                  Positioned(
-                    top: AppSpacing.md,
-                    right: AppSpacing.md,
-                    child: RlIconButton(
-                      icon: Icon(
-                        Icons.filter_center_focus_rounded,
-                        size: 20,
-                        color: palette.ink,
+                Positioned.fill(
+                  child: SafeArea(
+                    child: Padding(
+                      padding: widget.controlsInset,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: _MapControls(
+                            children: <Widget>[
+                              ...widget.leadingControls,
+                              if (widget.zoomInSemanticLabel
+                                  case final String label)
+                                _MapControl(
+                                  icon: Icons.add_rounded,
+                                  semanticLabel: label,
+                                  onPressed: _canZoomIn
+                                      ? () => _stepZoom(1)
+                                      : null,
+                                ),
+                              if (widget.zoomOutSemanticLabel
+                                  case final String label)
+                                _MapControl(
+                                  icon: Icons.remove_rounded,
+                                  semanticLabel: label,
+                                  onPressed: _canZoomOut
+                                      ? () => _stepZoom(-1)
+                                      : null,
+                                ),
+                              // Always in the column, disabled when the camera
+                              // is already framed. Adding it on the first pan
+                              // grew the stack under whatever finger had just
+                              // pressed zoom, and the second press of a pair
+                              // landed on the wrong button.
+                              _MapControl(
+                                icon: Icons.filter_center_focus_rounded,
+                                semanticLabel: widget.recentreSemanticLabel,
+                                onPressed: _moved ? _recentre : null,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      semanticLabel: widget.recentreSemanticLabel,
-                      onPressed: _recentre,
                     ),
                   ),
+                ),
                 Positioned(
-                  right: AppSpacing.sm,
-                  bottom: AppSpacing.sm,
+                  right: AppSpacing.sm + widget.controlsInset.right,
+                  bottom: AppSpacing.sm + widget.controlsInset.bottom,
                   child: _Attribution(
                     label: widget.attribution,
                     semanticLabel: widget.attributionSemanticLabel,
@@ -219,15 +326,87 @@ class _RlMapState extends State<RlMap> {
     maxZoom: widget.tiles.maxZoom,
   );
 
-  void _recentre() => setState(() {
-    _camera = _fit(_size);
-    _moved = false;
-  });
+  void _recentre() {
+    _stepper.stop();
+    setState(() {
+      _camera = _fit(_size);
+      _moved = false;
+    });
+  }
+
+  double get _maxZoom => widget.tiles.maxZoom.toDouble();
+
+  /// As far out as the pan box goes and no further.
+  ///
+  /// Clamping only the centre — which is all this used to do — let a pinch run
+  /// down to the tile source's own floor, and zoom 2 over a circuit is the
+  /// whole planet with the camera pinned to one paddock. The widest view worth
+  /// offering is the one where the box you are allowed to pan around already
+  /// fills the screen.
+  ///
+  /// The opening framing is a floor on that in turn. On a venue big enough that
+  /// the two-kilometre margin barely widens it, the box alone would work out
+  /// *tighter* than the view the map opened on, and a pinch outwards would jump
+  /// inwards.
+  double get _minZoom {
+    final double box = WebMercator.zoomToFit(
+      widget.bounds.padded(RlMap.panMargin),
+      _size,
+    );
+    final double opening = WebMercator.zoomToFit(
+      widget.bounds,
+      _size,
+      padding: RlMap.framePadding,
+    );
+    return math
+        .min(box, opening)
+        .clamp(widget.tiles.minZoom.toDouble(), _maxZoom);
+  }
+
+  bool get _canZoomIn => (_camera?.zoom ?? _maxZoom) < _maxZoom - 1e-3;
+  bool get _canZoomOut => (_camera?.zoom ?? _minZoom) > _minZoom + 1e-3;
+
+  /// A whole level, animated, about the middle of the screen.
+  ///
+  /// The pinch it replaces has to happen on top of the map, which is exactly
+  /// where the mark being aimed at is. Two fingers over the target is the
+  /// reason placing a corner accurately was guesswork.
+  void _stepZoom(double levels) {
+    final MapCamera? camera = _camera;
+    if (camera == null) return;
+
+    final double target = (camera.zoom + levels).clamp(_minZoom, _maxZoom);
+    if ((target - camera.zoom).abs() < 1e-6) return;
+
+    _stepFrom = camera.zoom;
+    _stepTo = target;
+    _stepAround = camera.centre;
+    _stepper
+      ..stop()
+      ..forward(from: 0);
+  }
+
+  void _onStep() {
+    final MapCamera? camera = _camera;
+    final GeoPoint? around = _stepAround;
+    if (camera == null || around == null) return;
+
+    final double t = AppCurves.standard.transform(_stepper.value);
+    setState(() {
+      _camera = _placed(
+        centre: around,
+        zoom: _stepFrom + (_stepTo - _stepFrom) * t,
+        size: camera.size,
+      );
+      _moved = true;
+    });
+  }
 
   void _onScaleStart(ScaleStartDetails details) {
     final MapCamera? camera = _camera;
     if (camera == null) return;
 
+    _stepper.stop();
     _gestureZoom = camera.zoom;
     // Remembered as a coordinate rather than a pixel: the pixel moves when the
     // zoom changes, and the whole point is that this spot doesn't.
@@ -242,10 +421,7 @@ class _RlMapState extends State<RlMap> {
     // A one-finger drag reports a scale of exactly 1, so panning falls out of
     // the same arithmetic as pinching rather than needing its own branch.
     final double zoom = (_gestureZoom + math.log(details.scale) / math.ln2)
-        .clamp(
-          widget.tiles.minZoom.toDouble(),
-          widget.tiles.maxZoom.toDouble(),
-        );
+        .clamp(_minZoom, _maxZoom);
 
     // Put the centre wherever it has to be for the grabbed coordinate to stay
     // under the fingers.
@@ -254,8 +430,8 @@ class _RlMapState extends State<RlMap> {
         Offset(camera.size.width / 2, camera.size.height / 2) -
         details.localFocalPoint;
 
-    final MapCamera next = MapCamera(
-      centre: _held(WebMercator.unproject(centrePixel, zoom)),
+    final MapCamera next = _placed(
+      centre: WebMercator.unproject(centrePixel, zoom),
       zoom: zoom,
       size: camera.size,
     );
@@ -267,11 +443,116 @@ class _RlMapState extends State<RlMap> {
     });
   }
 
-  GeoPoint _held(GeoPoint centre) {
+  void _onScaleEnd(ScaleEndDetails details) => _gestureAnchor = null;
+
+  MapCamera _placed({
+    required GeoPoint centre,
+    required double zoom,
+    required Size size,
+  }) {
+    return MapCamera(centre: _held(centre, zoom, size), zoom: zoom, size: size);
+  }
+
+  /// Holds the *viewport* inside the pan box, not the centre.
+  ///
+  /// Clamping the centre meant the box grew and shrank with the zoom in the
+  /// wrong direction: zoomed in it did nothing, and zoomed out it let the
+  /// framed circuit slide to a corner of the screen while the camera insisted
+  /// it was still centred on it. Working in world pixels puts the constraint
+  /// where it belongs — on what is actually visible.
+  GeoPoint _held(GeoPoint centre, double zoom, Size size) {
     final GeoBounds limit = widget.bounds.padded(RlMap.panMargin);
-    return GeoPoint(
-      latitude: centre.latitude.clamp(limit.south, limit.north),
-      longitude: centre.longitude.clamp(limit.west, limit.east),
+    final Offset northWest = WebMercator.project(
+      GeoPoint(latitude: limit.north, longitude: limit.west),
+      zoom,
+    );
+    final Offset southEast = WebMercator.project(
+      GeoPoint(latitude: limit.south, longitude: limit.east),
+      zoom,
+    );
+    final Offset at = WebMercator.project(centre, zoom);
+
+    return WebMercator.unproject(
+      Offset(
+        _within(at.dx, northWest.dx, southEast.dx, size.width),
+        _within(at.dy, northWest.dy, southEast.dy, size.height),
+      ),
+      zoom,
+    );
+  }
+
+  /// One axis of the clamp: half a viewport in from each edge, or the box's own
+  /// middle when the viewport is wider than the box has room to give.
+  static double _within(double value, double low, double high, double extent) {
+    final double half = extent / 2;
+    final double first = low + half;
+    final double last = high - half;
+    if (first > last) return (low + high) / 2;
+    return value.clamp(first, last);
+  }
+}
+
+/// The map's own affordances, grouped into one card rather than scattered.
+class _MapControls extends StatelessWidget {
+  const _MapControls({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    if (children.isEmpty) return const SizedBox.shrink();
+
+    return AnimatedSize(
+      duration: AppDurations.quick,
+      curve: AppCurves.standard,
+      alignment: Alignment.centerRight,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          // Translucent for the same reason the attribution is: these belong
+          // to the map, not to a panel parked on top of it.
+          color: palette.surface.withValues(alpha: 0.92),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+          border: Border.all(color: palette.hairline),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (int i = 0; i < children.length; i++) ...<Widget>[
+              if (i > 0)
+                SizedBox(
+                  width: 30,
+                  child: Divider(color: palette.hairline, height: 1),
+                ),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One button in a [_MapControls] stack.
+class _MapControl extends StatelessWidget {
+  const _MapControl({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String semanticLabel;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    // No disabled colour of its own: RlPressable already fades a control it
+    // cannot action, and dimming the icon as well double-fades it to nothing.
+    return RlIconButton.plain(
+      icon: Icon(icon, size: 22, color: context.palette.ink),
+      semanticLabel: semanticLabel,
+      onPressed: onPressed,
     );
   }
 }
@@ -282,10 +563,23 @@ class _RlMapState extends State<RlMap> {
 /// to meet the camera's fractional one. Scaling up by more than a factor of
 /// two is visibly soft, which is why the level is rounded rather than floored.
 class _TileLayer extends StatelessWidget {
-  const _TileLayer({required this.camera, required this.tiles});
+  const _TileLayer({
+    required this.camera,
+    required this.tiles,
+    this.levelsBack = 0,
+  });
 
   final MapCamera camera;
   final MapTileSource tiles;
+
+  /// How many levels coarser than the camera to draw. Zero is the sharp layer;
+  /// anything else is the backdrop held under it.
+  final int levelsBack;
+
+  /// Two levels back is four tiles' worth of detail lost, which is soft but
+  /// unmistakably the same map. One level is barely worth the draw; three is
+  /// mush.
+  static const int backdropLevels = 2;
 
   /// Tiles are placed at fractional pixel offsets, and neighbours that round
   /// apart leave a hairline of background showing through the seam. Half a
@@ -294,7 +588,10 @@ class _TileLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int zoom = camera.zoom.round().clamp(tiles.minZoom, tiles.maxZoom);
+    final int zoom = (camera.zoom.round() - levelsBack).clamp(
+      tiles.minZoom,
+      tiles.maxZoom,
+    );
     final double scale = math.pow(2, camera.zoom - zoom).toDouble();
     final double dimension = WebMercator.tileSize * scale;
 

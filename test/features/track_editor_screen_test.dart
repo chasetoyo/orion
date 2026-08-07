@@ -24,7 +24,7 @@ import '../support/scripted_http_service.dart';
 
 const GeoPoint _here = GeoPoint(latitude: 39.2360, longitude: -77.9713);
 
-Widget _host(TrackEditorTarget target) {
+Widget _host(TrackEditorTarget target, {ThemeData? theme}) {
   return ProviderScope(
     overrides: <Override>[
       trackStoreProvider.overrideWithValue(FakeTrackStore()),
@@ -41,7 +41,7 @@ Widget _host(TrackEditorTarget target) {
       linkServiceProvider.overrideWithValue(FakeLinkService()),
     ],
     child: MaterialApp(
-      theme: AppTheme.light(),
+      theme: theme ?? AppTheme.light(),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
       home: TrackEditorScreen(target: target),
@@ -75,10 +75,89 @@ void main() {
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('Next'));
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
 
     expect(find.byType(TrackEditorDetailsScreen), findsOneWidget);
+  });
+
+  testWidgets('the dock says what the next tap does', (
+    WidgetTester tester,
+  ) async {
+    // The hint copy has been in the ARB since the editor was written and
+    // nothing rendered it, so the screen never explained that a start line
+    // takes two taps.
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tap one edge of the start line.'), findsOneWidget);
+
+    await tester.tapAt(tester.getCenter(find.byType(RlMap)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Now tap the other edge.'), findsOneWidget);
+  });
+
+  testWidgets('tapping a placed mark selects it rather than placing another', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Corners'));
+    await tester.pumpAndSettle();
+
+    final Offset apex = tester.getCenter(find.byType(RlMap));
+    await tester.tapAt(apex);
+    await tester.pumpAndSettle();
+    expect(find.text('1 corner'), findsOneWidget);
+
+    // The second tap lands on the first apex. Before, every tap placed, and
+    // the only way to reach a mark again was the rail.
+    await tester.tapAt(apex);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Corner 1'), findsOneWidget);
+    expect(find.text('1 corner'), findsOneWidget);
+  });
+
+  testWidgets('undo takes back the last mark', (WidgetTester tester) async {
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Corners'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getCenter(find.byType(RlMap)) + const Offset(0, -60),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 corner'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Undo the last change'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 corner'), findsNothing);
+  });
+
+  testWidgets('deleting is reachable from the selection, not a rail', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Corners'));
+    await tester.pumpAndSettle();
+
+    final Offset apex = tester.getCenter(find.byType(RlMap));
+    await tester.tapAt(apex);
+    await tester.pumpAndSettle();
+    await tester.tapAt(apex);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 corner'), findsNothing);
   });
 
   testWidgets('leaving with marks placed asks first', (
@@ -106,5 +185,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Discard this track?'), findsNothing);
+  });
+
+  testWidgets('the dock fits a small phone, in both themes', (
+    WidgetTester tester,
+  ) async {
+    // The selection strip carries a mark name and two buttons on one row, and
+    // the tool dock four labelled segments. Both are the kind of thing that
+    // fits fine on the developer's device and overflows on a 360pt phone.
+    tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    for (final ThemeData theme in <ThemeData>[
+      AppTheme.light(),
+      AppTheme.dark(),
+    ]) {
+      await tester.pumpWidget(_host(const NewTrack(), theme: theme));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Corners'));
+      await tester.pumpAndSettle();
+
+      final Offset apex = tester.getCenter(find.byType(RlMap));
+      await tester.tapAt(apex);
+      await tester.pumpAndSettle();
+      await tester.tapAt(apex);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Corner 1'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
   });
 }

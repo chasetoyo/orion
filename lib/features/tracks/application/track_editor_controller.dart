@@ -30,6 +30,7 @@ class TrackEditorState {
     this.failure,
     this.createdTrackId,
     this.savedTrackId,
+    this.historyDepth = 0,
   });
 
   final TrackEditorTarget target;
@@ -40,6 +41,14 @@ class TrackEditorState {
   final List<TrackType> types;
   final bool isSaving;
   final AppFailure? failure;
+
+  /// How many steps back the editor can go. Mirrored out of the controller's
+  /// snapshot stack so the undo control rebuilds when it empties — the stack
+  /// itself stays out of the state, where comparing two of them on every tap
+  /// would cost more than the feature.
+  final int historyDepth;
+
+  bool get canUndo => historyDepth > 0;
 
   /// Set when a [NewTrack] save created the track but the layout request then
   /// failed. Retrying sends only the layout, so the driver does not end up
@@ -69,6 +78,7 @@ class TrackEditorState {
     AppFailure? failure,
     String? createdTrackId,
     String? savedTrackId,
+    int? historyDepth,
     bool clearFailure = false,
   }) {
     return TrackEditorState(
@@ -82,6 +92,7 @@ class TrackEditorState {
       failure: clearFailure ? null : (failure ?? this.failure),
       createdTrackId: createdTrackId ?? this.createdTrackId,
       savedTrackId: savedTrackId ?? this.savedTrackId,
+      historyDepth: historyDepth ?? this.historyDepth,
     );
   }
 
@@ -98,6 +109,7 @@ class TrackEditorState {
           other.failure == failure &&
           other.createdTrackId == createdTrackId &&
           other.savedTrackId == savedTrackId &&
+          other.historyDepth == historyDepth &&
           listEquals(other.types, types);
 
   @override
@@ -111,6 +123,7 @@ class TrackEditorState {
     failure,
     createdTrackId,
     savedTrackId,
+    historyDepth,
     Object.hashAll(types),
   );
 }
@@ -193,22 +206,92 @@ class TrackEditorController
     );
   }
 
-  /// A tap on the map, in the terms of whichever tool is active.
-  void placeAt(GeoPoint point) =>
-      _update(state.draft.placeAt(point, state.tool));
+  /// A tap on the map.
+  ///
+  /// Lands on a mark and it selects; lands in open ground and it places. The
+  /// two used to be different gestures in different places — taps only ever
+  /// placed, and the only way to reach a mark you had already put down was to
+  /// open the rail and find its row. Which mark a finger is over is not
+  /// ambiguous, so making the tap mean both is not a guess.
+  ///
+  /// [toleranceMetres] comes from the camera rather than being fixed: forty
+  /// metres is an unmissable target zoomed in and covers half the circuit
+  /// zoomed out, so the caller converts a finger's width at the current zoom.
+  void tapAt(GeoPoint point, {required double toleranceMetres}) {
+    final LayoutDraft hit = state.draft.selectAt(
+      point,
+      toleranceMetres: toleranceMetres,
+    );
+    if (hit.selection != null) {
+      _update(hit);
+      return;
+    }
+
+    _remember();
+    _update(state.draft.placeAt(point, state.tool));
+  }
+
+  /// A tap in open ground places, so the only way to place a mark deliberately
+  /// close to another one is to say so.
+  void placeAt(GeoPoint point) {
+    _remember();
+    _update(state.draft.placeAt(point, state.tool));
+  }
 
   void selectAt(GeoPoint point, {double toleranceMetres = 25}) =>
       _update(state.draft.selectAt(point, toleranceMetres: toleranceMetres));
 
+  /// Takes hold of whatever mark is under [point] so the drag that follows
+  /// moves it. Returns whether anything was caught.
+  bool grabAt(GeoPoint point, {required double toleranceMetres}) {
+    final LayoutDraft hit = state.draft.selectAt(
+      point,
+      toleranceMetres: toleranceMetres,
+    );
+    if (hit.selection == null) return false;
+
+    // One snapshot for the whole drag. Taking one per frame would fill the
+    // stack with a hundred indistinguishable positions and make undo useless.
+    _remember();
+    _update(hit);
+    return true;
+  }
+
   void moveSelected(GeoPoint to) => _update(state.draft.moveSelected(to));
 
-  void deleteSelected() => _update(state.draft.deleteSelected());
+  void deleteSelected() {
+    if (state.draft.selection == null) return;
+    _remember();
+    _update(state.draft.deleteSelected());
+  }
 
   void select(MarkRef? ref) => _update(
     ref == null
         ? state.draft.copyWith(clearSelection: true)
         : state.draft.copyWith(selection: ref),
   );
+
+  /// Steps the draft back one edit.
+  void undo() {
+    if (_history.isEmpty) return;
+    final LayoutDraft previous = _history.removeLast();
+    state = state.copyWith(
+      draft: previous,
+      historyDepth: _history.length,
+      clearFailure: true,
+    );
+  }
+
+  /// Snapshots taken before each edit. Bounded because a driver reaching for
+  /// undo wants the last few taps back, and keeping every state a forty-corner
+  /// circuit passed through is a lot of geometry to hold for nobody.
+  final List<LayoutDraft> _history = <LayoutDraft>[];
+  static const int _historyLimit = 40;
+
+  void _remember() {
+    _history.add(state.draft);
+    if (_history.length > _historyLimit) _history.removeAt(0);
+  }
 
   /// Sends whatever this target means by "save".
   ///
@@ -366,8 +449,11 @@ class TrackEditorController
     return null;
   }
 
-  void _update(LayoutDraft draft) =>
-      state = state.copyWith(draft: draft, clearFailure: true);
+  void _update(LayoutDraft draft) => state = state.copyWith(
+    draft: draft,
+    historyDepth: _history.length,
+    clearFailure: true,
+  );
 }
 
 final AutoDisposeNotifierProviderFamily<
