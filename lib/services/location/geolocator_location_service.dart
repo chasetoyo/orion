@@ -164,12 +164,20 @@ class GeolocatorLocationService implements LocationService {
       GeoPoint(latitude: position.latitude, longitude: position.longitude);
 
   PositionFix _toFix(geo.Position position) {
+    // iOS reports -1 as `CLLocation.speed`'s sentinel for "no valid speed
+    // this fix" — a routine brief signal wobble, not a car at a standstill.
+    // Passed through raw it reads as well under the crossing detector's
+    // minimum-speed gate, silently rejecting a flying crossing.
+    final double? speedMph = position.speed < 0
+        ? null
+        : position.speed * _mphPerMetrePerSecond;
+
     return PositionFix(
       position: _toGeoPoint(position),
       timestamp: position.timestamp.toUtc(),
       accuracyM: position.accuracy,
       altitudeM: position.altitude,
-      speedMph: position.speed * _mphPerMetrePerSecond,
+      speedMph: speedMph,
       heading: position.heading,
     );
   }
