@@ -2233,8 +2233,26 @@ abstract class AppStrings {
   /// No description provided for @timerTrackDraw.
   ///
   /// In en, this message translates to:
-  /// **'Draw it'**
+  /// **'Create track?'**
   String get timerTrackDraw;
+
+  /// No description provided for @timerFarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location warning'**
+  String get timerFarTitle;
+
+  /// No description provided for @timerFarBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It looks like you\'re not at the circuit yet. Session data may be inaccurate.'**
+  String timerFarBody(String name, String distance);
+
+  /// No description provided for @timerFarStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start anyway'**
+  String get timerFarStart;
 
   /// No description provided for @timerStartWaitingFix.
   ///
@@ -2253,6 +2271,66 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Use {device}'**
   String timerUseRaceBoxAgain(String device);
+
+  /// No description provided for @timerPhoneGpsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your phone\'s GPS?'**
+  String get timerPhoneGpsTitle;
+
+  /// No description provided for @timerPhoneGpsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {device} isn\'t sending anything right now. Your phone can time the session instead — it samples slower and less precisely, but it records.'**
+  String timerPhoneGpsBody(String device);
+
+  /// No description provided for @timerPhoneGpsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Use phone GPS'**
+  String get timerPhoneGpsConfirm;
+
+  /// No description provided for @timerPhoneGpsWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding you'**
+  String get timerPhoneGpsWaitingTitle;
+
+  /// No description provided for @timerPhoneGpsWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the phone where it can see the sky. The session starts as soon as there\'s a fix.'**
+  String get timerPhoneGpsWaitingBody;
+
+  /// No description provided for @timerPhoneGpsBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion needs location'**
+  String get timerPhoneGpsBlockedTitle;
+
+  /// No description provided for @timerPhoneGpsNeedsPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Orion needs background location access to record with the phone — a session keeps running with the screen off.'**
+  String get timerPhoneGpsNeedsPermission;
+
+  /// No description provided for @timerPhoneGpsNeedsService.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off on this phone, so there\'s nothing to record from.'**
+  String get timerPhoneGpsNeedsService;
+
+  /// No description provided for @timerPhoneGpsAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location'**
+  String get timerPhoneGpsAllow;
+
+  /// No description provided for @timerPhoneGpsSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get timerPhoneGpsSettings;
 
   /// No description provided for @timerWarnTitle.
   ///

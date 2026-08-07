@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
+import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/application/start_warning_preference.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
@@ -30,6 +33,7 @@ import 'package:orion/services/location/location_service.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
+import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_map.dart';
@@ -85,7 +89,9 @@ Widget _host({
   ScriptedHttpService? http,
   bool warnBeforeStart = true,
   bool hasFix = true,
+  Stream<PositionFix>? fixes,
   String? pairedObdAdapter,
+  String? pairedRaceBox,
   bool dark = false,
   List<StoredTrack> catalogue = const <StoredTrack>[],
   GeoPoint? here,
@@ -103,12 +109,23 @@ Widget _host({
   if (pairedObdAdapter != null) {
     keyValueStore.setString(pairedObdAdapterKey, pairedObdAdapter);
   }
+  if (pairedRaceBox != null) {
+    keyValueStore.setString(pairedRaceBoxKey, pairedRaceBox);
+  }
 
   final FakeBluetoothService bluetooth = FakeBluetoothService();
   if (pairedObdAdapter != null) {
     // Paired, and not answering — the only shape that reaches the pre-start
     // warning at all.
     bluetooth.connectFailures[pairedObdAdapter] = const BluetoothFailure(
+      BluetoothFailureReason.deviceNotFound,
+    );
+  }
+  if (pairedRaceBox != null) {
+    // Same shape, and the only one worth setting up: a logger that answers
+    // needs no fallback, and the fallback is the whole reason a test pairs one
+    // here.
+    bluetooth.connectFailures[pairedRaceBox] = const BluetoothFailure(
       BluetoothFailureReason.deviceNotFound,
     );
   }
@@ -134,9 +151,11 @@ Widget _host({
       // the readiness tiles never resolve.
       bluetoothServiceProvider.overrideWithValue(bluetooth),
       gpsPreviewProvider.overrideWith(
-        (Ref ref) => hasFix
-            ? Stream<PositionFix>.value(_fix)
-            : const Stream<PositionFix>.empty(),
+        (Ref ref) =>
+            fixes ??
+            (hasFix
+                ? Stream<PositionFix>.value(_fix)
+                : const Stream<PositionFix>.empty()),
       ),
       keyValueStoreProvider.overrideWithValue(keyValueStore),
     ],
@@ -621,6 +640,106 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(StopwatchScreen, skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('a logger that will not answer offers the phone instead', (
+    WidgetTester tester,
+  ) async {
+    // The complaint: a RaceBox that died left Start greyed out and the driver
+    // with no way to time the session on the phone in their hand.
+    await tester.pumpWidget(
+      _host(pairedRaceBox: 'RACEBOX-123', warnBeforeStart: false),
+    );
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    expect(container.read(sessionReadinessProvider).canStart, isFalse);
+
+    await tester.tap(find.text('Start session'));
+    await tester.pumpAndSettle();
+
+    // Asked, not assumed. Switching receivers behind a driver's back would
+    // record a session at 1 Hz without ever saying so.
+    expect(find.text("Use your phone's GPS?"), findsOneWidget);
+    expect(container.read(phoneGpsOverrideProvider), isFalse);
+
+    await tester.tap(find.text('Use phone GPS'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(container.read(phoneGpsOverrideProvider), isTrue);
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
+
+    await tester.runAsync(
+      () => container.read(sessionRecorderProvider.notifier).stop(),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('the fallback waits for a fix rather than opening a stopwatch '
+      'with nothing to show', (WidgetTester tester) async {
+    // The gate does not move just because the source did: a driver who has
+    // committed to a session can do nothing about a receiver still searching,
+    // and one still on this screen can put the phone on the dash.
+    final StreamController<PositionFix> fixes =
+        StreamController<PositionFix>.broadcast();
+    addTearDown(fixes.close);
+
+    await tester.pumpWidget(
+      _host(
+        pairedRaceBox: 'RACEBOX-123',
+        warnBeforeStart: false,
+        fixes: fixes.stream,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start session'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use phone GPS'));
+    // Not `pumpAndSettle`: the waiting state animates for as long as it is up,
+    // which is the point of it.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Finding you'), findsOneWidget);
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsNothing);
+
+    fixes.add(_fix);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    await tester.runAsync(
+      () => container.read(sessionRecorderProvider.notifier).stop(),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('backing out of the fallback starts nothing', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(pairedRaceBox: 'RACEBOX-123', warnBeforeStart: false),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start session'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(StopwatchScreen, skipOffstage: false), findsNothing);
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    expect(container.read(phoneGpsOverrideProvider), isFalse);
   });
 
   testWidgets('the whole screen renders in the dark theme too', (

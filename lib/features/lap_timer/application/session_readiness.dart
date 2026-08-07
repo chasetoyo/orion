@@ -202,6 +202,22 @@ class SessionReadiness {
   /// rather than "no".
   bool get isSettling => gps.isWorking;
 
+  /// Whether the driver could go out on the handset instead.
+  ///
+  /// The escape hatch from a logger that is flat, asleep or in the other car.
+  /// Without it a paired RaceBox that will not answer was a dead Start button
+  /// and nothing else — the phone in the driver's hand has a receiver in it,
+  /// and refusing to time laps on hardware they own less of is not a decision
+  /// this app gets to make for them.
+  ///
+  /// [ReadySlot.usesPhone] is false exactly when a logger is supposed to be
+  /// covering this slot, so this is "there is a logger, and it is not doing the
+  /// job". Deliberately not narrowed to [ReadySlotState.blocked]: a logger that
+  /// is out of range cycles between connecting and blocked every scan window,
+  /// and a Start button that greyed itself out every twelve seconds would be
+  /// worse than one that stays live and explains itself when tapped.
+  bool get canFallBackToPhone => !gps.usesPhone && !gps.isReady;
+
   /// Hardware the driver owns that will not be recorded from.
   ///
   /// Only ever the vehicle adapter: GPS is gated by [canStart], and a slot with

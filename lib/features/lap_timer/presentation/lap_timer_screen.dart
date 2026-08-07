@@ -5,12 +5,14 @@ import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/units/measurement_labels.dart';
+import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/location/location_providers.dart';
-import '../../../services/location/location_service.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
+import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_list_row.dart';
@@ -24,7 +26,9 @@ import '../../devices/presentation/device_detail_screen.dart';
 import '../../devices/presentation/devices_screen.dart';
 import '../../devices/presentation/pairing_screen.dart';
 import '../../devices/presentation/widgets/device_card.dart';
+import '../../settings/application/units_controller.dart';
 import '../../shell/shell_tab.dart';
+import '../application/location_access.dart';
 import '../application/nearest_track.dart';
 import '../application/recording_upload_controller.dart';
 import '../application/selected_track_controller.dart';
@@ -32,6 +36,7 @@ import '../application/session_readiness.dart';
 import '../application/session_recorder.dart';
 import '../application/start_warning_preference.dart';
 import 'stopwatch_screen.dart';
+import 'widgets/phone_gps_sheet.dart';
 import 'widgets/pre_start_sheet.dart';
 import 'widgets/ready_tile.dart';
 import 'widgets/timer_track_card.dart';
@@ -48,21 +53,41 @@ class LapTimerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final TimerTrack? timerTrack = ref.watch(timerTrackProvider).valueOrNull;
+    final AsyncValue<TimerTrack?> timerTrack = ref.watch(timerTrackProvider);
 
     return RlScaffold(
-      body: timerTrack == null
-          ? const _NoTrack()
-          : _TrackReady(timerTrack: timerTrack),
+      body: switch (timerTrack) {
+        AsyncData<TimerTrack?>(value: final TimerTrack track?) => _TrackReady(
+          timerTrack: track,
+        ),
+        AsyncData<TimerTrack?>() => const _NoTrack(),
+        _ => const _Settling(),
+      },
     );
   }
 }
 
-/// Nothing picked, and nothing nearby to pick for them.
+/// The wait for a first fix, or for the catalogue.
 ///
-/// Two ways out, because there are genuinely two situations: a driver at a
-/// circuit Orion knows, who needs the catalog, and a driver at one it does not,
-/// who needs a pen.
+/// Deliberately not the empty state: the answer is on its way, and telling a
+/// driver they have no track only to replace it a second later is worse than
+/// saying nothing.
+class _Settling extends StatelessWidget {
+  const _Settling();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(child: RlActivityDots());
+  }
+}
+
+/// Nothing picked, and nothing anywhere to pick for them.
+///
+/// Only reachable with an empty catalogue or a phone that will not say where it
+/// is — anything else gets the closest track stood up instead. Two ways out,
+/// because there are genuinely two situations: a driver at a circuit Orion
+/// knows, who needs the catalog, and a driver at one it does not, who needs a
+/// pen.
 class _NoTrack extends ConsumerWidget {
   const _NoTrack();
 
@@ -152,8 +177,8 @@ class _TrackReady extends ConsumerWidget {
 /// Where a pre-flight slot leads.
 ///
 /// A GPS slot blocked by the phone's own location permission or service goes
-/// straight to [_resolveLocationBlock] — there is no device to send a driver
-/// to for that, so the tap acts instead of navigating.
+/// straight to [clearLocationBlock] — there is no device to send a driver to
+/// for that, so the tap acts instead of navigating.
 ///
 /// Otherwise: nothing paired means pairing. Something paired means its detail
 /// screen, which needs a whole [ApiDevice] — and the local pairing mirror
@@ -176,8 +201,9 @@ Future<void> _openSlot(
   ReadySlot slot,
 ) async {
   final ReadyBlocker? blocker = slot.blocker;
-  if (slot.kind == ReadySlotKind.gps && _isLocationBlocker(blocker)) {
-    await _resolveLocationBlock(ref, blocker!);
+  if (slot.kind == ReadySlotKind.gps && isLocationBlocker(blocker)) {
+    await clearLocationBlock(ref.read(locationServiceProvider), blocker!);
+    ref.invalidate(locationAvailabilityProvider);
     return;
   }
 
@@ -202,39 +228,6 @@ Future<void> _openSlot(
   await navigator.push(
     known == null ? DevicesScreen.route() : DeviceDetailScreen.route(known),
   );
-}
-
-bool _isLocationBlocker(ReadyBlocker? blocker) => switch (blocker) {
-  ReadyBlocker.locationPermission ||
-  ReadyBlocker.locationSettings ||
-  ReadyBlocker.locationService => true,
-  _ => false,
-};
-
-/// Asks for location directly, the way [PairingScreen] asks for a device —
-/// no RaceBox is involved when the phone's own receiver is what a driver is
-/// falling back to, so nothing here should send them toward one.
-Future<void> _resolveLocationBlock(WidgetRef ref, ReadyBlocker blocker) async {
-  final LocationService service = ref.read(locationServiceProvider);
-  switch (blocker) {
-    case ReadyBlocker.locationPermission:
-      final LocationAvailability before = await service.availability();
-      final LocationAvailability after = await service.requestAlways();
-      // A foreground-only grant that survives the escalation means no prompt
-      // was shown and none ever will be: Android 11+ only takes the
-      // background tier from the app's own settings page, and iOS will not
-      // re-ask once Always has been declined once.
-      if (after == LocationAvailability.grantedWhileInUse && after == before) {
-        await service.openAppSettings();
-      }
-    case ReadyBlocker.locationSettings:
-      await service.openAppSettings();
-    case ReadyBlocker.locationService:
-      await service.openLocationSettings();
-    default:
-      return;
-  }
-  ref.invalidate(locationAvailabilityProvider);
 }
 
 ApiDevice? _findDevice(WidgetRef ref, String hardwareId) {
@@ -331,17 +324,67 @@ class _StartFooter extends ConsumerWidget {
   final TimerTrack timerTrack;
   final SessionReadiness readiness;
 
+  /// The track is somewhere else entirely — say how far, and let them decide.
+  ///
+  /// The timer stands the closest catalogue track up by default, and "closest"
+  /// is not "close": from home that is whichever circuit happens to be least
+  /// far away. Timing against it produces a session on a start line the car
+  /// never crossed. Still a sheet rather than a dead button, because the driver
+  /// is the one who knows whether they are about to set off, and a distance we
+  /// cannot measure is never an objection.
+  Future<bool> _confirmDistance(BuildContext context, WidgetRef ref) async {
+    final Distance? away = ref.read(timerTrackDistanceProvider);
+    if (away == null || away.metres <= kTrackProximityRadius.metres) {
+      return true;
+    }
+
+    final AppStrings strings = context.strings;
+    final bool? go = await RlSheet.confirm(
+      context: context,
+      title: strings.timerFarTitle,
+      message: strings.timerFarBody(
+        timerTrack.track.track.name,
+        away.awayLabel(ref.read(unitsProvider), strings),
+      ),
+      confirmLabel: strings.timerFarStart,
+      cancelLabel: strings.actionCancel,
+      icon: Icons.place_outlined,
+    );
+    return go == true;
+  }
+
   Future<void> _start(BuildContext context, WidgetRef ref) async {
     final LapTimerSetup? setup = timerTrack.track.setup;
     if (setup == null) return;
 
+    // Asked before anything else. Every other gate below is about hardware,
+    // and there is no point settling a receiver for a session at a circuit
+    // three hundred miles away.
+    if (!await _confirmDistance(context, ref)) return;
+    if (!context.mounted) return;
+
+    // The button is live and GPS is not covered, which leaves exactly one
+    // reading: a paired logger that is not answering, and a driver who tapped
+    // Start anyway. The sheet takes the decision and then holds them until the
+    // handset actually has a fix, so nothing below this line has to care which
+    // receiver got them here.
+    if (!readiness.canStart) {
+      final bool onPhone = await showPhoneGpsSheet(context: context);
+      if (!onPhone || !context.mounted) return;
+    }
+
+    // Re-read rather than trusting the value this footer was built with: the
+    // sheet above changed the GPS source and waited out a fix, which is long
+    // enough for the adapter to have come or gone as well.
+    final SessionReadiness current = ref.read(sessionReadinessProvider);
+
     // Only ever about hardware the driver owns and we cannot reach. A slot with
     // nothing paired is not a disappointment, and GPS never gets here at all —
-    // the button is dead until it is live.
-    if (readiness.warnings.isNotEmpty && ref.read(warnBeforeStartProvider)) {
+    // it is settled by the gate above.
+    if (current.warnings.isNotEmpty && ref.read(warnBeforeStartProvider)) {
       final PreStartChoice? choice = await showPreStartSheet(
         context: context,
-        readiness: readiness,
+        readiness: current,
       );
       if (!context.mounted) return;
 
@@ -355,7 +398,7 @@ class _StartFooter extends ConsumerWidget {
         // reach it — and offering to pair it again would be answering a
         // question nobody asked.
         case PreStartChoice.fix:
-          await _openSlot(context, ref, readiness.warnings.first);
+          await _openSlot(context, ref, current.warnings.first);
           return;
         case PreStartChoice.startAndSilence:
           await ref.read(warnBeforeStartProvider.notifier).set(value: false);
@@ -391,7 +434,16 @@ class _StartFooter extends ConsumerWidget {
     // driver who has committed to a session can do nothing about a receiver
     // with no fix; a driver still looking at this screen can move the car,
     // wake the logger, or fall back to the handset.
-    final bool canStart = timerTrack.track.canTimeLaps && readiness.canStart;
+    //
+    // **Falling back is one of the ways through the gate, not a way around
+    // it.** A paired logger that will not answer used to grey the button out
+    // and leave the driver there — the phone in their hand has a receiver, and
+    // the only thing missing was somewhere to say so. Tapping Start with a
+    // quiet logger opens that conversation; it still does not open a stopwatch
+    // without a fix.
+    final bool canTime = timerTrack.track.canTimeLaps;
+    final bool canStart = canTime && readiness.canStart;
+    final bool canAsk = canTime && readiness.canFallBackToPhone;
 
     return Container(
       decoration: BoxDecoration(
@@ -406,7 +458,10 @@ class _StartFooter extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                if (!canStart && readiness.isSettling) ...<Widget>[
+                // Only while the button is genuinely dead. Printed above a live
+                // one it would read as an instruction to wait, when the whole
+                // point is that the driver no longer has to.
+                if (!canStart && !canAsk && readiness.isSettling) ...<Widget>[
                   Text(
                     strings.timerStartWaitingFix,
                     style: context.typography.labelSmall?.copyWith(
@@ -417,7 +472,9 @@ class _StartFooter extends ConsumerWidget {
                 ],
                 RlButton(
                   label: strings.lapTimerStart,
-                  onPressed: canStart ? () => _start(context, ref) : null,
+                  onPressed: canStart || canAsk
+                      ? () => _start(context, ref)
+                      : null,
                 ),
               ],
             ),

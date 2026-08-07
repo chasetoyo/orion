@@ -33,6 +33,7 @@ StoredTrack _track({
 const GeoPoint _paddock = GeoPoint(latitude: 39.10, longitude: -77.90);
 const GeoPoint _nearby = GeoPoint(latitude: 39.20, longitude: -77.90);
 const GeoPoint _faraway = GeoPoint(latitude: 45.00, longitude: -77.90);
+const GeoPoint _further = GeoPoint(latitude: 50.00, longitude: -77.90);
 
 void main() {
   test('returns the closest track inside the radius', () {
@@ -88,6 +89,20 @@ void main() {
       findNearestTrack(tracks: const <StoredTrack>[], origin: _paddock),
       isNull,
     );
+  });
+
+  test('no radius takes the closest track however far away it is', () {
+    final NearbyTrack? found = findNearestTrack(
+      tracks: <StoredTrack>[
+        _track(id: 'far', name: 'Far', center: _faraway),
+        _track(id: 'further', name: 'Further', center: _further),
+      ],
+      origin: _paddock,
+      radius: null,
+    );
+
+    expect(found?.track.id, 'far');
+    expect(found!.distance.kilometres, greaterThan(25));
   });
 
   test('a narrower radius can rule the same track out', () {

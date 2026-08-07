@@ -1259,7 +1259,18 @@ class AppStringsEn extends AppStrings {
   String get timerTrackNotAtTrack => 'No nearby tracks found';
 
   @override
-  String get timerTrackDraw => 'Draw it';
+  String get timerTrackDraw => 'Create track?';
+
+  @override
+  String get timerFarTitle => 'Location warning';
+
+  @override
+  String timerFarBody(String name, String distance) {
+    return 'It looks like you\'re not at the circuit yet. Session data may be inaccurate.';
+  }
+
+  @override
+  String get timerFarStart => 'Start anyway';
 
   @override
   String get timerStartWaitingFix => 'Waiting for a GPS fix…';
@@ -1272,6 +1283,41 @@ class AppStringsEn extends AppStrings {
   String timerUseRaceBoxAgain(String device) {
     return 'Use $device';
   }
+
+  @override
+  String get timerPhoneGpsTitle => 'Use your phone\'s GPS?';
+
+  @override
+  String timerPhoneGpsBody(String device) {
+    return 'Your $device isn\'t sending anything right now. Your phone can time the session instead — it samples slower and less precisely, but it records.';
+  }
+
+  @override
+  String get timerPhoneGpsConfirm => 'Use phone GPS';
+
+  @override
+  String get timerPhoneGpsWaitingTitle => 'Finding you';
+
+  @override
+  String get timerPhoneGpsWaitingBody =>
+      'Keep the phone where it can see the sky. The session starts as soon as there\'s a fix.';
+
+  @override
+  String get timerPhoneGpsBlockedTitle => 'Orion needs location';
+
+  @override
+  String get timerPhoneGpsNeedsPermission =>
+      'Orion needs background location access to record with the phone — a session keeps running with the screen off.';
+
+  @override
+  String get timerPhoneGpsNeedsService =>
+      'Location is switched off on this phone, so there\'s nothing to record from.';
+
+  @override
+  String get timerPhoneGpsAllow => 'Allow location';
+
+  @override
+  String get timerPhoneGpsSettings => 'Open settings';
 
   @override
   String get timerWarnTitle => 'Start without your adapter?';

@@ -6,6 +6,7 @@ import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/devices/application/device_connection_controller.dart';
+import 'package:orion/features/devices/application/manual_disconnects.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
@@ -216,6 +217,73 @@ void main() {
       );
     },
   );
+
+  test('a device the driver disconnected is left alone by the sweep', () async {
+    // The complaint this exists for: Disconnect dropped the link and the very
+    // next sweep opened it again, so the button appeared to do nothing.
+    final FakeBluetoothService bluetooth = FakeBluetoothService();
+    final ProviderContainer container = _container(
+      bluetooth: bluetooth,
+      raceBox: 'RACEBOX-123',
+      adapter: 'AA:BB:CC:DD:EE:FF',
+    );
+    await pumpEventQueue();
+
+    final DeviceConnectionController controller = container.read(
+      deviceConnectionControllerProvider.notifier,
+    );
+    await controller.disconnect('RACEBOX-123');
+    bluetooth.connectRequests.clear();
+
+    await controller.reconnectRemembered();
+
+    // The adapter is not what was disconnected, and is reached as usual — the
+    // hold is per device, not a switch that stops the sweep.
+    expect(
+      bluetooth.connectRequests,
+      <({String hardwareId, ApiDeviceType type})>[
+        (hardwareId: 'AA:BB:CC:DD:EE:FF', type: ApiDeviceType.veepeak),
+      ],
+    );
+    expect(container.read(manualDisconnectsProvider), <String>{'RACEBOX-123'});
+  });
+
+  test('asking to connect again takes the hold off', () async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService();
+    final ProviderContainer container = _container(
+      bluetooth: bluetooth,
+      raceBox: 'RACEBOX-123',
+    );
+    await pumpEventQueue();
+
+    final DeviceConnectionController controller = container.read(
+      deviceConnectionControllerProvider.notifier,
+    );
+    await controller.disconnect('RACEBOX-123');
+    await controller.connect('RACEBOX-123', ApiDeviceType.raceBoxMini);
+    bluetooth.connectRequests.clear();
+
+    expect(container.read(manualDisconnectsProvider), isEmpty);
+
+    await controller.reconnectRemembered();
+    expect(bluetooth.connectRequests, hasLength(1));
+  });
+
+  test('unpairing takes the hold off with everything else', () async {
+    // A standing "leave it alone" outliving the device it was about would
+    // silently refuse to connect the next device to claim the identifier.
+    final FakeBluetoothService bluetooth = FakeBluetoothService();
+    final ProviderContainer container = _container(bluetooth: bluetooth);
+    final DeviceConnectionController controller = container.read(
+      deviceConnectionControllerProvider.notifier,
+    );
+
+    await controller.connect('RACEBOX-123', ApiDeviceType.raceBoxMini);
+    await controller.disconnect('RACEBOX-123');
+    controller.forget('RACEBOX-123');
+
+    expect(container.read(manualDisconnectsProvider), isEmpty);
+  });
 
   test('unpairing forgets what we knew about the device', () async {
     // A stale "couldn't find it" outliving its device would reappear against

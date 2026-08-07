@@ -4,6 +4,7 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/devices/application/manual_disconnects.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/services/api/models/api_device.dart';
@@ -240,6 +241,49 @@ void main() {
       expect(_resolve(quality: null).canStart, isFalse);
     });
 
+    test('a paired logger that is not covering GPS offers the handset', () {
+      // The whole reason the Start button is live with a dead RaceBox: the
+      // phone has a receiver in it, and this is the flag that says so.
+      expect(
+        _resolve(
+          raceBoxId: 'rb-1',
+          links: const <String, DeviceLinkState>{
+            'rb-1': DeviceLinkState.disconnected,
+          },
+        ).canFallBackToPhone,
+        isTrue,
+      );
+      // Still true mid-scan. A logger out of range cycles between connecting
+      // and blocked every twelve seconds, and a button that greyed itself out
+      // on that rhythm would be worse than one that stays live.
+      expect(
+        _resolve(
+          raceBoxId: 'rb-1',
+          links: const <String, DeviceLinkState>{
+            'rb-1': DeviceLinkState.connecting,
+          },
+        ).canFallBackToPhone,
+        isTrue,
+      );
+      // Nothing to fall back *from*: the phone is already the source, whether
+      // because nothing is paired or because the driver already said so.
+      expect(_resolve().canFallBackToPhone, isFalse);
+      expect(
+        _resolve(raceBoxId: 'rb-1', usePhoneGps: true).canFallBackToPhone,
+        isFalse,
+      );
+      // A logger that is doing its job is not a fallback question.
+      expect(
+        _resolve(
+          raceBoxId: 'rb-1',
+          links: const <String, DeviceLinkState>{
+            'rb-1': DeviceLinkState.connected,
+          },
+        ).canFallBackToPhone,
+        isFalse,
+      );
+    });
+
     test('a session that cannot start yet says it is still settling', () {
       expect(_resolve(quality: null).isSettling, isTrue);
       expect(
@@ -378,6 +422,69 @@ void main() {
         container.read(sessionReadinessProvider).gps.state,
         ReadySlotState.acquiring,
       );
+    });
+
+    test('a logger the driver disconnected by hand is not reached for '
+        'again', () async {
+      // The other half of the rule above, and the complaint it came from: the
+      // preview treats a dropped link as a reason to open a fresh one, which
+      // is right for a RaceBox that went out of range and wrong for one the
+      // driver just tapped Disconnect on. Tapped it and watched it reconnect
+      // on its own, in fact — this is the assertion that it does not.
+      final FakeBluetoothService bluetooth = FakeBluetoothService()
+        ..raceBoxFixes_ = <PositionFix>[
+          PositionFix(
+            position: const GeoPoint(latitude: 45, longitude: -122),
+            timestamp: DateTime.utc(2026, 8, 6),
+            accuracyM: 1,
+            satellites: 16,
+          ),
+        ]
+        ..setLink('rb-1', DeviceLinkState.connected);
+
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
+        ..setString(pairedRaceBoxKey, 'rb-1');
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          keyValueStoreProvider.overrideWithValue(prefs),
+          locationServiceProvider.overrideWithValue(FakeLocationService()),
+          bluetoothServiceProvider.overrideWithValue(bluetooth),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(sessionReadinessProvider);
+      await pumpEventQueue();
+      await pumpEventQueue();
+      expect(
+        container.read(sessionReadinessProvider).gps.state,
+        ReadySlotState.ready,
+      );
+      final int settledRequests = bluetooth.raceBoxRequests.length;
+
+      // What the Disconnect button does, in the order it does it.
+      container.read(manualDisconnectsProvider.notifier).hold('rb-1');
+      bluetooth
+        ..raceBoxFixes_ = <PositionFix>[]
+        ..setLink('rb-1', DeviceLinkState.disconnected);
+      await pumpEventQueue();
+      await pumpEventQueue();
+
+      expect(
+        bluetooth.raceBoxRequests.length,
+        settledRequests,
+        reason: 'the preview must not reopen the link the driver just closed',
+      );
+      expect(
+        container.read(sessionReadinessProvider).gps.state,
+        ReadySlotState.blocked,
+      );
+
+      // And it comes back the moment they ask for it back.
+      container.read(manualDisconnectsProvider.notifier).release('rb-1');
+      await pumpEventQueue();
+      expect(bluetooth.raceBoxRequests.length, greaterThan(settledRequests));
     });
   });
 }

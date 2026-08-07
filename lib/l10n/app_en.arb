@@ -547,7 +547,17 @@
   "timerTrackSwitch": "Switch",
   "timerTrackSuggested": "Nearest track",
   "timerTrackNotAtTrack": "No nearby tracks found",
-  "timerTrackDraw": "Draw it",
+  "timerTrackDraw": "Create track?",
+
+  "timerFarTitle": "Location warning",
+  "timerFarBody": "It looks like you're not at the circuit yet. Session data may be inaccurate.",
+  "@timerFarBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "distance": { "type": "String" }
+    }
+  },
+  "timerFarStart": "Start anyway",
 
   "timerStartWaitingFix": "Waiting for a GPS fix\u2026",
   "timerUsingPhoneGps": "Recording with the phone's GPS this session.",
@@ -555,6 +565,20 @@
   "@timerUseRaceBoxAgain": {
     "placeholders": { "device": { "type": "String" } }
   },
+
+  "timerPhoneGpsTitle": "Use your phone's GPS?",
+  "timerPhoneGpsBody": "Your {device} isn't sending anything right now. Your phone can time the session instead — it samples slower and less precisely, but it records.",
+  "@timerPhoneGpsBody": {
+    "placeholders": { "device": { "type": "String" } }
+  },
+  "timerPhoneGpsConfirm": "Use phone GPS",
+  "timerPhoneGpsWaitingTitle": "Finding you",
+  "timerPhoneGpsWaitingBody": "Keep the phone where it can see the sky. The session starts as soon as there's a fix.",
+  "timerPhoneGpsBlockedTitle": "Orion needs location",
+  "timerPhoneGpsNeedsPermission": "Orion needs background location access to record with the phone — a session keeps running with the screen off.",
+  "timerPhoneGpsNeedsService": "Location is switched off on this phone, so there's nothing to record from.",
+  "timerPhoneGpsAllow": "Allow location",
+  "timerPhoneGpsSettings": "Open settings",
 
   "timerWarnTitle": "Start without your adapter?",
   "timerWarnPhoneGps": "Your RaceBox isn't connected, so your phone's GPS will be used. It samples slower and less precisely.",

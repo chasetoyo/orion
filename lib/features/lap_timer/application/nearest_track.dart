@@ -36,12 +36,16 @@ class NearbyTrack {
 
 /// The closest track within [radius], or null.
 ///
+/// A null [radius] means no limit: whatever is closest, however far. That is
+/// the timer's default pick rather than a claim about where the driver is —
+/// "at a track" is the bounded question, and it keeps [kTrackProximityRadius].
+///
 /// A plain function so the radius rule can be tested without a container, the
 /// same way `applyTrackFilters` is.
 NearbyTrack? findNearestTrack({
   required List<StoredTrack> tracks,
   required GeoPoint? origin,
-  Distance radius = kTrackProximityRadius,
+  Distance? radius = kTrackProximityRadius,
 }) {
   if (origin == null) return null;
 
@@ -53,7 +57,7 @@ NearbyTrack? findNearestTrack({
     if (centre == null) continue;
 
     final Distance distance = haversineBetween(origin, centre);
-    if (distance.metres > radius.metres) continue;
+    if (radius != null && distance.metres > radius.metres) continue;
     if (best == null || distance.metres < best.distance.metres) {
       best = NearbyTrack(track: track, distance: distance);
     }
@@ -70,6 +74,26 @@ final Provider<NearbyTrack?> nearestTrackProvider = Provider<NearbyTrack?>((
     origin: ref.watch(currentPositionProvider).valueOrNull,
   );
 }, name: 'nearestTrack');
+
+/// The closest track in the catalogue at any distance, or null when the phone
+/// does not know where it is.
+///
+/// What the timer stands up when the driver has never picked anything. An
+/// unpicked timer used to fall back to [nearestTrackProvider] and so showed an
+/// empty screen to everyone outside the 25 km ring — which is every driver at
+/// home, on the first launch and after a cache clear. A far-away circuit is a
+/// worse guess than a near one, but it is a screen with a track on it, and the
+/// nudges beside it already say "no nearby tracks found" and offer the pen.
+final Provider<NearbyTrack?> closestTrackProvider = Provider<NearbyTrack?>((
+  Ref ref,
+) {
+  return findNearestTrack(
+    tracks:
+        ref.watch(storedTracksProvider).valueOrNull ?? const <StoredTrack>[],
+    origin: ref.watch(currentPositionProvider).valueOrNull,
+    radius: null,
+  );
+}, name: 'closestTrack');
 
 /// True when the phone knows where it is and no track in the catalog is
 /// anywhere near it.
@@ -95,7 +119,7 @@ class TimerTrack {
 
   final SelectedTrack track;
 
-  /// True when nothing was ever picked and this is the nearest track standing
+  /// True when nothing was ever picked and this is the closest track standing
   /// in. The screen commits it on Start; until then it is only an offer.
   final bool isSuggestion;
 
@@ -110,32 +134,71 @@ class TimerTrack {
   int get hashCode => Object.hash(track.config.id, isSuggestion);
 }
 
-/// The track the timer will use: what the driver picked, or the nearest one
+/// The track the timer will use: what the driver picked, or the closest one
 /// when they have never picked anything.
 ///
 /// A stored pick always wins. Overriding a deliberate choice because a phone
 /// drove past somewhere is the kind of helpfulness that loses a session.
+///
+/// The stand-in is [closestTrackProvider], not [nearestTrackProvider] — an
+/// unpicked timer should open on a track and let the nudges argue about which
+/// one, rather than open on nothing at all.
 final Provider<AsyncValue<TimerTrack?>> timerTrackProvider =
     Provider<AsyncValue<TimerTrack?>>((Ref ref) {
       final AsyncValue<SelectedTrack?> selected = ref.watch(
         selectedTrackProvider,
       );
-
-      return selected.whenData((SelectedTrack? track) {
-        if (track != null) {
-          return TimerTrack(track: track, isSuggestion: false);
-        }
-
-        final NearbyTrack? nearest = ref.watch(nearestTrackProvider);
-        final StoredTrackConfig? config = nearest?.track.defaultConfig;
-        if (nearest == null || config == null) return null;
-
-        return TimerTrack(
-          track: SelectedTrack(track: nearest.track, config: config),
-          isSuggestion: true,
+      final SelectedTrack? picked = selected.valueOrNull;
+      if (picked != null) {
+        return AsyncData<TimerTrack?>(
+          TimerTrack(track: picked, isSuggestion: false),
         );
-      });
+      }
+      if (selected.isLoading) return const AsyncLoading<TimerTrack?>();
+
+      final NearbyTrack? closest = ref.watch(closestTrackProvider);
+      final StoredTrackConfig? config = closest?.track.defaultConfig;
+      if (closest != null && config != null) {
+        return AsyncData<TimerTrack?>(
+          TimerTrack(
+            track: SelectedTrack(track: closest.track, config: config),
+            isSuggestion: true,
+          ),
+        );
+      }
+
+      // Nothing to stand up *yet* is not the same as nothing to stand up. The
+      // first fix and the catalogue both arrive after the tab is built, and
+      // announcing "no track selected" in the gap makes every cold start blink
+      // through an empty screen on its way to a perfectly good one.
+      final bool settling =
+          ref.watch(currentPositionProvider).isLoading ||
+          ref.watch(storedTracksProvider).isLoading;
+      return settling
+          ? const AsyncLoading<TimerTrack?>()
+          : const AsyncData<TimerTrack?>(null);
     }, name: 'timerTrack');
+
+/// How far the phone is from the track the timer is pointed at.
+///
+/// Null when either end is unknown — no fix, or a track with no centre — and
+/// an unknown distance is never an objection. The timer defaults to the closest
+/// track in the catalogue rather than to nothing, so that default can easily be
+/// a circuit in another state; this is what lets Start say so before a driver
+/// records a session on their sofa.
+final Provider<Distance?> timerTrackDistanceProvider = Provider<Distance?>((
+  Ref ref,
+) {
+  final GeoPoint? origin = ref.watch(currentPositionProvider).valueOrNull;
+  final GeoPoint? centre = ref
+      .watch(timerTrackProvider)
+      .valueOrNull
+      ?.track
+      .track
+      .center;
+  if (origin == null || centre == null) return null;
+  return haversineBetween(origin, centre);
+}, name: 'timerTrackDistance');
 
 /// A nearer track than the one selected, worth offering to switch to.
 ///

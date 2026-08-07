@@ -5,6 +5,7 @@ import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
+import '../../devices/application/manual_disconnects.dart';
 import 'lap_timer_state.dart';
 import 'session_recorder.dart';
 
@@ -42,6 +43,13 @@ final AutoDisposeStreamProvider<PositionFix> gpsPreviewProvider =
 
       final String? raceBoxId = ref.watch(activeRaceBoxIdProvider);
       if (raceBoxId != null) {
+        // A logger the driver disconnected by hand stays disconnected. This
+        // preview opens a link of its own when there is no standby one to ride
+        // — which made it, not the sweep, the thing that undid the tap on
+        // Disconnect while the timer tab sat in the shell's `IndexedStack`.
+        if (ref.watch(manualDisconnectsProvider).contains(raceBoxId)) {
+          return const Stream<PositionFix>.empty();
+        }
         ref.watch(
           deviceLinkStatesProvider.select(
             (AsyncValue<Map<String, DeviceLinkState>> links) =>
