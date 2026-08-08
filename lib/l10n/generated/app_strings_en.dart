@@ -1977,6 +1977,16 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String stopwatchDebugStride(String metres, String seconds) {
+    return '$metres m every $seconds s';
+  }
+
+  @override
+  String stopwatchDebugCrossedAt(String latitude, String longitude) {
+    return 'at $latitude, $longitude';
+  }
+
+  @override
   String get stopwatchDebugAwaitingFix => 'waiting for the first fix';
 
   @override

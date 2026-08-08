@@ -3532,6 +3532,18 @@ abstract class AppStrings {
   /// **'last crossing {time}'**
   String stopwatchDebugLastCrossing(String time);
 
+  /// Debug scaffolding. See stopwatchDebugDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{metres} m every {seconds} s'**
+  String stopwatchDebugStride(String metres, String seconds);
+
+  /// Debug scaffolding. See stopwatchDebugDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'at {latitude}, {longitude}'**
+  String stopwatchDebugCrossedAt(String latitude, String longitude);
+
   /// No description provided for @stopwatchDebugAwaitingFix.
   ///
   /// In en, this message translates to:

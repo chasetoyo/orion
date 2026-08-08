@@ -879,6 +879,22 @@
     "description": "Debug scaffolding. See stopwatchDebugDistance.",
     "placeholders": { "time": { "type": "String" } }
   },
+  "stopwatchDebugStride": "{metres} m every {seconds} s",
+  "@stopwatchDebugStride": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": {
+      "metres": { "type": "String" },
+      "seconds": { "type": "String" }
+    }
+  },
+  "stopwatchDebugCrossedAt": "at {latitude}, {longitude}",
+  "@stopwatchDebugCrossedAt": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": {
+      "latitude": { "type": "String" },
+      "longitude": { "type": "String" }
+    }
+  },
   "stopwatchDebugAwaitingFix": "waiting for the first fix",
   "stopwatchDebugCrossed": "CROSSED",
   "stopwatchDebugFirstFix": "first fix — no segment yet",

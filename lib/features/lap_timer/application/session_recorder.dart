@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../../../core/units/geo_bounds.dart';
+import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
@@ -386,6 +387,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _logCrossingReport(report, current);
     return current.copyWith(
       crossingReport: report,
+      lastAcceptedCrossing: _detector?.lastAcceptedReport,
       crossingCount: _detector?.crossingCount,
     );
   }
@@ -407,15 +409,39 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     _lastCrossingLogAt = report.at;
     _lastLoggedOutcome = report.outcome;
+
+    final String? stride = report.stride == null
+        ? null
+        : '${report.stride!.metres.toStringAsFixed(1)} m in '
+              '${(report.interval!.inMilliseconds / 1000).toStringAsFixed(2)} s';
+
     debugPrint(
       'Orion/crossing: ${report.outcome.name} · '
-      '${report.distanceToLine.metres.toStringAsFixed(1)} m to line · '
+      '${report.distanceToLine.metres.toStringAsFixed(1)} m to line '
+      '(was ${report.previousDistanceToLine?.metres.toStringAsFixed(1) ?? '?'}) · '
       '${report.speedMph?.toStringAsFixed(0) ?? '?'} mph · '
       '±${report.accuracyM?.toStringAsFixed(0) ?? '?'} m · '
+      'moved ${stride ?? '?'} · '
       'lap ${current.currentLapNumber} · '
       'crossings ${_detector?.crossingCount ?? 0} · '
       '${report.at.toIso8601String()}',
     );
+
+    // The crossing point on its own line, so it can be lifted out of the log
+    // and dropped straight into a map. This is where the *stored* line lies on
+    // the ground, which is the only way to check it against where it was meant
+    // to go.
+    if (report.crossingPoint case final GeoPoint point) {
+      debugPrint(
+        'Orion/crossing: crossed at '
+        '${point.latitude.toStringAsFixed(7)},'
+        '${point.longitude.toStringAsFixed(7)} '
+        // The interpolated instant, which is what the lap clock starts from.
+        // `report.at` above is the fix that revealed the crossing, and is
+        // later by up to one sample interval.
+        'at ${report.crossedAt?.toIso8601String() ?? '?'}',
+      );
+    }
   }
 
   LapTimerState _applyBounds(LapTimerState current, PositionFix fix) {

@@ -76,6 +76,7 @@ class LapTimerState {
     this.gpsLink = GpsLinkState.acquiring,
     this.obdLink = ObdLinkState.off,
     this.crossingReport,
+    this.lastAcceptedCrossing,
     this.crossingCount = 0,
     this.failure,
   });
@@ -132,6 +133,11 @@ class LapTimerState {
   /// clock.
   final LapCrossingReport? crossingReport;
 
+  /// The report from the last accepted crossing, which persists after the one
+  /// fix [crossingReport] described has gone by. Debug scaffolding, on the same
+  /// terms.
+  final LapCrossingReport? lastAcceptedCrossing;
+
   /// Crossings the detector has accepted this session. Debug scaffolding, on
   /// the same terms as [crossingReport] — [currentLapNumber] is the number the
   /// driver should be reading.
@@ -159,6 +165,7 @@ class LapTimerState {
     GpsLinkState? gpsLink,
     ObdLinkState? obdLink,
     LapCrossingReport? crossingReport,
+    LapCrossingReport? lastAcceptedCrossing,
     int? crossingCount,
     AppFailure? failure,
     bool clearFailure = false,
@@ -179,6 +186,7 @@ class LapTimerState {
       gpsLink: gpsLink ?? this.gpsLink,
       obdLink: obdLink ?? this.obdLink,
       crossingReport: crossingReport ?? this.crossingReport,
+      lastAcceptedCrossing: lastAcceptedCrossing ?? this.lastAcceptedCrossing,
       crossingCount: crossingCount ?? this.crossingCount,
       failure: clearFailure ? null : failure ?? this.failure,
     );
@@ -204,6 +212,7 @@ class LapTimerState {
           other.gpsLink == gpsLink &&
           other.obdLink == obdLink &&
           other.crossingReport == crossingReport &&
+          other.lastAcceptedCrossing == lastAcceptedCrossing &&
           other.crossingCount == crossingCount &&
           other.failure == failure;
 
@@ -223,6 +232,7 @@ class LapTimerState {
     gpsLink,
     obdLink,
     crossingReport,
+    lastAcceptedCrossing,
     crossingCount,
     failure,
   );

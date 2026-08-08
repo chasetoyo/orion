@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/units/geo_geometry.dart';
+import '../../../core/units/geo_point.dart';
 import '../../../core/units/measurements.dart';
 import '../../../core/units/position_fix.dart';
 import '../../../services/api/models/track_geometry.dart';
@@ -46,6 +47,11 @@ class LapCrossingReport {
     required this.outcome,
     required this.distanceToLine,
     required this.at,
+    this.previousDistanceToLine,
+    this.stride,
+    this.interval,
+    this.crossingPoint,
+    this.crossedAt,
     this.speedMph,
     this.accuracyM,
   });
@@ -56,8 +62,39 @@ class LapCrossingReport {
   /// than to its midpoint.
   final Distance distanceToLine;
 
-  /// The fix's own timestamp, not the moment this was produced.
+  /// The fix's own timestamp, not the moment this was produced — and **not**
+  /// the moment of the crossing, which is [crossedAt]. The two differ by up to
+  /// a whole sample interval, which is the better part of a second on a phone
+  /// receiver and precisely the sort of gap that gets mistaken for a start
+  /// line in the wrong place.
   final DateTime at;
+
+  /// The same measurement for the fix before it, so the pair brackets the line
+  /// rather than reporting one side of it.
+  final Distance? previousDistanceToLine;
+
+  /// Ground covered since the previous fix.
+  ///
+  /// The honest resolution limit on where the line was crossed: the car was
+  /// somewhere in this gap and the receiver never said where. At 1 Hz and
+  /// 60 mph it is 27 m, which is longer than most start lines are wide.
+  final Distance? stride;
+
+  /// Time between the two fixes, the other half of [stride].
+  final Duration? interval;
+
+  /// Where the trace met the line, interpolated the same way the instant is.
+  ///
+  /// Non-null only on [LapCrossingOutcome.crossed]. Worth having in the log:
+  /// dropped into a map it says where the stored line actually lies on the
+  /// ground, which is a different question from where the driver meant to put
+  /// it.
+  final GeoPoint? crossingPoint;
+
+  /// The interpolated instant of the crossing — the value [offer] returned, and
+  /// the one the lap clock actually starts from. Non-null only on
+  /// [LapCrossingOutcome.crossed].
+  final DateTime? crossedAt;
 
   final double? speedMph;
   final double? accuracyM;
@@ -69,12 +106,27 @@ class LapCrossingReport {
           other.outcome == outcome &&
           other.distanceToLine == distanceToLine &&
           other.at == at &&
+          other.previousDistanceToLine == previousDistanceToLine &&
+          other.stride == stride &&
+          other.interval == interval &&
+          other.crossingPoint == crossingPoint &&
+          other.crossedAt == crossedAt &&
           other.speedMph == speedMph &&
           other.accuracyM == accuracyM;
 
   @override
-  int get hashCode =>
-      Object.hash(outcome, distanceToLine, at, speedMph, accuracyM);
+  int get hashCode => Object.hash(
+    outcome,
+    distanceToLine,
+    at,
+    previousDistanceToLine,
+    stride,
+    interval,
+    crossingPoint,
+    crossedAt,
+    speedMph,
+    accuracyM,
+  );
 
   @override
   String toString() =>
@@ -82,6 +134,14 @@ class LapCrossingReport {
       '${speedMph?.toStringAsFixed(1) ?? '?'} mph, '
       '±${accuracyM?.toStringAsFixed(1) ?? '?'} m';
 }
+
+/// What [LapCrossingDetector._detect] concluded: the crossing instant and the
+/// point it happened at, or nulls and the reason why not.
+typedef _Verdict = ({
+  DateTime? crossing,
+  GeoPoint? at,
+  LapCrossingOutcome outcome,
+});
 
 /// Decides when the car crossed the start/finish line, and exactly when.
 ///
@@ -130,6 +190,7 @@ class LapCrossingDetector {
   PositionFix? _previous;
   DateTime? _lastCrossing;
   LapCrossingReport? _lastReport;
+  LapCrossingReport? _lastAcceptedReport;
   int _crossingCount = 0;
 
   /// The direction of the first accepted crossing, which every later one must
@@ -152,6 +213,11 @@ class LapCrossingDetector {
   /// return value, and this is the commentary on it.
   LapCrossingReport? get lastReport => _lastReport;
 
+  /// The report from the last accepted crossing, which outlives the single fix
+  /// [lastReport] describes. Where the line actually was, kept around long
+  /// enough to read.
+  LapCrossingReport? get lastAcceptedReport => _lastAcceptedReport;
+
   /// Crossings accepted since the last [reset].
   int get crossingCount => _crossingCount;
 
@@ -165,51 +231,54 @@ class LapCrossingDetector {
     final PositionFix? previous = _previous;
     _previous = fix;
 
-    final ({DateTime? crossing, LapCrossingOutcome outcome}) verdict = _detect(
-      previous,
-      fix,
-    );
+    final _Verdict verdict = _detect(previous, fix);
     if (verdict.crossing != null) _crossingCount++;
 
     _lastReport = LapCrossingReport(
       outcome: verdict.outcome,
-      distanceToLine: distanceToSegment(
-        point: fix.position,
-        a: startLine.a,
-        b: startLine.b,
-      ),
+      distanceToLine: _distanceToLine(fix.position),
       at: fix.timestamp,
+      previousDistanceToLine: previous == null
+          ? null
+          : _distanceToLine(previous.position),
+      stride: previous == null
+          ? null
+          : haversineBetween(previous.position, fix.position),
+      interval: previous == null
+          ? null
+          : fix.timestamp.difference(previous.timestamp),
+      crossingPoint: verdict.at,
+      crossedAt: verdict.crossing,
       speedMph: fix.speedMph,
       accuracyM: fix.accuracyM,
     );
+    if (verdict.crossing != null) _lastAcceptedReport = _lastReport;
 
     return verdict.crossing;
   }
 
+  Distance _distanceToLine(GeoPoint point) =>
+      distanceToSegment(point: point, a: startLine.a, b: startLine.b);
+
   /// The decision itself, split out so that every rejection can name itself on
   /// the way out rather than returning an anonymous null.
-  ({DateTime? crossing, LapCrossingOutcome outcome}) _detect(
-    PositionFix? previous,
-    PositionFix fix,
-  ) {
-    if (previous == null) {
-      return (crossing: null, outcome: LapCrossingOutcome.firstFix);
-    }
+  _Verdict _detect(PositionFix? previous, PositionFix fix) {
+    if (previous == null) return _rejected(LapCrossingOutcome.firstFix);
 
     // Out-of-order or duplicate delivery. Comparing against the previous fix
     // rather than wall-clock time, because a replayed cached fix is stale
     // relative to the trace even though it just arrived.
     if (!fix.timestamp.isAfter(previous.timestamp)) {
-      return (crossing: null, outcome: LapCrossingOutcome.outOfOrder);
+      return _rejected(LapCrossingOutcome.outOfOrder);
     }
 
     if (!fix.isAccurateWithin(maximumAccuracy)) {
-      return (crossing: null, outcome: LapCrossingOutcome.inaccurate);
+      return _rejected(LapCrossingOutcome.inaccurate);
     }
 
     final double? speed = fix.speedMph;
     if (speed != null && speed < minimumSpeedMph) {
-      return (crossing: null, outcome: LapCrossingOutcome.tooSlow);
+      return _rejected(LapCrossingOutcome.tooSlow);
     }
 
     final SegmentCrossing? crossing = segmentCrossing(
@@ -218,9 +287,7 @@ class LapCrossingDetector {
       c: startLine.a,
       d: startLine.b,
     );
-    if (crossing == null) {
-      return (crossing: null, outcome: LapCrossingOutcome.noIntersection);
-    }
+    if (crossing == null) return _rejected(LapCrossingOutcome.noIntersection);
 
     final DateTime instant = _interpolate(
       previous.timestamp,
@@ -230,17 +297,36 @@ class LapCrossingDetector {
 
     final DateTime? last = _lastCrossing;
     if (last != null && instant.difference(last) < minimumLapInterval) {
-      return (crossing: null, outcome: LapCrossingOutcome.tooSoon);
+      return _rejected(LapCrossingOutcome.tooSoon);
     }
 
     final int? expected = _expectedSide;
     if (expected != null && crossing.side != expected) {
-      return (crossing: null, outcome: LapCrossingOutcome.wrongWay);
+      return _rejected(LapCrossingOutcome.wrongWay);
     }
 
     _expectedSide ??= crossing.side;
     _lastCrossing = instant;
-    return (crossing: instant, outcome: LapCrossingOutcome.crossed);
+    return (
+      crossing: instant,
+      // The same fraction the instant came from, so the point and the time
+      // describe one event rather than two nearby ones.
+      at: _lerp(previous.position, fix.position, crossing.fraction),
+      outcome: LapCrossingOutcome.crossed,
+    );
+  }
+
+  static _Verdict _rejected(LapCrossingOutcome outcome) =>
+      (crossing: null, at: null, outcome: outcome);
+
+  /// Straight-line interpolation in degrees, which is the space
+  /// [segmentCrossing] computed the fraction in. Projecting first would put
+  /// the point somewhere the fraction never referred to.
+  static GeoPoint _lerp(GeoPoint from, GeoPoint to, double fraction) {
+    return GeoPoint(
+      latitude: from.latitude + (to.latitude - from.latitude) * fraction,
+      longitude: from.longitude + (to.longitude - from.longitude) * fraction,
+    );
   }
 
   /// Forgets the trace so far, keeping the configured thresholds.
@@ -249,6 +335,7 @@ class LapCrossingDetector {
     _lastCrossing = null;
     _expectedSide = null;
     _lastReport = null;
+    _lastAcceptedReport = null;
     _crossingCount = 0;
   }
 

@@ -12,8 +12,10 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
+import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/obd/obd_collector.dart';
 import '../../../services/screen/screen_providers.dart';
@@ -249,7 +251,7 @@ class _CrossingDebugPanel extends StatelessWidget {
             report.distanceToLine.metres.toStringAsFixed(1),
           );
 
-    final DateTime? lastCrossing = state.currentLapStartedAt;
+    final LapCrossingReport? accepted = state.lastAcceptedCrossing;
 
     return Container(
       width: double.infinity,
@@ -282,6 +284,18 @@ class _CrossingDebugPanel extends StatelessWidget {
                 report.accuracyM?.toStringAsFixed(0) ?? '?',
               ),
             ),
+            // How far the car moves between fixes, which is the resolution
+            // limit on where a crossing can be placed at all. At 1 Hz this is
+            // tens of metres, and no amount of interpolation invents detail
+            // the receiver never sent.
+            if (report.stride case final Distance stride)
+              _DebugLine(
+                text: strings.stopwatchDebugStride(
+                  stride.metres.toStringAsFixed(0),
+                  ((report.interval?.inMilliseconds ?? 0) / 1000)
+                      .toStringAsFixed(2),
+                ),
+              ),
           ],
           _DebugLine(
             text: strings.stopwatchDebugCounts(
@@ -289,12 +303,23 @@ class _CrossingDebugPanel extends StatelessWidget {
               state.currentLapNumber,
             ),
           ),
-          if (state.hasStartedTiming && lastCrossing != null)
+          if (accepted != null) ...<Widget>[
             _DebugLine(
+              // The interpolated instant, not the fix that revealed it — the
+              // fix is up to a sample interval late, and showing it here would
+              // misreport the very thing this panel exists to measure.
               text: strings.stopwatchDebugLastCrossing(
-                _clockLabel(lastCrossing.toLocal()),
+                _clockLabel((accepted.crossedAt ?? accepted.at).toLocal()),
               ),
             ),
+            if (accepted.crossingPoint case final GeoPoint point)
+              _DebugLine(
+                text: strings.stopwatchDebugCrossedAt(
+                  point.latitude.toStringAsFixed(6),
+                  point.longitude.toStringAsFixed(6),
+                ),
+              ),
+          ],
         ],
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/units/geo_geometry.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/core/units/position_fix.dart';
@@ -367,6 +368,84 @@ void main() {
       expect(report.at, origin.add(const Duration(seconds: 1)));
       expect(report.speedMph, 42);
       expect(report.accuracyM, 7);
+    });
+
+    test('places the crossing on the line, not at a fix', () {
+      final LapCrossingDetector detector = LapCrossingDetector(
+        startLine: equatorGate,
+      );
+      feed(detector, <PositionFix>[
+        fixAt(lng: -0.001, seconds: 0),
+        // Neither fix is anywhere near the line: the crossing sits a quarter
+        // of the way along the segment between them.
+        fixAt(lng: 0.003, seconds: 1),
+      ]);
+
+      final GeoPoint point = detector.lastReport!.crossingPoint!;
+      expect(point.longitude, closeTo(0, 1e-9));
+      expect(
+        distanceToSegment(
+          point: point,
+          a: equatorGate.a,
+          b: equatorGate.b,
+        ).metres,
+        closeTo(0, 0.01),
+      );
+    });
+
+    test('has no crossing point when nothing was crossed', () {
+      final LapCrossingDetector detector = LapCrossingDetector(
+        startLine: equatorGate,
+      );
+      feed(detector, <PositionFix>[
+        fixAt(lng: -0.005, seconds: 0),
+        fixAt(lng: -0.004, seconds: 1),
+      ]);
+
+      expect(detector.lastReport!.crossingPoint, isNull);
+      expect(detector.lastAcceptedReport, isNull);
+    });
+
+    test('measures the gap the crossing had to be guessed inside', () {
+      final LapCrossingDetector detector = LapCrossingDetector(
+        startLine: equatorGate,
+      );
+      feed(detector, <PositionFix>[
+        fixAt(lng: -0.001, seconds: 0),
+        fixAt(lng: 0.001, seconds: 1),
+      ]);
+
+      final LapCrossingReport report = detector.lastReport!;
+      // 0.002° of longitude on the equator, in one second.
+      expect(report.stride!.metres, closeTo(222, 2));
+      expect(report.interval, const Duration(seconds: 1));
+      expect(report.previousDistanceToLine!.metres, closeTo(111, 1));
+      expect(report.distanceToLine.metres, closeTo(111, 1));
+    });
+
+    test('keeps the last accepted crossing after the fix has gone by', () {
+      final LapCrossingDetector detector = LapCrossingDetector(
+        startLine: equatorGate,
+      );
+      feed(detector, <PositionFix>[
+        fixAt(lng: -0.001, seconds: 0),
+        fixAt(lng: 0.001, seconds: 1),
+        // Driving away again: the latest report is an ordinary miss, but the
+        // crossing is still the thing worth reading.
+        fixAt(lng: 0.003, seconds: 2),
+        fixAt(lng: 0.005, seconds: 3),
+      ]);
+
+      expect(detector.lastReport!.outcome, LapCrossingOutcome.noIntersection);
+
+      final LapCrossingReport accepted = detector.lastAcceptedReport!;
+      expect(accepted.outcome, LapCrossingOutcome.crossed);
+      expect(accepted.crossingPoint!.longitude, closeTo(0, 1e-9));
+      // The interpolated instant is halfway between the two fixes; `at` is the
+      // later of the pair, which is when the detector found out. Confusing the
+      // two is worth half a second of apparent start-line error.
+      expect(accepted.crossedAt, origin.add(const Duration(milliseconds: 500)));
+      expect(accepted.at, origin.add(const Duration(seconds: 1)));
     });
 
     test('counts accepted crossings and nothing else', () {
