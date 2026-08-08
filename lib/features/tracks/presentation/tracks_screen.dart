@@ -107,13 +107,12 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
           if (sync.failure != null)
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.gutter,
-                  AppSpacing.sm,
-                  AppSpacing.gutter,
-                  0,
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.gutter,
+                  right: AppSpacing.gutter,
+                  bottom: AppSpacing.gutter,
                 ),
-                child: RlNotice(message: strings.tracksSyncFailed),
+                child: RlNotice(message: strings.errorNetwork),
               ),
             ),
 

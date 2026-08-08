@@ -131,7 +131,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                 AppSpacing.gutter,
                 0,
               ),
-              child: RlNotice(message: strings.sessionsSyncFailed),
+              child: RlNotice(message: strings.errorNetwork),
             ),
           ),
 
@@ -139,11 +139,10 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
           SliverToBoxAdapter(
             child: RlPageWidth(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.gutter,
-                  AppSpacing.sm,
-                  AppSpacing.gutter,
-                  0,
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.gutter,
+                  right: AppSpacing.gutter,
+                  bottom: AppSpacing.gutter,
                 ),
                 child: RlNotice(message: strings.sessionsRemoveFailed),
               ),

@@ -301,10 +301,6 @@ class AppStringsEn extends AppStrings {
       'Try a different search, or clear the filters you\'ve set.';
 
   @override
-  String get tracksSyncFailed =>
-      'Couldn\'t refresh the catalog. Showing what\'s already on this device.';
-
-  @override
   String get tracksLocationUnavailable =>
       'Sorted A–Z. Allow location access to sort by distance.';
 
@@ -744,10 +740,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsSwipeHint => 'Swipe a session to delete it';
-
-  @override
-  String get sessionsSyncFailed =>
-      'Couldn\'t refresh your sessions. Showing what\'s already on this device.';
 
   @override
   String get sessionsSortFilterAction => 'Filter';
@@ -1702,8 +1694,7 @@ class AppStringsEn extends AppStrings {
   String get devicesRemoveConfirm => 'Remove';
 
   @override
-  String get devicesRemoveFailed =>
-      'Couldn\'t remove that device. It\'s still paired.';
+  String get devicesRemoveFailed => 'Couldn\'t remove that device.';
 
   @override
   String get devicesSwipeHint => 'Swipe a device to remove it';

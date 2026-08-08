@@ -113,7 +113,6 @@
   "tracksLoadingBody": "Fetching the track catalog. This happens once.",
   "tracksNoMatchTitle": "No circuits match",
   "tracksNoMatchBody": "Try a different search, or clear the filters you've set.",
-  "tracksSyncFailed": "Couldn't refresh the catalog. Showing what's already on this device.",
   "tracksLocationUnavailable": "Sorted A–Z. Allow location access to sort by distance.",
   "tracksLocationDeniedForever": "Sorted A–Z. Location is turned off for Orion, so nearest-first isn't available.",
   "tracksLocationAllow": "Allow location",
@@ -291,7 +290,6 @@
   "sessionsRemoveConfirm": "Delete",
   "sessionsRemoveFailed": "Couldn't delete that session. It's still there.",
   "sessionsSwipeHint": "Swipe a session to delete it",
-  "sessionsSyncFailed": "Couldn't refresh your sessions. Showing what's already on this device.",
 
   "sessionsSortFilterAction": "Filter",
   "sessionsSortFilterTitle": "Filter",
@@ -750,7 +748,7 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "devicesRemoveConfirm": "Remove",
-  "devicesRemoveFailed": "Couldn't remove that device. It's still paired.",
+  "devicesRemoveFailed": "Couldn't remove that device.",
   "devicesSwipeHint": "Swipe a device to remove it",
   "devicesTypeRaceBoxMini": "RaceBox Mini",
   "devicesTypeVeepeak": "VEEPEAK",

@@ -622,12 +622,6 @@ abstract class AppStrings {
   /// **'Try a different search, or clear the filters you\'ve set.'**
   String get tracksNoMatchBody;
 
-  /// No description provided for @tracksSyncFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t refresh the catalog. Showing what\'s already on this device.'**
-  String get tracksSyncFailed;
-
   /// No description provided for @tracksLocationUnavailable.
   ///
   /// In en, this message translates to:
@@ -1383,12 +1377,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Swipe a session to delete it'**
   String get sessionsSwipeHint;
-
-  /// No description provided for @sessionsSyncFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t refresh your sessions. Showing what\'s already on this device.'**
-  String get sessionsSyncFailed;
 
   /// No description provided for @sessionsSortFilterAction.
   ///
@@ -3037,7 +3025,7 @@ abstract class AppStrings {
   /// No description provided for @devicesRemoveFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t remove that device. It\'s still paired.'**
+  /// **'Couldn\'t remove that device.'**
   String get devicesRemoveFailed;
 
   /// No description provided for @devicesSwipeHint.
