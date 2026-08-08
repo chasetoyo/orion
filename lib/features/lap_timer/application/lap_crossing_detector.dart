@@ -1,7 +1,87 @@
+import 'package:flutter/foundation.dart';
+
 import '../../../core/units/geo_geometry.dart';
 import '../../../core/units/measurements.dart';
 import '../../../core/units/position_fix.dart';
 import '../../../services/api/models/track_geometry.dart';
+
+/// What [LapCrossingDetector.offer] made of a fix.
+///
+/// Every rejection the detector can make is named here, because "the line went
+/// by and the clock didn't move" is otherwise indistinguishable from a bug.
+/// Each value is one `return` inside [LapCrossingDetector.offer].
+enum LapCrossingOutcome {
+  /// The line was crossed and the lap closed.
+  crossed,
+
+  /// Nothing to draw a segment from yet.
+  firstFix,
+
+  /// Stamped at or before the previous fix — a replayed or duplicated
+  /// delivery.
+  outOfOrder,
+
+  /// Accuracy radius wider than the line is long.
+  inaccurate,
+
+  /// Below the minimum speed: parked, or being pushed.
+  tooSlow,
+
+  /// The segment between the two fixes doesn't meet the line. The ordinary
+  /// answer, everywhere on the circuit that isn't start/finish.
+  noIntersection,
+
+  /// Crossed, but inside the minimum lap interval of the last one.
+  tooSoon,
+
+  /// Crossed from the opposite side to the first accepted crossing.
+  wrongWay,
+}
+
+/// The detector's account of a single fix — debug scaffolding for the lap
+/// timer, and the only way to tell the rejections apart from outside.
+@immutable
+class LapCrossingReport {
+  const LapCrossingReport({
+    required this.outcome,
+    required this.distanceToLine,
+    required this.at,
+    this.speedMph,
+    this.accuracyM,
+  });
+
+  final LapCrossingOutcome outcome;
+
+  /// How far the fix was from the start line, measured to the segment rather
+  /// than to its midpoint.
+  final Distance distanceToLine;
+
+  /// The fix's own timestamp, not the moment this was produced.
+  final DateTime at;
+
+  final double? speedMph;
+  final double? accuracyM;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LapCrossingReport &&
+          other.outcome == outcome &&
+          other.distanceToLine == distanceToLine &&
+          other.at == at &&
+          other.speedMph == speedMph &&
+          other.accuracyM == accuracyM;
+
+  @override
+  int get hashCode =>
+      Object.hash(outcome, distanceToLine, at, speedMph, accuracyM);
+
+  @override
+  String toString() =>
+      '${outcome.name} at ${distanceToLine.metres.toStringAsFixed(1)} m, '
+      '${speedMph?.toStringAsFixed(1) ?? '?'} mph, '
+      '±${accuracyM?.toStringAsFixed(1) ?? '?'} m';
+}
 
 /// Decides when the car crossed the start/finish line, and exactly when.
 ///
@@ -49,6 +129,8 @@ class LapCrossingDetector {
 
   PositionFix? _previous;
   DateTime? _lastCrossing;
+  LapCrossingReport? _lastReport;
+  int _crossingCount = 0;
 
   /// The direction of the first accepted crossing, which every later one must
   /// match.
@@ -63,6 +145,16 @@ class LapCrossingDetector {
   /// to reason about lap boundaries after the fact.
   DateTime? get lastCrossing => _lastCrossing;
 
+  /// What the detector made of the most recent fix, or null before any.
+  ///
+  /// Exists so the timer can say *why* it isn't counting a lap. Nothing in the
+  /// timing path reads it — the answer to "did the car cross" is [offer]'s
+  /// return value, and this is the commentary on it.
+  LapCrossingReport? get lastReport => _lastReport;
+
+  /// Crossings accepted since the last [reset].
+  int get crossingCount => _crossingCount;
+
   /// Offers the next fix. Returns the interpolated crossing instant when this
   /// fix completes a valid crossing, otherwise null.
   ///
@@ -73,17 +165,52 @@ class LapCrossingDetector {
     final PositionFix? previous = _previous;
     _previous = fix;
 
-    if (previous == null) return null;
+    final ({DateTime? crossing, LapCrossingOutcome outcome}) verdict = _detect(
+      previous,
+      fix,
+    );
+    if (verdict.crossing != null) _crossingCount++;
+
+    _lastReport = LapCrossingReport(
+      outcome: verdict.outcome,
+      distanceToLine: distanceToSegment(
+        point: fix.position,
+        a: startLine.a,
+        b: startLine.b,
+      ),
+      at: fix.timestamp,
+      speedMph: fix.speedMph,
+      accuracyM: fix.accuracyM,
+    );
+
+    return verdict.crossing;
+  }
+
+  /// The decision itself, split out so that every rejection can name itself on
+  /// the way out rather than returning an anonymous null.
+  ({DateTime? crossing, LapCrossingOutcome outcome}) _detect(
+    PositionFix? previous,
+    PositionFix fix,
+  ) {
+    if (previous == null) {
+      return (crossing: null, outcome: LapCrossingOutcome.firstFix);
+    }
 
     // Out-of-order or duplicate delivery. Comparing against the previous fix
     // rather than wall-clock time, because a replayed cached fix is stale
     // relative to the trace even though it just arrived.
-    if (!fix.timestamp.isAfter(previous.timestamp)) return null;
+    if (!fix.timestamp.isAfter(previous.timestamp)) {
+      return (crossing: null, outcome: LapCrossingOutcome.outOfOrder);
+    }
 
-    if (!fix.isAccurateWithin(maximumAccuracy)) return null;
+    if (!fix.isAccurateWithin(maximumAccuracy)) {
+      return (crossing: null, outcome: LapCrossingOutcome.inaccurate);
+    }
 
     final double? speed = fix.speedMph;
-    if (speed != null && speed < minimumSpeedMph) return null;
+    if (speed != null && speed < minimumSpeedMph) {
+      return (crossing: null, outcome: LapCrossingOutcome.tooSlow);
+    }
 
     final SegmentCrossing? crossing = segmentCrossing(
       a: previous.position,
@@ -91,7 +218,9 @@ class LapCrossingDetector {
       c: startLine.a,
       d: startLine.b,
     );
-    if (crossing == null) return null;
+    if (crossing == null) {
+      return (crossing: null, outcome: LapCrossingOutcome.noIntersection);
+    }
 
     final DateTime instant = _interpolate(
       previous.timestamp,
@@ -101,15 +230,17 @@ class LapCrossingDetector {
 
     final DateTime? last = _lastCrossing;
     if (last != null && instant.difference(last) < minimumLapInterval) {
-      return null;
+      return (crossing: null, outcome: LapCrossingOutcome.tooSoon);
     }
 
     final int? expected = _expectedSide;
-    if (expected != null && crossing.side != expected) return null;
+    if (expected != null && crossing.side != expected) {
+      return (crossing: null, outcome: LapCrossingOutcome.wrongWay);
+    }
 
     _expectedSide ??= crossing.side;
     _lastCrossing = instant;
-    return instant;
+    return (crossing: instant, outcome: LapCrossingOutcome.crossed);
   }
 
   /// Forgets the trace so far, keeping the configured thresholds.
@@ -117,6 +248,8 @@ class LapCrossingDetector {
     _previous = null;
     _lastCrossing = null;
     _expectedSide = null;
+    _lastReport = null;
+    _crossingCount = 0;
   }
 
   static DateTime _interpolate(DateTime from, DateTime to, double fraction) {

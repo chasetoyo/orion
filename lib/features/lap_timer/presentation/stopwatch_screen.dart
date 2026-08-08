@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +23,7 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../shell/application/upload_scheduler.dart';
+import '../application/lap_crossing_detector.dart';
 import '../application/lap_timer_state.dart';
 import '../application/session_recorder.dart';
 
@@ -173,6 +175,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
           body: SafeArea(
             child: Column(
               children: <Widget>[
+                if (kDebugMode) _CrossingDebugPanel(state: state),
                 Expanded(
                   flex: 2,
                   child: _ReadoutArea(
@@ -219,6 +222,125 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
 }
 
 enum _TimerTone { ahead, behind, best, neutral }
+
+/// What the crossing detector thinks, in plain sight.
+///
+/// **Debug builds only** — the caller checks [kDebugMode], and the state it
+/// reads is null in release anyway. A driver on a track day never sees this;
+/// it exists so that "I went past the line and the clock didn't move" has an
+/// answer while the car is still moving, which a log read afterwards does not
+/// give you.
+class _CrossingDebugPanel extends StatelessWidget {
+  const _CrossingDebugPanel({required this.state});
+
+  final LapTimerState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+
+    final LapCrossingReport? report = state.crossingReport;
+    final bool crossed = report?.outcome == LapCrossingOutcome.crossed;
+
+    final String distance = report == null
+        ? strings.stopwatchDebugAwaitingFix
+        : strings.stopwatchDebugDistance(
+            report.distanceToLine.metres.toStringAsFixed(1),
+          );
+
+    final DateTime? lastCrossing = state.currentLapStartedAt;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.gutter,
+        AppSpacing.sm,
+        AppSpacing.gutter,
+        0,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: palette.onTimer.withValues(alpha: crossed ? 0.32 : 0.12),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            distance,
+            style: AppTypography.numeric(size: 18, color: palette.onTimer),
+          ),
+          if (report != null) ...<Widget>[
+            _DebugLine(text: _outcomeLabel(strings, report.outcome)),
+            _DebugLine(
+              text: strings.stopwatchDebugFix(
+                report.speedMph?.toStringAsFixed(0) ?? '?',
+                report.accuracyM?.toStringAsFixed(0) ?? '?',
+              ),
+            ),
+          ],
+          _DebugLine(
+            text: strings.stopwatchDebugCounts(
+              state.crossingCount,
+              state.currentLapNumber,
+            ),
+          ),
+          if (state.hasStartedTiming && lastCrossing != null)
+            _DebugLine(
+              text: strings.stopwatchDebugLastCrossing(
+                _clockLabel(lastCrossing.toLocal()),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _outcomeLabel(AppStrings strings, LapCrossingOutcome outcome) {
+    return switch (outcome) {
+      LapCrossingOutcome.crossed => strings.stopwatchDebugCrossed,
+      LapCrossingOutcome.firstFix => strings.stopwatchDebugFirstFix,
+      LapCrossingOutcome.outOfOrder => strings.stopwatchDebugOutOfOrder,
+      LapCrossingOutcome.inaccurate => strings.stopwatchDebugInaccurate,
+      LapCrossingOutcome.tooSlow => strings.stopwatchDebugTooSlow,
+      LapCrossingOutcome.noIntersection => strings.stopwatchDebugNoIntersection,
+      LapCrossingOutcome.tooSoon => strings.stopwatchDebugTooSoon,
+      LapCrossingOutcome.wrongWay => strings.stopwatchDebugWrongWay,
+    };
+  }
+
+  /// Wall clock to the millisecond. Hand-rolled rather than run through
+  /// `DateFormat`: the crossing instant is interpolated between fixes, and no
+  /// locale pattern here carries the sub-second part that makes it worth
+  /// looking at.
+  static String _clockLabel(DateTime at) {
+    String pad(int value, int width) => value.toString().padLeft(width, '0');
+    return '${pad(at.hour, 2)}:${pad(at.minute, 2)}:${pad(at.second, 2)}'
+        '.${pad(at.millisecond, 3)}';
+  }
+}
+
+class _DebugLine extends StatelessWidget {
+  const _DebugLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: context.typography.labelSmall?.copyWith(
+        color: context.palette.onTimer.withValues(alpha: 0.8),
+      ),
+    );
+  }
+}
 
 /// The top two-thirds: one enormous number.
 class _ReadoutArea extends StatelessWidget {

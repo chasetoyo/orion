@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../services/obd/obd_collector.dart';
+import 'lap_crossing_detector.dart';
 
 /// Where a session is in its life.
 enum LapTimerPhase {
@@ -74,6 +75,8 @@ class LapTimerState {
     this.isOutsideBounds = false,
     this.gpsLink = GpsLinkState.acquiring,
     this.obdLink = ObdLinkState.off,
+    this.crossingReport,
+    this.crossingCount = 0,
     this.failure,
   });
 
@@ -120,6 +123,20 @@ class LapTimerState {
   /// recording the drive.
   final ObdLinkState obdLink;
 
+  /// What the crossing detector made of the last fix.
+  ///
+  /// **Debug scaffolding.** Written only in debug builds, so it is null in
+  /// release and the state changes exactly as often as it used to. Nothing in
+  /// the timing path reads it; it exists because "I drove past the line and
+  /// the clock didn't move" is unanswerable from a screen that only shows the
+  /// clock.
+  final LapCrossingReport? crossingReport;
+
+  /// Crossings the detector has accepted this session. Debug scaffolding, on
+  /// the same terms as [crossingReport] — [currentLapNumber] is the number the
+  /// driver should be reading.
+  final int crossingCount;
+
   final AppFailure? failure;
 
   bool get hasStartedTiming => phase == LapTimerPhase.running;
@@ -141,6 +158,8 @@ class LapTimerState {
     bool? isOutsideBounds,
     GpsLinkState? gpsLink,
     ObdLinkState? obdLink,
+    LapCrossingReport? crossingReport,
+    int? crossingCount,
     AppFailure? failure,
     bool clearFailure = false,
     bool clearLiveDelta = false,
@@ -159,6 +178,8 @@ class LapTimerState {
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
       gpsLink: gpsLink ?? this.gpsLink,
       obdLink: obdLink ?? this.obdLink,
+      crossingReport: crossingReport ?? this.crossingReport,
+      crossingCount: crossingCount ?? this.crossingCount,
       failure: clearFailure ? null : failure ?? this.failure,
     );
   }
@@ -182,6 +203,8 @@ class LapTimerState {
           other.isOutsideBounds == isOutsideBounds &&
           other.gpsLink == gpsLink &&
           other.obdLink == obdLink &&
+          other.crossingReport == crossingReport &&
+          other.crossingCount == crossingCount &&
           other.failure == failure;
 
   @override
@@ -199,6 +222,8 @@ class LapTimerState {
     isOutsideBounds,
     gpsLink,
     obdLink,
+    crossingReport,
+    crossingCount,
     failure,
   );
 }

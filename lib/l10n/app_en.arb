@@ -853,5 +853,41 @@
   "stopwatchObdConnecting": "OBD…",
   "stopwatchObdLost": "OBD lost",
 
+  "stopwatchDebugDistance": "{metres} m to line",
+  "@stopwatchDebugDistance": {
+    "description": "Crossing-detector scaffolding on the running timer. Debug builds only — not shipped copy, and not worth translating.",
+    "placeholders": { "metres": { "type": "String" } }
+  },
+  "stopwatchDebugCounts": "{crossings} crossings · lap {lap}",
+  "@stopwatchDebugCounts": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": {
+      "crossings": { "type": "int" },
+      "lap": { "type": "int" }
+    }
+  },
+  "stopwatchDebugFix": "{speed} mph · ±{accuracy} m",
+  "@stopwatchDebugFix": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": {
+      "speed": { "type": "String" },
+      "accuracy": { "type": "String" }
+    }
+  },
+  "stopwatchDebugLastCrossing": "last crossing {time}",
+  "@stopwatchDebugLastCrossing": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "stopwatchDebugAwaitingFix": "waiting for the first fix",
+  "stopwatchDebugCrossed": "CROSSED",
+  "stopwatchDebugFirstFix": "first fix — no segment yet",
+  "stopwatchDebugOutOfOrder": "fix out of order",
+  "stopwatchDebugInaccurate": "fix too inaccurate to judge",
+  "stopwatchDebugTooSlow": "below the minimum speed",
+  "stopwatchDebugNoIntersection": "not across the line",
+  "stopwatchDebugTooSoon": "too soon after the last crossing",
+  "stopwatchDebugWrongWay": "crossed the wrong way",
+
   "comingSoonLabel": "Coming soon"
 }

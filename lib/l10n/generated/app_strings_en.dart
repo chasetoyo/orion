@@ -1957,5 +1957,52 @@ class AppStringsEn extends AppStrings {
   String get stopwatchObdLost => 'OBD lost';
 
   @override
+  String stopwatchDebugDistance(String metres) {
+    return '$metres m to line';
+  }
+
+  @override
+  String stopwatchDebugCounts(int crossings, int lap) {
+    return '$crossings crossings · lap $lap';
+  }
+
+  @override
+  String stopwatchDebugFix(String speed, String accuracy) {
+    return '$speed mph · ±$accuracy m';
+  }
+
+  @override
+  String stopwatchDebugLastCrossing(String time) {
+    return 'last crossing $time';
+  }
+
+  @override
+  String get stopwatchDebugAwaitingFix => 'waiting for the first fix';
+
+  @override
+  String get stopwatchDebugCrossed => 'CROSSED';
+
+  @override
+  String get stopwatchDebugFirstFix => 'first fix — no segment yet';
+
+  @override
+  String get stopwatchDebugOutOfOrder => 'fix out of order';
+
+  @override
+  String get stopwatchDebugInaccurate => 'fix too inaccurate to judge';
+
+  @override
+  String get stopwatchDebugTooSlow => 'below the minimum speed';
+
+  @override
+  String get stopwatchDebugNoIntersection => 'not across the line';
+
+  @override
+  String get stopwatchDebugTooSoon => 'too soon after the last crossing';
+
+  @override
+  String get stopwatchDebugWrongWay => 'crossed the wrong way';
+
+  @override
   String get comingSoonLabel => 'Coming soon';
 }

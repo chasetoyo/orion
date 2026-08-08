@@ -3508,6 +3508,84 @@ abstract class AppStrings {
   /// **'OBD lost'**
   String get stopwatchObdLost;
 
+  /// Crossing-detector scaffolding on the running timer. Debug builds only — not shipped copy, and not worth translating.
+  ///
+  /// In en, this message translates to:
+  /// **'{metres} m to line'**
+  String stopwatchDebugDistance(String metres);
+
+  /// Debug scaffolding. See stopwatchDebugDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{crossings} crossings · lap {lap}'**
+  String stopwatchDebugCounts(int crossings, int lap);
+
+  /// Debug scaffolding. See stopwatchDebugDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} mph · ±{accuracy} m'**
+  String stopwatchDebugFix(String speed, String accuracy);
+
+  /// Debug scaffolding. See stopwatchDebugDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'last crossing {time}'**
+  String stopwatchDebugLastCrossing(String time);
+
+  /// No description provided for @stopwatchDebugAwaitingFix.
+  ///
+  /// In en, this message translates to:
+  /// **'waiting for the first fix'**
+  String get stopwatchDebugAwaitingFix;
+
+  /// No description provided for @stopwatchDebugCrossed.
+  ///
+  /// In en, this message translates to:
+  /// **'CROSSED'**
+  String get stopwatchDebugCrossed;
+
+  /// No description provided for @stopwatchDebugFirstFix.
+  ///
+  /// In en, this message translates to:
+  /// **'first fix — no segment yet'**
+  String get stopwatchDebugFirstFix;
+
+  /// No description provided for @stopwatchDebugOutOfOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'fix out of order'**
+  String get stopwatchDebugOutOfOrder;
+
+  /// No description provided for @stopwatchDebugInaccurate.
+  ///
+  /// In en, this message translates to:
+  /// **'fix too inaccurate to judge'**
+  String get stopwatchDebugInaccurate;
+
+  /// No description provided for @stopwatchDebugTooSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'below the minimum speed'**
+  String get stopwatchDebugTooSlow;
+
+  /// No description provided for @stopwatchDebugNoIntersection.
+  ///
+  /// In en, this message translates to:
+  /// **'not across the line'**
+  String get stopwatchDebugNoIntersection;
+
+  /// No description provided for @stopwatchDebugTooSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'too soon after the last crossing'**
+  String get stopwatchDebugTooSoon;
+
+  /// No description provided for @stopwatchDebugWrongWay.
+  ///
+  /// In en, this message translates to:
+  /// **'crossed the wrong way'**
+  String get stopwatchDebugWrongWay;
+
   /// No description provided for @comingSoonLabel.
   ///
   /// In en, this message translates to:

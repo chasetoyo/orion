@@ -261,6 +261,139 @@ void main() {
     });
   });
 
+  group('the report it leaves behind', () {
+    /// Feeds [fixes] and answers with the outcome the detector recorded for
+    /// the last of them.
+    LapCrossingOutcome outcomeAfter(
+      List<PositionFix> fixes, {
+      LapCrossingDetector? detector,
+    }) {
+      final LapCrossingDetector subject =
+          detector ?? LapCrossingDetector(startLine: equatorGate);
+      feed(subject, fixes);
+      return subject.lastReport!.outcome;
+    }
+
+    test('is null until a fix has been offered', () {
+      expect(LapCrossingDetector(startLine: equatorGate).lastReport, isNull);
+    });
+
+    test('names each rejection rather than a bare miss', () {
+      expect(
+        outcomeAfter(<PositionFix>[fixAt(lng: -0.001, seconds: 0)]),
+        LapCrossingOutcome.firstFix,
+      );
+      expect(
+        outcomeAfter(<PositionFix>[
+          fixAt(lng: -0.001, seconds: 10),
+          fixAt(lng: 0.001, seconds: 5),
+        ]),
+        LapCrossingOutcome.outOfOrder,
+      );
+      expect(
+        outcomeAfter(<PositionFix>[
+          fixAt(lng: -0.001, seconds: 0, accuracyM: 60),
+          fixAt(lng: 0.001, seconds: 1, accuracyM: 60),
+        ]),
+        LapCrossingOutcome.inaccurate,
+      );
+      expect(
+        outcomeAfter(<PositionFix>[
+          fixAt(lng: -0.001, seconds: 0, speedMph: 3),
+          fixAt(lng: 0.001, seconds: 1, speedMph: 3),
+        ]),
+        LapCrossingOutcome.tooSlow,
+      );
+      expect(
+        outcomeAfter(<PositionFix>[
+          fixAt(lng: -0.005, seconds: 0),
+          fixAt(lng: -0.004, seconds: 1),
+        ]),
+        LapCrossingOutcome.noIntersection,
+      );
+      expect(
+        outcomeAfter(<PositionFix>[
+          fixAt(lng: -0.001, seconds: 0),
+          fixAt(lng: 0.001, seconds: 1),
+        ]),
+        LapCrossingOutcome.crossed,
+      );
+    });
+
+    test('tells the debounce apart from a wrong-way crossing', () {
+      expect(
+        outcomeAfter(<PositionFix>[
+          fixAt(lng: -0.001, seconds: 0),
+          fixAt(lng: 0.001, seconds: 1),
+          fixAt(lng: -0.001, seconds: 2),
+          fixAt(lng: 0.001, seconds: 3),
+        ]),
+        LapCrossingOutcome.tooSoon,
+      );
+      expect(
+        outcomeAfter(<PositionFix>[
+          fixAt(lng: -0.001, seconds: 0),
+          fixAt(lng: 0.001, seconds: 1),
+          fixAt(lng: 0.001, seconds: 60, heading: 270),
+          fixAt(lng: -0.001, seconds: 61, heading: 270),
+        ]),
+        LapCrossingOutcome.wrongWay,
+      );
+    });
+
+    test('measures how far the car is from the line', () {
+      final LapCrossingDetector detector = LapCrossingDetector(
+        startLine: equatorGate,
+      );
+
+      // 0.001° of longitude on the equator is about 111 m.
+      feed(detector, <PositionFix>[fixAt(lng: -0.001, seconds: 0)]);
+      expect(detector.lastReport!.distanceToLine.metres, closeTo(111, 1));
+
+      feed(detector, <PositionFix>[fixAt(lng: 0, seconds: 1)]);
+      expect(detector.lastReport!.distanceToLine.metres, closeTo(0, 0.5));
+    });
+
+    test('carries the fix that was judged, not the one before it', () {
+      final LapCrossingDetector detector = LapCrossingDetector(
+        startLine: equatorGate,
+      );
+      feed(detector, <PositionFix>[
+        fixAt(lng: -0.002, seconds: 0),
+        fixAt(lng: -0.001, seconds: 1, speedMph: 42, accuracyM: 7),
+      ]);
+
+      final LapCrossingReport report = detector.lastReport!;
+      expect(report.at, origin.add(const Duration(seconds: 1)));
+      expect(report.speedMph, 42);
+      expect(report.accuracyM, 7);
+    });
+
+    test('counts accepted crossings and nothing else', () {
+      final LapCrossingDetector detector = LapCrossingDetector(
+        startLine: equatorGate,
+      );
+
+      expect(detector.crossingCount, 0);
+      feed(detector, <PositionFix>[
+        fixAt(lng: -0.001, seconds: 0),
+        fixAt(lng: 0.001, seconds: 1),
+        // Bounced back over the line inside the debounce window: rejected, and
+        // so not counted.
+        fixAt(lng: -0.001, seconds: 2),
+        fixAt(lng: 0.001, seconds: 3),
+        fixAt(lng: -0.001, seconds: 30),
+        fixAt(lng: 0.001, seconds: 31),
+      ]);
+
+      expect(detector.crossingCount, 2);
+
+      detector.reset();
+      expect(detector.crossingCount, 0);
+      expect(detector.lastReport, isNull);
+    });
+  });
+
   group('configuration', () {
     test('honours a custom minimum lap interval', () {
       final List<DateTime> crossings = feed(

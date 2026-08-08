@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import 'geo_point.dart';
+import 'measurements.dart';
 
 /// Where and how a path crossed a line.
 ///
@@ -73,4 +76,49 @@ SegmentCrossing? segmentCrossing({
   // means the two are parallel, which the denominator check already rejected.
   final double cross = (x4 - x3) * (y2 - y1) - (y4 - y3) * (x2 - x1);
   return SegmentCrossing(fraction: t, side: cross < 0 ? -1 : 1);
+}
+
+/// Shortest distance from [point] to the segment `a → b`.
+///
+/// Projects into local metres first, unlike [segmentCrossing], which works in
+/// raw degrees because a topological crossing doesn't care about scale. A
+/// distance does: at Summit Point a degree of longitude is about 77% of a
+/// degree of latitude, so measuring in degrees would report the car nearer the
+/// line than it is by however much of the gap runs east-west.
+///
+/// Flat-earth over the tens of metres this is asked about, which is exact
+/// enough that the curvature term is far below GPS noise.
+Distance distanceToSegment({
+  required GeoPoint point,
+  required GeoPoint a,
+  required GeoPoint b,
+}) {
+  // Metres per degree of latitude on the same sphere [haversineBetween] uses,
+  // with longitude foreshortened by the local cosine.
+  const double metresPerDegreeLat = 6371008.8 * math.pi / 180;
+  final double metresPerDegreeLng =
+      metresPerDegreeLat * math.cos(point.latitude * math.pi / 180);
+
+  // Origin at [point], so the answer is just the length of the closest offset.
+  final double ax = (a.longitude - point.longitude) * metresPerDegreeLng;
+  final double ay = (a.latitude - point.latitude) * metresPerDegreeLat;
+  final double bx = (b.longitude - point.longitude) * metresPerDegreeLng;
+  final double by = (b.latitude - point.latitude) * metresPerDegreeLat;
+
+  final double dx = bx - ax;
+  final double dy = by - ay;
+  final double lengthSquared = dx * dx + dy * dy;
+
+  // A start line stored as a single repeated point is degenerate but not
+  // impossible, and dividing by its length would be a NaN on screen.
+  if (lengthSquared < 1e-9) {
+    return Distance.fromMetres(math.sqrt(ax * ax + ay * ay));
+  }
+
+  // Clamped, so a car alongside the line rather than in front of it measures
+  // to the nearest end instead of to the infinite extension of it.
+  final double t = (-(ax * dx + ay * dy) / lengthSquared).clamp(0.0, 1.0);
+  final double cx = ax + t * dx;
+  final double cy = ay + t * dy;
+  return Distance.fromMetres(math.sqrt(cx * cx + cy * cy));
 }

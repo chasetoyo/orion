@@ -64,6 +64,10 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// home doesn't record the journey.
   static const Duration boundsExitGrace = Duration(seconds: 90);
 
+  /// How often the crossing detector's verdict is logged while it keeps
+  /// saying the same thing. Debug builds only — see [_logCrossingReport].
+  static const Duration crossingLogInterval = Duration(seconds: 1);
+
   /// The smallest `elapsed_s` the backend will accept. Go's
   /// `binding:"required"` on a float64 rejects an exact `0.0` and fails the
   /// entire upload with an opaque 400, so the first sample of every session
@@ -81,6 +85,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
   PositionFix? _previousFix;
   DateTime? _lastInsideAt;
+
+  DateTime? _lastCrossingLogAt;
+  LapCrossingOutcome? _lastLoggedOutcome;
 
   LapTrace? _referenceLap;
   LapTrace _currentLap = LapTrace();
@@ -179,10 +186,21 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     _setup = setup;
     _detector = LapCrossingDetector(startLine: setup.startLine);
+    if (kDebugMode) {
+      // Where the line actually is, once per session. A start line seeded a
+      // few hundred metres from where the driver expects it looks exactly like
+      // a detector that never fires, and only this tells them apart.
+      debugPrint(
+        'Orion/crossing: armed on ${setup.trackConfigId} · '
+        'start line ${setup.startLine.a} → ${setup.startLine.b}',
+      );
+    }
     _pending.clear();
     _lastFlushAt = startedAt;
     _previousFix = null;
     _lastInsideAt = startedAt;
+    _lastCrossingLogAt = null;
+    _lastLoggedOutcome = null;
     _referenceLap = null;
     _currentLap = LapTrace();
 
@@ -297,6 +315,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (crossing != null) {
       next = _applyCrossing(next, crossing);
     }
+    next = _applyCrossingDebug(next);
 
     next = _applyBounds(next, fix);
     _recordSample(fix, sessionStart, next.currentLapNumber);
@@ -349,6 +368,53 @@ class SessionRecorder extends Notifier<LapTimerState> {
       bestLap: isBest ? lap : best,
       sessionBestSetAt: isBest ? crossing : current.sessionBestSetAt,
       clearLiveDelta: true,
+    );
+  }
+
+  /// Publishes and logs the detector's account of the fix just offered.
+  ///
+  /// Debug builds only, on both counts. In release this returns [current]
+  /// untouched, so the state changes exactly as often as it did before any of
+  /// this existed and a 25 Hz receiver isn't waking the screen with a distance
+  /// that moves every fix.
+  LapTimerState _applyCrossingDebug(LapTimerState current) {
+    if (!kDebugMode) return current;
+
+    final LapCrossingReport? report = _detector?.lastReport;
+    if (report == null) return current;
+
+    _logCrossingReport(report, current);
+    return current.copyWith(
+      crossingReport: report,
+      crossingCount: _detector?.crossingCount,
+    );
+  }
+
+  /// One line a second, plus every line that says something new.
+  ///
+  /// A RaceBox delivers twenty-five fixes a second and `debugPrint` throttles
+  /// its own output, so logging all of them would push the one interesting
+  /// line — the verdict changing, or a crossing landing — off the end of the
+  /// buffer before anyone read it.
+  void _logCrossingReport(LapCrossingReport report, LapTimerState current) {
+    final DateTime? lastLog = _lastCrossingLogAt;
+    final bool notable =
+        report.outcome != _lastLoggedOutcome ||
+        report.outcome == LapCrossingOutcome.crossed;
+    final bool due =
+        lastLog == null || report.at.difference(lastLog) >= crossingLogInterval;
+    if (!notable && !due) return;
+
+    _lastCrossingLogAt = report.at;
+    _lastLoggedOutcome = report.outcome;
+    debugPrint(
+      'Orion/crossing: ${report.outcome.name} · '
+      '${report.distanceToLine.metres.toStringAsFixed(1)} m to line · '
+      '${report.speedMph?.toStringAsFixed(0) ?? '?'} mph · '
+      '±${report.accuracyM?.toStringAsFixed(0) ?? '?'} m · '
+      'lap ${current.currentLapNumber} · '
+      'crossings ${_detector?.crossingCount ?? 0} · '
+      '${report.at.toIso8601String()}',
     );
   }
 
