@@ -2,10 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/units/position_fix.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
-import '../../devices/application/manual_disconnects.dart';
 import 'lap_timer_state.dart';
 import 'session_recorder.dart';
 
@@ -22,18 +22,33 @@ import 'session_recorder.dart';
 /// wakes the phone's GNSS, which is not something to leave running because a
 /// tab happens to exist in an `IndexedStack`.
 ///
-/// **Rebuilds on a RaceBox link drop, deliberately.** [TelemetrySource.watch]
-/// documents its stream as ending when the link is gone and never resuming on
-/// its own — the recorder relies on exactly that to leave a gap rather than
-/// paper over a lost link mid-session. This preview has the opposite job: it
-/// is read before anyone has committed to a session, so a link that drops and
-/// comes back should show the tile re-acquiring, not the last fix the RaceBox
-/// sent before it dropped. Riverpod only calls [TelemetrySource.watch] again
-/// when one of its dependencies changes, so without watching the link here
-/// the provider kept its old subscription — dead the moment the stream ended
-/// — and `whenOrNull(data: ...)` in `session_readiness.dart` kept answering
-/// with the fix that was live right before the disconnect, forever, because
-/// nothing ever asked the source for a fresh stream.
+/// **Rides a standby link; never opens one.** [BluetoothService.raceBoxFixes]
+/// will scan and connect on its own when there is nothing to ride, and that
+/// is right for a session — a driver pressing Start has asked for the device.
+/// It is wrong here. This provider rebuilds every time the link state changes,
+/// so once connecting was allowed to fail the pair became a loop: the attempt
+/// gave up, clearing the link entry rebuilt the provider, the provider
+/// reached for the device again, and a RaceBox that was flat or left at home
+/// held the radio in a twelve-second scan every fifteen seconds for as long as
+/// the tab was open. A failed attempt now stops, and the tile reports the
+/// device as unreachable until something asks again — the launch sweep, or a
+/// tap on Connect.
+///
+/// It also subsumes the manual-disconnect check this used to make: a logger
+/// the driver disconnected by hand is not connected, so there is nothing to
+/// ride and nothing to undo their tap.
+///
+/// **Watching the link state is load-bearing, not incidental.**
+/// [TelemetrySource.watch] documents its stream as ending when the link is
+/// gone and never resuming on its own — the recorder relies on exactly that to
+/// leave a gap rather than paper over a lost link mid-session. This preview has
+/// the opposite job: it is read before anyone has committed to a session, so a
+/// link that drops and comes back should show the tile re-acquiring, not the
+/// last fix the RaceBox sent before it dropped. Riverpod only calls
+/// [TelemetrySource.watch] again when one of its dependencies changes, so
+/// without this the provider kept its old subscription — dead the moment the
+/// stream ended — and `whenOrNull(data: ...)` in `session_readiness.dart` kept
+/// answering with the fix that was live right before the disconnect, forever.
 final AutoDisposeStreamProvider<PositionFix> gpsPreviewProvider =
     StreamProvider.autoDispose<PositionFix>((Ref ref) {
       final LapTimerPhase phase = ref.watch(
@@ -43,19 +58,15 @@ final AutoDisposeStreamProvider<PositionFix> gpsPreviewProvider =
 
       final String? raceBoxId = ref.watch(activeRaceBoxIdProvider);
       if (raceBoxId != null) {
-        // A logger the driver disconnected by hand stays disconnected. This
-        // preview opens a link of its own when there is no standby one to ride
-        // — which made it, not the sweep, the thing that undid the tap on
-        // Disconnect while the timer tab sat in the shell's `IndexedStack`.
-        if (ref.watch(manualDisconnectsProvider).contains(raceBoxId)) {
-          return const Stream<PositionFix>.empty();
-        }
-        ref.watch(
+        final DeviceLinkState? link = ref.watch(
           deviceLinkStatesProvider.select(
             (AsyncValue<Map<String, DeviceLinkState>> links) =>
                 links.valueOrNull?[raceBoxId],
           ),
         );
+        if (link != DeviceLinkState.connected) {
+          return const Stream<PositionFix>.empty();
+        }
       }
 
       return ref.watch(telemetrySourceProvider).watch();

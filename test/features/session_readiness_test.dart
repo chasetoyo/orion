@@ -481,10 +481,86 @@ void main() {
         ReadySlotState.blocked,
       );
 
-      // And it comes back the moment they ask for it back.
+      // Letting go of the hold is not the same act as connecting, and no
+      // longer stands in for one. `DeviceConnectionController.connect` does
+      // both — it releases the hold *and* opens the link — because the
+      // preview does not open links at all any more. That is what keeps a
+      // failed attempt from becoming a retry loop.
       container.read(manualDisconnectsProvider.notifier).release('rb-1');
       await pumpEventQueue();
+      expect(
+        bluetooth.raceBoxRequests.length,
+        settledRequests,
+        reason: 'nothing has reconnected the device yet',
+      );
+
+      // The link coming back is what returns the preview to it.
+      bluetooth
+        ..raceBoxFixes_ = <PositionFix>[
+          PositionFix(
+            position: const GeoPoint(latitude: 45, longitude: -122),
+            timestamp: DateTime.utc(2026, 8, 6),
+            accuracyM: 1,
+            satellites: 16,
+          ),
+        ]
+        ..setLink('rb-1', DeviceLinkState.connected);
+      await pumpEventQueue();
+
       expect(bluetooth.raceBoxRequests.length, greaterThan(settledRequests));
+      expect(
+        container.read(sessionReadinessProvider).gps.state,
+        ReadySlotState.ready,
+      );
     });
+
+    test(
+      'a RaceBox that will not answer is asked once, not on a loop',
+      () async {
+        // The complaint this exists for: with nothing bounding a connect, a
+        // RaceBox sat on "Connecting" forever. Bounding it was only half the
+        // fix — once an attempt could fail, the preview turned that into a
+        // loop, because it rebuilds on every link-state change and used to
+        // reach for the device again each time. A logger left at home would
+        // hold the radio in a twelve-second scan for as long as the tab was
+        // open.
+        final FakeBluetoothService bluetooth = FakeBluetoothService()
+          ..setLink('rb-1', DeviceLinkState.disconnected);
+
+        final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
+          ..setString(pairedRaceBoxKey, 'rb-1');
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: <Override>[
+            keyValueStoreProvider.overrideWithValue(prefs),
+            locationServiceProvider.overrideWithValue(FakeLocationService()),
+            bluetoothServiceProvider.overrideWithValue(bluetooth),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.read(sessionReadinessProvider);
+        await pumpEventQueue();
+        await pumpEventQueue();
+
+        // An attempt that gives up, and the link state churn that follows it.
+        for (int attempt = 0; attempt < 3; attempt++) {
+          bluetooth.setLink('rb-1', DeviceLinkState.connecting);
+          await pumpEventQueue();
+          bluetooth.setLink('rb-1', DeviceLinkState.disconnected);
+          await pumpEventQueue();
+        }
+
+        expect(
+          bluetooth.raceBoxRequests,
+          isEmpty,
+          reason: 'a preview that never opens links cannot loop on a failure',
+        );
+        expect(
+          container.read(sessionReadinessProvider).gps.state,
+          ReadySlotState.blocked,
+        );
+      },
+    );
   });
 }

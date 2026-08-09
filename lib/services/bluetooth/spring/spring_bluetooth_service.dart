@@ -41,9 +41,34 @@ import '../shared_device_feed.dart';
 /// swapping the BLE stack underneath it — is one new class and one line in
 /// `bluetooth_providers.dart`.
 class SpringBluetoothService implements BluetoothService {
-  SpringBluetoothService(this._backend);
+  SpringBluetoothService(
+    this._backend, {
+    Duration connectTimeout = _defaultConnectTimeout,
+    Duration obdInitTimeout = _defaultObdInitTimeout,
+  }) : _connectTimeout = connectTimeout,
+       _obdInitTimeout = obdInitTimeout;
 
   final BleBackend _backend;
+
+  /// How long opening a link may take before it is abandoned.
+  ///
+  /// Generous, because it covers the whole handshake — connect, MTU, service
+  /// discovery and the CCCD write — on a phone that may be doing all of it
+  /// while a scan for the other paired device is still settling. It is a
+  /// backstop against a stall, not a latency budget. Injectable so a test can
+  /// reach the stall in milliseconds rather than half a minute.
+  final Duration _connectTimeout;
+
+  /// How long the ELM327 AT init sequence may take before the adapter is
+  /// treated as unresponsive.
+  ///
+  /// Five commands, each a round trip over BLE to a device that resets itself
+  /// on the first one. Slow adapters are common and a session is already
+  /// recording by the time this runs, so the bound is loose.
+  final Duration _obdInitTimeout;
+
+  static const Duration _defaultConnectTimeout = Duration(seconds: 30);
+  static const Duration _defaultObdInitTimeout = Duration(seconds: 20);
 
   final Map<String, DeviceLinkState> _links = <String, DeviceLinkState>{};
   final Map<String, BleConnection> _connections = <String, BleConnection>{};
@@ -233,22 +258,66 @@ class SpringBluetoothService implements BluetoothService {
 
   @override
   Future<Result<void>> connect(String hardwareId, ApiDeviceType type) async {
-    final DeviceProfile? profile = _profileFor(type);
-    if (profile == null) {
+    if (_profileFor(type) == null) {
       return const Err<void>(
         BluetoothFailure(BluetoothFailureReason.unsupported),
       );
     }
-    final BleConnection? existing = _connections[hardwareId];
-    // Already holding one. Reporting success rather than reconnecting keeps a
+
+    try {
+      final BleConnection? connection = await _standbyFor(hardwareId, type);
+      if (connection == null) {
+        return const Err<void>(
+          BluetoothFailure(BluetoothFailureReason.deviceNotFound),
+        );
+      }
+      return const Ok<void>(null);
+    } on BleException catch (error, stackTrace) {
+      debugPrint('Orion: connect failed for $hardwareId: $error');
+      return Err<void>(_toFailure(error, stackTrace: stackTrace));
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Orion: connect threw a non-BLE error for $hardwareId: $error',
+      );
+      debugPrintStack(stackTrace: stackTrace);
+      return Err<void>(
+        BluetoothFailure(
+          BluetoothFailureReason.unknown,
+          cause: error,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
+  /// The standby link to [hardwareId], opening one if there is none.
+  ///
+  /// **The single way a link is opened**, so everything that reaches for a
+  /// device — the reconnect sweep, a driver's tap, a session's engine data —
+  /// ends up sharing one connection rather than racing for a peripheral that
+  /// only grants one central. Returns null when a scan completed and nothing
+  /// answered to that identifier; throws whatever the radio threw otherwise.
+  ///
+  /// Registers what it opens in [_connections] with the usual watchers, so a
+  /// caller becomes a *user* of the standby link rather than the owner of a
+  /// second one.
+  Future<BleConnection?> _standbyFor(
+    String hardwareId,
+    ApiDeviceType type,
+  ) async {
+    final DeviceProfile? profile = _profileFor(type);
+    if (profile == null) return null;
+
+    // Already holding one. Handing it back rather than reconnecting keeps a
     // launch-time sweep from tearing down a link that is already working —
     // but only when it actually still is. A link the radio dropped without
     // [_watchLink] catching it in time (a real risk across the sign-out/
     // sign-in transition, since the singleton this class lives on is never
     // torn down or reset then) must not be reported as live.
+    final BleConnection? existing = _connections[hardwareId];
     if (existing != null &&
         existing.currentState == BleConnectionState.connected) {
-      return const Ok<void>(null);
+      return existing;
     }
 
     // Someone else is already reaching this device — the reconnect sweep and
@@ -266,10 +335,7 @@ class SpringBluetoothService implements BluetoothService {
       final BleConnection? standby = _connections[hardwareId];
       if (standby != null &&
           standby.currentState == BleConnectionState.connected) {
-        return const Ok<void>(null);
-      }
-      if (_raceBoxFeeds[hardwareId]?.isOpen ?? false) {
-        return const Ok<void>(null);
+        return standby;
       }
       // Whoever we waited on did not leave a usable link. _connecting is
       // clear now, so the registration below claims it rather than joining
@@ -279,10 +345,13 @@ class SpringBluetoothService implements BluetoothService {
     final Completer<void> done = Completer<void>();
     _connecting[hardwareId] = done.future;
     try {
-      if (existing != null) {
+      // Dead, but still registered. Letting go of it properly matters: an
+      // entry dropped without a disconnect leaves the platform holding the
+      // peripheral against the connect that is about to follow.
+      if (_connections.containsKey(hardwareId)) {
         await _linkWatchers.remove(hardwareId)?.cancel();
         await _batteryWatchers.remove(hardwareId)?.cancel();
-        _connections.remove(hardwareId);
+        await _connections.remove(hardwareId)?.disconnect();
       }
 
       _setLink(hardwareId, DeviceLinkState.connecting);
@@ -293,44 +362,64 @@ class SpringBluetoothService implements BluetoothService {
           '${_scanTimeout.inSeconds}s scan',
         );
         _clearLink(hardwareId);
-        return const Err<void>(
-          BluetoothFailure(BluetoothFailureReason.deviceNotFound),
-        );
+        return null;
       }
 
-      final BleConnection connection = await _backend.connect(
-        found.id,
-        profile,
-      );
+      final BleConnection connection;
+      try {
+        connection = await _openLink(found.id, profile);
+      } catch (_) {
+        _clearLink(hardwareId);
+        rethrow;
+      }
       _connections[hardwareId] = connection;
       _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
       _watchLink(hardwareId, connection);
       _watchBattery(hardwareId, connection, type);
       unawaited(_readDeviceInformation(hardwareId, connection, type));
-      return const Ok<void>(null);
-    } on BleException catch (error, stackTrace) {
-      debugPrint('Orion: connect failed for $hardwareId: $error');
-      _clearLink(hardwareId);
-      return Err<void>(_toFailure(error, stackTrace: stackTrace));
-    } catch (error, stackTrace) {
-      debugPrint(
-        'Orion: connect threw a non-BLE error for $hardwareId: $error',
-      );
-      debugPrintStack(stackTrace: stackTrace);
-      _clearLink(hardwareId);
-      return Err<void>(
-        BluetoothFailure(
-          BluetoothFailureReason.unknown,
-          cause: error,
-          stackTrace: stackTrace,
-        ),
-      );
+      return connection;
     } finally {
       if (identical(_connecting[hardwareId], done.future)) {
         _connecting.remove(hardwareId);
       }
       done.complete();
+    }
+  }
+
+  /// Opens one link, and **gives up rather than waiting forever.**
+  ///
+  /// `ble_core` bounds only the connection itself. Everything after it —
+  /// the MTU request, service discovery, enabling notifications — is
+  /// unbounded, and any of the three can stall indefinitely on a peripheral
+  /// that accepted the link and then stopped answering. That is not
+  /// theoretical: it is what left a RaceBox reading "Connecting" for the rest
+  /// of the afternoon. The card was the least of it — [_connecting] never
+  /// completed either, so every later attempt joined the hang instead of
+  /// starting a fresh one, and the device could not be reached again without
+  /// restarting the app.
+  Future<BleConnection> _openLink(
+    String platformId,
+    DeviceProfile profile,
+  ) async {
+    final Future<BleConnection> opening = _backend.connect(platformId, profile);
+    try {
+      return await opening.timeout(_connectTimeout);
+    } on TimeoutException {
+      // `timeout` abandons the wait, not the work. A link that lands after we
+      // stopped waiting would sit open with nobody holding it — and hold the
+      // peripheral against the next attempt, which is the one failure this
+      // whole method exists to avoid.
+      unawaited(
+        opening.then(
+          (BleConnection late) => late.disconnect(),
+          onError: (_) {},
+        ),
+      );
+      throw BleTimeoutException(
+        'Timed out opening a link to $platformId after '
+        '${_connectTimeout.inMilliseconds}ms',
+      );
     }
   }
 
@@ -481,7 +570,7 @@ class SpringBluetoothService implements BluetoothService {
 
       final BleConnection connection;
       try {
-        connection = await _backend.connect(found.id, raceBoxProfile);
+        connection = await _openLink(found.id, raceBoxProfile);
       } catch (_) {
         _clearLink(hardwareId);
         rethrow;
@@ -505,7 +594,7 @@ class SpringBluetoothService implements BluetoothService {
         // The same teardown a standby link gets on disconnect — this
         // connection now is one, so [connect]'s next caller must see it go
         // rather than find a dead entry still shadowing a fresh scan.
-        dispose: () => _releaseStandby(hardwareId),
+        dispose: () => _dropStandby(hardwareId),
       );
     } finally {
       if (identical(_connecting[hardwareId], done.future)) {
@@ -544,31 +633,39 @@ class SpringBluetoothService implements BluetoothService {
   ) async* {
     if (channels.isEmpty) return;
 
-    await _releaseStandby(hardwareId);
-    _setLink(hardwareId, DeviceLinkState.connecting);
-
-    Elm327BleClient? client;
+    Elm327Client? obd;
     PidPoller? poller;
     try {
-      final BleDevice? found = await _findPaired(
+      // The standby link, kept rather than replaced.
+      //
+      // This used to drop the link and scan for the adapter all over again,
+      // which is the same mistake [_openRaceBox] documents on the other side
+      // of the class — and worse here, because the connection it opened was
+      // never registered as the standby. So pressing Start disconnected the
+      // adapter on screen, and ending the session disconnected it for good:
+      // nothing was left in [_connections] for a later [connect] to find, and
+      // the reconnect sweep runs once, at launch. The card read "Not
+      // connected" until the app was restarted.
+      //
+      // An ELM327 cannot merely add a listener the way [_shareStandbyLink]
+      // does — it needs its AT init run over the link, where a RaceBox needs
+      // nothing — but the connection underneath is the same one, and the
+      // session borrows it instead of owning it.
+      final BleConnection? connection = await _standbyFor(
         hardwareId,
         ApiDeviceType.veepeak,
       );
-      if (found == null) {
+      if (connection == null) {
         throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
       }
 
-      client = Elm327BleClient(backend: _backend, deviceId: found.id);
-      // Opens the link *and* runs the AT init sequence. A RaceBox needs only
-      // the first; an ELM327 is useless without the second.
-      await client.connect();
-      final Elm327Client? obd = client.client;
-      if (obd == null) {
-        throw const BluetoothFailure(BluetoothFailureReason.connectionFailed);
-      }
-
-      _platformIds[hardwareId] = found.id;
-      _setLink(hardwareId, DeviceLinkState.connected);
+      obd = Elm327Client(BleElm327Transport(connection));
+      // "The radio link is open" and "the adapter session is configured" are
+      // different facts, and only the second is this call. Bounded, because
+      // an adapter that answers the connect and then goes quiet leaves
+      // `sendRaw` waiting on a `>` prompt that is never coming — and the
+      // vehicle tile would read "Connecting" for the rest of the session.
+      await obd.connect().timeout(_obdInitTimeout);
 
       poller = PidPoller(
         client: obd,
@@ -590,10 +687,12 @@ class SpringBluetoothService implements BluetoothService {
       }
     } finally {
       poller?.stop();
-      _links.remove(hardwareId);
-      _platformIds.remove(hardwareId);
-      _publish();
-      await client?.dispose();
+      // Only the OBD conversation is torn down. [Elm327Client.dispose] lets
+      // go of its listener on the link and nothing else, so the link itself
+      // stays up and stays this app's standby — which is the whole point:
+      // the adapter is connected before the session and still connected
+      // after it.
+      await obd?.dispose();
     }
   }
 
@@ -644,6 +743,19 @@ class SpringBluetoothService implements BluetoothService {
     // The link map is deliberately left alone: every caller sets `connecting`
     // in the next statement, and publishing `disconnected` in between would
     // flicker the card for no reason.
+  }
+
+  /// [_releaseStandby], plus reporting the device as gone.
+  ///
+  /// The difference is whether the caller has something better to say next.
+  /// [_openFreshRaceBoxLink] releases a stale entry and sets `connecting` on
+  /// the following line; a feed letting go of the link it opened has nothing
+  /// further to say, and leaving `connected` behind is a card claiming a link
+  /// nobody holds.
+  Future<void> _dropStandby(String hardwareId) async {
+    await _releaseStandby(hardwareId);
+    _raceBoxOwnedLinks.remove(hardwareId);
+    _clearLink(hardwareId);
   }
 
   void _clearLink(String hardwareId) {

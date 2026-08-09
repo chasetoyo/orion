@@ -68,9 +68,11 @@ abstract interface class BluetoothService {
   ///
   /// The standby connection, and deliberately not a recording one: it proves
   /// the hardware is here and makes the card say so, without starting a
-  /// session. [raceBoxFixes] and [obdReadings] take the link back when a
-  /// session begins — standby always yields, because two links to one
-  /// peripheral is how a BLE stack ends up refusing both.
+  /// session. [raceBoxFixes] and [obdReadings] **ride this link rather than
+  /// replacing it** when a session begins, because two links to one
+  /// peripheral is how a BLE stack ends up refusing both — and because a
+  /// device that was connected before Start should still be connected after
+  /// it.
   ///
   /// Matches [hardwareId] exactly the way the recording streams do, so a
   /// device standby claims to have reached is one a session can find.
@@ -113,6 +115,11 @@ abstract interface class BluetoothService {
   /// channel.** It does not reconnect. The caller is expected to carry on
   /// without it: this is engine data riding along with a lap timer, and a
   /// missing adapter must never be what stops a session.
+  ///
+  /// **Ending it does not disconnect the adapter.** Only the OBD conversation
+  /// is torn down; the link goes back to being the standby one [connect]
+  /// opened, so the card still reads connected once the chequered flag is
+  /// out.
   ///
   /// Errors with a [BluetoothFailure] if the adapter cannot be found.
   Stream<ObdSnapshot> obdReadings(String hardwareId, List<ObdChannel> channels);

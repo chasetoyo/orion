@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/services/api/models/api_device.dart';
+import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/bluetooth/spring/spring_bluetooth_service.dart';
 import 'package:racebox_ble/racebox_ble.dart';
 
@@ -158,5 +160,84 @@ void main() {
         expect(backend.scanCount, 1);
       },
     );
+
+    test('a link that never opens gives up rather than sticking', () async {
+      // `ble_core` bounds the connection itself and nothing after it, so a
+      // peripheral that accepts the link and then stops answering leaves
+      // service discovery waiting forever. The card read "Connecting" for the
+      // rest of the afternoon, which is what was reported.
+      final FakeBleBackend backend = FakeBleBackend(
+        devices: <BleDevice>[
+          const BleDevice(
+            id: 'plat-1',
+            name: 'RaceBox Mini 3241059358',
+            rssi: -40,
+          ),
+        ],
+      )..stalledConnects.add('plat-1');
+      final SpringBluetoothService service = SpringBluetoothService(
+        backend,
+        connectTimeout: const Duration(milliseconds: 20),
+      );
+      addTearDown(service.dispose);
+
+      final Result<void> result = await service.connect(
+        'RACEBOX-3241059358',
+        ApiDeviceType.raceBoxMini,
+      );
+
+      expect(result, isA<Err<void>>());
+      expect(
+        (result as Err<void>).failure,
+        isA<BluetoothFailure>().having(
+          (BluetoothFailure failure) => failure.reason,
+          'reason',
+          BluetoothFailureReason.connectionFailed,
+        ),
+      );
+      expect(
+        service.currentLinkStates['RACEBOX-3241059358'],
+        isNull,
+        reason: 'a device we gave up on is not connecting',
+      );
+    });
+
+    test('a device that stalled once can still be reached again', () async {
+      // The half that made the stall permanent: the in-flight future every
+      // later attempt joins never completed either, so a tap on Connect —
+      // and the lap timer's own request for fixes — hung behind the first
+      // attempt instead of starting a fresh one.
+      final FakeBleBackend backend = FakeBleBackend(
+        devices: <BleDevice>[
+          const BleDevice(
+            id: 'plat-1',
+            name: 'RaceBox Mini 3241059358',
+            rssi: -40,
+          ),
+        ],
+      )..stalledConnects.add('plat-1');
+      final SpringBluetoothService service = SpringBluetoothService(
+        backend,
+        connectTimeout: const Duration(milliseconds: 20),
+      );
+      addTearDown(service.dispose);
+
+      await service.connect('RACEBOX-3241059358', ApiDeviceType.raceBoxMini);
+
+      // The device woke up — a driver switching the logger on, then tapping
+      // Connect.
+      backend.stalledConnects.clear();
+      final Result<void> second = await service.connect(
+        'RACEBOX-3241059358',
+        ApiDeviceType.raceBoxMini,
+      );
+
+      expect(second, isA<Ok<void>>());
+      expect(
+        service.currentLinkStates['RACEBOX-3241059358'],
+        DeviceLinkState.connected,
+      );
+      expect(backend.scanCount, 2);
+    });
   });
 }
