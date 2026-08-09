@@ -9,18 +9,20 @@ import '../storage/storage_providers.dart';
 /// Defaults to [ThemeMode.system]; both themes are first-class, neither is an
 /// afterthought.
 class ThemeModeController extends Notifier<ThemeMode> {
-  static const String _storageKey = 'settings.themeMode';
+  /// Public because sign-out has to name the preferences it keeps: this one
+  /// describes the handset, not the account that was signed into it.
+  static const String storageKey = 'settings.themeMode';
 
   @override
   ThemeMode build() {
     final KeyValueStore store = ref.watch(keyValueStoreProvider);
-    return _parse(store.getString(_storageKey));
+    return _parse(store.getString(storageKey));
   }
 
   Future<void> set(ThemeMode mode) async {
     if (mode == state) return;
     state = mode;
-    await ref.read(keyValueStoreProvider).setString(_storageKey, mode.name);
+    await ref.read(keyValueStoreProvider).setString(storageKey, mode.name);
   }
 
   static ThemeMode _parse(String? name) {

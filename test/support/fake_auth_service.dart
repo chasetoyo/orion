@@ -93,6 +93,11 @@ class FakeAuthService implements AuthService {
   @override
   Future<VoidResult> signOut() async {
     calls.add('signOut');
+    // Honours [nextFailure] like every other operation: a sign-out that fails
+    // has to leave the session standing, and what the app does with the
+    // device's data afterwards depends on it.
+    final AppFailure? failure = _takeFailure();
+    if (failure != null) return Err<void>(failure);
     _user = null;
     _controller.add(null);
     return const Ok<void>(null);

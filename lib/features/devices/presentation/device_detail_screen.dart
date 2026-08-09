@@ -134,6 +134,7 @@ class DeviceDetailScreen extends ConsumerWidget {
                       DeviceActionRow(
                         icon: Icons.delete_outline_rounded,
                         label: strings.devicesRemoveAction,
+                        isDestructive: true,
                         onTap: () => _remove(context, ref),
                       ),
                     ],

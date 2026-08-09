@@ -407,6 +407,33 @@ void main() {
     );
   });
 
+  testWidgets('unpairing is the only row marked destructive', (
+    WidgetTester tester,
+  ) async {
+    // It is the one action here that takes something away, and it sits at the
+    // end of a list of ordinary ones — a driver reaching for it should not
+    // have to read three labels to be sure which is which.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('RACEBOX-3241059358', DeviceLinkState.connected);
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
+    await tester.pumpAndSettle();
+
+    expect(
+      <String, bool>{
+        for (final DeviceActionRow row in tester.widgetList<DeviceActionRow>(
+          find.byType(DeviceActionRow),
+        ))
+          row.label: row.isDestructive,
+      },
+      <String, bool>{
+        'Device info': false,
+        'Disconnect': false,
+        'Remove device': true,
+      },
+    );
+  });
+
   testWidgets('only the rows that go somewhere carry a chevron', (
     WidgetTester tester,
   ) async {

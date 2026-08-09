@@ -11,19 +11,30 @@ import 'package:orion/features/auth/presentation/verify_email_screen.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/location/location_providers.dart';
 
 import '../support/fake_auth_service.dart';
+import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 
 const AuthUser _unconfirmed = AuthUser(
   id: 'uid-1',
   email: 'driver@example.com',
 );
 
+/// Same stubs as `auth_gate_test`, for the same reason: confirming an email
+/// lands on the shell, the shell opens on the lap timer, and the timer shows
+/// activity until it knows where the phone is and what is in the catalogue —
+/// which `pumpAndSettle` would wait for forever.
 Widget _app(FakeAuthService auth) {
   return ProviderScope(
     overrides: <Override>[
       authServiceProvider.overrideWithValue(auth),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+      trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore()),
+      locationServiceProvider.overrideWithValue(FakeLocationService()),
     ],
     child: const OrionApp(),
   );

@@ -13,7 +13,7 @@ import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_skeleton.dart';
-import '../../../devices/presentation/devices_screen.dart';
+import '../../../auth/application/sign_out_controller.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
@@ -49,9 +49,10 @@ class AppDrawer extends ConsumerWidget {
     if (confirmed != true) return;
 
     // Close the drawer first; AuthGate replaces the tree once the auth stream
-    // reports the sign-out.
+    // reports the sign-out. The controller then clears what belonged to the
+    // account — it outlives this drawer, which is gone by the time it finishes.
     navigator.pop();
-    await ref.read(authServiceProvider).signOut();
+    await ref.read(signOutControllerProvider.notifier).signOut();
   }
 
   @override

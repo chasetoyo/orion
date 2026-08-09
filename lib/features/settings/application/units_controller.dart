@@ -11,12 +11,15 @@ import '../../../l10n/generated/app_strings.dart';
 /// Imperial by default — the launch cohort is US track-day drivers, and the API
 /// reports speed in mph.
 class UnitsController extends Notifier<UnitSystem> {
-  static const String _storageKey = 'settings.units';
+  /// Public for the same reason as [ThemeModeController.storageKey]: which
+  /// units a driver reads speed in is a property of the phone in the cradle,
+  /// so sign-out leaves it alone.
+  static const String storageKey = 'settings.units';
 
   @override
   UnitSystem build() {
     final KeyValueStore store = ref.watch(keyValueStoreProvider);
-    final String? stored = store.getString(_storageKey);
+    final String? stored = store.getString(storageKey);
     return UnitSystem.values.firstWhere(
       (UnitSystem units) => units.name == stored,
       orElse: () => UnitSystem.imperial,
@@ -26,7 +29,7 @@ class UnitsController extends Notifier<UnitSystem> {
   Future<void> set(UnitSystem units) async {
     if (units == state) return;
     state = units;
-    await ref.read(keyValueStoreProvider).setString(_storageKey, units.name);
+    await ref.read(keyValueStoreProvider).setString(storageKey, units.name);
   }
 }
 

@@ -38,8 +38,14 @@ enum ShellTab {
 /// screen reaching into another screen's state to do that would be worse than
 /// a provider both can read.
 class ShellTabController extends Notifier<ShellTab> {
+  /// The app opens on the timer, every launch and every fresh sign-in.
+  ///
+  /// It is the reason the app is on the phone: a driver opening it in the
+  /// paddock is about to record a session, not to browse a track catalogue.
+  /// The tab is not persisted either — wherever the last session left off,
+  /// the next launch starts at the stopwatch.
   @override
-  ShellTab build() => ShellTab.tracks;
+  ShellTab build() => ShellTab.lapTimer;
 
   void select(ShellTab tab) {
     if (tab == state) return;

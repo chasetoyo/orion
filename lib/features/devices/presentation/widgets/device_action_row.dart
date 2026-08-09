@@ -42,10 +42,12 @@ class DeviceActionGroup extends StatelessWidget {
 /// One thing the screen can do: a mark, a label, and — only where the row
 /// actually goes somewhere — a chevron.
 ///
-/// Everything here is drawn in ink. A tinted disc behind each icon and a red
-/// label on the last row made a list of four ordinary actions read as four
-/// separate warnings; the confirmation sheet is where unpairing is treated as
-/// destructive, which is the moment it matters.
+/// Drawn in ink, with one exception. Tinted discs behind every icon made a list
+/// of ordinary actions read as a list of warnings, so those are gone for good;
+/// but the one row that unpairs hardware still has to be told apart from the
+/// three that don't, at a glance, before it is pressed. [isDestructive] marks
+/// exactly that row and nothing else — the moment a second one appears here,
+/// the distinction has stopped meaning anything.
 class DeviceActionRow extends StatelessWidget {
   const DeviceActionRow({
     required this.icon,
@@ -53,12 +55,16 @@ class DeviceActionRow extends StatelessWidget {
     required this.onTap,
     this.showChevron = false,
     this.isBusy = false,
+    this.isDestructive = false,
     super.key,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+
+  /// Paints the row in the danger tone. For actions that take something away.
+  final bool isDestructive;
 
   /// Whether the row pushes a screen. The chevron is a promise about where the
   /// tap goes, so a row that acts in place must not carry one.
@@ -72,24 +78,29 @@ class DeviceActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+    final Color tone = isDestructive ? palette.danger : palette.ink;
 
     return RlPressable(
       onPressed: isBusy ? null : onTap,
       scale: 0.99,
-      highlight: palette.ink.withValues(alpha: 0.04),
+      // The wash carries the tone too, so a destructive row flashes red rather
+      // than neutral — the same behaviour as `RlListRow`.
+      highlight: tone.withValues(alpha: 0.04),
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
           children: <Widget>[
-            Icon(icon, size: 20, color: palette.inkMuted),
+            Icon(
+              icon,
+              size: 20,
+              color: isDestructive ? tone : palette.inkMuted,
+            ),
             const SizedBox(width: AppSpacing.gutter),
             Expanded(
               child: Text(
                 label,
-                style: context.typography.bodyLarge?.copyWith(
-                  color: palette.ink,
-                ),
+                style: context.typography.bodyLarge?.copyWith(color: tone),
               ),
             ),
             if (isBusy) ...<Widget>[

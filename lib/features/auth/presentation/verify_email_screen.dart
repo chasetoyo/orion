@@ -10,6 +10,7 @@ import '../../../services/auth/auth_user.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_notice.dart';
 import '../application/email_verification_controller.dart';
+import '../application/sign_out_controller.dart';
 import 'widgets/auth_layout.dart';
 
 /// Stands between an unconfirmed account and the app.
@@ -37,7 +38,11 @@ class VerifyEmailScreen extends ConsumerWidget {
       footer: RlButton(
         label: strings.authVerifyUseAnotherAccount,
         variant: RlButtonVariant.ghost,
-        onPressed: () => ref.read(authServiceProvider).signOut(),
+        // Through the controller like every other sign-out: an unconfirmed
+        // account has nothing cached yet, but "sign out" meaning two different
+        // things depending on which screen you left from is how one of them
+        // ends up forgotten.
+        onPressed: () => ref.read(signOutControllerProvider.notifier).signOut(),
       ),
       children: <Widget>[
         const _WaitingIndicator(),

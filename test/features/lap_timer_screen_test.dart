@@ -180,7 +180,9 @@ void main() {
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(LapTimerScreen)),
     );
-    expect(container.read(shellTabProvider), ShellTab.tracks);
+    // The app opens here, so the move to the catalogue is a real one rather
+    // than a no-op against the default.
+    expect(container.read(shellTabProvider), ShellTab.lapTimer);
 
     await tester.tap(find.text('Tracks'));
     await tester.pumpAndSettle();
