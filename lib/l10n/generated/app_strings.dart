@@ -1528,11 +1528,11 @@ abstract class AppStrings {
   /// **'Processing'**
   String get sessionsPendingProcessing;
 
-  /// No description provided for @sessionsPendingLaps.
+  /// No description provided for @sessionsLapCount.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 lap} other{{count} laps}}'**
-  String sessionsPendingLaps(int count);
+  String sessionsLapCount(int count);
 
   /// No description provided for @sessionsPendingSheetTitle.
   ///

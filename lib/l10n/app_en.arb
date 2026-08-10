@@ -322,8 +322,8 @@
   "sessionsPendingWaiting": "Waiting",
   "sessionsPendingUploading": "Uploading",
   "sessionsPendingProcessing": "Processing",
-  "sessionsPendingLaps": "{count, plural, =1{1 lap} other{{count} laps}}",
-  "@sessionsPendingLaps": {
+  "sessionsLapCount": "{count, plural, =1{1 lap} other{{count} laps}}",
+  "@sessionsLapCount": {
     "placeholders": { "count": { "type": "int" } }
   },
   "sessionsPendingSheetTitle": "Not uploaded yet",

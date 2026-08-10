@@ -82,6 +82,11 @@ class SessionRow extends ConsumerWidget {
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
                   size: _tileSize,
                 ),
+              // Everything the row says, stacked. A second column of numbers
+              // beside this one was costing the track name half its width,
+              // and a circuit's name is what the eye is actually looking for
+              // — "Barber Motorsports Park" now fits where it used to
+              // ellipse.
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -105,28 +110,15 @@ class SessionRow extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: AppSpacing.xs),
+                      _Result(bestLap: _bestLap, lapCount: _lapCount),
                     ],
                   ),
                 ),
               ),
-              // The two numbers, right-aligned against each other rather than
-              // stacked under the name: what the driver came to the list for
-              // is the time and the score, and a column of them down the right
-              // edge can be read straight down without the names in the way.
-              _Trailing(listing: listing, bestLap: _bestLap),
-              // Tight against the numbers: every point this takes comes off
-              // the track name, which is the thing most likely to run out of
-              // room on a narrow phone.
               Padding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.xs,
-                  right: AppSpacing.sm,
-                ),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: context.palette.inkFaint,
-                ),
+                padding: const EdgeInsets.only(right: AppSpacing.md),
+                child: _Trailing(listing: listing),
               ),
             ],
           ),
@@ -151,6 +143,16 @@ class SessionRow extends ConsumerWidget {
     PendingSessionListing() => null,
   };
 
+  /// A recording knows its own lap count before anything has been uploaded;
+  /// a synced session takes the server's, which is null until the summary is
+  /// computed.
+  int? get _lapCount => switch (listing) {
+    SyncedSessionListing(:final StoredSession session) =>
+      session.summary?.lapCount,
+    PendingSessionListing(:final RecordedSession recording) =>
+      recording.lapCount,
+  };
+
   String _title(AppStrings strings) {
     if (grouping == SessionGrouping.track && listing.configName != null) {
       return listing.configName!;
@@ -165,36 +167,34 @@ class SessionRow extends ConsumerWidget {
       if (!titleIsConfig && listing.configName != null) listing.configName!,
       if (grouping != SessionGrouping.date && listing.startedAt != null)
         DateFormatting.mediumDate(listing.startedAt!, strings.localeName),
-      if (listing case PendingSessionListing(:final RecordedSession recording))
-        strings.sessionsPendingLaps(recording.lapCount),
     ];
     return parts.join(' · ');
   }
 }
 
-/// The right-hand column: the best lap, and the score under it.
+/// What the drive came to: the best lap, and how many laps it took.
 ///
 /// The lap time carries no label. It is the only green number on the row, it
-/// is set in the numeric face, and it sits where a value sits — which between
-/// them say "lap time" more quietly than the word would, and the word was
-/// costing a line of the card.
-class _Trailing extends StatelessWidget {
-  const _Trailing({required this.listing, required this.bestLap});
-
-  final SessionListing listing;
+/// is set in the numeric face, and it sits at the foot of the card where a
+/// result sits — which between them say "lap time" more quietly than the word
+/// would, and the word was costing a line.
+class _Result extends StatelessWidget {
+  const _Result({required this.bestLap, required this.lapCount});
 
   /// Absent on a pending row, and on a synced one Perseus hasn't summarised.
   final LapTime? bestLap;
+
+  final int? lapCount;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
-        if (bestLap case final LapTime lap) ...<Widget>[
+        if (bestLap case final LapTime lap)
           Text(
             // Hundredths, as on the stopwatch: three decimals of a lap time
             // read as noise in a list being scanned, and the thousandth is
@@ -205,9 +205,44 @@ class _Trailing extends StatelessWidget {
             // same reading the summary's lap list gives its fastest row.
             style: AppTypography.numeric(size: 19, color: palette.success),
           ),
-          const SizedBox(height: AppSpacing.xs),
-        ],
+        if (lapCount case final int laps)
+          Padding(
+            padding: EdgeInsets.only(top: bestLap == null ? 0 : AppSpacing.xxs),
+            child: Text(
+              context.strings.sessionsLapCount(laps),
+              style: context.typography.labelMedium?.copyWith(
+                color: palette.inkFaint,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The right-hand edge: the score, and the affordance under it.
+///
+/// Narrow by design — a column rather than a row, so the only width it takes
+/// is the wider of a score chip and a chevron, and everything else goes to
+/// the name.
+class _Trailing extends StatelessWidget {
+  const _Trailing({required this.listing});
+
+  final SessionListing listing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: <Widget>[
         _Status(listing: listing),
+        const SizedBox(height: AppSpacing.sm),
+        Icon(
+          Icons.chevron_right_rounded,
+          size: 20,
+          color: context.palette.inkFaint,
+        ),
       ],
     );
   }

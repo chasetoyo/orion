@@ -825,7 +825,7 @@ class AppStringsEn extends AppStrings {
   String get sessionsPendingProcessing => 'Processing';
 
   @override
-  String sessionsPendingLaps(int count) {
+  String sessionsLapCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
