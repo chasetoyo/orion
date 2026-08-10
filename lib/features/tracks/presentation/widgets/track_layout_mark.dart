@@ -4,38 +4,20 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../services/database/stored_track.dart';
 import 'track_layout_geometry.dart';
 
-/// [TrackLayoutMark] in a recessed well, for lists.
+/// [TrackLayoutMark] at a fixed square size, for list rows.
 ///
-/// A bare outline on a card reads as a scribble in the margin, and a column of
-/// them reads as a column of scribbles. The well gives each circuit an edge to
-/// sit inside, which is what makes the list scan. [AppPalette.canvas] inside a
-/// surface is darker than whatever holds it in both themes, so "recessed"
-/// means the same thing either way rather than being a light-mode trick.
+/// No fill and no border: the outline sits directly on the card. What the
+/// square buys is height — a row puts this against the card's leading edge
+/// with the card's padding taken off that side, so the tile is the tallest
+/// thing in the row and sets how tall the card is.
 class TrackLayoutTile extends StatelessWidget {
-  const TrackLayoutTile({required this.config, required this.size, super.key})
-    : leadingEdge = false;
+  const TrackLayoutTile({required this.config, required this.size, super.key});
 
-  /// The well flush against the leading edge of a card, filling its full
-  /// height: rounded on the outside to follow the card's corners, square on
-  /// the inside, and with no border of its own — the card's border is already
-  /// drawn along those three sides, and a second hairline a pixel inside it
-  /// reads as a smudge rather than as an edge.
-  ///
-  /// The caller is responsible for [size] matching the card's height, which
-  /// on a row whose text is shorter than the tile it does by construction.
-  const TrackLayoutTile.leadingEdge({
-    required this.config,
-    required this.size,
-    super.key,
-  }) : leadingEdge = true;
-
-  /// Null renders [TrackLayoutMark]'s placeholder, still in its well — a
-  /// track whose geometry hasn't synced keeps the row's rhythm.
+  /// Null renders [TrackLayoutMark]'s placeholder — a track whose geometry
+  /// hasn't synced keeps the row's rhythm.
   final StoredTrackConfig? config;
 
   final double size;
-
-  final bool leadingEdge;
 
   @override
   Widget build(BuildContext context) {

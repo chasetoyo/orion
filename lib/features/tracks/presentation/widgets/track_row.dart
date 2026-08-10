@@ -60,10 +60,7 @@ class TrackRow extends StatelessWidget {
               // Square, and the tallest thing in the row, so it sets the card's
               // height and there is nothing left over to show above or below
               // it. The text is a name and a line of subtitle — always shorter.
-              TrackLayoutTile.leadingEdge(
-                config: track.defaultConfig,
-                size: _tileSize,
-              ),
+              TrackLayoutTile(config: track.defaultConfig, size: _tileSize),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

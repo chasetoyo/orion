@@ -48,6 +48,10 @@ class SessionRow extends ConsumerWidget {
   /// a track heading it leads with the layout instead of the track name.
   final SessionGrouping grouping;
 
+  /// The card's height as well as the layout's, since the layout fills it —
+  /// same as [TrackRow], so the two tabs keep one rhythm.
+  static const double _tileSize = 80;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
@@ -67,49 +71,63 @@ class SessionRow extends ConsumerWidget {
         highlightRadius: AppRadii.lg,
         semanticLabel: trackName,
         child: RlCard(
-          // Tighter vertically than horizontally: these lists run to
-          // hundreds of rows, and a card that breathes on all four sides
-          // costs a whole row of the screen every three or four entries.
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
+          // No padding of its own: the layout fills the leading edge corner to
+          // corner, and the padding that would have inset it belongs to the
+          // text beside it instead. See [TrackRow], which is the same card.
+          padding: EdgeInsets.zero,
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              if (showLayout) ...<Widget>[
+              if (showLayout)
                 TrackLayoutTile(
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 48,
+                  size: _tileSize,
                 ),
-                const SizedBox(width: AppSpacing.md),
-              ],
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      _title(strings),
-                      style: context.typography.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      _subtitle(strings),
-                      style: context.typography.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (_bestLap case final LapTime bestLap) ...<Widget>[
-                      const SizedBox(height: AppSpacing.sm),
-                      _BestLap(lap: bestLap),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        _title(strings),
+                        style: context.typography.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        _subtitle(strings),
+                        style: context.typography.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ],
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              _Trailing(listing: listing),
+              // The two numbers, right-aligned against each other rather than
+              // stacked under the name: what the driver came to the list for
+              // is the time and the score, and a column of them down the right
+              // edge can be read straight down without the names in the way.
+              _Trailing(listing: listing, bestLap: _bestLap),
+              // Tight against the numbers: every point this takes comes off
+              // the track name, which is the thing most likely to run out of
+              // room on a narrow phone.
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.xs,
+                  right: AppSpacing.sm,
+                ),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: context.palette.inkFaint,
+                ),
+              ),
             ],
           ),
         ),
@@ -154,47 +172,50 @@ class SessionRow extends ConsumerWidget {
   }
 }
 
-/// The session's quickest lap, named rather than left as a bare number.
+/// The right-hand column: the best lap, and the score under it.
 ///
-/// Green, as the spec's "faster" green: in a list of sessions this number is
-/// the one to beat rather than a delta against one, the same reading the
-/// summary's lap list gives its fastest row. Which is exactly why it needs the
-/// label — green on its own, in a row that also carries a date and a score,
-/// does not say *what* was fast.
-class _BestLap extends StatelessWidget {
-  const _BestLap({required this.lap});
+/// The lap time carries no label. It is the only green number on the row, it
+/// is set in the numeric face, and it sits where a value sits — which between
+/// them say "lap time" more quietly than the word would, and the word was
+/// costing a line of the card.
+class _Trailing extends StatelessWidget {
+  const _Trailing({required this.listing, required this.bestLap});
 
-  final LapTime lap;
+  final SessionListing listing;
+
+  /// Absent on a pending row, and on a synced one Perseus hasn't summarised.
+  final LapTime? bestLap;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    return Row(
+
+    return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
-        Flexible(
-          child: Text(
-            context.strings.sessionSummaryBestLap.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.typography.labelSmall,
+        if (bestLap case final LapTime lap) ...<Widget>[
+          Text(
+            // Hundredths, as on the stopwatch: three decimals of a lap time
+            // read as noise in a list being scanned, and the thousandth is
+            // there on the summary for anyone who wants it.
+            lap.shortLabel,
+            // Green, as the spec's "faster" green: in a list of sessions this
+            // number is the one to beat rather than a delta against one, the
+            // same reading the summary's lap list gives its fastest row.
+            style: AppTypography.numeric(size: 19, color: palette.success),
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Text(
-          lap.label,
-          style: AppTypography.numeric(size: 17, color: palette.success),
-        ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
+        _Status(listing: listing),
       ],
     );
   }
 }
 
-/// The right-hand slot: a score, or why there isn't one yet.
-class _Trailing extends StatelessWidget {
-  const _Trailing({required this.listing});
+/// A score, or why there isn't one yet.
+class _Status extends StatelessWidget {
+  const _Status({required this.listing});
 
   final SessionListing listing;
 

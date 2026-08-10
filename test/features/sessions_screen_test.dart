@@ -130,7 +130,8 @@ void main() {
 
       expect(find.text('Summit Point'), findsOneWidget);
       expect(find.textContaining('Club'), findsOneWidget);
-      expect(find.text('1:28.412'), findsOneWidget);
+      // Hundredths in the list; the thousandth is on the summary screen.
+      expect(find.text('1:28.41'), findsOneWidget);
     });
 
     testWidgets('divides itself into a section per day', (
