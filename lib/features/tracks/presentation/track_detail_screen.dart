@@ -192,8 +192,11 @@ class _ConfigRow extends ConsumerWidget {
         ),
         child: Row(
           children: <Widget>[
-            TrackLayoutMark(config: config, size: 44),
-            const SizedBox(width: AppSpacing.lg),
+            // Bigger than a list row's, and in its own well: this row is where
+            // a layout is chosen, so the shape is the thing being read rather
+            // than a marker beside a name.
+            TrackLayoutTile(config: config, size: 64),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -23,6 +23,9 @@ class TrackRow extends StatelessWidget {
     super.key,
   });
 
+  /// The card's height as well as the layout's, since the layout fills it.
+  static const double _tileSize = 88;
+
   final TrackListing listing;
   final UnitSystem units;
   final VoidCallback onTap;
@@ -48,45 +51,55 @@ class TrackRow extends StatelessWidget {
         highlightRadius: AppRadii.lg,
         semanticLabel: track.name,
         child: RlCard(
-          // Tighter vertically than horizontally: these lists run to
-          // hundreds of rows, and a card that breathes on all four sides
-          // costs a whole row of the screen every three or four entries.
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
+          // No padding of its own: the layout fills the leading edge corner to
+          // corner, and the padding that would have inset it belongs to the
+          // text beside it instead.
+          padding: EdgeInsets.zero,
           child: Row(
             children: <Widget>[
-              TrackLayoutTile(config: track.defaultConfig, size: 56),
-              const SizedBox(width: AppSpacing.md),
+              // Square, and the tallest thing in the row, so it sets the card's
+              // height and there is nothing left over to show above or below
+              // it. The text is a name and a line of subtitle — always shorter.
+              TrackLayoutTile.leadingEdge(
+                config: track.defaultConfig,
+                size: _tileSize,
+              ),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      track.name,
-                      style: context.typography.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      // Country and type stand in for city, which the backend
-                      // does not store.
-                      _subtitle(track, strings),
-                      style: context.typography.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        track.name,
+                        style: context.typography.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        // Country and type stand in for city, which the
+                        // backend does not store.
+                        _subtitle(track, strings),
+                        style: context.typography.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               if (listing.distance case final Distance distance) ...<Widget>[
-                const SizedBox(width: AppSpacing.md),
-                Text(
-                  distance.awayLabel(units, strings),
-                  style: context.typography.labelMedium?.copyWith(
-                    color: palette.inkFaint,
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.md),
+                  child: Text(
+                    distance.awayLabel(units, strings),
+                    style: context.typography.labelMedium?.copyWith(
+                      color: palette.inkFaint,
+                    ),
                   ),
                 ),
               ],

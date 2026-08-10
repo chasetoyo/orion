@@ -13,13 +13,34 @@ import 'track_layout_geometry.dart';
 /// surface is darker than whatever holds it in both themes, so "recessed"
 /// means the same thing either way rather than being a light-mode trick.
 class TrackLayoutTile extends StatelessWidget {
-  const TrackLayoutTile({required this.config, required this.size, super.key});
+  const TrackLayoutTile({required this.config, required this.size, super.key})
+    : leadingEdge = false;
+
+  /// The well flush against the leading edge of a card, filling its full
+  /// height: rounded on the outside to follow the card's corners, square on
+  /// the inside, and with no border of its own — the card's border is already
+  /// drawn along those three sides, and a second hairline a pixel inside it
+  /// reads as a smudge rather than as an edge.
+  ///
+  /// The caller is responsible for [size] matching the card's height, which
+  /// on a row whose text is shorter than the tile it does by construction.
+  const TrackLayoutTile.leadingEdge({
+    required this.config,
+    required this.size,
+    super.key,
+  }) : leadingEdge = true;
+
+  /// The card's inner radius: [AppRadii.lg] is the outside of the border, and
+  /// the hairline takes a pixel of it before the fill starts.
+  static const double _innerRadius = AppRadii.lg - 1;
 
   /// Null renders [TrackLayoutMark]'s placeholder, still in its well — a
   /// track whose geometry hasn't synced keeps the row's rhythm.
   final StoredTrackConfig? config;
 
   final double size;
+
+  final bool leadingEdge;
 
   @override
   Widget build(BuildContext context) {
@@ -29,8 +50,10 @@ class TrackLayoutTile extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: palette.canvas,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
-        border: Border.all(color: palette.hairline),
+        borderRadius: leadingEdge
+            ? const BorderRadius.horizontal(left: Radius.circular(_innerRadius))
+            : const BorderRadius.all(Radius.circular(AppRadii.md)),
+        border: leadingEdge ? null : Border.all(color: palette.hairline),
       ),
       child: TrackLayoutMark(config: config, size: size),
     );
