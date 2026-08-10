@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../services/database/stored_track.dart';
 import 'track_layout_geometry.dart';
@@ -30,10 +29,6 @@ class TrackLayoutTile extends StatelessWidget {
     super.key,
   }) : leadingEdge = true;
 
-  /// The card's inner radius: [AppRadii.lg] is the outside of the border, and
-  /// the hairline takes a pixel of it before the fill starts.
-  static const double _innerRadius = AppRadii.lg - 1;
-
   /// Null renders [TrackLayoutMark]'s placeholder, still in its well — a
   /// track whose geometry hasn't synced keeps the row's rhythm.
   final StoredTrackConfig? config;
@@ -44,17 +39,9 @@ class TrackLayoutTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: palette.canvas,
-        borderRadius: leadingEdge
-            ? const BorderRadius.horizontal(left: Radius.circular(_innerRadius))
-            : const BorderRadius.all(Radius.circular(AppRadii.md)),
-        border: leadingEdge ? null : Border.all(color: palette.hairline),
-      ),
       child: TrackLayoutMark(config: config, size: size),
     );
   }
