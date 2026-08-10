@@ -213,6 +213,120 @@ void main() {
     );
   });
 
+  testWidgets('the lap clock is read to hundredths, not thousandths', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    final DateTime origin = DateTime.now().toUtc();
+    for (final PositionFix fix in _passAt(origin, 3)) {
+      fixes.add(fix);
+      await _settle(tester, 1);
+    }
+    await _settle(tester);
+
+    // Off the delta and onto the lap's own clock, which is the readout that
+    // counts.
+    final Size screen = tester.getSize(find.byType(MaterialApp));
+    await tester.tapAt(Offset(screen.width / 2, screen.height * 0.4));
+    await _settle(tester);
+
+    expect(
+      find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is Text &&
+            widget.data != null &&
+            RegExp(r'^\d+(:\d\d)?\.\d\d$').hasMatch(widget.data!),
+      ),
+      findsWidgets,
+    );
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
+  testWidgets('the fill still answers the comparison on the lap clock', (
+    WidgetTester tester,
+  ) async {
+    // The colour and the digits answer different questions, so swapping the
+    // digits must not silence the colour — a driver reads the fill without
+    // looking, whichever readout they left on screen.
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    final DateTime origin = DateTime.now().toUtc();
+    for (final double crossing in <double>[3, 43]) {
+      for (final PositionFix fix in _passAt(origin, crossing)) {
+        fixes.add(fix);
+        await _settle(tester, 1);
+      }
+    }
+    await _settle(tester);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(StopwatchScreen)),
+    );
+    // A first completed lap is a session best, and the fill says so.
+    expect(container.read(sessionRecorderProvider).bestLap, isNotNull);
+
+    final Size screen = tester.getSize(find.byType(MaterialApp));
+    await tester.tapAt(Offset(screen.width / 2, screen.height * 0.4));
+    // Past the end of the crossfade, so the fill is the tone rather than a
+    // point on the way to it.
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final Container fill = tester.widget<Container>(
+      find
+          .descendant(
+            of: find.byType(AnimatedContainer),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    expect(
+      (fill.decoration! as BoxDecoration).color,
+      AppPalette.light().timerBest,
+    );
+
+    await _stopRecorder(tester, container);
+  });
+
+  testWidgets('lays out without overflow in portrait and in landscape', (
+    WidgetTester tester,
+  ) async {
+    for (final Size size in <Size>[
+      const Size(390, 844),
+      const Size(844, 390),
+      // A small phone, where the readout has least to work with.
+      const Size(320, 568),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_host(fixes));
+      await _settle(tester);
+
+      final DateTime origin = DateTime.now().toUtc();
+      for (final PositionFix fix in _passAt(origin, 3)) {
+        fixes.add(fix);
+        await _settle(tester, 1);
+      }
+      await _settle(tester);
+
+      expect(tester.takeException(), isNull, reason: 'at $size');
+
+      await _stopRecorder(
+        tester,
+        ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('End asks for confirmation; cancelling keeps the session', (
     WidgetTester tester,
   ) async {

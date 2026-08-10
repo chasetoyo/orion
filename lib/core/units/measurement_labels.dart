@@ -102,6 +102,33 @@ extension LapTimeLabels on LapTime {
     return isUnderMinute ? '$secs.$millis' : '$minutes:$secs.$millis';
   }
 
+  /// `1:28.41`, or `45.21` under a minute — [label] with the thousandths
+  /// dropped.
+  ///
+  /// For the live stopwatch, where the third digit changes faster than anyone
+  /// can read it and costs width the readout would rather spend on height.
+  /// Truncated rather than rounded, the way timing gear reports it: a lap is
+  /// never credited with time it has not yet run.
+  String get shortLabel {
+    final String hundredths = (thousandths ~/ 10).toString().padLeft(2, '0');
+    final String secs = seconds.toString().padLeft(isUnderMinute ? 1 : 2, '0');
+    return isUnderMinute ? '$secs.$hundredths' : '$minutes:$secs.$hundredths';
+  }
+
+  /// Elapsed wall time — `12:04`, or `1:05:22` once past the hour.
+  ///
+  /// For a session total, where the fractions [label] carries are noise: that
+  /// number answers "how long have I been out", and nobody has ever wanted it
+  /// to the millisecond.
+  String get clockLabel {
+    final int totalSeconds = milliseconds ~/ 1000;
+    final int hours = totalSeconds ~/ 3600;
+    final int wholeMinutes = (totalSeconds % 3600) ~/ 60;
+    final String secs = (totalSeconds % 60).toString().padLeft(2, '0');
+    if (hours == 0) return '$wholeMinutes:$secs';
+    return '$hours:${wholeMinutes.toString().padLeft(2, '0')}:$secs';
+  }
+
   /// Signed delta against a reference time (a best lap, an optimal lap):
   /// `+1.43` / `−0.21`.
   ///

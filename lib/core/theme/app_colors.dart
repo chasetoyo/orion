@@ -131,6 +131,15 @@ abstract final class AppColors {
   // Neutral fill for the stopwatch before there's anything to compare
   // against — the out-lap, or a first lap with no reference yet.
   static const Color timerNeutral = Color(0xFF262E38);
+
+  /// The session-best purple as *type* on a stopwatch fill.
+  ///
+  /// [deltaBest] is calibrated against a page background and lands near 1.6:1
+  /// on [timerBest] — a best lap written in it would be invisible on the very
+  /// screen that flashes purple to announce it. This is the same hue lifted
+  /// far enough up the ramp to clear 3:1 on all four fills, which is the bar
+  /// for type this large.
+  static const Color timerBestInk = Color(0xFFD4C8FF);
 }
 
 /// Semantic colours resolved per brightness.
@@ -164,6 +173,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.timerBehind,
     required this.timerBest,
     required this.timerNeutral,
+    required this.timerBestInk,
     required this.onTimer,
   });
 
@@ -195,6 +205,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
     timerNeutral: AppColors.timerNeutral,
+    timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
   );
 
@@ -226,6 +237,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
     timerNeutral: AppColors.timerNeutral,
+    timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
   );
 
@@ -286,6 +298,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color timerBest;
   final Color timerNeutral;
 
+  /// The session-best purple as type on any of those fills — the stopwatch's
+  /// best-lap readout. Lifted off [best] so it survives a purple background;
+  /// see [AppColors.timerBestInk].
+  final Color timerBestInk;
+
   /// Text and icon colour atop any of the four timer fills above. One slot
   /// because all four are dark and saturated enough for the same white to sit
   /// on top of every one of them.
@@ -322,6 +339,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? timerBehind,
     Color? timerBest,
     Color? timerNeutral,
+    Color? timerBestInk,
     Color? onTimer,
   }) {
     return AppPalette(
@@ -352,6 +370,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerBehind: timerBehind ?? this.timerBehind,
       timerBest: timerBest ?? this.timerBest,
       timerNeutral: timerNeutral ?? this.timerNeutral,
+      timerBestInk: timerBestInk ?? this.timerBestInk,
       onTimer: onTimer ?? this.onTimer,
     );
   }
@@ -398,6 +417,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerBehind: Color.lerp(timerBehind, other.timerBehind, t)!,
       timerBest: Color.lerp(timerBest, other.timerBest, t)!,
       timerNeutral: Color.lerp(timerNeutral, other.timerNeutral, t)!,
+      timerBestInk: Color.lerp(timerBestInk, other.timerBestInk, t)!,
       onTimer: Color.lerp(onTimer, other.onTimer, t)!,
     );
   }
