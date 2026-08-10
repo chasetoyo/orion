@@ -7,7 +7,6 @@ import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/stored_session.dart';
@@ -215,7 +214,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                   _RowEntry(
                     :final SessionListing listing,
                     :final SessionGrouping grouping,
-                    :final bool startsSection,
                   ) =>
                     RlEntrance(
                       // Keyed by identity, not position: a pending row sits at
@@ -225,41 +223,28 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                       // index.
                       key: ValueKey<String>(listing.id),
                       index: index,
-                      child: Column(
-                        children: <Widget>[
-                          // Between rows only. A rule under a heading would
-                          // divide the heading from the section it names.
-                          if (!startsSection)
-                            Divider(
-                              height: 1,
-                              indent: AppSpacing.gutter,
-                              endIndent: AppSpacing.gutter,
-                              color: context.palette.hairline,
-                            ),
-                          RlSwipeAction(
-                            actionLabel: strings.sessionsRemoveConfirm,
-                            onTriggered: () => _confirmRemove(listing),
-                            child: SessionRow(
-                              listing: listing,
-                              grouping: grouping,
-                              onTap: () => switch (listing) {
-                                SyncedSessionListing(
-                                  :final StoredSession session,
-                                ) =>
-                                  Navigator.of(context).push(
-                                    SessionSummaryScreen.route(session.id),
-                                  ),
-                                // No server session to open yet, so the sheet
-                                // is the detail view: what was recorded, and
-                                // why it is waiting.
-                                PendingSessionListing(
-                                  :final RecordedSession recording,
-                                ) =>
-                                  showPendingSessionSheet(context, recording),
-                              },
-                            ),
-                          ),
-                        ],
+                      child: RlSwipeAction(
+                        actionLabel: strings.sessionsRemoveConfirm,
+                        onTriggered: () => _confirmRemove(listing),
+                        child: SessionRow(
+                          listing: listing,
+                          grouping: grouping,
+                          onTap: () => switch (listing) {
+                            SyncedSessionListing(
+                              :final StoredSession session,
+                            ) =>
+                              Navigator.of(
+                                context,
+                              ).push(SessionSummaryScreen.route(session.id)),
+                            // No server session to open yet, so the sheet is
+                            // the detail view: what was recorded, and why it
+                            // is waiting.
+                            PendingSessionListing(
+                              :final RecordedSession recording,
+                            ) =>
+                              showPendingSessionSheet(context, recording),
+                          },
+                        ),
                       ),
                     ),
                 },
@@ -317,18 +302,12 @@ class _HeadingEntry extends _ListEntry {
 }
 
 class _RowEntry extends _ListEntry {
-  const _RowEntry({
-    required this.listing,
-    required this.grouping,
-    required this.startsSection,
-  });
+  const _RowEntry({required this.listing, required this.grouping});
 
   final SessionListing listing;
 
   /// What the heading above this row already says, so the row can drop it.
   final SessionGrouping grouping;
-
-  final bool startsSection;
 }
 
 /// Turns sections into the flat run of headings and rows the sliver builds.
@@ -340,13 +319,12 @@ List<_ListEntry> _entries({
   return <_ListEntry>[
     for (final SessionGroup group in groups) ...<_ListEntry>[
       _HeadingEntry(_label(group, grouping, strings)),
-      for (int i = 0; i < group.listings.length; i++)
+      for (final SessionListing listing in group.listings)
         _RowEntry(
-          listing: group.listings[i],
+          listing: listing,
           // The pending section is headed by its state, not by a date or a
           // track, so its rows still have both to say.
           grouping: group.isPending ? SessionGrouping.none : grouping,
-          startsSection: i == 0,
         ),
     ],
   ];

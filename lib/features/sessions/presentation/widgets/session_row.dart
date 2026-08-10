@@ -11,6 +11,7 @@ import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/recorded_session.dart';
 import '../../../../services/database/stored_session.dart';
+import '../../../../widgets/rl_card.dart';
 import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
@@ -50,65 +51,67 @@ class SessionRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final String trackName = listing.trackName ?? strings.sessionsUnknownTrack;
 
-    return RlPressable(
-      onPressed: onTap,
-      scale: 0.99,
-      semanticLabel: trackName,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            if (showLayout) ...<Widget>[
-              TrackLayoutMark(
-                config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                size: 44,
-              ),
-              const SizedBox(width: AppSpacing.lg),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    _title(strings),
-                    style: context.typography.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    _subtitle(strings),
-                    style: context.typography.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (_bestLap case final LapTime bestLap) ...<Widget>[
-                    const SizedBox(height: AppSpacing.sm),
+    return Padding(
+      // The gap between cards, and the page gutter — see [TrackRow], which
+      // shares the shape.
+      padding: const EdgeInsets.only(
+        left: AppSpacing.gutter,
+        right: AppSpacing.gutter,
+        bottom: AppSpacing.sm,
+      ),
+      child: RlPressable(
+        onPressed: onTap,
+        scale: 0.99,
+        highlightRadius: AppRadii.lg,
+        semanticLabel: trackName,
+        child: RlCard(
+          // Tighter vertically than horizontally: these lists run to
+          // hundreds of rows, and a card that breathes on all four sides
+          // costs a whole row of the screen every three or four entries.
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (showLayout) ...<Widget>[
+                TrackLayoutTile(
+                  config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
+                  size: 48,
+                ),
+                const SizedBox(width: AppSpacing.md),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
                     Text(
-                      bestLap.label,
-                      // Green, as the spec's "faster" green: in a list of
-                      // sessions this number is the one to beat rather than a
-                      // delta against one, the same reading the summary's lap
-                      // list gives its fastest row.
-                      style: AppTypography.numeric(
-                        size: 17,
-                        color: palette.success,
-                      ),
+                      _title(strings),
+                      style: context.typography.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      _subtitle(strings),
+                      style: context.typography.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (_bestLap case final LapTime bestLap) ...<Widget>[
+                      const SizedBox(height: AppSpacing.sm),
+                      _BestLap(lap: bestLap),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            _Trailing(listing: listing),
-          ],
+              const SizedBox(width: AppSpacing.md),
+              _Trailing(listing: listing),
+            ],
+          ),
         ),
       ),
     );
@@ -148,6 +151,44 @@ class SessionRow extends ConsumerWidget {
         strings.sessionsPendingLaps(recording.lapCount),
     ];
     return parts.join(' · ');
+  }
+}
+
+/// The session's quickest lap, named rather than left as a bare number.
+///
+/// Green, as the spec's "faster" green: in a list of sessions this number is
+/// the one to beat rather than a delta against one, the same reading the
+/// summary's lap list gives its fastest row. Which is exactly why it needs the
+/// label — green on its own, in a row that also carries a date and a score,
+/// does not say *what* was fast.
+class _BestLap extends StatelessWidget {
+  const _BestLap({required this.lap});
+
+  final LapTime lap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: <Widget>[
+        Flexible(
+          child: Text(
+            context.strings.sessionSummaryBestLap.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.typography.labelSmall,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Text(
+          lap.label,
+          style: AppTypography.numeric(size: 17, color: palette.success),
+        ),
+      ],
+    );
   }
 }
 

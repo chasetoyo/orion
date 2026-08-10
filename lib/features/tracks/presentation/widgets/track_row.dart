@@ -8,6 +8,7 @@ import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_track.dart';
 import '../../../../services/database/stored_track.dart';
+import '../../../../widgets/rl_card.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../application/track_filters.dart';
 import '../../application/track_listing.dart';
@@ -32,51 +33,65 @@ class TrackRow extends StatelessWidget {
     final AppPalette palette = context.palette;
     final StoredTrack track = listing.track;
 
-    return RlPressable(
-      onPressed: onTap,
-      scale: 0.99,
-      semanticLabel: track.name,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          children: <Widget>[
-            TrackLayoutMark(config: track.defaultConfig, size: 60),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    track.name,
-                    style: context.typography.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    // Country and type stand in for city, which the backend
-                    // does not store.
-                    _subtitle(track, strings),
-                    style: context.typography.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            if (listing.distance case final Distance distance) ...<Widget>[
+    return Padding(
+      // The gap between cards, and the page gutter. Owned by the row rather
+      // than by the list so the three places that show these — the tab, the
+      // search results, a track page — all keep the same rhythm.
+      padding: const EdgeInsets.only(
+        left: AppSpacing.gutter,
+        right: AppSpacing.gutter,
+        bottom: AppSpacing.sm,
+      ),
+      child: RlPressable(
+        onPressed: onTap,
+        scale: 0.99,
+        highlightRadius: AppRadii.lg,
+        semanticLabel: track.name,
+        child: RlCard(
+          // Tighter vertically than horizontally: these lists run to
+          // hundreds of rows, and a card that breathes on all four sides
+          // costs a whole row of the screen every three or four entries.
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: <Widget>[
+              TrackLayoutTile(config: track.defaultConfig, size: 56),
               const SizedBox(width: AppSpacing.md),
-              Text(
-                distance.awayLabel(units, strings),
-                style: context.typography.labelMedium?.copyWith(
-                  color: palette.inkFaint,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      track.name,
+                      style: context.typography.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      // Country and type stand in for city, which the backend
+                      // does not store.
+                      _subtitle(track, strings),
+                      style: context.typography.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
+              if (listing.distance case final Distance distance) ...<Widget>[
+                const SizedBox(width: AppSpacing.md),
+                Text(
+                  distance.awayLabel(units, strings),
+                  style: context.typography.labelMedium?.copyWith(
+                    color: palette.inkFaint,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

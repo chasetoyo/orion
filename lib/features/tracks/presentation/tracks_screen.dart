@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_chip.dart';
@@ -173,14 +172,10 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
     if (tracks.isNotEmpty) {
       return <Widget>[
         RlSliverPageWidth(
-          sliver: SliverList.separated(
+          // No separators: each row is its own surface now, and a rule between
+          // two cards divides nothing that isn't already divided.
+          sliver: SliverList.builder(
             itemCount: tracks.length,
-            separatorBuilder: (BuildContext context, int _) => Divider(
-              height: 1,
-              indent: AppSpacing.gutter,
-              endIndent: AppSpacing.gutter,
-              color: context.palette.hairline,
-            ),
             itemBuilder: (BuildContext context, int index) {
               final TrackListing listing = tracks[index];
               return RlEntrance(

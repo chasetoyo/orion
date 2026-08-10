@@ -1,8 +1,41 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../services/database/stored_track.dart';
 import 'track_layout_geometry.dart';
+
+/// [TrackLayoutMark] in a recessed well, for lists.
+///
+/// A bare outline on a card reads as a scribble in the margin, and a column of
+/// them reads as a column of scribbles. The well gives each circuit an edge to
+/// sit inside, which is what makes the list scan. [AppPalette.canvas] inside a
+/// surface is darker than whatever holds it in both themes, so "recessed"
+/// means the same thing either way rather than being a light-mode trick.
+class TrackLayoutTile extends StatelessWidget {
+  const TrackLayoutTile({required this.config, required this.size, super.key});
+
+  /// Null renders [TrackLayoutMark]'s placeholder, still in its well — a
+  /// track whose geometry hasn't synced keeps the row's rhythm.
+  final StoredTrackConfig? config;
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: palette.canvas,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+        border: Border.all(color: palette.hairline),
+      ),
+      child: TrackLayoutMark(config: config, size: size),
+    );
+  }
+}
 
 /// A drawn circuit outline.
 ///
