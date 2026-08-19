@@ -47,7 +47,7 @@ class SettingsList extends StatelessWidget {
             // would push its label off the vertical centre of its own icon,
             // where the gap between rows belongs between them.
             if (index > 0)
-              Divider(color: palette.hairline, height: AppSpacing.xxl),
+              Divider(color: palette.hairline, height: AppSpacing.lg),
             row,
           ],
           if (footer != null) ...<Widget>[
