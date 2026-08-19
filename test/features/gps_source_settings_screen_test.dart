@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/devices/presentation/device_detail_screen.dart';
+import 'package:orion/features/lap_timer/application/gps_preview.dart';
+import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/device_link.dart';
+import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/telemetry_source.dart';
+
+import '../support/fake_bluetooth_service.dart';
+import '../support/fake_track_store.dart';
+import '../support/scripted_http_service.dart';
+
+final PositionFix _fix = PositionFix(
+  position: const GeoPoint(latitude: 39.1, longitude: -77.9),
+  timestamp: DateTime.utc(2026, 7, 20, 10),
+  accuracyM: 4,
+);
+
+Map<String, Object?> _raceBoxJson({String hardwareId = 'RB-123456'}) {
+  return <String, Object?>{
+    'id': 'device-1',
+    'user_id': 'user-1',
+    'device_type': 1,
+    'device_name': 'My RaceBox',
+    'mac_address': hardwareId,
+  };
+}
+
+Widget _host({
+  String? pairedRaceBox,
+  DeviceLinkState raceBoxLink = DeviceLinkState.connected,
+  LocationAvailability availability = LocationAvailability.grantedAlways,
+}) {
+  final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+  if (pairedRaceBox != null) {
+    store.setString(pairedRaceBoxKey, pairedRaceBox);
+  }
+
+  final FakeBluetoothService bluetooth = FakeBluetoothService();
+  if (pairedRaceBox != null && raceBoxLink != DeviceLinkState.disconnected) {
+    bluetooth.setLink(pairedRaceBox, raceBoxLink);
+  }
+
+  return ProviderScope(
+    overrides: <Override>[
+      keyValueStoreProvider.overrideWithValue(store),
+      bluetoothServiceProvider.overrideWithValue(bluetooth),
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(state: availability),
+      ),
+      gpsPreviewProvider.overrideWith(
+        (Ref ref) => Stream<PositionFix>.value(_fix),
+      ),
+      httpServiceProvider.overrideWithValue(
+        ScriptedHttpService(<Object?>[
+          if (pairedRaceBox != null)
+            <Object?>[_raceBoxJson(hardwareId: pairedRaceBox)],
+        ]),
+      ),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppStrings.localizationsDelegates,
+      supportedLocales: AppStrings.supportedLocales,
+      home: const GpsSourceSettingsScreen(),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('with nothing paired, the RaceBox row is inert', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pair a RaceBox to use it'), findsOneWidget);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(GpsSourceSettingsScreen)),
+    );
+
+    await tester.tap(find.text('RaceBox Mini'));
+    await tester.pumpAndSettle();
+
+    // Nothing to select, so the tap did nothing.
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.raceBox,
+    );
+  });
+
+  testWidgets('selecting the phone persists the preference', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(GpsSourceSettingsScreen)),
+    );
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.raceBox,
+    );
+
+    await tester.tap(find.text('Phone GPS'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.phone,
+    );
+  });
+
+  testWidgets('selecting a paired RaceBox persists the preference', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(GpsSourceSettingsScreen)),
+    );
+    await container
+        .read(gpsSourcePreferenceProvider.notifier)
+        .set(GpsSourcePreference.phone);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('RaceBox Mini'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.raceBox,
+    );
+  });
+
+  testWidgets(
+    'a Reconnect button appears only when paired and disconnected, and '
+    'opens the device detail screen',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _host(
+          pairedRaceBox: 'RB-123456',
+          raceBoxLink: DeviceLinkState.disconnected,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Reconnect'), findsOneWidget);
+
+      await tester.tap(find.text('Reconnect'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DeviceDetailScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets('no Reconnect button while the RaceBox is connected', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reconnect'), findsNothing);
+  });
+}

@@ -558,11 +558,6 @@
   "timerFarStart": "Start anyway",
 
   "timerStartWaitingFix": "Waiting for a GPS fix\u2026",
-  "timerUsingPhoneGps": "Recording with the phone's GPS this session.",
-  "timerUseRaceBoxAgain": "Use {device}",
-  "@timerUseRaceBoxAgain": {
-    "placeholders": { "device": { "type": "String" } }
-  },
 
   "timerPhoneGpsTitle": "Use your phone's GPS?",
   "timerPhoneGpsBody": "Your {device} isn't sending anything right now. Your phone can time the session instead — it samples slower and less precisely, but it records.",
@@ -674,6 +669,11 @@
   "settingsAppearance": "Appearance",
   "settingsRecording": "Recording",
   "settingsWarnBeforeStart": "Warn before starting",
+
+  "gpsSourceTitle": "GPS source",
+  "gpsSourceIntro": "Choose which receiver a session records from.",
+  "gpsSourceRaceBoxNotPaired": "Pair a RaceBox to use it",
+  "gpsSourceReconnectAction": "Reconnect",
   "settingsTheme": "Theme",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",

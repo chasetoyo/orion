@@ -76,6 +76,42 @@ final NotifierProvider<PhoneGpsOverride, bool> phoneGpsOverrideProvider =
       name: 'phoneGpsOverride',
     );
 
+/// Where the driver's standing GPS source choice is remembered.
+const String gpsSourcePreferenceKey = 'devices.gpsSourcePreference';
+
+/// The driver's persisted choice between the phone and a paired RaceBox.
+///
+/// Defaults to [GpsSourcePreference.raceBox] when nothing has been chosen yet
+/// — every driver who already had a RaceBox paired before this preference
+/// existed keeps recording from it without having to visit a settings screen
+/// first.
+class GpsSourcePreferenceController extends Notifier<GpsSourcePreference> {
+  KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
+
+  @override
+  GpsSourcePreference build() {
+    final String? raw = ref
+        .watch(keyValueStoreProvider)
+        .getString(gpsSourcePreferenceKey);
+    return raw == GpsSourcePreference.phone.name
+        ? GpsSourcePreference.phone
+        : GpsSourcePreference.raceBox;
+  }
+
+  Future<void> set(GpsSourcePreference value) async {
+    if (value == state) return;
+    state = value;
+    await _prefs.setString(gpsSourcePreferenceKey, value.name);
+  }
+}
+
+final NotifierProvider<GpsSourcePreferenceController, GpsSourcePreference>
+gpsSourcePreferenceProvider =
+    NotifierProvider<GpsSourcePreferenceController, GpsSourcePreference>(
+      GpsSourcePreferenceController.new,
+      name: 'gpsSourcePreference',
+    );
+
 /// The RaceBox [telemetrySourceProvider] would actually hand a session, or
 /// null while the phone is covering GPS — pairing cleared or the driver's own
 /// override.
@@ -84,9 +120,11 @@ final NotifierProvider<PhoneGpsOverride, bool> phoneGpsOverrideProvider =
 /// [telemetrySourceProvider] resolved to without duplicating the
 /// pairing/override rule in a second place.
 final Provider<String?> activeRaceBoxIdProvider = Provider<String?>((Ref ref) {
-  return ref.watch(phoneGpsOverrideProvider)
-      ? null
-      : ref.watch(pairedRaceBoxProvider);
+  if (ref.watch(phoneGpsOverrideProvider)) return null;
+  if (ref.watch(gpsSourcePreferenceProvider) != GpsSourcePreference.raceBox) {
+    return null;
+  }
+  return ref.watch(pairedRaceBoxProvider);
 }, name: 'activeRaceBoxId');
 
 /// The source the next session will record from.

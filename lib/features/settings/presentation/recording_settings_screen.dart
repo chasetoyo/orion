@@ -7,8 +7,11 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_switch_row.dart';
+import '../../lap_timer/application/session_readiness.dart';
 import '../../lap_timer/application/start_warning_preference.dart';
+import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../../obd/presentation/obd_channels_screen.dart';
+import 'gps_source_settings_screen.dart';
 import 'widgets/settings_list.dart';
 
 /// What a session records, and what it says before it starts.
@@ -31,6 +34,7 @@ class RecordingSettingsScreen extends ConsumerWidget {
       appBar: RlAppBar(title: strings.settingsRecording, showBackButton: true),
       body: SettingsList(
         children: <Widget>[
+          const _GpsSourceRow(),
           RlSwitchRow(
             label: strings.settingsWarnBeforeStart,
             value: warn,
@@ -44,6 +48,21 @@ class RecordingSettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The card is `ReadyTile`, verbatim — the same "source, tone, accuracy" the
+/// lap timer already shows for the GPS slot, reused here as the door into
+/// [GpsSourceSettingsScreen] rather than redrawn for a second screen.
+class _GpsSourceRow extends ConsumerWidget {
+  const _GpsSourceRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ReadyTile(
+      slot: ref.watch(sessionReadinessProvider).gps,
+      onTap: () => Navigator.of(context).push(GpsSourceSettingsScreen.route()),
     );
   }
 }

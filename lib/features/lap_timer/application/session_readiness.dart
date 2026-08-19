@@ -11,6 +11,7 @@ import '../../../services/location/location_providers.dart';
 import '../../../services/location/location_service.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
+import '../../../services/telemetry/telemetry_source.dart';
 import 'gps_preview.dart';
 
 /// How well one input to a session is covered.
@@ -425,7 +426,9 @@ final Provider<SessionReadiness> sessionReadinessProvider =
             const <String, DeviceBattery>{},
         location: ref.watch(locationAvailabilityProvider).valueOrNull,
         bluetooth: ref.watch(bluetoothAvailabilityProvider).valueOrNull,
-        usePhoneGps: ref.watch(phoneGpsOverrideProvider),
+        usePhoneGps:
+            ref.watch(phoneGpsOverrideProvider) ||
+            ref.watch(gpsSourcePreferenceProvider) == GpsSourcePreference.phone,
         quality: ref.watch(gpsPreviewProvider).whenOrNull(data: GpsQuality.of),
       );
     }, name: 'sessionReadiness');

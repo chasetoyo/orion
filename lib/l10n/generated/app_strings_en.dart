@@ -1268,15 +1268,6 @@ class AppStringsEn extends AppStrings {
   String get timerStartWaitingFix => 'Waiting for a GPS fix…';
 
   @override
-  String get timerUsingPhoneGps =>
-      'Recording with the phone\'s GPS this session.';
-
-  @override
-  String timerUseRaceBoxAgain(String device) {
-    return 'Use $device';
-  }
-
-  @override
   String get timerPhoneGpsTitle => 'Use your phone\'s GPS?';
 
   @override
@@ -1531,6 +1522,18 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsWarnBeforeStart => 'Warn before starting';
+
+  @override
+  String get gpsSourceTitle => 'GPS source';
+
+  @override
+  String get gpsSourceIntro => 'Choose which receiver a session records from.';
+
+  @override
+  String get gpsSourceRaceBoxNotPaired => 'Pair a RaceBox to use it';
+
+  @override
+  String get gpsSourceReconnectAction => 'Reconnect';
 
   @override
   String get settingsTheme => 'Theme';

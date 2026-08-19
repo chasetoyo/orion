@@ -2248,18 +2248,6 @@ abstract class AppStrings {
   /// **'Waiting for a GPS fix…'**
   String get timerStartWaitingFix;
 
-  /// No description provided for @timerUsingPhoneGps.
-  ///
-  /// In en, this message translates to:
-  /// **'Recording with the phone\'s GPS this session.'**
-  String get timerUsingPhoneGps;
-
-  /// No description provided for @timerUseRaceBoxAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Use {device}'**
-  String timerUseRaceBoxAgain(String device);
-
   /// No description provided for @timerPhoneGpsTitle.
   ///
   /// In en, this message translates to:
@@ -2733,6 +2721,30 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Warn before starting'**
   String get settingsWarnBeforeStart;
+
+  /// No description provided for @gpsSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS source'**
+  String get gpsSourceTitle;
+
+  /// No description provided for @gpsSourceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which receiver a session records from.'**
+  String get gpsSourceIntro;
+
+  /// No description provided for @gpsSourceRaceBoxNotPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a RaceBox to use it'**
+  String get gpsSourceRaceBoxNotPaired;
+
+  /// No description provided for @gpsSourceReconnectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get gpsSourceReconnectAction;
 
   /// No description provided for @settingsTheme.
   ///

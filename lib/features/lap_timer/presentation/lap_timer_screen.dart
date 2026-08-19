@@ -11,7 +11,6 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/location/location_providers.dart';
-import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -21,11 +20,9 @@ import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../devices/application/device_connection_controller.dart';
+import '../../devices/application/device_navigation.dart';
 import '../../devices/application/devices_controller.dart';
-import '../../devices/presentation/device_detail_screen.dart';
-import '../../devices/presentation/devices_screen.dart';
 import '../../devices/presentation/pairing_screen.dart';
-import '../../devices/presentation/widgets/device_card.dart';
 import '../../settings/application/units_controller.dart';
 import '../../shell/shell_tab.dart';
 import '../application/location_access.dart';
@@ -150,7 +147,6 @@ class _TrackReady extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.lg),
                 RlSectionHeader(label: strings.timerReadySection),
                 _ReadyRow(readiness: readiness),
-                const _PhoneGpsNotice(),
                 if (!track.canTimeLaps) ...<Widget>[
                   const SizedBox(height: AppSpacing.xl),
                   _InlineExplainer(
@@ -207,10 +203,10 @@ Future<void> _openSlot(
     return;
   }
 
-  final NavigatorState navigator = Navigator.of(context);
   final String? hardwareId = slot.hardwareId;
 
   if (hardwareId == null) {
+    final NavigatorState navigator = Navigator.of(context);
     final ApiDevice? paired = await navigator.push(
       PairingScreen.route(slot.type),
     );
@@ -219,22 +215,7 @@ Future<void> _openSlot(
     return;
   }
 
-  ApiDevice? known = _findDevice(ref, hardwareId);
-  if (known == null) {
-    await ref.read(devicesControllerProvider.notifier).load();
-    known = _findDevice(ref, hardwareId);
-  }
-
-  await navigator.push(
-    known == null ? DevicesScreen.route() : DeviceDetailScreen.route(known),
-  );
-}
-
-ApiDevice? _findDevice(WidgetRef ref, String hardwareId) {
-  for (final ApiDevice device in ref.read(devicesControllerProvider).devices) {
-    if (device.hardwareId == hardwareId) return device;
-  }
-  return null;
+  await openPairedDeviceDetail(context, ref, hardwareId);
 }
 
 /// The two things a session records from, side by side.
@@ -281,37 +262,6 @@ class _ReadyRow extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Says out loud that a paired logger is being ignored, and offers it back.
-///
-/// The fallback is chosen from a blocked pre-flight card, which then disappears
-/// — leaving a green GPS tile that says "Phone GPS" and no trace of the RaceBox
-/// the driver owns. This is that trace, and the way back.
-class _PhoneGpsNotice extends ConsumerWidget {
-  const _PhoneGpsNotice();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(phoneGpsOverrideProvider)) return const SizedBox.shrink();
-    if (ref.watch(pairedRaceBoxProvider) == null) {
-      return const SizedBox.shrink();
-    }
-
-    final AppStrings strings = context.strings;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
-      child: RlNotice(
-        tone: RlNoticeTone.info,
-        message: strings.timerUsingPhoneGps,
-        actionLabel: strings.timerUseRaceBoxAgain(
-          DeviceCard.typeLabel(strings, ApiDeviceType.raceBoxMini),
-        ),
-        onAction: () =>
-            ref.read(phoneGpsOverrideProvider.notifier).set(value: false),
       ),
     );
   }

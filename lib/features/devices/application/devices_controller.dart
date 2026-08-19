@@ -12,6 +12,7 @@ import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
+import '../../../services/telemetry/telemetry_source.dart';
 
 @immutable
 class DevicesState {
@@ -114,7 +115,13 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
         .firstOrNull
         ?.hardwareId;
 
-    await rememberPairedRaceBox(_prefs, firstOf(ApiDeviceType.raceBoxMini));
+    final String? raceBoxId = firstOf(ApiDeviceType.raceBoxMini);
+    // Read before the mirror is overwritten, so this still reflects what was
+    // paired a moment ago rather than what `_rememberDevices` is about to
+    // write.
+    final String? previousRaceBoxId = ref.read(pairedRaceBoxProvider);
+
+    await rememberPairedRaceBox(_prefs, raceBoxId);
     await rememberPairedObdAdapter(_prefs, firstOf(ApiDeviceType.veepeak));
 
     // The store is mutated in place, so nothing tells the providers that read
@@ -125,6 +132,15 @@ class DevicesController extends AutoDisposeNotifier<DevicesState> {
       ..invalidate(pairedRaceBoxProvider)
       ..invalidate(pairedObdAdapterProvider)
       ..invalidate(telemetrySourceProvider);
+
+    // A fresh pairing, not merely a list refresh confirming one that was
+    // already there — a driver unpairing and repairing the same unit should
+    // not silently flip them back from a phone they chose in between.
+    if (raceBoxId != null && previousRaceBoxId == null) {
+      await ref
+          .read(gpsSourcePreferenceProvider.notifier)
+          .set(GpsSourcePreference.raceBox);
+    }
   }
 
   @override

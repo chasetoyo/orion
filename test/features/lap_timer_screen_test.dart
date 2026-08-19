@@ -34,6 +34,7 @@ import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/telemetry_source.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_map.dart';
@@ -92,6 +93,7 @@ Widget _host({
   Stream<PositionFix>? fixes,
   String? pairedObdAdapter,
   String? pairedRaceBox,
+  GpsSourcePreference? gpsSourcePreference,
   bool dark = false,
   List<StoredTrack> catalogue = const <StoredTrack>[],
   GeoPoint? here,
@@ -111,6 +113,9 @@ Widget _host({
   }
   if (pairedRaceBox != null) {
     keyValueStore.setString(pairedRaceBoxKey, pairedRaceBox);
+  }
+  if (gpsSourcePreference != null) {
+    keyValueStore.setString(gpsSourcePreferenceKey, gpsSourcePreference.name);
   }
 
   final FakeBluetoothService bluetooth = FakeBluetoothService();
@@ -743,6 +748,28 @@ void main() {
     );
     expect(container.read(phoneGpsOverrideProvider), isFalse);
   });
+
+  testWidgets(
+    'a standing preference for the phone wins even with a connected RaceBox',
+    (WidgetTester tester) async {
+      // The RaceBox answers fine here — no `connectFailures` entry — so the
+      // only reason the phone should be covering GPS is the persisted
+      // preference, not a fallback.
+      await tester.pumpWidget(
+        _host(
+          pairedRaceBox: 'RACEBOX-123',
+          gpsSourcePreference: GpsSourcePreference.phone,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(LapTimerScreen)),
+      );
+      expect(container.read(sessionReadinessProvider).gps.usesPhone, isTrue);
+      expect(find.text('Phone GPS'), findsOneWidget);
+    },
+  );
 
   testWidgets('the whole screen renders in the dark theme too', (
     WidgetTester tester,
