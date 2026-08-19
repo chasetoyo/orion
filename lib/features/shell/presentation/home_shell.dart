@@ -41,11 +41,9 @@ class HomeShell extends ConsumerWidget {
       ..watch(deviceConnectionControllerProvider);
 
     return RlScaffold(
-      appBar: RlAppBar(
-        title: current.title(strings),
-        showSettingsButton: true,
-        showProfileButton: true,
-      ),
+      // One door out of the shell, not two: the driver's profile is reached
+      // through Settings now, from the chip at the top of it.
+      appBar: RlAppBar(title: current.title(strings), showSettingsButton: true),
       bottomBar: RlTabBar(
         currentIndex: current.index,
         items: <RlTabItem>[

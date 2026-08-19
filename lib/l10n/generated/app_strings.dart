@@ -2722,41 +2722,17 @@ abstract class AppStrings {
   /// **'Appearance'**
   String get settingsAppearance;
 
-  /// No description provided for @settingsAppearanceSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Theme and units'**
-  String get settingsAppearanceSubtitle;
-
   /// No description provided for @settingsRecording.
   ///
   /// In en, this message translates to:
   /// **'Recording'**
   String get settingsRecording;
 
-  /// No description provided for @settingsRecordingSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Engine channels, start warnings'**
-  String get settingsRecordingSubtitle;
-
-  /// No description provided for @settingsObdChannelsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Which values the adapter polls from your car.'**
-  String get settingsObdChannelsSubtitle;
-
   /// No description provided for @settingsWarnBeforeStart.
   ///
   /// In en, this message translates to:
   /// **'Warn before starting'**
   String get settingsWarnBeforeStart;
-
-  /// No description provided for @settingsWarnBeforeStartSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'When a device isn\'t connected and the recording will be less accurate.'**
-  String get settingsWarnBeforeStartSubtitle;
 
   /// No description provided for @settingsTheme.
   ///
@@ -2805,12 +2781,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Account'**
   String get settingsAccount;
-
-  /// No description provided for @settingsAccountSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Email, password and sign-out'**
-  String get settingsAccountSubtitle;
 
   /// No description provided for @settingsAccountEmailLabel.
   ///
@@ -2865,12 +2835,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'About'**
   String get settingsAbout;
-
-  /// No description provided for @settingsAboutSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Version and legal'**
-  String get settingsAboutSubtitle;
 
   /// No description provided for @settingsAboutLegalNotice.
   ///

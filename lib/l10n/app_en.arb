@@ -672,12 +672,8 @@
 
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
-  "settingsAppearanceSubtitle": "Theme and units",
   "settingsRecording": "Recording",
-  "settingsRecordingSubtitle": "Engine channels, start warnings",
-  "settingsObdChannelsSubtitle": "Which values the adapter polls from your car.",
   "settingsWarnBeforeStart": "Warn before starting",
-  "settingsWarnBeforeStartSubtitle": "When a device isn't connected and the recording will be less accurate.",
   "settingsTheme": "Theme",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
@@ -687,7 +683,6 @@
   "settingsUnitsMetric": "Metric · km/h, cm, kg",
 
   "settingsAccount": "Account",
-  "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAccountEmailLabel": "Email",
   "settingsChangePassword": "Change password",
   "settingsChangePasswordSentTitle": "Check your inbox",
@@ -701,7 +696,6 @@
   "settingsDeleteAccountConfirm": "Delete account",
 
   "settingsAbout": "About",
-  "settingsAboutSubtitle": "Version and legal",
   "settingsAboutLegalNotice": "Legal Notice",
   "settingsAboutTermsOfService": "Terms of Service",
   "settingsAboutPrivacyPolicy": "Privacy Policy",

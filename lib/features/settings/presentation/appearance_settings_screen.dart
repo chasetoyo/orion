@@ -2,18 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_list_row.dart';
-import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../application/units_controller.dart';
 import 'widgets/settings_choice_row.dart';
+import 'widgets/settings_list.dart';
 
 /// How the app looks and what it measures in.
 ///
@@ -81,34 +79,26 @@ class AppearanceSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final ThemeMode themeMode = ref.watch(themeModeProvider);
     final UnitSystem units = ref.watch(unitsProvider);
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsAppearance, showBackButton: true),
-      body: RlPageWidth(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutter,
-            vertical: AppSpacing.sm,
+      body: SettingsList(
+        children: <Widget>[
+          RlListRow(
+            label: strings.settingsTheme,
+            icon: Icons.contrast_rounded,
+            value: themeModeLabel(themeMode, strings),
+            onTap: () => _pickThemeMode(context, ref),
           ),
-          children: <Widget>[
-            RlListRow(
-              label: strings.settingsTheme,
-              icon: Icons.contrast_rounded,
-              value: themeModeLabel(themeMode, strings),
-              onTap: () => _pickThemeMode(context, ref),
-            ),
-            Divider(color: palette.hairline),
-            RlListRow(
-              label: strings.settingsUnits,
-              icon: Icons.speed_rounded,
-              value: units.label(strings),
-              onTap: () => _pickUnits(context, ref),
-            ),
-          ],
-        ),
+          RlListRow(
+            label: strings.settingsUnits,
+            icon: Icons.speed_rounded,
+            value: units.label(strings),
+            onTap: () => _pickUnits(context, ref),
+          ),
+        ],
       ),
     );
   }

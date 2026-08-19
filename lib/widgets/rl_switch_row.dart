@@ -37,10 +37,11 @@ class RlSwitchRow extends StatelessWidget {
       scale: 0.99,
       highlight: palette.ink.withValues(alpha: 0.04),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.md,
-        ),
+        // Vertical only, like [RlListRow]: both places this appears — a
+        // settings list and a sheet — already inset their contents by the
+        // gutter, and insetting again put the label out of line with the rows
+        // above and below it.
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
           children: <Widget>[
             Expanded(

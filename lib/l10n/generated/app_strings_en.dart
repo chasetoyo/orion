@@ -1527,24 +1527,10 @@ class AppStringsEn extends AppStrings {
   String get settingsAppearance => 'Appearance';
 
   @override
-  String get settingsAppearanceSubtitle => 'Theme and units';
-
-  @override
   String get settingsRecording => 'Recording';
 
   @override
-  String get settingsRecordingSubtitle => 'Engine channels, start warnings';
-
-  @override
-  String get settingsObdChannelsSubtitle =>
-      'Which values the adapter polls from your car.';
-
-  @override
   String get settingsWarnBeforeStart => 'Warn before starting';
-
-  @override
-  String get settingsWarnBeforeStartSubtitle =>
-      'When a device isn\'t connected and the recording will be less accurate.';
 
   @override
   String get settingsTheme => 'Theme';
@@ -1569,9 +1555,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAccount => 'Account';
-
-  @override
-  String get settingsAccountSubtitle => 'Email, password and sign-out';
 
   @override
   String get settingsAccountEmailLabel => 'Email';
@@ -1602,9 +1585,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAbout => 'About';
-
-  @override
-  String get settingsAboutSubtitle => 'Version and legal';
 
   @override
   String get settingsAboutLegalNotice => 'Legal Notice';

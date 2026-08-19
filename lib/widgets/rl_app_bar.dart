@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/localization/strings_context.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
-import '../features/profile/presentation/profile_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../l10n/generated/app_strings.dart';
 import 'rl_icon_button.dart';
@@ -11,14 +10,13 @@ import 'rl_icon_button.dart';
 /// The title bar.
 ///
 /// Transparent, no elevation, no Material tint — it sits on the page backdrop
-/// with a hairline underneath. The leading slot holds either the drawer trigger
-/// or a back affordance, never both.
+/// with a hairline underneath. The leading slot holds a back affordance or
+/// nothing; the trailing one, the way into Settings.
 class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
   const RlAppBar({
     required this.title,
     this.eyebrow,
     this.actions = const <Widget>[],
-    this.showProfileButton = false,
     this.showBackButton = false,
     this.showSettingsButton = false,
     this.onBack,
@@ -32,9 +30,6 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? eyebrow;
 
   final List<Widget> actions;
-
-  /// Opens the enclosing [Scaffold]'s drawer.
-  final bool showProfileButton;
 
   final bool showBackButton;
   final VoidCallback? onBack;
@@ -71,25 +66,18 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
         child: SizedBox(
           height: _height,
           child: Padding(
-            // Right only. The leading control is unbordered, so its icon's own
-            // 13pt of centring already reads as the page gutter; the trailing
-            // ones are bordered boxes whose edge would otherwise touch the
-            // screen.
+            // The leading control is unbordered, so its icon's own 13pt of
+            // centring already reads as the page gutter — the title only needs
+            // an inset of its own on the screens that have no leading control
+            // at all. The trailing controls are bordered boxes whose edge would
+            // otherwise touch the screen.
             padding: EdgeInsets.only(
+              left: showBackButton ? 0 : AppSpacing.gutter,
               right: trailingIsUnborderedIcon ? 0 : AppSpacing.gutter,
             ),
             child: Row(
               children: <Widget>[
-                if (showProfileButton) ...<Widget>[
-                  RlIconButton(
-                    icon: Icon(Icons.person_outline_rounded),
-                    bordered: false,
-                    semanticLabel: strings.menuProfile,
-                    onPressed: () =>
-                        Navigator.of(context).push(ProfileScreen.route()),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                ] else if (showBackButton) ...<Widget>[
+                if (showBackButton) ...<Widget>[
                   RlIconButton(
                     icon: Icon(
                       Icons.arrow_back_rounded,

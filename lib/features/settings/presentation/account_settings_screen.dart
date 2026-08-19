@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/auth/auth_providers.dart';
@@ -12,10 +11,10 @@ import '../../../services/auth/auth_user.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_list_row.dart';
-import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../auth/application/sign_out_controller.dart';
+import 'widgets/settings_list.dart';
 import 'widgets/settings_outcome_sheet.dart';
 
 /// Which of the three account actions is running.
@@ -153,45 +152,36 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsAccount, showBackButton: true),
-      body: RlPageWidth(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutter,
-            vertical: AppSpacing.sm,
+      body: SettingsList(
+        children: <Widget>[
+          RlListRow(
+            label: strings.settingsAccountEmailLabel,
+            icon: Icons.email_outlined,
+            value: user?.email ?? strings.profileNotSetLabel,
           ),
-          children: <Widget>[
-            RlListRow(
-              label: strings.settingsAccountEmailLabel,
-              icon: Icons.email_outlined,
-              value: user?.email ?? strings.profileNotSetLabel,
-            ),
-            Divider(color: palette.hairline),
-            _ActionRow(
-              label: strings.settingsChangePassword,
-              icon: Icons.lock_reset_rounded,
-              action: _AccountAction.changePassword,
-              running: _running,
-              onTap: _changePassword,
-            ),
-            Divider(color: palette.hairline),
-            _ActionRow(
-              label: strings.authSignOutAction,
-              icon: Icons.logout_rounded,
-              action: _AccountAction.signOut,
-              running: _running,
-              onTap: _confirmSignOut,
-            ),
-            Divider(color: palette.hairline),
-            _ActionRow(
-              label: strings.settingsDeleteAccount,
-              icon: Icons.delete_outline_rounded,
-              tone: palette.danger,
-              action: _AccountAction.deleteAccount,
-              running: _running,
-              onTap: _confirmDeleteAccount,
-            ),
-          ],
-        ),
+          _ActionRow(
+            label: strings.settingsChangePassword,
+            icon: Icons.lock_reset_rounded,
+            action: _AccountAction.changePassword,
+            running: _running,
+            onTap: _changePassword,
+          ),
+          _ActionRow(
+            label: strings.authSignOutAction,
+            icon: Icons.logout_rounded,
+            action: _AccountAction.signOut,
+            running: _running,
+            onTap: _confirmSignOut,
+          ),
+          _ActionRow(
+            label: strings.settingsDeleteAccount,
+            icon: Icons.delete_outline_rounded,
+            tone: palette.danger,
+            action: _AccountAction.deleteAccount,
+            running: _running,
+            onTap: _confirmDeleteAccount,
+          ),
+        ],
       ),
     );
   }
