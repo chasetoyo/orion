@@ -173,6 +173,38 @@ Widget _host({
   );
 }
 
+/// Walks from the pre-flight GPS tile to the notice that can actually clear a
+/// location blocker.
+///
+/// The tile no longer raises the prompt where it stands: it opens Recording
+/// settings, and the GPS page under that is where the source, its accuracy and
+/// its permissions all live. The escalation being tested is the same one — it
+/// is just two taps further in, and the walk is written down once here so the
+/// tests below stay about the permission rather than about the route.
+Future<void> _tapGpsPermissionAction(
+  WidgetTester tester,
+  String actionLabel,
+) async {
+  await tester.tap(find.byType(ReadyTile).first);
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.text('GPS'));
+  await tester.pumpAndSettle();
+
+  await tester.tap(find.text(actionLabel));
+  await tester.pumpAndSettle();
+}
+
+/// Back out to the timer, so an assertion about the Start button is made
+/// against the Start button rather than whatever the top route happens to
+/// have.
+Future<void> _popToTimer(WidgetTester tester) async {
+  tester.state<NavigatorState>(find.byType(Navigator).first)
+    ..pop()
+    ..pop();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('shows an empty state and points at the Tracks tab', (
     WidgetTester tester,
@@ -277,8 +309,7 @@ void main() {
     final FakeLocationService service =
         container.read(locationServiceProvider) as FakeLocationService;
 
-    await tester.tap(find.byType(ReadyTile).first);
-    await tester.pumpAndSettle();
+    await _tapGpsPermissionAction(tester, 'Allow location');
 
     expect(service.didRequestAlways, isTrue);
   });
@@ -306,11 +337,13 @@ void main() {
         container.read(locationServiceProvider) as FakeLocationService
           ..grantOnRequestAlways = LocationAvailability.grantedAlways;
 
-    await tester.tap(find.byType(ReadyTile).first);
-    await tester.pumpAndSettle();
+    await _tapGpsPermissionAction(tester, 'Allow location');
 
     expect(service.didRequestAlways, isTrue);
     expect(service.didOpenAppSettings, isFalse);
+
+    await _popToTimer(tester);
+
     // The invalidate has to land too, or the button stays grey after the
     // grant that should have freed it.
     expect(
@@ -336,8 +369,7 @@ void main() {
     final FakeLocationService service =
         container.read(locationServiceProvider) as FakeLocationService;
 
-    await tester.tap(find.byType(ReadyTile).first);
-    await tester.pumpAndSettle();
+    await _tapGpsPermissionAction(tester, 'Allow location');
 
     expect(service.didRequestAlways, isTrue);
     expect(service.didOpenAppSettings, isTrue);
@@ -357,8 +389,7 @@ void main() {
     final FakeLocationService service =
         container.read(locationServiceProvider) as FakeLocationService;
 
-    await tester.tap(find.byType(ReadyTile).first);
-    await tester.pumpAndSettle();
+    await _tapGpsPermissionAction(tester, 'Allow location');
 
     expect(service.didOpenAppSettings, isFalse);
   });
@@ -377,8 +408,7 @@ void main() {
     final FakeLocationService service =
         container.read(locationServiceProvider) as FakeLocationService;
 
-    await tester.tap(find.byType(ReadyTile).first);
-    await tester.pumpAndSettle();
+    await _tapGpsPermissionAction(tester, 'Open settings');
 
     expect(service.didOpenAppSettings, isTrue);
   });

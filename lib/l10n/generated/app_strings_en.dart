@@ -1524,7 +1524,7 @@ class AppStringsEn extends AppStrings {
   String get settingsWarnBeforeStart => 'Warn before starting';
 
   @override
-  String get gpsSourceTitle => 'GPS source';
+  String get gpsSourceTitle => 'GPS';
 
   @override
   String get gpsSourceIntro => 'Choose which receiver a session records from.';
@@ -1534,6 +1534,44 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get gpsSourceReconnectAction => 'Reconnect';
+
+  @override
+  String get gpsSourcePhoneRate => '1 Hz';
+
+  @override
+  String get gpsSourceRaceBoxRate => '25 Hz';
+
+  @override
+  String get gpsStatusAcquiring => 'Acquiring';
+
+  @override
+  String get gpsStatusWeakFix => 'Weak fix';
+
+  @override
+  String get gpsStatusNotConnected => 'Not connected';
+
+  @override
+  String get gpsAccuracyLabel => 'Accuracy';
+
+  @override
+  String get gpsSatellitesLabel => 'Satellites';
+
+  @override
+  String get gpsFixLabel => 'Fix';
+
+  @override
+  String get gpsFixThreeD => '3D';
+
+  @override
+  String get gpsFixTwoD => '2D';
+
+  @override
+  String get gpsValueUnknown => '—';
+
+  @override
+  String gpsSignalSemantics(int lit, int total) {
+    return 'Signal $lit of $total';
+  }
 
   @override
   String get settingsTheme => 'Theme';
@@ -1829,6 +1867,30 @@ class AppStringsEn extends AppStrings {
   @override
   String get obdChannelsIntro =>
       'Channels are read one at a time over the adapter, so fewer of them means each is read more often.';
+
+  @override
+  String get obdAdapterNotPaired => 'No adapter paired';
+
+  @override
+  String get obdAdapterNotConnected => 'Not connected';
+
+  @override
+  String get obdChannelsOnLabel => 'Channels on';
+
+  @override
+  String obdChannelsOnValue(int on, int total) {
+    return '$on/$total';
+  }
+
+  @override
+  String obdChannelReading(String value, String unit) {
+    return '$value $unit';
+  }
+
+  @override
+  String obdChannelEdit(String channel) {
+    return 'Edit $channel';
+  }
 
   @override
   String get obdChannelsStandard => 'Standard';

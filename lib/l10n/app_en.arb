@@ -670,10 +670,28 @@
   "settingsRecording": "Recording",
   "settingsWarnBeforeStart": "Warn before starting",
 
-  "gpsSourceTitle": "GPS source",
+  "gpsSourceTitle": "GPS",
   "gpsSourceIntro": "Choose which receiver a session records from.",
   "gpsSourceRaceBoxNotPaired": "Pair a RaceBox to use it",
   "gpsSourceReconnectAction": "Reconnect",
+  "gpsSourcePhoneRate": "1 Hz",
+  "gpsSourceRaceBoxRate": "25 Hz",
+  "gpsStatusAcquiring": "Acquiring",
+  "gpsStatusWeakFix": "Weak fix",
+  "gpsStatusNotConnected": "Not connected",
+  "gpsAccuracyLabel": "Accuracy",
+  "gpsSatellitesLabel": "Satellites",
+  "gpsFixLabel": "Fix",
+  "gpsFixThreeD": "3D",
+  "gpsFixTwoD": "2D",
+  "gpsValueUnknown": "—",
+  "gpsSignalSemantics": "Signal {lit} of {total}",
+  "@gpsSignalSemantics": {
+    "placeholders": {
+      "lit": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "settingsTheme": "Theme",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
@@ -800,6 +818,27 @@
 
   "obdChannelsTitle": "Engine channels",
   "obdChannelsIntro": "Channels are read one at a time over the adapter, so fewer of them means each is read more often.",
+  "obdAdapterNotPaired": "No adapter paired",
+  "obdAdapterNotConnected": "Not connected",
+  "obdChannelsOnLabel": "Channels on",
+  "obdChannelsOnValue": "{on}/{total}",
+  "@obdChannelsOnValue": {
+    "placeholders": {
+      "on": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "obdChannelReading": "{value} {unit}",
+  "@obdChannelReading": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "obdChannelEdit": "Edit {channel}",
+  "@obdChannelEdit": {
+    "placeholders": { "channel": { "type": "String" } }
+  },
   "obdChannelsStandard": "Standard",
   "obdChannelsCustom": "Custom",
   "obdChannelsAdd": "Add a channel",

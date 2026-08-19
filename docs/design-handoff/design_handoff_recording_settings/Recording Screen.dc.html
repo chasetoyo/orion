@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/fonts.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/colors.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/typography.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/spacing.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/motion.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/elevation.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/base.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/styles.css">
+<script src="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/_ds_bundle.js"></script>
+<style>
+@keyframes rs-breathe{0%,100%{opacity:1}50%{opacity:.3}}
+</style>
+</helmet>
+
+<div style="width:100%;height:100%;display:flex;flex-direction:column;background:var(--gradient-canvas);font-family:var(--font-ui)">
+
+<div style="height:60px;display:flex;align-items:center;gap:2px;padding-left:7px;padding-right:15px;flex-shrink:0">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIconButton" aria-label="Back" bordered="{{ false }}" on-press="{{ noop }}" hint-size="44px,44px"><x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="back" size="20" hint-size="20px,20px"></x-import></x-import>
+<div class="rl-title-lg" style="color:var(--ink);flex:1">{{ pageTitle }}</div>
+</div>
+
+<sc-if value="{{ isGps }}" hint-placeholder-val="{{ true }}">
+<div style="flex:1;min-height:0;overflow-y:auto;padding:4px 15px 28px;display:flex;flex-direction:column;gap:20px">
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div onClick="{{ pickPhone }}" style="cursor:pointer;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;border:{{ phoneBorder }};background:{{ phoneBg }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="device" size="22" color="{{ phoneInk }}" hint-size="22px,22px"></x-import>
+<div>
+<div class="rl-label-lg" style="color:{{ phoneInk }}">Phone</div>
+<div class="rl-numeric rl-label-sm" style="color:var(--ink-faint);margin-top:2px">1 Hz</div>
+</div>
+</div>
+<div onClick="{{ pickRacebox }}" style="cursor:pointer;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;border:{{ rbBorder }};background:{{ rbBg }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="satellite" size="22" color="{{ rbInk }}" hint-size="22px,22px"></x-import>
+<div>
+<div class="rl-label-lg" style="color:{{ rbInk }}">RaceBox</div>
+<div class="rl-numeric rl-label-sm" style="color:var(--ink-faint);margin-top:2px">25 Hz</div>
+</div>
+</div>
+</div>
+
+<div style="border-radius:26px;border:1px solid var(--hairline);background:var(--surface);padding:20px;display:flex;flex-direction:column;gap:22px">
+
+<div style="display:flex;align-items:center;gap:8px">
+<div style="width:7px;height:7px;border-radius:4px;background:{{ statusTone }};animation:{{ statusPulse }}"></div>
+<div class="rl-label-md" style="color:{{ statusTone }};flex:1">{{ statusLabel }}</div>
+<div class="rl-label-sm rl-numeric" style="color:var(--ink-faint)">{{ deviceName }}</div>
+</div>
+
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="min-width:0">
+<div style="display:flex;align-items:baseline;gap:6px;white-space:nowrap">
+<div class="rl-numeric" style="font-size:52px;line-height:1;font-weight:600;letter-spacing:-0.04em;color:{{ accuracyColor }}">{{ accuracyValue }}</div>
+<div class="rl-numeric" style="font-size:20px;font-weight:500;color:var(--ink-faint)">{{ accuracyUnit }}</div>
+</div>
+<div class="rl-label-sm" style="color:var(--ink-faint);margin-top:8px;letter-spacing:0.12em;text-transform:uppercase">Accuracy</div>
+</div>
+<div style="display:flex;align-items:flex-end;gap:5px;height:50px;flex-shrink:0">
+<sc-for list="{{ bars }}" as="bar" hint-placeholder-count="5">
+<div style="width:8px;border-radius:2px;height:{{ bar.h }}px;background:{{ bar.bg }}"></div>
+</sc-for>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div style="border-radius:16px;background:var(--surface-raised);padding:12px 14px;display:flex;align-items:center;gap:10px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="satellite" size="18" color="var(--ink-faint)" hint-size="18px,18px"></x-import>
+<div style="min-width:0">
+<div class="rl-numeric" style="font-size:18px;font-weight:600;color:var(--ink)">{{ satsValue }}</div>
+<div class="rl-label-sm" style="color:var(--ink-faint)">Satellites</div>
+</div>
+</div>
+<div style="border-radius:16px;background:var(--surface-raised);padding:12px 14px;display:flex;align-items:center;gap:10px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="target" size="18" color="var(--ink-faint)" hint-size="18px,18px"></x-import>
+<div style="min-width:0">
+<div class="rl-numeric" style="font-size:18px;font-weight:600;color:var(--ink)">{{ fixValue }}</div>
+<div class="rl-label-sm" style="color:var(--ink-faint)">Fix</div>
+</div>
+</div>
+</div>
+
+<sc-if value="{{ showReconnect }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Reconnect" variant="secondary" size="compact" expand="{{ true }}" on-press="{{ reconnect }}" hint-size="100%,40px"></x-import>
+</sc-if>
+
+</div>
+
+</div>
+</sc-if>
+
+<sc-if value="{{ isEngine }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;min-height:0;overflow-y:auto;padding:4px 15px 28px;display:flex;flex-direction:column;gap:20px">
+
+<div style="border-radius:26px;border:1px solid var(--hairline);background:var(--surface);padding:20px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;align-items:center;gap:12px">
+<div style="width:42px;height:42px;border-radius:14px;background:var(--surface-raised);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="car" size="20" color="var(--ink)" hint-size="20px,20px"></x-import>
+</div>
+<div style="flex:1;min-width:0">
+<div class="rl-label-lg" style="color:var(--ink)">{{ adapterName }}</div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:3px">
+<div style="width:6px;height:6px;border-radius:3px;background:{{ obdTone }}"></div>
+<div class="rl-label-sm" style="color:{{ obdTone }}">{{ obdStatus }}</div>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div style="border-radius:16px;background:var(--surface-raised);padding:12px 14px">
+<div class="rl-numeric" style="font-size:18px;font-weight:600;color:var(--ink)">{{ voltageValue }}</div>
+<div class="rl-label-sm" style="color:var(--ink-faint)">Battery</div>
+</div>
+<div style="border-radius:16px;background:var(--surface-raised);padding:12px 14px">
+<div class="rl-numeric" style="font-size:18px;font-weight:600;color:var(--ink)">{{ activeCount }}</div>
+<div class="rl-label-sm" style="color:var(--ink-faint)">Channels on</div>
+</div>
+</div>
+</div>
+
+<div style="border-radius:26px;border:1px solid var(--hairline);background:var(--surface);padding:4px 16px;opacity:{{ channelsOpacity }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSwitchRow" label="Engine speed" subtitle="RPM · 10 Hz" value="{{ chRpm }}" on-change="{{ setRpm }}" hint-size="100%,auto"></x-import>
+<div style="height:1px;background:var(--hairline)"></div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSwitchRow" label="Throttle" subtitle="% · 10 Hz" value="{{ chThrottle }}" on-change="{{ setThrottle }}" hint-size="100%,auto"></x-import>
+<div style="height:1px;background:var(--hairline)"></div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSwitchRow" label="Wheel speed" subtitle="mph · 10 Hz" value="{{ chSpeed }}" on-change="{{ setSpeed }}" hint-size="100%,auto"></x-import>
+<div style="height:1px;background:var(--hairline)"></div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSwitchRow" label="Coolant" subtitle="°F · 1 Hz" value="{{ chCoolant }}" on-change="{{ setCoolant }}" hint-size="100%,auto"></x-import>
+<div style="height:1px;background:var(--hairline)"></div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSwitchRow" label="Intake air" subtitle="°F · 1 Hz" value="{{ chIntake }}" on-change="{{ setIntake }}" hint-size="100%,auto"></x-import>
+</div>
+
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;page&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;gps&quot;,&quot;engine&quot;],&quot;default&quot;:&quot;gps&quot;,&quot;tsType&quot;:&quot;'gps' | 'engine'&quot;},&quot;obdState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ready&quot;,&quot;down&quot;],&quot;default&quot;:&quot;ready&quot;,&quot;tsType&quot;:&quot;'ready' | 'down'&quot;}}">
+class Component extends DCLogic {
+  state = {
+    source: 'racebox',
+    link: 'ready',
+    sats: 14,
+    jitter: 0,
+    chRpm: true, chThrottle: true, chSpeed: true, chCoolant: false, chIntake: false,
+  };
+
+  componentDidMount() { this._tick = setInterval(() => this.setState({ jitter: Math.random() }), 1600); }
+  componentWillUnmount() { clearInterval(this._tick); this._timers.forEach(clearTimeout); }
+
+  _timers = [];
+
+  _gps() {
+    const s = this.state;
+    if (s.source === 'phone') {
+      return { name: 'iPhone 15 Pro', status: 'Connected', tone: 'var(--link-up)', pulse: false,
+        accuracy: '±' + (4.5 + s.jitter * 1.4).toFixed(1), unit: 'm', accColor: 'var(--ink)',
+        sats: '—', fix: '3D', strength: 3, action: false };
+    }
+    if (s.link === 'connecting') return { name: 'RaceBox Mini', status: 'Connecting', tone: 'var(--link-pending)', pulse: true,
+      accuracy: '—', unit: '', accColor: 'var(--ink-faint)', sats: '—', fix: '—', strength: 0, action: false };
+    if (s.link === 'down') return { name: 'RaceBox Mini', status: 'Not connected', tone: 'var(--link-down)', pulse: false,
+      accuracy: '—', unit: '', accColor: 'var(--ink-faint)', sats: '—', fix: '—', strength: 0, action: true };
+    const sats = s.sats;
+    const base = sats >= 20 ? 1.1 : sats >= 12 ? 1.8 : sats >= 8 ? 3.4 : 7.2;
+    const weak = sats < 8;
+    return {
+      name: 'RaceBox Mini',
+      status: weak ? 'Weak fix' : 'Connected',
+      tone: weak ? 'var(--link-pending)' : 'var(--link-up)',
+      pulse: weak,
+      accuracy: '±' + (base + s.jitter * base * 0.18).toFixed(1), unit: 'm',
+      accColor: weak ? 'var(--link-pending)' : 'var(--ink)',
+      sats: String(sats), fix: sats >= 8 ? '3D' : '2D',
+      strength: sats >= 20 ? 5 : sats >= 14 ? 4 : sats >= 10 ? 3 : sats >= 6 ? 2 : 1,
+      action: false,
+    };
+  }
+
+  pickPhone = () => this.setState({ source: 'phone' });
+  pickRacebox = () => this.setState({ source: 'racebox' });
+  reconnect = () => {
+    this.setState({ link: 'connecting' });
+    this._timers.push(setTimeout(() => this.setState({ link: 'ready' }), 1400));
+  };
+  setRpm = (v) => this.setState({ chRpm: v });
+  setThrottle = (v) => this.setState({ chThrottle: v });
+  setSpeed = (v) => this.setState({ chSpeed: v });
+  setCoolant = (v) => this.setState({ chCoolant: v });
+  setIntake = (v) => this.setState({ chIntake: v });
+  noop = () => {};
+
+  renderVals() {
+    const s = this.state;
+    const page = this.props.page || 'gps';
+    const g = this._gps();
+    const sel = { border: '1.5px solid var(--accent)', bg: 'var(--accent-wash, var(--surface-raised))', ink: 'var(--accent)' };
+    const un = { border: '1px solid var(--hairline)', bg: 'var(--surface)', ink: 'var(--ink-muted)' };
+    const phone = s.source === 'phone' ? sel : un;
+    const rb = s.source === 'racebox' ? sel : un;
+    const obdConnected = (this.props.obdState || 'ready') === 'ready';
+    const channels = [s.chRpm, s.chThrottle, s.chSpeed, s.chCoolant, s.chIntake];
+
+    return {
+      noop: this.noop,
+      pageTitle: page === 'engine' ? 'Engine channels' : 'GPS',
+      isGps: page !== 'engine',
+      isEngine: page === 'engine',
+
+      pickPhone: this.pickPhone, pickRacebox: this.pickRacebox,
+      phoneBorder: phone.border, phoneBg: phone.bg, phoneInk: phone.ink,
+      rbBorder: rb.border, rbBg: rb.bg, rbInk: rb.ink,
+
+      deviceName: g.name,
+      statusLabel: g.status,
+      statusTone: g.tone,
+      statusPulse: g.pulse ? 'rs-breathe 900ms ease-in-out infinite' : 'none',
+      accuracyValue: g.accuracy,
+      accuracyUnit: g.unit,
+      accuracyColor: g.accColor,
+      satsValue: g.sats,
+      fixValue: g.fix,
+      bars: [16, 24, 33, 42, 50].map((h, i) => ({ h, bg: i < g.strength ? g.tone : 'var(--hairline)' })),
+      showReconnect: g.action,
+      reconnect: this.reconnect,
+
+      adapterName: 'Vgate iCar Pro',
+      obdStatus: obdConnected ? 'Connected' : 'Not connected',
+      obdTone: obdConnected ? 'var(--link-up)' : 'var(--link-down)',
+      voltageValue: obdConnected ? '12.4 V' : '—',
+      activeCount: String(channels.filter(Boolean).length) + '/5',
+      channelsOpacity: obdConnected ? 1 : 0.45,
+      chRpm: s.chRpm, chThrottle: s.chThrottle, chSpeed: s.chSpeed, chCoolant: s.chCoolant, chIntake: s.chIntake,
+      setRpm: this.setRpm, setThrottle: this.setThrottle, setSpeed: this.setSpeed, setCoolant: this.setCoolant, setIntake: this.setIntake,
+    };
+  }
+}
+</script>
+</body>
+</html>

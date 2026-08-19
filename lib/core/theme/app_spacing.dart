@@ -36,10 +36,22 @@ abstract final class AppBreakpoints {
 /// Corner radii. Squared-off rather than pill-shaped — closer to instrument
 /// panels than to a stock Material app.
 abstract final class AppRadii {
+  /// Just enough to take the point off a painted mark — a signal bar, a
+  /// tick. Below the scale proper, because nothing that holds content is
+  /// this square.
+  static const double xs = 2;
+
   static const double sm = 6;
   static const double md = 10;
   static const double lg = 14;
   static const double xl = 20;
+
+  /// The one radius above [xl], for a card that holds a whole group of
+  /// readouts rather than a single fact. Big enough that the card reads as a
+  /// panel the figures sit inside; anything this round that only held one row
+  /// would look like a pill that failed to close.
+  static const double xxl = 26;
+
   static const double sheet = 24;
 
   /// Fully rounded. Only for chips: a pill reads as a token you pick up rather

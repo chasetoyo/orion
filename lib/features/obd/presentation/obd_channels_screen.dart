@@ -4,22 +4,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/obd/obd_channel.dart';
+import '../../../services/obd/obd_snapshot.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
+import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_page_width.dart';
+import '../../../widgets/rl_pressable.dart';
+import '../../../widgets/rl_readout_tile.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_status_dot.dart';
+import '../../devices/presentation/widgets/device_card.dart';
+import '../../lap_timer/application/session_readiness.dart';
+import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../application/obd_channels_controller.dart';
+import '../application/obd_preview.dart';
 import 'widgets/obd_channel_sheet.dart';
 
-/// Which engine channels a session polls.
+/// Which engine channels a session polls, and what the adapter behind them is
+/// doing right now.
 ///
-/// Reached by tapping the adapter's card, because the channels belong to the
-/// adapter rather than to the app as a whole.
+/// The adapter comes first because it decides whether anything below it will
+/// produce a column at all — a driver looking at five switches wants to know
+/// the box in the footwell is awake before they start reasoning about which
+/// PIDs to spend its bandwidth on.
+///
+/// The list stays live with nothing connected, deliberately. Channels are
+/// chosen in the paddock and applied to the *next* session, so an editor that
+/// went inert without an adapter would be unusable at exactly the moment it is
+/// most likely to be opened.
 class ObdChannelsScreen extends ConsumerWidget {
   const ObdChannelsScreen({super.key});
 
@@ -52,9 +71,31 @@ class ObdChannelsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
     final ObdChannelsState state = ref.watch(obdChannelsControllerProvider);
     final ObdChannelsController controller = ref.read(
       obdChannelsControllerProvider.notifier,
+    );
+
+    // Absent while nothing is connected, which is most of the time — every row
+    // then falls back to offering a one-shot test instead of a live figure.
+    final Map<String, double> readings =
+        ref
+            .watch(obdPreviewProvider)
+            .whenOrNull(data: (ObdSnapshot snapshot) => snapshot.values) ??
+        const <String, double>{};
+
+    Widget row(ObdChannel channel, {required bool custom}) => _ChannelRow(
+      channel: channel,
+      isSelected: custom || state.isSelected(channel),
+      isRetired: state.isRetired(channel),
+      isTesting: state.testing == channel.name,
+      reading: readings[channel.name],
+      onToggle: () => custom
+          ? controller.removeCustom(channel)
+          : controller.toggle(channel),
+      onTest: () => controller.test(channel),
+      onEdit: custom ? () => _editCustom(context, ref, channel) : null,
     );
 
     return RlScaffold(
@@ -65,71 +106,71 @@ class ObdChannelsScreen extends ConsumerWidget {
           semanticLabel: strings.obdChannelsAdd,
           onPressed: () => _addCustom(context, ref),
         ),
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutter,
-            vertical: AppSpacing.md,
-          ),
-          children: <Widget>[
-            Text(
-              strings.obdChannelsIntro,
-              style: context.typography.bodySmall?.copyWith(
-                color: context.palette.inkMuted,
-              ),
+        child: RlPageWidth(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.xs,
+              AppSpacing.gutter,
+              AppSpacing.xxl,
             ),
-            if (state.reading != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.md),
-              RlNotice(
-                message: strings.obdChannelTestReading(
-                  state.reading!.value.toStringAsFixed(2),
-                  _unitSuffix(state, state.reading!.name),
+            children: <Widget>[
+              _AdapterCard(state: state),
+              if (state.reading != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                RlNotice(
+                  message: strings.obdChannelTestReading(
+                    state.reading!.value.toStringAsFixed(2),
+                    _unitSuffix(state, state.reading!.name),
+                  ),
+                  tone: RlNoticeTone.success,
                 ),
-                tone: RlNoticeTone.success,
+              ],
+              if (state.failure != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                RlNotice(message: state.failure!.describe(strings)),
+              ],
+              if (state.selected.isEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                RlNotice(message: strings.obdChannelsEmptyBody),
+              ],
+              if (state.retired.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                // The rows carry a two-word marker; the sentence explaining it
+                // goes here, where there is room for it.
+                RlNotice(
+                  message: strings.obdChannelsRetiredHint,
+                  tone: RlNoticeTone.info,
+                ),
+              ],
+              RlSectionHeader(label: strings.obdChannelsStandard),
+              _ChannelCard(
+                rows: <Widget>[
+                  for (final ObdChannel channel in state.catalogue)
+                    row(channel, custom: false),
+                ],
               ),
-            ],
-            if (state.failure != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.md),
-              RlNotice(message: state.failure!.describe(strings)),
-            ],
-            if (state.selected.isEmpty) ...<Widget>[
+              if (state.custom.isNotEmpty) ...<Widget>[
+                RlSectionHeader(label: strings.obdChannelsCustom),
+                _ChannelCard(
+                  rows: <Widget>[
+                    for (final ObdChannel channel in state.custom)
+                      row(channel, custom: true),
+                  ],
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
-              RlNotice(message: strings.obdChannelsEmptyBody),
-            ],
-            if (state.retired.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.md),
-              // The rows carry a two-word marker; the sentence explaining it
-              // goes here, where there is room for it.
-              RlNotice(
-                message: strings.obdChannelsRetiredHint,
-                tone: RlNoticeTone.info,
-              ),
-            ],
-            RlSectionHeader(label: strings.obdChannelsStandard),
-            for (final ObdChannel channel in state.catalogue)
-              _ChannelRow(
-                channel: channel,
-                isSelected: state.isSelected(channel),
-                isRetired: state.isRetired(channel),
-                isTesting: state.testing == channel.name,
-                onToggle: () => controller.toggle(channel),
-                onTest: () => controller.test(channel),
-              ),
-            if (state.custom.isNotEmpty) ...<Widget>[
-              RlSectionHeader(label: strings.obdChannelsCustom),
-              for (final ObdChannel channel in state.custom)
-                _ChannelRow(
-                  channel: channel,
-                  isSelected: true,
-                  isRetired: state.isRetired(channel),
-                  isTesting: state.testing == channel.name,
-                  onToggle: () => controller.removeCustom(channel),
-                  onTest: () => controller.test(channel),
-                  onEdit: () => _editCustom(context, ref, channel),
+              Text(
+                strings.obdChannelsIntro,
+                style: context.typography.bodySmall?.copyWith(
+                  color: palette.inkFaint,
                 ),
+              ),
+              // Clearance for the floating add button, which otherwise sits on
+              // top of the last row it is meant to add a sibling for.
+              const SizedBox(height: AppSpacing.xxxl),
             ],
-            const SizedBox(height: AppSpacing.xxxl),
-            const SizedBox(height: AppSpacing.xxxl),
-          ],
+          ),
         ),
       ),
     );
@@ -148,12 +189,170 @@ class ObdChannelsScreen extends ConsumerWidget {
   }
 }
 
+/// The adapter, and what it is worth to the list below it.
+///
+/// Two figures rather than a paragraph: the voltage-or-charge the hardware
+/// volunteers, and how much of the available bandwidth the driver has spent.
+/// "3/5" is the number that actually changes behaviour here — every channel
+/// switched on is one the others wait behind.
+class _AdapterCard extends ConsumerWidget {
+  const _AdapterCard({required this.state});
+
+  final ObdChannelsState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final ReadySlot vehicle = ref.watch(sessionReadinessProvider).vehicle;
+
+    final Color tone = readySlotTone(palette, vehicle);
+    final String status = switch (vehicle.state) {
+      ReadySlotState.ready => strings.devicesStatusConnected,
+      ReadySlotState.connecting ||
+      ReadySlotState.acquiring => strings.devicesStatusConnecting,
+      ReadySlotState.blocked ||
+      ReadySlotState.absent => strings.obdAdapterNotConnected,
+    };
+
+    final int total = state.catalogue.length + state.custom.length;
+
+    return RlCard(
+      variant: RlCardVariant.panel,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: palette.surfaceRaised,
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(AppRadii.lg),
+                  ),
+                ),
+                child: Icon(
+                  Icons.directions_car_rounded,
+                  size: 20,
+                  color: palette.ink,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      vehicle.isPaired
+                          ? DeviceCard.typeLabel(strings, vehicle.type)
+                          : strings.obdAdapterNotPaired,
+                      style: context.typography.labelLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: <Widget>[
+                        RlStatusDot(
+                          color: tone,
+                          size: 6,
+                          pulsing: vehicle.isWorking,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Flexible(
+                          child: Text(
+                            status.toUpperCase(),
+                            style: context.typography.labelSmall?.copyWith(
+                              color: tone,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: RlReadoutTile(
+                  // Sparse by design: an ELM327 is powered by the car and has
+                  // nothing to report, so the dash here means "does not say"
+                  // rather than "flat".
+                  value: switch (vehicle.battery?.percent) {
+                    null => strings.gpsValueUnknown,
+                    final int percent => strings.devicesBatteryPercent(percent),
+                  },
+                  label: strings.devicesBatteryLabel,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: RlReadoutTile(
+                  value: strings.obdChannelsOnValue(
+                    state.selected.length,
+                    total,
+                  ),
+                  label: strings.obdChannelsOnLabel,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A panel of switch rows, ruled between rather than boxed each.
+class _ChannelCard extends StatelessWidget {
+  const _ChannelCard({required this.rows});
+
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+
+    return RlCard(
+      variant: RlCardVariant.panel,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (final (int index, Widget row) in rows.indexed) ...<Widget>[
+            if (index > 0) Divider(color: palette.hairline, height: 1),
+            row,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One channel: what it is, what it costs, and what it is producing.
+///
+/// The trailing slot is one thing at a time, in order of how much it tells the
+/// driver — a live figure if the adapter is answering, the car's refusal if it
+/// gave one, and otherwise the offer to go and ask once. A row that showed all
+/// three would be three ways of saying the same thing in a 52pt strip.
 class _ChannelRow extends StatelessWidget {
   const _ChannelRow({
     required this.channel,
     required this.isSelected,
     required this.isRetired,
     required this.isTesting,
+    required this.reading,
     required this.onToggle,
     required this.onTest,
     this.onEdit,
@@ -167,6 +366,10 @@ class _ChannelRow extends StatelessWidget {
   final bool isRetired;
 
   final bool isTesting;
+
+  /// The adapter's latest value for this channel, when one is connected.
+  final double? reading;
+
   final VoidCallback onToggle;
   final VoidCallback onTest;
 
@@ -175,57 +378,121 @@ class _ChannelRow extends StatelessWidget {
   /// describing something it no longer is.
   final VoidCallback? onEdit;
 
+  /// Enough precision to see a needle move, never enough to imply the adapter
+  /// resolves more than it does. A coolant temperature reads 91, a lambda
+  /// reads 0.98, and neither shifts width as it ticks.
+  static String formatReading(double value) {
+    final double magnitude = value.abs();
+    if (magnitude >= 100) return value.toStringAsFixed(0);
+    if (magnitude >= 10) return value.toStringAsFixed(1);
+    return value.toStringAsFixed(2);
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
+    final double? reading = this.reading;
 
-    return RlListRow(
-      label: channel.name,
-      // Tapping the row opens a custom channel for editing; a standard one has
-      // nothing to edit, so tapping it selects instead.
-      onTap: onEdit ?? onToggle,
-      tone: isSelected && !isRetired ? null : palette.inkFaint,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          // Flexible so no future string can overflow the row the way a full
-          // sentence here once did.
-          Flexible(
-            child: Text(
-              isRetired
-                  ? strings.obdChannelsRetired
-                  : strings.obdChannelDetail(
-                      channel.requestHex,
-                      channel.unit.isEmpty ? '—' : channel.unit,
+    final Widget? trailing;
+    if (isSelected && reading != null) {
+      trailing = Text(
+        channel.unit.isEmpty
+            ? formatReading(reading)
+            : strings.obdChannelReading(formatReading(reading), channel.unit),
+        style: AppTypography.numeric(
+          size: 15,
+          color: palette.ink,
+          weight: FontWeight.w600,
+        ),
+        maxLines: 1,
+      );
+    } else if (isRetired) {
+      trailing = Text(
+        strings.obdChannelsRetired,
+        style: context.typography.labelSmall?.copyWith(color: palette.danger),
+        maxLines: 1,
+      );
+    } else if (isSelected) {
+      trailing = RlButton(
+        label: strings.obdChannelTest,
+        variant: RlButtonVariant.ghost,
+        size: RlButtonSize.compact,
+        expand: false,
+        isBusy: isTesting,
+        onPressed: onTest,
+      );
+    } else {
+      trailing = null;
+    }
+
+    return RlPressable(
+      onPressed: onToggle,
+      scale: 0.99,
+      highlight: palette.ink.withValues(alpha: 0.04),
+      semanticLabel: channel.name,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    channel.name,
+                    style: context.typography.bodyLarge?.copyWith(
+                      color: isSelected ? palette.ink : palette.inkFaint,
                     ),
-              style: context.typography.labelSmall?.copyWith(
-                color: isRetired ? palette.danger : palette.inkFaint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    strings.obdChannelDetail(
+                      channel.requestHex,
+                      channel.unit.isEmpty
+                          ? strings.gpsValueUnknown
+                          : channel.unit,
+                    ),
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.inkFaint,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          RlButton(
-            label: strings.obdChannelTest,
-            variant: RlButtonVariant.ghost,
-            size: RlButtonSize.compact,
-            expand: false,
-            isBusy: isTesting,
-            onPressed: onTest,
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          RlIconButton.plain(
-            icon: Icon(
-              isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
-              size: 22,
-              color: isSelected ? palette.linkUp : palette.inkFaint,
+            if (trailing != null) ...<Widget>[
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(child: trailing),
+            ],
+            if (onEdit case final VoidCallback edit) ...<Widget>[
+              const SizedBox(width: AppSpacing.xs),
+              RlIconButton.plain(
+                icon: Icon(
+                  Icons.tune_rounded,
+                  size: 18,
+                  color: palette.inkFaint,
+                ),
+                semanticLabel: strings.obdChannelEdit(channel.name),
+                onPressed: edit,
+              ),
+            ],
+            const SizedBox(width: AppSpacing.sm),
+            // The row already announces itself as a toggle; a nested switch
+            // would read the channel's name out a second time.
+            ExcludeSemantics(
+              child: Switch.adaptive(
+                value: isSelected,
+                onChanged: (bool _) => onToggle(),
+              ),
             ),
-            semanticLabel: channel.name,
-            onPressed: onToggle,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

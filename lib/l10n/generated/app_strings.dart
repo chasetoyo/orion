@@ -2725,7 +2725,7 @@ abstract class AppStrings {
   /// No description provided for @gpsSourceTitle.
   ///
   /// In en, this message translates to:
-  /// **'GPS source'**
+  /// **'GPS'**
   String get gpsSourceTitle;
 
   /// No description provided for @gpsSourceIntro.
@@ -2745,6 +2745,78 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Reconnect'**
   String get gpsSourceReconnectAction;
+
+  /// No description provided for @gpsSourcePhoneRate.
+  ///
+  /// In en, this message translates to:
+  /// **'1 Hz'**
+  String get gpsSourcePhoneRate;
+
+  /// No description provided for @gpsSourceRaceBoxRate.
+  ///
+  /// In en, this message translates to:
+  /// **'25 Hz'**
+  String get gpsSourceRaceBoxRate;
+
+  /// No description provided for @gpsStatusAcquiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Acquiring'**
+  String get gpsStatusAcquiring;
+
+  /// No description provided for @gpsStatusWeakFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak fix'**
+  String get gpsStatusWeakFix;
+
+  /// No description provided for @gpsStatusNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get gpsStatusNotConnected;
+
+  /// No description provided for @gpsAccuracyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Accuracy'**
+  String get gpsAccuracyLabel;
+
+  /// No description provided for @gpsSatellitesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Satellites'**
+  String get gpsSatellitesLabel;
+
+  /// No description provided for @gpsFixLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get gpsFixLabel;
+
+  /// No description provided for @gpsFixThreeD.
+  ///
+  /// In en, this message translates to:
+  /// **'3D'**
+  String get gpsFixThreeD;
+
+  /// No description provided for @gpsFixTwoD.
+  ///
+  /// In en, this message translates to:
+  /// **'2D'**
+  String get gpsFixTwoD;
+
+  /// No description provided for @gpsValueUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get gpsValueUnknown;
+
+  /// No description provided for @gpsSignalSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal {lit} of {total}'**
+  String gpsSignalSemantics(int lit, int total);
 
   /// No description provided for @settingsTheme.
   ///
@@ -3285,6 +3357,42 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Channels are read one at a time over the adapter, so fewer of them means each is read more often.'**
   String get obdChannelsIntro;
+
+  /// No description provided for @obdAdapterNotPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'No adapter paired'**
+  String get obdAdapterNotPaired;
+
+  /// No description provided for @obdAdapterNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get obdAdapterNotConnected;
+
+  /// No description provided for @obdChannelsOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels on'**
+  String get obdChannelsOnLabel;
+
+  /// No description provided for @obdChannelsOnValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{on}/{total}'**
+  String obdChannelsOnValue(int on, int total);
+
+  /// No description provided for @obdChannelReading.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {unit}'**
+  String obdChannelReading(String value, String unit);
+
+  /// No description provided for @obdChannelEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {channel}'**
+  String obdChannelEdit(String channel);
 
   /// No description provided for @obdChannelsStandard.
   ///

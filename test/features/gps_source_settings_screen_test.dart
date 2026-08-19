@@ -42,6 +42,7 @@ Widget _host({
   String? pairedRaceBox,
   DeviceLinkState raceBoxLink = DeviceLinkState.connected,
   LocationAvailability availability = LocationAvailability.grantedAlways,
+  PositionFix? fix,
 }) {
   final InMemoryKeyValueStore store = InMemoryKeyValueStore();
   if (pairedRaceBox != null) {
@@ -61,7 +62,7 @@ Widget _host({
         FakeLocationService(state: availability),
       ),
       gpsPreviewProvider.overrideWith(
-        (Ref ref) => Stream<PositionFix>.value(_fix),
+        (Ref ref) => Stream<PositionFix>.value(fix ?? _fix),
       ),
       httpServiceProvider.overrideWithValue(
         ScriptedHttpService(<Object?>[
@@ -176,5 +177,64 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Reconnect'), findsNothing);
+  });
+
+  group('the live card', () {
+    testWidgets('reads the fix the phone is producing', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Connected'), findsOneWidget);
+      // Imperial by default, converted at the edge like every other
+      // measurement the app shows.
+      expect(find.text('±13 ft'), findsOneWidget);
+      // The handset reports no satellite count, and a receiver that is
+      // solving cleanly without saying how is still a 3D fix.
+      expect(find.text('—'), findsOneWidget);
+      expect(find.text('3D'), findsOneWidget);
+    });
+
+    testWidgets('a RaceBox holding too few satellites reads as a weak fix', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          pairedRaceBox: 'RB-123456',
+          fix: PositionFix(
+            position: const GeoPoint(latitude: 39.1, longitude: -77.9),
+            timestamp: DateTime.utc(2026, 7, 20, 10),
+            accuracyM: 7,
+            satellites: 5,
+          ),
+        ),
+      );
+      // Not `pumpAndSettle`: a weak fix breathes its status dot until the
+      // state settles, which is the whole point of it.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Weak fix'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('2D'), findsOneWidget);
+    });
+
+    testWidgets('a logger that is not answering shows no figures at all', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          pairedRaceBox: 'RB-123456',
+          raceBoxLink: DeviceLinkState.disconnected,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Not connected'), findsOneWidget);
+      // Accuracy, satellites and fix: a stale figure under a dead link would
+      // describe a solution that is no longer arriving.
+      expect(find.text('—'), findsNWidgets(3));
+    });
   });
 }

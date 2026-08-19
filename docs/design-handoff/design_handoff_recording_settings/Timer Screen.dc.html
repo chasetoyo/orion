@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/fonts.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/colors.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/typography.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/spacing.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/motion.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/elevation.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/tokens/base.css">
+<link rel="stylesheet" href="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/styles.css">
+<script src="_ds/orion-design-system-fa52480a-d3e4-4012-aa38-5ecb1e21cf12/_ds_bundle.js"></script>
+<style>
+body{margin:0;background:var(--paper-200);font-family:var(--font-ui)}
+a{color:var(--accent)}
+a:hover{color:var(--azure-deep)}
+</style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:40px;padding:40px 20px;box-sizing:border-box">
+
+<div style="width:390px;height:844px;border-radius:44px;border:9px solid var(--asphalt-900);box-shadow:0 24px 60px rgba(11,15,20,0.28);overflow:hidden;position:relative;background:var(--canvas);flex-shrink:0">
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--gradient-canvas)">
+
+<div style="height:64px;display:flex;align-items:center;gap:8px;padding-left:15px;padding-right:8px;border-bottom:1px solid var(--hairline);flex-shrink:0">
+<div class="rl-title-lg" style="color:var(--ink);flex:1">Timer</div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIconButton" ariaLabel="Settings" bordered="{{ false }}" onPress="{{ openSettings }}" hint-size="44px,44px"><x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="settings" size="20" hint-size="20px,20px"></x-import></x-import>
+</div>
+
+<sc-if value="{{ hasTrack }}" hint-placeholder-val="{{ true }}">
+<div style="flex:1;min-height:0;overflow-y:auto;padding:15px">
+
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlTrackHero" path="M22 78 C12 62 16 34 34 24 C50 15 62 26 66 38 C70 50 62 58 54 56 C46 54 46 44 54 40 C66 34 82 42 84 58 C86 74 70 86 50 86 C36 86 27 84 22 78 Z" eyebrow="{{ heroEyebrow }}" title="{{ trackName }}" subtitle="{{ trackSubtitle }}" badge="{{ suggestionBadge }}" height="{{ 208 }}" hint-size="100%,208px"></x-import>
+
+<sc-if value="{{ trackFar }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:12px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlNotice" tone="info" message="{{ farTrackMessage }}" hint-size="100%,auto"></x-import>
+</div>
+</sc-if>
+
+<sc-if value="{{ showSwitchNudge }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:12px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlNotice" tone="info" message="Road America is closer — about 2 mi away." action-label="Switch" on-action="{{ switchToNearer }}" hint-size="100%,auto"></x-import>
+</div>
+</sc-if>
+
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSectionHeader" label="Device status" hint-size="100%,32px"></x-import>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div onClick="{{ openTelemetry }}" style="cursor:pointer;border:1px solid var(--hairline);border-radius:14px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="satellite" size="18" color="{{ gpsIconColor }}" hint-size="18px,18px"></x-import>
+<div class="rl-title-md" style="color:var(--ink)">GPS</div>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<div class="rl-body-sm" style="color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ gpsDeviceLabel }}</div>
+<div style="display:flex;align-items:flex-end;gap:2px;height:15px;flex-shrink:0">
+<sc-for list="{{ gpsBars }}" as="bar" hint-placeholder-count="4">
+<div style="width:3px;height:{{ bar.h }}px;border-radius:1px;background:{{ bar.bg }}"></div>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ gpsStatusNote }}" hint-placeholder-val="{{ false }}">
+<div class="rl-label-sm" style="color:{{ gpsIconColor }}">{{ gpsStatusNote }}</div>
+</sc-if>
+</div>
+<div onClick="{{ openTelemetry }}" style="cursor:pointer;border:1px solid var(--hairline);border-radius:14px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="car" size="18" color="{{ obdIconColor }}" hint-size="18px,18px"></x-import>
+<div class="rl-title-md" style="color:var(--ink)">Vehicle</div>
+</div>
+<div class="rl-body-sm" style="color:var(--ink-faint)">{{ obdChipLabel }}</div>
+</div>
+</div>
+
+</div>
+</sc-if>
+
+<sc-if value="{{ noTrackNearby }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;min-height:0;padding:15px;display:flex;align-items:center">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlEmptyState" icon="map" title="No track nearby" message="Pick a track from the Tracks tab, or draw the circuit you're standing on now." action-label="Browse tracks" on-action="{{ noop }}" secondary-action-label="Draw this track" on-secondary-action="{{ openAddRacebox }}" hint-size="100%,auto"></x-import>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasTrack }}" hint-placeholder-val="{{ true }}">
+<div style="padding:15px;border-top:1px solid var(--hairline);background:var(--canvas);flex-shrink:0">
+<sc-if value="{{ footerHelperText }}" hint-placeholder-val="{{ false }}">
+<div class="rl-label-md" style="color:var(--ink-faint);text-align:center;margin-bottom:8px">{{ footerHelperText }}</div>
+</sc-if>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Start session" disabled="{{ startDisabled }}" on-press="{{ startTapped }}" hint-size="100%,54px"></x-import>
+<div style="margin-top:12px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlTabPill" items="{{ tabItems }}" current-index="{{ activeTab }}" on-select="{{ setActiveTab }}" hint-size="100%,58px"></x-import>
+</div>
+</div>
+</sc-if>
+
+
+<!-- SHEETS -->
+<sc-if value="{{ sheetIsTelemetry }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSheet" title="Telemetry devices" on-dismiss="{{ closeSheet }}" hint-size="100%,auto">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:10px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="satellite" size="19" color="{{ gpsIconColor }}" hint-size="19px,19px"></x-import>
+<div class="rl-label-lg" style="color:var(--ink);flex:1">{{ gpsDeviceLabel }}</div>
+<div class="rl-label-sm" style="color:{{ gpsIconColor }}">{{ gpsChipLabel }}</div>
+</div>
+<sc-if value="{{ raceboxOwned }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSegmented" options="{{ gpsSourceOptions }}" value="{{ gpsSourceIndex }}" on-change="{{ selectGpsSource }}" hint-size="100%,46px"></x-import>
+</sc-if>
+<sc-if value="{{ gpsShowAction }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="{{ gpsActionLabel }}" variant="secondary" size="compact" expand="{{ true }}" on-press="{{ gpsAction }}" hint-size="100%,40px"></x-import>
+</sc-if>
+<sc-if value="{{ showAddRaceboxLink }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Add a RaceBox" variant="ghost" size="compact" on-press="{{ openAddRacebox }}" hint-size="auto,36px"></x-import>
+</sc-if>
+<div style="height:1px;background:var(--hairline)"></div>
+<div style="display:flex;align-items:center;gap:10px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="car" size="19" color="{{ obdIconColor }}" hint-size="19px,19px"></x-import>
+<div class="rl-label-lg" style="color:var(--ink);flex:1">Vehicle data</div>
+<div class="rl-label-sm" style="color:{{ obdIconColor }}">{{ obdChipLabel }}</div>
+</div>
+<sc-if value="{{ obdShowAction }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="{{ obdActionLabel }}" variant="ghost" size="compact" on-press="{{ obdAction }}" hint-size="auto,36px"></x-import>
+</sc-if>
+<div style="height:1px;background:var(--hairline)"></div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSwitchRow" label="Warn before starting" subtitle="When a device you own isn't connected and the session will record less than it could." value="{{ warnBeforeStart }}" on-change="{{ toggleWarn }}" hint-size="100%,auto"></x-import>
+</div>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ sheetIsDistance }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSheet" icon="pin" title="{{ trackName }} is a while away" message="{{ farTrackMessage }}" on-dismiss="{{ closeSheet }}" hint-size="100%,auto">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Start anyway" on-press="{{ confirmDistance }}" hint-size="100%,54px"></x-import>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Cancel" variant="secondary" on-press="{{ closeSheet }}" hint-size="100%,54px"></x-import>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ sheetIsPhoneOffer }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSheet" icon="smartphone" title="Your RaceBox isn't answering" message="Use your phone's GPS for this session instead? You can switch back any time." on-dismiss="{{ closeSheet }}" hint-size="100%,auto">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Use phone GPS" on-press="{{ confirmUsePhone }}" hint-size="100%,54px"></x-import>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Cancel" variant="secondary" on-press="{{ closeSheet }}" hint-size="100%,54px"></x-import>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ sheetIsPhoneWaiting }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSheet" icon="satellite" title="Finding your phone's GPS…" message="Move somewhere with a clear view of the sky." on-dismiss="{{ closeSheet }}" hint-size="100%,auto">
+<div style="display:flex;justify-content:center;padding:8px 0">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlActivityDots" hint-size="auto,24px"></x-import>
+</div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Cancel" variant="secondary" on-press="{{ closeSheet }}" hint-size="100%,54px"></x-import>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ sheetIsPhoneBlocked }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSheet" icon="alert" title="{{ phoneBlockedTitle }}" message="{{ phoneBlockedMessage }}" on-dismiss="{{ closeSheet }}" hint-size="100%,auto">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="{{ phoneBlockedAction }}" on-press="{{ resolvePhoneBlock }}" hint-size="100%,54px"></x-import>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Cancel" variant="secondary" on-press="{{ closeSheet }}" hint-size="100%,54px"></x-import>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ sheetIsPreStart }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSheet" icon="alert" title="Before you start" message="{{ preStartMessage }}" on-dismiss="{{ closeSheet }}" hint-size="100%,auto">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Start anyway" on-press="{{ startAnyway }}" hint-size="100%,54px"></x-import>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Fix it first" variant="secondary" on-press="{{ closeSheet }}" hint-size="100%,54px"></x-import>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Start and don't warn me again" variant="ghost" on-press="{{ startAndSilence }}" hint-size="100%,44px"></x-import>
+</x-import>
+</sc-if>
+
+<sc-if value="{{ sheetIsAddRacebox }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSheet" icon="bluetooth" title="Add a RaceBox" message="Turn on your RaceBox Mini and keep it nearby. This is a demo — Confirm just marks one as added to your account." on-dismiss="{{ closeSheet }}" hint-size="100%,auto">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Confirm added" on-press="{{ confirmAddRacebox }}" hint-size="100%,54px"></x-import>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Cancel" variant="secondary" on-press="{{ closeSheet }}" hint-size="100%,54px"></x-import>
+</x-import>
+</sc-if>
+
+<!-- session started overlay -->
+<sc-if value="{{ sessionStarted }}" hint-placeholder-val="{{ false }}">
+<div data-surface="carbon" style="position:absolute;inset:0;background:var(--gradient-canvas);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:30;padding:24px;text-align:center;box-sizing:border-box">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlIcon" name="check-circle" size="40" color="var(--accent)" hint-size="40px,40px"></x-import>
+<div class="rl-headline-md" style="color:var(--ink)">Session started</div>
+<div class="rl-body-md" style="color:var(--ink-muted);text-wrap:pretty">Recording from {{ startedSourceLabel }}{{ startedVehicleSuffix }}. The stopwatch would open here.</div>
+<div style="width:100%;max-width:260px;margin-top:8px">
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Reset demo" variant="secondary" on-press="{{ resetDemo }}" hint-size="100%,48px"></x-import>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+<!-- DEMO CONTROLS -->
+<div style="width:320px;flex-shrink:0;background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:16px;box-sizing:border-box">
+<div class="rl-label-sm" style="color:var(--accent);text-transform:uppercase;margin-bottom:4px">Preview scenarios</div>
+<div class="rl-body-sm" style="color:var(--ink-faint);margin-bottom:16px">Not part of the design — jump between states to review every flow.</div>
+
+<div class="rl-label-md" style="color:var(--ink-faint);margin-bottom:6px">Track</div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSegmented" options="{{ trackModeOptions }}" value="{{ trackModeIndex }}" on-change="{{ setTrackMode }}" size="compact" hint-size="100%,36px"></x-import>
+
+<div class="rl-label-md" style="color:var(--ink-faint);margin:14px 0 6px">RaceBox</div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSegmented" options="{{ raceboxOptions }}" value="{{ raceboxIndex }}" on-change="{{ setRaceboxState }}" size="compact" hint-size="100%,36px"></x-import>
+
+<div class="rl-label-md" style="color:var(--ink-faint);margin:14px 0 6px">Phone location permission</div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSegmented" options="{{ phoneLocOptions }}" value="{{ phoneLocIndex }}" on-change="{{ setPhoneLoc }}" size="compact" hint-size="100%,36px"></x-import>
+
+<div class="rl-label-md" style="color:var(--ink-faint);margin:14px 0 6px">OBD-II adapter</div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlSegmented" options="{{ obdOptions }}" value="{{ obdIndex }}" on-change="{{ setObdState }}" size="compact" hint-size="100%,36px"></x-import>
+
+<div style="height:1px;background:var(--hairline);margin:16px 0"></div>
+<x-import component-from-global-scope="OrionDesignSystem_fa5248.RlButton" label="Reset scenario" variant="ghost" size="compact" on-press="{{ resetDemo }}" hint-size="100%,36px"></x-import>
+</div>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const TRACK_MODES = ['near', 'far', 'none'];
+const RACEBOX_STATES = ['none', 'off', 'off-bt', 'connecting', 'acquiring', 'ready'];
+const PHONE_LOC_STATES = ['granted', 'denied', 'service-off'];
+const OBD_STATES = ['none', 'off', 'connecting', 'ready'];
+
+class Component extends DCLogic {
+  state = {
+    trackMode: 'near',
+    isSuggestion: false,
+    showSwitchNudge: false,
+    raceboxState: 'off',
+    gpsSource: 'racebox',
+    phoneLocState: 'granted',
+    phoneFixReady: true,
+    obdState: 'none',
+    warnBeforeStart: true,
+    sheet: null,
+    phoneGpsStep: 'offer',
+    sessionStarted: false,
+    activeTab: 0,
+  };
+
+  _timers = [];
+
+  componentWillUnmount() {
+    this._timers.forEach(clearTimeout);
+  }
+
+  _after(ms, fn) {
+    this._timers.push(setTimeout(fn, ms));
+  }
+
+  // ---- GPS resolution -------------------------------------------------
+  _usesPhone() {
+    return this.state.raceboxState === 'none' || this.state.gpsSource === 'phone';
+  }
+
+  _gpsState() {
+    if (this._usesPhone()) {
+      if (this.state.phoneLocState !== 'granted') return 'blocked';
+      return this.state.phoneFixReady ? 'ready' : 'acquiring';
+    }
+    switch (this.state.raceboxState) {
+      case 'off': return 'blocked-unreachable';
+      case 'off-bt': return 'blocked-bt';
+      case 'connecting': return 'connecting';
+      case 'acquiring': return 'acquiring';
+      case 'ready': return 'ready';
+      default: return 'blocked-unreachable';
+    }
+  }
+
+  _canStart() {
+    return this._gpsState() === 'ready';
+  }
+
+  _isSettling() {
+    const s = this._gpsState();
+    return s === 'connecting' || s === 'acquiring';
+  }
+
+  _canFallBackToPhone() {
+    return !this._usesPhone() && !this._canStart();
+  }
+
+  _obdWarning() {
+    return this.state.obdState !== 'none' && this.state.obdState !== 'ready';
+  }
+
+  // ---- GPS presentation -------------------------------------------------
+  _gpsPresentation() {
+    const gs = this._gpsState();
+    const map = {
+      ready: { chip: this._usesPhone() ? 'Phone GPS · Ready' : 'RaceBox · Ready', tone: 'var(--link-up)', pulsing: false,
+        sub: this._usesPhone() ? '±5 m accuracy' : '±2 m accuracy · 14 satellites', action: null },
+      connecting: { chip: 'Connecting…', tone: 'var(--link-pending)', pulsing: true, sub: 'Opening a link to your RaceBox.', action: null },
+      acquiring: { chip: 'Acquiring…', tone: 'var(--link-pending)', pulsing: true,
+        sub: this._usesPhone() ? 'Waiting on the phone\u2019s first fix.' : 'Linked, but no satellite fix yet. Can\u2019t start a session until it locks.',
+        action: null },
+      blocked: { chip: 'Location off', tone: 'var(--link-down)', pulsing: false,
+        sub: this.state.phoneLocState === 'service-off' ? 'Location services are off for this phone.' : 'Orion needs permission to use your location.',
+        action: this.state.phoneLocState === 'service-off' ? 'Turn on location' : 'Allow location' },
+      'blocked-bt': { chip: 'Bluetooth off', tone: 'var(--link-down)', pulsing: false, sub: 'Turn on Bluetooth to reach your RaceBox.', action: 'Turn on Bluetooth' },
+      'blocked-unreachable': { chip: 'Not answering', tone: 'var(--link-down)', pulsing: false, sub: 'Paired, but not responding. Check it\u2019s powered and in range.', action: 'Reconnect' },
+    };
+    return map[gs] || map['blocked-unreachable'];
+  }
+
+  _gpsAction() {
+    const gs = this._gpsState();
+    if (gs === 'blocked') {
+      if (this.state.phoneLocState === 'service-off') { this.setState({ phoneLocState: 'granted', phoneFixReady: false }); this._after(1400, () => this.setState({ phoneFixReady: true })); }
+      else { this.setState({ phoneLocState: 'granted', phoneFixReady: false }); this._after(1400, () => this.setState({ phoneFixReady: true })); }
+    } else if (gs === 'blocked-bt') {
+      this.setState({ raceboxState: 'connecting' });
+      this._after(1200, () => this.setState({ raceboxState: 'acquiring' }));
+      this._after(2600, () => this.setState({ raceboxState: 'ready' }));
+    } else if (gs === 'blocked-unreachable') {
+      this.setState({ raceboxState: 'connecting' });
+      this._after(1200, () => this.setState({ raceboxState: 'acquiring' }));
+      this._after(2600, () => this.setState({ raceboxState: 'ready' }));
+    }
+  }
+
+  // ---- OBD presentation -------------------------------------------------
+  _obdPresentation() {
+    switch (this.state.obdState) {
+      case 'none': return { chip: 'Not added', tone: 'var(--ink-faint)', icon: null, pulsing: false, iconColor: 'var(--ink-faint)',
+        sub: 'Optional — connect an adapter to also record engine data.', actionLabel: 'Add adapter', sheetLine: 'No adapter added to your account.' };
+      case 'off': return { chip: 'Not answering', tone: 'var(--link-down)', icon: 'dot', pulsing: false, iconColor: 'var(--ink)',
+        sub: 'Paired, but not responding. This session won\u2019t record engine data unless it reconnects.', actionLabel: 'Reconnect', sheetLine: 'Paired, not answering right now.' };
+      case 'connecting': return { chip: 'Connecting…', tone: 'var(--link-pending)', icon: 'dot', pulsing: true, iconColor: 'var(--ink)',
+        sub: 'Opening a link to your adapter.', actionLabel: null, sheetLine: 'Connecting…' };
+      case 'ready': return { chip: 'Ready', tone: 'var(--link-up)', icon: 'dot', pulsing: false, iconColor: 'var(--ink)',
+        sub: 'Connected. Engine data will be recorded this session.', actionLabel: null, sheetLine: 'Connected and ready.' };
+      default: return { chip: 'Not added', tone: 'var(--ink-faint)', icon: null, pulsing: false, iconColor: 'var(--ink-faint)', sub: '', actionLabel: null, sheetLine: '' };
+    }
+  }
+
+  // ---- flow actions -------------------------------------------------
+  openTelemetry = () => this.setState({ sheet: 'telemetry' });
+  closeSheet = () => this.setState({ sheet: null });
+  openSettings = () => {};
+  setActiveTab = (i) => {
+    this.setState({ activeTab: i });
+    if (i === 3) this.openTelemetry();
+  };
+  toggleWarn = (v) => this.setState({ warnBeforeStart: v });
+
+  selectGpsSource = (i) => {
+    const source = i === 0 ? 'racebox' : 'phone';
+    this.setState({ gpsSource: source });
+  };
+
+  switchToNearer = () => this.setState({ showSwitchNudge: false });
+
+  openAddRacebox = () => this.setState({ sheet: 'addRacebox' });
+  confirmAddRacebox = () => {
+    this.setState({ raceboxState: 'connecting', gpsSource: 'racebox', sheet: null });
+    this._after(1000, () => this.setState({ raceboxState: 'acquiring' }));
+    this._after(2400, () => this.setState({ raceboxState: 'ready' }));
+  };
+
+  startTapped = () => {
+    if (this.state.trackMode === 'far') { this.setState({ sheet: 'distance' }); return; }
+    this._afterDistance();
+  };
+
+  confirmDistance = () => { this.setState({ sheet: null }); this._afterDistance(); };
+
+  _afterDistance() {
+    if (!this._canStart()) {
+      if (this._canFallBackToPhone()) { this.setState({ sheet: 'phoneOffer', phoneGpsStep: 'offer' }); return; }
+      return; // dead end, button already disabled in this case
+    }
+    this._afterGps();
+  }
+
+  confirmUsePhone = () => {
+    this.setState({ gpsSource: 'phone', sheet: 'phoneWaiting' });
+    if (this.state.phoneLocState !== 'granted') return; // waits, shown as blocked below via render
+    this.setState({ phoneFixReady: false });
+    this._after(1500, () => {
+      this.setState({ phoneFixReady: true });
+      this._after(400, () => { this.setState({ sheet: null }); this._afterGps(); });
+    });
+  };
+
+  resolvePhoneBlock = () => {
+    this.setState({ phoneLocState: 'granted', phoneFixReady: false });
+    this._after(1400, () => {
+      this.setState({ phoneFixReady: true });
+      this._after(400, () => { this.setState({ sheet: null }); this._afterGps(); });
+    });
+  };
+
+  _afterGps() {
+    if (this._obdWarning() && this.state.warnBeforeStart) {
+      this.setState({ sheet: 'preStart' });
+      return;
+    }
+    this._doStart();
+  }
+
+  startAnyway = () => { this.setState({ sheet: null }); this._doStart(); };
+  startAndSilence = () => { this.setState({ sheet: null, warnBeforeStart: false }); this._doStart(); };
+
+  _doStart() { this.setState({ sessionStarted: true }); }
+
+  resetDemo = () => {
+    this._timers.forEach(clearTimeout);
+    this._timers = [];
+    this.setState({
+      trackMode: 'near', isSuggestion: false, showSwitchNudge: false,
+      raceboxState: 'off', gpsSource: 'racebox',
+      phoneLocState: 'granted', phoneFixReady: true, obdState: 'none',
+      warnBeforeStart: true, sheet: null, phoneGpsStep: 'offer', sessionStarted: false,
+      activeTab: 0,
+    });
+  };
+
+  noop = () => {};
+
+  // ---- demo control setters -------------------------------------------------
+  setTrackMode = (i) => this.setState({ trackMode: TRACK_MODES[i], showSwitchNudge: TRACK_MODES[i] === 'near' ? this.state.showSwitchNudge : false });
+  setRaceboxState = (i) => {
+    const v = RACEBOX_STATES[i];
+    if (v === 'none') { this.setState({ raceboxState: 'none', gpsSource: 'phone' }); return; }
+    const stateMap = { off: 'off', 'off-bt': 'off-bt', connecting: 'connecting', acquiring: 'acquiring', ready: 'ready' };
+    this.setState({ raceboxState: stateMap[v], gpsSource: 'racebox' });
+  };
+  setPhoneLoc = (i) => { const v = PHONE_LOC_STATES[i]; this.setState({ phoneLocState: v, phoneFixReady: v === 'granted' }); };
+  setObdState = (i) => { const v = OBD_STATES[i]; this.setState({ obdState: v }); };
+
+  renderVals() {
+    const s = this.state;
+    const gps = this._gpsPresentation();
+    const obd = this._obdPresentation();
+    const canStart = this._canStart();
+    const canFallBack = this._canFallBackToPhone();
+    const settling = this._isSettling();
+    const trackMode = s.trackMode;
+    const hasTrack = trackMode !== 'none';
+    const trackFar = trackMode === 'far';
+    const raceboxOwned = s.raceboxState !== 'none';
+    const gsForBars = this._gpsState();
+    const barCounts = { ready: this._usesPhone() ? 3 : 4, acquiring: 2, connecting: 1 };
+    const barCount = barCounts[gsForBars] || 0;
+    const barTone = barCount === 0 ? 'var(--link-down)' : (gsForBars === 'ready' ? 'var(--link-up)' : 'var(--link-pending)');
+    const gpsBars = [6, 9, 12, 15].map((h, i) => ({ h, bg: i < barCount ? barTone : 'var(--hairline)' }));
+    const gpsStatusNoteMap = {
+      blocked: this.state.phoneLocState === 'service-off' ? 'Location off' : 'Permission needed',
+      'blocked-bt': 'Bluetooth off',
+      'blocked-unreachable': 'Not answering',
+      connecting: 'Connecting…',
+      acquiring: 'Acquiring…',
+    };
+    const gpsStatusNote = gpsStatusNoteMap[gsForBars] || null;
+
+    const trackName = 'Barber Motorsports Park';
+    const trackSubtitle = trackFar
+      ? 'Full Course · 2.38 mi · 142 mi away'
+      : 'Full Course · 2.38 mi · 0.4 mi away';
+
+    const startDisabled = !hasTrack || (!canStart && !canFallBack);
+    let footerHelperText = null;
+    if (!startDisabled && settling) footerHelperText = 'Waiting on a GPS fix…';
+    else if (startDisabled && settling) footerHelperText = 'Waiting on a GPS fix…';
+
+    const Icon = (window.OrionDesignSystem_fa5248 || {}).RlIcon;
+    const tabItems = Icon ? [
+      { label: 'Timer', icon: React.createElement(Icon, { name: 'timer', size: 22 }) },
+      { label: 'Sessions', icon: React.createElement(Icon, { name: 'flag', size: 22 }) },
+      { label: 'Tracks', icon: React.createElement(Icon, { name: 'map', size: 22 }) },
+      { label: 'Devices', icon: React.createElement(Icon, { name: 'device', size: 22 }) },
+    ] : [];
+
+    return {
+      hasTrack,
+      openSettings: this.openSettings,
+      tabItems,
+      activeTab: s.activeTab,
+      setActiveTab: this.setActiveTab,
+      noTrackNearby: !hasTrack,
+      trackName,
+      trackSubtitle,
+      heroEyebrow: s.isSuggestion ? 'Nearest track' : 'Selected track',
+      suggestionBadge: null,
+      trackFar,
+      farTrackMessage: 'It\u2019s about 142 mi from where you are now. Lap times recorded here won\u2019t reflect this circuit unless you\u2019re actually driving it.',
+      showSwitchNudge: s.showSwitchNudge,
+      switchToNearer: this.switchToNearer,
+
+      showAddRaceboxLink: !raceboxOwned,
+      raceboxOwned,
+      gpsSourceOptions: ['RaceBox', 'Phone GPS'],
+      gpsSourceIndex: s.gpsSource === 'racebox' ? 0 : 1,
+      selectGpsSource: this.selectGpsSource,
+      gpsChipLabel: gps.chip,
+      gpsIconColor: barTone,
+      gpsDeviceLabel: this._usesPhone() ? 'Phone GPS' : 'RaceBox Mini',
+      gpsBars,
+      gpsStatusNote,
+      gpsShowAction: !!gps.action,
+      gpsActionLabel: gps.action,
+      gpsAction: () => this._gpsAction(),
+      openAddRacebox: this.openAddRacebox,
+
+      obdChipLabel: obd.chip,
+      obdIconColor: obd.iconColor,
+      obdShowAction: !!obd.actionLabel,
+      obdActionLabel: obd.actionLabel,
+      obdAction: () => this.setState({ obdState: obd.actionLabel === 'Add adapter' ? 'connecting' : 'connecting' }),
+
+      openTelemetry: this.openTelemetry,
+      closeSheet: this.closeSheet,
+      warnBeforeStart: s.warnBeforeStart,
+      toggleWarn: this.toggleWarn,
+
+      sheetIsTelemetry: s.sheet === 'telemetry',
+      sheetIsDistance: s.sheet === 'distance',
+      sheetIsPhoneOffer: s.sheet === 'phoneOffer',
+      sheetIsPhoneWaiting: s.sheet === 'phoneWaiting' && s.phoneLocState === 'granted',
+      sheetIsPhoneBlocked: s.sheet === 'phoneWaiting' && s.phoneLocState !== 'granted',
+      sheetIsPreStart: s.sheet === 'preStart',
+      sheetIsAddRacebox: s.sheet === 'addRacebox',
+      confirmDistance: this.confirmDistance,
+      confirmUsePhone: this.confirmUsePhone,
+      resolvePhoneBlock: this.resolvePhoneBlock,
+      phoneBlockedTitle: s.phoneLocState === 'service-off' ? 'Turn on location services' : 'Allow location access',
+      phoneBlockedMessage: s.phoneLocState === 'service-off' ? 'Location services are off for this phone. Turn them on to time laps on the handset.' : 'Orion needs permission to use your location to time laps on the handset.',
+      phoneBlockedAction: s.phoneLocState === 'service-off' ? 'Turn on location' : 'Allow location',
+      preStartMessage: 'This session won\u2019t record engine data — your OBD-II adapter isn\u2019t reachable right now.',
+      startAnyway: this.startAnyway,
+      startAndSilence: this.startAndSilence,
+      confirmAddRacebox: this.confirmAddRacebox,
+
+      startDisabled,
+      footerHelperText,
+      startTapped: this.startTapped,
+
+      sessionStarted: s.sessionStarted,
+      startedSourceLabel: this._usesPhone() ? 'your phone\u2019s GPS' : 'your RaceBox',
+      startedVehicleSuffix: s.obdState === 'ready' ? ' and OBD-II' : '',
+      resetDemo: this.resetDemo,
+      noop: this.noop,
+
+      trackModeOptions: ['Near', 'Far', 'None'],
+      trackModeIndex: TRACK_MODES.indexOf(trackMode),
+      setTrackMode: this.setTrackMode,
+      raceboxOptions: ['None', 'Off', 'No BT', 'Conn.', 'Fix…', 'Ready'],
+      raceboxIndex: RACEBOX_STATES.indexOf(raceboxOwned ? s.raceboxState : 'none'),
+      setRaceboxState: this.setRaceboxState,
+      phoneLocOptions: ['Granted', 'Denied', 'Off'],
+      phoneLocIndex: PHONE_LOC_STATES.indexOf(s.phoneLocState),
+      setPhoneLoc: this.setPhoneLoc,
+      obdOptions: ['None', 'Off', 'Conn.', 'Ready'],
+      obdIndex: OBD_STATES.indexOf(s.obdState),
+      setObdState: this.setObdState,
+    };
+  }
+}
+
+</script>
+</body>
+</html>

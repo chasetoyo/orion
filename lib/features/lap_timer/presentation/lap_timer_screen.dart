@@ -10,7 +10,6 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/database/recorded_session.dart';
-import '../../../services/location/location_providers.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -24,8 +23,8 @@ import '../../devices/application/device_navigation.dart';
 import '../../devices/application/devices_controller.dart';
 import '../../devices/presentation/pairing_screen.dart';
 import '../../settings/application/units_controller.dart';
+import '../../settings/presentation/recording_settings_screen.dart';
 import '../../shell/shell_tab.dart';
-import '../application/location_access.dart';
 import '../application/nearest_track.dart';
 import '../application/recording_upload_controller.dart';
 import '../application/selected_track_controller.dart';
@@ -172,16 +171,18 @@ class _TrackReady extends ConsumerWidget {
 
 /// Where a pre-flight slot leads.
 ///
-/// A GPS slot blocked by the phone's own location permission or service goes
-/// straight to [clearLocationBlock] — there is no device to send a driver to
-/// for that, so the tap acts instead of navigating.
+/// The GPS slot always leads to Recording Settings — that's where the source
+/// (phone vs RaceBox), its accuracy, and any reconnect action all live now,
+/// so a tap on the card sends a driver there rather than into pairing or a
+/// device's own detail screen.
 ///
-/// Otherwise: nothing paired means pairing. Something paired means its detail
-/// screen, which needs a whole [ApiDevice] — and the local pairing mirror
-/// holds only a hardware identifier, so the list has to be fetched to turn
-/// one into the other. That screen is also where a device the radio can't
-/// reach gets fixed: its Connect button already asks for the Bluetooth
-/// permission or settings a blocked tile needed, so nothing here has to.
+/// The vehicle slot is unchanged: nothing paired means pairing, something
+/// paired means its detail screen, which needs a whole [ApiDevice] — and the
+/// local pairing mirror holds only a hardware identifier, so the list has to
+/// be fetched to turn one into the other. That screen is also where a device
+/// the radio can't reach gets fixed: its Connect button already asks for the
+/// Bluetooth permission or settings a blocked tile needed, so nothing here
+/// has to.
 ///
 /// The fetch happens **here, on the tap**, not when the screen builds. The
 /// timer is the tab a driver sits on with the engine running; spending a
@@ -196,10 +197,8 @@ Future<void> _openSlot(
   WidgetRef ref,
   ReadySlot slot,
 ) async {
-  final ReadyBlocker? blocker = slot.blocker;
-  if (slot.kind == ReadySlotKind.gps && isLocationBlocker(blocker)) {
-    await clearLocationBlock(ref.read(locationServiceProvider), blocker!);
-    ref.invalidate(locationAvailabilityProvider);
+  if (slot.kind == ReadySlotKind.gps) {
+    await Navigator.of(context).push(RecordingSettingsScreen.route());
     return;
   }
 
