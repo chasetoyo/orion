@@ -129,6 +129,18 @@ extension LapTimeLabels on LapTime {
     return '$hours:${wholeMinutes.toString().padLeft(2, '0')}:$secs';
   }
 
+  /// The same clock with a tenth on it — `12:37.9`.
+  ///
+  /// For the running session total on the stopwatch, and only there. The tenth
+  /// carries no information a driver wants; it is there because it moves, and
+  /// a total that visibly ticks is the cheapest way to say the session is
+  /// still recording. Anywhere the number is read after the fact, use
+  /// [clockLabel].
+  String get runningClockLabel {
+    final int tenths = (milliseconds % 1000) ~/ 100;
+    return '$clockLabel.$tenths';
+  }
+
   /// Signed delta against a reference time (a best lap, an optimal lap):
   /// `+1.43` / `−0.21`.
   ///

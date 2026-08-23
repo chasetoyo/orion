@@ -1332,13 +1332,25 @@ class AppStringsEn extends AppStrings {
   String get stopwatchLastLap => 'Last lap';
 
   @override
-  String get stopwatchBestLap => 'Best lap';
+  String get stopwatchSessionBest => 'Session best';
 
   @override
-  String get stopwatchSessionTotal => 'Session';
+  String get stopwatchPersonalBest => 'Personal best';
 
   @override
-  String get stopwatchEnd => 'End';
+  String get stopwatchDelta => 'Delta';
+
+  @override
+  String get stopwatchCurrentLap => 'Current lap';
+
+  @override
+  String get stopwatchLap => 'Lap';
+
+  @override
+  String get stopwatchTotal => 'Total';
+
+  @override
+  String get stopwatchStop => 'Stop';
 
   @override
   String get stopwatchEndConfirmTitle => 'End this session?';
@@ -1349,6 +1361,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get stopwatchEndConfirmAction => 'End session';
+
+  @override
+  String get stopwatchEndConfirmCancel => 'Keep driving';
 
   @override
   String get profileTitle => 'Profile';

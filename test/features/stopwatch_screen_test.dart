@@ -7,6 +7,7 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/measurement_labels.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
@@ -14,12 +15,14 @@ import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_recording_store.dart';
 import '../support/fake_screen_wake_service.dart';
+import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
 
 /// The gate the synthetic car drives through, on the prime meridian — same
@@ -63,10 +66,24 @@ List<PositionFix> _passAt(DateTime origin, double crossesAt) {
   ];
 }
 
-Widget _host(StreamController<PositionFix> fixes, {bool pushed = false}) {
+/// A closed session on this configuration, so the screen has an all-time best
+/// to offer.
+StoredSession _past(int bestLapMs) => StoredSession(
+  id: 'past-$bestLapMs',
+  userId: 'user-1',
+  trackConfigId: setup.trackConfigId,
+  summary: StoredSessionSummary(bestLapMs: bestLapMs),
+);
+
+Widget _host(
+  StreamController<PositionFix> fixes, {
+  bool pushed = false,
+  List<StoredSession> history = const <StoredSession>[],
+}) {
   return ProviderScope(
     overrides: <Override>[
       recordingStoreProvider.overrideWithValue(FakeRecordingStore()),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore(history)),
       // No RaceBox remembered, so the recorder chooses the phone.
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       locationServiceProvider.overrideWithValue(
@@ -126,6 +143,21 @@ Future<void> _stopRecorder(
   await _settle(tester);
 }
 
+/// The colour of the giant readout, found by its size rather than its text —
+/// the digits change every frame and the tone is the thing under test.
+Color _readoutColour(WidgetTester tester) {
+  final Text text = tester
+      .widgetList<Text>(find.byType(Text))
+      .firstWhere((Text candidate) => (candidate.style?.fontSize ?? 0) > 50);
+  return text.style!.color!;
+}
+
+/// The colour of the first stat tile showing [value]. First, not only: a lap
+/// that is the session's best appears twice on this row, once as the last lap
+/// and once as the best, and it is the last-lap tile on the left.
+Color _valueColour(WidgetTester tester, String value) =>
+    tester.widgetList<Text>(find.text(value)).first.style!.color!;
+
 void main() {
   late StreamController<PositionFix> fixes;
 
@@ -177,7 +209,7 @@ void main() {
     final LapTimerState state = container.read(sessionRecorderProvider);
     expect(state.phase, LapTimerPhase.running);
     expect(state.currentLapNumber, 1);
-    expect(find.text('Lap 1'), findsOneWidget);
+    expect(find.text('01'), findsOneWidget);
 
     await _stopRecorder(tester, container);
   });
@@ -197,14 +229,18 @@ void main() {
 
     // Before any completed lap the delta is unset, so the readout, the last
     // lap and the best lap all show the placeholder — three dashes.
+    expect(find.text('DELTA'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(3));
 
-    final Size screen = tester.getSize(find.byType(MaterialApp));
-    await tester.tapAt(Offset(screen.width / 2, screen.height * 0.3));
+    // Tapped on the label rather than at a coordinate: the readout's own
+    // caption is inside its hit area, and a fraction of the screen height
+    // moves the moment anything above it appears.
+    await tester.tap(find.text('DELTA'));
     await _settle(tester);
 
     // Switched to the lap's own elapsed time, which is never a dash — only
     // the other two stat tiles are now.
+    expect(find.text('CURRENT LAP'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(2));
 
     await _stopRecorder(
@@ -228,8 +264,7 @@ void main() {
 
     // Off the delta and onto the lap's own clock, which is the readout that
     // counts.
-    final Size screen = tester.getSize(find.byType(MaterialApp));
-    await tester.tapAt(Offset(screen.width / 2, screen.height * 0.4));
+    await tester.tap(find.text('DELTA'));
     await _settle(tester);
 
     expect(
@@ -248,11 +283,11 @@ void main() {
     );
   });
 
-  testWidgets('the fill still answers the comparison on the lap clock', (
+  testWidgets('the readout keeps its verdict colour on the lap clock', (
     WidgetTester tester,
   ) async {
     // The colour and the digits answer different questions, so swapping the
-    // digits must not silence the colour — a driver reads the fill without
+    // digits must not silence the colour — a driver reads the tone without
     // looking, whichever readout they left on screen.
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
@@ -269,27 +304,24 @@ void main() {
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(StopwatchScreen)),
     );
-    // A first completed lap is a session best, and the fill says so.
-    expect(container.read(sessionRecorderProvider).bestLap, isNotNull);
+    // A first completed lap is a session best, and the last-lap tile says so
+    // by turning green — the only celebration this screen allows itself.
+    final LapTimerState state = container.read(sessionRecorderProvider);
+    expect(state.bestLap, isNotNull);
+    expect(state.lastLap, state.bestLap);
+    expect(
+      _valueColour(tester, state.lastLap!.shortLabel),
+      AppPalette.carbon().success,
+    );
 
-    final Size screen = tester.getSize(find.byType(MaterialApp));
-    await tester.tapAt(Offset(screen.width / 2, screen.height * 0.4));
-    // Past the end of the crossfade, so the fill is the tone rather than a
-    // point on the way to it.
+    final Color before = _readoutColour(tester);
+    await tester.tap(find.text('DELTA'));
+    // Past the end of the crossfade, so nothing read here is a point on the
+    // way to somewhere else.
     await tester.pump(const Duration(milliseconds: 400));
 
-    final Container fill = tester.widget<Container>(
-      find
-          .descendant(
-            of: find.byType(AnimatedContainer),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-    expect(
-      (fill.decoration! as BoxDecoration).color,
-      AppPalette.light().timerBest,
-    );
+    expect(find.text('CURRENT LAP'), findsOneWidget);
+    expect(_readoutColour(tester), before);
 
     await _stopRecorder(tester, container);
   });
@@ -327,19 +359,48 @@ void main() {
     }
   });
 
+  testWidgets('the best tile swaps the session best for the all-time best', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(fixes, history: <StoredSession>[_past(94_120), _past(92_480)]),
+    );
+    await _settle(tester);
+
+    // Nothing set this session yet, so the tile is showing a dash for it.
+    expect(find.text('SESSION BEST'), findsOneWidget);
+
+    await tester.tap(find.text('SESSION BEST'));
+    await _settle(tester);
+
+    // The quickest of the two stored sessions, not the most recent.
+    expect(find.text('PERSONAL BEST'), findsOneWidget);
+    expect(find.text('1:32.48'), findsOneWidget);
+    expect(
+      _valueColour(tester, '1:32.48'),
+      AppPalette.carbon().best,
+      reason: 'a personal best is purple, never the session green',
+    );
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
   testWidgets('End asks for confirmation; cancelling keeps the session', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
-    await tester.tap(find.text('End'));
+    await tester.tap(find.text('STOP'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(RlSheet), findsOneWidget);
 
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Keep driving'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -387,7 +448,7 @@ void main() {
       LapTimerPhase.awaitingFix,
     );
 
-    await tester.tap(find.text('End'));
+    await tester.tap(find.text('STOP'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('End session'));
@@ -409,15 +470,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await _settle(tester);
 
-    await tester.tap(find.text('End'));
+    await tester.tap(find.text('STOP'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('End session'));
     // Deliberately no settle: press End again while the teardown is still in
     // flight, which is what a driver does when the first press looks ignored.
     await tester.pump();
-    if (find.text('End').evaluate().isNotEmpty) {
-      await tester.tap(find.text('End'), warnIfMissed: false);
+    if (find.text('STOP').evaluate().isNotEmpty) {
+      await tester.tap(find.text('STOP'), warnIfMissed: false);
       await tester.pump();
     }
     await tester.pump(const Duration(milliseconds: 400));

@@ -2362,23 +2362,47 @@ abstract class AppStrings {
   /// **'Last lap'**
   String get stopwatchLastLap;
 
-  /// No description provided for @stopwatchBestLap.
+  /// No description provided for @stopwatchSessionBest.
   ///
   /// In en, this message translates to:
-  /// **'Best lap'**
-  String get stopwatchBestLap;
+  /// **'Session best'**
+  String get stopwatchSessionBest;
 
-  /// No description provided for @stopwatchSessionTotal.
+  /// No description provided for @stopwatchPersonalBest.
   ///
   /// In en, this message translates to:
-  /// **'Session'**
-  String get stopwatchSessionTotal;
+  /// **'Personal best'**
+  String get stopwatchPersonalBest;
 
-  /// No description provided for @stopwatchEnd.
+  /// No description provided for @stopwatchDelta.
   ///
   /// In en, this message translates to:
-  /// **'End'**
-  String get stopwatchEnd;
+  /// **'Delta'**
+  String get stopwatchDelta;
+
+  /// No description provided for @stopwatchCurrentLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Current lap'**
+  String get stopwatchCurrentLap;
+
+  /// No description provided for @stopwatchLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap'**
+  String get stopwatchLap;
+
+  /// No description provided for @stopwatchTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get stopwatchTotal;
+
+  /// No description provided for @stopwatchStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stopwatchStop;
 
   /// No description provided for @stopwatchEndConfirmTitle.
   ///
@@ -2397,6 +2421,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'End session'**
   String get stopwatchEndConfirmAction;
+
+  /// No description provided for @stopwatchEndConfirmCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep driving'**
+  String get stopwatchEndConfirmCancel;
 
   /// No description provided for @profileTitle.
   ///
