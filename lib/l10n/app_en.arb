@@ -889,10 +889,6 @@
   "obdChannelInvalidNumber": "That is not a number.",
   "obdChannelDuplicateName": "A channel already uses that name.",
 
-  "stopwatchObdLive": "OBD",
-  "stopwatchObdConnecting": "OBD…",
-  "stopwatchObdLost": "OBD lost",
-
   "stopwatchDebugDistance": "{metres} m to line",
   "@stopwatchDebugDistance": {
     "description": "Crossing-detector scaffolding on the running timer. Debug builds only — not shipped copy, and not worth translating.",

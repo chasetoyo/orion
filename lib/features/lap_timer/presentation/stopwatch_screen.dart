@@ -18,7 +18,6 @@ import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../services/obd/obd_collector.dart';
 import '../../../services/screen/screen_providers.dart';
 import '../../../services/screen/screen_wake_service.dart';
 import '../../../widgets/rl_backdrop.dart';
@@ -206,14 +205,18 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
             child: Scaffold(
               backgroundColor: Colors.transparent,
               // Near edge to edge: the page margin every other screen keeps
-              // was costing the number the width it is read at, and only the
-              // status bar is dodged here. What is left is a hair's breadth
-              // all round — enough that a rounded corner or a curved edge
-              // takes it off the border rather than off a digit, and not so
-              // much that it reads as a margin again.
+              // was costing the number the width it is read at, so all that is
+              // left is a hair's breadth all round — enough that a rounded
+              // corner takes it off the border rather than off a digit.
+              //
+              // The sides are the exception. In landscape a notch eats into
+              // one of them, and iOS reports the inset only on the side it is
+              // actually on, so honouring it costs nothing on the other three
+              // edges and keeps the last lap out from under the cutout. The
+              // bottom stays unpadded: the home indicator is a thin strip over
+              // the Stop button's own padding, and it swallows swipes rather
+              // than taps.
               body: SafeArea(
-                left: false,
-                right: false,
                 bottom: false,
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.sm),
@@ -352,12 +355,11 @@ class _TimerLayout extends StatelessWidget {
 
     final DateTime? sessionStart = state.sessionStartedAt;
 
-    return Column(
+    final Widget column = Column(
       children: <Widget>[
-        // Everything above the first row is exception traffic: in a session
-        // where the hardware behaves, none of it is on screen and the layout
-        // is exactly the three rows it was designed as.
-        if (kDebugMode) _CrossingDebugPanel(state: state),
+        // Both of these are exception traffic: in a session where the hardware
+        // behaves, neither is on screen and the layout is exactly the three
+        // rows it was designed as.
         if (notice != null) ...<Widget>[
           // The page has no gutter of its own any more, so anything that isn't
           // a tile brings its own.
@@ -367,7 +369,7 @@ class _TimerLayout extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
-        _LinkRow(state: state),
+        _GpsRow(state: state),
         SizedBox(
           height: metrics.rowHeight,
           child: Row(
@@ -449,6 +451,22 @@ class _TimerLayout extends StatelessWidget {
         ),
       ],
     );
+
+    if (!kDebugMode) return column;
+    // Laid over the screen rather than above it: the panel is scaffolding for
+    // whoever is debugging the crossing detector, and it must not move the
+    // layout it is being used to judge.
+    return Stack(
+      children: <Widget>[
+        column,
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: IgnorePointer(child: _CrossingDebugPanel(state: state)),
+        ),
+      ],
+    );
   }
 }
 
@@ -499,23 +517,26 @@ class _Metrics {
   final double stopWidth;
 }
 
-/// Says the hardware has gone quiet, and only then.
+/// Says the receiver has gone quiet, and only then.
 ///
 /// Silent while fixes are arriving — which is nearly always, because the
 /// pre-flight check would not have let the session start otherwise. A driver
 /// glancing at this screen at 90 mph should never have to read a label that
-/// says everything is fine, so with both links healthy this collapses to
-/// nothing and the design's top row is the top row.
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.state});
+/// says everything is fine, so a healthy link collapses this to nothing and
+/// the design's top row is the top row.
+///
+/// The OBD adapter deliberately gets no pill of its own here. Engine data
+/// rides along with a lap timer and never affects one; an adapter that has
+/// dropped is worth knowing about in the pits, not worth a chip on the screen
+/// the driver is reading at speed. The session records the gap either way.
+class _GpsRow extends StatelessWidget {
+  const _GpsRow({required this.state});
 
   final LapTimerState state;
 
   @override
   Widget build(BuildContext context) {
-    final bool gps = state.gpsLink != GpsLinkState.live;
-    final bool obd = state.obdLink != ObdLinkState.off;
-    if (!gps && !obd) return const SizedBox.shrink();
+    if (state.gpsLink == GpsLinkState.live) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -524,15 +545,7 @@ class _LinkRow extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.sm,
       ),
-      child: Row(
-        children: <Widget>[
-          if (gps) ...<Widget>[
-            _GpsPill(state: state.gpsLink),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          if (obd) _ObdPill(state: state.obdLink),
-        ],
-      ),
+      child: Row(children: <Widget>[_GpsPill(state: state.gpsLink)]),
     );
   }
 }
@@ -922,45 +935,6 @@ class _GpsPill extends StatelessWidget {
   }
 }
 
-/// Whether engine data is being logged, and nothing more.
-///
-/// A pill, not a gauge. The driver needs to know the adapter is answering;
-/// a live RPM readout would compete with the delta for the one glance they
-/// can spare.
-class _ObdPill extends StatelessWidget {
-  const _ObdPill({required this.state});
-
-  final ObdLinkState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    final (String label, Color tone, IconData icon) = switch (state) {
-      ObdLinkState.live => (
-        strings.stopwatchObdLive,
-        palette.linkUp,
-        Icons.speed_rounded,
-      ),
-      ObdLinkState.connecting => (
-        strings.stopwatchObdConnecting,
-        palette.linkPending,
-        Icons.bluetooth_searching_rounded,
-      ),
-      // `off` never reaches here — the caller hides the pill entirely, since
-      // a driver with no adapter should not be told about one.
-      ObdLinkState.off || ObdLinkState.lost => (
-        strings.stopwatchObdLost,
-        palette.linkDown,
-        Icons.bluetooth_disabled_rounded,
-      ),
-    };
-
-    return RlChip.status(label: label, tone: tone, icon: icon);
-  }
-}
-
 /// What the crossing detector thinks, in plain sight.
 ///
 /// **Debug builds only** — the caller checks [kDebugMode], and the state it
@@ -1002,7 +976,12 @@ class _CrossingDebugPanel extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: palette.ink.withValues(alpha: crossed ? 0.24 : 0.08),
+        // Opaque, not translucent: it floats over the top row now, and a wash
+        // that let the last lap show through would leave both unreadable.
+        color: Color.alphaBlend(
+          palette.ink.withValues(alpha: crossed ? 0.24 : 0.10),
+          palette.canvas,
+        ),
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
       ),
       child: Column(

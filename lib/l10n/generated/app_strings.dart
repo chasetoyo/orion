@@ -3598,24 +3598,6 @@ abstract class AppStrings {
   /// **'A channel already uses that name.'**
   String get obdChannelDuplicateName;
 
-  /// No description provided for @stopwatchObdLive.
-  ///
-  /// In en, this message translates to:
-  /// **'OBD'**
-  String get stopwatchObdLive;
-
-  /// No description provided for @stopwatchObdConnecting.
-  ///
-  /// In en, this message translates to:
-  /// **'OBD…'**
-  String get stopwatchObdConnecting;
-
-  /// No description provided for @stopwatchObdLost.
-  ///
-  /// In en, this message translates to:
-  /// **'OBD lost'**
-  String get stopwatchObdLost;
-
   /// Crossing-detector scaffolding on the running timer. Debug builds only — not shipped copy, and not worth translating.
   ///
   /// In en, this message translates to:

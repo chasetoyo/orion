@@ -2009,15 +2009,6 @@ class AppStringsEn extends AppStrings {
   String get obdChannelDuplicateName => 'A channel already uses that name.';
 
   @override
-  String get stopwatchObdLive => 'OBD';
-
-  @override
-  String get stopwatchObdConnecting => 'OBD…';
-
-  @override
-  String get stopwatchObdLost => 'OBD lost';
-
-  @override
   String stopwatchDebugDistance(String metres) {
     return '$metres m to line';
   }
