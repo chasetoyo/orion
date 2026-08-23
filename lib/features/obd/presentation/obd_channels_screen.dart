@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_device.dart';
 import '../../../services/obd/obd_channel.dart';
 import '../../../services/obd/obd_snapshot.dart';
 import '../../../widgets/rl_app_bar.dart';
@@ -21,19 +22,22 @@ import '../../../widgets/rl_readout_tile.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_status_dot.dart';
 import '../../devices/presentation/widgets/device_card.dart';
+import '../../devices/presentation/widgets/device_manage_row.dart';
 import '../../lap_timer/application/session_readiness.dart';
 import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../application/obd_channels_controller.dart';
 import '../application/obd_preview.dart';
 import 'widgets/obd_channel_sheet.dart';
 
-/// Which engine channels a session polls, and what the adapter behind them is
-/// doing right now.
+/// The OBD-II end of a session: the adapter, and which engine channels it is
+/// asked for.
 ///
 /// The adapter comes first because it decides whether anything below it will
 /// produce a column at all — a driver looking at five switches wants to know
 /// the box in the footwell is awake before they start reasoning about which
-/// PIDs to spend its bandwidth on.
+/// PIDs to spend its bandwidth on. Its row sits right under the card, and is
+/// the whole of what the devices tab used to offer for this adapter: pair it,
+/// look at it, reconnect it, unpair it.
 ///
 /// The list stays live with nothing connected, deliberately. Channels are
 /// chosen in the paddock and applied to the *next* session, so an editor that
@@ -116,6 +120,8 @@ class ObdChannelsScreen extends ConsumerWidget {
             ),
             children: <Widget>[
               _AdapterCard(state: state),
+              const SizedBox(height: AppSpacing.md),
+              const DeviceManageRow(type: ApiDeviceType.veepeak),
               if (state.reading != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 RlNotice(

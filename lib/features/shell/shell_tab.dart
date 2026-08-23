@@ -11,13 +11,17 @@ import '../../l10n/generated/app_strings.dart';
 /// Declaration order is load-bearing twice over: it is the tab-bar order, and
 /// [index] positions each screen in the shell's `IndexedStack`. Adding a case
 /// means adding a screen at the matching position. Destinations that don't
-/// earn a tab — profile, settings, leaderboard, vehicle — live in
-/// [AppDrawer] instead.
+/// earn a tab — profile, settings, leaderboard, vehicle — live under Settings
+/// instead.
+///
+/// Hardware used to be the fourth tab. It is not one any more: pairing a
+/// logger is something a driver does once, and the pre-flight tiles on the
+/// timer are where they check on it every session. It lives under Settings,
+/// split by what it records rather than by which box does the recording.
 enum ShellTab {
   lapTimer(Icons.timer_outlined),
   sessions(Icons.flag_outlined),
-  tracks(Icons.map_outlined),
-  devices(Icons.settings_input_component_outlined);
+  tracks(Icons.map_outlined);
 
   const ShellTab(this.icon);
 
@@ -27,7 +31,6 @@ enum ShellTab {
     ShellTab.lapTimer => strings.tabTimer,
     ShellTab.sessions => strings.tabSessions,
     ShellTab.tracks => strings.tabTracks,
-    ShellTab.devices => strings.menuDevices,
   };
 }
 

@@ -13,7 +13,6 @@ import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
-import 'package:orion/features/lap_timer/application/start_warning_preference.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
@@ -88,7 +87,6 @@ Widget _host({
   RecordingStore? recordingStore,
   LocationAvailability availability = LocationAvailability.grantedAlways,
   ScriptedHttpService? http,
-  bool warnBeforeStart = true,
   bool hasFix = true,
   Stream<PositionFix>? fixes,
   String? pairedObdAdapter,
@@ -102,11 +100,6 @@ Widget _host({
   final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
   if (track != null) {
     keyValueStore.setString('lapTimer.trackConfigId', track.configs.first.id);
-  }
-  // Most tests are not about the pre-start warning and would otherwise have to
-  // tap through it to reach anything behind Start.
-  if (!warnBeforeStart) {
-    keyValueStore.setBool('lapTimer.warnBeforeStart', value: false);
   }
   if (pairedObdAdapter != null) {
     keyValueStore.setString(pairedObdAdapterKey, pairedObdAdapter);
@@ -185,10 +178,9 @@ Future<void> _tapGpsPermissionAction(
   WidgetTester tester,
   String actionLabel,
 ) async {
+  // One hop now, not two: the GPS tile opens the GPS screen itself rather
+  // than an index that leads to it.
   await tester.tap(find.byType(ReadyTile).first);
-  await tester.pumpAndSettle();
-
-  await tester.tap(find.text('GPS'));
   await tester.pumpAndSettle();
 
   await tester.tap(find.text(actionLabel));
@@ -199,9 +191,7 @@ Future<void> _tapGpsPermissionAction(
 /// against the Start button rather than whatever the top route happens to
 /// have.
 Future<void> _popToTimer(WidgetTester tester) async {
-  tester.state<NavigatorState>(find.byType(Navigator).first)
-    ..pop()
-    ..pop();
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
   await tester.pumpAndSettle();
 }
 
@@ -230,7 +220,7 @@ void main() {
   testWidgets('shows the selected track and a working Start button', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_host(warnBeforeStart: false));
+    await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
     expect(find.text('Summit Point'), findsOneWidget);
@@ -640,30 +630,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   });
 
-  testWidgets('silencing the warning persists and skips it next time', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Start session'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Start and stop reminding me'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    expect(container.read(warnBeforeStartProvider), isFalse);
-
-    await tester.runAsync(
-      () => container.read(sessionRecorderProvider.notifier).stop(),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
-  });
-
   testWidgets('dismissing the warning does not start anything', (
     WidgetTester tester,
   ) async {
@@ -684,9 +650,7 @@ void main() {
   ) async {
     // The complaint: a RaceBox that died left Start greyed out and the driver
     // with no way to time the session on the phone in their hand.
-    await tester.pumpWidget(
-      _host(pairedRaceBox: 'RACEBOX-123', warnBeforeStart: false),
-    );
+    await tester.pumpWidget(_host(pairedRaceBox: 'RACEBOX-123'));
     await tester.pumpAndSettle();
 
     final ProviderContainer container = ProviderScope.containerOf(
@@ -725,11 +689,7 @@ void main() {
     addTearDown(fixes.close);
 
     await tester.pumpWidget(
-      _host(
-        pairedRaceBox: 'RACEBOX-123',
-        warnBeforeStart: false,
-        fixes: fixes.stream,
-      ),
+      _host(pairedRaceBox: 'RACEBOX-123', fixes: fixes.stream),
     );
     await tester.pumpAndSettle();
 
@@ -762,9 +722,7 @@ void main() {
   testWidgets('backing out of the fallback starts nothing', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      _host(pairedRaceBox: 'RACEBOX-123', warnBeforeStart: false),
-    );
+    await tester.pumpWidget(_host(pairedRaceBox: 'RACEBOX-123'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start session'));

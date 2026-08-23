@@ -257,9 +257,6 @@ class AppStringsEn extends AppStrings {
   String get menuLeaderboard => 'Leaderboard';
 
   @override
-  String get menuDevices => 'Devices';
-
-  @override
   String get menuAbout => 'About';
 
   @override
@@ -1320,9 +1317,6 @@ class AppStringsEn extends AppStrings {
   String get timerWarnFix => 'Check the adapter';
 
   @override
-  String get timerWarnSilence => 'Start and stop reminding me';
-
-  @override
   String get stopwatchGpsAcquiring => 'GPS…';
 
   @override
@@ -1518,22 +1512,10 @@ class AppStringsEn extends AppStrings {
   String get settingsAppearance => 'Appearance';
 
   @override
-  String get settingsRecording => 'Recording';
-
-  @override
-  String get settingsWarnBeforeStart => 'Warn before starting';
-
-  @override
   String get gpsSourceTitle => 'GPS';
 
   @override
   String get gpsSourceIntro => 'Choose which receiver a session records from.';
-
-  @override
-  String get gpsSourceRaceBoxNotPaired => 'Pair a RaceBox to use it';
-
-  @override
-  String get gpsSourceReconnectAction => 'Reconnect';
 
   @override
   String get gpsSourcePhoneRate => '1 Hz';
@@ -1739,10 +1721,12 @@ class AppStringsEn extends AppStrings {
   String get devicesConnectAction => 'Connect';
 
   @override
-  String get devicesChannelsAction => 'Engine channels';
+  String get devicesDisconnectAction => 'Disconnect';
 
   @override
-  String get devicesDisconnectAction => 'Disconnect';
+  String devicesPairAction(String name) {
+    return 'Pair $name';
+  }
 
   @override
   String get devicesInfoAction => 'Device info';
@@ -1862,7 +1846,7 @@ class AppStringsEn extends AppStrings {
   String get pairingComingSoon => 'Support for this device is coming soon.';
 
   @override
-  String get obdChannelsTitle => 'Engine channels';
+  String get obdChannelsTitle => 'OBD-II';
 
   @override
   String get obdChannelsIntro =>

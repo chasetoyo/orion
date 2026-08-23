@@ -7,9 +7,9 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
-import 'package:orion/features/lap_timer/application/start_warning_preference.dart';
+import 'package:orion/features/obd/presentation/obd_channels_screen.dart';
+import 'package:orion/features/settings/presentation/devices_settings_screen.dart';
 import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
-import 'package:orion/features/settings/presentation/recording_settings_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
@@ -44,73 +44,44 @@ Widget _host(InMemoryKeyValueStore store) {
       theme: AppTheme.light(),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
-      home: const RecordingSettingsScreen(),
+      home: const DevicesSettingsScreen(),
     ),
   );
 }
 
 void main() {
-  testWidgets('an unset preference reads as on', (WidgetTester tester) async {
-    final InMemoryKeyValueStore store = InMemoryKeyValueStore();
-    await tester.pumpWidget(_host(store));
-    await tester.pumpAndSettle();
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(RecordingSettingsScreen)),
-    );
-    expect(container.read(warnBeforeStartProvider), isTrue);
-  });
-
-  testWidgets('turning it off persists and survives a rebuild', (
-    WidgetTester tester,
-  ) async {
-    final InMemoryKeyValueStore store = InMemoryKeyValueStore();
-    await tester.pumpWidget(_host(store));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Warn before starting'));
-    await tester.pumpAndSettle();
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(RecordingSettingsScreen)),
-    );
-    expect(container.read(warnBeforeStartProvider), isFalse);
-    expect(store.getBool('lapTimer.warnBeforeStart'), isFalse);
-  });
-
-  testWidgets('a stored false is read back on build', (
-    WidgetTester tester,
-  ) async {
-    final InMemoryKeyValueStore store = InMemoryKeyValueStore();
-    await store.setBool('lapTimer.warnBeforeStart', value: false);
-
-    await tester.pumpWidget(_host(store));
-    await tester.pumpAndSettle();
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(RecordingSettingsScreen)),
-    );
-    expect(container.read(warnBeforeStartProvider), isFalse);
-  });
-
-  testWidgets('it leads on to the OBD channels', (WidgetTester tester) async {
+  testWidgets('it is two doors and nothing else', (WidgetTester tester) async {
     await tester.pumpWidget(_host(InMemoryKeyValueStore()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Engine channels'), findsOneWidget);
+    expect(find.text('GPS'), findsOneWidget);
+    expect(find.text('OBD-II'), findsOneWidget);
+    // The switch that used to sit under them is gone: a driver cannot turn the
+    // pre-start warning off any more, so there is nothing here to toggle.
+    expect(find.byType(Switch), findsNothing);
   });
 
-  testWidgets('tapping the GPS source card opens its settings screen', (
+  testWidgets('tapping the GPS row opens its settings screen', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(InMemoryKeyValueStore()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Phone GPS'), findsOneWidget);
-
-    await tester.tap(find.text('Phone GPS'));
+    await tester.tap(find.text('GPS'));
     await tester.pumpAndSettle();
 
     expect(find.byType(GpsSourceSettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping the OBD-II row opens the channel list', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(InMemoryKeyValueStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('OBD-II'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ObdChannelsScreen), findsOneWidget);
   });
 }

@@ -369,26 +369,24 @@ void main() {
     });
   });
 
-  testWidgets('only an adapter offers its channel list', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      _host(
-        bluetooth: FakeBluetoothService(),
-        device: _adapter,
-        remembered: false,
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Engine channels'), findsOneWidget);
+  testWidgets(
+    'it is about the box, and offers no way back up to its settings',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _host(
+          bluetooth: FakeBluetoothService(),
+          device: _adapter,
+          remembered: false,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(
-      _host(bluetooth: FakeBluetoothService(), remembered: false),
-    );
-    await tester.pumpAndSettle();
-    // A RaceBox streams what it streams; there is nothing to configure.
-    expect(find.text('Engine channels'), findsNothing);
-  });
+      // The channel list is what this adapter is *for*, and it is the screen
+      // that led here — a row back to it would be a loop.
+      expect(find.text('OBD-II'), findsNothing);
+      expect(find.text('Engine channels'), findsNothing);
+    },
+  );
 
   testWidgets('the actions run info, link, remove — in that order', (
     WidgetTester tester,

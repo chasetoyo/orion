@@ -81,26 +81,16 @@ Widget _host({
 }
 
 void main() {
-  testWidgets('with nothing paired, the RaceBox row is inert', (
+  testWidgets('with nothing paired, the screen offers to pair one', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    expect(find.text('Pair a RaceBox to use it'), findsOneWidget);
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(GpsSourceSettingsScreen)),
-    );
-
-    await tester.tap(find.text('RaceBox Mini'));
-    await tester.pumpAndSettle();
-
-    // Nothing to select, so the tap did nothing.
-    expect(
-      container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.raceBox,
-    );
+    // The tile says what is true rather than a rate it cannot deliver, and the
+    // row underneath is the way to make it true.
+    expect(find.text('Not paired'), findsOneWidget);
+    expect(find.text('Pair RaceBox Mini'), findsOneWidget);
   });
 
   testWidgets('selecting the phone persists the preference', (
@@ -140,7 +130,9 @@ void main() {
         .set(GpsSourcePreference.phone);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('RaceBox Mini'));
+    // The tile, not the device row below it: choosing a receiver and going to
+    // look at one are two different taps now.
+    await tester.tap(find.text('RaceBox Mini').first);
     await tester.pumpAndSettle();
 
     expect(
@@ -149,34 +141,35 @@ void main() {
     );
   });
 
-  testWidgets(
-    'a Reconnect button appears only when paired and disconnected, and '
-    'opens the device detail screen',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        _host(
-          pairedRaceBox: 'RB-123456',
-          raceBoxLink: DeviceLinkState.disconnected,
-        ),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('the device row reads the link and opens the device', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        pairedRaceBox: 'RB-123456',
+        raceBoxLink: DeviceLinkState.disconnected,
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Reconnect'), findsOneWidget);
+    expect(find.text('Disconnected'), findsOneWidget);
 
-      await tester.tap(find.text('Reconnect'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('RaceBox Mini').last);
+    await tester.pumpAndSettle();
 
-      expect(find.byType(DeviceDetailScreen), findsOneWidget);
-    },
-  );
+    // Everything a driver can do about the logger — reconnect it, read its
+    // serials, unpair it — is one screen down, not scattered across this one.
+    expect(find.byType(DeviceDetailScreen), findsOneWidget);
+  });
 
-  testWidgets('no Reconnect button while the RaceBox is connected', (
+  testWidgets('the device row reads Connected while the RaceBox answers', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Reconnect'), findsNothing);
+    // Twice: the live card's status line, and the device row's own.
+    expect(find.text('Connected'), findsNWidgets(2));
   });
 
   group('the live card', () {

@@ -95,7 +95,6 @@
   "menuProfile": "Profile",
   "menuSettings": "Settings",
   "menuLeaderboard": "Leaderboard",
-  "menuDevices": "Devices",
   "menuAbout": "About",
   "menuSignedOutName": "Your profile",
   "menuSignedInAs": "Signed in as {email}",
@@ -578,7 +577,6 @@
   "timerWarnNoVehicle": "Your vehicle adapter isn't connected, so engine channels won't be recorded. Lap times are unaffected.",
   "timerWarnStartAnyway": "Start anyway",
   "timerWarnFix": "Check the adapter",
-  "timerWarnSilence": "Start and stop reminding me",
 
   "stopwatchGpsAcquiring": "GPS\u2026",
   "stopwatchGpsLost": "GPS lost",
@@ -667,13 +665,8 @@
 
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
-  "settingsRecording": "Recording",
-  "settingsWarnBeforeStart": "Warn before starting",
-
   "gpsSourceTitle": "GPS",
   "gpsSourceIntro": "Choose which receiver a session records from.",
-  "gpsSourceRaceBoxNotPaired": "Pair a RaceBox to use it",
-  "gpsSourceReconnectAction": "Reconnect",
   "gpsSourcePhoneRate": "1 Hz",
   "gpsSourceRaceBoxRate": "25 Hz",
   "gpsStatusAcquiring": "Acquiring",
@@ -769,8 +762,12 @@
   "devicesRoleVeepeak": "OBD-II adapter",
 
   "devicesConnectAction": "Connect",
-  "devicesChannelsAction": "Engine channels",
   "devicesDisconnectAction": "Disconnect",
+  "devicesPairAction": "Pair {name}",
+  "@devicesPairAction": {
+    "description": "Row that starts the pairing flow for a kind of hardware nothing is paired for yet.",
+    "placeholders": { "name": { "type": "String" } }
+  },
   "devicesInfoAction": "Device info",
   "devicesRemoveAction": "Remove device",
   "devicesInfoTitle": "Device Info",
@@ -816,7 +813,7 @@
   },
   "pairingComingSoon": "Support for this device is coming soon.",
 
-  "obdChannelsTitle": "Engine channels",
+  "obdChannelsTitle": "OBD-II",
   "obdChannelsIntro": "Channels are read one at a time over the adapter, so fewer of them means each is read more often.",
   "obdAdapterNotPaired": "No adapter paired",
   "obdAdapterNotConnected": "Not connected",

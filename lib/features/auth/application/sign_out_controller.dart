@@ -15,7 +15,6 @@ import '../../../services/telemetry/telemetry_providers.dart';
 import '../../devices/application/manual_disconnects.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../lap_timer/application/session_recorder.dart';
-import '../../lap_timer/application/start_warning_preference.dart';
 import '../../sessions/application/playback_channels_controller.dart';
 import '../../sessions/application/session_sync_controller.dart';
 import '../../sessions/application/sessions_providers.dart';
@@ -158,7 +157,6 @@ class SignOutController extends Notifier<bool> {
     ref
       ..invalidate(shellTabProvider)
       ..invalidate(selectedTrackConfigIdProvider)
-      ..invalidate(warnBeforeStartProvider)
       ..invalidate(trackFiltersProvider)
       ..invalidate(sessionFiltersProvider)
       ..invalidate(trackSyncControllerProvider)

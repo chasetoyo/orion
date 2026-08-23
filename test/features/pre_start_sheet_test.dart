@@ -99,22 +99,6 @@ void main() {
     expect(choice, PreStartChoice.start);
   });
 
-  testWidgets('the third button silences as well as starts', (
-    WidgetTester tester,
-  ) async {
-    PreStartChoice? choice;
-    await tester.pumpWidget(
-      _host(_adapterMissing, (PreStartChoice? value) => choice = value),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Start and stop reminding me'));
-    await tester.pumpAndSettle();
-
-    expect(choice, PreStartChoice.startAndSilence);
-  });
-
   testWidgets('the second button goes to the device, not to a scan list', (
     WidgetTester tester,
   ) async {

@@ -17,7 +17,6 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
-import '../../obd/presentation/obd_channels_screen.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/device_connection_controller.dart';
 import '../application/devices_controller.dart';
@@ -40,6 +39,10 @@ import 'widgets/device_readings_strip.dart';
 /// standing beside their car has. Everything that is a *fact* rather than a
 /// reading — serials, revisions, what the device calls itself — sits behind the
 /// Device info row, where it can be read out without being in the way.
+///
+/// It is strictly about the box. What the box is *for* — a GPS source, a set of
+/// engine channels — belongs to the settings screen that leads here, and a row
+/// back up to that screen would only be a loop.
 class DeviceDetailScreen extends ConsumerWidget {
   const DeviceDetailScreen({required this.device, super.key});
 
@@ -121,15 +124,6 @@ class DeviceDetailScreen extends ConsumerWidget {
                           context,
                         ).push(DeviceInfoScreen.route(device)),
                       ),
-                      if (device.deviceType == ApiDeviceType.veepeak)
-                        DeviceActionRow(
-                          icon: Icons.tune_rounded,
-                          label: strings.devicesChannelsAction,
-                          showChevron: true,
-                          onTap: () => Navigator.of(
-                            context,
-                          ).push(ObdChannelsScreen.route()),
-                        ),
                       _LinkRow(device: device, link: link, attempt: attempt),
                       DeviceActionRow(
                         icon: Icons.delete_outline_rounded,

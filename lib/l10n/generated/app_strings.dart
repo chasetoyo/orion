@@ -544,12 +544,6 @@ abstract class AppStrings {
   /// **'Leaderboard'**
   String get menuLeaderboard;
 
-  /// No description provided for @menuDevices.
-  ///
-  /// In en, this message translates to:
-  /// **'Devices'**
-  String get menuDevices;
-
   /// No description provided for @menuAbout.
   ///
   /// In en, this message translates to:
@@ -2338,12 +2332,6 @@ abstract class AppStrings {
   /// **'Check the adapter'**
   String get timerWarnFix;
 
-  /// No description provided for @timerWarnSilence.
-  ///
-  /// In en, this message translates to:
-  /// **'Start and stop reminding me'**
-  String get timerWarnSilence;
-
   /// No description provided for @stopwatchGpsAcquiring.
   ///
   /// In en, this message translates to:
@@ -2710,18 +2698,6 @@ abstract class AppStrings {
   /// **'Appearance'**
   String get settingsAppearance;
 
-  /// No description provided for @settingsRecording.
-  ///
-  /// In en, this message translates to:
-  /// **'Recording'**
-  String get settingsRecording;
-
-  /// No description provided for @settingsWarnBeforeStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Warn before starting'**
-  String get settingsWarnBeforeStart;
-
   /// No description provided for @gpsSourceTitle.
   ///
   /// In en, this message translates to:
@@ -2733,18 +2709,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Choose which receiver a session records from.'**
   String get gpsSourceIntro;
-
-  /// No description provided for @gpsSourceRaceBoxNotPaired.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair a RaceBox to use it'**
-  String get gpsSourceRaceBoxNotPaired;
-
-  /// No description provided for @gpsSourceReconnectAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Reconnect'**
-  String get gpsSourceReconnectAction;
 
   /// No description provided for @gpsSourcePhoneRate.
   ///
@@ -3118,17 +3082,17 @@ abstract class AppStrings {
   /// **'Connect'**
   String get devicesConnectAction;
 
-  /// No description provided for @devicesChannelsAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Engine channels'**
-  String get devicesChannelsAction;
-
   /// No description provided for @devicesDisconnectAction.
   ///
   /// In en, this message translates to:
   /// **'Disconnect'**
   String get devicesDisconnectAction;
+
+  /// Row that starts the pairing flow for a kind of hardware nothing is paired for yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair {name}'**
+  String devicesPairAction(String name);
 
   /// No description provided for @devicesInfoAction.
   ///
@@ -3349,7 +3313,7 @@ abstract class AppStrings {
   /// No description provided for @obdChannelsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Engine channels'**
+  /// **'OBD-II'**
   String get obdChannelsTitle;
 
   /// No description provided for @obdChannelsIntro.

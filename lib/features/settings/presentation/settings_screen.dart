@@ -10,7 +10,7 @@ import '../../profile/presentation/widgets/profile_chip.dart';
 import 'about_settings_screen.dart';
 import 'account_settings_screen.dart';
 import 'appearance_settings_screen.dart';
-import 'recording_settings_screen.dart';
+import 'devices_settings_screen.dart';
 import 'widgets/settings_list.dart';
 
 /// Settings: the driver, then an index of what can be configured.
@@ -43,9 +43,9 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => navigator.push(AppearanceSettingsScreen.route()),
           ),
           RlListRow(
-            label: strings.settingsRecording,
-            icon: Icons.data_object_rounded,
-            onTap: () => navigator.push(RecordingSettingsScreen.route()),
+            label: strings.devicesTitle,
+            icon: Icons.settings_input_component_outlined,
+            onTap: () => navigator.push(DevicesSettingsScreen.route()),
           ),
           RlListRow(
             label: strings.settingsAccount,

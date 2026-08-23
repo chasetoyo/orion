@@ -8,7 +8,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../services/api/models/api_device.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
@@ -19,18 +18,15 @@ import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../devices/application/device_connection_controller.dart';
-import '../../devices/application/device_navigation.dart';
-import '../../devices/application/devices_controller.dart';
-import '../../devices/presentation/pairing_screen.dart';
+import '../../obd/presentation/obd_channels_screen.dart';
 import '../../settings/application/units_controller.dart';
-import '../../settings/presentation/recording_settings_screen.dart';
+import '../../settings/presentation/gps_source_settings_screen.dart';
 import '../../shell/shell_tab.dart';
 import '../application/nearest_track.dart';
 import '../application/recording_upload_controller.dart';
 import '../application/selected_track_controller.dart';
 import '../application/session_readiness.dart';
 import '../application/session_recorder.dart';
-import '../application/start_warning_preference.dart';
 import 'stopwatch_screen.dart';
 import 'widgets/phone_gps_sheet.dart';
 import 'widgets/pre_start_sheet.dart';
@@ -171,50 +167,17 @@ class _TrackReady extends ConsumerWidget {
 
 /// Where a pre-flight slot leads.
 ///
-/// The GPS slot always leads to Recording Settings — that's where the source
-/// (phone vs RaceBox), its accuracy, and any reconnect action all live now,
-/// so a tap on the card sends a driver there rather than into pairing or a
-/// device's own detail screen.
-///
-/// The vehicle slot is unchanged: nothing paired means pairing, something
-/// paired means its detail screen, which needs a whole [ApiDevice] — and the
-/// local pairing mirror holds only a hardware identifier, so the list has to
-/// be fetched to turn one into the other. That screen is also where a device
-/// the radio can't reach gets fixed: its Connect button already asks for the
-/// Bluetooth permission or settings a blocked tile needed, so nothing here
-/// has to.
-///
-/// The fetch happens **here, on the tap**, not when the screen builds. The
-/// timer is the tab a driver sits on with the engine running; spending a
-/// request every time the shell rebuilds it, for a screen whose tiles are
-/// mostly never tapped, is a cost paid by everyone for the few who tap.
-///
-/// At a circuit it fails, and the fallback is the devices list itself: it
-/// fetches, it fails, and it says so, rather than this screen pretending to
-/// know a device it never got.
-Future<void> _openSlot(
-  BuildContext context,
-  WidgetRef ref,
-  ReadySlot slot,
-) async {
-  if (slot.kind == ReadySlotKind.gps) {
-    await Navigator.of(context).push(RecordingSettingsScreen.route());
-    return;
-  }
-
-  final String? hardwareId = slot.hardwareId;
-
-  if (hardwareId == null) {
-    final NavigatorState navigator = Navigator.of(context);
-    final ApiDevice? paired = await navigator.push(
-      PairingScreen.route(slot.type),
-    );
-    if (paired == null) return;
-    await ref.read(devicesControllerProvider.notifier).addPaired(paired);
-    return;
-  }
-
-  await openPairedDeviceDetail(context, ref, hardwareId);
+/// Straight to the settings screen for that input, and no further. A tile that
+/// says "GPS" opens GPS; a tile that says "Vehicle" opens OBD-II. Each of those
+/// screens owns the source, its live readings *and* the device behind it, so
+/// there is no longer a case where a tap has to guess whether the driver meant
+/// to change a setting, read a figure or go and prod some hardware — all three
+/// are one screen down, together.
+Future<void> _openSlot(BuildContext context, ReadySlot slot) async {
+  await Navigator.of(context).push(switch (slot.kind) {
+    ReadySlotKind.gps => GpsSourceSettingsScreen.route(),
+    ReadySlotKind.vehicle => ObdChannelsScreen.route(),
+  });
 }
 
 /// The two things a session records from, side by side.
@@ -225,21 +188,11 @@ class _ReadyRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Watched, not read on demand. `devicesControllerProvider` is autoDispose,
-    // so a bare `ref.read` in the tap handler built it, loaded it, and let it
-    // be torn down again before the very next line could look at the result —
-    // which is why tapping a connected RaceBox landed on the devices list
-    // instead of the device it named. A listener for the row's lifetime keeps
-    // what the load fetched.
-    //
-    // The second is the reconnect sweep, kept alive for as long as the
-    // checklist is on screen. Without it paired hardware is only ever reached
-    // from the devices tab, and a pre-flight check that reports "not answering"
-    // about a RaceBox nobody has tried to reach is a checklist that fails
+    // The reconnect sweep, kept alive for as long as the checklist is on
+    // screen. Without it a pre-flight check reports "not answering" about a
+    // RaceBox nobody has tried to reach, which is a checklist that fails
     // itself.
-    ref
-      ..watch(devicesControllerProvider)
-      ..watch(deviceConnectionControllerProvider);
+    ref.watch(deviceConnectionControllerProvider);
 
     // Intrinsic height so a one-line tile matches a two-line one. Without it
     // the pair sit at different heights and the row reads as a mistake.
@@ -250,14 +203,14 @@ class _ReadyRow extends ConsumerWidget {
           Expanded(
             child: ReadyTile(
               slot: readiness.gps,
-              onTap: () => _openSlot(context, ref, readiness.gps),
+              onTap: () => _openSlot(context, readiness.gps),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: ReadyTile(
               slot: readiness.vehicle,
-              onTap: () => _openSlot(context, ref, readiness.vehicle),
+              onTap: () => _openSlot(context, readiness.vehicle),
             ),
           ),
         ],
@@ -330,7 +283,7 @@ class _StartFooter extends ConsumerWidget {
     // Only ever about hardware the driver owns and we cannot reach. A slot with
     // nothing paired is not a disappointment, and GPS never gets here at all —
     // it is settled by the gate above.
-    if (current.warnings.isNotEmpty && ref.read(warnBeforeStartProvider)) {
+    if (current.warnings.isNotEmpty) {
       final PreStartChoice? choice = await showPreStartSheet(
         context: context,
         readiness: current,
@@ -342,15 +295,9 @@ class _StartFooter extends ConsumerWidget {
         // way a driver can say "wait".
         case null:
           return;
-        // To the device itself, not to a scan list. Everything this sheet warns
-        // about is already paired — it is here precisely because we cannot
-        // reach it — and offering to pair it again would be answering a
-        // question nobody asked.
         case PreStartChoice.fix:
-          await _openSlot(context, ref, current.warnings.first);
+          await _openSlot(context, current.warnings.first);
           return;
-        case PreStartChoice.startAndSilence:
-          await ref.read(warnBeforeStartProvider.notifier).set(value: false);
         case PreStartChoice.start:
           break;
       }

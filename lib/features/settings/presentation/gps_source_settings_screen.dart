@@ -8,14 +8,11 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
-import '../../../services/bluetooth/bluetooth_providers.dart';
-import '../../../services/bluetooth/device_link.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/location/location_service.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_option_tile.dart';
@@ -26,6 +23,7 @@ import '../../../widgets/rl_signal_bars.dart';
 import '../../../widgets/rl_status_dot.dart';
 import '../../devices/application/device_navigation.dart';
 import '../../devices/presentation/widgets/device_card.dart';
+import '../../devices/presentation/widgets/device_manage_row.dart';
 import '../../lap_timer/application/location_access.dart';
 import '../../lap_timer/application/session_readiness.dart';
 import '../../lap_timer/presentation/widgets/ready_tile.dart';
@@ -33,11 +31,17 @@ import '../application/units_controller.dart';
 
 /// Where a session's GPS comes from, and whether that choice is a live one.
 ///
-/// Two things, in that order: the choice, as a pair of tiles, and then one
-/// card resolving what the chosen source is actually managing right now. The
-/// card is deliberately the larger of the two — picking a receiver takes a
-/// second and is done rarely, while "is this good enough to go out on" is the
-/// question a driver comes back to before every session.
+/// Three things, in that order: the choice, as a pair of tiles; one card
+/// resolving what the chosen source is actually managing right now; and the
+/// logger itself, as a row. The card is deliberately the largest of the three —
+/// picking a receiver takes a second and is done rarely, while "is this good
+/// enough to go out on" is the question a driver comes back to before every
+/// session.
+///
+/// The row at the bottom is the whole of what the devices tab used to offer for
+/// this receiver: pair it, look at it, reconnect it, unpair it. It is here
+/// rather than in a list of Bluetooth devices because a driver thinks about
+/// their GPS, not about their inventory.
 ///
 /// Everything it reads comes off [SessionReadiness], the same value the lap
 /// timer's pre-flight tile reads, because this screen is where that tile sends
@@ -55,8 +59,7 @@ class GpsSourceSettingsScreen extends ConsumerWidget {
       gpsSourcePreferenceProvider,
     );
     final ReadySlot gps = ref.watch(sessionReadinessProvider).gps;
-    final String? raceBoxId = ref.watch(pairedRaceBoxProvider);
-    final bool paired = raceBoxId != null;
+    final bool paired = ref.watch(pairedRaceBoxProvider) != null;
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.gpsSourceTitle, showBackButton: true),
@@ -70,21 +73,14 @@ class GpsSourceSettingsScreen extends ConsumerWidget {
           ),
           children: <Widget>[
             _SourceTiles(preference: preference, paired: paired),
-            // Both notices sit directly under the choice they are about, and
-            // above the card — they explain why the figures below them are
-            // dashes, which is no use read afterwards.
-            if (!paired &&
-                preference == GpsSourcePreference.raceBox) ...<Widget>[
-              const SizedBox(height: AppSpacing.md),
-              RlNotice(
-                message: strings.gpsSourceRaceBoxNotPaired,
-                tone: RlNoticeTone.info,
-              ),
-            ],
+            // The notice sits directly under the choice it is about, and above
+            // the card — it explains why the figures below it are dashes, which
+            // is no use read afterwards.
             _LocationBlockerNotice(gps: gps),
             const SizedBox(height: AppSpacing.xl),
             _LiveCard(gps: gps),
-            if (paired) _ReconnectAction(raceBoxId: raceBoxId),
+            const SizedBox(height: AppSpacing.xl),
+            const DeviceManageRow(type: ApiDeviceType.raceBoxMini),
           ],
         ),
       ),
@@ -113,6 +109,16 @@ class _SourceTiles extends ConsumerWidget {
       await service.request();
     }
     ref.invalidate(locationAvailabilityProvider);
+  }
+
+  /// Pairs, and then takes the driver at their word: they tapped the RaceBox
+  /// tile, so a RaceBox that now exists is the one they meant to record from.
+  Future<void> _pairRaceBox(BuildContext context, WidgetRef ref) async {
+    await pairDeviceOfType(context, ref, ApiDeviceType.raceBoxMini);
+    if (ref.read(pairedRaceBoxProvider) == null) return;
+    await ref
+        .read(gpsSourcePreferenceProvider.notifier)
+        .set(GpsSourcePreference.raceBox);
   }
 
   @override
@@ -144,11 +150,14 @@ class _SourceTiles extends ConsumerWidget {
                   ? strings.gpsSourceRaceBoxRate
                   : strings.timerReadyNotPaired,
               selected: preference == GpsSourcePreference.raceBox,
+              // Choosing a receiver you do not own yet is the same wish as
+              // pairing one, so an inert tile would only make the driver find
+              // the row underneath and press it instead.
               onTap: paired
                   ? () => ref
                         .read(gpsSourcePreferenceProvider.notifier)
                         .set(GpsSourcePreference.raceBox)
-                  : null,
+                  : () => _pairRaceBox(context, ref),
             ),
           ),
         ],
@@ -381,32 +390,6 @@ class _GpsReadout {
   String fixLine(AppStrings strings) {
     if (state != ReadySlotState.ready) return strings.gpsValueUnknown;
     return isWeak ? strings.gpsFixTwoD : strings.gpsFixThreeD;
-  }
-}
-
-/// Offered only when the logger the driver chose is not answering.
-class _ReconnectAction extends ConsumerWidget {
-  const _ReconnectAction({required this.raceBoxId});
-
-  final String raceBoxId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final DeviceLinkState link =
-        (ref.watch(deviceLinkStatesProvider).valueOrNull ??
-            const <String, DeviceLinkState>{})[raceBoxId] ??
-        DeviceLinkState.disconnected;
-    if (link != DeviceLinkState.disconnected) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: RlButton(
-        label: context.strings.gpsSourceReconnectAction,
-        variant: RlButtonVariant.secondary,
-        size: RlButtonSize.compact,
-        onPressed: () => openPairedDeviceDetail(context, ref, raceBoxId),
-      ),
-    );
   }
 }
 

@@ -72,7 +72,7 @@ void main() {
 
     for (final String label in <String>[
       'Appearance',
-      'Recording',
+      'Devices',
       'Account',
       'About',
     ]) {

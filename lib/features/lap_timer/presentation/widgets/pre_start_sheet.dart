@@ -11,14 +11,16 @@ import '../../application/session_readiness.dart';
 enum PreStartChoice {
   start,
 
-  /// Start, and never ask again.
-  startAndSilence,
-
   /// Go and look at the device instead.
   fix,
 }
 
-/// Warns, once, before a session that will record less than it could.
+/// Warns before a session that will record less than it could.
+///
+/// Every time, with no way to silence it. A "stop reminding me" would be a
+/// setting a driver turns on once and then never finds again, and the thing it
+/// silences is the only notice that a session about to be recorded will be
+/// missing data. Two buttons instead — start anyway, or go and fix it.
 ///
 /// **Only ever about hardware the driver owns and we cannot reach.** A slot
 /// with nothing paired never gets here — asking someone who has never owned an
@@ -49,16 +51,6 @@ Future<PreStartChoice?> showPreStartSheet({
           label: strings.timerWarnFix,
           variant: RlButtonVariant.secondary,
           onPressed: () => Navigator.of(sheetContext).pop(PreStartChoice.fix),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        // A ghost third button rather than a checkbox. Sheets in this app are
-        // action columns; a control that changes what the button above it
-        // means would be a form in a place that has none.
-        RlButton(
-          label: strings.timerWarnSilence,
-          variant: RlButtonVariant.ghost,
-          onPressed: () =>
-              Navigator.of(sheetContext).pop(PreStartChoice.startAndSilence),
         ),
       ],
     ),

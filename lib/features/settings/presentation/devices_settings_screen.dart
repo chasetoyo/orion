@@ -12,46 +12,38 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_status_dot.dart';
-import '../../../widgets/rl_switch_row.dart';
 import '../../lap_timer/application/session_readiness.dart';
-import '../../lap_timer/application/start_warning_preference.dart';
 import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../../obd/presentation/obd_channels_screen.dart';
 import '../application/units_controller.dart';
 import 'gps_source_settings_screen.dart';
 import 'widgets/settings_list.dart';
 
-/// What a session records, and what it says before it starts.
+/// What a session records from: a receiver, and an engine.
 ///
-/// Two doors and a switch. Each door carries the state of what is behind it —
-/// which receiver, which adapter, and a dot in its link tone — so the driver
-/// who opened this page to check something can usually close it again without
-/// going any further.
-class RecordingSettingsScreen extends ConsumerWidget {
-  const RecordingSettingsScreen({super.key});
+/// Two doors, and between them they are the whole of what used to be a devices
+/// tab plus a recording page. A driver does not think "which of my paired
+/// Bluetooth devices is this" — they think "GPS" or "OBD-II", and the hardware
+/// is a detail of the answer. So each door owns its input end to end: the
+/// choice, the live readings, and the device itself.
+///
+/// Each carries the state of what is behind it — which receiver, which adapter,
+/// and a dot in its link tone — so someone who opened this page to check
+/// something can usually close it again without going any further.
+class DevicesSettingsScreen extends ConsumerWidget {
+  const DevicesSettingsScreen({super.key});
 
   static Route<void> route() =>
-      MaterialPageRoute<void>(builder: (_) => const RecordingSettingsScreen());
+      MaterialPageRoute<void>(builder: (_) => const DevicesSettingsScreen());
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final bool warn = ref.watch(warnBeforeStartProvider);
-
     return RlScaffold(
-      appBar: RlAppBar(title: strings.settingsRecording, showBackButton: true),
-      body: SettingsList(
-        children: <Widget>[
-          const _GpsRow(),
-          const _EngineChannelsRow(),
-          RlSwitchRow(
-            label: strings.settingsWarnBeforeStart,
-            value: warn,
-            onChanged: (bool value) =>
-                ref.read(warnBeforeStartProvider.notifier).set(value: value),
-          ),
-        ],
+      appBar: RlAppBar(
+        title: context.strings.devicesTitle,
+        showBackButton: true,
       ),
+      body: const SettingsList(children: <Widget>[_GpsRow(), _ObdRow()]),
     );
   }
 }
@@ -82,8 +74,8 @@ class _GpsRow extends ConsumerWidget {
 
 /// The way into [ObdChannelsScreen], with the count that decides how often
 /// each of those channels actually gets read.
-class _EngineChannelsRow extends ConsumerWidget {
-  const _EngineChannelsRow();
+class _ObdRow extends ConsumerWidget {
+  const _ObdRow();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
