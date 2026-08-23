@@ -205,29 +205,33 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
           child: RlBackdrop(
             child: Scaffold(
               backgroundColor: Colors.transparent,
-              // Edge to edge, and no gutter: this screen has one job and the
-              // page margin every other screen keeps was costing the number
-              // the width it is read at. Only the status bar is dodged — the
-              // rest of the frame, including a landscape cutout, is given to
-              // the layout, whose own tiles carry enough padding to keep type
-              // off the glass edge.
+              // Near edge to edge: the page margin every other screen keeps
+              // was costing the number the width it is read at, and only the
+              // status bar is dodged here. What is left is a hair's breadth
+              // all round — enough that a rounded corner or a curved edge
+              // takes it off the border rather than off a digit, and not so
+              // much that it reads as a margin again.
               body: SafeArea(
                 left: false,
                 right: false,
                 bottom: false,
-                child: _TimerLayout(
-                  state: state,
-                  now: now,
-                  personalBest: personalBest,
-                  showDelta: _showDelta,
-                  showPersonalBest: _showPersonalBest && personalBest != null,
-                  onToggleView: () => setState(() => _showDelta = !_showDelta),
-                  onToggleBest: personalBest == null
-                      ? null
-                      : () => setState(
-                          () => _showPersonalBest = !_showPersonalBest,
-                        ),
-                  onEnd: _confirmEnd,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: _TimerLayout(
+                    state: state,
+                    now: now,
+                    personalBest: personalBest,
+                    showDelta: _showDelta,
+                    showPersonalBest: _showPersonalBest && personalBest != null,
+                    onToggleView: () =>
+                        setState(() => _showDelta = !_showDelta),
+                    onToggleBest: personalBest == null
+                        ? null
+                        : () => setState(
+                            () => _showPersonalBest = !_showPersonalBest,
+                          ),
+                    onEnd: _confirmEnd,
+                  ),
                 ),
               ),
             ),
