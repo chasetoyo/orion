@@ -1853,7 +1853,14 @@ class AppStringsEn extends AppStrings {
   String get pairingComingSoon => 'Support for this device is coming soon.';
 
   @override
-  String get obdChannelsTitle => 'OBD-II';
+  String get obdTitle => 'OBD-II';
+
+  @override
+  String get obdChannelsTitle => 'Engine channels';
+
+  @override
+  String get obdNoAdapterBody =>
+      'Pair an OBD-II adapter to log engine data alongside your laps.';
 
   @override
   String get obdChannelsIntro =>

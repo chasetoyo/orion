@@ -268,9 +268,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Not connected'), findsOneWidget);
-      // Accuracy, satellites and fix: a stale figure under a dead link would
-      // describe a solution that is no longer arriving.
-      expect(find.text('—'), findsNWidgets(3));
+      // Accuracy, satellites, fix and charge: a stale figure under a dead link
+      // would describe a solution that is no longer arriving.
+      expect(find.text('—'), findsNWidgets(4));
     });
   });
 }

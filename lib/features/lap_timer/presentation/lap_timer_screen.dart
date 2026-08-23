@@ -18,7 +18,7 @@ import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../devices/application/device_connection_controller.dart';
-import '../../obd/presentation/obd_channels_screen.dart';
+import '../../obd/presentation/obd_screen.dart';
 import '../../settings/application/units_controller.dart';
 import '../../settings/presentation/gps_source_settings_screen.dart';
 import '../../shell/shell_tab.dart';
@@ -176,7 +176,7 @@ class _TrackReady extends ConsumerWidget {
 Future<void> _openSlot(BuildContext context, ReadySlot slot) async {
   await Navigator.of(context).push(switch (slot.kind) {
     ReadySlotKind.gps => GpsSourceSettingsScreen.route(),
-    ReadySlotKind.vehicle => ObdChannelsScreen.route(),
+    ReadySlotKind.vehicle => ObdScreen.route(),
   });
 }
 

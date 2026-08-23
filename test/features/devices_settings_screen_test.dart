@@ -7,7 +7,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
-import 'package:orion/features/obd/presentation/obd_channels_screen.dart';
+import 'package:orion/features/obd/presentation/obd_screen.dart';
 import 'package:orion/features/settings/presentation/devices_settings_screen.dart';
 import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -73,7 +73,7 @@ void main() {
     expect(find.byType(GpsSourceSettingsScreen), findsOneWidget);
   });
 
-  testWidgets('tapping the OBD-II row opens the channel list', (
+  testWidgets('tapping the OBD-II row opens the adapter screen', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(InMemoryKeyValueStore()));
@@ -82,6 +82,6 @@ void main() {
     await tester.tap(find.text('OBD-II'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ObdChannelsScreen), findsOneWidget);
+    expect(find.byType(ObdScreen), findsOneWidget);
   });
 }

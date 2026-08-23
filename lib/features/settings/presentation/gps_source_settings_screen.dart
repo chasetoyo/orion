@@ -248,19 +248,6 @@ class _LiveCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              // Charge, where the hardware reports it — the one fact about the
-              // active source that the tiles above and the figures below do
-              // not already carry, and the one a driver acts on in the
-              // paddock rather than on track.
-              if (readySlotChargeLine(strings, gps) case final String charge)
-                Text(
-                  charge,
-                  style: AppTypography.numeric(
-                    size: 12,
-                    color: palette.inkFaint,
-                    weight: FontWeight.w600,
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: AppSpacing.xl),
@@ -330,6 +317,23 @@ class _LiveCard extends ConsumerWidget {
                   label: strings.gpsFixLabel,
                 ),
               ),
+              // Only where there is a battery to report. The handset has one
+              // too, but its charge is the phone's own business and the OS
+              // already says so in the status bar — here it would be a figure
+              // that has nothing to do with the receiver being described. A
+              // logger's charge is the one thing on this card a driver acts on
+              // in the paddock rather than on track.
+              if (batteryLine(strings, gps)
+                  case final String charge) ...<Widget>[
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: RlReadoutTile(
+                    icon: Icons.battery_full_rounded,
+                    value: charge,
+                    label: strings.devicesBatteryLabel,
+                  ),
+                ),
+              ],
             ],
           ),
         ],

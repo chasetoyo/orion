@@ -3322,11 +3322,23 @@ abstract class AppStrings {
   /// **'Support for this device is coming soon.'**
   String get pairingComingSoon;
 
-  /// No description provided for @obdChannelsTitle.
+  /// No description provided for @obdTitle.
   ///
   /// In en, this message translates to:
   /// **'OBD-II'**
+  String get obdTitle;
+
+  /// No description provided for @obdChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine channels'**
   String get obdChannelsTitle;
+
+  /// No description provided for @obdNoAdapterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair an OBD-II adapter to log engine data alongside your laps.'**
+  String get obdNoAdapterBody;
 
   /// No description provided for @obdChannelsIntro.
   ///

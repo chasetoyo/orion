@@ -6,9 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../services/api/models/api_device.dart';
 import '../../../services/obd/obd_channel.dart';
-import '../../../services/obd/obd_providers.dart';
 import '../../../services/obd/obd_snapshot.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
@@ -19,32 +17,22 @@ import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_pressable.dart';
-import '../../../widgets/rl_readout_tile.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../../widgets/rl_status_dot.dart';
-import '../../devices/application/device_navigation.dart';
-import '../../devices/presentation/widgets/device_actions.dart';
-import '../../devices/presentation/widgets/device_card.dart';
-import '../../lap_timer/application/session_readiness.dart';
-import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../application/obd_channels_controller.dart';
 import '../application/obd_preview.dart';
 import 'widgets/obd_channel_sheet.dart';
 
-/// The OBD-II end of a session: the adapter, and which engine channels it is
-/// asked for.
+/// Which engine channels a session polls.
 ///
-/// The adapter comes first because it decides whether anything below it will
-/// produce a column at all — a driver looking at five switches wants to know
-/// the box in the footwell is awake before they start reasoning about which
-/// PIDs to spend its bandwidth on. Directly under it sit the actions the
-/// devices tab used to own for this adapter: reach it, read it, unpair it — or,
-/// with nothing paired, pair one.
+/// A level below [ObdScreen], which owns the adapter itself. This screen is
+/// only the list, because the list is long and editable while the adapter is
+/// one line of status — stacking them put thirty switches between a driver and
+/// the three rows that would wake the box in the footwell.
 ///
-/// The list stays live with nothing connected, deliberately. Channels are
-/// chosen in the paddock and applied to the *next* session, so an editor that
-/// went inert without an adapter would be unusable at exactly the moment it is
-/// most likely to be opened.
+/// It stays live with nothing connected, deliberately. Channels are chosen in
+/// the paddock and applied to the *next* session, so an editor that went inert
+/// without an adapter would be unusable at exactly the moment it is most likely
+/// to be opened.
 class ObdChannelsScreen extends ConsumerWidget {
   const ObdChannelsScreen({super.key});
 
@@ -121,14 +109,6 @@ class ObdChannelsScreen extends ConsumerWidget {
               AppSpacing.xxl,
             ),
             children: <Widget>[
-              _AdapterCard(state: state),
-              const SizedBox(height: AppSpacing.lg),
-              // The same treatment the GPS screen gives its RaceBox: with an
-              // adapter paired, everything a driver can do about it; with none,
-              // the one thing they can. The channel list stays below either
-              // way — it is chosen in the paddock and applied to the next
-              // session, so it must not go inert for want of hardware.
-              const _AdapterActions(),
               if (state.reading != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 RlNotice(
@@ -199,164 +179,6 @@ class ObdChannelsScreen extends ConsumerWidget {
       }
     }
     return '';
-  }
-}
-
-/// Reach the adapter, read it, unpair it — or pair the first one.
-///
-/// A button rather than the GPS screen's full empty state: the card above has
-/// already said "No adapter paired", and the channel list below is deliberately
-/// usable without one, so an empty state here would be pushing a working screen
-/// off the bottom to repeat something already on it.
-class _AdapterActions extends ConsumerWidget {
-  const _AdapterActions();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-
-    if (ref.watch(pairedObdAdapterProvider) != null) {
-      return const Padding(
-        padding: EdgeInsets.only(bottom: AppSpacing.md),
-        child: PairedDeviceActions(type: ApiDeviceType.veepeak),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: RlButton(
-        label: strings.devicesPairAction(
-          DeviceCard.typeLabel(strings, ApiDeviceType.veepeak),
-        ),
-        variant: RlButtonVariant.secondary,
-        onPressed: () => pairDeviceOfType(context, ref, ApiDeviceType.veepeak),
-      ),
-    );
-  }
-}
-
-/// The adapter, and what it is worth to the list below it.
-///
-/// Two figures rather than a paragraph: the voltage-or-charge the hardware
-/// volunteers, and how much of the available bandwidth the driver has spent.
-/// "3/5" is the number that actually changes behaviour here — every channel
-/// switched on is one the others wait behind.
-class _AdapterCard extends ConsumerWidget {
-  const _AdapterCard({required this.state});
-
-  final ObdChannelsState state;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final ReadySlot vehicle = ref.watch(sessionReadinessProvider).vehicle;
-
-    final Color tone = readySlotTone(palette, vehicle);
-    final String status = switch (vehicle.state) {
-      ReadySlotState.ready => strings.devicesStatusConnected,
-      ReadySlotState.connecting ||
-      ReadySlotState.acquiring => strings.devicesStatusConnecting,
-      ReadySlotState.blocked ||
-      ReadySlotState.absent => strings.obdAdapterNotConnected,
-    };
-
-    final int total = state.catalogue.length + state.custom.length;
-
-    return RlCard(
-      variant: RlCardVariant.panel,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: palette.surfaceRaised,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(AppRadii.lg),
-                  ),
-                ),
-                child: Icon(
-                  Icons.directions_car_rounded,
-                  size: 20,
-                  color: palette.ink,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      vehicle.isPaired
-                          ? DeviceCard.typeLabel(strings, vehicle.type)
-                          : strings.obdAdapterNotPaired,
-                      style: context.typography.labelLarge,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      children: <Widget>[
-                        RlStatusDot(
-                          color: tone,
-                          size: 6,
-                          pulsing: vehicle.isWorking,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Flexible(
-                          child: Text(
-                            status.toUpperCase(),
-                            style: context.typography.labelSmall?.copyWith(
-                              color: tone,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: RlReadoutTile(
-                  // Sparse by design: an ELM327 is powered by the car and has
-                  // nothing to report, so the dash here means "does not say"
-                  // rather than "flat".
-                  value: switch (vehicle.battery?.percent) {
-                    null => strings.gpsValueUnknown,
-                    final int percent => strings.devicesBatteryPercent(percent),
-                  },
-                  label: strings.devicesBatteryLabel,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: RlReadoutTile(
-                  value: strings.obdChannelsOnValue(
-                    state.selected.length,
-                    total,
-                  ),
-                  label: strings.obdChannelsOnLabel,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 }
 

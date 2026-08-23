@@ -815,7 +815,9 @@
   },
   "pairingComingSoon": "Support for this device is coming soon.",
 
-  "obdChannelsTitle": "OBD-II",
+  "obdTitle": "OBD-II",
+  "obdChannelsTitle": "Engine channels",
+  "obdNoAdapterBody": "Pair an OBD-II adapter to log engine data alongside your laps.",
   "obdChannelsIntro": "Channels are read one at a time over the adapter, so fewer of them means each is read more often.",
   "obdAdapterNotPaired": "No adapter paired",
   "obdAdapterNotConnected": "Not connected",

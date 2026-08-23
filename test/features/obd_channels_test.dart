@@ -311,30 +311,6 @@ void main() {
       expect(find.byType(Switch), findsNWidgets(2));
     });
 
-    testWidgets('the adapter card counts what is switched on', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(host());
-      await tester.pumpAndSettle();
-
-      expect(find.text('2/2'), findsOneWidget);
-
-      await tester.tap(find.text('Engine RPM'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('1/2'), findsOneWidget);
-    });
-
-    testWidgets('with no adapter paired the card says so', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(host());
-      await tester.pumpAndSettle();
-
-      expect(find.text('No adapter paired'), findsOneWidget);
-      expect(find.text('NOT CONNECTED'), findsOneWidget);
-    });
-
     testWidgets('a connected adapter puts its live value in the row', (
       WidgetTester tester,
     ) async {

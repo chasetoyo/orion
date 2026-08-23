@@ -14,7 +14,7 @@ import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_status_dot.dart';
 import '../../lap_timer/application/session_readiness.dart';
 import '../../lap_timer/presentation/widgets/ready_tile.dart';
-import '../../obd/presentation/obd_channels_screen.dart';
+import '../../obd/presentation/obd_screen.dart';
 import '../application/units_controller.dart';
 import 'gps_source_settings_screen.dart';
 import 'widgets/settings_list.dart';
@@ -72,8 +72,8 @@ class _GpsRow extends ConsumerWidget {
   }
 }
 
-/// The way into [ObdChannelsScreen], with the count that decides how often
-/// each of those channels actually gets read.
+/// The way into [ObdScreen], with the count that decides how often each of the
+/// channels behind it actually gets read.
 class _ObdRow extends ConsumerWidget {
   const _ObdRow();
 
@@ -91,7 +91,7 @@ class _ObdRow extends ConsumerWidget {
         selected.where((ObdChannel c) => !c.isStandard).length;
 
     return RlListRow(
-      label: strings.obdChannelsTitle,
+      label: strings.obdTitle,
       icon: Icons.data_object_rounded,
       subtitle: vehicle.isPaired
           ? readySlotTitle(strings, vehicle)
@@ -101,7 +101,7 @@ class _ObdRow extends ConsumerWidget {
         tone: readySlotTone(context.palette, vehicle),
         working: vehicle.isWorking,
       ),
-      onTap: () => Navigator.of(context).push(ObdChannelsScreen.route()),
+      onTap: () => Navigator.of(context).push(ObdScreen.route()),
     );
   }
 }
