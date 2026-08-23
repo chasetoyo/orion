@@ -3,6 +3,7 @@
 
   "appName": "Orion",
   "appTagline": "A pocket race engineer",
+  "splashStarting": "Starting up…",
 
   "actionContinue": "Continue",
   "actionCancel": "Cancel",

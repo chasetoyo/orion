@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../widgets/rl_logo.dart';
+import '../../../../widgets/rl_motion.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_scaffold.dart';
 
@@ -46,10 +48,19 @@ class AuthLayout extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     const SizedBox(height: AppSpacing.lg),
+                    // A screen you can leave leads with the way out; the one
+                    // you land on leads with the product.
                     if (onBack != null)
                       _BackLink(onTap: onBack!)
                     else
-                      const RlLogoMark(size: 40),
+                      Center(
+                        child: RlEntrance(
+                          child: RlWordmark(
+                            label: context.strings.appName,
+                            markSize: 40,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: AppSpacing.xxxl),
                     Text(title, style: context.typography.headlineLarge),
                     const SizedBox(height: AppSpacing.sm),

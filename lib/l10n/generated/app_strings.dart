@@ -106,6 +106,12 @@ abstract class AppStrings {
   /// **'A pocket race engineer'**
   String get appTagline;
 
+  /// No description provided for @splashStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting up…'**
+  String get splashStarting;
+
   /// No description provided for @actionContinue.
   ///
   /// In en, this message translates to:

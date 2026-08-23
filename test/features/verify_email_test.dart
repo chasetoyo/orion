@@ -40,13 +40,22 @@ Widget _app(FakeAuthService auth) {
   );
 }
 
+/// Lands on the confirmation screen and lets it finish arriving.
+///
+/// `pumpAndSettle` cannot be used once that screen is up: its waiting dots
+/// breathe for as long as it is open, by design, so the tree never goes quiet.
+Future<void> _pumpOntoVerify(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
+
 void main() {
   group('the gate', () {
     testWidgets('holds an unconfirmed account on the confirmation screen', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_app(FakeAuthService(initialUser: _unconfirmed)));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
 
       expect(find.byType(VerifyEmailScreen), findsOneWidget);
       expect(find.byType(HomeShell), findsNothing);
@@ -57,7 +66,7 @@ void main() {
     ) async {
       final FakeAuthService auth = FakeAuthService(initialUser: _unconfirmed);
       await tester.pumpWidget(_app(auth));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
       expect(find.byType(VerifyEmailScreen), findsOneWidget);
 
       // The user opens the link in their inbox; the provider emits.
@@ -73,7 +82,7 @@ void main() {
     ) async {
       final FakeAuthService auth = FakeAuthService(initialUser: _unconfirmed);
       await tester.pumpWidget(_app(auth));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
 
       await tester.tap(find.text('Use a different account'));
       await tester.pumpAndSettle();
@@ -154,7 +163,7 @@ void main() {
     ) async {
       final FakeAuthService auth = FakeAuthService(initialUser: _unconfirmed);
       await tester.pumpWidget(_app(auth));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
       expect(find.byType(VerifyEmailScreen), findsOneWidget);
 
       final int before = auth.calls
@@ -177,7 +186,7 @@ void main() {
     ) async {
       final FakeAuthService auth = FakeAuthService(initialUser: _unconfirmed);
       await tester.pumpWidget(_app(auth));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
 
       // Confirmed out of band, exactly as clicking the emailed link does.
       auth.setEmailVerified(silently: true);

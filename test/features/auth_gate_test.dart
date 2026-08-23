@@ -105,7 +105,10 @@ void main() {
       await tester.enterText(fields.at(2), 'password123');
 
       await tester.tap(find.widgetWithText(RlButton, 'Create account'));
-      await tester.pumpAndSettle();
+      // Not `pumpAndSettle`: the confirmation screen's waiting dots breathe
+      // for as long as it is open, so the tree never goes quiet once it lands.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
       expect(find.byType(SignUpScreen), findsNothing);
       expect(find.byType(VerifyEmailScreen), findsOneWidget);

@@ -15,6 +15,9 @@ class AppStringsEn extends AppStrings {
   String get appTagline => 'A pocket race engineer';
 
   @override
+  String get splashStarting => 'Starting up…';
+
+  @override
   String get actionContinue => 'Continue';
 
   @override

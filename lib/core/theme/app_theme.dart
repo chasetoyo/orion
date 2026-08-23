@@ -19,6 +19,9 @@ abstract final class AppTheme {
 
   static ThemeData dark() => _build(AppPalette.dark());
 
+  /// The splash's own theme. Not offered to the user — see [AppPalette.carbon].
+  static ThemeData carbon() => _build(AppPalette.carbon());
+
   static ThemeData _build(AppPalette palette) {
     final TextTheme textTheme = AppTypography.textTheme(palette);
     final ColorScheme scheme =

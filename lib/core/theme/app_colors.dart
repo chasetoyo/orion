@@ -21,6 +21,12 @@ abstract final class AppColors {
   static const Color azureSky = Color(0xFF3FA3DC);
   static const Color azureDeep = Color(0xFF0A5A8C);
 
+  // Carbon — a rung below the dark canvas, cooler and nearly black. Reserved
+  // for the splash, which is shown in both themes and should read as the
+  // product's own surface rather than as whichever theme happens to be on.
+  static const Color carbon900 = Color(0xFF04070B);
+  static const Color carbon800 = Color(0xFF0C1219);
+
   // Neutrals — the same lightness ladder as ever, pulled off warm grey into a
   // faint blue-slate. Beige surfaces under a cerulean brand read as two
   // separate decisions; at this saturation the neutral doesn't announce a hue
@@ -239,6 +245,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerNeutral: AppColors.timerNeutral,
     timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
+  );
+
+  /// The splash surface, in either theme.
+  ///
+  /// Deliberately not a third theme: it is the dark palette with the canvas
+  /// dropped to carbon, so every ink, accent and hairline on it is already
+  /// calibrated for a near-black background.
+  factory AppPalette.carbon() => AppPalette.dark().copyWith(
+    canvas: AppColors.carbon900,
+    surface: AppColors.carbon800,
+    surfaceRaised: AppColors.carbon800,
   );
 
   final Brightness brightness;
