@@ -47,12 +47,15 @@ class AuthLayout extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const SizedBox(height: AppSpacing.lg),
-                    // A screen you can leave leads with the way out; the one
-                    // you land on leads with the product.
-                    if (onBack != null)
-                      _BackLink(onTap: onBack!)
-                    else
+                    // A screen you can leave leads with the way out, sitting
+                    // as close to the top as the safe area allows; the one you
+                    // land on leads with the product, which wants room around
+                    // it.
+                    if (onBack != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xs),
+                      _BackLink(onTap: onBack!),
+                    ] else ...<Widget>[
+                      const SizedBox(height: AppSpacing.xl),
                       Center(
                         child: RlEntrance(
                           child: RlWordmark(
@@ -61,6 +64,7 @@ class AuthLayout extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ],
                     const SizedBox(height: AppSpacing.xxxl),
                     Text(title, style: context.typography.headlineLarge),
                     const SizedBox(height: AppSpacing.sm),
@@ -102,19 +106,18 @@ class _BackLink extends StatelessWidget {
       child: Semantics(
         button: true,
         label: MaterialLocalizations.of(context).backButtonTooltip,
+        // Apple's 44pt minimum, with the arrow itself flush to the page
+        // gutter so it lines up with the headline below rather than sitting
+        // centred in an invisible square.
         child: SizedBox(
-          height: 40,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                Icons.arrow_back_rounded,
-                size: 20,
-                color: context.palette.inkMuted,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              const RlLogoMark(size: 22),
-            ],
+          height: 44,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Icon(
+              Icons.arrow_back_rounded,
+              size: 22,
+              color: context.palette.inkMuted,
+            ),
           ),
         ),
       ),
