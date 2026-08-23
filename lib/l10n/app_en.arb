@@ -667,6 +667,8 @@
   "settingsAppearance": "Appearance",
   "gpsSourceTitle": "GPS",
   "gpsSourceIntro": "Choose which receiver a session records from.",
+  "gpsSourceNoRaceBoxTitle": "No RaceBox paired",
+  "gpsSourceNoRaceBoxBody": "Pair one to record position 25 times a second instead of once.",
   "gpsSourcePhoneRate": "1 Hz",
   "gpsSourceRaceBoxRate": "25 Hz",
   "gpsStatusAcquiring": "Acquiring",

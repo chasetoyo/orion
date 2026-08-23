@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
-import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurements.dart';
@@ -13,26 +12,15 @@ import '../../../services/bluetooth/device_battery.dart';
 import '../../../services/bluetooth/device_gps_signal.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../../widgets/rl_sheet.dart';
 import '../../settings/application/units_controller.dart';
-import '../application/device_connection_controller.dart';
-import '../application/devices_controller.dart';
-import 'device_info_screen.dart';
-import 'widgets/bluetooth_gate.dart';
-import 'widgets/device_action_row.dart';
+import 'widgets/device_actions.dart';
 import 'widgets/device_card.dart';
 import 'widgets/device_icon_placeholder.dart';
 import 'widgets/device_readings_strip.dart';
 
 /// One device: what it is, whether we can reach it, and how to fix it if not.
-///
-/// Reached by tapping a card. Every device gets one now — before this, only an
-/// OBD-II adapter was tappable, straight through to its channel list, so a
-/// RaceBox that would not connect offered a driver nothing at all to do about
-/// it.
 ///
 /// The screen opens on the hardware itself, then on everything it is reporting
 /// right now, read across in one strip. That is the whole question someone
@@ -41,8 +29,9 @@ import 'widgets/device_readings_strip.dart';
 /// Device info row, where it can be read out without being in the way.
 ///
 /// It is strictly about the box. What the box is *for* — a GPS source, a set of
-/// engine channels — belongs to the settings screen that leads here, and a row
-/// back up to that screen would only be a loop.
+/// engine channels — belongs to the settings screen that owns that input, and
+/// those screens now carry [DeviceActions] themselves. This screen is what is
+/// left when you arrive at a device without arriving through what it does.
 class DeviceDetailScreen extends ConsumerWidget {
   const DeviceDetailScreen({required this.device, super.key});
 
@@ -55,13 +44,11 @@ class DeviceDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
+    final NavigatorState navigator = Navigator.of(context);
     final DeviceLinkState link =
         (ref.watch(deviceLinkStatesProvider).valueOrNull ??
             const <String, DeviceLinkState>{})[device.hardwareId] ??
         DeviceLinkState.disconnected;
-    final DeviceConnectAttempt attempt =
-        ref.watch(deviceConnectionControllerProvider)[device.hardwareId] ??
-        const DeviceConnectAttempt();
     final DeviceBattery? battery =
         (ref.watch(deviceBatteryProvider).valueOrNull ??
         const <String, DeviceBattery>{})[device.hardwareId];
@@ -113,26 +100,10 @@ class DeviceDetailScreen extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xl),
-                  _LinkFailure(attempt: attempt, link: link),
-                  DeviceActionGroup(
-                    children: <Widget>[
-                      DeviceActionRow(
-                        icon: Icons.info_outline_rounded,
-                        label: strings.devicesInfoAction,
-                        showChevron: true,
-                        onTap: () => Navigator.of(
-                          context,
-                        ).push(DeviceInfoScreen.route(device)),
-                      ),
-                      _LinkRow(device: device, link: link, attempt: attempt),
-                      DeviceActionRow(
-                        icon: Icons.delete_outline_rounded,
-                        label: strings.devicesRemoveAction,
-                        isDestructive: true,
-                        onTap: () => _remove(context, ref),
-                      ),
-                    ],
-                  ),
+                  // Unpairing leaves: the card this screen describes is gone,
+                  // and a detail screen for a device the account no longer
+                  // holds is a dead end.
+                  DeviceActions(device: device, onRemoved: navigator.pop),
                 ],
               ),
             ),
@@ -140,108 +111,5 @@ class DeviceDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  /// Unpairs, then leaves — the card this screen describes is gone, and a
-  /// detail screen for a device the account no longer holds is a dead end.
-  Future<void> _remove(BuildContext context, WidgetRef ref) async {
-    final AppStrings strings = context.strings;
-    final NavigatorState navigator = Navigator.of(context);
-
-    final bool? confirmed = await RlSheet.confirm(
-      context: context,
-      title: strings.devicesRemoveSheetTitle,
-      message: strings.devicesRemoveSheetBody(device.deviceName),
-      confirmLabel: strings.devicesRemoveConfirm,
-      cancelLabel: strings.actionCancel,
-      isDestructive: true,
-    );
-    if (confirmed != true) return;
-
-    final DeviceRemoval removal = await ref
-        .read(devicesControllerProvider.notifier)
-        .remove(device);
-    if (!removal.didRemove) return;
-
-    ref
-        .read(deviceConnectionControllerProvider.notifier)
-        .forget(device.hardwareId);
-    navigator.pop();
-  }
-}
-
-/// Why the last attempt failed, above the row that will try again.
-///
-/// Only ever the reason for an attempt that has *finished*. Leaving the last
-/// failure on screen while a fresh one is running would have a driver reading
-/// about the try before the one they are watching.
-class _LinkFailure extends StatelessWidget {
-  const _LinkFailure({required this.attempt, required this.link});
-
-  final DeviceConnectAttempt attempt;
-  final DeviceLinkState link;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppFailure? failure = attempt.failure;
-    final bool busy = attempt.inProgress || link == DeviceLinkState.connecting;
-    if (failure == null || busy) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: RlNotice(message: failure.describe(context.strings)),
-    );
-  }
-}
-
-/// Open the link, or close it — one row that reads back which of the two it
-/// is about to do.
-///
-/// It sits in the action list rather than above it as a button. The link is
-/// already reported by the strip at the top of the screen, so a full-width
-/// gradient button underneath was a second, louder statement of the same
-/// state; as a row it is simply the thing you tap when the strip says the
-/// link is down.
-class _LinkRow extends ConsumerWidget {
-  const _LinkRow({
-    required this.device,
-    required this.link,
-    required this.attempt,
-  });
-
-  final ApiDevice device;
-  final DeviceLinkState link;
-  final DeviceConnectAttempt attempt;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final bool busy = attempt.inProgress || link == DeviceLinkState.connecting;
-
-    if (link.isConnected) {
-      return DeviceActionRow(
-        icon: Icons.link_off_rounded,
-        label: strings.devicesDisconnectAction,
-        onTap: () => ref
-            .read(deviceConnectionControllerProvider.notifier)
-            .disconnect(device.hardwareId),
-      );
-    }
-
-    return DeviceActionRow(
-      icon: Icons.bluetooth_rounded,
-      label: strings.devicesConnectAction,
-      isBusy: busy,
-      onTap: () => _connect(context, ref),
-    );
-  }
-
-  /// The radio is checked here rather than on the way in, so a screen that is
-  /// mostly a picture of some hardware stays a picture of some hardware.
-  Future<void> _connect(BuildContext context, WidgetRef ref) async {
-    if (!await ensureBluetoothReady(context, ref)) return;
-    await ref
-        .read(deviceConnectionControllerProvider.notifier)
-        .connect(device.hardwareId, device.deviceType);
   }
 }

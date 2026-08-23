@@ -81,10 +81,13 @@ const String gpsSourcePreferenceKey = 'devices.gpsSourcePreference';
 
 /// The driver's persisted choice between the phone and a paired RaceBox.
 ///
-/// Defaults to [GpsSourcePreference.raceBox] when nothing has been chosen yet
-/// — every driver who already had a RaceBox paired before this preference
-/// existed keeps recording from it without having to visit a settings screen
-/// first.
+/// With nothing ever chosen it follows the hardware: the logger if one is
+/// paired — every driver who already had a RaceBox before this preference
+/// existed keeps recording from it without visiting a settings screen — and the
+/// handset otherwise. The fallback matters beyond the recorder, which resolves
+/// to the phone either way: the GPS screen shows the chosen source and nothing
+/// else, so defaulting to a receiver nobody owns would greet a new driver with
+/// an empty state instead of the fix their phone is already producing.
 class GpsSourcePreferenceController extends Notifier<GpsSourcePreference> {
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
@@ -93,9 +96,15 @@ class GpsSourcePreferenceController extends Notifier<GpsSourcePreference> {
     final String? raw = ref
         .watch(keyValueStoreProvider)
         .getString(gpsSourcePreferenceKey);
-    return raw == GpsSourcePreference.phone.name
-        ? GpsSourcePreference.phone
-        : GpsSourcePreference.raceBox;
+    return switch (raw) {
+      final String value when value == GpsSourcePreference.phone.name =>
+        GpsSourcePreference.phone,
+      final String value when value == GpsSourcePreference.raceBox.name =>
+        GpsSourcePreference.raceBox,
+      _ when ref.watch(pairedRaceBoxProvider) != null =>
+        GpsSourcePreference.raceBox,
+      _ => GpsSourcePreference.phone,
+    };
   }
 
   Future<void> set(GpsSourcePreference value) async {

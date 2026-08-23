@@ -2710,6 +2710,18 @@ abstract class AppStrings {
   /// **'Choose which receiver a session records from.'**
   String get gpsSourceIntro;
 
+  /// No description provided for @gpsSourceNoRaceBoxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No RaceBox paired'**
+  String get gpsSourceNoRaceBoxTitle;
+
+  /// No description provided for @gpsSourceNoRaceBoxBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair one to record position 25 times a second instead of once.'**
+  String get gpsSourceNoRaceBoxBody;
+
   /// No description provided for @gpsSourcePhoneRate.
   ///
   /// In en, this message translates to:

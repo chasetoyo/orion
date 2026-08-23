@@ -8,6 +8,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/obd/obd_channel.dart';
+import '../../../services/obd/obd_providers.dart';
 import '../../../services/obd/obd_snapshot.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
@@ -21,8 +22,9 @@ import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_readout_tile.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_status_dot.dart';
+import '../../devices/application/device_navigation.dart';
+import '../../devices/presentation/widgets/device_actions.dart';
 import '../../devices/presentation/widgets/device_card.dart';
-import '../../devices/presentation/widgets/device_manage_row.dart';
 import '../../lap_timer/application/session_readiness.dart';
 import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../application/obd_channels_controller.dart';
@@ -35,9 +37,9 @@ import 'widgets/obd_channel_sheet.dart';
 /// The adapter comes first because it decides whether anything below it will
 /// produce a column at all — a driver looking at five switches wants to know
 /// the box in the footwell is awake before they start reasoning about which
-/// PIDs to spend its bandwidth on. Its row sits right under the card, and is
-/// the whole of what the devices tab used to offer for this adapter: pair it,
-/// look at it, reconnect it, unpair it.
+/// PIDs to spend its bandwidth on. Directly under it sit the actions the
+/// devices tab used to own for this adapter: reach it, read it, unpair it — or,
+/// with nothing paired, pair one.
 ///
 /// The list stays live with nothing connected, deliberately. Channels are
 /// chosen in the paddock and applied to the *next* session, so an editor that
@@ -120,8 +122,13 @@ class ObdChannelsScreen extends ConsumerWidget {
             ),
             children: <Widget>[
               _AdapterCard(state: state),
-              const SizedBox(height: AppSpacing.md),
-              const DeviceManageRow(type: ApiDeviceType.veepeak),
+              const SizedBox(height: AppSpacing.lg),
+              // The same treatment the GPS screen gives its RaceBox: with an
+              // adapter paired, everything a driver can do about it; with none,
+              // the one thing they can. The channel list stays below either
+              // way — it is chosen in the paddock and applied to the next
+              // session, so it must not go inert for want of hardware.
+              const _AdapterActions(),
               if (state.reading != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 RlNotice(
@@ -192,6 +199,39 @@ class ObdChannelsScreen extends ConsumerWidget {
       }
     }
     return '';
+  }
+}
+
+/// Reach the adapter, read it, unpair it — or pair the first one.
+///
+/// A button rather than the GPS screen's full empty state: the card above has
+/// already said "No adapter paired", and the channel list below is deliberately
+/// usable without one, so an empty state here would be pushing a working screen
+/// off the bottom to repeat something already on it.
+class _AdapterActions extends ConsumerWidget {
+  const _AdapterActions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+
+    if (ref.watch(pairedObdAdapterProvider) != null) {
+      return const Padding(
+        padding: EdgeInsets.only(bottom: AppSpacing.md),
+        child: PairedDeviceActions(type: ApiDeviceType.veepeak),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: RlButton(
+        label: strings.devicesPairAction(
+          DeviceCard.typeLabel(strings, ApiDeviceType.veepeak),
+        ),
+        variant: RlButtonVariant.secondary,
+        onPressed: () => pairDeviceOfType(context, ref, ApiDeviceType.veepeak),
+      ),
+    );
   }
 }
 

@@ -1518,6 +1518,13 @@ class AppStringsEn extends AppStrings {
   String get gpsSourceIntro => 'Choose which receiver a session records from.';
 
   @override
+  String get gpsSourceNoRaceBoxTitle => 'No RaceBox paired';
+
+  @override
+  String get gpsSourceNoRaceBoxBody =>
+      'Pair one to record position 25 times a second instead of once.';
+
+  @override
   String get gpsSourcePhoneRate => '1 Hz';
 
   @override
