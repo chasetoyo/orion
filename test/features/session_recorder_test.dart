@@ -320,6 +320,35 @@ void main() {
       expect(state.bestLap!.milliseconds, firstBest);
     });
 
+    test(
+      'the live delta is measured against the best lap, not the last',
+      () async {
+        final ProviderContainer container = containerWith();
+        await container
+            .read(sessionRecorderProvider.notifier)
+            .start(setup, now: origin);
+
+        // A 40 s lap, then a 60 s one. The slow lap is the most recent, and the
+        // quick one is the record.
+        await drive(passAt(10));
+        await drive(passAt(50));
+        await drive(passAt(110));
+
+        // Lap 3, at the record's pace: 39 s to the same point the best lap
+        // reached in 39 s, and the slow lap in 59.
+        await drive(<PositionFix>[fixAt(lng: -0.001, seconds: 149)]);
+
+        final Duration delta = container
+            .read(sessionRecorderProvider)
+            .liveDelta!;
+        expect(
+          delta.inMilliseconds,
+          closeTo(0, 500),
+          reason: 'against the previous lap this would read 20 s ahead',
+        );
+      },
+    );
+
     test('a faster lap becomes the session best and stamps when', () async {
       final ProviderContainer container = containerWith();
       await container

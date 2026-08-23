@@ -90,7 +90,15 @@ class SessionRecorder extends Notifier<LapTimerState> {
   DateTime? _lastCrossingLogAt;
   LapCrossingOutcome? _lastLoggedOutcome;
 
-  LapTrace? _referenceLap;
+  /// The lap the live delta is measured against: the quickest one driven so
+  /// far this session, not the one just finished.
+  ///
+  /// The previous lap used to hold this job, which made the delta a comment on
+  /// whatever happened last — a scruffy lap reset the bar and the next one read
+  /// green all the way round for matching it. The best lap is the only
+  /// reference a driver is actually chasing, and it is what the tile above the
+  /// readout names.
+  LapTrace? _bestLapTrace;
   LapTrace _currentLap = LapTrace();
 
   bool _disposed = false;
@@ -202,7 +210,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _lastInsideAt = startedAt;
     _lastCrossingLogAt = null;
     _lastLoggedOutcome = null;
-    _referenceLap = null;
+    _bestLapTrace = null;
     _currentLap = LapTrace();
 
     _set(
@@ -343,7 +351,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     // The out-lap has no time worth reporting — it started when the driver
     // pressed go, not at a line — so crossing out of it only starts the clock.
     if (current.phase != LapTimerPhase.running || lapStart == null) {
-      _referenceLap = null;
+      _bestLapTrace = null;
       _currentLap = LapTrace();
       return current.copyWith(
         phase: LapTimerPhase.running,
@@ -359,7 +367,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
     final LapTime? best = current.bestLap;
     final bool isBest = best == null || lap.milliseconds < best.milliseconds;
 
-    _referenceLap = _currentLap;
+    // Only a best lap becomes the reference; anything slower is driven past
+    // and forgotten.
+    if (isBest) _bestLapTrace = _currentLap;
     _currentLap = LapTrace();
 
     return current.copyWith(
@@ -507,8 +517,8 @@ class SessionRecorder extends Notifier<LapTimerState> {
     );
   }
 
-  /// Extends the current lap's trace and returns the live gap to the previous
-  /// lap, or null while there is nothing honest to compare against.
+  /// Extends the current lap's trace and returns the live gap to the session's
+  /// best lap, or null while there is nothing honest to compare against.
   Duration? _updateTraces(PositionFix fix, LapTimerState current) {
     final DateTime? lapStart = current.currentLapStartedAt;
     if (lapStart == null) return null;
@@ -516,7 +526,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _currentLap.add(fix.position, fix.timestamp.difference(lapStart));
     if (current.phase != LapTimerPhase.running) return null;
 
-    return liveDelta(reference: _referenceLap, current: _currentLap);
+    return liveDelta(reference: _bestLapTrace, current: _currentLap);
   }
 
   Future<void> _flush({bool force = false}) async {

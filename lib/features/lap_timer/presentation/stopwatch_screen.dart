@@ -205,27 +205,29 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
           child: RlBackdrop(
             child: Scaffold(
               backgroundColor: Colors.transparent,
+              // Edge to edge, and no gutter: this screen has one job and the
+              // page margin every other screen keeps was costing the number
+              // the width it is read at. Only the status bar is dodged — the
+              // rest of the frame, including a landscape cutout, is given to
+              // the layout, whose own tiles carry enough padding to keep type
+              // off the glass edge.
               body: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.gutter,
-                    vertical: AppSpacing.lg,
-                  ),
-                  child: _TimerLayout(
-                    state: state,
-                    now: now,
-                    personalBest: personalBest,
-                    showDelta: _showDelta,
-                    showPersonalBest: _showPersonalBest && personalBest != null,
-                    onToggleView: () =>
-                        setState(() => _showDelta = !_showDelta),
-                    onToggleBest: personalBest == null
-                        ? null
-                        : () => setState(
-                            () => _showPersonalBest = !_showPersonalBest,
-                          ),
-                    onEnd: _confirmEnd,
-                  ),
+                left: false,
+                right: false,
+                bottom: false,
+                child: _TimerLayout(
+                  state: state,
+                  now: now,
+                  personalBest: personalBest,
+                  showDelta: _showDelta,
+                  showPersonalBest: _showPersonalBest && personalBest != null,
+                  onToggleView: () => setState(() => _showDelta = !_showDelta),
+                  onToggleBest: personalBest == null
+                      ? null
+                      : () => setState(
+                          () => _showPersonalBest = !_showPersonalBest,
+                        ),
+                  onEnd: _confirmEnd,
                 ),
               ),
             ),
@@ -246,6 +248,12 @@ enum _TimerTone {
   ahead,
   behind,
 
+  /// A lap that has just become the session's best, for the few seconds that
+  /// is news. Outranks the comparison underneath it: the driver has beaten
+  /// the thing they were chasing, and for a moment that is the only fact on
+  /// the screen worth having.
+  best,
+
   /// Level, or nothing to compare against yet.
   neutral;
 
@@ -255,7 +263,15 @@ enum _TimerTone {
   /// nothing.
   static const Duration band = Duration(milliseconds: 50);
 
-  static _TimerTone of(LapTimerState state) {
+  /// How long a new session best holds the screen. Long enough to register in
+  /// peripheral vision on the straight after the line, short enough to be gone
+  /// before the next corner needs the delta back.
+  static const Duration flash = Duration(seconds: 3);
+
+  static _TimerTone of(LapTimerState state, DateTime now) {
+    final DateTime? bestSetAt = state.sessionBestSetAt;
+    if (bestSetAt != null && now.difference(bestSetAt) < flash) return best;
+
     final Duration? delta = state.liveDelta;
     if (state.phase != LapTimerPhase.running || delta == null) return neutral;
     if (delta.abs() < band) return neutral;
@@ -265,13 +281,22 @@ enum _TimerTone {
   Color ink(AppPalette palette) => switch (this) {
     ahead => palette.success,
     behind => palette.danger,
+    // The mini-sector purple, used here for the one thing it means: nothing
+    // has been quicker.
+    best => palette.best,
     neutral => palette.inkFaint,
   };
 
   /// The wash behind the readout. The same hue as the digits, at the strength
   /// where it registers in peripheral vision without competing with them.
-  Color wash(AppPalette palette) =>
-      ink(palette).withValues(alpha: this == neutral ? 0.08 : 0.14);
+  Color wash(AppPalette palette) => ink(palette).withValues(
+    // The flash is the one tone that should arrive rather than tint.
+    alpha: switch (this) {
+      neutral => 0.08,
+      best => 0.26,
+      ahead || behind => 0.14,
+    },
+  );
 }
 
 /// The whole screen, in whichever direction the phone is being held.
@@ -330,7 +355,12 @@ class _TimerLayout extends StatelessWidget {
         // is exactly the three rows it was designed as.
         if (kDebugMode) _CrossingDebugPanel(state: state),
         if (notice != null) ...<Widget>[
-          notice,
+          // The page has no gutter of its own any more, so anything that isn't
+          // a tile brings its own.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: notice,
+          ),
           const SizedBox(height: AppSpacing.sm),
         ],
         _LinkRow(state: state),
@@ -380,8 +410,7 @@ class _TimerLayout extends StatelessWidget {
               Expanded(
                 child: _StatTile(
                   label: strings.stopwatchLap,
-                  // Zero-padded so the row doesn't reflow on the tenth lap.
-                  value: state.currentLapNumber.toString().padLeft(2, '0'),
+                  value: state.currentLapNumber.toString(),
                   valueSize: metrics.footSize,
                   labelSize: _Metrics.footLabelSize,
                   tone: palette.ink,
@@ -397,6 +426,10 @@ class _TimerLayout extends StatelessWidget {
               Expanded(
                 child: _StatTile(
                   label: strings.stopwatchTotal,
+                  // Anchored to the right edge, so the pair of numbers either
+                  // side of Stop reads as a pair rather than as two things
+                  // that happen to be on the same row.
+                  alignEnd: true,
                   value: sessionStart == null
                       ? _dash
                       : LapTime.fromMilliseconds(
@@ -481,7 +514,12 @@ class _LinkRow extends StatelessWidget {
     if (!gps && !obd) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
       child: Row(
         children: <Widget>[
           if (gps) ...<Widget>[
@@ -507,6 +545,7 @@ class _StatTile extends StatelessWidget {
     required this.tone,
     this.labelSize,
     this.labelTone,
+    this.alignEnd = false,
     this.onTap,
   });
 
@@ -524,6 +563,9 @@ class _StatTile extends StatelessWidget {
   /// green for the session's or purple for the driver's own.
   final Color? labelTone;
 
+  /// Sets the tile against the right edge instead of the left.
+  final bool alignEnd;
+
   final VoidCallback? onTap;
 
   @override
@@ -535,7 +577,9 @@ class _StatTile extends StatelessWidget {
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: alignEnd
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             label.toUpperCase(),
@@ -554,7 +598,9 @@ class _StatTile extends StatelessWidget {
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+              alignment: alignEnd
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft,
               child: Text(
                 value,
                 maxLines: 1,
@@ -654,7 +700,7 @@ class _ReadoutArea extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final _TimerTone tone = _TimerTone.of(state);
+    final _TimerTone tone = _TimerTone.of(state, now);
     final Color ink = tone.ink(palette);
 
     final bool running = state.phase == LapTimerPhase.running;
@@ -941,7 +987,12 @@ class _CrossingDebugPanel extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.sm,

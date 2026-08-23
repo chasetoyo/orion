@@ -98,8 +98,10 @@ class LapTimerState {
   final LapTime? lastLap;
   final LapTime? bestLap;
 
-  /// Gap to the previous lap at the point the car has reached. Negative is
-  /// ahead. Null when there is nothing honest to compare against yet.
+  /// Gap to the session's best lap at the point the car has reached. Negative
+  /// is ahead. Null when there is nothing honest to compare against yet — no
+  /// lap completed, or the current one has not moved far enough to place
+  /// itself on the reference.
   final Duration? liveDelta;
 
   /// When the current best lap was set, so the screen can flash and then stop

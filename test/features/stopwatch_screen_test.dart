@@ -209,7 +209,7 @@ void main() {
     final LapTimerState state = container.read(sessionRecorderProvider);
     expect(state.phase, LapTimerPhase.running);
     expect(state.currentLapNumber, 1);
-    expect(find.text('01'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
 
     await _stopRecorder(tester, container);
   });
@@ -357,6 +357,30 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('a new session best flashes purple', (WidgetTester tester) async {
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    final DateTime origin = DateTime.now().toUtc();
+    for (final double crossing in <double>[3, 43]) {
+      for (final PositionFix fix in _passAt(origin, crossing)) {
+        fixes.add(fix);
+        await _settle(tester, 1);
+      }
+    }
+    // Past the crossfade, so the tone is the tone rather than a point on the
+    // way to it.
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // The lap just completed is the session's first, and therefore its best.
+    expect(_readoutColour(tester), AppPalette.carbon().best);
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
   });
 
   testWidgets('the best tile swaps the session best for the all-time best', (
