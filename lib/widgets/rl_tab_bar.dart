@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_haptics.dart';
@@ -16,9 +18,10 @@ class RlTabItem {
 
 /// The bottom tab bar.
 ///
-/// Not [NavigationBar] or [BottomNavigationBar]: no pill indicator, no ripple,
-/// no elevation. The active tab is marked by a short accent bar above it —
-/// closer to a timing tower than to stock Material.
+/// A floating glass capsule inset from the screen edges, not a
+/// [NavigationBar] or [BottomNavigationBar] docked to the bottom edge.
+/// Content scrolls underneath it. The active tab is marked by a soft pill of
+/// accent wash behind its icon and label, not an indicator bar.
 class RlTabBar extends StatelessWidget {
   const RlTabBar({
     required this.items,
@@ -34,27 +37,48 @@ class RlTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(top: BorderSide(color: palette.hairline)),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        bottomInset,
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 62,
-          child: Row(
-            children: <Widget>[
-              for (int i = 0; i < items.length; i++)
-                Expanded(
-                  child: _Tab(
-                    item: items[i],
-                    selected: i == currentIndex,
-                    onTap: () => onSelected(i),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            decoration: BoxDecoration(
+              color: palette.surface.withValues(alpha: 0.86),
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(color: palette.hairline),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: palette.isDark ? 0.35 : 0.12,
                   ),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
                 ),
-            ],
+              ],
+            ),
+            child: Row(
+              children: <Widget>[
+                for (int i = 0; i < items.length; i++)
+                  Expanded(
+                    child: _Tab(
+                      item: items[i],
+                      selected: i == currentIndex,
+                      onTap: () => onSelected(i),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -86,50 +110,41 @@ class _Tab extends StatelessWidget {
           if (!selected) AppHaptics.selection();
           onTap();
         },
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            // Indicator sits above the icon and occupies space whether or not
-            // it is visible, so nothing shifts on selection.
-            AnimatedContainer(
-              duration: AppDurations.quick,
-              curve: AppCurves.standard,
-              height: 2,
-              width: selected ? 20 : 0,
-              color: palette.accent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: AnimatedContainer(
+            duration: AppDurations.quick,
+            curve: AppCurves.standard,
+            decoration: BoxDecoration(
+              color: selected ? palette.accent.withValues(alpha: 0.14) : null,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
             ),
-            const SizedBox(height: AppSpacing.md),
-            // The icon lifts and grows very slightly when its tab takes over.
-            // Small enough to feel rather than watch.
-            AnimatedScale(
-              scale: selected ? 1.08 : 1,
-              duration: AppDurations.quick,
-              curve: AppCurves.settle,
-              child: AnimatedSlide(
-                offset: selected ? const Offset(0, -0.05) : Offset.zero,
-                duration: AppDurations.quick,
-                curve: AppCurves.standard,
-                child: Icon(item.icon, size: 21, color: tint),
-              ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(item.icon, size: 22, color: tint),
+                const SizedBox(height: AppSpacing.xxs),
+                AnimatedDefaultTextStyle(
+                  duration: AppDurations.quick,
+                  curve: AppCurves.standard,
+                  style:
+                      context.typography.labelMedium?.copyWith(
+                        color: tint,
+                        fontSize: 11,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ) ??
+                      const TextStyle(),
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xs),
-            AnimatedDefaultTextStyle(
-              duration: AppDurations.quick,
-              curve: AppCurves.standard,
-              style:
-                  context.typography.labelMedium?.copyWith(
-                    color: tint,
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ) ??
-                  const TextStyle(),
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

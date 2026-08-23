@@ -44,6 +44,7 @@ class HomeShell extends ConsumerWidget {
       // One door out of the shell, not two: the driver's profile is reached
       // through Settings now, from the chip at the top of it.
       appBar: RlAppBar(title: current.title(strings), showSettingsButton: true),
+      floatBottomBar: true,
       bottomBar: RlTabBar(
         currentIndex: current.index,
         items: <RlTabItem>[
