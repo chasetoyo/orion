@@ -187,6 +187,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       personalBestLapProvider(widget.setup.trackConfigId),
     );
     final DateTime now = DateTime.now().toUtc();
+    final EdgeInsets systemInsets = MediaQuery.paddingOf(context);
 
     return PopScope(
       // The only exit is the confirmed Stop button — an accidental system
@@ -209,17 +210,24 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
               // left is a hair's breadth all round — enough that a rounded
               // corner takes it off the border rather than off a digit.
               //
-              // The sides are the exception. In landscape a notch eats into
-              // one of them, and iOS reports the inset only on the side it is
-              // actually on, so honouring it costs nothing on the other three
-              // edges and keeps the last lap out from under the cutout. The
-              // bottom stays unpadded: the home indicator is a thin strip over
-              // the Stop button's own padding, and it swallows swipes rather
-              // than taps.
+              // The status bar is dodged in full. The sides are not: a
+              // landscape phone reports the whole notch there, forty-odd
+              // points of it, and surrendering that much of the width on both
+              // edges is what a driver reads as a fat border. It is capped
+              // instead — see [_sideInset]. The bottom stays unpadded, because
+              // the home indicator is a thin strip over the Stop button's own
+              // padding and it swallows swipes rather than taps.
               body: SafeArea(
+                left: false,
+                right: false,
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  padding: EdgeInsets.only(
+                    left: _sideInset(systemInsets.left),
+                    right: _sideInset(systemInsets.right),
+                    top: AppSpacing.sm,
+                    bottom: AppSpacing.sm,
+                  ),
                   child: _TimerLayout(
                     state: state,
                     now: now,
@@ -251,6 +259,18 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
 /// colour answers "am I up or down", the digits answer "by how much" or "how
 /// long has this lap taken" — swapping the second question must not silence
 /// the first, which is the one they can read without looking.
+/// How far in from a side edge the layout starts.
+///
+/// The hairline border, widened toward the system's own inset but capped well
+/// short of it. A landscape cutout is reported as the full forty-odd points,
+/// which is more width than this screen can afford to lose — and it does not
+/// need to: the notch sits against the middle of that edge, where the only
+/// thing beside it is the readout, which is centred and nowhere near it. The
+/// cap clears the rounded corners, which is what actually clips the tiles
+/// above and below.
+double _sideInset(double system) =>
+    math.max(AppSpacing.sm, math.min(system, AppSpacing.lg));
+
 enum _TimerTone {
   ahead,
   behind,

@@ -412,6 +412,30 @@ void main() {
     );
   });
 
+  testWidgets('a landscape cutout never costs the layout more than a hair', (
+    WidgetTester tester,
+  ) async {
+    // A notched phone on its side reports forty-odd points of inset against
+    // the cutout edge. Surrendering that on both sides is most of a centimetre
+    // of screen the readout wants, so it is capped.
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(left: 44, right: 44);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    // The border plus the tile's own padding, and nothing for the notch.
+    expect(tester.getTopLeft(find.text('LAST LAP')).dx, lessThan(30));
+    expect(tester.getTopRight(find.text('TOTAL')).dx, greaterThan(844 - 30));
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
   testWidgets('End asks for confirmation; cancelling keeps the session', (
     WidgetTester tester,
   ) async {
