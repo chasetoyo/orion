@@ -12,6 +12,11 @@ import '../../../../services/bluetooth/device_battery.dart';
 /// battery glyphs quantise to six steps, so 34% and 49% draw identically — and
 /// the whole point of showing this is the distance between "fine" and "find a
 /// cable". A drawn bar also takes its colours from the palette in both themes.
+///
+/// With no reading it draws an empty, faint gauge and says nothing. A percentage
+/// from a link that has since dropped is a lie the driver would act on, and a
+/// dash where the number was is louder than the missing number deserves — the
+/// outline alone keeps the card's shape while admitting it knows nothing.
 class DeviceBatteryReadout extends StatelessWidget {
   const DeviceBatteryReadout({
     required this.battery,
@@ -19,7 +24,9 @@ class DeviceBatteryReadout extends StatelessWidget {
     super.key,
   });
 
-  final DeviceBattery battery;
+  /// Null when the device is not reporting — nothing is paired, or the link is
+  /// down. The gauge stays, greyed and empty; the figure goes.
+  final DeviceBattery? battery;
 
   /// Drops the "Battery" label, for the list card where the row above already
   /// says which device this is and space is the scarcer thing.
@@ -29,6 +36,14 @@ class DeviceBatteryReadout extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
+    final DeviceBattery? battery = this.battery;
+
+    if (battery == null) {
+      return Semantics(
+        label: strings.devicesBatteryLabel,
+        child: _BatteryGauge(percent: 0, tone: palette.inkFaint),
+      );
+    }
 
     // Charging outranks low: a device on a cable is being dealt with, and
     // warning about it would train a driver to ignore the colour.

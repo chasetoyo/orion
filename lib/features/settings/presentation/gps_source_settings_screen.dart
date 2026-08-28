@@ -25,10 +25,10 @@ import '../../../widgets/rl_status_dot.dart';
 import '../../devices/application/device_navigation.dart';
 import '../../devices/application/devices_controller.dart';
 import '../../devices/presentation/widgets/device_actions.dart';
+import '../../devices/presentation/widgets/device_battery_readout.dart';
 import '../../devices/presentation/widgets/device_card.dart';
 import '../../lap_timer/application/location_access.dart';
 import '../../lap_timer/application/session_readiness.dart';
-import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../application/units_controller.dart';
 
 /// Where a session's GPS comes from, and whether that choice is a live one.
@@ -248,6 +248,20 @@ class _LiveCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              // Charge rides in the corner, beside the status it depends on.
+              // The handset has one too, but its charge is the phone's own
+              // business and the OS already says so in the status bar — here it
+              // would be a figure about something other than the receiver being
+              // described. A logger that is not reporting keeps the empty gauge
+              // and drops the number, so the card admits it has no reading
+              // instead of leaving the last one standing.
+              if (!gps.usesPhone && gps.isPaired) ...<Widget>[
+                const SizedBox(width: AppSpacing.md),
+                DeviceBatteryReadout(
+                  battery: gps.isReady ? gps.battery : null,
+                  compact: true,
+                ),
+              ],
             ],
           ),
           const SizedBox(height: AppSpacing.xl),
@@ -317,23 +331,6 @@ class _LiveCard extends ConsumerWidget {
                   label: strings.gpsFixLabel,
                 ),
               ),
-              // Only where there is a battery to report. The handset has one
-              // too, but its charge is the phone's own business and the OS
-              // already says so in the status bar — here it would be a figure
-              // that has nothing to do with the receiver being described. A
-              // logger's charge is the one thing on this card a driver acts on
-              // in the paddock rather than on track.
-              if (batteryLine(strings, gps)
-                  case final String charge) ...<Widget>[
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: RlReadoutTile(
-                    icon: Icons.battery_full_rounded,
-                    value: charge,
-                    label: strings.devicesBatteryLabel,
-                  ),
-                ),
-              ],
             ],
           ),
         ],

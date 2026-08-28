@@ -214,22 +214,6 @@ String? readySlotChargeLine(AppStrings strings, ReadySlot slot) {
   return strings.timerReadyCharge(battery.percent);
 }
 
-/// A logger's charge as a bare figure, for a panel that labels it itself.
-///
-/// Null for the handset, and only for the handset. The phone has a battery too,
-/// but its charge is the phone's own business — the OS says so in the status bar
-/// — and printing it beside a receiver's satellite count would be a number about
-/// something else entirely. A logger that is not reporting gets the same dash
-/// its neighbours get rather than vanishing, so the row keeps its shape while
-/// the link comes and goes.
-String? batteryLine(AppStrings strings, ReadySlot slot) {
-  if (slot.usesPhone || !slot.isPaired) return null;
-  final DeviceBattery? battery = slot.battery;
-  return battery == null
-      ? strings.gpsValueUnknown
-      : strings.devicesBatteryPercent(battery.percent);
-}
-
 /// What the receiver is managing: error radius, and satellites where they are
 /// reported.
 ///
