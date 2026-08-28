@@ -2755,7 +2755,7 @@ abstract class AppStrings {
   /// No description provided for @gpsSourceNoRaceBoxBody.
   ///
   /// In en, this message translates to:
-  /// **'Pair one to record position 25 times a second instead of once.'**
+  /// **'Pair one to improve GPS accuracy.'**
   String get gpsSourceNoRaceBoxBody;
 
   /// No description provided for @gpsSourcePhoneRate.

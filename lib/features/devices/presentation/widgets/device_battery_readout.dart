@@ -53,7 +53,7 @@ class DeviceBatteryReadout extends StatelessWidget {
     // Charging outranks the rest: a device on a cable is being dealt with, and
     // warning about it would train a driver to ignore the colour.
     final Color tone = battery.isCharging
-        ? palette.accent
+        ? palette.linkUp
         : battery.isCritical
         ? palette.chargeCritical
         : battery.isLow
@@ -65,19 +65,19 @@ class DeviceBatteryReadout extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        _BatteryGauge(percent: battery.percent, tone: tone),
         // A bolt, not a word. "Charging" beside a percentage doubles the width
         // of a readout that lives in a card's corner, and the state it reports
         // is the one a driver needs least — the number is already going up.
         if (battery.isCharging) ...<Widget>[
-          const SizedBox(width: AppSpacing.xxs),
           Icon(Icons.bolt_rounded, size: 14, color: tone),
+          const SizedBox(width: AppSpacing.xxs),
         ],
-        SizedBox(width: battery.isCharging ? AppSpacing.xs : AppSpacing.sm),
         Text(
           compact ? value : '${strings.devicesBatteryLabel} · $value',
           style: context.typography.bodySmall?.copyWith(color: tone),
         ),
+        SizedBox(width: AppSpacing.xs),
+        _BatteryGauge(percent: battery.percent, tone: tone),
       ],
     );
   }

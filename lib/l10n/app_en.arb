@@ -674,7 +674,7 @@
   "gpsSourceTitle": "GPS",
   "gpsSourceIntro": "Choose which receiver a session records from.",
   "gpsSourceNoRaceBoxTitle": "No RaceBox paired",
-  "gpsSourceNoRaceBoxBody": "Pair one to record position 25 times a second instead of once.",
+  "gpsSourceNoRaceBoxBody": "Pair one to improve GPS accuracy.",
   "gpsSourcePhoneRate": "1 Hz",
   "gpsSourceRaceBoxRate": "25 Hz",
   "gpsStatusAcquiring": "Acquiring",
