@@ -720,27 +720,11 @@ class _StopButton extends StatelessWidget {
       semanticLabel: label,
       child: Container(
         width: width,
-        decoration: BoxDecoration(
-          color: palette.inkFaint.withValues(alpha: 0.08),
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
-        ),
         alignment: Alignment.center,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(Icons.stop_rounded, size: 24, color: palette.danger),
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-              child: Text(
-                label.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.typography.labelSmall?.copyWith(
-                  fontSize: 13,
-                  color: palette.danger,
-                ),
-              ),
-            ),
+            Icon(Icons.stop_rounded, size: 64, color: palette.danger),
           ],
         ),
       ),
