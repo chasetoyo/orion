@@ -438,6 +438,11 @@ class _TimerLayout extends StatelessWidget {
                       ? strings.stopwatchPersonalBest
                       : strings.stopwatchSessionBest,
                   value: best?.shortLabel ?? _dash,
+                  // Against the right edge, like the total below it. The four
+                  // supporting numbers then sit on two margins rather than
+                  // four, and the eye running down the screen finds the pair
+                  // on each side without hunting across the middle.
+                  alignEnd: true,
                   valueSize: metrics.statSize,
                   tone: bestTone,
                   labelTone: bestTone,
@@ -639,8 +644,11 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget content = Padding(
+      // Wider than the rhythm elsewhere: the page itself is down to a
+      // hairline so the readout can have the width, which leaves this padding
+      // as the only thing between a supporting number and the glass.
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
+        horizontal: AppSpacing.lg,
         vertical: AppSpacing.sm,
       ),
       child: Column(

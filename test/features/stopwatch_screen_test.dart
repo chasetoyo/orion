@@ -426,9 +426,10 @@ void main() {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
-    // The border plus the tile's own padding, and nothing for the notch.
-    expect(tester.getTopLeft(find.text('LAST LAP')).dx, lessThan(30));
-    expect(tester.getTopRight(find.text('TOTAL')).dx, greaterThan(844 - 30));
+    // The border plus the tile's own padding, and nothing for the notch —
+    // which on its own would be forty-four points before the tile started.
+    expect(tester.getTopLeft(find.text('LAST LAP')).dx, lessThan(36));
+    expect(tester.getTopRight(find.text('TOTAL')).dx, greaterThan(844 - 36));
 
     await _stopRecorder(
       tester,
@@ -442,7 +443,7 @@ void main() {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
-    await tester.tap(find.text('STOP'));
+    await tester.tap(find.byIcon(Icons.stop_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -496,7 +497,7 @@ void main() {
       LapTimerPhase.awaitingFix,
     );
 
-    await tester.tap(find.text('STOP'));
+    await tester.tap(find.byIcon(Icons.stop_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('End session'));
@@ -518,15 +519,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await _settle(tester);
 
-    await tester.tap(find.text('STOP'));
+    await tester.tap(find.byIcon(Icons.stop_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('End session'));
     // Deliberately no settle: press End again while the teardown is still in
     // flight, which is what a driver does when the first press looks ignored.
     await tester.pump();
-    if (find.text('STOP').evaluate().isNotEmpty) {
-      await tester.tap(find.text('STOP'), warnIfMissed: false);
+    if (find.byIcon(Icons.stop_rounded).evaluate().isNotEmpty) {
+      await tester.tap(find.byIcon(Icons.stop_rounded), warnIfMissed: false);
       await tester.pump();
     }
     await tester.pump(const Duration(milliseconds: 400));
