@@ -748,11 +748,6 @@
   "@devicesBatteryPercent": {
     "placeholders": { "percent": { "type": "int" } }
   },
-  "devicesBatteryCharging": "{percent}% · Charging",
-  "@devicesBatteryCharging": {
-    "description": "Shown while the device is on a charger, so a low number isn't read as a problem.",
-    "placeholders": { "percent": { "type": "int" } }
-  },
   "devicesBatteryChargingDetail": "Charging",
   "devicesBatteryLowHint": "Charge this before your next session.",
   "devicesRemoveSheetTitle": "Remove this device?",

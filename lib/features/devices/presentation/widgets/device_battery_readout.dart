@@ -13,6 +13,11 @@ import '../../../../services/bluetooth/device_battery.dart';
 /// the whole point of showing this is the distance between "fine" and "find a
 /// cable". A drawn bar also takes its colours from the palette in both themes.
 ///
+/// The colour is the reading, at a glance: green while there is a track day's
+/// worth left, amber once it wants a cable before the next session, red once it
+/// wants one now. On a cable it is the accent with a bolt beside it, because a
+/// charging device is not a state to be warned about.
+///
 /// With no reading it draws an empty, faint gauge and says nothing. A percentage
 /// from a link that has since dropped is a lie the driver would act on, and a
 /// dash where the number was is louder than the missing number deserves — the
@@ -45,23 +50,30 @@ class DeviceBatteryReadout extends StatelessWidget {
       );
     }
 
-    // Charging outranks low: a device on a cable is being dealt with, and
+    // Charging outranks the rest: a device on a cable is being dealt with, and
     // warning about it would train a driver to ignore the colour.
     final Color tone = battery.isCharging
         ? palette.accent
+        : battery.isCritical
+        ? palette.chargeCritical
         : battery.isLow
         ? palette.warning
-        : palette.inkMuted;
+        : palette.linkUp;
 
-    final String value = battery.isCharging
-        ? strings.devicesBatteryCharging(battery.percent)
-        : strings.devicesBatteryPercent(battery.percent);
+    final String value = strings.devicesBatteryPercent(battery.percent);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         _BatteryGauge(percent: battery.percent, tone: tone),
-        const SizedBox(width: AppSpacing.sm),
+        // A bolt, not a word. "Charging" beside a percentage doubles the width
+        // of a readout that lives in a card's corner, and the state it reports
+        // is the one a driver needs least — the number is already going up.
+        if (battery.isCharging) ...<Widget>[
+          const SizedBox(width: AppSpacing.xxs),
+          Icon(Icons.bolt_rounded, size: 14, color: tone),
+        ],
+        SizedBox(width: battery.isCharging ? AppSpacing.xs : AppSpacing.sm),
         Text(
           compact ? value : '${strings.devicesBatteryLabel} · $value',
           style: context.typography.bodySmall?.copyWith(color: tone),

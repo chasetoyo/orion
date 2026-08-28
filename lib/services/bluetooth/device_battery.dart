@@ -22,7 +22,13 @@ class DeviceBattery {
   /// find a cable is in the paddock, not once the pit lane is open.
   static const int lowThreshold = 30;
 
+  /// Where a warning becomes a deadline. Below this a Mini has under an hour
+  /// left, which is less than a session plus the queue for it.
+  static const int criticalThreshold = 10;
+
   bool get isLow => !isCharging && percent <= lowThreshold;
+
+  bool get isCritical => !isCharging && percent <= criticalThreshold;
 
   @override
   bool operator ==(Object other) =>

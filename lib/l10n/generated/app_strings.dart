@@ -3046,12 +3046,6 @@ abstract class AppStrings {
   /// **'{percent}%'**
   String devicesBatteryPercent(int percent);
 
-  /// Shown while the device is on a charger, so a low number isn't read as a problem.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% · Charging'**
-  String devicesBatteryCharging(int percent);
-
   /// No description provided for @devicesBatteryChargingDetail.
   ///
   /// In en, this message translates to:

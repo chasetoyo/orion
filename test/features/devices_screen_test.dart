@@ -248,7 +248,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('12% · Charging'), findsOneWidget);
+    // The bolt carries "charging", not a second word beside the figure.
+    expect(find.text('12%'), findsOneWidget);
+    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
   });
 
   testWidgets('shows the live link state on the card', (

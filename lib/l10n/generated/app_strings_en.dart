@@ -1700,11 +1700,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String devicesBatteryCharging(int percent) {
-    return '$percent% · Charging';
-  }
-
-  @override
   String get devicesBatteryChargingDetail => 'Charging';
 
   @override

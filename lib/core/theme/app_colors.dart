@@ -79,6 +79,11 @@ abstract final class AppColors {
 
   static const Color warning = Color(0xFFD98324);
 
+  /// A device with minutes left rather than hours. Off the delta hues for the
+  /// same reason [linkUp] is: a flat RaceBox is a hardware alarm, not a lap
+  /// that went slower, and the two must not share a red.
+  static const Color chargeCritical = Color(0xFFD65A4A);
+
   // Session score band, deliberately shifted off the delta hues above —
   // teal rather than pure green, coral rather than pure red — so a score
   // chip never reads as a lap-time delta at a glance. Also identical in both
@@ -166,6 +171,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.success,
     required this.best,
     required this.warning,
+    required this.chargeCritical,
     required this.scoreHigh,
     required this.scoreMid,
     required this.scoreLow,
@@ -198,6 +204,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     success: AppColors.deltaFaster,
     best: AppColors.deltaBest,
     warning: AppColors.warning,
+    chargeCritical: AppColors.chargeCritical,
     scoreHigh: AppColors.scoreHigh,
     scoreMid: AppColors.scoreMid,
     scoreLow: AppColors.scoreLow,
@@ -230,6 +237,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     success: AppColors.deltaFaster,
     best: AppColors.deltaBest,
     warning: AppColors.warning,
+    chargeCritical: AppColors.chargeCritical,
     scoreHigh: AppColors.scoreHigh,
     scoreMid: AppColors.scoreMid,
     scoreLow: AppColors.scoreLow,
@@ -285,6 +293,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color success;
   final Color best;
   final Color warning;
+
+  /// Charge that has stopped being a warning and started being a deadline.
+  /// See [AppColors.chargeCritical].
+  final Color chargeCritical;
 
   /// Session score band — `RlScoreChip`, the rating radar. Deliberately
   /// separate from [success]/[danger]/[best]: those are reserved for lap
@@ -343,6 +355,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? success,
     Color? best,
     Color? warning,
+    Color? chargeCritical,
     Color? scoreHigh,
     Color? scoreMid,
     Color? scoreLow,
@@ -374,6 +387,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       success: success ?? this.success,
       best: best ?? this.best,
       warning: warning ?? this.warning,
+      chargeCritical: chargeCritical ?? this.chargeCritical,
       scoreHigh: scoreHigh ?? this.scoreHigh,
       scoreMid: scoreMid ?? this.scoreMid,
       scoreLow: scoreLow ?? this.scoreLow,
@@ -410,6 +424,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       success: Color.lerp(success, other.success, t)!,
       best: Color.lerp(best, other.best, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      chargeCritical: Color.lerp(chargeCritical, other.chargeCritical, t)!,
       scoreHigh: Color.lerp(scoreHigh, other.scoreHigh, t)!,
       scoreMid: Color.lerp(scoreMid, other.scoreMid, t)!,
       scoreLow: Color.lerp(scoreLow, other.scoreLow, t)!,
