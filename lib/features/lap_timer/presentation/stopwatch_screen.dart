@@ -230,13 +230,18 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
                 right: false,
                 bottom: false,
                 child: Padding(
-                  padding: EdgeInsets.only(
-                    left: _sideInset(systemInsets.left),
-                    right: _sideInset(systemInsets.right),
-                    top: AppSpacing.sm,
-                    bottom: AppSpacing.sm,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: _TimerLayout(
+                    // Carried down rather than applied here, because the
+                    // readout's wash is the one thing on this screen that must
+                    // reach the glass: a colour that says "you are up" stops
+                    // reading as the screen's state the moment it is a panel
+                    // with a border. Everything else on the column takes the
+                    // inset; the wash takes none and pads its own text back in.
+                    sides: EdgeInsets.only(
+                      left: _sideInset(systemInsets.left),
+                      right: _sideInset(systemInsets.right),
+                    ),
                     state: state,
                     now: now,
                     liveDelta: liveDelta,
@@ -357,6 +362,7 @@ enum _TimerTone {
 /// number the extra width and takes it off nothing.
 class _TimerLayout extends StatelessWidget {
   const _TimerLayout({
+    required this.sides,
     required this.state,
     required this.now,
     required this.liveDelta,
@@ -367,6 +373,10 @@ class _TimerLayout extends StatelessWidget {
     required this.onToggleBest,
     required this.onEnd,
   });
+
+  /// The screen's side border — see [_sideInset]. Applied per row, so the
+  /// readout between them can run edge to edge.
+  final EdgeInsets sides;
 
   final LapTimerState state;
   final DateTime now;
@@ -413,48 +423,56 @@ class _TimerLayout extends StatelessWidget {
           // The page has no gutter of its own any more, so anything that isn't
           // a tile brings its own.
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            padding:
+                sides + const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: notice,
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
-        _GpsRow(state: state),
-        SizedBox(
-          height: metrics.rowHeight,
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: _StatTile(
-                  label: strings.stopwatchLastLap,
-                  value: state.lastLap?.shortLabel ?? _dash,
-                  valueSize: metrics.statSize,
-                  tone: lastIsBest ? palette.success : palette.ink,
+        Padding(
+          padding: sides,
+          child: _GpsRow(state: state),
+        ),
+        Padding(
+          padding: sides,
+          child: SizedBox(
+            height: metrics.rowHeight,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _StatTile(
+                    label: strings.stopwatchLastLap,
+                    value: state.lastLap?.shortLabel ?? _dash,
+                    valueSize: metrics.statSize,
+                    tone: lastIsBest ? palette.success : palette.ink,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _StatTile(
-                  label: showPersonalBest
-                      ? strings.stopwatchPersonalBest
-                      : strings.stopwatchSessionBest,
-                  value: best?.shortLabel ?? _dash,
-                  // Against the right edge, like the total below it. The four
-                  // supporting numbers then sit on two margins rather than
-                  // four, and the eye running down the screen finds the pair
-                  // on each side without hunting across the middle.
-                  alignEnd: true,
-                  valueSize: metrics.statSize,
-                  tone: bestTone,
-                  labelTone: bestTone,
-                  onTap: onToggleBest,
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _StatTile(
+                    label: showPersonalBest
+                        ? strings.stopwatchPersonalBest
+                        : strings.stopwatchSessionBest,
+                    value: best?.shortLabel ?? _dash,
+                    // Against the right edge, like the total below it. The four
+                    // supporting numbers then sit on two margins rather than
+                    // four, and the eye running down the screen finds the pair
+                    // on each side without hunting across the middle.
+                    alignEnd: true,
+                    valueSize: metrics.statSize,
+                    tone: bestTone,
+                    labelTone: bestTone,
+                    onTap: onToggleBest,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
         Expanded(
           child: _ReadoutArea(
+            sides: sides,
             state: state,
             now: now,
             liveDelta: liveDelta,
@@ -465,44 +483,47 @@ class _TimerLayout extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        SizedBox(
-          height: metrics.rowHeight,
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: _StatTile(
-                  label: strings.stopwatchLap,
-                  value: state.currentLapNumber.toString(),
-                  valueSize: metrics.footSize,
-                  labelSize: _Metrics.footLabelSize,
-                  tone: palette.ink,
+        Padding(
+          padding: sides,
+          child: SizedBox(
+            height: metrics.rowHeight,
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: _StatTile(
+                    label: strings.stopwatchLap,
+                    value: state.currentLapNumber.toString(),
+                    valueSize: metrics.footSize,
+                    labelSize: _Metrics.footLabelSize,
+                    tone: palette.ink,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              _StopButton(
-                label: strings.stopwatchStop,
-                width: metrics.stopWidth,
-                onPressed: onEnd,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _StatTile(
-                  label: strings.stopwatchTotal,
-                  // Anchored to the right edge, so the pair of numbers either
-                  // side of Stop reads as a pair rather than as two things
-                  // that happen to be on the same row.
-                  alignEnd: true,
-                  value: sessionStart == null
-                      ? _dash
-                      : LapTime.fromMilliseconds(
-                          now.difference(sessionStart).inMilliseconds,
-                        ).runningClockLabel,
-                  valueSize: metrics.footSize,
-                  labelSize: _Metrics.footLabelSize,
-                  tone: palette.ink,
+                const SizedBox(width: AppSpacing.sm),
+                _StopButton(
+                  label: strings.stopwatchStop,
+                  width: metrics.stopWidth,
+                  onPressed: onEnd,
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _StatTile(
+                    label: strings.stopwatchTotal,
+                    // Anchored to the right edge, so the pair of numbers either
+                    // side of Stop reads as a pair rather than as two things
+                    // that happen to be on the same row.
+                    alignEnd: true,
+                    value: sessionStart == null
+                        ? _dash
+                        : LapTime.fromMilliseconds(
+                            now.difference(sessionStart).inMilliseconds,
+                          ).runningClockLabel,
+                    valueSize: metrics.footSize,
+                    labelSize: _Metrics.footLabelSize,
+                    tone: palette.ink,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -743,6 +764,7 @@ class _StopButton extends StatelessWidget {
 /// One enormous number, on the wash that says which way it is going.
 class _ReadoutArea extends StatelessWidget {
   const _ReadoutArea({
+    required this.sides,
     required this.state,
     required this.now,
     required this.liveDelta,
@@ -751,6 +773,11 @@ class _ReadoutArea extends StatelessWidget {
     required this.metrics,
     required this.onTap,
   });
+
+  /// The border the rest of the column keeps. The wash ignores it and reaches
+  /// the glass; the digits inside take it, so the number is no closer to the
+  /// edge than the numbers above and below it.
+  final EdgeInsets sides;
 
   final LapTimerState state;
   final DateTime now;
@@ -806,6 +833,7 @@ class _ReadoutArea extends StatelessWidget {
         curve: AppCurves.standard,
         color: tone.wash(palette),
         alignment: Alignment.center,
+        padding: sides,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[

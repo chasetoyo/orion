@@ -431,6 +431,23 @@ void main() {
     expect(tester.getTopLeft(find.text('LAST LAP')).dx, lessThan(36));
     expect(tester.getTopRight(find.text('TOTAL')).dx, greaterThan(844 - 36));
 
+    // The wash is the exception: it takes no border at all, notch included. A
+    // colour that says "you are up" has to be the screen rather than a panel
+    // on it.
+    expect(
+      tester
+          .getSize(
+            find
+                .ancestor(
+                  of: find.text('Out lap — cross the line to start timing'),
+                  matching: find.byType(AnimatedContainer),
+                )
+                .first,
+          )
+          .width,
+      844,
+    );
+
     await _stopRecorder(
       tester,
       ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
