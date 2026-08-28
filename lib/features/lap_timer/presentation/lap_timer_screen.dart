@@ -23,6 +23,7 @@ import '../../settings/application/units_controller.dart';
 import '../../settings/presentation/gps_source_settings_screen.dart';
 import '../../shell/shell_tab.dart';
 import '../application/nearest_track.dart';
+import '../application/personal_best.dart';
 import '../application/recording_upload_controller.dart';
 import '../application/selected_track_controller.dart';
 import '../application/session_readiness.dart';
@@ -114,6 +115,12 @@ class _TrackReady extends ConsumerWidget {
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
     final List<RecordedSession> pending =
         ref.watch(recordingsProvider).valueOrNull ?? const <RecordedSession>[];
+
+    // Warms the all-time reference lap while the driver is still looking at
+    // this screen, so it's already cached by the time Start is pressed. Only
+    // one lap's samples are fetched, not a session's worth — see
+    // `personalBestReferenceProvider`.
+    ref.watch(personalBestReferenceProvider(track.config.id));
 
     return Column(
       children: <Widget>[

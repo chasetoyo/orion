@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../services/database/stored_session.dart';
 import '../../sessions/application/sessions_providers.dart';
+import 'live_delta.dart';
 
 /// The quickest lap ever recorded on one track configuration, or null if this
 /// is the driver's first time out on it.
@@ -29,3 +30,87 @@ final AutoDisposeProviderFamily<LapTime?, String> personalBestLapProvider =
       }
       return best == null ? null : LapTime.fromMilliseconds(best);
     }, name: 'personalBestLap');
+
+/// Which lap owns the all-time best on one track configuration.
+///
+/// Found by walking every session's laps rather than trusting a session
+/// summary's `bestLapMs` to name its own lap number — the summary has never
+/// carried one. Laps are a cheap, unpaginated, locally-cached fetch per
+/// session (`sessionLapsProvider`), so this costs nothing beyond what the
+/// sessions list already pays for once.
+final AutoDisposeFutureProviderFamily<LapKey?, String>
+personalBestLapLocationProvider = FutureProvider.autoDispose
+    .family<LapKey?, String>((Ref ref, String configId) async {
+      // `.future` rather than a synchronous `.valueOrNull` read: the catalog
+      // is a stream, and reading it before its first emission would see an
+      // empty list and settle on no reference the driver ever finds out was
+      // wrong — awaiting it here is the only way this provider's own result
+      // is ever correct on a cold read, not just once something else happens
+      // to have warmed the stream first.
+      final List<StoredSession> sessions = await ref.watch(
+        storedSessionsProvider.future,
+      );
+
+      LapKey? bestKey;
+      int? bestMs;
+      for (final StoredSession session in sessions) {
+        if (session.trackConfigId != configId) continue;
+        final List<StoredLap> laps = await ref.watch(
+          sessionLapsProvider(session.id).future,
+        );
+        for (final StoredLap lap in laps) {
+          final int? ms = lap.durationMs;
+          if (lap.isOutLap || ms == null) continue;
+          if (bestMs == null || ms < bestMs) {
+            bestMs = ms;
+            bestKey = (sessionId: session.id, lapNumber: lap.lapNumber);
+          }
+        }
+      }
+      return bestKey;
+    }, name: 'personalBestLapLocation');
+
+/// The all-time best lap, as a distance-indexed [LapTrace] the live delta can
+/// be measured against — built from **only that one lap's** samples, never a
+/// whole session's worth.
+///
+/// Rebased on `elapsedS`, not on [StoredSample.recordedAt] or
+/// [StoredLap.startedAt]: both are `DateTime` columns, and drift's default
+/// column type stores those as whole-second epoch integers — a wall clock
+/// reconstructed from local storage is only ever accurate to the nearest
+/// second, which would make a delta meant to read to a hundredth of one
+/// worthless. `elapsedS` is a plain double and survives the round trip
+/// exactly, so the reference is built from that instead, anchored to the
+/// lap's own first stored sample — the same "first point isn't exactly zero"
+/// shape [LapTrace] already has for a live lap, just measured from the first
+/// fix on disk rather than from the crossing itself.
+final AutoDisposeFutureProviderFamily<LapTrace?, String>
+personalBestReferenceProvider = FutureProvider.autoDispose
+    .family<LapTrace?, String>((Ref ref, String configId) async {
+      final LapKey? key = await ref.watch(
+        personalBestLapLocationProvider(configId).future,
+      );
+      if (key == null) return null;
+
+      final List<StoredSample> samples = await ref.watch(
+        sessionLapSamplesProvider(key).future,
+      );
+      if (samples.isEmpty) return null;
+
+      final List<StoredSample> ordered = List<StoredSample>.of(samples)
+        ..sort(
+          (StoredSample a, StoredSample b) => a.elapsedS.compareTo(b.elapsedS),
+        );
+      final double anchorS = ordered.first.elapsedS;
+
+      final LapTrace trace = LapTrace();
+      for (final StoredSample sample in ordered) {
+        final double sinceAnchor = sample.elapsedS - anchorS;
+        if (sinceAnchor.isNegative) continue;
+        trace.add(
+          sample.position,
+          Duration(microseconds: (sinceAnchor * 1e6).round()),
+        );
+      }
+      return trace.isUsable ? trace : null;
+    }, name: 'personalBestReference');

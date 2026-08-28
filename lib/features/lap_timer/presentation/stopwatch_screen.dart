@@ -189,6 +189,14 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     final DateTime now = DateTime.now().toUtc();
     final EdgeInsets systemInsets = MediaQuery.paddingOf(context);
 
+    // Dead-reckoned every frame from the last GPS fix — see
+    // `SessionRecorder.projectedDelta`. A read, not a watch: it depends on
+    // `now`, which the ticker already forces this whole build to re-run for,
+    // and watching it too would double the invalidation for no benefit.
+    final Duration? liveDelta = ref
+        .read(sessionRecorderProvider.notifier)
+        .projectedDelta(now: now, useAllTimeBest: _showPersonalBest);
+
     return PopScope(
       // The only exit is the confirmed Stop button — an accidental system
       // back gesture must not silently drop a running session.
@@ -231,6 +239,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
                   child: _TimerLayout(
                     state: state,
                     now: now,
+                    liveDelta: liveDelta,
                     personalBest: personalBest,
                     showDelta: _showDelta,
                     showPersonalBest: _showPersonalBest && personalBest != null,
@@ -295,11 +304,26 @@ enum _TimerTone {
   /// before the next corner needs the delta back.
   static const Duration flash = Duration(seconds: 3);
 
-  static _TimerTone of(LapTimerState state, DateTime now) {
+  /// [liveDelta] is whichever reference is currently on screen — session best
+  /// or all-time — so the colour never disagrees with the number beside it.
+  /// The "just beat it" flash only applies to the session-best view: beating
+  /// today's best is not the same news as beating the all-time one, and
+  /// flashing purple for the former while the latter is what's on screen
+  /// would be a false claim.
+  static _TimerTone of(
+    LapTimerState state,
+    DateTime now,
+    Duration? liveDelta, {
+    required bool useAllTimeBest,
+  }) {
     final DateTime? bestSetAt = state.sessionBestSetAt;
-    if (bestSetAt != null && now.difference(bestSetAt) < flash) return best;
+    if (!useAllTimeBest &&
+        bestSetAt != null &&
+        now.difference(bestSetAt) < flash) {
+      return best;
+    }
 
-    final Duration? delta = state.liveDelta;
+    final Duration? delta = liveDelta;
     if (state.phase != LapTimerPhase.running || delta == null) return neutral;
     if (delta.abs() < band) return neutral;
     return delta.isNegative ? ahead : behind;
@@ -335,6 +359,7 @@ class _TimerLayout extends StatelessWidget {
   const _TimerLayout({
     required this.state,
     required this.now,
+    required this.liveDelta,
     required this.personalBest,
     required this.showDelta,
     required this.showPersonalBest,
@@ -345,6 +370,10 @@ class _TimerLayout extends StatelessWidget {
 
   final LapTimerState state;
   final DateTime now;
+
+  /// The delta against whichever reference [showPersonalBest] names,
+  /// projected forward from the last fix — see `_ReadoutArea.liveDelta`.
+  final Duration? liveDelta;
   final LapTime? personalBest;
   final bool showDelta;
   final bool showPersonalBest;
@@ -423,6 +452,8 @@ class _TimerLayout extends StatelessWidget {
           child: _ReadoutArea(
             state: state,
             now: now,
+            liveDelta: liveDelta,
+            useAllTimeBest: showPersonalBest,
             showDelta: showDelta,
             metrics: metrics,
             onTap: onToggleView,
@@ -722,6 +753,8 @@ class _ReadoutArea extends StatelessWidget {
   const _ReadoutArea({
     required this.state,
     required this.now,
+    required this.liveDelta,
+    required this.useAllTimeBest,
     required this.showDelta,
     required this.metrics,
     required this.onTap,
@@ -729,6 +762,12 @@ class _ReadoutArea extends StatelessWidget {
 
   final LapTimerState state;
   final DateTime now;
+
+  /// The delta against whichever reference [useAllTimeBest] names, projected
+  /// forward from the last fix by [SessionRecorder.projectedDelta] so it
+  /// moves every frame rather than once a second.
+  final Duration? liveDelta;
+  final bool useAllTimeBest;
   final bool showDelta;
   final _Metrics metrics;
   final VoidCallback onTap;
@@ -737,7 +776,12 @@ class _ReadoutArea extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final _TimerTone tone = _TimerTone.of(state, now);
+    final _TimerTone tone = _TimerTone.of(
+      state,
+      now,
+      liveDelta,
+      useAllTimeBest: useAllTimeBest,
+    );
     final Color ink = tone.ink(palette);
 
     final bool running = state.phase == LapTimerPhase.running;
@@ -799,7 +843,7 @@ class _ReadoutArea extends StatelessWidget {
     final DateTime? lapStart = state.currentLapStartedAt;
 
     if (showDelta) {
-      final Duration? delta = lapStart == null ? null : state.liveDelta;
+      final Duration? delta = lapStart == null ? null : liveDelta;
       // The template is what the *widest* delta of this magnitude would be, so
       // the digits keep one size as the gap breathes either side of zero.
       if (delta == null) {

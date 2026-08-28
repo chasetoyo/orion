@@ -349,6 +349,99 @@ void main() {
       },
     );
 
+    test(
+      'projectedDelta moves between fixes, dead-reckoned from the last one',
+      () async {
+        final ProviderContainer container = containerWith();
+        final SessionRecorder recorder = container.read(
+          sessionRecorderProvider.notifier,
+        );
+        await recorder.start(setup, now: origin);
+
+        // A 40 s best lap (closes lap 1 and becomes the reference), then
+        // lap 2 running dead level with it — same shape as the delta test
+        // above, just watched between fixes instead of at one.
+        await drive(passAt(10));
+        await drive(passAt(50));
+        await drive(<PositionFix>[fixAt(lng: -0.001, seconds: 89)]);
+
+        final Duration atTheFix = recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 89)),
+          useAllTimeBest: false,
+        )!;
+        expect(atTheFix.inMilliseconds, closeTo(0, 500));
+
+        // Half a second on with no new fix: the car is assumed to have kept
+        // going at its last known speed, so the projection should have moved
+        // — this is the whole point, a number that isn't stuck between GPS
+        // updates.
+        final Duration halfASecondLater = recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 89, milliseconds: 500)),
+          useAllTimeBest: false,
+        )!;
+        expect(halfASecondLater, isNot(atTheFix));
+      },
+    );
+
+    test(
+      'projectedDelta stops extrapolating once a fix has gone stale',
+      () async {
+        final ProviderContainer container = containerWith();
+        final SessionRecorder recorder = container.read(
+          sessionRecorderProvider.notifier,
+        );
+        await recorder.start(setup, now: origin);
+
+        await drive(passAt(10));
+        await drive(passAt(50));
+        await drive(<PositionFix>[fixAt(lng: -0.001, seconds: 89)]);
+
+        final Duration atThreeSeconds = recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 92)),
+          useAllTimeBest: false,
+        )!;
+        final Duration atTenSeconds = recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 99)),
+          useAllTimeBest: false,
+        )!;
+
+        // Both are clamped to the same cap past the last fix, so a receiver
+        // that has actually gone quiet stops inventing distance rather than
+        // reporting an ever-growing lead.
+        expect(atTenSeconds, atThreeSeconds);
+      },
+    );
+
+    test('projectedDelta is null before any lap has a reference', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+
+      // Still on the out-lap — nothing to chase yet.
+      await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1)]);
+      expect(
+        recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 1, milliseconds: 200)),
+          useAllTimeBest: false,
+        ),
+        isNull,
+      );
+
+      // Lap 1 is running, but it is the only lap driven — the session-best
+      // reference does not exist until a lap has actually closed.
+      await drive(passAt(10));
+      await drive(<PositionFix>[fixAt(lng: -0.001, seconds: 30)]);
+      expect(
+        recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 30, milliseconds: 200)),
+          useAllTimeBest: false,
+        ),
+        isNull,
+      );
+    });
+
     test('a faster lap becomes the session best and stamps when', () async {
       final ProviderContainer container = containerWith();
       await container

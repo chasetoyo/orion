@@ -25,6 +25,7 @@ import 'derived_acceleration.dart';
 import 'lap_crossing_detector.dart';
 import 'lap_timer_state.dart';
 import 'live_delta.dart';
+import 'personal_best.dart';
 
 /// Everything the recorder needs to know about where it is.
 @immutable
@@ -75,6 +76,14 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// is floored to this.
   static const double minimumElapsedSeconds = 0.001;
 
+  /// How far past the last real fix [projectedDelta] will extrapolate. A
+  /// phone at ~1 Hz leaves under a second of genuine gap to cover; this is
+  /// slack for a slow tick, not licence to dead-reckon through a dropped
+  /// receiver.
+  static const Duration _maxProjection = Duration(milliseconds: 1500);
+
+  static const double metresPerSecondPerMph = 0.44704;
+
   StreamSubscription<PositionFix>? _subscription;
   LapCrossingDetector? _detector;
   LapTimerSetup? _setup;
@@ -99,7 +108,19 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// reference a driver is actually chasing, and it is what the tile above the
   /// readout names.
   LapTrace? _bestLapTrace;
+
+  /// The fastest lap ever driven on this track configuration, seeded from
+  /// [personalBestReferenceProvider] when the session starts. Fixed for the
+  /// whole session — unlike [_bestLapTrace] it does not move when today beats
+  /// it, because the point of this reference is the record itself.
+  LapTrace? _personalBestTrace;
   LapTrace _currentLap = LapTrace();
+
+  /// The wall-clock instant and speed of the last fix folded into
+  /// [_currentLap], used only to dead-reckon [projectedDelta] between fixes —
+  /// never written into [LapTimerState] itself.
+  DateTime? _lastFixAt;
+  double? _lastFixSpeedMps;
 
   bool _disposed = false;
 
@@ -212,6 +233,20 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _lastLoggedOutcome = null;
     _bestLapTrace = null;
     _currentLap = LapTrace();
+    _lastFixAt = null;
+    _lastFixSpeedMps = null;
+
+    // Whatever the pre-start screen already warmed sitting in the cache —
+    // never a fetch of its own. `ref.exists` is the guard for that: reading
+    // the provider outright would create and run it right here if nothing
+    // had, which is exactly the fetch this is meant to avoid. A session
+    // whose reference isn't warm yet simply starts with none, same as a
+    // first-ever visit to a track.
+    final AutoDisposeFutureProviderFamily<LapTrace?, String> reference =
+        personalBestReferenceProvider;
+    _personalBestTrace = ref.exists(reference(setup.trackConfigId))
+        ? ref.read(reference(setup.trackConfigId)).valueOrNull
+        : null;
 
     _set(
       LapTimerState(
@@ -329,11 +364,14 @@ class SessionRecorder extends Notifier<LapTimerState> {
     next = _applyBounds(next, fix);
     _recordSample(fix, sessionStart, next.currentLapNumber);
 
-    final Duration? delta = _updateTraces(fix, next);
+    final ({Duration? sessionDelta, Duration? allTimeDelta}) deltas =
+        _updateTraces(fix, next);
     next = next.copyWith(
       sampleCount: next.sampleCount + 1,
-      liveDelta: delta,
-      clearLiveDelta: delta == null,
+      liveDelta: deltas.sessionDelta,
+      clearLiveDelta: deltas.sessionDelta == null,
+      liveDeltaAllTime: deltas.allTimeDelta,
+      clearLiveDeltaAllTime: deltas.allTimeDelta == null,
     );
 
     _set(next);
@@ -358,6 +396,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
         currentLapNumber: 1,
         currentLapStartedAt: crossing,
         clearLiveDelta: true,
+        clearLiveDeltaAllTime: true,
       );
     }
 
@@ -379,6 +418,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
       bestLap: isBest ? lap : best,
       sessionBestSetAt: isBest ? crossing : current.sessionBestSetAt,
       clearLiveDelta: true,
+      clearLiveDeltaAllTime: true,
     );
   }
 
@@ -519,14 +559,73 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
   /// Extends the current lap's trace and returns the live gap to the session's
   /// best lap, or null while there is nothing honest to compare against.
-  Duration? _updateTraces(PositionFix fix, LapTimerState current) {
+  ({Duration? sessionDelta, Duration? allTimeDelta}) _updateTraces(
+    PositionFix fix,
+    LapTimerState current,
+  ) {
+    _lastFixAt = fix.timestamp;
+    _lastFixSpeedMps = fix.speedMph == null
+        ? null
+        : fix.speedMph! * metresPerSecondPerMph;
+
     final DateTime? lapStart = current.currentLapStartedAt;
-    if (lapStart == null) return null;
+    if (lapStart == null) return (sessionDelta: null, allTimeDelta: null);
 
     _currentLap.add(fix.position, fix.timestamp.difference(lapStart));
-    if (current.phase != LapTimerPhase.running) return null;
+    if (current.phase != LapTimerPhase.running) {
+      return (sessionDelta: null, allTimeDelta: null);
+    }
 
-    return liveDelta(reference: _bestLapTrace, current: _currentLap);
+    return (
+      sessionDelta: liveDelta(reference: _bestLapTrace, current: _currentLap),
+      allTimeDelta: liveDelta(
+        reference: _personalBestTrace,
+        current: _currentLap,
+      ),
+    );
+  }
+
+  /// A dead-reckoned account of the live delta as of [now], projected forward
+  /// from the last GPS fix at its own last known speed.
+  ///
+  /// The GPS updates roughly once a second; the screen ticks every frame. Left
+  /// alone, the delta would visibly step once a second next to a lap clock
+  /// that moves continuously. This is display-only — nothing here is stored,
+  /// and the next real fix always wins outright.
+  ///
+  /// Capped at [_maxProjection]: past that a fix has gone stale rather than
+  /// merely late, and projecting further would invent distance the car may
+  /// never have covered — braking for a corner the last fix didn't see coming.
+  Duration? projectedDelta({
+    required DateTime now,
+    required bool useAllTimeBest,
+  }) {
+    if (state.phase != LapTimerPhase.running) return null;
+    if (!_currentLap.isUsable) return null;
+
+    final LapTrace? reference = useAllTimeBest
+        ? _personalBestTrace
+        : _bestLapTrace;
+    if (reference == null || !reference.isUsable) return null;
+
+    final DateTime? lastFixAt = _lastFixAt;
+    if (lastFixAt == null) return null;
+
+    final Duration sinceLastFix = now.difference(lastFixAt);
+    final Duration projection = sinceLastFix < Duration.zero
+        ? Duration.zero
+        : sinceLastFix > _maxProjection
+        ? _maxProjection
+        : sinceLastFix;
+
+    final double speedMps = _lastFixSpeedMps ?? 0;
+    final double projectedDistance =
+        _currentLap.distanceMetres + speedMps * projection.inMicroseconds / 1e6;
+
+    final Duration? referenceTime = reference.timeAtDistance(projectedDistance);
+    if (referenceTime == null) return null;
+
+    return (_currentLap.elapsed + projection) - referenceTime;
   }
 
   Future<void> _flush({bool force = false}) async {

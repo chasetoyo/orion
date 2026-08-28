@@ -70,6 +70,7 @@ class LapTimerState {
     this.lastLap,
     this.bestLap,
     this.liveDelta,
+    this.liveDeltaAllTime,
     this.sessionBestSetAt,
     this.sampleCount = 0,
     this.isOutsideBounds = false,
@@ -103,6 +104,11 @@ class LapTimerState {
   /// lap completed, or the current one has not moved far enough to place
   /// itself on the reference.
   final Duration? liveDelta;
+
+  /// Gap to the all-time best lap on this track configuration, on the same
+  /// terms as [liveDelta]. Null whenever that is — no all-time reference
+  /// cached for this configuration, or nothing to place on it yet.
+  final Duration? liveDeltaAllTime;
 
   /// When the current best lap was set, so the screen can flash and then stop
   /// flashing. Not a bool: a flag would need clearing on a timer, and this
@@ -161,6 +167,7 @@ class LapTimerState {
     LapTime? lastLap,
     LapTime? bestLap,
     Duration? liveDelta,
+    Duration? liveDeltaAllTime,
     DateTime? sessionBestSetAt,
     int? sampleCount,
     bool? isOutsideBounds,
@@ -172,6 +179,7 @@ class LapTimerState {
     AppFailure? failure,
     bool clearFailure = false,
     bool clearLiveDelta = false,
+    bool clearLiveDeltaAllTime = false,
   }) {
     return LapTimerState(
       phase: phase ?? this.phase,
@@ -182,6 +190,9 @@ class LapTimerState {
       lastLap: lastLap ?? this.lastLap,
       bestLap: bestLap ?? this.bestLap,
       liveDelta: clearLiveDelta ? null : liveDelta ?? this.liveDelta,
+      liveDeltaAllTime: clearLiveDeltaAllTime
+          ? null
+          : liveDeltaAllTime ?? this.liveDeltaAllTime,
       sessionBestSetAt: sessionBestSetAt ?? this.sessionBestSetAt,
       sampleCount: sampleCount ?? this.sampleCount,
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
@@ -208,6 +219,7 @@ class LapTimerState {
           other.lastLap == lastLap &&
           other.bestLap == bestLap &&
           other.liveDelta == liveDelta &&
+          other.liveDeltaAllTime == liveDeltaAllTime &&
           other.sessionBestSetAt == sessionBestSetAt &&
           other.sampleCount == sampleCount &&
           other.isOutsideBounds == isOutsideBounds &&
@@ -228,14 +240,12 @@ class LapTimerState {
     lastLap,
     bestLap,
     liveDelta,
+    liveDeltaAllTime,
     sessionBestSetAt,
     sampleCount,
     isOutsideBounds,
     gpsLink,
     obdLink,
-    crossingReport,
-    lastAcceptedCrossing,
-    crossingCount,
-    failure,
+    Object.hash(crossingReport, lastAcceptedCrossing, crossingCount, failure),
   );
 }
