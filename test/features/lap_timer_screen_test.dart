@@ -20,6 +20,7 @@ import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
 import 'package:orion/features/tracks/presentation/track_editor_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
@@ -410,6 +411,7 @@ void main() {
     await store.startRecording(
       id: 'rec-1',
       trackConfigId: 'summit-club',
+      sessionType: SessionType.circuit,
       startedAt: DateTime.utc(2026, 7, 20, 10),
     );
     await store.appendSamples('rec-1', <RecordedSample>[
@@ -446,6 +448,7 @@ void main() {
     await store.startRecording(
       id: 'rec-1',
       trackConfigId: 'summit-club',
+      sessionType: SessionType.circuit,
       startedAt: DateTime.utc(2026, 7, 20, 10),
     );
     await store.finishRecording('rec-1', DateTime.utc(2026, 7, 20, 10, 20));
@@ -773,5 +776,90 @@ void main() {
     expect(find.text('Summit Point'), findsOneWidget);
     expect(find.text('Phone GPS'), findsOneWidget);
     expect(find.text('Start session'), findsOneWidget);
+  });
+
+  group('the discipline chooser', () {
+    testWidgets('switching to a free drive drops the track requirement', (
+      WidgetTester tester,
+    ) async {
+      // No track anywhere, which is the state that dead-ends the circuit
+      // timer entirely.
+      await tester.pumpWidget(_host(withTrack: false));
+      await tester.pumpAndSettle();
+      expect(find.byType(RlEmptyState), findsOneWidget);
+
+      await tester.tap(find.text('Free drive'));
+      await tester.pumpAndSettle();
+
+      // The empty state is gone: a free drive needs nowhere in particular.
+      expect(find.byType(RlEmptyState), findsNothing);
+      expect(find.text('Recorded, not timed'), findsOneWidget);
+      expect(find.text('No track'), findsOneWidget);
+      expect(find.text('Start session'), findsOneWidget);
+    });
+
+    testWidgets('a free drive opens the stopwatch and records its type', (
+      WidgetTester tester,
+    ) async {
+      final FakeRecordingStore store = FakeRecordingStore();
+      await tester.pumpWidget(_host(withTrack: false, recordingStore: store));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Free drive'));
+      await tester.pumpAndSettle();
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(LapTimerScreen)),
+      );
+
+      await tester.tap(find.text('Start session'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final RecordedSession recording = (await store.recordingById(id))!;
+      expect(recording.sessionType, SessionType.freeDrive);
+      // Nothing was selected, so nothing is attached — and the server takes
+      // the two independently.
+      expect(recording.trackConfigId, isNull);
+
+      await tester.runAsync(
+        () => container.read(sessionRecorderProvider.notifier).stop(),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    });
+
+    testWidgets('a hill climb keeps the track the timer already had', (
+      WidgetTester tester,
+    ) async {
+      final FakeRecordingStore store = FakeRecordingStore();
+      await tester.pumpWidget(_host(recordingStore: store));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Hill climb'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Summit Point'), findsOneWidget);
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(LapTimerScreen)),
+      );
+
+      await tester.tap(find.text('Start session'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final RecordedSession recording = (await store.recordingById(id))!;
+      expect(recording.sessionType, SessionType.hillClimb);
+      expect(recording.trackConfigId, 'summit-club');
+
+      await tester.runAsync(
+        () => container.read(sessionRecorderProvider.notifier).stop(),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    });
   });
 }

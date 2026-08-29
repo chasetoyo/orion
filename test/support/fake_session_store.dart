@@ -185,6 +185,7 @@ StoredSession storedSession({
   String? configName = 'Club',
   DateTime? startedAt,
   SessionStatus? status = SessionStatus.closed,
+  SessionType? sessionType,
   StoredSessionSummary? summary,
 }) {
   return StoredSession(
@@ -194,6 +195,7 @@ StoredSession storedSession({
     configName: configName,
     startedAt: startedAt,
     status: status,
+    sessionType: sessionType,
     summary: summary,
   );
 }

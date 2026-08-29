@@ -9,12 +9,14 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
+import '../../../../services/api/models/api_session.dart';
 import '../../../../services/database/recorded_session.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_card.dart';
 import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
+import '../../../lap_timer/presentation/widgets/session_type_bar.dart';
 import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/session_filters.dart';
@@ -55,7 +57,7 @@ class SessionRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final String trackName = listing.trackName ?? strings.sessionsUnknownTrack;
+    final String trackName = _title(strings);
 
     return Padding(
       // The gap between cards, and the page gutter — see [TrackRow], which
@@ -98,7 +100,7 @@ class SessionRow extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        _title(strings),
+                        trackName,
                         style: context.typography.titleMedium,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -146,24 +148,48 @@ class SessionRow extends ConsumerWidget {
   /// A recording knows its own lap count before anything has been uploaded;
   /// a synced session takes the server's, which is null until the summary is
   /// computed.
-  int? get _lapCount => switch (listing) {
-    SyncedSessionListing(:final StoredSession session) =>
-      session.summary?.lapCount,
-    PendingSessionListing(:final RecordedSession recording) =>
-      recording.lapCount,
-  };
+  int? get _lapCount {
+    // An untimed session genuinely has none, and "0 laps" reads as a drive
+    // that failed to record any rather than as one that was never counting.
+    if (!listing.timesLaps) return null;
+    return switch (listing) {
+      SyncedSessionListing(:final StoredSession session) =>
+        session.summary?.lapCount,
+      PendingSessionListing(:final RecordedSession recording) =>
+        recording.lapCount,
+    };
+  }
 
   String _title(AppStrings strings) {
     if (grouping == SessionGrouping.track && listing.configName != null) {
       return listing.configName!;
     }
-    return listing.trackName ?? strings.sessionsUnknownTrack;
+    final String? trackName = listing.trackName;
+    if (trackName != null) return trackName;
+
+    // **"Unknown track" is a sync problem; a free drive is not.** An untimed
+    // session with no track attached is exactly what the driver asked for, and
+    // a row that reports it as a missing name sends them looking for a fault.
+    // Named by its discipline instead, which is the only true thing the row
+    // has to lead with.
+    final SessionType? type = listing.sessionType;
+    if (type != null && !type.timesLaps) return type.label(strings);
+    return strings.sessionsUnknownTrack;
   }
 
   String _subtitle(AppStrings strings) {
     final bool titleIsConfig =
         grouping == SessionGrouping.track && listing.configName != null;
+    final SessionType? type = listing.sessionType;
+
     final List<String> parts = <String>[
+      // Only where it isn't already the title, and never for a circuit — every
+      // row in this list was one until now, so saying so on all of them would
+      // add a word to every line to distinguish nothing.
+      if (type != null &&
+          !type.timesLaps &&
+          _title(strings) != type.label(strings))
+        type.label(strings),
       if (!titleIsConfig && listing.configName != null) listing.configName!,
       if (grouping != SessionGrouping.date && listing.startedAt != null)
         DateFormatting.mediumDate(listing.startedAt!, strings.localeName),

@@ -17,6 +17,7 @@ class StoredSession {
     required this.userId,
     this.trackConfigId,
     this.status,
+    this.sessionType,
     this.startedAt,
     this.endedAt,
     this.createdAt,
@@ -30,6 +31,18 @@ class StoredSession {
   final String userId;
   final String? trackConfigId;
   final SessionStatus? status;
+
+  /// Nullable here where it is required on a local recording: this side is a
+  /// cache of a server row, and a session synced down by a build that predates
+  /// the column — or from a Perseus that omitted it — has nothing to say. A
+  /// screen reading this treats null as "assume laps", which is how every
+  /// session behaved before the field existed.
+  final SessionType? sessionType;
+
+  /// Whether this session was driven with lap timing at all. Null reads as
+  /// yes — see [sessionType].
+  bool get timesLaps => sessionType?.timesLaps ?? true;
+
   final DateTime? startedAt;
 
   /// Null while the session is still open.

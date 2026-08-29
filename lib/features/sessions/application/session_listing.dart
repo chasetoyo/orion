@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../services/api/models/api_session.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/stored_session.dart';
 import 'session_filters.dart';
@@ -26,6 +27,16 @@ sealed class SessionListing {
   DateTime? get startedAt;
   String? get trackName;
   String? get configName;
+
+  /// The discipline, where the row knows it. Null only on a synced session
+  /// from a build or a server that predates the field — a local recording
+  /// always has one. A row reads null as "circuit", which is what every
+  /// session written before the field existed was.
+  SessionType? get sessionType;
+
+  /// Whether this drive had laps timed at all, and so whether a row with no
+  /// lap time and no score is a gap or the answer.
+  bool get timesLaps => sessionType?.timesLaps ?? true;
 
   /// Whether this is still on its way to the server, and so pinned to the top
   /// of the list regardless of sort.
@@ -58,6 +69,9 @@ class SyncedSessionListing extends SessionListing {
   String? get configName => session.configName;
 
   @override
+  SessionType? get sessionType => session.sessionType;
+
+  @override
   bool get isPending => false;
 }
 
@@ -87,6 +101,9 @@ class PendingSessionListing extends SessionListing {
 
   @override
   final String? configName;
+
+  @override
+  SessionType? get sessionType => recording.sessionType;
 
   @override
   bool get isPending => true;

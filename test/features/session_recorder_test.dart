@@ -11,6 +11,7 @@ import 'package:orion/core/units/measured_acceleration.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
@@ -1061,6 +1062,112 @@ void main() {
       // Nothing stored, so the defaults are used — pairing an adapter is
       // enough to start logging without a trip to a settings screen.
       expect(bluetooth.obdRequests.single.channels, isNotEmpty);
+    });
+  });
+
+  group('an untimed session', () {
+    const LapTimerSetup freeDrive = LapTimerSetup.untimed(
+      sessionType: SessionType.freeDrive,
+    );
+
+    test(
+      'never leaves the out-lap, however many times it crosses a line',
+      () async {
+        final ProviderContainer container = containerWith();
+        final SessionRecorder recorder = container.read(
+          sessionRecorderProvider.notifier,
+        );
+
+        await recorder.start(freeDrive, now: origin);
+        // The same route that produces three timed laps on a circuit. With no
+        // start line there is no detector to offer it to, so none of it counts.
+        await drive(passAt(10));
+        await drive(passAt(30));
+        await drive(passAt(50));
+        await recorder.stop();
+
+        final LapTimerState state = container.read(sessionRecorderProvider);
+        expect(state.currentLapNumber, 0);
+        expect(state.lastLap, isNull);
+        expect(state.bestLap, isNull);
+
+        final RecordedSession? recording = await store.recordingById(
+          state.recordingId!,
+        );
+        expect(recording, isNotNull);
+        expect(recording!.sessionType, SessionType.freeDrive);
+        // Which is what makes the summary and playback screens work unchanged:
+        // one open "out lap" holding the whole drive.
+        expect(recording.lapCount, 0);
+
+        final List<RecordedSample> samples = await store.samplesFor(
+          state.recordingId!,
+        );
+        expect(samples, isNotEmpty);
+        expect(
+          samples.every((RecordedSample sample) => sample.lapNumber == 0),
+          isTrue,
+        );
+      },
+    );
+
+    test('stays armed rather than reaching the running phase', () async {
+      final ProviderContainer container = containerWith();
+
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(freeDrive, now: origin);
+      await drive(passAt(10));
+
+      expect(
+        container.read(sessionRecorderProvider).phase,
+        LapTimerPhase.armed,
+      );
+    });
+
+    test('runs until stopped, however far it drives', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(freeDrive, now: origin);
+      // Well outside `circuit`, and for far longer than `boundsExitGrace`.
+      // A circuit session would have ended itself here; a free drive has no
+      // bounds to be outside of, because it has no track.
+      await drive(<PositionFix>[
+        fixAt(lng: 5, lat: 5, seconds: 10),
+        fixAt(lng: 5.01, lat: 5, seconds: 200),
+        fixAt(lng: 5.02, lat: 5, seconds: 400),
+      ]);
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      expect(state.phase.isRecording, isTrue);
+      expect(state.isOutsideBounds, isFalse);
+    });
+
+    test('a hill climb can still name the layout it was run at', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(
+        const LapTimerSetup.untimed(
+          sessionType: SessionType.hillClimb,
+          trackConfigId: 'summit-point-club',
+        ),
+        now: origin,
+      );
+      await drive(passAt(10));
+      await recorder.stop();
+
+      final RecordedSession recording = (await store.recordingById(
+        container.read(sessionRecorderProvider).recordingId!,
+      ))!;
+      // Track and discipline are independent on the wire, and here.
+      expect(recording.trackConfigId, 'summit-point-club');
+      expect(recording.sessionType, SessionType.hillClimb);
     });
   });
 

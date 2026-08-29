@@ -9,6 +9,7 @@ import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_session.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -18,6 +19,7 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_stat_tile.dart';
+import '../../lap_timer/presentation/widgets/session_type_bar.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
@@ -195,11 +197,7 @@ class _SummaryBody extends ConsumerWidget {
             ),
             child: session.hasSummary
                 ? _ScoredSummary(summary: session.summary!, units: units)
-                : RlEmptyState(
-                    icon: Icons.hourglass_top_rounded,
-                    title: strings.sessionSummaryScoringTitle,
-                    message: strings.sessionSummaryScoringBody,
-                  ),
+                : _Unscored(session: session),
           ),
         ),
 
@@ -285,6 +283,41 @@ class _SummaryBody extends ConsumerWidget {
         },
       ),
     ];
+  }
+}
+
+/// Why there is no score, told apart.
+///
+/// **"Scoring in progress" is only true of a circuit session.** Perseus
+/// computes summaries asynchronously, so a circuit session with none yet is
+/// genuinely still being worked on and "check back shortly" is honest. Nothing
+/// will ever score a free drive — there are no laps to score — and telling
+/// that driver to wait is an empty state that never resolves, for a session
+/// that is not broken. The discipline is the only thing that separates the
+/// two, which is why it had to be known client-side at all.
+class _Unscored extends StatelessWidget {
+  const _Unscored({required this.session});
+
+  final StoredSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final SessionType? type = session.sessionType;
+
+    if (type == null || type.timesLaps) {
+      return RlEmptyState(
+        icon: Icons.hourglass_top_rounded,
+        title: strings.sessionSummaryScoringTitle,
+        message: strings.sessionSummaryScoringBody,
+      );
+    }
+
+    return RlEmptyState(
+      icon: type.icon,
+      title: strings.sessionSummaryUnscoredTitle,
+      message: strings.sessionSummaryUnscoredBody(type.phrase(strings)),
+    );
   }
 }
 

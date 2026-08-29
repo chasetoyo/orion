@@ -79,6 +79,28 @@ void main() {
     expect(find.byType(RatingRadar), findsNothing);
   });
 
+  testWidgets('an untimed session says it will never be scored', (
+    WidgetTester tester,
+  ) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        trackName: null,
+        configName: null,
+        sessionType: SessionType.freeDrive,
+      ),
+    ]);
+
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // "Check back shortly" would be a wait that never ends: nothing scores a
+    // free drive, so the empty state has to say so rather than imply a delay.
+    expect(find.text('Scoring in progress'), findsNothing);
+    expect(find.text('No lap scoring'), findsOneWidget);
+    expect(find.textContaining('free drive isn\'t timed'), findsOneWidget);
+  });
+
   testWidgets('the fastest lap is green and the slowest is red', (
     WidgetTester tester,
   ) async {

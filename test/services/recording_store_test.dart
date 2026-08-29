@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/drift/app_database.dart';
 import 'package:orion/services/database/drift/drift_recording_store.dart';
 import 'package:orion/services/database/recorded_session.dart';
@@ -19,7 +20,7 @@ class _NextSchemaDatabase extends AppDatabase {
   _NextSchemaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 9;
 }
 
 DateTime _at(int second) => DateTime.utc(2026, 7, 26, 10, 0, second);
@@ -53,6 +54,7 @@ void main() {
     return store.startRecording(
       id: id,
       trackConfigId: 'summit-point-club',
+      sessionType: SessionType.circuit,
       startedAt: _at(0),
     );
   }
@@ -186,11 +188,13 @@ void main() {
       await store.startRecording(
         id: 'newer',
         trackConfigId: null,
+        sessionType: SessionType.circuit,
         startedAt: _at(500),
       );
       await store.startRecording(
         id: 'older',
         trackConfigId: null,
+        sessionType: SessionType.circuit,
         startedAt: _at(100),
       );
       await store.finishRecording('newer', _at(600));
@@ -263,11 +267,13 @@ void main() {
       await store.startRecording(
         id: 'older',
         trackConfigId: null,
+        sessionType: SessionType.circuit,
         startedAt: _at(100),
       );
       await store.startRecording(
         id: 'newer',
         trackConfigId: null,
+        sessionType: SessionType.circuit,
         startedAt: _at(500),
       );
 
@@ -332,11 +338,52 @@ void main() {
         await upgradedStore.startRecording(
           id: 'after-upgrade',
           trackConfigId: null,
+          sessionType: SessionType.circuit,
           startedAt: _at(0),
         );
         expect(await upgradedStore.recordingById('after-upgrade'), isNotNull);
       },
     );
+
+    test('a v7 file gains session_type, backfilled to circuit', () async {
+      silenceMultiInstanceWarning();
+      final File file = await temporaryDatabaseFile();
+
+      // A genuine schema-7 file: a recording written before the column
+      // existed, then the column removed and the version wound back.
+      final AppDatabase v7 = AppDatabase(NativeDatabase(file));
+      final RecordingStore v7Store = DriftRecordingStore(v7);
+      await v7Store.startRecording(
+        id: 'from-v7',
+        trackConfigId: 'summit-point-club',
+        sessionType: SessionType.circuit,
+        startedAt: _at(0),
+      );
+      await v7Store.appendSamples('from-v7', <RecordedSample>[
+        _sample(lapNumber: 1, second: 2),
+      ]);
+      await v7Store.finishRecording('from-v7', _at(600));
+      await v7.customStatement(
+        'ALTER TABLE recorded_session_rows DROP COLUMN session_type',
+      );
+      await v7.customStatement('PRAGMA user_version = 7');
+      await v7.close();
+
+      final AppDatabase upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final RecordingStore upgradedStore = DriftRecordingStore(upgraded);
+
+      final RecordedSession? recording = await upgradedStore.recordingById(
+        'from-v7',
+      );
+      expect(recording, isNotNull);
+      // Every drive recorded before v8 was a circuit session, because
+      // nothing else could be recorded then. Without the backfill it would
+      // upload with no session_type and 400 forever.
+      expect(recording!.sessionType, SessionType.circuit);
+      expect(await upgradedStore.samplesFor('from-v7'), hasLength(1));
+      expect(await upgradedStore.nextPendingUpload(), isNotNull);
+    });
 
     test('a v3 file gains the OBD columns and keeps its samples', () async {
       silenceMultiInstanceWarning();
@@ -349,6 +396,7 @@ void main() {
       await v3Store.startRecording(
         id: 'from-v3',
         trackConfigId: 'summit-point-club',
+        sessionType: SessionType.circuit,
         startedAt: _at(0),
       );
       await v3Store.appendSamples('from-v3', <RecordedSample>[
@@ -361,6 +409,11 @@ void main() {
       );
       await v3.customStatement(
         'ALTER TABLE recorded_sample_rows DROP COLUMN obd_update',
+      );
+      // v8's column too — a genuine v3 file predates it, and leaving it here
+      // would make the upgrade add a column that already exists.
+      await v3.customStatement(
+        'ALTER TABLE recorded_session_rows DROP COLUMN session_type',
       );
       await v3.customStatement('PRAGMA user_version = 3');
       await v3.close();
@@ -410,6 +463,7 @@ void main() {
       await v3Store.startRecording(
         id: 'survives',
         trackConfigId: 'summit-point-club',
+        sessionType: SessionType.circuit,
         startedAt: _at(0),
       );
       await v3Store.appendSamples('survives', <RecordedSample>[

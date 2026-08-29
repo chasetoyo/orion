@@ -22,6 +22,16 @@ class RecordedSessionRows extends Table {
   /// and a track deleted upstream shouldn't strand a recording locally.
   TextColumn get trackConfigId => text().nullable()();
 
+  /// The discipline the driver chose before arming the timer, by its wire
+  /// name. Not nullable: `POST /sessions/backfill` requires it, so a row that
+  /// reached this table without one could never be uploaded.
+  ///
+  /// The default is what backfills rows written before this column existed —
+  /// every one of them was a circuit session, because nothing else could be
+  /// recorded then. Perseus defaulted its own column the same way and for the
+  /// same reason.
+  TextColumn get sessionType => text().withDefault(const Constant('circuit'))();
+
   DateTimeColumn get startedAt => dateTime()();
 
   /// Null while recording is still in progress. A row in this state on app

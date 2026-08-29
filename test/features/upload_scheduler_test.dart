@@ -4,6 +4,7 @@ import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/shell/application/upload_scheduler.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/connectivity/connectivity_providers.dart';
@@ -97,6 +98,7 @@ void main() {
     await recordings.startRecording(
       id: id,
       trackConfigId: 'summit-point-club',
+      sessionType: SessionType.circuit,
       startedAt: at(0),
     );
     await recordings.appendSamples(id, <RecordedSample>[sample(1)]);

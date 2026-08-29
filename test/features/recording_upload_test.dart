@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/features/lap_timer/application/recording_upload_controller.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/backfill_request.dart';
 import 'package:orion/services/api/sessions_api.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -72,6 +73,7 @@ void main() {
     await store.startRecording(
       id: id,
       trackConfigId: 'summit-point-club',
+      sessionType: SessionType.circuit,
       startedAt: at(0),
     );
     await store.appendSamples(
@@ -86,10 +88,46 @@ void main() {
   }
 
   group('BackfillRequest', () {
+    test('always names the discipline, even for a trackless session', () {
+      final BackfillRequest request = BackfillRequest(
+        uploadId: 'rec-1',
+        trackConfigId: null,
+        sessionType: SessionType.freeDrive,
+        startedAt: at(0),
+        endedAt: at(600),
+        samples: <RecordedSample>[sample(lapNumber: 0, second: 10)],
+      );
+
+      final Map<String, Object?> json = request.toJson();
+
+      // Unconditional, unlike track_config_id beside it: Perseus 400s a
+      // backfill with no session_type, and a 400 on upload is a drive the
+      // driver cannot rescue.
+      expect(json['session_type'], 'free_drive');
+      expect(json.containsKey('track_config_id'), isFalse);
+    });
+
+    test('carries the recording\'s own type through fromRecording', () {
+      final BackfillRequest request = BackfillRequest.fromRecording(
+        recording: RecordedSession(
+          id: 'rec-1',
+          sessionType: SessionType.hillClimb,
+          startedAt: at(0),
+          uploadState: RecordingUploadState.pending,
+          createdAt: at(0),
+        ),
+        samples: <RecordedSample>[sample(lapNumber: 0, second: 10)],
+        endedAt: at(600),
+      );
+
+      expect(request.toJson()['session_type'], 'hill_climb');
+    });
+
     test('sorts samples ascending by recorded time', () {
       final BackfillRequest request = BackfillRequest(
         uploadId: 'rec-1',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
         endedAt: at(600),
         samples: <RecordedSample>[
@@ -121,6 +159,7 @@ void main() {
       final BackfillRequest request = BackfillRequest(
         uploadId: 'rec-1',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
         endedAt: at(600),
         samples: <RecordedSample>[sample(lapNumber: 0, second: 1, elapsedS: 0)],
@@ -141,6 +180,7 @@ void main() {
       final BackfillRequest request = BackfillRequest(
         uploadId: 'rec-1',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
         endedAt: at(600),
         samples: <RecordedSample>[
@@ -163,6 +203,7 @@ void main() {
       final BackfillRequest request = BackfillRequest(
         uploadId: 'rec-1',
         trackConfigId: null,
+        sessionType: SessionType.circuit,
         startedAt: at(0),
         endedAt: at(600),
         samples: <RecordedSample>[sample(lapNumber: 0, second: 1)],
@@ -333,6 +374,7 @@ void main() {
       await store.startRecording(
         id: 'empty',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
       );
       await store.finishRecording('empty', at(10));
@@ -526,6 +568,7 @@ void main() {
       await store.startRecording(
         id: 'crashed',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
       );
       await store.appendSamples('crashed', <RecordedSample>[

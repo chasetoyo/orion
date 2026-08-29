@@ -1453,6 +1453,17 @@ class $SessionRowsTable extends SessionRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sessionTypeMeta = const VerificationMeta(
+    'sessionType',
+  );
+  @override
+  late final GeneratedColumn<String> sessionType = GeneratedColumn<String>(
+    'session_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startedAtMeta = const VerificationMeta(
     'startedAt',
   );
@@ -1503,6 +1514,7 @@ class $SessionRowsTable extends SessionRows
     userId,
     trackConfigId,
     status,
+    sessionType,
     startedAt,
     endedAt,
     createdAt,
@@ -1546,6 +1558,15 @@ class $SessionRowsTable extends SessionRows
       context.handle(
         _statusMeta,
         status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('session_type')) {
+      context.handle(
+        _sessionTypeMeta,
+        sessionType.isAcceptableOrUnknown(
+          data['session_type']!,
+          _sessionTypeMeta,
+        ),
       );
     }
     if (data.containsKey('started_at')) {
@@ -1597,6 +1618,10 @@ class $SessionRowsTable extends SessionRows
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       ),
+      sessionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_type'],
+      ),
       startedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}started_at'],
@@ -1635,6 +1660,11 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   /// unrecognised future value round-trips through an older build untouched —
   /// same reasoning as [TrackRows.trackType].
   final String? status;
+
+  /// `circuit` / `hill_climb` / `free_drive` / `drag`, denormalised for the
+  /// same reason as [status]. Nullable because this is a cache: a row synced
+  /// before Perseus grew the column has none, and the next full sync fills it.
+  final String? sessionType;
   final DateTime? startedAt;
 
   /// Null while the session is still open.
@@ -1646,6 +1676,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     required this.userId,
     this.trackConfigId,
     this.status,
+    this.sessionType,
     this.startedAt,
     this.endedAt,
     this.createdAt,
@@ -1661,6 +1692,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     }
     if (!nullToAbsent || status != null) {
       map['status'] = Variable<String>(status);
+    }
+    if (!nullToAbsent || sessionType != null) {
+      map['session_type'] = Variable<String>(sessionType);
     }
     if (!nullToAbsent || startedAt != null) {
       map['started_at'] = Variable<DateTime>(startedAt);
@@ -1687,6 +1721,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       status: status == null && nullToAbsent
           ? const Value.absent()
           : Value(status),
+      sessionType: sessionType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionType),
       startedAt: startedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(startedAt),
@@ -1712,6 +1749,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       userId: serializer.fromJson<String>(json['userId']),
       trackConfigId: serializer.fromJson<String?>(json['trackConfigId']),
       status: serializer.fromJson<String?>(json['status']),
+      sessionType: serializer.fromJson<String?>(json['sessionType']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
@@ -1726,6 +1764,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       'userId': serializer.toJson<String>(userId),
       'trackConfigId': serializer.toJson<String?>(trackConfigId),
       'status': serializer.toJson<String?>(status),
+      'sessionType': serializer.toJson<String?>(sessionType),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'createdAt': serializer.toJson<DateTime?>(createdAt),
@@ -1738,6 +1777,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     String? userId,
     Value<String?> trackConfigId = const Value.absent(),
     Value<String?> status = const Value.absent(),
+    Value<String?> sessionType = const Value.absent(),
     Value<DateTime?> startedAt = const Value.absent(),
     Value<DateTime?> endedAt = const Value.absent(),
     Value<DateTime?> createdAt = const Value.absent(),
@@ -1749,6 +1789,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
         ? trackConfigId.value
         : this.trackConfigId,
     status: status.present ? status.value : this.status,
+    sessionType: sessionType.present ? sessionType.value : this.sessionType,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     createdAt: createdAt.present ? createdAt.value : this.createdAt,
@@ -1762,6 +1803,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ? data.trackConfigId.value
           : this.trackConfigId,
       status: data.status.present ? data.status.value : this.status,
+      sessionType: data.sessionType.present
+          ? data.sessionType.value
+          : this.sessionType,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -1776,6 +1820,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ..write('userId: $userId, ')
           ..write('trackConfigId: $trackConfigId, ')
           ..write('status: $status, ')
+          ..write('sessionType: $sessionType, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('createdAt: $createdAt, ')
@@ -1790,6 +1835,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     userId,
     trackConfigId,
     status,
+    sessionType,
     startedAt,
     endedAt,
     createdAt,
@@ -1803,6 +1849,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           other.userId == this.userId &&
           other.trackConfigId == this.trackConfigId &&
           other.status == this.status &&
+          other.sessionType == this.sessionType &&
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.createdAt == this.createdAt &&
@@ -1814,6 +1861,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String> userId;
   final Value<String?> trackConfigId;
   final Value<String?> status;
+  final Value<String?> sessionType;
   final Value<DateTime?> startedAt;
   final Value<DateTime?> endedAt;
   final Value<DateTime?> createdAt;
@@ -1824,6 +1872,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     this.userId = const Value.absent(),
     this.trackConfigId = const Value.absent(),
     this.status = const Value.absent(),
+    this.sessionType = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1835,6 +1884,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     required String userId,
     this.trackConfigId = const Value.absent(),
     this.status = const Value.absent(),
+    this.sessionType = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1847,6 +1897,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Expression<String>? userId,
     Expression<String>? trackConfigId,
     Expression<String>? status,
+    Expression<String>? sessionType,
     Expression<DateTime>? startedAt,
     Expression<DateTime>? endedAt,
     Expression<DateTime>? createdAt,
@@ -1858,6 +1909,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       if (userId != null) 'user_id': userId,
       if (trackConfigId != null) 'track_config_id': trackConfigId,
       if (status != null) 'status': status,
+      if (sessionType != null) 'session_type': sessionType,
       if (startedAt != null) 'started_at': startedAt,
       if (endedAt != null) 'ended_at': endedAt,
       if (createdAt != null) 'created_at': createdAt,
@@ -1871,6 +1923,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Value<String>? userId,
     Value<String?>? trackConfigId,
     Value<String?>? status,
+    Value<String?>? sessionType,
     Value<DateTime?>? startedAt,
     Value<DateTime?>? endedAt,
     Value<DateTime?>? createdAt,
@@ -1882,6 +1935,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       userId: userId ?? this.userId,
       trackConfigId: trackConfigId ?? this.trackConfigId,
       status: status ?? this.status,
+      sessionType: sessionType ?? this.sessionType,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
       createdAt: createdAt ?? this.createdAt,
@@ -1904,6 +1958,9 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
+    }
+    if (sessionType.present) {
+      map['session_type'] = Variable<String>(sessionType.value);
     }
     if (startedAt.present) {
       map['started_at'] = Variable<DateTime>(startedAt.value);
@@ -1930,6 +1987,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
           ..write('userId: $userId, ')
           ..write('trackConfigId: $trackConfigId, ')
           ..write('status: $status, ')
+          ..write('sessionType: $sessionType, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('createdAt: $createdAt, ')
@@ -4295,6 +4353,18 @@ class $RecordedSessionRowsTable extends RecordedSessionRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sessionTypeMeta = const VerificationMeta(
+    'sessionType',
+  );
+  @override
+  late final GeneratedColumn<String> sessionType = GeneratedColumn<String>(
+    'session_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('circuit'),
+  );
   static const VerificationMeta _startedAtMeta = const VerificationMeta(
     'startedAt',
   );
@@ -4365,6 +4435,7 @@ class $RecordedSessionRowsTable extends RecordedSessionRows
   List<GeneratedColumn> get $columns => [
     id,
     trackConfigId,
+    sessionType,
     startedAt,
     endedAt,
     uploadState,
@@ -4395,6 +4466,15 @@ class $RecordedSessionRowsTable extends RecordedSessionRows
         trackConfigId.isAcceptableOrUnknown(
           data['track_config_id']!,
           _trackConfigIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('session_type')) {
+      context.handle(
+        _sessionTypeMeta,
+        sessionType.isAcceptableOrUnknown(
+          data['session_type']!,
+          _sessionTypeMeta,
         ),
       );
     }
@@ -4466,6 +4546,10 @@ class $RecordedSessionRowsTable extends RecordedSessionRows
         DriftSqlType.string,
         data['${effectivePrefix}track_config_id'],
       ),
+      sessionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_type'],
+      )!,
       startedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}started_at'],
@@ -4509,6 +4593,16 @@ class RecordedSessionRow extends DataClass
   /// same reason as on the wire: the server permits a session with no config,
   /// and a track deleted upstream shouldn't strand a recording locally.
   final String? trackConfigId;
+
+  /// The discipline the driver chose before arming the timer, by its wire
+  /// name. Not nullable: `POST /sessions/backfill` requires it, so a row that
+  /// reached this table without one could never be uploaded.
+  ///
+  /// The default is what backfills rows written before this column existed —
+  /// every one of them was a circuit session, because nothing else could be
+  /// recorded then. Perseus defaulted its own column the same way and for the
+  /// same reason.
+  final String sessionType;
   final DateTime startedAt;
 
   /// Null while recording is still in progress. A row in this state on app
@@ -4531,6 +4625,7 @@ class RecordedSessionRow extends DataClass
   const RecordedSessionRow({
     required this.id,
     this.trackConfigId,
+    required this.sessionType,
     required this.startedAt,
     this.endedAt,
     required this.uploadState,
@@ -4545,6 +4640,7 @@ class RecordedSessionRow extends DataClass
     if (!nullToAbsent || trackConfigId != null) {
       map['track_config_id'] = Variable<String>(trackConfigId);
     }
+    map['session_type'] = Variable<String>(sessionType);
     map['started_at'] = Variable<DateTime>(startedAt);
     if (!nullToAbsent || endedAt != null) {
       map['ended_at'] = Variable<DateTime>(endedAt);
@@ -4566,6 +4662,7 @@ class RecordedSessionRow extends DataClass
       trackConfigId: trackConfigId == null && nullToAbsent
           ? const Value.absent()
           : Value(trackConfigId),
+      sessionType: Value(sessionType),
       startedAt: Value(startedAt),
       endedAt: endedAt == null && nullToAbsent
           ? const Value.absent()
@@ -4589,6 +4686,7 @@ class RecordedSessionRow extends DataClass
     return RecordedSessionRow(
       id: serializer.fromJson<String>(json['id']),
       trackConfigId: serializer.fromJson<String?>(json['trackConfigId']),
+      sessionType: serializer.fromJson<String>(json['sessionType']),
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       uploadState: serializer.fromJson<String>(json['uploadState']),
@@ -4603,6 +4701,7 @@ class RecordedSessionRow extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'trackConfigId': serializer.toJson<String?>(trackConfigId),
+      'sessionType': serializer.toJson<String>(sessionType),
       'startedAt': serializer.toJson<DateTime>(startedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'uploadState': serializer.toJson<String>(uploadState),
@@ -4615,6 +4714,7 @@ class RecordedSessionRow extends DataClass
   RecordedSessionRow copyWith({
     String? id,
     Value<String?> trackConfigId = const Value.absent(),
+    String? sessionType,
     DateTime? startedAt,
     Value<DateTime?> endedAt = const Value.absent(),
     String? uploadState,
@@ -4626,6 +4726,7 @@ class RecordedSessionRow extends DataClass
     trackConfigId: trackConfigId.present
         ? trackConfigId.value
         : this.trackConfigId,
+    sessionType: sessionType ?? this.sessionType,
     startedAt: startedAt ?? this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     uploadState: uploadState ?? this.uploadState,
@@ -4643,6 +4744,9 @@ class RecordedSessionRow extends DataClass
       trackConfigId: data.trackConfigId.present
           ? data.trackConfigId.value
           : this.trackConfigId,
+      sessionType: data.sessionType.present
+          ? data.sessionType.value
+          : this.sessionType,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       uploadState: data.uploadState.present
@@ -4663,6 +4767,7 @@ class RecordedSessionRow extends DataClass
     return (StringBuffer('RecordedSessionRow(')
           ..write('id: $id, ')
           ..write('trackConfigId: $trackConfigId, ')
+          ..write('sessionType: $sessionType, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('uploadState: $uploadState, ')
@@ -4677,6 +4782,7 @@ class RecordedSessionRow extends DataClass
   int get hashCode => Object.hash(
     id,
     trackConfigId,
+    sessionType,
     startedAt,
     endedAt,
     uploadState,
@@ -4690,6 +4796,7 @@ class RecordedSessionRow extends DataClass
       (other is RecordedSessionRow &&
           other.id == this.id &&
           other.trackConfigId == this.trackConfigId &&
+          other.sessionType == this.sessionType &&
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.uploadState == this.uploadState &&
@@ -4701,6 +4808,7 @@ class RecordedSessionRow extends DataClass
 class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   final Value<String> id;
   final Value<String?> trackConfigId;
+  final Value<String> sessionType;
   final Value<DateTime> startedAt;
   final Value<DateTime?> endedAt;
   final Value<String> uploadState;
@@ -4711,6 +4819,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   const RecordedSessionRowsCompanion({
     this.id = const Value.absent(),
     this.trackConfigId = const Value.absent(),
+    this.sessionType = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.uploadState = const Value.absent(),
@@ -4722,6 +4831,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   RecordedSessionRowsCompanion.insert({
     required String id,
     this.trackConfigId = const Value.absent(),
+    this.sessionType = const Value.absent(),
     required DateTime startedAt,
     this.endedAt = const Value.absent(),
     required String uploadState,
@@ -4736,6 +4846,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   static Insertable<RecordedSessionRow> custom({
     Expression<String>? id,
     Expression<String>? trackConfigId,
+    Expression<String>? sessionType,
     Expression<DateTime>? startedAt,
     Expression<DateTime>? endedAt,
     Expression<String>? uploadState,
@@ -4747,6 +4858,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (trackConfigId != null) 'track_config_id': trackConfigId,
+      if (sessionType != null) 'session_type': sessionType,
       if (startedAt != null) 'started_at': startedAt,
       if (endedAt != null) 'ended_at': endedAt,
       if (uploadState != null) 'upload_state': uploadState,
@@ -4760,6 +4872,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   RecordedSessionRowsCompanion copyWith({
     Value<String>? id,
     Value<String?>? trackConfigId,
+    Value<String>? sessionType,
     Value<DateTime>? startedAt,
     Value<DateTime?>? endedAt,
     Value<String>? uploadState,
@@ -4771,6 +4884,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
     return RecordedSessionRowsCompanion(
       id: id ?? this.id,
       trackConfigId: trackConfigId ?? this.trackConfigId,
+      sessionType: sessionType ?? this.sessionType,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
       uploadState: uploadState ?? this.uploadState,
@@ -4789,6 +4903,9 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
     }
     if (trackConfigId.present) {
       map['track_config_id'] = Variable<String>(trackConfigId.value);
+    }
+    if (sessionType.present) {
+      map['session_type'] = Variable<String>(sessionType.value);
     }
     if (startedAt.present) {
       map['started_at'] = Variable<DateTime>(startedAt.value);
@@ -4819,6 +4936,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
     return (StringBuffer('RecordedSessionRowsCompanion(')
           ..write('id: $id, ')
           ..write('trackConfigId: $trackConfigId, ')
+          ..write('sessionType: $sessionType, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('uploadState: $uploadState, ')
@@ -6664,6 +6782,7 @@ typedef $$SessionRowsTableCreateCompanionBuilder =
       required String userId,
       Value<String?> trackConfigId,
       Value<String?> status,
+      Value<String?> sessionType,
       Value<DateTime?> startedAt,
       Value<DateTime?> endedAt,
       Value<DateTime?> createdAt,
@@ -6676,6 +6795,7 @@ typedef $$SessionRowsTableUpdateCompanionBuilder =
       Value<String> userId,
       Value<String?> trackConfigId,
       Value<String?> status,
+      Value<String?> sessionType,
       Value<DateTime?> startedAt,
       Value<DateTime?> endedAt,
       Value<DateTime?> createdAt,
@@ -6772,6 +6892,11 @@ class $$SessionRowsTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6900,6 +7025,11 @@ class $$SessionRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6943,6 +7073,11 @@ class $$SessionRowsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get startedAt =>
       $composableBuilder(column: $table.startedAt, builder: (column) => column);
@@ -7069,6 +7204,7 @@ class $$SessionRowsTableTableManager
                 Value<String> userId = const Value.absent(),
                 Value<String?> trackConfigId = const Value.absent(),
                 Value<String?> status = const Value.absent(),
+                Value<String?> sessionType = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
@@ -7079,6 +7215,7 @@ class $$SessionRowsTableTableManager
                 userId: userId,
                 trackConfigId: trackConfigId,
                 status: status,
+                sessionType: sessionType,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 createdAt: createdAt,
@@ -7091,6 +7228,7 @@ class $$SessionRowsTableTableManager
                 required String userId,
                 Value<String?> trackConfigId = const Value.absent(),
                 Value<String?> status = const Value.absent(),
+                Value<String?> sessionType = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
@@ -7101,6 +7239,7 @@ class $$SessionRowsTableTableManager
                 userId: userId,
                 trackConfigId: trackConfigId,
                 status: status,
+                sessionType: sessionType,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 createdAt: createdAt,
@@ -8667,6 +8806,7 @@ typedef $$RecordedSessionRowsTableCreateCompanionBuilder =
     RecordedSessionRowsCompanion Function({
       required String id,
       Value<String?> trackConfigId,
+      Value<String> sessionType,
       required DateTime startedAt,
       Value<DateTime?> endedAt,
       required String uploadState,
@@ -8679,6 +8819,7 @@ typedef $$RecordedSessionRowsTableUpdateCompanionBuilder =
     RecordedSessionRowsCompanion Function({
       Value<String> id,
       Value<String?> trackConfigId,
+      Value<String> sessionType,
       Value<DateTime> startedAt,
       Value<DateTime?> endedAt,
       Value<String> uploadState,
@@ -8740,6 +8881,11 @@ class $$RecordedSessionRowsTableFilterComposer
 
   ColumnFilters<String> get trackConfigId => $composableBuilder(
     column: $table.trackConfigId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8818,6 +8964,11 @@ class $$RecordedSessionRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
@@ -8863,6 +9014,11 @@ class $$RecordedSessionRowsTableAnnotationComposer
 
   GeneratedColumn<String> get trackConfigId => $composableBuilder(
     column: $table.trackConfigId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
     builder: (column) => column,
   );
 
@@ -8955,6 +9111,7 @@ class $$RecordedSessionRowsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String?> trackConfigId = const Value.absent(),
+                Value<String> sessionType = const Value.absent(),
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<String> uploadState = const Value.absent(),
@@ -8965,6 +9122,7 @@ class $$RecordedSessionRowsTableTableManager
               }) => RecordedSessionRowsCompanion(
                 id: id,
                 trackConfigId: trackConfigId,
+                sessionType: sessionType,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 uploadState: uploadState,
@@ -8977,6 +9135,7 @@ class $$RecordedSessionRowsTableTableManager
               ({
                 required String id,
                 Value<String?> trackConfigId = const Value.absent(),
+                Value<String> sessionType = const Value.absent(),
                 required DateTime startedAt,
                 Value<DateTime?> endedAt = const Value.absent(),
                 required String uploadState,
@@ -8987,6 +9146,7 @@ class $$RecordedSessionRowsTableTableManager
               }) => RecordedSessionRowsCompanion.insert(
                 id: id,
                 trackConfigId: trackConfigId,
+                sessionType: sessionType,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 uploadState: uploadState,

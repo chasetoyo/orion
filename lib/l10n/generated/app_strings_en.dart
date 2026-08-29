@@ -914,6 +914,14 @@ class AppStringsEn extends AppStrings {
       'Check back shortly — this can take a minute right after a session closes.';
 
   @override
+  String get sessionSummaryUnscoredTitle => 'No lap scoring';
+
+  @override
+  String sessionSummaryUnscoredBody(String discipline) {
+    return 'A $discipline isn\'t timed against a start line, so there are no laps to score. The whole drive is below.';
+  }
+
+  @override
   String sessionSummaryLapNumber(int number) {
     return 'Lap $number';
   }
@@ -1143,6 +1151,50 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get sessionTypeSection => 'Discipline';
+
+  @override
+  String get sessionTypeCircuit => 'Circuit';
+
+  @override
+  String get sessionTypeHillClimb => 'Hill climb';
+
+  @override
+  String get sessionTypeFreeDrive => 'Free drive';
+
+  @override
+  String get sessionTypeDrag => 'Drag';
+
+  @override
+  String get sessionTypeLowerCircuit => 'circuit session';
+
+  @override
+  String get sessionTypeLowerHillClimb => 'hill climb';
+
+  @override
+  String get sessionTypeLowerFreeDrive => 'free drive';
+
+  @override
+  String get sessionTypeLowerDrag => 'drag run';
+
+  @override
+  String get timerUntimedTitle => 'Recorded, not timed';
+
+  @override
+  String get timerUntimedBody =>
+      'Position, speed and engine data are recorded for the whole drive. There\'s no start line to trigger against, so nothing is split into laps and nothing is scored.';
+
+  @override
+  String get timerUntimedTrackSection => 'Filed under';
+
+  @override
+  String get timerUntimedNoTrack => 'No track';
+
+  @override
+  String get timerUntimedNoTrackBody =>
+      'This session won\'t be attached to a circuit. Pick one from the Tracks tab if you want it filed under a venue.';
+
+  @override
   String get lapTimerEmptyTitle => 'No track selected';
 
   @override
@@ -1171,6 +1223,11 @@ class AppStringsEn extends AppStrings {
   @override
   String lapTimerPendingSubtitle(int count, int samples) {
     return '$count laps, $samples points';
+  }
+
+  @override
+  String lapTimerPendingSubtitleUntimed(int samples) {
+    return '$samples points';
   }
 
   @override
@@ -2031,6 +2088,9 @@ class AppStringsEn extends AppStrings {
   String stopwatchDebugCrossedAt(String latitude, String longitude) {
     return 'at $latitude, $longitude';
   }
+
+  @override
+  String get stopwatchPoints => 'Points';
 
   @override
   String get stopwatchDebugAwaitingFix => 'waiting for the first fix';

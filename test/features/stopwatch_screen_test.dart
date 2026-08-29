@@ -13,6 +13,7 @@ import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
@@ -79,6 +80,7 @@ Widget _host(
   StreamController<PositionFix> fixes, {
   bool pushed = false,
   List<StoredSession> history = const <StoredSession>[],
+  LapTimerSetup running = setup,
 }) {
   return ProviderScope(
     overrides: <Override>[
@@ -105,7 +107,7 @@ Widget _host(
                   child: GestureDetector(
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => const StopwatchScreen(setup: setup),
+                        builder: (_) => StopwatchScreen(setup: running),
                       ),
                     ),
                     child: const Text('Open'),
@@ -113,7 +115,7 @@ Widget _host(
                 ),
               ),
             )
-          : const StopwatchScreen(setup: setup),
+          : StopwatchScreen(setup: running),
     ),
   );
 }
@@ -569,5 +571,68 @@ void main() {
     expect(wake.isHeld, isTrue);
 
     await _stopRecorder(tester, container);
+  });
+
+  group('an untimed session', () {
+    const LapTimerSetup freeDrive = LapTimerSetup.untimed(
+      sessionType: SessionType.freeDrive,
+    );
+
+    testWidgets('names the discipline and drops the lap tiles', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(fixes, running: freeDrive));
+      await _settle(tester);
+
+      final AppStrings strings = AppStrings.of(
+        tester.element(find.byType(StopwatchScreen)),
+      );
+
+      // The readout names what is being driven, where a circuit session shows
+      // DELTA or CURRENT LAP.
+      expect(
+        find.text(strings.sessionTypeFreeDrive.toUpperCase()),
+        findsOneWidget,
+      );
+      // And the two lap tiles are gone rather than dashed out: there is no
+      // last lap and no best lap to be missing.
+      expect(find.text(strings.stopwatchLastLap.toUpperCase()), findsNothing);
+      expect(
+        find.text(strings.stopwatchSessionBest.toUpperCase()),
+        findsNothing,
+      );
+      expect(find.text(strings.stopwatchLap.toUpperCase()), findsNothing);
+      expect(find.text(strings.stopwatchPoints.toUpperCase()), findsOneWidget);
+
+      await _stopRecorder(
+        tester,
+        ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+      );
+    });
+
+    testWidgets('crossing a line changes nothing on screen', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(fixes, running: freeDrive));
+      await _settle(tester);
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(StopwatchScreen)),
+      );
+      final DateTime origin = container
+          .read(sessionRecorderProvider)
+          .sessionStartedAt!;
+
+      for (final PositionFix fix in _passAt(origin, 5)) {
+        fixes.add(fix);
+        await _settle(tester);
+      }
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      expect(state.phase, LapTimerPhase.armed);
+      expect(state.currentLapNumber, 0);
+
+      await _stopRecorder(tester, container);
+    });
   });
 }

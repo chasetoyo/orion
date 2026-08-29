@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../api/models/api_session.dart';
 import '../recorded_session.dart';
 import '../recording_store.dart';
 import 'app_database.dart';
@@ -19,6 +20,7 @@ class DriftRecordingStore implements RecordingStore {
   Future<String> startRecording({
     required String id,
     required String? trackConfigId,
+    required SessionType sessionType,
     required DateTime startedAt,
   }) async {
     await _db
@@ -27,6 +29,7 @@ class DriftRecordingStore implements RecordingStore {
           RecordedSessionRowsCompanion.insert(
             id: id,
             trackConfigId: Value<String?>(trackConfigId),
+            sessionType: Value<String>(sessionType.apiValue),
             startedAt: startedAt,
             uploadState: RecordingUploadState.recording.name,
             createdAt: DateTime.now().toUtc(),
@@ -230,6 +233,7 @@ class DriftRecordingStore implements RecordingStore {
     return RecordedSession(
       id: row.id,
       trackConfigId: row.trackConfigId,
+      sessionType: SessionType.fromStored(row.sessionType),
       startedAt: row.startedAt.toUtc(),
       endedAt: row.endedAt?.toUtc(),
       uploadState: RecordingUploadState.fromName(row.uploadState),

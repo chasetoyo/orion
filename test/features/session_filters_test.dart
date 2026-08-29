@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/features/sessions/application/session_filters.dart';
 import 'package:orion/features/sessions/application/session_listing.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
 
@@ -351,6 +352,7 @@ void main() {
       return PendingSessionListing(
         recording: RecordedSession(
           id: id,
+          sessionType: SessionType.circuit,
           startedAt: startedAt ?? DateTime.utc(2020),
           uploadState: RecordingUploadState.pending,
           createdAt: DateTime.utc(2020),
@@ -430,6 +432,7 @@ void main() {
     PendingSessionListing waiting(String id) => PendingSessionListing(
       recording: RecordedSession(
         id: id,
+        sessionType: SessionType.circuit,
         startedAt: DateTime(2026, 7, 25, 9),
         uploadState: RecordingUploadState.pending,
         createdAt: DateTime(2026, 7, 25, 9),

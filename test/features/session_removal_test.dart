@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/features/sessions/application/session_listing.dart';
 import 'package:orion/features/sessions/application/session_removal_controller.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
@@ -92,6 +93,7 @@ void main() {
     await recordings.startRecording(
       id: 'local-1',
       trackConfigId: 'summit-point-club',
+      sessionType: SessionType.circuit,
       startedAt: DateTime.utc(2026, 5),
     );
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);

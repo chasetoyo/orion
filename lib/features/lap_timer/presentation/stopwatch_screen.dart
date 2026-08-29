@@ -31,6 +31,7 @@ import '../application/lap_crossing_detector.dart';
 import '../application/lap_timer_state.dart';
 import '../application/personal_best.dart';
 import '../application/session_recorder.dart';
+import 'widgets/session_type_bar.dart';
 
 /// The running session, full screen.
 ///
@@ -183,9 +184,17 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     });
 
     final LapTimerState state = ref.watch(sessionRecorderProvider);
-    final LapTime? personalBest = ref.watch(
-      personalBestLapProvider(widget.setup.trackConfigId),
-    );
+
+    // Only a circuit session has one, and only a circuit session names a
+    // layout to look it up by. An untimed session skips the provider outright
+    // rather than passing it a null id — there is no record to beat on a drive
+    // that isn't being timed.
+    final String? configId = widget.setup.timesLaps
+        ? widget.setup.trackConfigId
+        : null;
+    final LapTime? personalBest = configId == null
+        ? null
+        : ref.watch(personalBestLapProvider(configId));
     final DateTime now = DateTime.now().toUtc();
     final EdgeInsets systemInsets = MediaQuery.paddingOf(context);
 
@@ -232,6 +241,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: _TimerLayout(
+                    setup: widget.setup,
                     // Carried down rather than applied here, because the
                     // readout's wash is the one thing on this screen that must
                     // reach the glass: a colour that says "you are up" stops
@@ -362,6 +372,7 @@ enum _TimerTone {
 /// number the extra width and takes it off nothing.
 class _TimerLayout extends StatelessWidget {
   const _TimerLayout({
+    required this.setup,
     required this.sides,
     required this.state,
     required this.now,
@@ -373,6 +384,9 @@ class _TimerLayout extends StatelessWidget {
     required this.onToggleBest,
     required this.onEnd,
   });
+
+  /// What is being driven, which decides how much of this screen there is.
+  final LapTimerSetup setup;
 
   /// The screen's side border — see [_sideInset]. Applied per row, so the
   /// readout between them can run edge to edge.
@@ -413,6 +427,7 @@ class _TimerLayout extends StatelessWidget {
     final Color bestTone = showPersonalBest ? palette.best : palette.success;
 
     final DateTime? sessionStart = state.sessionStartedAt;
+    final bool timesLaps = setup.timesLaps;
 
     final Widget column = Column(
       children: <Widget>[
@@ -433,45 +448,51 @@ class _TimerLayout extends StatelessWidget {
           padding: sides,
           child: _GpsRow(state: state),
         ),
-        Padding(
-          padding: sides,
-          child: SizedBox(
-            height: metrics.rowHeight,
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _StatTile(
-                    label: strings.stopwatchLastLap,
-                    value: state.lastLap?.shortLabel ?? _dash,
-                    valueSize: metrics.statSize,
-                    tone: lastIsBest ? palette.success : palette.ink,
+        // **Gone entirely on an untimed session, not filled with dashes.**
+        // A hill climb has no last lap and no best lap, and two tiles saying
+        // so would be a screen apologising for a discipline the driver chose
+        // on purpose. The readout takes the height instead.
+        if (timesLaps)
+          Padding(
+            padding: sides,
+            child: SizedBox(
+              height: metrics.rowHeight,
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _StatTile(
+                      label: strings.stopwatchLastLap,
+                      value: state.lastLap?.shortLabel ?? _dash,
+                      valueSize: metrics.statSize,
+                      tone: lastIsBest ? palette.success : palette.ink,
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _StatTile(
-                    label: showPersonalBest
-                        ? strings.stopwatchPersonalBest
-                        : strings.stopwatchSessionBest,
-                    value: best?.shortLabel ?? _dash,
-                    // Against the right edge, like the total below it. The four
-                    // supporting numbers then sit on two margins rather than
-                    // four, and the eye running down the screen finds the pair
-                    // on each side without hunting across the middle.
-                    alignEnd: true,
-                    valueSize: metrics.statSize,
-                    tone: bestTone,
-                    labelTone: bestTone,
-                    onTap: onToggleBest,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: _StatTile(
+                      label: showPersonalBest
+                          ? strings.stopwatchPersonalBest
+                          : strings.stopwatchSessionBest,
+                      value: best?.shortLabel ?? _dash,
+                      // Against the right edge, like the total below it. The four
+                      // supporting numbers then sit on two margins rather than
+                      // four, and the eye running down the screen finds the pair
+                      // on each side without hunting across the middle.
+                      alignEnd: true,
+                      valueSize: metrics.statSize,
+                      tone: bestTone,
+                      labelTone: bestTone,
+                      onTap: onToggleBest,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
         const SizedBox(height: AppSpacing.sm),
         Expanded(
           child: _ReadoutArea(
+            setup: setup,
             sides: sides,
             state: state,
             now: now,
@@ -491,8 +512,16 @@ class _TimerLayout extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: _StatTile(
-                    label: strings.stopwatchLap,
-                    value: state.currentLapNumber.toString(),
+                    // A lap counter that will read 0 all afternoon says
+                    // nothing. What an untimed session is actually
+                    // accumulating is fixes, and a number that climbs is also
+                    // the plainest possible proof the receiver is still there.
+                    label: timesLaps
+                        ? strings.stopwatchLap
+                        : strings.stopwatchPoints,
+                    value: timesLaps
+                        ? state.currentLapNumber.toString()
+                        : state.sampleCount.toString(),
                     valueSize: metrics.footSize,
                     labelSize: _Metrics.footLabelSize,
                     tone: palette.ink,
@@ -505,23 +534,31 @@ class _TimerLayout extends StatelessWidget {
                   onPressed: onEnd,
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _StatTile(
-                    label: strings.stopwatchTotal,
-                    // Anchored to the right edge, so the pair of numbers either
-                    // side of Stop reads as a pair rather than as two things
-                    // that happen to be on the same row.
-                    alignEnd: true,
-                    value: sessionStart == null
-                        ? _dash
-                        : LapTime.fromMilliseconds(
-                            now.difference(sessionStart).inMilliseconds,
-                          ).runningClockLabel,
-                    valueSize: metrics.footSize,
-                    labelSize: _Metrics.footLabelSize,
-                    tone: palette.ink,
+                // The elapsed clock is the readout itself on an untimed
+                // session, so repeating it here would be the same number
+                // twice. The space is held rather than reclaimed: Stop stays
+                // in the middle of the row, where a hand already knows to
+                // find it.
+                if (!timesLaps)
+                  const Expanded(child: SizedBox.shrink())
+                else
+                  Expanded(
+                    child: _StatTile(
+                      label: strings.stopwatchTotal,
+                      // Anchored to the right edge, so the pair of numbers
+                      // either side of Stop reads as a pair rather than as two
+                      // things that happen to be on the same row.
+                      alignEnd: true,
+                      value: sessionStart == null
+                          ? _dash
+                          : LapTime.fromMilliseconds(
+                              now.difference(sessionStart).inMilliseconds,
+                            ).runningClockLabel,
+                      valueSize: metrics.footSize,
+                      labelSize: _Metrics.footLabelSize,
+                      tone: palette.ink,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -764,6 +801,7 @@ class _StopButton extends StatelessWidget {
 /// One enormous number, on the wash that says which way it is going.
 class _ReadoutArea extends StatelessWidget {
   const _ReadoutArea({
+    required this.setup,
     required this.sides,
     required this.state,
     required this.now,
@@ -773,6 +811,8 @@ class _ReadoutArea extends StatelessWidget {
     required this.metrics,
     required this.onTap,
   });
+
+  final LapTimerSetup setup;
 
   /// The border the rest of the column keeps. The wash ignores it and reaches
   /// the glass; the digits inside take it, so the number is no closer to the
@@ -793,6 +833,8 @@ class _ReadoutArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!setup.timesLaps) return _untimed(context);
+
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final _TimerTone tone = _TimerTone.of(
@@ -855,6 +897,58 @@ class _ReadoutArea extends StatelessWidget {
             Flexible(child: content),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The same area, with the one number an untimed session actually has.
+  ///
+  /// **Not a stopwatch with the interesting parts missing.** There is no
+  /// delta, no reference and no verdict here, so there is no wash and nothing
+  /// to tap through — the tone would be claiming a judgment nothing made. What
+  /// is left is the discipline the driver chose and how long they have been
+  /// driving it, at the size the delta would have had, because on this screen
+  /// the big number is the whole point and a free drive still has one.
+  Widget _untimed(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final DateTime? start = state.sessionStartedAt;
+
+    final int elapsedMs = start == null
+        ? 0
+        : now.difference(start).inMilliseconds;
+    final LapTime elapsed = LapTime.fromMilliseconds(
+      elapsedMs < 0 ? 0 : elapsedMs,
+    );
+
+    return Container(
+      alignment: Alignment.center,
+      padding: sides,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Text(
+            setup.sessionType.label(strings).toUpperCase(),
+            style: context.typography.labelSmall?.copyWith(
+              fontSize: metrics.readoutLabelSize,
+              color: palette.inkFaint,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Flexible(
+            child: _GiantNumber(
+              readout: _Readout(
+                value: start == null ? _dash : elapsed.runningClockLabel,
+                // The clock only grows, so the template is the widest it will
+                // plausibly reach in a session rather than what it reads now —
+                // otherwise the digits would shrink a step on every hour.
+                template: '0:00:00',
+              ),
+              color: palette.ink,
+              maxSize: metrics.readoutMax,
+            ),
+          ),
+        ],
       ),
     );
   }

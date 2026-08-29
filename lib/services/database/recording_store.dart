@@ -1,3 +1,4 @@
+import '../api/models/api_session.dart';
 import 'recorded_session.dart';
 
 /// Local persistence for sessions recorded on this device.
@@ -14,6 +15,7 @@ abstract interface class RecordingStore {
   Future<String> startRecording({
     required String id,
     required String? trackConfigId,
+    required SessionType sessionType,
     required DateTime startedAt,
   });
 

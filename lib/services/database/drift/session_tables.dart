@@ -25,6 +25,11 @@ class SessionRows extends Table {
   /// same reasoning as [TrackRows.trackType].
   TextColumn get status => text().nullable()();
 
+  /// `circuit` / `hill_climb` / `free_drive` / `drag`, denormalised for the
+  /// same reason as [status]. Nullable because this is a cache: a row synced
+  /// before Perseus grew the column has none, and the next full sync fills it.
+  TextColumn get sessionType => text().nullable()();
+
   DateTimeColumn get startedAt => dateTime().nullable()();
 
   /// Null while the session is still open.

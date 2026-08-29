@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_session.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
@@ -28,10 +29,12 @@ import '../application/recording_upload_controller.dart';
 import '../application/selected_track_controller.dart';
 import '../application/session_readiness.dart';
 import '../application/session_recorder.dart';
+import '../application/session_type_controller.dart';
 import 'stopwatch_screen.dart';
 import 'widgets/phone_gps_sheet.dart';
 import 'widgets/pre_start_sheet.dart';
 import 'widgets/ready_tile.dart';
+import 'widgets/session_type_bar.dart';
 import 'widgets/timer_track_card.dart';
 
 /// Pick a track, check the hardware, drive.
@@ -46,17 +49,41 @@ class LapTimerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<TimerTrack?> timerTrack = ref.watch(timerTrackProvider);
+    final SessionType sessionType = ref.watch(sessionTypeProvider);
 
     return RlScaffold(
-      body: switch (timerTrack) {
-        AsyncData<TimerTrack?>(value: final TimerTrack track?) => _TrackReady(
-          timerTrack: track,
-        ),
-        AsyncData<TimerTrack?>() => const _NoTrack(),
-        _ => const _Settling(),
-      },
+      body: Column(
+        children: <Widget>[
+          // Outside the branch below, and deliberately. The discipline is what
+          // decides which timer this screen is; a chooser inside either half
+          // would be unreachable from the other.
+          const SessionTypeBar(),
+          Expanded(
+            child: sessionType.timesLaps
+                ? const _CircuitBody()
+                : _UntimedBody(sessionType: sessionType),
+          ),
+        ],
+      ),
     );
+  }
+}
+
+/// The lap timer proper: a track, a start line, and laps to count.
+class _CircuitBody extends ConsumerWidget {
+  const _CircuitBody();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<TimerTrack?> timerTrack = ref.watch(timerTrackProvider);
+
+    return switch (timerTrack) {
+      AsyncData<TimerTrack?>(value: final TimerTrack track?) => _TrackReady(
+        timerTrack: track,
+      ),
+      AsyncData<TimerTrack?>() => const _NoTrack(),
+      _ => const _Settling(),
+    };
   }
 }
 
@@ -172,6 +199,159 @@ class _TrackReady extends ConsumerWidget {
   }
 }
 
+/// A session with no laps in it: free drive, hill climb or drag.
+///
+/// The same page furniture as [_TrackReady] minus everything that only a
+/// circuit has — no track card, no nearby-track nudge, no start-line warning,
+/// and no way to reach a state where the button is dead because a layout has
+/// no line. What is left is what these disciplines actually depend on: a
+/// receiver that is answering, and somewhere to put the drive afterwards.
+class _UntimedBody extends ConsumerWidget {
+  const _UntimedBody({required this.sessionType});
+
+  final SessionType sessionType;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
+    final SelectedTrack? track = ref.watch(selectedTrackProvider).valueOrNull;
+    final List<RecordedSession> pending =
+        ref.watch(recordingsProvider).valueOrNull ?? const <RecordedSession>[];
+
+    return Column(
+      children: <Widget>[
+        Expanded(
+          child: RlPageWidth(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.gutter,
+                AppSpacing.lg,
+                AppSpacing.gutter,
+                AppSpacing.lg,
+              ),
+              children: <Widget>[
+                _InlineExplainer(
+                  title: strings.timerUntimedTitle,
+                  body: strings.timerUntimedBody,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                RlSectionHeader(label: strings.timerReadySection),
+                _ReadyRow(readiness: readiness),
+                const SizedBox(height: AppSpacing.xl),
+                // Named rather than hidden. The session carries whatever
+                // layout the timer already had — Perseus keeps track and
+                // discipline independent — and a driver who does not expect a
+                // circuit's name on a free drive should be able to see it
+                // there before they set off, not discover it in the list.
+                RlSectionHeader(label: strings.timerUntimedTrackSection),
+                _InlineExplainer(
+                  title: track?.track.name ?? strings.timerUntimedNoTrack,
+                  body: track?.config.name ?? strings.timerUntimedNoTrackBody,
+                ),
+                if (pending.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxl),
+                  RlSectionHeader(label: strings.lapTimerPendingSection),
+                  for (final RecordedSession recording in pending)
+                    _PendingRow(recording: recording),
+                ],
+              ],
+            ),
+          ),
+        ),
+        _UntimedStartFooter(sessionType: sessionType, readiness: readiness),
+      ],
+    );
+  }
+}
+
+/// Start, with only the hardware gates in front of it.
+///
+/// No distance check: there is no circuit to be far from. A free drive is
+/// meant to begin wherever the driver happens to be, so the one question
+/// [_StartFooter] asks that this one does not is the one that would have no
+/// answer.
+class _UntimedStartFooter extends ConsumerWidget {
+  const _UntimedStartFooter({
+    required this.sessionType,
+    required this.readiness,
+  });
+
+  final SessionType sessionType;
+  final SessionReadiness readiness;
+
+  Future<void> _start(BuildContext context, WidgetRef ref) async {
+    if (!await _clearHardwareGates(context, ref, readiness)) return;
+    if (!context.mounted) return;
+
+    final LapTimerSetup? setup = ref.read(untimedSetupProvider);
+    if (setup == null) return;
+
+    await Navigator.of(context).push(StopwatchScreen.route(setup));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _StartBar(
+      showWaitingNote:
+          !readiness.canStart &&
+          !readiness.canFallBackToPhone &&
+          readiness.isSettling,
+      onPressed: readiness.canStart || readiness.canFallBackToPhone
+          ? () => _start(context, ref)
+          : null,
+    );
+  }
+}
+
+/// The hardware half of the pre-flight, shared by both start footers.
+///
+/// Returns false the moment the driver backs out of anything — dismissing a
+/// warning is the clearest way they can say "wait", and that reading must not
+/// depend on which discipline they picked.
+Future<bool> _clearHardwareGates(
+  BuildContext context,
+  WidgetRef ref,
+  SessionReadiness readiness,
+) async {
+  // The button is live and GPS is not covered, which leaves exactly one
+  // reading: a paired logger that is not answering, and a driver who tapped
+  // Start anyway. The sheet takes the decision and then holds them until the
+  // handset actually has a fix, so nothing below this line has to care which
+  // receiver got them here.
+  if (!readiness.canStart) {
+    final bool onPhone = await showPhoneGpsSheet(context: context);
+    if (!onPhone || !context.mounted) return false;
+  }
+
+  // Re-read rather than trusting the value the footer was built with: the
+  // sheet above changed the GPS source and waited out a fix, which is long
+  // enough for the adapter to have come or gone as well.
+  final SessionReadiness current = ref.read(sessionReadinessProvider);
+
+  // Only ever about hardware the driver owns and we cannot reach. A slot with
+  // nothing paired is not a disappointment, and GPS never gets here at all —
+  // it is settled by the gate above.
+  if (current.warnings.isEmpty) return true;
+
+  final PreStartChoice? choice = await showPreStartSheet(
+    context: context,
+    readiness: current,
+  );
+  if (!context.mounted) return false;
+
+  switch (choice) {
+    // Dismissal is not consent.
+    case null:
+      return false;
+    case PreStartChoice.fix:
+      await _openSlot(context, current.warnings.first);
+      return false;
+    case PreStartChoice.start:
+      return context.mounted;
+  }
+}
+
 /// Where a pre-flight slot leads.
 ///
 /// Straight to the settings screen for that input, and no further. A tile that
@@ -272,44 +452,8 @@ class _StartFooter extends ConsumerWidget {
     if (!await _confirmDistance(context, ref)) return;
     if (!context.mounted) return;
 
-    // The button is live and GPS is not covered, which leaves exactly one
-    // reading: a paired logger that is not answering, and a driver who tapped
-    // Start anyway. The sheet takes the decision and then holds them until the
-    // handset actually has a fix, so nothing below this line has to care which
-    // receiver got them here.
-    if (!readiness.canStart) {
-      final bool onPhone = await showPhoneGpsSheet(context: context);
-      if (!onPhone || !context.mounted) return;
-    }
-
-    // Re-read rather than trusting the value this footer was built with: the
-    // sheet above changed the GPS source and waited out a fix, which is long
-    // enough for the adapter to have come or gone as well.
-    final SessionReadiness current = ref.read(sessionReadinessProvider);
-
-    // Only ever about hardware the driver owns and we cannot reach. A slot with
-    // nothing paired is not a disappointment, and GPS never gets here at all —
-    // it is settled by the gate above.
-    if (current.warnings.isNotEmpty) {
-      final PreStartChoice? choice = await showPreStartSheet(
-        context: context,
-        readiness: current,
-      );
-      if (!context.mounted) return;
-
-      switch (choice) {
-        // Dismissal is not consent. Backing out of a warning is the clearest
-        // way a driver can say "wait".
-        case null:
-          return;
-        case PreStartChoice.fix:
-          await _openSlot(context, current.warnings.first);
-          return;
-        case PreStartChoice.start:
-          break;
-      }
-      if (!context.mounted) return;
-    }
+    if (!await _clearHardwareGates(context, ref, readiness)) return;
+    if (!context.mounted) return;
 
     // A suggestion becomes a choice the moment it is driven on. Until then it
     // is never written, so a phone that merely passes a circuit does not
@@ -326,9 +470,6 @@ class _StartFooter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
     // **The pre-flight gate.** Grey rather than gone: a screen with no visible
     // action reads as broken, and a dead button with the reason printed above
     // it reads as blocked.
@@ -348,6 +489,33 @@ class _StartFooter extends ConsumerWidget {
     final bool canStart = canTime && readiness.canStart;
     final bool canAsk = canTime && readiness.canFallBackToPhone;
 
+    return _StartBar(
+      showWaitingNote: !canStart && !canAsk && readiness.isSettling,
+      onPressed: canStart || canAsk ? () => _start(context, ref) : null,
+    );
+  }
+}
+
+/// The one action, pinned below whichever body is on screen.
+///
+/// Shared so both disciplines' footers put Start in the same place at the same
+/// size — the button a driver reaches for in a helmet should not move because
+/// they picked a different thing to drive.
+class _StartBar extends StatelessWidget {
+  const _StartBar({required this.showWaitingNote, required this.onPressed});
+
+  /// Only ever true while the button is genuinely dead. Printed above a live
+  /// one it would read as an instruction to wait, when the whole point is that
+  /// the driver no longer has to.
+  final bool showWaitingNote;
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+
     return Container(
       decoration: BoxDecoration(
         color: palette.canvas,
@@ -361,10 +529,7 @@ class _StartFooter extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                // Only while the button is genuinely dead. Printed above a live
-                // one it would read as an instruction to wait, when the whole
-                // point is that the driver no longer has to.
-                if (!canStart && !canAsk && readiness.isSettling) ...<Widget>[
+                if (showWaitingNote) ...<Widget>[
                   Text(
                     strings.timerStartWaitingFix,
                     style: context.typography.labelSmall?.copyWith(
@@ -373,12 +538,7 @@ class _StartFooter extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
-                RlButton(
-                  label: strings.lapTimerStart,
-                  onPressed: canStart || canAsk
-                      ? () => _start(context, ref)
-                      : null,
-                ),
+                RlButton(label: strings.lapTimerStart, onPressed: onPressed),
               ],
             ),
           ),
@@ -443,10 +603,17 @@ class _PendingRow extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
-                      strings.lapTimerPendingSubtitle(
-                        recording.lapCount,
-                        recording.sampleCount,
-                      ),
+                      // Same reasoning as the sessions list: a hill climb's
+                      // lap count is always zero, and printing it makes a
+                      // healthy recording look like an empty one.
+                      recording.sessionType.timesLaps
+                          ? strings.lapTimerPendingSubtitle(
+                              recording.lapCount,
+                              recording.sampleCount,
+                            )
+                          : strings.lapTimerPendingSubtitleUntimed(
+                              recording.sampleCount,
+                            ),
                       style: context.typography.bodySmall?.copyWith(
                         color: palette.inkFaint,
                       ),

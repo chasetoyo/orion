@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
 
@@ -33,11 +34,13 @@ class FakeRecordingStore implements RecordingStore {
   Future<String> startRecording({
     required String id,
     required String? trackConfigId,
+    required SessionType sessionType,
     required DateTime startedAt,
   }) async {
     _sessions[id] = RecordedSession(
       id: id,
       trackConfigId: trackConfigId,
+      sessionType: sessionType,
       startedAt: startedAt,
       uploadState: RecordingUploadState.recording,
       createdAt: startedAt,
@@ -65,6 +68,7 @@ class FakeRecordingStore implements RecordingStore {
       RecordedSession(
         id: existing.id,
         trackConfigId: existing.trackConfigId,
+        sessionType: existing.sessionType,
         startedAt: existing.startedAt,
         endedAt: endedAt,
         uploadState: RecordingUploadState.pending,
@@ -90,6 +94,7 @@ class FakeRecordingStore implements RecordingStore {
       RecordedSession(
         id: existing.id,
         trackConfigId: existing.trackConfigId,
+        sessionType: existing.sessionType,
         startedAt: existing.startedAt,
         endedAt: existing.endedAt,
         uploadState: state,
@@ -170,6 +175,7 @@ class FakeRecordingStore implements RecordingStore {
     return RecordedSession(
       id: session.id,
       trackConfigId: session.trackConfigId,
+      sessionType: session.sessionType,
       startedAt: session.startedAt,
       endedAt: session.endedAt,
       uploadState: session.uploadState,

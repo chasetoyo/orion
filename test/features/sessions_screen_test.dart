@@ -8,6 +8,7 @@ import 'package:orion/features/sessions/presentation/session_summary_screen.dart
 import 'package:orion/features/sessions/presentation/sessions_screen.dart';
 import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
@@ -357,6 +358,7 @@ void main() {
       await store.startRecording(
         id: 'rec-1',
         trackConfigId: 'summit-point-club',
+        sessionType: SessionType.circuit,
         startedAt: DateTime.utc(2026, 7, 27),
       );
       await store.appendSamples('rec-1', <RecordedSample>[
@@ -422,6 +424,7 @@ void main() {
       await store.startRecording(
         id: 'rec-live',
         trackConfigId: 'summit-point-club',
+        sessionType: SessionType.circuit,
         startedAt: DateTime.utc(2026, 7, 27),
       );
 

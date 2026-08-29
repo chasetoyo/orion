@@ -26,6 +26,55 @@ enum SessionStatus {
   }
 }
 
+/// `model.SessionType` — the discipline being driven, chosen by the driver
+/// before the session starts rather than inferred from it afterwards.
+///
+/// **Not derivable from whether a track is attached.** The server keeps
+/// `track_config_id` independent: a hill climb or a drag pass may reference a
+/// configuration or may not, and a free drive is defined by carrying no
+/// lap-timing expectation rather than by having no track. Guessing here would
+/// mislabel every one of those, so the type is sent explicitly on the request
+/// that creates the session.
+enum SessionType {
+  circuit('circuit'),
+  hillClimb('hill_climb'),
+  freeDrive('free_drive'),
+  drag('drag');
+
+  const SessionType(this.apiValue);
+
+  final String apiValue;
+
+  /// Whether this discipline has laps to time at all.
+  ///
+  /// Only a circuit does: the other three are point-to-point or open-ended, so
+  /// there is no line to cross twice and every sample stays on lap 0. This is
+  /// what lets the recorder skip the crossing detector, and what tells the
+  /// summary screen a missing score is the answer rather than a delay.
+  bool get timesLaps => this == SessionType.circuit;
+
+  /// Unrecognised values map to null rather than throwing, so a discipline
+  /// added server-side doesn't break an older build — same reasoning as
+  /// [SessionStatus.fromApi].
+  static SessionType? fromApi(String? value) {
+    if (value == null || value.isEmpty) return null;
+    final String normalized = value.trim().toLowerCase();
+    for (final SessionType type in SessionType.values) {
+      if (type.apiValue == normalized) return type;
+    }
+    return null;
+  }
+
+  /// Reads a stored name back, falling back to [circuit].
+  ///
+  /// Used where a value has to exist — a local recording, a remembered
+  /// choice. Circuit is the safe default on both counts: it is what every
+  /// session recorded before this field existed was, and it is the only
+  /// discipline whose extra machinery is harmless when unused.
+  static SessionType fromStored(String? value) =>
+      fromApi(value) ?? SessionType.circuit;
+}
+
 /// `model.Session`.
 ///
 /// There is no track name here, no best lap, no score — those all live on
@@ -40,6 +89,7 @@ class ApiSession {
     required this.userId,
     this.trackConfigId,
     this.status,
+    this.sessionType,
     this.startedAt,
     this.endedAt,
     this.createdAt,
@@ -52,6 +102,7 @@ class ApiSession {
       userId: json.string('user_id'),
       trackConfigId: json.stringOrNull('track_config_id'),
       status: SessionStatus.fromApi(json.stringOrNull('status')),
+      sessionType: SessionType.fromApi(json.stringOrNull('session_type')),
       startedAt: json.dateTimeOrNull('started_at'),
       endedAt: json.dateTimeOrNull('ended_at'),
       createdAt: json.dateTimeOrNull('created_at'),
@@ -63,6 +114,12 @@ class ApiSession {
   final String userId;
   final String? trackConfigId;
   final SessionStatus? status;
+
+  /// Sent on every session by a current Perseus, and modelled nullable
+  /// anyway: Go omits zero values, this route is read by builds older than
+  /// the column, and an unrecognised discipline reads as absent rather than
+  /// throwing.
+  final SessionType? sessionType;
 
   /// `started_at`/`created_at`/`updated_at` have no `omitempty` on the wire —
   /// they are always sent — but are modelled nullable anyway, matching the

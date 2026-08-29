@@ -361,6 +361,12 @@
   "sessionSummaryOutLap": "Out lap",
   "sessionSummaryScoringTitle": "Scoring in progress",
   "sessionSummaryScoringBody": "Check back shortly — this can take a minute right after a session closes.",
+  "sessionSummaryUnscoredTitle": "No lap scoring",
+  "sessionSummaryUnscoredBody": "A {discipline} isn't timed against a start line, so there are no laps to score. The whole drive is below.",
+  "@sessionSummaryUnscoredBody": {
+    "description": "Shown instead of the scoring-in-progress state on a session that will never be scored. The placeholder is a lowercase discipline name from sessionTypeLower*.",
+    "placeholders": { "discipline": { "type": "String" } }
+  },
   "sessionSummaryLapNumber": "Lap {number}",
   "@sessionSummaryLapNumber": {
     "placeholders": { "number": { "type": "int" } }
@@ -489,6 +495,22 @@
     }
   },
 
+  "sessionTypeSection": "Discipline",
+  "sessionTypeCircuit": "Circuit",
+  "sessionTypeHillClimb": "Hill climb",
+  "sessionTypeFreeDrive": "Free drive",
+  "sessionTypeDrag": "Drag",
+  "sessionTypeLowerCircuit": "circuit session",
+  "sessionTypeLowerHillClimb": "hill climb",
+  "sessionTypeLowerFreeDrive": "free drive",
+  "sessionTypeLowerDrag": "drag run",
+
+  "timerUntimedTitle": "Recorded, not timed",
+  "timerUntimedBody": "Position, speed and engine data are recorded for the whole drive. There's no start line to trigger against, so nothing is split into laps and nothing is scored.",
+  "timerUntimedTrackSection": "Filed under",
+  "timerUntimedNoTrack": "No track",
+  "timerUntimedNoTrackBody": "This session won't be attached to a circuit. Pick one from the Tracks tab if you want it filed under a venue.",
+
   "lapTimerEmptyTitle": "No track selected",
   "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",
   "lapTimerChangeTrack": "Change track",
@@ -503,6 +525,11 @@
       "count": { "type": "int" },
       "samples": { "type": "int" }
     }
+  },
+  "lapTimerPendingSubtitleUntimed": "{samples} points",
+  "@lapTimerPendingSubtitleUntimed": {
+    "description": "The pending-upload line for a session with no lap timing, where the lap count would always read zero.",
+    "placeholders": { "samples": { "type": "int" } }
   },
   "lapTimerUploading": "Uploading…",
   "lapTimerUploadFailed": "Upload failed — {reason}",
@@ -926,6 +953,7 @@
       "longitude": { "type": "String" }
     }
   },
+  "stopwatchPoints": "Points",
   "stopwatchDebugAwaitingFix": "waiting for the first fix",
   "stopwatchDebugCrossed": "CROSSED",
   "stopwatchDebugFirstFix": "first fix — no segment yet",

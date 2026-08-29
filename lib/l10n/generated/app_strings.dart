@@ -1666,6 +1666,18 @@ abstract class AppStrings {
   /// **'Check back shortly — this can take a minute right after a session closes.'**
   String get sessionSummaryScoringBody;
 
+  /// No description provided for @sessionSummaryUnscoredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No lap scoring'**
+  String get sessionSummaryUnscoredTitle;
+
+  /// Shown instead of the scoring-in-progress state on a session that will never be scored. The placeholder is a lowercase discipline name from sessionTypeLower*.
+  ///
+  /// In en, this message translates to:
+  /// **'A {discipline} isn\'t timed against a start line, so there are no laps to score. The whole drive is below.'**
+  String sessionSummaryUnscoredBody(String discipline);
+
   /// No description provided for @sessionSummaryLapNumber.
   ///
   /// In en, this message translates to:
@@ -2038,6 +2050,90 @@ abstract class AppStrings {
   /// **'{value}{unit}'**
   String lapPlaybackChannelValue(String value, String unit);
 
+  /// No description provided for @sessionTypeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Discipline'**
+  String get sessionTypeSection;
+
+  /// No description provided for @sessionTypeCircuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Circuit'**
+  String get sessionTypeCircuit;
+
+  /// No description provided for @sessionTypeHillClimb.
+  ///
+  /// In en, this message translates to:
+  /// **'Hill climb'**
+  String get sessionTypeHillClimb;
+
+  /// No description provided for @sessionTypeFreeDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Free drive'**
+  String get sessionTypeFreeDrive;
+
+  /// No description provided for @sessionTypeDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag'**
+  String get sessionTypeDrag;
+
+  /// No description provided for @sessionTypeLowerCircuit.
+  ///
+  /// In en, this message translates to:
+  /// **'circuit session'**
+  String get sessionTypeLowerCircuit;
+
+  /// No description provided for @sessionTypeLowerHillClimb.
+  ///
+  /// In en, this message translates to:
+  /// **'hill climb'**
+  String get sessionTypeLowerHillClimb;
+
+  /// No description provided for @sessionTypeLowerFreeDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'free drive'**
+  String get sessionTypeLowerFreeDrive;
+
+  /// No description provided for @sessionTypeLowerDrag.
+  ///
+  /// In en, this message translates to:
+  /// **'drag run'**
+  String get sessionTypeLowerDrag;
+
+  /// No description provided for @timerUntimedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded, not timed'**
+  String get timerUntimedTitle;
+
+  /// No description provided for @timerUntimedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Position, speed and engine data are recorded for the whole drive. There\'s no start line to trigger against, so nothing is split into laps and nothing is scored.'**
+  String get timerUntimedBody;
+
+  /// No description provided for @timerUntimedTrackSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Filed under'**
+  String get timerUntimedTrackSection;
+
+  /// No description provided for @timerUntimedNoTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'No track'**
+  String get timerUntimedNoTrack;
+
+  /// No description provided for @timerUntimedNoTrackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This session won\'t be attached to a circuit. Pick one from the Tracks tab if you want it filed under a venue.'**
+  String get timerUntimedNoTrackBody;
+
   /// No description provided for @lapTimerEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -2091,6 +2187,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{count} laps, {samples} points'**
   String lapTimerPendingSubtitle(int count, int samples);
+
+  /// The pending-upload line for a session with no lap timing, where the lap count would always read zero.
+  ///
+  /// In en, this message translates to:
+  /// **'{samples} points'**
+  String lapTimerPendingSubtitleUntimed(int samples);
 
   /// No description provided for @lapTimerUploading.
   ///
@@ -3627,6 +3729,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'at {latitude}, {longitude}'**
   String stopwatchDebugCrossedAt(String latitude, String longitude);
+
+  /// No description provided for @stopwatchPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Points'**
+  String get stopwatchPoints;
 
   /// No description provided for @stopwatchDebugAwaitingFix.
   ///

@@ -11,6 +11,7 @@ import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
+import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/database/database_providers.dart';
@@ -27,21 +28,55 @@ import 'lap_timer_state.dart';
 import 'live_delta.dart';
 import 'personal_best.dart';
 
-/// Everything the recorder needs to know about where it is.
+/// Everything the recorder needs to know about where it is, and what is being
+/// driven there.
+///
+/// Two shapes, and the discipline decides which. A circuit session has a line
+/// to time against and usually bounds to notice the car leaving through; the
+/// other three have neither, and the difference is not a degenerate case of
+/// the first — a hill climb with no start line is not a circuit session that
+/// is missing one.
 @immutable
 class LapTimerSetup {
+  /// A timed circuit session: a start line to cross, and a layout to file it
+  /// under.
+  ///
+  /// Unnamed because it is the overwhelmingly common one, and because every
+  /// caller that existed before the other disciplines did meant exactly this.
   const LapTimerSetup({
-    required this.trackConfigId,
-    required this.startLine,
+    required String this.trackConfigId,
+    required GeoSegment this.startLine,
     this.bounds,
-  });
+  }) : sessionType = SessionType.circuit;
 
-  final String trackConfigId;
-  final GeoSegment startLine;
+  /// A session with no lap timing: free drive, hill climb or drag.
+  ///
+  /// [trackConfigId] stays optional rather than forbidden. Perseus keeps the
+  /// two independent, and a hill climb run at a venue Orion knows is worth
+  /// filing under it even though nothing will be timed — what makes the
+  /// session untimed is the absence of a start line, not of a track.
+  const LapTimerSetup.untimed({required this.sessionType, this.trackConfigId})
+    : startLine = null,
+      bounds = null;
+
+  /// The discipline, chosen before recording started and sent verbatim to the
+  /// server. Never inferred from the fields below.
+  final SessionType sessionType;
+
+  /// Null on an untimed session that wasn't run at a known layout.
+  final String? trackConfigId;
+
+  /// Null on every untimed session — there is nothing to trigger against, so
+  /// the crossing detector is never armed and every sample stays on lap 0.
+  final GeoSegment? startLine;
 
   /// Null when the track's geometry doesn't locate it well enough to tell
-  /// when the car has left. Sessions then simply run until stopped by hand.
+  /// when the car has left, and always null without a track. Sessions then
+  /// simply run until stopped by hand.
   final GeoBounds? bounds;
+
+  /// Whether this session has laps to time. The recorder's one branch.
+  bool get timesLaps => startLine != null;
 }
 
 /// Records a session and times its laps.
@@ -205,6 +240,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
       await _store.startRecording(
         id: id,
         trackConfigId: setup.trackConfigId,
+        sessionType: setup.sessionType,
         startedAt: startedAt,
       );
     } catch (error, stackTrace) {
@@ -215,14 +251,22 @@ class SessionRecorder extends Notifier<LapTimerState> {
     }
 
     _setup = setup;
-    _detector = LapCrossingDetector(startLine: setup.startLine);
-    if (kDebugMode) {
+    // **Left null for an untimed session, and that is the whole mechanism.**
+    // With no detector `_applyCrossing` never fires, the phase never leaves
+    // `armed`, and every sample is written at `lapNumber == 0` — which is
+    // exactly what the summary and playback screens already expect from an
+    // out-lap, so a free drive needs nothing further from either of them.
+    final GeoSegment? startLine = setup.startLine;
+    _detector = startLine == null
+        ? null
+        : LapCrossingDetector(startLine: startLine);
+    if (kDebugMode && startLine != null) {
       // Where the line actually is, once per session. A start line seeded a
       // few hundred metres from where the driver expects it looks exactly like
       // a detector that never fires, and only this tells them apart.
       debugPrint(
         'Orion/crossing: armed on ${setup.trackConfigId} · '
-        'start line ${setup.startLine.a} → ${setup.startLine.b}',
+        'start line ${startLine.a} → ${startLine.b}',
       );
     }
     _pending.clear();
@@ -242,10 +286,13 @@ class SessionRecorder extends Notifier<LapTimerState> {
     // had, which is exactly the fetch this is meant to avoid. A session
     // whose reference isn't warm yet simply starts with none, same as a
     // first-ever visit to a track.
+    // …and nothing at all for an untimed session, which has no laps to
+    // compare and may not even name a layout to look one up by.
+    final String? configId = setup.timesLaps ? setup.trackConfigId : null;
     final AutoDisposeFutureProviderFamily<LapTrace?, String> reference =
         personalBestReferenceProvider;
-    _personalBestTrace = ref.exists(reference(setup.trackConfigId))
-        ? ref.read(reference(setup.trackConfigId)).valueOrNull
+    _personalBestTrace = configId != null && ref.exists(reference(configId))
+        ? ref.read(reference(configId)).valueOrNull
         : null;
 
     _set(
