@@ -1,0 +1,182 @@
+# Session type and free drive — what Orion needs to build
+
+Perseus now has a `session_type` field (`circuit` | `hill_climb` | `free_drive`
+| `drag`), chosen by the driver **before** the session starts. Nothing on the
+client sends it yet, and nothing on the client can start a session without a
+track — this is the handoff for the piece that's still Orion's to build.
+
+Server side: `chasetoyo/perseus`, branch `update-sessions`, migration
+`20260829000001_session_type.sql`. Read that migration and
+`internal/model/model.go`'s `SessionType` block before starting — this doc
+summarizes the contract but the source is the source.
+
+**Status:** backend done. Nothing here is done yet on the client.
+
+---
+
+## The contract, as it exists today
+
+`POST /sessions/backfill` now requires `session_type` in the body — one of
+`"circuit"`, `"hill_climb"`, `"free_drive"`, `"drag"`. Missing or unrecognised
+values 400 with `model.ErrBadRequest`. It behaves like `track_config_id` and
+`vehicle_id`: resolved only on the request that creates the session, ignored
+on later chunks of an in-progress upload.
+
+`track_config_id` stays independent and optional — a `circuit` session
+requires one in practice (there's no lap timing without a start line), but the
+server does not enforce that pairing. `hill_climb` and `drag` are
+point-to-point disciplines that may reference a track config or may not;
+`free_drive` is defined by carrying no lap-timing expectation, not by having
+no track config. Don't infer type from whether a track is attached — send it
+explicitly.
+
+Every `GET` that returns a `Session` now includes `session_type` in the JSON.
+`GET /sessions` also accepts an optional `?session_type=` filter.
+
+---
+
+## 1. Wire and local models
+
+- [ ] `services/api/models/backfill_request.dart` — `BackfillRequest` needs a
+      required `sessionType` field, serialized as `"session_type"` in
+      `toJson()`. `BackfillRequest.fromRecording` needs to pull it from
+      `RecordedSession`.
+- [ ] `services/database/recorded_session.dart` — `RecordedSession` needs a
+      `sessionType` field (not nullable — this is chosen before recording
+      starts, same reasoning as `trackConfigId` being nullable *is* the
+      free-drive signal today, except type is never absent).
+- [ ] `services/database/stored_session.dart` — `StoredSession` needs
+      `sessionType` too, for whatever the server sync writes back.
+- [ ] `services/database/drift/session_tables.dart` (and the recording-side
+      table in `drift/recording_tables.dart`) — add a `session_type` column.
+      This is a schema migration: bump the drift schema version, add the
+      migration step, then `dart run build_runner build`. Check
+      `app_database.g.dart` regenerates cleanly.
+- [ ] `services/api/models/api_session.dart` — decode `session_type` off the
+      wire like every other field, through `JsonReader` per the house rule (Go
+      omits zero values, so treat it as absent-able even though the server
+      always sends it now).
+
+Pick a Dart representation for the enum consistent with how `TrackType`/other
+Perseus enums are already modeled in this codebase — check for an existing
+pattern before inventing one.
+
+## 2. A place to choose the session type, up front
+
+This is the actual gap. Nothing today lets a driver say "I'm free driving" —
+`LapTimerScreen` assumes `circuit` unconditionally by requiring a
+`SelectedTrack` before Start is even reachable.
+
+- [ ] Decide the entry point. Two shapes to weigh:
+      - A picker sheet before Start, when no track constrains the choice yet
+        (`circuit` implies picking a track next; the other three don't).
+      - A separate "Free Drive" (and maybe hill climb / drag) action
+        alongside the existing track-based timer, rather than folding
+        everything into one screen's state machine.
+      Given `LapTimerScreen`'s whole shape — `_NoTrack`, `_TrackReady`,
+      `SelectedTrack` — assumes a track exists, a bolt-on branch inside it is
+      likely to fight the existing states more than a parallel entry point
+      would. Recommend confirming this with the user before committing either
+      way; it's a real design fork, not a implementation detail.
+- [ ] Whatever the entry point, it has to produce a `sessionType` before
+      `SessionRecorder.start` is called, since that's what get written into
+      `RecordedSession` and eventually the backfill payload.
+
+## 3. `SessionRecorder` / `LapTimerSetup` — a trackless recording path
+
+`lib/features/lap_timer/application/session_recorder.dart` and
+`selected_track_controller.dart`:
+
+- [ ] `LapTimerSetup` (`session_recorder.dart:32-45`) currently requires a
+      non-null `trackConfigId` and `startLine`. Needs a shape that also
+      accepts a `sessionType` and allows both to be absent — or a second
+      constructor/variant for the trackless case. `SelectedTrack.setup`
+      (`selected_track_controller.dart:35-43`) is the only place that builds
+      one today; it'll need a sibling for non-circuit sessions, or to be
+      generalized.
+- [ ] `SessionRecorder.start` (`session_recorder.dart:192`) takes
+      `LapTimerSetup` as required non-nullable — needs to accept the trackless
+      variant and skip:
+      - `LapCrossingDetector` (`_detector`) — never armed when there's no
+        start line, so `_applyCrossing` never fires and every sample stays on
+        `lapNumber == 0` for the whole drive. This is what makes the summary
+        and playback screens (see below) work with zero further changes.
+      - the bounds-exit auto-stop (`_applyBounds`, `_hasLeftForGood`,
+        `boundsExitGrace`) — there's no `GeoBounds` without a track config, so
+        a trackless session just runs until the driver presses Stop.
+- [ ] `_recordSample` (`session_recorder.dart:512`) already takes `lapNumber`
+      as a plain int parameter from the caller — no change needed there
+      itself, just confirm the caller passes `0` unconditionally when
+      untimed.
+- [ ] `_store.startRecording` (called at `session_recorder.dart:205`) needs
+      the new `sessionType` argument threaded through to
+      `RecordingStore`/`DriftSessionStore`.
+
+## 4. Backend fields the app now must always send
+
+- [ ] `SessionsApi`/wherever the backfill POST is assembled needs
+      `session_type` present on every request once `BackfillRequest` requires
+      it (§1). This is a **required-field rollout**, not an additive one —
+      make sure every code path that builds a `BackfillRequest` sets it before
+      shipping, or every upload from an old build (or a missed call site)
+      breaks with a 400 the driver can't fix.
+- [ ] Existing local recordings created before this change need a
+      `sessionType`. On the drift migration (§1), backfill existing rows to
+      `circuit` — matches what Perseus did for the same reason on its side.
+
+## 5. What does NOT need to change — verified against the current code
+
+- [ ] Nothing. `SessionAnalysisController._analyse`
+      (`session_analysis_controller.dart:134-141`) already drops every sample
+      with `lapNumber <= 0`, so an all-lap-0 free drive naturally produces no
+      sector analysis — the screen shows a plain empty state. This is correct
+      today and needs no change once free drive exists.
+- [ ] Nothing, for the raw-data viewer. `LapPlaybackScreen` builds its map
+      trace from raw sample positions via `TrackProjection.forPoints` and
+      needs no track geometry; mini-sector tones degrade to neutral gray with
+      no split lines. `SessionSummaryScreen._lapSlivers` doesn't filter the
+      out-lap out of the list, and `StoredLap.isClosed` just checks
+      `durationMs != null` — Perseus's `closeBackfilledLaps` closes lap 0 from
+      sample timestamps alone, track or no track. So once §2 and §3 land, a
+      free drive shows up as a session with one "Out lap" row, tappable
+      straight into the full-drive map/graph view, with no summary/playback
+      screen changes required.
+
+## 6. Rough edges worth fixing while in this code
+
+- [ ] `SessionSummaryScreen._SummaryBody`
+      (`session_summary_screen.dart:196-202`) shows a "scoring in progress"
+      empty state forever when `session.hasSummary` is false, since nothing
+      calls `ComputeSummary` for a trackless session. Once `sessionType` is
+      known client-side, branch this: a non-circuit session should say
+      something like "no lap scoring for this session" instead of implying a
+      score is still coming.
+- [ ] Consider surfacing `sessionType` somewhere in `SessionRow`/session list
+      — today every row implies a circuit lap-timing session (track name,
+      lap count). A free drive with no track will show
+      `sessionsUnknownTrack`, which reads as a sync problem rather than an
+      intentional free drive. A small icon or label disambiguates that for
+      free.
+
+## 7. Strings and tests
+
+- [ ] New ARB entries for whatever picker/entry-point UI gets built (§2), plus
+      the "no lap scoring" copy from §6. Run `flutter gen-l10n` after.
+- [ ] `session_recorder_test.dart` (if it exists) and anything constructing
+      `LapTimerSetup` directly will need updating for the new
+      required/optional shape.
+- [ ] A test for the trackless path end to end is worth having: start a
+      recording with no `LapTimerSetup` track fields, feed it fixes, stop it,
+      confirm samples land all at lap 0 and the backfill payload carries
+      `session_type` and no crash on `TrackProjection`/`LapAnalysis` with an
+      empty geometry.
+
+---
+
+## Open design question to raise with the user before starting §2
+
+Session type is driver-selected, but the current screen (`LapTimerScreen`)
+is built entirely around "pick a track, then time it." Free drive, hill climb
+and drag don't fit that shape at all. Building §2 without first settling
+whether this is one screen with branches or a separate flow risks a second
+implementation attempt. Flag it rather than guessing.
