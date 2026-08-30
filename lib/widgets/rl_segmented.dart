@@ -54,7 +54,7 @@ class RlSegmented extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: palette.surfaceRaised,
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
           border: Border.all(color: palette.hairline),
         ),
         child: Padding(
@@ -74,8 +74,11 @@ class RlSegmented extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: palette.accent.withValues(alpha: 0.12),
+                        // One step below the track's, so the thumb's corners
+                        // stay concentric inside the 4pt inset rather than
+                        // cutting across it.
                         borderRadius: const BorderRadius.all(
-                          Radius.circular(AppRadii.md),
+                          Radius.circular(AppRadii.lg),
                         ),
                         border: Border.all(color: palette.accent),
                       ),
