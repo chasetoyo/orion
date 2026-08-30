@@ -16,7 +16,7 @@ import '../../../../widgets/rl_card.dart';
 import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
-import '../../../lap_timer/presentation/widgets/session_type_bar.dart';
+import '../../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/session_filters.dart';

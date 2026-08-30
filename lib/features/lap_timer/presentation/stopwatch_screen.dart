@@ -31,7 +31,7 @@ import '../application/lap_crossing_detector.dart';
 import '../application/lap_timer_state.dart';
 import '../application/personal_best.dart';
 import '../application/session_recorder.dart';
-import 'widgets/session_type_bar.dart';
+import 'widgets/session_type_display.dart';
 
 /// The running session, full screen.
 ///

@@ -2104,16 +2104,10 @@ abstract class AppStrings {
   /// **'drag run'**
   String get sessionTypeLowerDrag;
 
-  /// No description provided for @timerUntimedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Recorded, not timed'**
-  String get timerUntimedTitle;
-
   /// No description provided for @timerUntimedBody.
   ///
   /// In en, this message translates to:
-  /// **'Position, speed and engine data are recorded for the whole drive, with no track and no start line to trigger against — so nothing is split into laps and nothing is scored.'**
+  /// **'No track, no laps — the whole drive is recorded.'**
   String get timerUntimedBody;
 
   /// No description provided for @lapTimerEmptyTitle.

@@ -1178,11 +1178,8 @@ class AppStringsEn extends AppStrings {
   String get sessionTypeLowerDrag => 'drag run';
 
   @override
-  String get timerUntimedTitle => 'Recorded, not timed';
-
-  @override
   String get timerUntimedBody =>
-      'Position, speed and engine data are recorded for the whole drive, with no track and no start line to trigger against — so nothing is split into laps and nothing is scored.';
+      'No track, no laps — the whole drive is recorded.';
 
   @override
   String get lapTimerEmptyTitle => 'No track selected';

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurement_labels.dart';
@@ -34,7 +35,7 @@ import 'stopwatch_screen.dart';
 import 'widgets/phone_gps_sheet.dart';
 import 'widgets/pre_start_sheet.dart';
 import 'widgets/ready_tile.dart';
-import 'widgets/session_type_bar.dart';
+import 'widgets/session_type_toggle.dart';
 import 'widgets/timer_track_card.dart';
 
 /// Pick a track, check the hardware, drive.
@@ -50,28 +51,137 @@ class LapTimerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final SessionType sessionType = ref.watch(sessionTypeProvider);
+    final bool circuit = sessionType.timesLaps;
 
     return RlScaffold(
       body: Column(
         children: <Widget>[
-          // Outside the branch below, and deliberately. The discipline is what
-          // decides which timer this screen is; a chooser inside either half
-          // would be unreachable from the other.
-          const SessionTypeBar(),
           Expanded(
-            child: sessionType.timesLaps
-                ? const _CircuitBody()
-                : _UntimedBody(sessionType: sessionType),
+            child: RlPageWidth(
+              // One scroll view for the whole page, the chooser included. It
+              // used to be pinned above its own `Expanded`, which made it a
+              // fixture the content slid under; it is a control on the page
+              // like everything else, and it scrolls away like everything else.
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.gutter,
+                  AppSpacing.gutter,
+                  AppSpacing.lg,
+                ),
+                children: <Widget>[
+                  const SessionTypeToggle(),
+                  const SizedBox(height: AppSpacing.xl),
+                  // Only the body travels. The chooser holds still because it
+                  // is the thing being operated, and the footer holds still
+                  // because Start must not move under a gloved thumb.
+                  _DisciplineSwap(
+                    index: circuit ? 0 : 1,
+                    child: circuit
+                        ? const _CircuitBody(key: ValueKey<int>(0))
+                        : const _UntimedBody(key: ValueKey<int>(1)),
+                  ),
+                ],
+              ),
+            ),
           ),
+          const _Footer(),
         ],
       ),
     );
   }
 }
 
+/// Slides one discipline's body out while the next one comes in behind it.
+///
+/// Direction follows the chooser: pick the segment on the right and the new
+/// body arrives from the right, so the gesture and the motion agree. An
+/// [AnimatedSwitcher] gets this for free — the outgoing child runs the same
+/// transition in reverse, which sends it off the opposite edge.
+class _DisciplineSwap extends StatefulWidget {
+  const _DisciplineSwap({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_DisciplineSwap> createState() => _DisciplineSwapState();
+}
+
+class _DisciplineSwapState extends State<_DisciplineSwap> {
+  /// +1 when the driver moved right along the chooser, -1 when they moved
+  /// left. Held across the build that follows the change, because the switcher
+  /// needs it for the whole transition and not just the frame that started it.
+  double _direction = 1;
+
+  @override
+  void didUpdateWidget(_DisciplineSwap old) {
+    super.didUpdateWidget(old);
+    if (widget.index != old.index) {
+      _direction = widget.index > old.index ? 1 : -1;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+
+    return AnimatedSwitcher(
+      duration: AppDurations.standard,
+      switchInCurve: AppCurves.enter,
+      switchOutCurve: AppCurves.exit,
+      // Top-aligned: the two bodies are different heights, and centring them
+      // would drag the shorter one up the page as the taller one leaves.
+      layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+        alignment: Alignment.topCenter,
+        children: <Widget>[...previous, ?current],
+      ),
+      transitionBuilder: (Widget child, Animation<double> animation) {
+        final bool incoming = child.key == ValueKey<int>(widget.index);
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset(incoming ? _direction : -_direction, 0),
+            end: Offset.zero,
+          ).animate(animation),
+          child: FadeTransition(opacity: animation, child: child),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Start, and whatever has to be said above it, for whichever discipline is in
+/// force.
+///
+/// Pinned below the scroll view rather than sitting in it: this is the one
+/// thing the screen exists to do, and it does not move when the page does.
+/// Nothing at all while the circuit timer has no track — there is no session to
+/// begin, and a dead button under an empty state is furniture.
+class _Footer extends ConsumerWidget {
+  const _Footer();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final SessionType sessionType = ref.watch(sessionTypeProvider);
+    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
+
+    if (!sessionType.timesLaps) {
+      return _UntimedStartFooter(
+        sessionType: sessionType,
+        readiness: readiness,
+      );
+    }
+
+    final TimerTrack? track = ref.watch(timerTrackProvider).valueOrNull;
+    if (track == null) return const SizedBox.shrink();
+    return _StartFooter(timerTrack: track, readiness: readiness);
+  }
+}
+
 /// The lap timer proper: a track, a start line, and laps to count.
 class _CircuitBody extends ConsumerWidget {
-  const _CircuitBody();
+  const _CircuitBody({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -97,7 +207,10 @@ class _Settling extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: RlActivityDots());
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpacing.xxxl),
+      child: Center(child: RlActivityDots()),
+    );
   }
 }
 
@@ -115,20 +228,26 @@ class _NoTrack extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
 
-    return RlEmptyState(
-      icon: Icons.timer_outlined,
-      title: strings.lapTimerEmptyTitle,
-      message: strings.lapTimerEmptyBody,
-      actionLabel: strings.tabTracks,
-      onAction: () =>
-          ref.read(shellTabProvider.notifier).select(ShellTab.tracks),
-      secondaryActionLabel: strings.trackEditorAction,
-      onSecondaryAction: () => createTrackForTimer(context, ref),
+    // Padded rather than centred in the viewport: it shares the page with the
+    // chooser above it now, and an empty state that centres itself under a
+    // control leaves a gap that reads as a missing section.
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xxl),
+      child: RlEmptyState(
+        icon: Icons.timer_outlined,
+        title: strings.lapTimerEmptyTitle,
+        message: strings.lapTimerEmptyBody,
+        actionLabel: strings.tabTracks,
+        onAction: () =>
+            ref.read(shellTabProvider.notifier).select(ShellTab.tracks),
+        secondaryActionLabel: strings.trackEditorAction,
+        onSecondaryAction: () => createTrackForTimer(context, ref),
+      ),
     );
   }
 }
 
-/// The scrolling body, and the one action pinned below it.
+/// Everything a circuit session is set up from, in the order it is checked.
 class _TrackReady extends ConsumerWidget {
   const _TrackReady({required this.timerTrack});
 
@@ -150,50 +269,36 @@ class _TrackReady extends ConsumerWidget {
     ref.watch(personalBestReferenceProvider(track.config.id));
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          child: RlPageWidth(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
-                AppSpacing.gutter,
-                AppSpacing.gutter,
-                AppSpacing.lg,
-              ),
-              children: <Widget>[
-                RlSectionHeader(
-                  label: strings.timerTrackSection,
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                ),
-                TimerTrackCard(timerTrack: timerTrack),
-                if (nearby != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.md),
-                  TrackSwitchNudge(nearby: nearby),
-                ] else if (ref.watch(notAtAnyKnownTrackProvider)) ...<Widget>[
-                  const SizedBox(height: AppSpacing.md),
-                  const TrackCreateNudge(),
-                ],
-                const SizedBox(height: AppSpacing.lg),
-                RlSectionHeader(label: strings.timerReadySection),
-                _ReadyRow(readiness: readiness),
-                if (!track.canTimeLaps) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xl),
-                  _InlineExplainer(
-                    title: strings.lapTimerNoStartLineTitle,
-                    body: strings.lapTimerNoStartLineBody,
-                  ),
-                ],
-                if (pending.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xxl),
-                  RlSectionHeader(label: strings.lapTimerPendingSection),
-                  for (final RecordedSession recording in pending)
-                    _PendingRow(recording: recording),
-                ],
-              ],
-            ),
-          ),
+        RlSectionHeader(
+          label: strings.timerTrackSection,
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         ),
-        _StartFooter(timerTrack: timerTrack, readiness: readiness),
+        TimerTrackCard(timerTrack: timerTrack),
+        if (nearby != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          TrackSwitchNudge(nearby: nearby),
+        ] else if (ref.watch(notAtAnyKnownTrackProvider)) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          const TrackCreateNudge(),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        RlSectionHeader(label: strings.timerReadySection),
+        _ReadyRow(readiness: readiness),
+        if (!track.canTimeLaps) ...<Widget>[
+          const SizedBox(height: AppSpacing.xl),
+          _InlineExplainer(
+            title: strings.lapTimerNoStartLineTitle,
+            body: strings.lapTimerNoStartLineBody,
+          ),
+        ],
+        if (pending.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.xxl),
+          RlSectionHeader(label: strings.lapTimerPendingSection),
+          for (final RecordedSession recording in pending)
+            _PendingRow(recording: recording),
+        ],
       ],
     );
   }
@@ -207,47 +312,37 @@ class _TrackReady extends ConsumerWidget {
 /// no line. What is left is what these disciplines actually depend on: a
 /// receiver that is answering, and somewhere to put the drive afterwards.
 class _UntimedBody extends ConsumerWidget {
-  const _UntimedBody({required this.sessionType});
-
-  final SessionType sessionType;
+  const _UntimedBody({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
     final List<RecordedSession> pending =
         ref.watch(recordingsProvider).valueOrNull ?? const <RecordedSession>[];
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          child: RlPageWidth(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
-                AppSpacing.lg,
-                AppSpacing.gutter,
-                AppSpacing.lg,
-              ),
-              children: <Widget>[
-                _InlineExplainer(
-                  title: strings.timerUntimedTitle,
-                  body: strings.timerUntimedBody,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                RlSectionHeader(label: strings.timerReadySection),
-                _ReadyRow(readiness: readiness),
-                if (pending.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xxl),
-                  RlSectionHeader(label: strings.lapTimerPendingSection),
-                  for (final RecordedSession recording in pending)
-                    _PendingRow(recording: recording),
-                ],
-              ],
-            ),
+        // One line, not a paragraph. The driver picked this a second ago and
+        // knows what it is; all this has to do is confirm there is no track
+        // and no lap list coming.
+        Text(
+          strings.timerUntimedBody,
+          style: context.typography.bodySmall?.copyWith(
+            color: palette.inkFaint,
           ),
         ),
-        _UntimedStartFooter(sessionType: sessionType, readiness: readiness),
+        const SizedBox(height: AppSpacing.xl),
+        RlSectionHeader(label: strings.timerReadySection),
+        _ReadyRow(readiness: readiness),
+        if (pending.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.xxl),
+          RlSectionHeader(label: strings.lapTimerPendingSection),
+          for (final RecordedSession recording in pending)
+            _PendingRow(recording: recording),
+        ],
       ],
     );
   }

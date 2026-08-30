@@ -19,7 +19,7 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_stat_tile.dart';
-import '../../lap_timer/presentation/widgets/session_type_bar.dart';
+import '../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
