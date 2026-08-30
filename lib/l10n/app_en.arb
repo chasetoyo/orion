@@ -505,7 +505,7 @@
   "sessionTypeLowerFreeDrive": "free drive",
   "sessionTypeLowerDrag": "drag run",
 
-  "timerUntimedBody": "No track, no laps — the whole drive is recorded.",
+  "timerUntimedBody": "No lap timing, basic data logging only.",
 
   "lapTimerEmptyTitle": "No track selected",
   "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",

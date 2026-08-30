@@ -2107,7 +2107,7 @@ abstract class AppStrings {
   /// No description provided for @timerUntimedBody.
   ///
   /// In en, this message translates to:
-  /// **'No track, no laps — the whole drive is recorded.'**
+  /// **'No lap timing, basic data logging only.'**
   String get timerUntimedBody;
 
   /// No description provided for @lapTimerEmptyTitle.
