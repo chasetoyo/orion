@@ -34,6 +34,7 @@ const GeoPoint _summit = GeoPoint(latitude: 39.2360, longitude: -77.9713);
 StoredTrackConfig _config({
   String name = 'Default',
   String? corners = '[[39.235,-77.971],[39.238,-77.975],[39.233,-77.968]]',
+  String? startLine = '[39.235,-77.971,39.2352,-77.9715]',
 }) {
   return StoredTrackConfig(
     id: 'summit-$name',
@@ -43,7 +44,7 @@ StoredTrackConfig _config({
     official: true,
     length: const Distance.fromMetres(3219),
     corners: corners,
-    startLine: '[39.235,-77.971,39.2352,-77.9715]',
+    startLine: startLine,
   );
 }
 
@@ -242,9 +243,12 @@ void main() {
     expect(tiles.requested, isNotEmpty);
   });
 
-  testWidgets('a layout with no geometry falls back to the venue', (
+  testWidgets('a layout with no shape yet still draws its lines', (
     WidgetTester tester,
   ) async {
+    // Every track authored in the editor lands here: timing lines and no
+    // outline until a lap has been driven and backfilled. Drawing nothing
+    // would be a lie — the lines are the track.
     final FakeMapTileSource tiles = FakeMapTileSource();
     await tester.pumpWidget(
       _host(
@@ -254,8 +258,31 @@ void main() {
     );
     await _openMap(tester);
 
-    // No outline to draw, but the track's own position still puts the map in
-    // the right place.
+    expect(find.byType(RlMap), findsOneWidget);
+    expect(find.byType(TrackMapOverlay), findsOneWidget);
+    expect(
+      find.text('The outline appears after your first lap here.'),
+      findsOneWidget,
+    );
+    expect(find.text('Use this layout'), findsOneWidget);
+  });
+
+  testWidgets('a layout with no geometry at all falls back to the venue', (
+    WidgetTester tester,
+  ) async {
+    final FakeMapTileSource tiles = FakeMapTileSource();
+    await tester.pumpWidget(
+      _host(
+        tiles: tiles,
+        track: _track(
+          configs: <StoredTrackConfig>[_config(corners: null, startLine: null)],
+        ),
+      ),
+    );
+    await _openMap(tester);
+
+    // Nothing to draw, but the track's own position still puts the map in the
+    // right place.
     expect(find.byType(RlMap), findsOneWidget);
     expect(find.byType(TrackMapOverlay), findsNothing);
     expect(find.text('Use this layout'), findsOneWidget);
@@ -270,7 +297,7 @@ void main() {
         tiles: tiles,
         track: _track(
           center: null,
-          configs: <StoredTrackConfig>[_config(corners: null)],
+          configs: <StoredTrackConfig>[_config(corners: null, startLine: null)],
         ),
       ),
     );

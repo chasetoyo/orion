@@ -6,14 +6,55 @@ import '../../../services/api/models/track_geometry.dart';
 
 /// What a tap on the map means right now.
 ///
-/// A modal tool rather than a sequence of steps. Placing a track is not
-/// linear — a driver walking the paddock remembers a corner they missed after
-/// they have marked the splits — and a wizard that only goes forwards would
-/// make that a restart.
-enum TrackEditorTool { start, finish, sectors, corners }
+/// A tool rather than a step, even though the editor now walks through them in
+/// order. The two are separate on purpose: [TrackEditorStep] decides which
+/// tool is live and what the chrome says, and the draft only ever needs to
+/// know what the next tap means.
+///
+/// Corners used to be a fourth. They were never a timing input —
+/// `LapCrossingDetector` takes a start line and nothing else — so tapping out
+/// apexes bought a drawing, and a worse one than the driving line a single
+/// completed lap backfills.
+enum TrackEditorTool { start, finish, sectors }
 
 /// Which kind of thing a [MarkRef] points at.
-enum MarkKind { start, finish, split, corner }
+enum MarkKind { start, finish, split }
+
+/// Where the driver is in the authoring flow.
+///
+/// Five steps, and the order is the order they are numbered in. It is not a
+/// one-way wizard: the header's title opens the step list and any step is
+/// reachable from it, because nothing a step placed is thrown away by leaving
+/// it. What the sequence buys is that a driver standing in a paddock is asked
+/// one question at a time instead of being handed a dock of modal tools.
+enum TrackEditorStep {
+  start,
+  finish,
+  sectors,
+  details,
+  review;
+
+  /// 1-based, for "step 3 of 5".
+  int get number => index + 1;
+
+  static int get count => values.length;
+
+  /// What a tap on the map means during this step, or null for the two steps
+  /// that are not drawn on.
+  TrackEditorTool? get tool => switch (this) {
+    TrackEditorStep.start => TrackEditorTool.start,
+    TrackEditorStep.finish => TrackEditorTool.finish,
+    TrackEditorStep.sectors => TrackEditorTool.sectors,
+    TrackEditorStep.details || TrackEditorStep.review => null,
+  };
+
+  /// Whether the map is the surface being worked on, as opposed to a backdrop
+  /// behind a panel.
+  bool get isPlacing => tool != null;
+
+  TrackEditorStep? get next =>
+      index + 1 < values.length ? values[index + 1] : null;
+}
 
 /// One placed mark, by reference.
 ///
@@ -30,8 +71,8 @@ class MarkRef {
   /// [MarkKind.finish], of which there is at most one each.
   final int index;
 
-  /// Which post of a two-post line — 0 or 1. Null for a corner, which is a
-  /// single point.
+  /// Which post of a two-post line — 0 or 1. Null when the reference means
+  /// the whole line, which is what the step list hands back.
   final int? end;
 
   @override
@@ -61,7 +102,6 @@ class LayoutDraft {
     this.startLine,
     this.finishLine,
     this.splitLines = const <GeoSegment>[],
-    this.corners = const <GeoPoint>[],
     this.pendingPost,
     this.selection,
   });
@@ -69,7 +109,6 @@ class LayoutDraft {
   final GeoSegment? startLine;
   final GeoSegment? finishLine;
   final List<GeoSegment> splitLines;
-  final List<GeoPoint> corners;
 
   /// The first post of a two-tap line, waiting for its partner. Held on the
   /// draft rather than in the screen so a rebuild — a rotation, a keyboard
@@ -82,14 +121,12 @@ class LayoutDraft {
       startLine == null &&
       finishLine == null &&
       splitLines.isEmpty &&
-      corners.isEmpty &&
       pendingPost == null;
 
   /// Everything placed so far, for framing the map and for the track's bounds.
   List<GeoPoint> get allPoints => <GeoPoint>[
     if (startLine != null) ...<GeoPoint>[startLine!.a, startLine!.b],
     if (finishLine != null) ...<GeoPoint>[finishLine!.a, finishLine!.b],
-    ...corners,
     for (final GeoSegment split in splitLines) ...<GeoPoint>[split.a, split.b],
     ?pendingPost,
   ];
@@ -99,12 +136,6 @@ class LayoutDraft {
   /// A tap, in the terms of [tool].
   LayoutDraft placeAt(GeoPoint point, TrackEditorTool tool) {
     switch (tool) {
-      case TrackEditorTool.corners:
-        return copyWith(
-          corners: <GeoPoint>[...corners, point],
-          clearSelection: true,
-        );
-
       case TrackEditorTool.start:
         final GeoPoint? first = pendingPost;
         if (first == null) {
@@ -161,11 +192,6 @@ class LayoutDraft {
           for (int i = 0; i < splitLines.length; i++)
             MarkRef(kind: MarkKind.split, index: i),
         ];
-      case TrackEditorTool.corners:
-        return <MarkRef>[
-          for (int i = 0; i < corners.length; i++)
-            MarkRef(kind: MarkKind.corner, index: i),
-        ];
     }
   }
 
@@ -180,9 +206,6 @@ class LayoutDraft {
       case MarkKind.split:
         if (ref.index < 0 || ref.index >= splitLines.length) return null;
         return _endOf(splitLines[ref.index], ref.end);
-      case MarkKind.corner:
-        if (ref.index < 0 || ref.index >= corners.length) return null;
-        return corners[ref.index];
     }
   }
 
@@ -211,8 +234,6 @@ class LayoutDraft {
       (MarkRef(kind: MarkKind.split, index: i, end: 0), splitLines[i].a),
       (MarkRef(kind: MarkKind.split, index: i, end: 1), splitLines[i].b),
     ],
-    for (int i = 0; i < corners.length; i++)
-      (MarkRef(kind: MarkKind.corner, index: i), corners[i]),
   ];
 
   /// Just the positions of [_selectable], for hit-testing a finger against the
@@ -273,14 +294,6 @@ class LayoutDraft {
               if (i == ref.index) moved else splitLines[i],
           ],
         );
-      case MarkKind.corner:
-        if (ref.index < 0 || ref.index >= corners.length) return this;
-        return copyWith(
-          corners: <GeoPoint>[
-            for (int i = 0; i < corners.length; i++)
-              if (i == ref.index) to else corners[i],
-          ],
-        );
     }
   }
 
@@ -305,15 +318,6 @@ class LayoutDraft {
           ],
           clearSelection: true,
         );
-      case MarkKind.corner:
-        if (ref.index < 0 || ref.index >= corners.length) return this;
-        return copyWith(
-          corners: <GeoPoint>[
-            for (int i = 0; i < corners.length; i++)
-              if (i != ref.index) corners[i],
-          ],
-          clearSelection: true,
-        );
     }
   }
 
@@ -332,7 +336,6 @@ class LayoutDraft {
     GeoSegment? startLine,
     GeoSegment? finishLine,
     List<GeoSegment>? splitLines,
-    List<GeoPoint>? corners,
     GeoPoint? pendingPost,
     MarkRef? selection,
     bool clearPendingPost = false,
@@ -344,7 +347,6 @@ class LayoutDraft {
       startLine: clearStartLine ? null : (startLine ?? this.startLine),
       finishLine: clearFinishLine ? null : (finishLine ?? this.finishLine),
       splitLines: splitLines ?? this.splitLines,
-      corners: corners ?? this.corners,
       pendingPost: clearPendingPost ? null : (pendingPost ?? this.pendingPost),
       selection: clearSelection ? null : (selection ?? this.selection),
     );
@@ -358,8 +360,7 @@ class LayoutDraft {
           other.finishLine == finishLine &&
           other.pendingPost == pendingPost &&
           other.selection == selection &&
-          listEquals(other.splitLines, splitLines) &&
-          listEquals(other.corners, corners);
+          listEquals(other.splitLines, splitLines);
 
   @override
   int get hashCode => Object.hash(
@@ -368,6 +369,5 @@ class LayoutDraft {
     pendingPost,
     selection,
     Object.hashAll(splitLines),
-    Object.hashAll(corners),
   );
 }

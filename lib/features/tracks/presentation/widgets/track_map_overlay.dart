@@ -1,26 +1,43 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/geo_point.dart';
 import '../../../../services/api/models/track_geometry.dart';
 import '../../../../widgets/rl_map.dart';
+import 'timing_line_marks.dart';
 import 'track_layout_geometry.dart';
 
-/// The drawn layout, laid over the map at the coordinates it actually
-/// occupies.
+/// A layout laid over the map at the coordinates it actually occupies.
 ///
-/// The same shape as the row icon, but nothing about it is normalised — every
-/// vertex goes through the camera, so the outline sits on the tarmac in the
-/// tiles underneath rather than beside it. Zooming in far enough is the check:
-/// the line should follow the road.
+/// Two modes, and the second is the one a freshly authored track lands in.
+/// A driven configuration has an outline — the sampled driving line, or the
+/// corner apexes of a seeded circuit — and that gets drawn with its timing
+/// lines on top. A track someone placed this morning has no outline at all
+/// until its first lap is backfilled, and drawing nothing would be a lie: the
+/// start line and the splits *are* the track, so they are drawn on their own,
+/// in the same forms, over the same tiles.
+///
+/// Nothing here is normalised — every vertex goes through the camera, so the
+/// geometry sits on the tarmac in the tiles underneath rather than beside it.
+/// Zooming in far enough is the check: the line should follow the road.
 class TrackMapOverlay extends StatelessWidget {
   const TrackMapOverlay({
-    required this.outline,
     required this.camera,
+    this.outline,
+    this.startLine,
+    this.finishLine,
+    this.splitLines = const <GeoSegment>[],
     super.key,
   });
 
-  final TrackOutline outline;
+  /// The drawn shape, or null when the layout has not been driven yet.
+  final TrackOutline? outline;
+
+  final GeoSegment? startLine;
+  final GeoSegment? finishLine;
+  final List<GeoSegment> splitLines;
+
   final MapCamera camera;
 
   @override
@@ -31,10 +48,23 @@ class TrackMapOverlay extends StatelessWidget {
       child: CustomPaint(
         painter: _TrackMapOverlayPainter(
           outline: outline,
+          startLine: startLine,
+          finishLine: finishLine,
+          splitLines: splitLines,
           camera: camera,
           stroke: palette.ink,
           halo: palette.canvas,
-          accent: palette.accent,
+          marks: TimingLinePainter(
+            accent: palette.accent,
+            muted: palette.inkMuted,
+            halo: palette.canvas,
+            onAccent: palette.onAccent,
+            numberStyle: context.typography.labelSmall!.copyWith(
+              color: palette.onAccent,
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
+          ),
         ),
       ),
     );
@@ -44,17 +74,23 @@ class TrackMapOverlay extends StatelessWidget {
 class _TrackMapOverlayPainter extends CustomPainter {
   const _TrackMapOverlayPainter({
     required this.outline,
+    required this.startLine,
+    required this.finishLine,
+    required this.splitLines,
     required this.camera,
     required this.stroke,
     required this.halo,
-    required this.accent,
+    required this.marks,
   });
 
-  final TrackOutline outline;
+  final TrackOutline? outline;
+  final GeoSegment? startLine;
+  final GeoSegment? finishLine;
+  final List<GeoSegment> splitLines;
   final MapCamera camera;
   final Color stroke;
   final Color halo;
-  final Color accent;
+  final TimingLinePainter marks;
 
   /// Wide enough to read as the racing line at a glance, narrow enough that
   /// at street zoom it doesn't swallow the road it is tracing.
@@ -62,6 +98,28 @@ class _TrackMapOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (outline case final TrackOutline shape) _outline(canvas, shape);
+
+    // Posts are not drawn: there is nothing to grab here, and two dots per
+    // line at map scale would read as a route through them.
+    for (final ({GeoSegment segment, TimingLineKind kind, int? number}) line
+        in timingLinesOf(
+          startLine: startLine,
+          finishLine: finishLine,
+          splitLines: splitLines,
+        )) {
+      marks.line(
+        canvas,
+        camera.toScreen(line.segment.a),
+        camera.toScreen(line.segment.b),
+        kind: line.kind,
+        number: line.number,
+        withPosts: false,
+      );
+    }
+  }
+
+  void _outline(Canvas canvas, TrackOutline outline) {
     final List<GeoHandles>? handles = outline.handles;
     final Path path = buildLayoutPath(
       points: <Offset>[
@@ -106,27 +164,16 @@ class _TrackMapOverlayPainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..color = stroke,
       );
-
-    final GeoSegment? start = outline.startLine;
-    if (start == null) return;
-
-    // Drawn last and in the accent, same as the row icon, so the one place a
-    // lap begins reads the same wherever the layout is shown.
-    canvas.drawLine(
-      camera.toScreen(start.a),
-      camera.toScreen(start.b),
-      Paint()
-        ..strokeWidth = _width + 1
-        ..strokeCap = StrokeCap.round
-        ..color = accent,
-    );
   }
 
   @override
   bool shouldRepaint(_TrackMapOverlayPainter oldDelegate) =>
       !identical(oldDelegate.outline, outline) ||
+      oldDelegate.startLine != startLine ||
+      oldDelegate.finishLine != finishLine ||
+      !listEquals(oldDelegate.splitLines, splitLines) ||
       oldDelegate.camera != camera ||
       oldDelegate.stroke != stroke ||
       oldDelegate.halo != halo ||
-      oldDelegate.accent != accent;
+      oldDelegate.marks != marks;
 }

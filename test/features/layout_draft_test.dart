@@ -63,23 +63,16 @@ void main() {
       ]);
     });
 
-    test('corners take one tap each', () {
-      final LayoutDraft draft = const LayoutDraft()
-          .placeAt(_a, TrackEditorTool.corners)
-          .placeAt(_b, TrackEditorTool.corners);
-
-      expect(draft.corners, <GeoPoint>[_a, _b]);
-      expect(draft.pendingPost, isNull);
-    });
-
     test('marksFor names every placed mark of the active tool', () {
       final LayoutDraft draft = const LayoutDraft()
-          .placeAt(_a, TrackEditorTool.corners)
-          .placeAt(_b, TrackEditorTool.corners);
+          .placeAt(_a, TrackEditorTool.sectors)
+          .placeAt(_b, TrackEditorTool.sectors)
+          .placeAt(_c, TrackEditorTool.sectors)
+          .placeAt(_d, TrackEditorTool.sectors);
 
-      expect(draft.marksFor(TrackEditorTool.corners), <MarkRef>[
-        const MarkRef(kind: MarkKind.corner, index: 0),
-        const MarkRef(kind: MarkKind.corner, index: 1),
+      expect(draft.marksFor(TrackEditorTool.sectors), <MarkRef>[
+        const MarkRef(kind: MarkKind.split, index: 0),
+        const MarkRef(kind: MarkKind.split, index: 1),
       ]);
     });
   });
@@ -90,32 +83,35 @@ void main() {
     const GeoPoint near = GeoPoint(latitude: 39.23510, longitude: -77.9720);
     const GeoPoint far = GeoPoint(latitude: 39.9000, longitude: -77.9720);
 
-    LayoutDraft withCorners() => const LayoutDraft()
-        .placeAt(_a, TrackEditorTool.corners)
-        .placeAt(_c, TrackEditorTool.corners);
+    LayoutDraft withSplit() => const LayoutDraft()
+        .placeAt(_a, TrackEditorTool.sectors)
+        .placeAt(_c, TrackEditorTool.sectors);
 
-    test('a tap near a corner selects it', () {
-      final LayoutDraft draft = withCorners().selectAt(
-        near,
-        toleranceMetres: 25,
+    test('a tap near a post selects it', () {
+      final LayoutDraft draft = withSplit().selectAt(near, toleranceMetres: 25);
+      expect(
+        draft.selection,
+        const MarkRef(kind: MarkKind.split, index: 0, end: 0),
       );
-      expect(draft.selection, const MarkRef(kind: MarkKind.corner, index: 0));
     });
 
     test('a tap in open ground clears the selection', () {
       // Otherwise a selection made minutes ago silently captures the next drag.
-      final LayoutDraft draft = withCorners()
+      final LayoutDraft draft = withSplit()
           .selectAt(near, toleranceMetres: 25)
           .selectAt(far, toleranceMetres: 25);
       expect(draft.selection, isNull);
     });
 
     test('the nearest mark wins when two are in range', () {
-      final LayoutDraft draft = withCorners().selectAt(
+      final LayoutDraft draft = withSplit().selectAt(
         _c,
         toleranceMetres: 100000,
       );
-      expect(draft.selection, const MarkRef(kind: MarkKind.corner, index: 1));
+      expect(
+        draft.selection,
+        const MarkRef(kind: MarkKind.split, index: 0, end: 1),
+      );
     });
 
     test('a line selects the post that was tapped, not the line', () {
@@ -144,26 +140,8 @@ void main() {
     });
 
     test('moving with nothing selected changes nothing', () {
-      final LayoutDraft before = withCornersForMove();
+      final LayoutDraft before = _splitPair();
       expect(before.moveSelected(_d), before);
-    });
-
-    test('deleting a corner renumbers the ones after it', () {
-      // The rail lists marks by index, so a stale index would point the driver
-      // at the wrong apex.
-      final LayoutDraft draft = const LayoutDraft()
-          .placeAt(_a, TrackEditorTool.corners)
-          .placeAt(_b, TrackEditorTool.corners)
-          .placeAt(_c, TrackEditorTool.corners)
-          .selectAt(_b, toleranceMetres: 25)
-          .deleteSelected();
-
-      expect(draft.corners, <GeoPoint>[_a, _c]);
-      expect(draft.selection, isNull);
-      expect(draft.marksFor(TrackEditorTool.corners), <MarkRef>[
-        const MarkRef(kind: MarkKind.corner, index: 0),
-        const MarkRef(kind: MarkKind.corner, index: 1),
-      ]);
     });
 
     test('deleting a post deletes the whole line', () {
@@ -177,20 +155,6 @@ void main() {
 
       expect(draft.startLine, isNull);
       expect(draft.selection, isNull);
-    });
-
-    test('moveSelected on a corner moves only that corner', () {
-      // The corners list is a list of individual points; moving one changes
-      // only that one.
-      const GeoPoint e = GeoPoint(latitude: 39.2365, longitude: -77.9690);
-      final LayoutDraft draft = const LayoutDraft()
-          .placeAt(_a, TrackEditorTool.corners)
-          .placeAt(_b, TrackEditorTool.corners)
-          .placeAt(_c, TrackEditorTool.corners)
-          .selectAt(_b, toleranceMetres: 25)
-          .moveSelected(e);
-
-      expect(draft.corners, <GeoPoint>[_a, e, _c]);
     });
 
     test('moveSelected on a split post moves only that post', () {
@@ -226,9 +190,7 @@ void main() {
     test('deleteSelected no-ops when nothing is selected', () {
       // A stray call to delete with no selection should do nothing rather than
       // crash or delete something arbitrary.
-      final LayoutDraft draft = const LayoutDraft()
-          .placeAt(_a, TrackEditorTool.corners)
-          .placeAt(_b, TrackEditorTool.corners);
+      final LayoutDraft draft = _splitPair();
 
       expect(draft.deleteSelected(), draft);
     });
@@ -268,28 +230,26 @@ void main() {
 
     test('out-of-range indices do not throw', () {
       // Guards against stale or invalid indices prevent crashes.
-      final LayoutDraft draft = const LayoutDraft()
-          .placeAt(_a, TrackEditorTool.corners)
-          .placeAt(_b, TrackEditorTool.corners);
+      final LayoutDraft draft = _splitPair();
 
       // pointOf with out-of-range index
       expect(
-        draft.pointOf(const MarkRef(kind: MarkKind.corner, index: 10)),
+        draft.pointOf(const MarkRef(kind: MarkKind.split, index: 10)),
         isNull,
       );
       expect(
-        draft.pointOf(const MarkRef(kind: MarkKind.corner, index: -1)),
+        draft.pointOf(const MarkRef(kind: MarkKind.split, index: -1)),
         isNull,
       );
 
       // moveSelected with out-of-range index
       final LayoutDraft withOutOfRangeSelection = draft.copyWith(
-        selection: const MarkRef(kind: MarkKind.corner, index: 10),
+        selection: const MarkRef(kind: MarkKind.split, index: 10, end: 0),
       );
       expect(withOutOfRangeSelection.moveSelected(_c), withOutOfRangeSelection);
 
       final LayoutDraft withNegativeSelection = draft.copyWith(
-        selection: const MarkRef(kind: MarkKind.corner, index: -1),
+        selection: const MarkRef(kind: MarkKind.split, index: -1, end: 0),
       );
       expect(withNegativeSelection.moveSelected(_c), withNegativeSelection);
 
@@ -300,6 +260,6 @@ void main() {
   });
 }
 
-LayoutDraft withCornersForMove() => const LayoutDraft()
-    .placeAt(_a, TrackEditorTool.corners)
-    .placeAt(_c, TrackEditorTool.corners);
+LayoutDraft _splitPair() => const LayoutDraft()
+    .placeAt(_a, TrackEditorTool.sectors)
+    .placeAt(_c, TrackEditorTool.sectors);

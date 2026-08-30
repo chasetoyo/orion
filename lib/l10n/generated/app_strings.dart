@@ -766,12 +766,6 @@ abstract class AppStrings {
   /// **'This track has no configurations yet.'**
   String get trackConfigsEmptyBody;
 
-  /// No description provided for @trackEditorTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'New track'**
-  String get trackEditorTitle;
-
   /// No description provided for @trackEditorAction.
   ///
   /// In en, this message translates to:
@@ -808,12 +802,6 @@ abstract class AppStrings {
   /// **'Start line'**
   String get trackEditorToolStart;
 
-  /// No description provided for @trackEditorToolCorners.
-  ///
-  /// In en, this message translates to:
-  /// **'Corners'**
-  String get trackEditorToolCorners;
-
   /// No description provided for @trackEditorToolSectors.
   ///
   /// In en, this message translates to:
@@ -832,12 +820,6 @@ abstract class AppStrings {
   /// **'Now tap the other edge.'**
   String get trackEditorHintStartSecond;
 
-  /// No description provided for @trackEditorHintCorners.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap each apex, in the order you drive them.'**
-  String get trackEditorHintCorners;
-
   /// No description provided for @trackEditorHintSectorFirst.
   ///
   /// In en, this message translates to:
@@ -850,35 +832,11 @@ abstract class AppStrings {
   /// **'Now tap the other edge.'**
   String get trackEditorHintSectorSecond;
 
-  /// No description provided for @trackEditorCornerCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No corners} =1{1 corner} other{{count} corners}}'**
-  String trackEditorCornerCount(int count);
-
   /// No description provided for @trackEditorSectorCount.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =0{No splits} =1{1 split} other{{count} splits}}'**
   String trackEditorSectorCount(int count);
-
-  /// No description provided for @trackEditorPublish.
-  ///
-  /// In en, this message translates to:
-  /// **'Publish track'**
-  String get trackEditorPublish;
-
-  /// No description provided for @trackEditorNeedsStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Place a start line and name the track to publish.'**
-  String get trackEditorNeedsStart;
-
-  /// No description provided for @trackEditorPublishFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t publish that track.'**
-  String get trackEditorPublishFailed;
 
   /// No description provided for @trackEditorNoLocationTitle.
   ///
@@ -934,30 +892,6 @@ abstract class AppStrings {
   /// **'Save'**
   String get trackEditorSave;
 
-  /// No description provided for @trackEditorRailExpand.
-  ///
-  /// In en, this message translates to:
-  /// **'Show tools'**
-  String get trackEditorRailExpand;
-
-  /// No description provided for @trackEditorRailCollapse.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide tools'**
-  String get trackEditorRailCollapse;
-
-  /// No description provided for @trackEditorTitleNewLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'New layout'**
-  String get trackEditorTitleNewLayout;
-
-  /// No description provided for @trackEditorTitleEditLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit layout'**
-  String get trackEditorTitleEditLayout;
-
   /// No description provided for @trackEditorUndo.
   ///
   /// In en, this message translates to:
@@ -979,56 +913,14 @@ abstract class AppStrings {
   /// No description provided for @trackEditorHintStartPlaced.
   ///
   /// In en, this message translates to:
-  /// **'Start line placed. Drag either post to adjust it.'**
+  /// **'Drag either post to adjust.'**
   String get trackEditorHintStartPlaced;
 
   /// No description provided for @trackEditorHintFinishPlaced.
   ///
   /// In en, this message translates to:
-  /// **'Finish line placed. Drag either post to adjust it.'**
+  /// **'Drag either post to adjust.'**
   String get trackEditorHintFinishPlaced;
-
-  /// No description provided for @trackEditorMarksTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Placed marks'**
-  String get trackEditorMarksTitle;
-
-  /// No description provided for @trackEditorMarksEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing placed with this tool yet.'**
-  String get trackEditorMarksEmpty;
-
-  /// No description provided for @trackEditorMarksOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Review what you have placed'**
-  String get trackEditorMarksOpen;
-
-  /// No description provided for @trackEditorStartPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'Start line placed'**
-  String get trackEditorStartPlaced;
-
-  /// No description provided for @trackEditorStartMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'No start line yet'**
-  String get trackEditorStartMissing;
-
-  /// No description provided for @trackEditorFinishPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish line placed'**
-  String get trackEditorFinishPlaced;
-
-  /// No description provided for @trackEditorFinishMissing.
-  ///
-  /// In en, this message translates to:
-  /// **'No finish line'**
-  String get trackEditorFinishMissing;
 
   /// No description provided for @trackEditorDeleteMarkShort.
   ///
@@ -1054,11 +946,161 @@ abstract class AppStrings {
   /// **'Split {number}'**
   String trackEditorMarkSplit(int number);
 
-  /// No description provided for @trackEditorMarkCorner.
+  /// No description provided for @trackEditorStepOf.
   ///
   /// In en, this message translates to:
-  /// **'Corner {number}'**
-  String trackEditorMarkCorner(int number);
+  /// **'Step {current} of {total}'**
+  String trackEditorStepOf(int current, int total);
+
+  /// No description provided for @trackEditorStepDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Name your track'**
+  String get trackEditorStepDetails;
+
+  /// No description provided for @trackEditorStepLayoutDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this layout'**
+  String get trackEditorStepLayoutDetails;
+
+  /// No description provided for @trackEditorStepReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review & save'**
+  String get trackEditorStepReview;
+
+  /// No description provided for @trackEditorStepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get trackEditorStepsTitle;
+
+  /// No description provided for @trackEditorStepsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to any step. Nothing you have placed is lost.'**
+  String get trackEditorStepsBody;
+
+  /// No description provided for @trackEditorStepsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Change step'**
+  String get trackEditorStepsOpen;
+
+  /// No description provided for @trackEditorStepsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total} of drawing this track'**
+  String trackEditorStepsProgress(int current, int total);
+
+  /// No description provided for @trackEditorRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start this step again'**
+  String get trackEditorRestart;
+
+  /// No description provided for @trackEditorHintFinishChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Most circuits finish where they start.'**
+  String get trackEditorHintFinishChoice;
+
+  /// No description provided for @trackEditorHintSectorsPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One split placed.} other{{count} splits placed.}}'**
+  String trackEditorHintSectorsPlaced(int count);
+
+  /// No description provided for @trackEditorSameAsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as start'**
+  String get trackEditorSameAsStart;
+
+  /// No description provided for @trackEditorPlaceFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Place a line'**
+  String get trackEditorPlaceFinish;
+
+  /// No description provided for @trackEditorReviewAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Review & save'**
+  String get trackEditorReviewAction;
+
+  /// No description provided for @trackEditorSaveTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Save track'**
+  String get trackEditorSaveTrack;
+
+  /// No description provided for @trackEditorSaveLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Save layout'**
+  String get trackEditorSaveLayout;
+
+  /// No description provided for @trackEditorVehicleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle type'**
+  String get trackEditorVehicleLabel;
+
+  /// No description provided for @trackEditorPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Placed'**
+  String get trackEditorPlaced;
+
+  /// No description provided for @trackEditorNotPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not placed'**
+  String get trackEditorNotPlaced;
+
+  /// No description provided for @trackEditorOutlineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The track outline is drawn from your first lap here. Until then the map shows your lines.'**
+  String get trackEditorOutlineNote;
+
+  /// No description provided for @trackEditorSplitBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'S{number}'**
+  String trackEditorSplitBadge(int number);
+
+  /// No description provided for @trackMapNotDriven.
+  ///
+  /// In en, this message translates to:
+  /// **'Not driven'**
+  String get trackMapNotDriven;
+
+  /// No description provided for @trackMapLegendStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start — solid, with direction'**
+  String get trackMapLegendStart;
+
+  /// No description provided for @trackMapLegendFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish — chequered band'**
+  String get trackMapLegendFinish;
+
+  /// No description provided for @trackMapLegendSector.
+  ///
+  /// In en, this message translates to:
+  /// **'Sector — dashed, numbered'**
+  String get trackMapLegendSector;
+
+  /// No description provided for @trackMapOutlinePending.
+  ///
+  /// In en, this message translates to:
+  /// **'The outline appears after your first lap here.'**
+  String get trackMapOutlinePending;
 
   /// No description provided for @trackEditorTypesLabel.
   ///

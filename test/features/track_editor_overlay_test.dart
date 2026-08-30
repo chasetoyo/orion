@@ -13,15 +13,23 @@ const GeoPoint _centre = GeoPoint(latitude: 39.2350, longitude: -77.9720);
 /// pixel of the overlay and a drag from the centre starts on it.
 const MapCamera _camera = MapCamera(centre: _centre, zoom: 17, size: _viewport);
 
-/// A corner at the camera centre, already selected.
-LayoutDraft _draftWithSelectedCorner() => const LayoutDraft()
-    .placeAt(_centre, TrackEditorTool.corners)
-    .selectAt(_centre, toleranceMetres: 25);
+/// The split's other post, well outside the viewport so it cannot be the one
+/// a gesture at the centre lands on.
+const GeoPoint _far = GeoPoint(latitude: 39.2450, longitude: -77.9620);
 
-/// The same corner, left unselected — which is the state a driver is in when
+/// A split post at the camera centre, already selected.
+LayoutDraft _draftWithSelectedPost() =>
+    _draftWithPost().selectAt(_centre, toleranceMetres: 25);
+
+/// The same post, left unselected — which is the state a driver is in when
 /// they reach for a mark they placed a minute ago.
-LayoutDraft _draftWithCorner() =>
-    const LayoutDraft().placeAt(_centre, TrackEditorTool.corners);
+///
+/// A whole split rather than a lone pending post: only a finished line has
+/// posts to grab, and the second end is placed far enough away that a finger
+/// at the camera centre can only be on the first.
+LayoutDraft _draftWithPost() => const LayoutDraft()
+    .placeAt(_centre, TrackEditorTool.sectors)
+    .placeAt(_far, TrackEditorTool.sectors);
 
 Widget _host({
   required LayoutDraft draft,
@@ -57,7 +65,7 @@ void main() {
     GeoPoint? dragged;
     await tester.pumpWidget(
       _host(
-        draft: _draftWithSelectedCorner(),
+        draft: _draftWithSelectedPost(),
         onDrag: (GeoPoint p) => dragged = p,
       ),
     );
@@ -77,7 +85,7 @@ void main() {
     GeoPoint? dragged;
     await tester.pumpWidget(
       _host(
-        draft: _draftWithSelectedCorner(),
+        draft: _draftWithSelectedPost(),
         onDrag: (GeoPoint p) => dragged = p,
       ),
     );
@@ -100,7 +108,7 @@ void main() {
     GeoPoint? dragged;
     await tester.pumpWidget(
       _host(
-        draft: _draftWithCorner(),
+        draft: _draftWithPost(),
         onGrab: (GeoPoint p, double _) {
           grabbed = p;
           return true;

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/units/geo_bounds.dart';
 import '../../../core/units/geo_point.dart';
@@ -13,10 +12,10 @@ import '../../../services/links/link_providers.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/maps/map_providers.dart';
 import '../../../services/maps/map_tile_source.dart';
-import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_map.dart';
+import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../lap_timer/application/track_bounds.dart';
@@ -25,29 +24,32 @@ import '../application/location_access_controller.dart';
 import '../application/track_editor_controller.dart';
 import '../application/track_editor_target.dart';
 import '../application/tracks_providers.dart';
-import 'track_editor_details_screen.dart';
-import 'widgets/track_editor_dock.dart';
+import 'widgets/track_editor_header.dart';
 import 'widgets/track_editor_marks.dart';
 import 'widgets/track_editor_overlay.dart';
+import 'widgets/track_editor_panel.dart';
+import 'widgets/track_editor_prompt.dart';
 
-/// Drawing a layout on a map.
+/// Authoring a track, one question at a time.
 ///
-/// The catalog is 295 seeded circuits, all American, and a driver at an
-/// airfield sprint or a car park autocross is not in it. Rather than wait for
-/// the catalog to grow, they can place their own start line and drive it the
+/// The catalog is seeded circuits, all American, and a driver at an airfield
+/// sprint or a car park autocross is not in it. Rather than wait for the
+/// catalog to grow, they can place their own timing lines and drive it the
 /// same afternoon — and at a circuit that *is* in the catalog, add the layout
 /// the catalog does not carry.
 ///
-/// Placed on a map rather than driven. Driving it and deriving the geometry is
-/// the better answer for a real circuit and is what `cmd/derive-geometry` does
-/// server-side once sessions exist — but it needs sessions, and a driver
-/// standing in the paddock before their first run has none. Tapping a map
-/// needs nothing but the map.
+/// **What is authored is timing lines, not a shape.** A start line is what a
+/// lap is measured between, splits are where it is broken up, and that is the
+/// whole of what the lap timer reads. The circuit's outline is a by-product of
+/// driving it: the first completed lap's GPS samples make a better drawing
+/// than anyone could tap out on a phone, so the editor does not ask for one
+/// and the track acquires its shape on its own afterwards.
 ///
-/// The chrome is arranged around the map rather than over it: a header band at
-/// the top, the tools along the bottom where a thumb is, and the map's own
-/// controls down the right edge. The middle — which is the part being drawn on
-/// — is left alone.
+/// Five steps, and not one-way. The header's title opens the step list, every
+/// step is reachable from it at any time, and nothing placed is lost by
+/// leaving a step — which is what makes a sequence safe here. Placing a line
+/// at track speed in sunlight is the real context, so the chrome is arranged
+/// around the map rather than over it, and the middle is left alone.
 class TrackEditorScreen extends ConsumerStatefulWidget {
   const TrackEditorScreen({required this.target, super.key});
 
@@ -68,21 +70,49 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
   /// zoomed past the whole venue.
   static const Distance _venueRadius = Distance.fromKilometres(1);
 
-  /// What "jump to this mark" means. Close enough to drag a post accurately,
-  /// wide enough to see what it is attached to.
-  static const Distance _jumpRadius = Distance.fromMetres(150);
-
-  /// The header's own height, so the map's control column clears it.
-  static const double _headerHeight = 44 + AppSpacing.md * 2;
-
   /// Held rather than recomputed from the draft. [RlMap] re-frames whenever its
   /// bounds change, so deriving them from what has been placed made the map
   /// jump on every tap. Set once when there is finally something to look at,
-  /// and afterwards only when the marks sheet asks to jump to a mark.
+  /// and afterwards only when a jump asks for it.
   GeoBounds? _frame;
+
+  // Owned here rather than rebuilt from state each frame: a field fed a fresh
+  // controller on every keystroke loses the cursor to the end of the line,
+  // which is unusable for correcting a typo mid-word.
+  late final TextEditingController _name;
+  late final TextEditingController _layoutName;
 
   TrackEditorController get _controller =>
       ref.read(trackEditorControllerProvider(widget.target).notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    final TrackEditorState editor = ref.read(
+      trackEditorControllerProvider(widget.target),
+    );
+    _name = TextEditingController(text: editor.name);
+    _layoutName = TextEditingController(text: editor.layoutName);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _layoutName.dispose();
+    super.dispose();
+  }
+
+  /// Back means the previous step, until there is no previous step.
+  Future<void> _back() async {
+    final TrackEditorState editor = ref.read(
+      trackEditorControllerProvider(widget.target),
+    );
+    if (editor.step != TrackEditorStep.start) {
+      _controller.setStep(TrackEditorStep.values[editor.step.index - 1]);
+      return;
+    }
+    await _confirmLeave();
+  }
 
   Future<void> _confirmLeave() async {
     final AppStrings strings = context.strings;
@@ -108,38 +138,36 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
     if (confirmed == true) navigator.pop();
   }
 
-  Future<void> _next() async {
-    final String? savedTrackId = await Navigator.of(
-      context,
-    ).push<String?>(TrackEditorDetailsScreen.route(widget.target));
-    if (savedTrackId != null && mounted) {
-      Navigator.of(context).pop(savedTrackId);
-    }
-  }
-
-  Future<void> _openMarks() async {
+  Future<void> _openSteps() async {
     final TrackEditorState editor = ref.read(
       trackEditorControllerProvider(widget.target),
     );
-    final MarkRef? picked = await showTrackEditorMarks(
+    final TrackEditorStep? picked = await showTrackEditorSteps(
       context: context,
-      draft: editor.draft,
-      tool: editor.tool,
+      editor: editor,
     );
-    if (picked != null && mounted) _jumpTo(picked);
+    if (picked != null && mounted) _controller.setStep(picked);
   }
 
-  /// Picking a mark from the list pans to it: the list is how a mark that has
-  /// been panned off screen is reached, and selecting one you cannot see would
-  /// leave nothing to drag.
-  void _jumpTo(MarkRef markRef) {
-    _controller.select(markRef);
-    final GeoPoint? point = ref
-        .read(trackEditorControllerProvider(widget.target))
-        .draft
-        .pointOf(markRef);
-    if (point == null) return;
-    setState(() => _frame = GeoBounds.around(point, _jumpRadius));
+  /// Restarting the details step has to reach the text fields too — they own
+  /// their own text, so clearing the state alone would leave the old name
+  /// sitting in a box that no longer backs it.
+  void _restart() {
+    _controller.restartStep();
+    final TrackEditorState editor = ref.read(
+      trackEditorControllerProvider(widget.target),
+    );
+    if (editor.step == TrackEditorStep.details) {
+      _name.clear();
+      _layoutName.clear();
+    }
+  }
+
+  Future<void> _save() async {
+    final NavigatorState navigator = Navigator.of(context);
+    final String? trackId = await _controller.save();
+    // A refusal is reported inline by the review step's notice.
+    if (trackId != null) navigator.pop(trackId);
   }
 
   /// The frame the map opens on, chosen once.
@@ -168,15 +196,6 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
     return here == null ? null : GeoBounds.around(here, _venueRadius);
   }
 
-  /// [EditTrack] never gets here — it places no geometry, so its callers open
-  /// the details screen directly — but the switch still has to name it.
-  String _title(AppStrings strings) => switch (widget.target) {
-    NewTrack() => strings.trackEditorTitle,
-    EditTrack() => strings.trackEditTrackTitle,
-    NewConfig() => strings.trackEditorTitleNewLayout,
-    EditConfig() => strings.trackEditorTitleEditLayout,
-  };
-
   @override
   Widget build(BuildContext context) {
     final TrackEditorState editor = ref.watch(
@@ -190,7 +209,7 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? _) {
-        if (!didPop) _confirmLeave();
+        if (!didPop) _back();
       },
       child: RlScaffold(
         body: frame == null
@@ -200,31 +219,31 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
                 children: <Widget>[
                   _Editor(
                     target: widget.target,
-                    draft: editor.draft,
+                    editor: editor,
                     bounds: frame,
-                    canUndo: editor.canUndo,
-                    controlsInset: const EdgeInsets.only(
-                      top: _headerHeight,
-                      bottom: TrackEditorDock.reservedHeight,
+                    controlsInset: EdgeInsets.only(
+                      top: TrackEditorHeader.reservedHeight,
+                      bottom: editor.step.isPlacing
+                          ? TrackEditorPrompt.reservedHeight
+                          : 0,
                     ),
+                  ),
+                  // Over the panel as well as the map: the step list has to
+                  // stay reachable while the last two steps are open, because
+                  // that is when a driver remembers a mis-placed split.
+                  Align(
+                    alignment: AlignmentDirectional.bottomCenter,
+                    child: RlSwap(child: _body(editor)),
                   ),
                   Align(
                     alignment: AlignmentDirectional.topCenter,
-                    child: _Header(
-                      title: _title(context.strings),
-                      onBack: _confirmLeave,
-                      onNext: _next,
-                    ),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.bottomCenter,
-                    child: TrackEditorDock(
-                      draft: editor.draft,
-                      tool: editor.tool,
-                      onToolChanged: _controller.setTool,
-                      onOpenMarks: _openMarks,
-                      onDeleteSelected: _controller.deleteSelected,
-                      onDeselect: () => _controller.select(null),
+                    child: TrackEditorHeader(
+                      step: editor.step,
+                      target: widget.target,
+                      canRestart: editor.canRestartStep,
+                      onBack: _back,
+                      onOpenSteps: _openSteps,
+                      onRestart: _restart,
                     ),
                   ),
                 ],
@@ -232,82 +251,39 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
       ),
     );
   }
-}
 
-/// Back, what is being drawn, and the way on.
-///
-/// "Next" is a labelled button rather than the bare arrow it used to be. An
-/// unlabelled chevron in the opposite corner from an unlabelled back arrow is
-/// two guesses, and this one leaves the map step for good.
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.title,
-    required this.onBack,
-    required this.onNext,
-  });
-
-  final String title;
-  final VoidCallback onBack;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          children: <Widget>[
-            RlIconButton(
-              icon: Icon(Icons.arrow_back_rounded, color: palette.ink),
-              semanticLabel: strings.actionBack,
-              onPressed: onBack,
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.surface.withValues(alpha: 0.92),
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(AppRadii.pill),
-                  ),
-                  border: Border.all(color: palette.hairline),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.typography.labelLarge?.copyWith(
-                      color: palette.ink,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            RlButton(
-              label: strings.trackEditorNext,
-              size: RlButtonSize.compact,
-              icon: Icons.arrow_forward_rounded,
-              expand: false,
-              onPressed: onNext,
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _body(TrackEditorState editor) {
+    switch (editor.step) {
+      case TrackEditorStep.start:
+      case TrackEditorStep.finish:
+      case TrackEditorStep.sectors:
+        return TrackEditorPrompt(
+          key: const ValueKey<String>('prompt'),
+          editor: editor,
+          onNext: _controller.advance,
+          onSameAsStart: _controller.advance,
+          onPlaceFinish: _controller.armFinish,
+          onDeleteSelected: _controller.deleteSelected,
+          onDeselect: () => _controller.select(null),
+        );
+      case TrackEditorStep.details:
+        return TrackEditorDetailsStep(
+          key: const ValueKey<String>('details'),
+          editor: editor,
+          nameController: _name,
+          layoutNameController: _layoutName,
+          onNameChanged: _controller.setName,
+          onLayoutNameChanged: _controller.setLayoutName,
+          onTypesChanged: _controller.setTypes,
+          onNext: _controller.advance,
+        );
+      case TrackEditorStep.review:
+        return TrackEditorReviewStep(
+          key: const ValueKey<String>('review'),
+          editor: editor,
+          onSave: _save,
+        );
+    }
   }
 }
 
@@ -332,16 +308,14 @@ class _NeedsLocation extends ConsumerWidget {
 class _Editor extends ConsumerWidget {
   const _Editor({
     required this.target,
-    required this.draft,
+    required this.editor,
     required this.bounds,
-    required this.canUndo,
     required this.controlsInset,
   });
 
   final TrackEditorTarget target;
-  final LayoutDraft draft;
+  final TrackEditorState editor;
   final GeoBounds bounds;
-  final bool canUndo;
   final EdgeInsets controlsInset;
 
   @override
@@ -352,6 +326,7 @@ class _Editor extends ConsumerWidget {
     final TrackEditorController controller = ref.read(
       trackEditorControllerProvider(target).notifier,
     );
+    final bool placing = editor.tool != null;
 
     return RlMap(
       tiles: tiles,
@@ -366,18 +341,21 @@ class _Editor extends ConsumerWidget {
         RlIconButton.plain(
           icon: Icon(Icons.undo_rounded, size: 22, color: palette.ink),
           semanticLabel: strings.trackEditorUndo,
-          onPressed: canUndo ? controller.undo : null,
+          onPressed: editor.canUndo ? controller.undo : null,
         ),
       ],
       onAttributionTap: () =>
           ref.read(linkServiceProvider).open(tiles.copyright),
       overlayBuilder: (BuildContext context, MapCamera camera) {
         // The overlay claims taps, and drags that land on a mark, and leaves
-        // everything else to the map's own recogniser underneath — so placing a
-        // mark and panning to find the next one stay the same gesture surface.
+        // everything else to the map's own recogniser underneath — so placing
+        // a mark and panning to find the next one stay the same gesture
+        // surface. On a step that places nothing it claims neither, and the
+        // map behaves exactly as it would with no editor on top of it.
         return TrackEditorOverlay(
-          draft: draft,
+          draft: editor.draft,
           camera: camera,
+          isInteractive: placing,
           onTap: (GeoPoint point, double tolerance) =>
               controller.tapAt(point, toleranceMetres: tolerance),
           onGrab: (GeoPoint point, double tolerance) =>

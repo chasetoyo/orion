@@ -232,6 +232,45 @@ the full run is slow enough to break flow and isn't needed to check a
 single fix. Do not run the full `flutter test` unless you think you broke
 a lot of things. Otherwise it is sufficient to run unit tests.
 
+## Track authoring
+
+**A driver authors timing lines. A driver does not draw the track's shape.**
+
+`LapCrossingDetector` takes one start line and nothing else, so corners and a
+driving line were never timing inputs — they are illustration, and a lap's own
+GPS trace is a better one than anyone can tap out on a phone. The corner tool
+is gone from the editor. `corners` stays in `TrackGeometry` and
+`TrackOutline`: half the seeded catalog has no driving line and is drawn from
+its apexes.
+
+* `TrackEditorScreen` is five steps — start, finish, sectors, name, review —
+  and **not one-way**. The header's title opens the step list, any step is
+  reachable from it, and nothing a step placed is lost by leaving it. Steps 4
+  and 5 are an in-tree scrim and panel rather than a sheet, because a sheet is
+  a route and the header has to stay live behind it.
+* Step 2's resting state is a question, not a tool. `finishArmed` gates it: a
+  tap places nothing until "Place a line" says a finish line is wanted, so a
+  circuit driver never draws one by accident. No finish line *is* the finish
+  line.
+* **Start, finish and sector are told apart by form, not hue** — solid with a
+  direction arrow, chequered band, dashed and numbered. Green, red and purple
+  are lap deltas, and colour alone fails in glare. `TimingLinePainter` is the
+  single implementation, shared by the editor and the track map.
+* A layout with no outline still draws its lines. `TrackMapOverlay` takes an
+  optional `TrackOutline` plus the lines, and `TrackMapScreen` frames on the
+  lines' own bounds when there is no shape.
+* `TrackLayoutMark`'s ring is the **not-driven-yet** state, not missing data.
+  Every undriven track reads the same on purpose: a dotted generic loop would
+  be mistaken for the real outline.
+* `DrivingLineBackfill` closes the loop — after a session upload succeeds,
+  `DrivingLineBackfillController` decimates the first completed lap with
+  Ramer–Douglas–Peucker, fits Catmull-Rom handles and PATCHes
+  `sample_driving_line`. First lap wins, only on layouts this driver owns, and
+  **failure is silent and retryable**: a missed backfill costs a drawing, not
+  a session. The renderer needs no changes — it already prefers a driving line.
+
+---
+
 ## Backend contract
 
 Perseus is documented by `docs/perseus-swagger.json` (a copy of the backend's

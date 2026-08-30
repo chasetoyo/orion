@@ -383,9 +383,6 @@ class AppStringsEn extends AppStrings {
   String get trackConfigsEmptyBody => 'This track has no configurations yet.';
 
   @override
-  String get trackEditorTitle => 'New track';
-
-  @override
   String get trackEditorAction => 'Draw a track';
 
   @override
@@ -404,9 +401,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditorToolStart => 'Start line';
 
   @override
-  String get trackEditorToolCorners => 'Corners';
-
-  @override
   String get trackEditorToolSectors => 'Sectors';
 
   @override
@@ -416,26 +410,10 @@ class AppStringsEn extends AppStrings {
   String get trackEditorHintStartSecond => 'Now tap the other edge.';
 
   @override
-  String get trackEditorHintCorners =>
-      'Tap each apex, in the order you drive them.';
-
-  @override
   String get trackEditorHintSectorFirst => 'Tap one edge of a sector split.';
 
   @override
   String get trackEditorHintSectorSecond => 'Now tap the other edge.';
-
-  @override
-  String trackEditorCornerCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count corners',
-      one: '1 corner',
-      zero: 'No corners',
-    );
-    return '$_temp0';
-  }
 
   @override
   String trackEditorSectorCount(int count) {
@@ -448,16 +426,6 @@ class AppStringsEn extends AppStrings {
     );
     return '$_temp0';
   }
-
-  @override
-  String get trackEditorPublish => 'Publish track';
-
-  @override
-  String get trackEditorNeedsStart =>
-      'Place a start line and name the track to publish.';
-
-  @override
-  String get trackEditorPublishFailed => 'Couldn\'t publish that track.';
 
   @override
   String get trackEditorNoLocationTitle => 'Where are you?';
@@ -489,18 +457,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditorSave => 'Save';
 
   @override
-  String get trackEditorRailExpand => 'Show tools';
-
-  @override
-  String get trackEditorRailCollapse => 'Hide tools';
-
-  @override
-  String get trackEditorTitleNewLayout => 'New layout';
-
-  @override
-  String get trackEditorTitleEditLayout => 'Edit layout';
-
-  @override
   String get trackEditorUndo => 'Undo the last change';
 
   @override
@@ -510,33 +466,10 @@ class AppStringsEn extends AppStrings {
   String get trackEditorZoomOut => 'Zoom out';
 
   @override
-  String get trackEditorHintStartPlaced =>
-      'Start line placed. Drag either post to adjust it.';
+  String get trackEditorHintStartPlaced => 'Drag either post to adjust.';
 
   @override
-  String get trackEditorHintFinishPlaced =>
-      'Finish line placed. Drag either post to adjust it.';
-
-  @override
-  String get trackEditorMarksTitle => 'Placed marks';
-
-  @override
-  String get trackEditorMarksEmpty => 'Nothing placed with this tool yet.';
-
-  @override
-  String get trackEditorMarksOpen => 'Review what you have placed';
-
-  @override
-  String get trackEditorStartPlaced => 'Start line placed';
-
-  @override
-  String get trackEditorStartMissing => 'No start line yet';
-
-  @override
-  String get trackEditorFinishPlaced => 'Finish line placed';
-
-  @override
-  String get trackEditorFinishMissing => 'No finish line';
+  String get trackEditorHintFinishPlaced => 'Drag either post to adjust.';
 
   @override
   String get trackEditorDeleteMarkShort => 'Delete';
@@ -553,9 +486,100 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String trackEditorMarkCorner(int number) {
-    return 'Corner $number';
+  String trackEditorStepOf(int current, int total) {
+    return 'Step $current of $total';
   }
+
+  @override
+  String get trackEditorStepDetails => 'Name your track';
+
+  @override
+  String get trackEditorStepLayoutDetails => 'Name this layout';
+
+  @override
+  String get trackEditorStepReview => 'Review & save';
+
+  @override
+  String get trackEditorStepsTitle => 'Steps';
+
+  @override
+  String get trackEditorStepsBody =>
+      'Go back to any step. Nothing you have placed is lost.';
+
+  @override
+  String get trackEditorStepsOpen => 'Change step';
+
+  @override
+  String trackEditorStepsProgress(int current, int total) {
+    return 'Step $current of $total of drawing this track';
+  }
+
+  @override
+  String get trackEditorRestart => 'Start this step again';
+
+  @override
+  String get trackEditorHintFinishChoice =>
+      'Most circuits finish where they start.';
+
+  @override
+  String trackEditorHintSectorsPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count splits placed.',
+      one: 'One split placed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trackEditorSameAsStart => 'Same as start';
+
+  @override
+  String get trackEditorPlaceFinish => 'Place a line';
+
+  @override
+  String get trackEditorReviewAction => 'Review & save';
+
+  @override
+  String get trackEditorSaveTrack => 'Save track';
+
+  @override
+  String get trackEditorSaveLayout => 'Save layout';
+
+  @override
+  String get trackEditorVehicleLabel => 'Vehicle type';
+
+  @override
+  String get trackEditorPlaced => 'Placed';
+
+  @override
+  String get trackEditorNotPlaced => 'Not placed';
+
+  @override
+  String get trackEditorOutlineNote =>
+      'The track outline is drawn from your first lap here. Until then the map shows your lines.';
+
+  @override
+  String trackEditorSplitBadge(int number) {
+    return 'S$number';
+  }
+
+  @override
+  String get trackMapNotDriven => 'Not driven';
+
+  @override
+  String get trackMapLegendStart => 'Start — solid, with direction';
+
+  @override
+  String get trackMapLegendFinish => 'Finish — chequered band';
+
+  @override
+  String get trackMapLegendSector => 'Sector — dashed, numbered';
+
+  @override
+  String get trackMapOutlinePending =>
+      'The outline appears after your first lap here.';
 
   @override
   String get trackEditorTypesLabel => 'Used for';

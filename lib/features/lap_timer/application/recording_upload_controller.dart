@@ -12,6 +12,7 @@ import '../../../services/api/sessions_api.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/recording_store.dart';
+import '../../tracks/application/driving_line_backfill_controller.dart';
 
 /// Everything stored locally that hasn't reached the server, newest first.
 final StreamProvider<List<RecordedSession>> recordingsProvider =
@@ -155,6 +156,17 @@ class RecordingUploadController extends Notifier<bool> {
 
     switch (result) {
       case Ok<ApiSession>(:final ApiSession value):
+        // The track this was driven on may still be a set of timing lines with
+        // no shape. This is the moment it can stop being one — the samples are
+        // still on the device, and they are about to be reaped.
+        //
+        // Awaited but never allowed to matter: a failure leaves the column
+        // empty and the next lap on the same layout tries again, and the
+        // session upload has already succeeded either way.
+        await ref
+            .read(drivingLineBackfillControllerProvider.notifier)
+            .backfillFor(recording: recording, samples: samples);
+
         // Marked, deliberately not deleted. The server has it, but the
         // Sessions list won't until the next sync completes — and a recording
         // deleted now would leave the session existing nowhere at all for the

@@ -6,6 +6,7 @@ import '../../../../core/units/geo_point.dart';
 import '../../../../services/api/models/track_geometry.dart';
 import '../../../../widgets/rl_map.dart';
 import '../../application/layout_draft.dart';
+import 'timing_line_marks.dart';
 
 /// A pan that only claims a pointer landing on a placed mark.
 ///
@@ -41,6 +42,7 @@ class TrackEditorOverlay extends StatefulWidget {
     required this.onTap,
     required this.onGrab,
     required this.onDrag,
+    this.isInteractive = true,
     super.key,
   });
 
@@ -52,6 +54,12 @@ class TrackEditorOverlay extends StatefulWidget {
 
   final LayoutDraft draft;
   final MapCamera camera;
+
+  /// Whether this step places anything. False on the two steps that only show
+  /// the lines: the overlay still paints them, but claims no gestures at all,
+  /// so the map behind a panel pans and pinches as if nothing were on top of
+  /// it and a stray tap cannot draw a split.
+  final bool isInteractive;
 
   /// A tap anywhere on the map, with the tolerance a fingertip covers at this
   /// zoom. The controller decides whether that means select or place.
@@ -89,6 +97,7 @@ class _TrackEditorOverlayState extends State<TrackEditorOverlay> {
   /// selected before it would accept a drag meant moving one always cost two
   /// gestures, and the first of them had no feedback until it landed.
   bool _isOnAMark(Offset local) {
+    if (!widget.isInteractive) return false;
     for (final GeoPoint point in widget.draft.draggablePoints) {
       final Offset at = widget.camera.toScreen(point);
       if ((local - at).distance <= TrackEditorOverlay.touchRadius) return true;
@@ -118,30 +127,34 @@ class _TrackEditorOverlayState extends State<TrackEditorOverlay> {
     final AppPalette palette = context.palette;
 
     return RawGestureDetector(
-      behavior: HitTestBehavior.opaque,
-      gestures: <Type, GestureRecognizerFactory<GestureRecognizer>>{
-        TapGestureRecognizer:
-            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-              TapGestureRecognizer.new,
-              (TapGestureRecognizer instance) {
-                instance.onTapUp = (TapUpDetails details) => widget.onTap(
-                  widget.camera.toGeo(details.localPosition),
-                  _toleranceMetres,
-                );
-              },
-            ),
-        MarkDragRecognizer:
-            GestureRecognizerFactoryWithHandlers<MarkDragRecognizer>(
-              () => MarkDragRecognizer(hitTest: _isOnAMark),
-              (MarkDragRecognizer instance) {
-                instance
-                  ..onStart = _onDragStart
-                  ..onUpdate = _onDragUpdate
-                  ..onEnd = _onDragEnd
-                  ..onCancel = _onDragCancel;
-              },
-            ),
-      },
+      behavior: widget.isInteractive
+          ? HitTestBehavior.opaque
+          : HitTestBehavior.translucent,
+      gestures: !widget.isInteractive
+          ? const <Type, GestureRecognizerFactory<GestureRecognizer>>{}
+          : <Type, GestureRecognizerFactory<GestureRecognizer>>{
+              TapGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                    TapGestureRecognizer.new,
+                    (TapGestureRecognizer instance) {
+                      instance.onTapUp = (TapUpDetails details) => widget.onTap(
+                        widget.camera.toGeo(details.localPosition),
+                        _toleranceMetres,
+                      );
+                    },
+                  ),
+              MarkDragRecognizer:
+                  GestureRecognizerFactoryWithHandlers<MarkDragRecognizer>(
+                    () => MarkDragRecognizer(hitTest: _isOnAMark),
+                    (MarkDragRecognizer instance) {
+                      instance
+                        ..onStart = _onDragStart
+                        ..onUpdate = _onDragUpdate
+                        ..onEnd = _onDragEnd
+                        ..onCancel = _onDragCancel;
+                    },
+                  ),
+            },
       child: CustomPaint(
         size: Size.infinite,
         painter: _EditorPainter(
@@ -149,14 +162,16 @@ class _TrackEditorOverlayState extends State<TrackEditorOverlay> {
           camera: widget.camera,
           selectedAt: _selectedAt,
           isDragging: _dragging,
-          timing: palette.accent,
-          corner: palette.ink,
-          split: palette.inkMuted,
-          halo: palette.canvas,
-          numberStyle: context.typography.labelSmall!.copyWith(
-            color: palette.canvas,
-            fontWeight: FontWeight.w700,
-            height: 1,
+          marks: TimingLinePainter(
+            accent: palette.accent,
+            muted: palette.inkMuted,
+            halo: palette.canvas,
+            onAccent: palette.onAccent,
+            numberStyle: context.typography.labelSmall!.copyWith(
+              color: palette.onAccent,
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
           ),
         ),
       ),
@@ -170,11 +185,7 @@ class _EditorPainter extends CustomPainter {
     required this.camera,
     required this.selectedAt,
     required this.isDragging,
-    required this.timing,
-    required this.corner,
-    required this.split,
-    required this.halo,
-    required this.numberStyle,
+    required this.marks,
   });
 
   final LayoutDraft draft;
@@ -182,56 +193,34 @@ class _EditorPainter extends CustomPainter {
   final Offset? selectedAt;
   final bool isDragging;
 
-  /// Start and finish share a colour: they are the same kind of thing, and a
-  /// point-to-point venue has one of each.
-  final Color timing;
-  final Color corner;
-  final Color split;
-
-  /// Drawn under every mark. Satellite and street tiles are busy enough that a
-  /// thin coloured line disappears into them; a contrasting outline is what
-  /// keeps a start line readable over both.
-  final Color halo;
-
-  final TextStyle numberStyle;
-
-  static const double _lineWidth = 5;
-  static const double _postRadius = 7;
-  static const double _apexRadius = 9;
-
-  /// How far past the gate line its end caps stand. A bare segment between two
-  /// dots reads as a route; the caps make it read as something you drive
-  /// through, which is what a timing line is.
-  static const double _capLength = 9;
+  /// The shared vocabulary of forms, so a line placed here looks the same as
+  /// the one the track map draws afterwards.
+  final TimingLinePainter marks;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // A forty-apex circuit zoomed into one hairpin is thirty-nine marks off
-    // screen, and each one skipped here is a text layout not performed. The
-    // margin is generous on purpose: a line with both posts just outside the
-    // viewport still crosses it, and culling on the posts alone would drop it.
+    // A circuit zoomed into one hairpin is most of its splits off screen, and
+    // each one skipped here is a text layout not performed. The margin is
+    // generous on purpose: a line with both posts just outside the viewport
+    // still crosses it, and culling on the posts alone would drop it.
     final Rect drawable = (Offset.zero & size).inflate(size.longestSide);
 
-    for (final GeoSegment segment in draft.splitLines) {
-      _gate(canvas, drawable, segment, split);
-    }
-    if (draft.startLine case final GeoSegment line) {
-      _gate(canvas, drawable, line, timing);
-    }
-    if (draft.finishLine case final GeoSegment line) {
-      _gate(canvas, drawable, line, timing);
-    }
-
-    for (int i = 0; i < draft.corners.length; i++) {
-      final Offset at = camera.toScreen(draft.corners[i]);
-      if (!drawable.contains(at)) continue;
-      _apex(canvas, at, i + 1);
+    for (final ({GeoSegment segment, TimingLineKind kind, int? number}) line
+        in timingLinesOf(
+          startLine: draft.startLine,
+          finishLine: draft.finishLine,
+          splitLines: draft.splitLines,
+        )) {
+      final Offset a = camera.toScreen(line.segment.a);
+      final Offset b = camera.toScreen(line.segment.b);
+      if (!drawable.contains(a) && !drawable.contains(b)) continue;
+      marks.line(canvas, a, b, kind: line.kind, number: line.number);
     }
 
     // The half-placed post, so the driver can see the tap landed and what the
     // next one will connect to.
     if (draft.pendingPost case final GeoPoint post) {
-      _pending(canvas, camera.toScreen(post));
+      marks.pending(canvas, camera.toScreen(post));
     }
 
     if (selectedAt case final Offset at) {
@@ -239,78 +228,16 @@ class _EditorPainter extends CustomPainter {
     }
   }
 
-  /// A timing line: the segment, a cap standing off each end, and a post on
-  /// each end you can grab.
-  void _gate(Canvas canvas, Rect drawable, GeoSegment segment, Color colour) {
-    final Offset a = camera.toScreen(segment.a);
-    final Offset b = camera.toScreen(segment.b);
-    if (!drawable.contains(a) && !drawable.contains(b)) return;
-
-    final Offset along = b - a;
-    final double length = along.distance;
-    // Two posts dropped on the same spot have no direction to stand a cap
-    // across. Rare, and a division by zero either way.
-    final Offset across = length < 1e-3
-        ? Offset.zero
-        : Offset(-along.dy, along.dx) / length * _capLength;
-
-    canvas
-      ..drawLine(a, b, _stroke(halo, _lineWidth + 4))
-      ..drawLine(a, b, _stroke(colour, _lineWidth));
-
-    if (across != Offset.zero) {
-      for (final Offset end in <Offset>[a, b]) {
-        canvas
-          ..drawLine(end - across, end + across, _stroke(halo, _lineWidth + 3))
-          ..drawLine(end - across, end + across, _stroke(colour, _lineWidth));
-      }
-    }
-
-    for (final Offset end in <Offset>[a, b]) {
-      _handle(canvas, end, _postRadius, colour);
-    }
-  }
-
-  void _apex(Canvas canvas, Offset at, int number) {
-    _handle(canvas, at, _apexRadius, corner);
-
-    final TextPainter label = TextPainter(
-      text: TextSpan(text: '$number', style: numberStyle),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    // Numbered because "corner 7" is how a driver talks about a circuit, and
-    // an unlabelled row of identical dots is not something you can check
-    // against the track you are standing on.
-    label.paint(canvas, at - Offset(label.width / 2, label.height / 2));
-  }
-
-  void _pending(Canvas canvas, Offset at) {
-    canvas
-      ..drawCircle(at, _postRadius + 2, Paint()..color = halo)
-      ..drawCircle(at, _postRadius, _stroke(timing, 3))
-      // A second, wider ring: a lone post means the editor is mid-line and
-      // waiting, which is worth saying louder than "there is a dot here".
-      ..drawCircle(
-        at,
-        _postRadius + 7,
-        _stroke(timing.withValues(alpha: 0.45), 2),
-      );
-  }
-
   void _selection(Canvas canvas, Offset at) {
     final double radius = TrackEditorOverlay.touchRadius + (isDragging ? 6 : 0);
     canvas
-      ..drawCircle(at, radius, Paint()..color = timing.withValues(alpha: 0.14))
-      ..drawCircle(at, radius, _stroke(halo, 4))
-      ..drawCircle(at, radius, _stroke(timing, 2));
-  }
-
-  /// A grabbable dot: halo ring, fill, and a rim in the halo colour so it holds
-  /// its edge over a dark tile as well as a pale one.
-  void _handle(Canvas canvas, Offset at, double radius, Color colour) {
-    canvas
-      ..drawCircle(at, radius + 2, Paint()..color = halo)
-      ..drawCircle(at, radius, Paint()..color = colour);
+      ..drawCircle(
+        at,
+        radius,
+        Paint()..color = marks.accent.withValues(alpha: 0.14),
+      )
+      ..drawCircle(at, radius, _stroke(marks.halo, 4))
+      ..drawCircle(at, radius, _stroke(marks.accent, 2));
   }
 
   static Paint _stroke(Color colour, double width) => Paint()
@@ -325,9 +252,5 @@ class _EditorPainter extends CustomPainter {
       oldDelegate.camera != camera ||
       oldDelegate.selectedAt != selectedAt ||
       oldDelegate.isDragging != isDragging ||
-      oldDelegate.timing != timing ||
-      oldDelegate.corner != corner ||
-      oldDelegate.split != split ||
-      oldDelegate.halo != halo ||
-      oldDelegate.numberStyle != numberStyle;
+      oldDelegate.marks != marks;
 }

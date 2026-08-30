@@ -22,7 +22,7 @@ class TrackEditorState {
   const TrackEditorState({
     required this.target,
     this.draft = const LayoutDraft(),
-    this.tool = TrackEditorTool.start,
+    this.step = TrackEditorStep.start,
     this.name = '',
     this.layoutName = '',
     this.types = const <TrackType>[TrackType.car],
@@ -31,11 +31,12 @@ class TrackEditorState {
     this.createdTrackId,
     this.savedTrackId,
     this.historyDepth = 0,
+    this.finishArmed = false,
   });
 
   final TrackEditorTarget target;
   final LayoutDraft draft;
-  final TrackEditorTool tool;
+  final TrackEditorStep step;
   final String name;
   final String layoutName;
   final List<TrackType> types;
@@ -48,7 +49,52 @@ class TrackEditorState {
   /// would cost more than the feature.
   final int historyDepth;
 
+  /// Whether step 2 has been told a finish line is actually wanted.
+  ///
+  /// Step 2's resting state is a question, not a tool: most circuits finish
+  /// where they start, and a driver who taps the map there before answering it
+  /// would otherwise draw a finish line they never meant to have. Placing only
+  /// starts once "Place a line" says so — or once there is already a line,
+  /// which is the case an edit is seeded into.
+  final bool finishArmed;
+
+  bool get isPlacingFinish => finishArmed || draft.finishLine != null;
+
   bool get canUndo => historyDepth > 0;
+
+  /// What a tap on the map means right now. Null on the two steps that are
+  /// not drawn on, where the map is a backdrop, and on an unanswered step 2.
+  TrackEditorTool? get tool =>
+      step == TrackEditorStep.finish && !isPlacingFinish ? null : step.tool;
+
+  /// Whether the current step has anything of its own to throw away — what
+  /// the header's restart control acts on. Review owns nothing: it only shows
+  /// what the four steps before it produced.
+  bool get canRestartStep => switch (step) {
+    TrackEditorStep.start =>
+      draft.startLine != null || draft.pendingPost != null,
+    TrackEditorStep.finish =>
+      draft.finishLine != null || draft.pendingPost != null || finishArmed,
+    TrackEditorStep.sectors =>
+      draft.splitLines.isNotEmpty || draft.pendingPost != null,
+    TrackEditorStep.details => name.isNotEmpty || layoutName.isNotEmpty,
+    TrackEditorStep.review => false,
+  };
+
+  /// Whether the step is finished enough to move on from.
+  ///
+  /// Only two steps gate anything. A start line is what a lap is measured
+  /// between, so nothing can proceed without one; a track needs a name before
+  /// it can be saved, and the dead button is the whole message. Finish and
+  /// sectors are both legitimately empty — most circuits finish where they
+  /// start, and a layout with no splits still times laps.
+  bool get canAdvance => switch (step) {
+    TrackEditorStep.start => !target.needsMap || draft.startLine != null,
+    TrackEditorStep.details => !target.needsTrackName || name.trim().isNotEmpty,
+    TrackEditorStep.finish ||
+    TrackEditorStep.sectors ||
+    TrackEditorStep.review => true,
+  };
 
   /// Set when a [NewTrack] save created the track but the layout request then
   /// failed. Retrying sends only the layout, so the driver does not end up
@@ -59,8 +105,9 @@ class TrackEditorState {
   final String? savedTrackId;
 
   /// A start line is the one thing a lap timer cannot work without: it is what
-  /// a lap is measured between. Corners and splits are analysis, and a layout
-  /// is still useful with neither.
+  /// a lap is measured between. A finish line and splits are both optional —
+  /// most circuits finish where they start, and a layout with no splits still
+  /// times laps.
   bool get canSave {
     if (isSaving) return false;
     if (target.needsTrackName && name.trim().isEmpty) return false;
@@ -70,7 +117,7 @@ class TrackEditorState {
 
   TrackEditorState copyWith({
     LayoutDraft? draft,
-    TrackEditorTool? tool,
+    TrackEditorStep? step,
     String? name,
     String? layoutName,
     List<TrackType>? types,
@@ -79,12 +126,13 @@ class TrackEditorState {
     String? createdTrackId,
     String? savedTrackId,
     int? historyDepth,
+    bool? finishArmed,
     bool clearFailure = false,
   }) {
     return TrackEditorState(
       target: target,
       draft: draft ?? this.draft,
-      tool: tool ?? this.tool,
+      step: step ?? this.step,
       name: name ?? this.name,
       layoutName: layoutName ?? this.layoutName,
       types: types ?? this.types,
@@ -93,6 +141,7 @@ class TrackEditorState {
       createdTrackId: createdTrackId ?? this.createdTrackId,
       savedTrackId: savedTrackId ?? this.savedTrackId,
       historyDepth: historyDepth ?? this.historyDepth,
+      finishArmed: finishArmed ?? this.finishArmed,
     );
   }
 
@@ -102,7 +151,7 @@ class TrackEditorState {
       other is TrackEditorState &&
           other.target == target &&
           other.draft == draft &&
-          other.tool == tool &&
+          other.step == step &&
           other.name == name &&
           other.layoutName == layoutName &&
           other.isSaving == isSaving &&
@@ -110,13 +159,14 @@ class TrackEditorState {
           other.createdTrackId == createdTrackId &&
           other.savedTrackId == savedTrackId &&
           other.historyDepth == historyDepth &&
+          other.finishArmed == finishArmed &&
           listEquals(other.types, types);
 
   @override
   int get hashCode => Object.hash(
     target,
     draft,
-    tool,
+    step,
     name,
     layoutName,
     isSaving,
@@ -124,6 +174,7 @@ class TrackEditorState {
     createdTrackId,
     savedTrackId,
     historyDepth,
+    finishArmed,
     Object.hashAll(types),
   );
 }
@@ -180,7 +231,6 @@ class TrackEditorController
             startLine: TrackGeometry.parseSegment(config.startLine),
             finishLine: TrackGeometry.parseSegment(config.finishLine),
             splitLines: TrackGeometry.parseSegments(config.splitLines),
-            corners: TrackGeometry.parsePoints(config.corners),
           ),
         );
       case NewTrack():
@@ -195,15 +245,79 @@ class TrackEditorController
 
   void setTypes(List<TrackType> types) => state = state.copyWith(types: types);
 
-  /// Switching tools abandons a half-placed line and the selection rather than
-  /// carrying them over — the next tap means something different now, and
-  /// pairing it with the previous tool's post would draw a line the driver
-  /// never asked for.
-  void setTool(TrackEditorTool tool) {
+  /// Moves to [step].
+  ///
+  /// Abandons a half-placed line and the selection rather than carrying them
+  /// over — the next tap means something different now, and pairing it with
+  /// the previous step's post would draw a line the driver never asked for.
+  /// Everything finished stays: the step list is how a driver goes back to fix
+  /// a start line after marking the splits, and it would be worthless if
+  /// arriving somewhere emptied it.
+  void setStep(TrackEditorStep step) {
+    if (step == state.step) return;
     state = state.copyWith(
-      tool: tool,
+      step: step,
       draft: state.draft.copyWith(clearPendingPost: true, clearSelection: true),
     );
+  }
+
+  /// Says a finish line is wanted after all, which is what makes step 2's
+  /// taps place one.
+  void armFinish() => state = state.copyWith(finishArmed: true);
+
+  /// The way forward. A no-op on the last step and whenever the current one is
+  /// not finished, so the button can be wired to it unconditionally.
+  void advance() {
+    if (!state.canAdvance) return;
+    final TrackEditorStep? next = state.step.next;
+    if (next != null) setStep(next);
+  }
+
+  /// Throws away what the current step placed, and nothing else.
+  ///
+  /// Snapshotted first, so it is one undo away — a restart hit by mistake at
+  /// the end of step 3 is otherwise a lot of taps to redo.
+  void restartStep() {
+    if (!state.canRestartStep) return;
+    _remember();
+
+    switch (state.step) {
+      case TrackEditorStep.start:
+        _update(
+          state.draft.copyWith(
+            clearStartLine: true,
+            clearPendingPost: true,
+            clearSelection: true,
+          ),
+        );
+      case TrackEditorStep.finish:
+        state = state.copyWith(finishArmed: false);
+        _update(
+          state.draft.copyWith(
+            clearFinishLine: true,
+            clearPendingPost: true,
+            clearSelection: true,
+          ),
+        );
+      case TrackEditorStep.sectors:
+        _update(
+          state.draft.copyWith(
+            splitLines: const <GeoSegment>[],
+            clearPendingPost: true,
+            clearSelection: true,
+          ),
+        );
+      case TrackEditorStep.details:
+        state = state.copyWith(
+          name: '',
+          layoutName: '',
+          types: const <TrackType>[TrackType.car],
+          historyDepth: _history.length,
+          clearFailure: true,
+        );
+      case TrackEditorStep.review:
+        break;
+    }
   }
 
   /// A tap on the map.
@@ -218,6 +332,11 @@ class TrackEditorController
   /// metres is an unmissable target zoomed in and covers half the circuit
   /// zoomed out, so the caller converts a finger's width at the current zoom.
   void tapAt(GeoPoint point, {required double toleranceMetres}) {
+    // The two steps that are not drawn on leave the map alone entirely: a
+    // stray tap behind the review panel must not place a split.
+    final TrackEditorTool? tool = state.tool;
+    if (tool == null) return;
+
     final LayoutDraft hit = state.draft.selectAt(
       point,
       toleranceMetres: toleranceMetres,
@@ -228,14 +347,16 @@ class TrackEditorController
     }
 
     _remember();
-    _update(state.draft.placeAt(point, state.tool));
+    _update(state.draft.placeAt(point, tool));
   }
 
   /// A tap in open ground places, so the only way to place a mark deliberately
   /// close to another one is to say so.
   void placeAt(GeoPoint point) {
+    final TrackEditorTool? tool = state.tool;
+    if (tool == null) return;
     _remember();
-    _update(state.draft.placeAt(point, state.tool));
+    _update(state.draft.placeAt(point, tool));
   }
 
   void selectAt(GeoPoint point, {double toleranceMetres = 25}) =>
@@ -345,7 +466,6 @@ class TrackEditorController
         splitLines: state.draft.splitLines.isEmpty
             ? null
             : state.draft.splitLines,
-        corners: state.draft.corners.isEmpty ? null : state.draft.corners,
       ),
     );
     return switch (updated) {
@@ -384,10 +504,10 @@ class TrackEditorController
       // "this is catalog data", and a client that could claim it would make
       // the flag meaningless.
       //
-      // `length_m` is not sent either. It could be guessed from the corners,
-      // but corners are apexes rather than a driven line, so the number would
-      // be short by however much of the circuit sits between them — and a
-      // length served as fact is worse than the null it replaced.
+      // `length_m` is not sent either. There is nothing to measure yet: a
+      // track authored here is a handful of timing lines, and the shape it
+      // gets its length from arrives later, backfilled from a driven lap.
+      // A length served as fact is worse than the null it replaced.
       final Result<ApiTrack> created = await _api.createTrack(
         CreateTrackRequest(
           name: state.name.trim(),
@@ -433,7 +553,6 @@ class TrackEditorController
         splitLines: state.draft.splitLines.isEmpty
             ? null
             : state.draft.splitLines,
-        corners: state.draft.corners.isEmpty ? null : state.draft.corners,
       );
 
   /// Most custom tracks have exactly one layout, and making the driver type

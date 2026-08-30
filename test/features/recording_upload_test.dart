@@ -12,6 +12,7 @@ import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
 import 'package:orion/services/http/http_providers.dart';
 
+import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
 DateTime at(int second) => DateTime.utc(2026, 7, 26, 10, 0, second);
@@ -59,6 +60,9 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         recordingStoreProvider.overrideWithValue(store),
+        // An accepted upload now looks the track up, to see whether its
+        // layout is still waiting for its first driving line.
+        trackStoreProvider.overrideWithValue(FakeTrackStore()),
         httpServiceProvider.overrideWithValue(http),
       ],
     );

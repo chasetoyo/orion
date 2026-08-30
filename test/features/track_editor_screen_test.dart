@@ -7,7 +7,6 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_bounds.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/tracks/application/track_editor_target.dart';
-import 'package:orion/features/tracks/presentation/track_editor_details_screen.dart';
 import 'package:orion/features/tracks/presentation/track_editor_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -15,7 +14,9 @@ import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/links/link_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
+import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_map.dart';
+import 'package:orion/widgets/rl_pressable.dart';
 import 'package:orion/widgets/rl_text_field.dart';
 
 import '../support/fake_link_service.dart';
@@ -50,6 +51,23 @@ Widget _host(TrackEditorTarget target, {ThemeData? theme}) {
   );
 }
 
+/// A control by the name a screen reader would announce.
+///
+/// [find.bySemanticsLabel] does not reach these: the app's pressables label
+/// themselves without merging their children, so a control wrapping text keeps
+/// the text's own nodes and the wrapper's label is not what the matcher sees.
+/// `.first` because an [RlIconButton] is itself an [RlPressable] carrying the
+/// same label, so a bare predicate matches the pair.
+Finder _control(String label) => find
+    .byWidgetPredicate(
+      (Widget widget) => switch (widget) {
+        RlIconButton(:final String semanticLabel) => semanticLabel == label,
+        RlPressable(:final String? semanticLabel) => semanticLabel == label,
+        _ => false,
+      },
+    )
+    .first;
+
 GeoBounds _boundsOf(WidgetTester tester) =>
     tester.widget<RlMap>(find.byType(RlMap)).bounds;
 
@@ -72,25 +90,14 @@ void main() {
     expect(_boundsOf(tester), before);
   });
 
-  testWidgets('Next opens the details screen', (WidgetTester tester) async {
-    await tester.pumpWidget(_host(const NewTrack()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(TrackEditorDetailsScreen), findsOneWidget);
-  });
-
-  testWidgets('the dock says what the next tap does', (
+  testWidgets('the prompt says what the next tap does', (
     WidgetTester tester,
   ) async {
-    // The hint copy has been in the ARB since the editor was written and
-    // nothing rendered it, so the screen never explained that a start line
-    // takes two taps.
+    // A start line takes two taps, and nothing else on the screen says so.
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
 
+    expect(find.text('Step 1 of 5'.toUpperCase()), findsOneWidget);
     expect(find.text('Tap one edge of the start line.'), findsOneWidget);
 
     await tester.tapAt(tester.getCenter(find.byType(RlMap)));
@@ -99,66 +106,142 @@ void main() {
     expect(find.text('Now tap the other edge.'), findsOneWidget);
   });
 
+  testWidgets('there is no way past step 1 without a start line', (
+    WidgetTester tester,
+  ) async {
+    // It is what a lap is measured between. The dead button is the message.
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tap one edge of the start line.'), findsOneWidget);
+
+    await _placeStartLine(tester);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Most circuits finish where they start.'), findsOneWidget);
+  });
+
+  testWidgets('step 2 leaves a circuit alone unless a line is asked for', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+    await _placeStartLine(tester);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    // A tap before the question is answered must not draw anything.
+    await tester.tapAt(
+      tester.getCenter(find.byType(RlMap)) + const Offset(0, -70),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Most circuits finish where they start.'), findsOneWidget);
+
+    await tester.tap(find.text('Place a line'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tap one edge of the finish line.'), findsOneWidget);
+  });
+
+  testWidgets('the step list goes back to a finished step', (
+    WidgetTester tester,
+  ) async {
+    // A wizard that only went forwards would fight the draft's whole design:
+    // nothing a step places is thrown away by leaving it.
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+    await _placeStartLine(tester);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(_control('Change step'));
+    await tester.pumpAndSettle();
+    expect(find.text('Placed'), findsOneWidget);
+
+    await tester.tap(find.text('Sectors'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tap one edge of a sector split.'), findsOneWidget);
+  });
+
   testWidgets('tapping a placed mark selects it rather than placing another', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Corners'));
+    final Offset post = tester.getCenter(find.byType(RlMap));
+    await tester.tapAt(post);
+    await tester.pumpAndSettle();
+    await tester.tapAt(post + const Offset(60, 0));
     await tester.pumpAndSettle();
 
-    final Offset apex = tester.getCenter(find.byType(RlMap));
-    await tester.tapAt(apex);
-    await tester.pumpAndSettle();
-    expect(find.text('1 corner'), findsOneWidget);
-
-    // The second tap lands on the first apex. Before, every tap placed, and
-    // the only way to reach a mark again was the rail.
-    await tester.tapAt(apex);
+    // The next tap lands back on the first post. Before, every tap placed.
+    await tester.tapAt(post);
     await tester.pumpAndSettle();
 
-    expect(find.text('Corner 1'), findsOneWidget);
-    expect(find.text('1 corner'), findsOneWidget);
+    expect(find.text('Start line'), findsWidgets);
+    expect(find.text('Delete'), findsOneWidget);
   });
 
   testWidgets('undo takes back the last mark', (WidgetTester tester) async {
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Corners'));
-    await tester.pumpAndSettle();
-    await tester.tapAt(
-      tester.getCenter(find.byType(RlMap)) + const Offset(0, -60),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('1 corner'), findsOneWidget);
+    await _placeStartLine(tester);
+    expect(find.text('Drag either post to adjust.'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Undo the last change'));
+    await tester.tap(_control('Undo the last change'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 corner'), findsNothing);
+    expect(find.text('Drag either post to adjust.'), findsNothing);
   });
 
-  testWidgets('deleting is reachable from the selection, not a rail', (
+  testWidgets('deleting is reachable from the selection', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Corners'));
-    await tester.pumpAndSettle();
-
-    final Offset apex = tester.getCenter(find.byType(RlMap));
-    await tester.tapAt(apex);
-    await tester.pumpAndSettle();
-    await tester.tapAt(apex);
+    final Offset post = tester.getCenter(find.byType(RlMap));
+    await _placeStartLine(tester);
+    await tester.tapAt(post);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
-    expect(find.text('1 corner'), findsNothing);
+    expect(find.text('Tap one edge of the start line.'), findsOneWidget);
+  });
+
+  testWidgets('restart clears the step it is on, and nothing else', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+    await _placeStartLine(tester);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Same as start'));
+    await tester.pumpAndSettle();
+
+    final Offset centre = tester.getCenter(find.byType(RlMap));
+    await tester.tapAt(centre + const Offset(0, -80));
+    await tester.pumpAndSettle();
+    await tester.tapAt(centre + const Offset(60, -80));
+    await tester.pumpAndSettle();
+    expect(find.text('One split placed.'), findsOneWidget);
+
+    await tester.tap(_control('Start this step again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tap one edge of a sector split.'), findsOneWidget);
+
+    // The start line two steps back is untouched.
+    await tester.tap(_control('Change step'));
+    await tester.pumpAndSettle();
+    expect(find.text('Placed'), findsOneWidget);
   });
 
   testWidgets('leaving with marks placed asks first', (
@@ -169,7 +252,7 @@ void main() {
 
     await tester.tapAt(tester.getCenter(find.byType(RlMap)));
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.tap(_control('Back'));
     await tester.pumpAndSettle();
 
     expect(find.text('Discard this track?'), findsOneWidget);
@@ -182,17 +265,31 @@ void main() {
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.tap(_control('Back'));
     await tester.pumpAndSettle();
 
     expect(find.text('Discard this track?'), findsNothing);
   });
 
-  testWidgets('the dock fits a small phone, in both themes', (
+  testWidgets('back steps back before it leaves', (WidgetTester tester) async {
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+    await _placeStartLine(tester);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(_control('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Discard this track?'), findsNothing);
+    expect(find.text('Drag either post to adjust.'), findsOneWidget);
+  });
+
+  testWidgets('the chrome fits a small phone, in both themes', (
     WidgetTester tester,
   ) async {
-    // The selection strip carries a mark name and two buttons on one row, and
-    // the tool dock four labelled segments. Both are the kind of thing that
+    // The header carries a step number, a title and two controls on one row,
+    // and the prompt a hint over two buttons. Both are the kind of thing that
     // fits fine on the developer's device and overflows on a 360pt phone.
     tester.view.physicalSize = const Size(360 * 3, 640 * 3);
     tester.view.devicePixelRatio = 3;
@@ -202,20 +299,25 @@ void main() {
       AppTheme.light(),
       AppTheme.dark(),
     ]) {
+      // A fresh tree per theme. Pumping the second host straight over the
+      // first reuses the ProviderScope's element, and with it the draft the
+      // light pass had already walked to step 2.
+      await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(_host(const NewTrack(), theme: theme));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Corners'));
+      final Offset post = tester.getCenter(find.byType(RlMap));
+      await _placeStartLine(tester);
+      await tester.tapAt(post);
       await tester.pumpAndSettle();
-
-      final Offset apex = tester.getCenter(find.byType(RlMap));
-      await tester.tapAt(apex);
-      await tester.pumpAndSettle();
-      await tester.tapAt(apex);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Corner 1'), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Same as start'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
@@ -223,19 +325,20 @@ void main() {
   testWidgets('saving leaves the screen the editor was opened from standing', (
     WidgetTester tester,
   ) async {
-    // The whole flow, from the screen that pushed the editor: draw, name, save.
-    // Two routes go on the stack and two have to come off — a third pop takes
-    // the caller with them and strands the driver with nothing to go back to.
+    // The whole flow, from the screen that pushed the editor: place, name,
+    // save. One route goes on the stack and one comes off — a second pop takes
+    // the caller with it and strands the driver with nothing to go back to.
     await tester.pumpWidget(_flowHost());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Draw a track'));
     await tester.pumpAndSettle();
 
-    final Offset centre = tester.getCenter(find.byType(RlMap));
-    await tester.tapAt(centre);
+    await _placeStartLine(tester);
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
-    await tester.tapAt(centre + const Offset(40, 0));
+
+    await tester.tap(find.text('Same as start'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Next'));
@@ -243,12 +346,24 @@ void main() {
 
     await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
     await tester.pump();
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Review & save'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save track'));
     await tester.pumpAndSettle();
 
     expect(find.byType(_Caller), findsOneWidget);
     expect(find.text('created track-new'), findsOneWidget);
   });
+}
+
+/// Two taps in open ground, which is one start line.
+Future<void> _placeStartLine(WidgetTester tester) async {
+  final Offset centre = tester.getCenter(find.byType(RlMap));
+  await tester.tapAt(centre);
+  await tester.pumpAndSettle();
+  await tester.tapAt(centre + const Offset(60, 0));
+  await tester.pumpAndSettle();
 }
 
 /// The editor opened the way every caller opens it: pushed from a screen that

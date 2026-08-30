@@ -16,6 +16,7 @@ import '../support/fake_auth_service.dart';
 import '../support/fake_connectivity_service.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
 DateTime at(int second) => DateTime.utc(2026, 7, 28, 10, 0, second);
@@ -69,6 +70,9 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         recordingStoreProvider.overrideWithValue(recordings),
+        // An accepted upload now looks the track up, to see whether its
+        // layout is still waiting for its first driving line.
+        trackStoreProvider.overrideWithValue(FakeTrackStore()),
         sessionStoreProvider.overrideWithValue(
           FakeSessionStore(const <Never>[]),
         ),

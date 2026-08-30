@@ -13,8 +13,8 @@ import 'track_layout_geometry.dart';
 class TrackLayoutTile extends StatelessWidget {
   const TrackLayoutTile({required this.config, required this.size, super.key});
 
-  /// Null renders [TrackLayoutMark]'s placeholder — a track whose geometry
-  /// hasn't synced keeps the row's rhythm.
+  /// Null renders [TrackLayoutMark]'s not-driven-yet ring — a track with no
+  /// shape yet keeps the row's rhythm.
   final StoredTrackConfig? config;
 
   final double size;
@@ -43,7 +43,7 @@ class TrackLayoutMark extends StatelessWidget {
     super.key,
   });
 
-  /// Null renders the placeholder — a track with no usable geometry.
+  /// Null renders the not-driven-yet ring.
   final StoredTrackConfig? config;
 
   final double size;
@@ -63,7 +63,7 @@ class TrackLayoutMark extends StatelessWidget {
         painter: _TrackLayoutPainter(
           geometry: geometry,
           stroke: color ?? palette.ink,
-          faint: palette.inkFaint,
+          pending: palette.inkMuted,
         ),
       ),
     );
@@ -101,18 +101,22 @@ class _TrackLayoutPainter extends CustomPainter {
   const _TrackLayoutPainter({
     required this.geometry,
     required this.stroke,
-    required this.faint,
+    required this.pending,
   });
 
   final TrackLayoutGeometry? geometry;
   final Color stroke;
-  final Color faint;
+
+  /// The ring's ink. Muted rather than faint: a track waiting for its first
+  /// lap is a normal state, and a mark that fades out reads as a failure to
+  /// load something.
+  final Color pending;
 
   @override
   void paint(Canvas canvas, Size size) {
     final TrackLayoutGeometry? layout = geometry;
     if (layout == null) {
-      _paintPlaceholder(canvas, size);
+      _paintNotDrivenYet(canvas, size);
       return;
     }
 
@@ -163,21 +167,28 @@ class _TrackLayoutPainter extends CustomPainter {
     // for it to mean something.
   }
 
-  /// Shown when a configuration has no geometry at all: a neutral loop, so the
-  /// row keeps its rhythm instead of leaving a hole.
-  void _paintPlaceholder(Canvas canvas, Size size) {
-    final double inset = size.shortestSide * 0.22;
+  /// A configuration with no shape yet: a plain ring, in the muted ink.
+  ///
+  /// This is the state every track authored in the editor starts in, not an
+  /// edge case — what is placed there is timing lines, and the outline only
+  /// arrives once a lap has been driven and backfilled. So the mark has to
+  /// read as *not driven yet* rather than as missing data. A ring says the
+  /// track has no shape yet without pretending to describe one, and every
+  /// undriven track looks the same on purpose: a dotted generic loop would be
+  /// mistaken for the real outline, which is the one thing this must never
+  /// claim. It fills itself in after the first session.
+  void _paintNotDrivenYet(Canvas canvas, Size size) {
+    final double extent = size.shortestSide;
     canvas.drawOval(
-      Rect.fromLTWH(
-        inset,
-        inset * 1.25,
-        size.width - inset * 2,
-        size.height - inset * 2.5,
+      Rect.fromCenter(
+        center: Offset(size.width / 2, size.height / 2),
+        width: extent * 0.559,
+        height: extent * 0.45,
       ),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = size.shortestSide * 0.06
-        ..color = faint,
+        ..strokeWidth = extent * 0.06
+        ..color = pending,
     );
   }
 
@@ -185,5 +196,5 @@ class _TrackLayoutPainter extends CustomPainter {
   bool shouldRepaint(_TrackLayoutPainter oldDelegate) =>
       !identical(oldDelegate.geometry, geometry) ||
       oldDelegate.stroke != stroke ||
-      oldDelegate.faint != faint;
+      oldDelegate.pending != pending;
 }

@@ -558,11 +558,19 @@ void main() {
       await tester.tapAt(centre + const Offset(40, 0));
       await tester.pumpAndSettle();
 
+      // Start line, then straight through the finish and sector steps.
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Same as start'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
       await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
       await tester.pump();
-      await tester.tap(find.text('Save'));
+      await tester.tap(find.text('Review & save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save track'));
       await tester.pumpAndSettle();
 
       expect(find.byType(TrackDetailScreen), findsNothing);

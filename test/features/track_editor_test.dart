@@ -163,22 +163,67 @@ void main() {
       expect(_state(container, target).canSave, isTrue);
     });
 
-    test('switching tools drops a half-placed line', () {
+    test('changing step drops a half-placed line', () {
       final ProviderContainer container = _container(
         ScriptedHttpService(<Object?>[]),
       );
       const TrackEditorTarget target = NewTrack();
 
       _controller(container, target)
-        ..setTool(TrackEditorTool.sectors)
+        ..setStep(TrackEditorStep.sectors)
         ..placeAt(_a)
-        ..setTool(TrackEditorTool.corners)
+        ..setStep(TrackEditorStep.start)
         ..placeAt(_b);
 
       final LayoutDraft draft = _state(container, target).draft;
-      expect(draft.pendingPost, isNull);
+      // The first tap's post did not survive the step change and so did not
+      // pair with the second, which is waiting for a partner of its own.
+      expect(draft.pendingPost, _b);
       expect(draft.splitLines, isEmpty);
-      expect(draft.corners, <GeoPoint>[_b]);
+    });
+
+    test('step 2 places nothing until a finish line is asked for', () {
+      // Its resting state is a question. A tap before it is answered would
+      // draw a finish line onto a circuit that finishes where it starts.
+      final ProviderContainer container = _container(
+        ScriptedHttpService(<Object?>[]),
+      );
+      const TrackEditorTarget target = NewTrack();
+
+      final TrackEditorController controller = _controller(container, target)
+        ..setStep(TrackEditorStep.finish)
+        ..tapAt(_a, toleranceMetres: 25);
+      expect(_state(container, target).draft.pendingPost, isNull);
+
+      controller
+        ..armFinish()
+        ..tapAt(_a, toleranceMetres: 25)
+        ..tapAt(_b, toleranceMetres: 25);
+      expect(_state(container, target).draft.finishLine, isNotNull);
+    });
+
+    test('restarting a step clears only that step', () {
+      final ProviderContainer container = _container(
+        ScriptedHttpService(<Object?>[]),
+      );
+      const TrackEditorTarget target = NewTrack();
+
+      final TrackEditorController controller = _controller(container, target)
+        ..placeAt(_a)
+        ..placeAt(_b)
+        ..setStep(TrackEditorStep.sectors)
+        ..placeAt(_c)
+        ..placeAt(_a)
+        ..restartStep();
+
+      final LayoutDraft draft = _state(container, target).draft;
+      expect(draft.splitLines, isEmpty);
+      expect(draft.startLine, isNotNull);
+
+      // And it is one undo away, because a restart hit by mistake at the end
+      // of a step is otherwise a lot of taps to redo.
+      controller.undo();
+      expect(_state(container, target).draft.splitLines, hasLength(1));
     });
   });
 
@@ -219,7 +264,6 @@ void main() {
       final TrackEditorState state = _state(container, target);
       expect(state.layoutName, 'Club');
       expect(state.draft.startLine, isNotNull);
-      expect(state.draft.corners, isNotEmpty);
       expect(state.draft.splitLines, hasLength(2));
     });
 
@@ -237,8 +281,9 @@ void main() {
       final TrackEditorController controller = _controller(container, target);
       await controller.ready;
       controller
-        ..setTool(TrackEditorTool.corners)
-        ..placeAt(_c);
+        ..setStep(TrackEditorStep.sectors)
+        ..placeAt(_c)
+        ..placeAt(_a);
 
       expect(await controller.save(), summitPointId);
       expect(
