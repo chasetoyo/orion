@@ -794,7 +794,6 @@ void main() {
       // The empty state is gone: a free drive needs nowhere in particular.
       expect(find.byType(RlEmptyState), findsNothing);
       expect(find.text('Recorded, not timed'), findsOneWidget);
-      expect(find.text('No track'), findsOneWidget);
       expect(find.text('Start session'), findsOneWidget);
     });
 
@@ -831,17 +830,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     });
 
-    testWidgets('a hill climb keeps the track the timer already had', (
+    testWidgets('a free drive attaches no track, even with one selected', (
       WidgetTester tester,
     ) async {
       final FakeRecordingStore store = FakeRecordingStore();
+      // Summit Point is selected, and the circuit timer is pointed at it.
       await tester.pumpWidget(_host(recordingStore: store));
       await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Hill climb'));
-      await tester.pumpAndSettle();
-
       expect(find.text('Summit Point'), findsOneWidget);
+
+      await tester.tap(find.text('Free drive'));
+      await tester.pumpAndSettle();
 
       final ProviderContainer container = ProviderScope.containerOf(
         tester.element(find.byType(LapTimerScreen)),
@@ -853,13 +852,31 @@ void main() {
 
       final String id = container.read(sessionRecorderProvider).recordingId!;
       final RecordedSession recording = (await store.recordingById(id))!;
-      expect(recording.sessionType, SessionType.hillClimb);
-      expect(recording.trackConfigId, 'summit-club');
+      expect(recording.sessionType, SessionType.freeDrive);
+      // The selected layout is the *lap timer's*, and a free drive is by
+      // definition not being driven at it. Filing the drive under Summit
+      // Point because the timer happened to be pointed there would put a
+      // trip to the shops in the circuit's session list.
+      expect(recording.trackConfigId, isNull);
 
       await tester.runAsync(
         () => container.read(sessionRecorderProvider.notifier).stop(),
       );
       await tester.pump(const Duration(milliseconds: 50));
+    });
+
+    testWidgets('only circuit and free drive are offered', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Circuit'), findsOneWidget);
+      expect(find.text('Free drive'), findsOneWidget);
+      // Perseus defines them and this app can read them back, but neither is
+      // something Orion can honestly run yet.
+      expect(find.text('Hill climb'), findsNothing);
+      expect(find.text('Drag'), findsNothing);
     });
   });
 }

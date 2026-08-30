@@ -215,7 +215,6 @@ class _UntimedBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
-    final SelectedTrack? track = ref.watch(selectedTrackProvider).valueOrNull;
     final List<RecordedSession> pending =
         ref.watch(recordingsProvider).valueOrNull ?? const <RecordedSession>[];
 
@@ -238,17 +237,6 @@ class _UntimedBody extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.xl),
                 RlSectionHeader(label: strings.timerReadySection),
                 _ReadyRow(readiness: readiness),
-                const SizedBox(height: AppSpacing.xl),
-                // Named rather than hidden. The session carries whatever
-                // layout the timer already had — Perseus keeps track and
-                // discipline independent — and a driver who does not expect a
-                // circuit's name on a free drive should be able to see it
-                // there before they set off, not discover it in the list.
-                RlSectionHeader(label: strings.timerUntimedTrackSection),
-                _InlineExplainer(
-                  title: track?.track.name ?? strings.timerUntimedNoTrack,
-                  body: track?.config.name ?? strings.timerUntimedNoTrackBody,
-                ),
                 if (pending.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.xxl),
                   RlSectionHeader(label: strings.lapTimerPendingSection),

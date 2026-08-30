@@ -1146,7 +1146,10 @@ void main() {
       expect(state.isOutsideBounds, isFalse);
     });
 
-    test('a hill climb can still name the layout it was run at', () async {
+    // Not reachable from the UI — the chooser offers circuit and free drive
+    // only — but the wire contract allows it and the recorder must not assume
+    // otherwise, since Perseus keeps track and discipline independent.
+    test('an untimed session can still name a layout', () async {
       final ProviderContainer container = containerWith();
       final SessionRecorder recorder = container.read(
         sessionRecorderProvider.notifier,

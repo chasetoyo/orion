@@ -195,12 +195,27 @@ the pending-upload list and the Start bar. Nothing was bolted into
 `_TrackReady`, and the two footers share their hardware gates through
 `_clearHardwareGates` rather than duplicating them.
 
-The choice is persisted (`SessionTypeController`), so a weekend of hill climbs
-is stated once rather than before every run.
+**Only `circuit` and `free_drive` are offered** — `SessionType.selectable`,
+deliberately narrower than `values`. All four still decode off the wire, so a
+session created elsewhere displays rather than crashes; but hill climb and drag
+need staging, a run counter and point-to-point splits before a chip for them
+would be anything other than an ordinary recording under a different name.
+
+**A free drive attaches no track.** The server takes `track_config_id` and
+`session_type` independently and would accept both, but the selected layout
+belongs to the *lap timer* — filing a drive to the shops under Summit Point
+because the timer was pointed there would put it in that circuit's session
+list. `LapTimerSetup.untimed` still accepts a config id, since the contract
+allows it and a point-to-point discipline would want one; nothing in this build
+passes it.
+
+The choice is persisted (`SessionTypeController`), and a stored value this
+build no longer offers is coerced to the nearest one it does.
 
 `LapTimerSetup` gained a second constructor, `LapTimerSetup.untimed`, rather
 than making the circuit fields nullable everywhere: `startLine == null` is the
 single fact the recorder branches on, and `timesLaps` names it. The stopwatch
 reads the same flag — an untimed session loses the last-lap and best-lap tiles
-entirely, shows the running session clock where the delta would be, and counts
-recorded points where the lap number would be.
+entirely, shows the running session clock where the delta would be, and leaves Stop
+alone in the bottom row, since a lap counter would read zero all afternoon and
+the elapsed clock is already the readout above it.

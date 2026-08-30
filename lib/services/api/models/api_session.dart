@@ -45,6 +45,19 @@ enum SessionType {
 
   final String apiValue;
 
+  /// The disciplines a driver can actually pick in this build.
+  ///
+  /// **Deliberately narrower than [values].** Perseus defines four and this
+  /// app still has to read all four — a session started on another client, or
+  /// by a later build of this one, arrives with whatever type it was given and
+  /// must display rather than crash. What Orion *offers* is the two that are
+  /// genuinely different to drive: laps against a start line, or a drive that
+  /// is simply recorded. Hill climb and drag need staging, a run counter and
+  /// point-to-point splits before they would mean anything here, and a chip
+  /// that starts an ordinary recording under a different name would be a
+  /// promise the app doesn't keep.
+  static const List<SessionType> selectable = <SessionType>[circuit, freeDrive];
+
   /// Whether this discipline has laps to time at all.
   ///
   /// Only a circuit does: the other three are point-to-point or open-ended, so

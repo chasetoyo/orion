@@ -601,8 +601,10 @@ void main() {
         find.text(strings.stopwatchSessionBest.toUpperCase()),
         findsNothing,
       );
+      // Nothing flanks Stop: no lap counter, and no second copy of the clock
+      // that is already the readout.
       expect(find.text(strings.stopwatchLap.toUpperCase()), findsNothing);
-      expect(find.text(strings.stopwatchPoints.toUpperCase()), findsOneWidget);
+      expect(find.text(strings.stopwatchTotal.toUpperCase()), findsNothing);
 
       await _stopRecorder(
         tester,

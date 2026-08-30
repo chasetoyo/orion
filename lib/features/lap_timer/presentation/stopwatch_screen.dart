@@ -510,38 +510,37 @@ class _TimerLayout extends StatelessWidget {
             height: metrics.rowHeight,
             child: Row(
               children: <Widget>[
-                Expanded(
-                  child: _StatTile(
-                    // A lap counter that will read 0 all afternoon says
-                    // nothing. What an untimed session is actually
-                    // accumulating is fixes, and a number that climbs is also
-                    // the plainest possible proof the receiver is still there.
-                    label: timesLaps
-                        ? strings.stopwatchLap
-                        : strings.stopwatchPoints,
-                    value: timesLaps
-                        ? state.currentLapNumber.toString()
-                        : state.sampleCount.toString(),
-                    valueSize: metrics.footSize,
-                    labelSize: _Metrics.footLabelSize,
-                    tone: palette.ink,
+                // **Nothing flanks Stop on an untimed session.** A lap counter
+                // reads 0 all afternoon, and the elapsed clock is already the
+                // readout above, so both tiles would be saying something the
+                // driver either knows or doesn't need. The space is held
+                // rather than reclaimed: Stop stays in the middle of the row,
+                // where a hand already knows to find it.
+                if (!timesLaps) ...<Widget>[
+                  const Expanded(child: SizedBox.shrink()),
+                  _StopButton(
+                    label: strings.stopwatchStop,
+                    width: metrics.stopWidth,
+                    onPressed: onEnd,
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                _StopButton(
-                  label: strings.stopwatchStop,
-                  width: metrics.stopWidth,
-                  onPressed: onEnd,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                // The elapsed clock is the readout itself on an untimed
-                // session, so repeating it here would be the same number
-                // twice. The space is held rather than reclaimed: Stop stays
-                // in the middle of the row, where a hand already knows to
-                // find it.
-                if (!timesLaps)
-                  const Expanded(child: SizedBox.shrink())
-                else
+                  const Expanded(child: SizedBox.shrink()),
+                ] else ...<Widget>[
+                  Expanded(
+                    child: _StatTile(
+                      label: strings.stopwatchLap,
+                      value: state.currentLapNumber.toString(),
+                      valueSize: metrics.footSize,
+                      labelSize: _Metrics.footLabelSize,
+                      tone: palette.ink,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  _StopButton(
+                    label: strings.stopwatchStop,
+                    width: metrics.stopWidth,
+                    onPressed: onEnd,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: _StatTile(
                       label: strings.stopwatchTotal,
@@ -559,6 +558,7 @@ class _TimerLayout extends StatelessWidget {
                       tone: palette.ink,
                     ),
                   ),
+                ],
               ],
             ),
           ),

@@ -1182,17 +1182,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerUntimedBody =>
-      'Position, speed and engine data are recorded for the whole drive. There\'s no start line to trigger against, so nothing is split into laps and nothing is scored.';
-
-  @override
-  String get timerUntimedTrackSection => 'Filed under';
-
-  @override
-  String get timerUntimedNoTrack => 'No track';
-
-  @override
-  String get timerUntimedNoTrackBody =>
-      'This session won\'t be attached to a circuit. Pick one from the Tracks tab if you want it filed under a venue.';
+      'Position, speed and engine data are recorded for the whole drive, with no track and no start line to trigger against — so nothing is split into laps and nothing is scored.';
 
   @override
   String get lapTimerEmptyTitle => 'No track selected';
@@ -2088,9 +2078,6 @@ class AppStringsEn extends AppStrings {
   String stopwatchDebugCrossedAt(String latitude, String longitude) {
     return 'at $latitude, $longitude';
   }
-
-  @override
-  String get stopwatchPoints => 'Points';
 
   @override
   String get stopwatchDebugAwaitingFix => 'waiting for the first fix';

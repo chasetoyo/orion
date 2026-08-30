@@ -506,10 +506,7 @@
   "sessionTypeLowerDrag": "drag run",
 
   "timerUntimedTitle": "Recorded, not timed",
-  "timerUntimedBody": "Position, speed and engine data are recorded for the whole drive. There's no start line to trigger against, so nothing is split into laps and nothing is scored.",
-  "timerUntimedTrackSection": "Filed under",
-  "timerUntimedNoTrack": "No track",
-  "timerUntimedNoTrackBody": "This session won't be attached to a circuit. Pick one from the Tracks tab if you want it filed under a venue.",
+  "timerUntimedBody": "Position, speed and engine data are recorded for the whole drive, with no track and no start line to trigger against — so nothing is split into laps and nothing is scored.",
 
   "lapTimerEmptyTitle": "No track selected",
   "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",
@@ -953,7 +950,6 @@
       "longitude": { "type": "String" }
     }
   },
-  "stopwatchPoints": "Points",
   "stopwatchDebugAwaitingFix": "waiting for the first fix",
   "stopwatchDebugCrossed": "CROSSED",
   "stopwatchDebugFirstFix": "first fix — no segment yet",

@@ -2113,26 +2113,8 @@ abstract class AppStrings {
   /// No description provided for @timerUntimedBody.
   ///
   /// In en, this message translates to:
-  /// **'Position, speed and engine data are recorded for the whole drive. There\'s no start line to trigger against, so nothing is split into laps and nothing is scored.'**
+  /// **'Position, speed and engine data are recorded for the whole drive, with no track and no start line to trigger against — so nothing is split into laps and nothing is scored.'**
   String get timerUntimedBody;
-
-  /// No description provided for @timerUntimedTrackSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Filed under'**
-  String get timerUntimedTrackSection;
-
-  /// No description provided for @timerUntimedNoTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'No track'**
-  String get timerUntimedNoTrack;
-
-  /// No description provided for @timerUntimedNoTrackBody.
-  ///
-  /// In en, this message translates to:
-  /// **'This session won\'t be attached to a circuit. Pick one from the Tracks tab if you want it filed under a venue.'**
-  String get timerUntimedNoTrackBody;
 
   /// No description provided for @lapTimerEmptyTitle.
   ///
@@ -3729,12 +3711,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'at {latitude}, {longitude}'**
   String stopwatchDebugCrossedAt(String latitude, String longitude);
-
-  /// No description provided for @stopwatchPoints.
-  ///
-  /// In en, this message translates to:
-  /// **'Points'**
-  String get stopwatchPoints;
 
   /// No description provided for @stopwatchDebugAwaitingFix.
   ///

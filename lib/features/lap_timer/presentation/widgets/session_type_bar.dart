@@ -82,7 +82,9 @@ class SessionTypeBar extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
             child: Row(
               children: <Widget>[
-                for (final SessionType type in SessionType.values)
+                // `selectable`, not `values`: the app reads four disciplines
+                // off the wire and offers the two it can honestly run.
+                for (final SessionType type in SessionType.selectable)
                   Padding(
                     padding: const EdgeInsets.only(right: AppSpacing.sm),
                     child: RlChip(
