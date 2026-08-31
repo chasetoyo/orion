@@ -862,7 +862,7 @@ void main() {
       // The empty state is gone: a free drive needs nowhere in particular.
       expect(find.byType(RlEmptyState), findsNothing);
       expect(
-        find.text('No track, no laps — the whole drive is recorded.'),
+        find.text('No lap timing, basic data logging only.'),
         findsOneWidget,
       );
       expect(find.text('Start session'), findsOneWidget);
