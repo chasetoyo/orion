@@ -128,20 +128,23 @@ class _ProfileDetail extends ConsumerStatefulWidget {
 }
 
 class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
-  /// Why the last pull-to-refresh didn't land, if it didn't.
+  /// Whether the last pull-to-refresh reached the backend.
   ///
   /// Local to the screen rather than provider state: the profile on show is
   /// still the right answer, so this is a note about the *gesture* the driver
   /// just made and belongs to the screen they made it on. A refresh that
   /// succeeds clears it; leaving the screen forgets it.
-  AppFailure? _refreshFailure;
+  ///
+  /// A flag and not the failure, because the copy does not vary — see the
+  /// notice below.
+  bool _refreshFailed = false;
 
   Future<void> _refresh() async {
     final AppFailure? failure = await ref
         .read(profileProvider.notifier)
         .refresh();
     if (!mounted) return;
-    setState(() => _refreshFailure = failure);
+    setState(() => _refreshFailed = failure != null);
   }
 
   @override
@@ -175,13 +178,14 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
           vertical: AppSpacing.lg,
         ),
         children: <Widget>[
-          // The same notice a failed sync gets on the Sessions tab: what went
-          // wrong, in the failure's own words, and nothing about the cache.
-          // The profile below it is still the profile — a driver who pulled
-          // and got nothing needs to know the network didn't answer, not to
-          // be taught where the data came from.
-          if (_refreshFailure case final AppFailure failure) ...<Widget>[
-            RlNotice(message: failure.describe(strings)),
+          // Word for word what a failed sync says on the Tracks and Sessions
+          // tabs, and deliberately not the failure's own message: a pull that
+          // doesn't land is one thing to a driver, and telling them the
+          // request timed out here and that there is no connection there
+          // makes one problem read as two. There is nothing about the cache
+          // either — the profile below is still the profile.
+          if (_refreshFailed) ...<Widget>[
+            RlNotice(message: strings.errorNetwork),
             const SizedBox(height: AppSpacing.lg),
           ],
           _IdentityCard(
