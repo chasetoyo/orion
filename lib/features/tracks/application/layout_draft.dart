@@ -31,21 +31,20 @@ enum TrackEditorStep {
   start,
   finish,
   sectors,
-  details,
-  review;
+  details;
 
-  /// 1-based, for "step 3 of 5".
+  /// 1-based, for "step 3 of 4".
   int get number => index + 1;
 
   static int get count => values.length;
 
-  /// What a tap on the map means during this step, or null for the two steps
-  /// that are not drawn on.
+  /// What a tap on the map means during this step, or null for the last one,
+  /// which is not drawn on.
   TrackEditorTool? get tool => switch (this) {
     TrackEditorStep.start => TrackEditorTool.start,
     TrackEditorStep.finish => TrackEditorTool.finish,
     TrackEditorStep.sectors => TrackEditorTool.sectors,
-    TrackEditorStep.details || TrackEditorStep.review => null,
+    TrackEditorStep.details => null,
   };
 
   /// Whether the map is the surface being worked on, as opposed to a backdrop

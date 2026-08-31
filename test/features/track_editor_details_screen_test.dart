@@ -8,7 +8,9 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/tracks/application/track_editor_target.dart';
 import 'package:orion/features/tracks/presentation/track_editor_details_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_track.dart';
 import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_notice.dart';
 import 'package:orion/widgets/rl_text_field.dart';
@@ -16,10 +18,14 @@ import 'package:orion/widgets/rl_text_field.dart';
 import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
-Widget _host(TrackEditorTarget target, {bool failing = false}) {
+Widget _host(
+  TrackEditorTarget target, {
+  bool failing = false,
+  List<StoredTrack> tracks = const <StoredTrack>[],
+}) {
   return ProviderScope(
     overrides: <Override>[
-      trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      trackStoreProvider.overrideWithValue(FakeTrackStore(tracks)),
       httpServiceProvider.overrideWithValue(
         ScriptedHttpService(<Object?>[
           if (failing)
@@ -75,6 +81,41 @@ void main() {
     expect(find.text('TRACK NAME'), findsOneWidget);
     expect(find.text('Used for'), findsOneWidget);
     expect(find.text('LAYOUT NAME'), findsNothing);
+  });
+
+  testWidgets('editing a track opens on the name it already has', (
+    WidgetTester tester,
+  ) async {
+    // The catalog is read after the first frame, so a field built from the
+    // state alone showed the hint and looked like an unnamed track.
+    await tester.pumpWidget(
+      _host(
+        const EditTrack('track-1'),
+        tracks: <StoredTrack>[
+          storedTrack(
+            id: 'track-1',
+            name: 'Airfield Sprint',
+            types: <TrackType>[TrackType.kart],
+            userId: 'me',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Airfield Sprint'), findsOneWidget);
+  });
+
+  testWidgets('a track is filed under car or kart, and never RC', (
+    WidgetTester tester,
+  ) async {
+    // Nobody stands beside an RC circuit placing a start line on a phone.
+    await tester.pumpWidget(_host(const EditTrack('track-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Car'), findsOneWidget);
+    expect(find.text('Kart'), findsOneWidget);
+    expect(find.text('RC'), findsNothing);
   });
 
   testWidgets('a failed save reports inline and stays put', (

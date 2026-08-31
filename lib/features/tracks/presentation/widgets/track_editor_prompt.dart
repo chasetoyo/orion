@@ -202,10 +202,9 @@ class _Placing extends StatelessWidget {
         strings.trackEditorHintSectorsPlaced(draft.splitLines.length),
       TrackEditorStep.sectors => strings.trackEditorHintSectorFirst,
 
-      // The two panel steps cover this card entirely; the switch still has to
-      // name them.
-      TrackEditorStep.details ||
-      TrackEditorStep.review => strings.trackEditorSelectHint,
+      // The naming step covers this card entirely; the switch still has to
+      // name it.
+      TrackEditorStep.details => strings.trackEditorSelectHint,
     };
   }
 }

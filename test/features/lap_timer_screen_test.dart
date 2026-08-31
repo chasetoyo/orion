@@ -568,8 +568,6 @@ void main() {
 
       await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
       await tester.pump();
-      await tester.tap(find.text('Review & save'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Save track'));
       await tester.pumpAndSettle();
 

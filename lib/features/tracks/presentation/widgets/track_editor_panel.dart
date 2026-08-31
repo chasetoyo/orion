@@ -7,21 +7,20 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_track.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_chip.dart';
-import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_text_field.dart';
-import '../../application/layout_draft.dart';
 import '../../application/track_editor_controller.dart';
 import '../../application/track_filters.dart';
-import 'track_editor_marks.dart';
 
-/// The frame the last two steps sit in: a scrim over the map, and a panel
-/// rising from the bottom edge.
+/// The frame the last step sits in: a panel rising from the bottom edge, over
+/// a map left as it is.
 ///
-/// Not a sheet. A sheet is a route, and a step behind one would put the
-/// header behind it too — back has to stay live and tappable while a driver
-/// is naming their track, because that is exactly when they remember the
-/// split they put in the wrong place.
+/// Not a sheet. A sheet is a route, and a step behind one would put the header
+/// behind it too — back has to stay live and tappable while a driver is naming
+/// their track, because that is exactly when they remember the split they put
+/// in the wrong place. Nothing is dimmed behind it either: the lines they just
+/// placed are what they are naming, and a scrim over them buys nothing that
+/// the panel's own edge does not already say.
 class TrackEditorPanel extends StatelessWidget {
   const TrackEditorPanel({required this.children, super.key});
 
@@ -37,63 +36,58 @@ class TrackEditorPanel extends StatelessWidget {
     // the same thing, and step 4 is where a driver first opens one.
     final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: <Widget>[
-        // Dims the map without hiding it: the lines a driver just placed are
-        // what they are about to name and confirm.
-        IgnorePointer(
-          child: ColoredBox(color: palette.canvas.withValues(alpha: 0.8)),
+    return Align(
+      alignment: AlignmentDirectional.bottomCenter,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadii.sheet),
+          ),
+          border: Border(top: BorderSide(color: palette.hairline)),
         ),
-        Align(
-          alignment: AlignmentDirectional.bottomCenter,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadii.sheet),
-              ),
-              border: Border(top: BorderSide(color: palette.hairline)),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.md,
+              AppSpacing.gutter,
+              AppSpacing.xl + keyboard,
             ),
-            child: SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.gutter,
-                  AppSpacing.md,
-                  AppSpacing.gutter,
-                  AppSpacing.xl + keyboard,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: palette.hairline,
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(AppRadii.xs),
-                          ),
-                        ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: palette.hairline,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(AppRadii.xs),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    ...children,
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: AppSpacing.lg),
+                ...children,
+              ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
 
-/// Step 4 — what the thing is called, and what drives it.
+/// Step 4 — what the thing is called, what drives it, and the save.
+///
+/// The last step. There was a review panel after this one, listing back the
+/// lines the driver had just placed on the map they were still looking at, and
+/// a save behind a second button. Naming the track is the last thing left to
+/// decide, so it is the last thing asked, and the button under it finishes.
 ///
 /// The name is mandatory and the dead button is the whole message: a helper
 /// line under an empty field says the same thing twice, and the driver has
@@ -106,7 +100,7 @@ class TrackEditorDetailsStep extends StatelessWidget {
     required this.onNameChanged,
     required this.onLayoutNameChanged,
     required this.onTypeToggled,
-    required this.onNext,
+    required this.onSave,
     super.key,
   });
 
@@ -116,23 +110,12 @@ class TrackEditorDetailsStep extends StatelessWidget {
   final ValueChanged<String> onNameChanged;
   final ValueChanged<String> onLayoutNameChanged;
   final ValueChanged<TrackType> onTypeToggled;
-  final VoidCallback onNext;
-
-  /// Car or kart, and both is an answer. A karting circuit inside a road
-  /// course is one venue driven two ways, and a control that made the driver
-  /// pick one filed their track under half of what it is.
-  ///
-  /// RC is a real track type in the catalog and a real filter, but nobody
-  /// places a start line on a phone standing beside an RC circuit, and a third
-  /// option here is a third thing to read at a track day.
-  static const List<TrackType> _vehicleTypes = <TrackType>[
-    TrackType.car,
-    TrackType.kart,
-  ];
+  final VoidCallback onSave;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
 
     return TrackEditorPanel(
       children: <Widget>[
@@ -155,9 +138,12 @@ class TrackEditorDetailsStep extends StatelessWidget {
             label: strings.trackEditorVehicleLabel,
             child: Row(
               children: <Widget>[
-                for (final TrackType type in _vehicleTypes) ...<Widget>[
-                  if (type != _vehicleTypes.first)
-                    const SizedBox(width: AppSpacing.sm),
+                for (final TrackType type in authorableTrackTypes) ...<Widget>[
+                  // Two halves of the panel's width, close enough together to
+                  // read as one control. Content-sized pills left a lake of
+                  // surface between them and looked like two unrelated tags.
+                  if (type != authorableTrackTypes.first)
+                    const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: RlChip(
                       label: type.label(strings),
@@ -182,56 +168,8 @@ class TrackEditorDetailsStep extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        RlButton(
-          label: strings.trackEditorReviewAction,
-          onPressed: editor.canAdvance ? onNext : null,
-        ),
-      ],
-    );
-  }
-}
-
-/// Step 5 — everything the four steps before it produced, and the save.
-class TrackEditorReviewStep extends StatelessWidget {
-  const TrackEditorReviewStep({
-    required this.editor,
-    required this.onSave,
-    super.key,
-  });
-
-  final TrackEditorState editor;
-  final VoidCallback onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final LayoutDraft draft = editor.draft;
-
-    return TrackEditorPanel(
-      children: <Widget>[
-        RlListRow(
-          icon: stepIcon(TrackEditorStep.start),
-          label: strings.trackEditorMarkStart,
-          value: draft.startLine == null
-              ? strings.trackEditorNotPlaced
-              : strings.trackEditorPlaced,
-        ),
-        RlListRow(
-          icon: stepIcon(TrackEditorStep.finish),
-          label: strings.trackEditorMarkFinish,
-          value: draft.finishLine == null
-              ? strings.trackEditorSameAsStart
-              : strings.trackEditorPlaced,
-        ),
-        RlListRow(
-          icon: stepIcon(TrackEditorStep.sectors),
-          label: strings.trackEditorToolSectors,
-          value: strings.trackEditorSectorCount(draft.splitLines.length),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        // The one thing a driver cannot work out from the map in front of
-        // them: the outline is missing on purpose, and arrives on its own.
+        // The one thing a driver cannot work out from the map behind this
+        // panel: the outline is missing on purpose, and arrives on its own.
         DecoratedBox(
           decoration: BoxDecoration(
             color: palette.surfaceRaised,

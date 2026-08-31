@@ -250,7 +250,7 @@ void main() {
   });
 
   group('track types', () {
-    test('toggles on and off, and keeps the last one', () {
+    test('toggles on and off, and a track with none cannot be saved', () {
       final ProviderContainer container = _container(
         ScriptedHttpService(<Object?>[]),
       );
@@ -265,10 +265,14 @@ void main() {
       controller.toggleType(TrackType.car);
       expect(_state(container, target).types, <TrackType>[TrackType.kart]);
 
-      // The last one stays: a track that matches no filter is a track nobody
-      // finds again.
-      controller.toggleType(TrackType.kart);
-      expect(_state(container, target).types, <TrackType>[TrackType.kart]);
+      // Clearing the last one is allowed, and takes the save with it: a
+      // control that ignores a tap reads as broken, where a button that will
+      // not fire reads as unfinished.
+      controller
+        ..setName('Airfield Sprint')
+        ..toggleType(TrackType.kart);
+      expect(_state(container, target).types, isEmpty);
+      expect(_state(container, target).canSave, isFalse);
     });
   });
 

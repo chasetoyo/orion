@@ -155,10 +155,6 @@
   "trackEditorHintStartSecond": "Now tap the other edge.",
   "trackEditorHintSectorFirst": "Tap one edge of a sector split.",
   "trackEditorHintSectorSecond": "Now tap the other edge.",
-  "trackEditorSectorCount": "{count, plural, =0{No splits} =1{1 split} other{{count} splits}}",
-  "@trackEditorSectorCount": {
-    "placeholders": { "count": { "type": "int" } }
-  },
   "trackEditorNoLocationTitle": "Where are you?",
   "trackEditorNoLocationBody": "Drawing a track needs a map of where you are, so Orion needs location access.",
   "trackEditorToolFinish": "Finish line",
@@ -186,7 +182,6 @@
   },
   "trackEditorStepDetails": "Name your track",
   "trackEditorStepLayoutDetails": "Name this layout",
-  "trackEditorStepReview": "Review & save",
   "trackEditorStepsProgress": "Step {current} of {total} of drawing this track",
   "@trackEditorStepsProgress": {
     "placeholders": { "current": { "type": "int" }, "total": { "type": "int" } }
@@ -199,12 +194,9 @@
   },
   "trackEditorSameAsStart": "Same as start",
   "trackEditorPlaceFinish": "Place a line",
-  "trackEditorReviewAction": "Review & save",
   "trackEditorSaveTrack": "Save track",
   "trackEditorSaveLayout": "Save layout",
   "trackEditorVehicleLabel": "Vehicle type",
-  "trackEditorPlaced": "Placed",
-  "trackEditorNotPlaced": "Not placed",
   "trackEditorOutlineNote": "The track outline is drawn from your first lap here. Until then the map shows your lines.",
   "trackEditorSplitBadge": "S{number}",
   "@trackEditorSplitBadge": {

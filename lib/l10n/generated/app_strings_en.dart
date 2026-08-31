@@ -416,18 +416,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditorHintSectorSecond => 'Now tap the other edge.';
 
   @override
-  String trackEditorSectorCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count splits',
-      one: '1 split',
-      zero: 'No splits',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get trackEditorNoLocationTitle => 'Where are you?';
 
   @override
@@ -497,9 +485,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditorStepLayoutDetails => 'Name this layout';
 
   @override
-  String get trackEditorStepReview => 'Review & save';
-
-  @override
   String trackEditorStepsProgress(int current, int total) {
     return 'Step $current of $total of drawing this track';
   }
@@ -529,9 +514,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditorPlaceFinish => 'Place a line';
 
   @override
-  String get trackEditorReviewAction => 'Review & save';
-
-  @override
   String get trackEditorSaveTrack => 'Save track';
 
   @override
@@ -539,12 +521,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackEditorVehicleLabel => 'Vehicle type';
-
-  @override
-  String get trackEditorPlaced => 'Placed';
-
-  @override
-  String get trackEditorNotPlaced => 'Not placed';
 
   @override
   String get trackEditorOutlineNote =>

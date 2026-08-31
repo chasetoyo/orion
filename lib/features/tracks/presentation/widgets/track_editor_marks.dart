@@ -15,7 +15,6 @@ IconData stepIcon(TrackEditorStep step) => switch (step) {
   TrackEditorStep.finish => Icons.sports_score_rounded,
   TrackEditorStep.sectors => Icons.timer_outlined,
   TrackEditorStep.details => Icons.edit_outlined,
-  TrackEditorStep.review => Icons.check_circle_outline_rounded,
 };
 
 /// What the step is called at the top of the screen.
@@ -35,7 +34,6 @@ String stepTitle(
     target.needsTrackName
         ? strings.trackEditorStepDetails
         : strings.trackEditorStepLayoutDetails,
-  TrackEditorStep.review => strings.trackEditorStepReview,
 };
 
 String markLabel(MarkRef markRef, AppStrings strings) => switch (markRef.kind) {

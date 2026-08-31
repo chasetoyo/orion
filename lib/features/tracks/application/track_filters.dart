@@ -72,6 +72,17 @@ enum TrackCreator {
   };
 }
 
+/// The types a driver may put on a track they authored.
+///
+/// RC is a real type in the catalog and a real filter, but nobody stands
+/// beside an RC circuit placing a start line on a phone, and a third option is
+/// a third thing to read at a track day. A seeded RC track keeps the type it
+/// already has — the editor only ever toggles what it shows.
+const List<TrackType> authorableTrackTypes = <TrackType>[
+  TrackType.car,
+  TrackType.kart,
+];
+
 extension TrackTypeLabels on TrackType {
   String label(AppStrings strings) => switch (this) {
     TrackType.car => strings.trackTypeCar,

@@ -832,12 +832,6 @@ abstract class AppStrings {
   /// **'Now tap the other edge.'**
   String get trackEditorHintSectorSecond;
 
-  /// No description provided for @trackEditorSectorCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No splits} =1{1 split} other{{count} splits}}'**
-  String trackEditorSectorCount(int count);
-
   /// No description provided for @trackEditorNoLocationTitle.
   ///
   /// In en, this message translates to:
@@ -964,12 +958,6 @@ abstract class AppStrings {
   /// **'Name this layout'**
   String get trackEditorStepLayoutDetails;
 
-  /// No description provided for @trackEditorStepReview.
-  ///
-  /// In en, this message translates to:
-  /// **'Review & save'**
-  String get trackEditorStepReview;
-
   /// No description provided for @trackEditorStepsProgress.
   ///
   /// In en, this message translates to:
@@ -1006,12 +994,6 @@ abstract class AppStrings {
   /// **'Place a line'**
   String get trackEditorPlaceFinish;
 
-  /// No description provided for @trackEditorReviewAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Review & save'**
-  String get trackEditorReviewAction;
-
   /// No description provided for @trackEditorSaveTrack.
   ///
   /// In en, this message translates to:
@@ -1029,18 +1011,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Vehicle type'**
   String get trackEditorVehicleLabel;
-
-  /// No description provided for @trackEditorPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'Placed'**
-  String get trackEditorPlaced;
-
-  /// No description provided for @trackEditorNotPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'Not placed'**
-  String get trackEditorNotPlaced;
 
   /// No description provided for @trackEditorOutlineNote.
   ///

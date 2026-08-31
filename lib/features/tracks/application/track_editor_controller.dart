@@ -62,14 +62,13 @@ class TrackEditorState {
 
   bool get canUndo => historyDepth > 0;
 
-  /// What a tap on the map means right now. Null on the two steps that are
-  /// not drawn on, where the map is a backdrop, and on an unanswered step 2.
+  /// What a tap on the map means right now. Null on the naming step, where the
+  /// map is a backdrop, and on an unanswered step 2.
   TrackEditorTool? get tool =>
       step == TrackEditorStep.finish && !isPlacingFinish ? null : step.tool;
 
   /// Whether the current step has anything of its own to throw away — what
-  /// the header's restart control acts on. Review owns nothing: it only shows
-  /// what the four steps before it produced.
+  /// the header's restart control acts on.
   bool get canRestartStep => switch (step) {
     TrackEditorStep.start =>
       draft.startLine != null || draft.pendingPost != null,
@@ -78,22 +77,20 @@ class TrackEditorState {
     TrackEditorStep.sectors =>
       draft.splitLines.isNotEmpty || draft.pendingPost != null,
     TrackEditorStep.details => name.isNotEmpty || layoutName.isNotEmpty,
-    TrackEditorStep.review => false,
   };
 
   /// Whether the step is finished enough to move on from.
   ///
   /// Only two steps gate anything. A start line is what a lap is measured
-  /// between, so nothing can proceed without one; a track needs a name before
-  /// it can be saved, and the dead button is the whole message. Finish and
-  /// sectors are both legitimately empty — most circuits finish where they
-  /// start, and a layout with no splits still times laps.
+  /// between, so nothing can proceed without one; a track needs a name and at
+  /// least one vehicle type before it can be saved, and the dead button is the
+  /// whole message. Finish and sectors are both legitimately empty — most
+  /// circuits finish where they start, and a layout with no splits still times
+  /// laps.
   bool get canAdvance => switch (step) {
     TrackEditorStep.start => !target.needsMap || draft.startLine != null,
-    TrackEditorStep.details => !target.needsTrackName || name.trim().isNotEmpty,
-    TrackEditorStep.finish ||
-    TrackEditorStep.sectors ||
-    TrackEditorStep.review => true,
+    TrackEditorStep.details => canSave,
+    TrackEditorStep.finish || TrackEditorStep.sectors => true,
   };
 
   /// Set when a [NewTrack] save created the track but the layout request then
@@ -108,9 +105,15 @@ class TrackEditorState {
   /// a lap is measured between. A finish line and splits are both optional —
   /// most circuits finish where they start, and a layout with no splits still
   /// times laps.
+  ///
+  /// A track also needs a name and at least one vehicle type. Both are the
+  /// driver's to give and neither has a sensible default: a venue filed under
+  /// nothing matches no filter, and is a venue nobody finds again.
   bool get canSave {
     if (isSaving) return false;
-    if (target.needsTrackName && name.trim().isEmpty) return false;
+    if (target.needsTrackName && (name.trim().isEmpty || types.isEmpty)) {
+      return false;
+    }
     if (target.needsMap && draft.startLine == null) return false;
     return true;
   }
@@ -235,21 +238,15 @@ class TrackEditorController
   ///
   /// A track is car, kart, or both — a karting circuit inside a road course is
   /// one venue and two ways to drive it, and making the driver pick one filed
-  /// it under the wrong half. The last type cannot be cleared: a venue that
-  /// matches no filter is a venue nobody finds again.
+  /// it under the wrong half. Clearing the last one is allowed and leaves the
+  /// save dead rather than being refused: a control that ignores a tap reads
+  /// as broken, where a button that will not fire reads as unfinished.
   void toggleType(TrackType type) {
     final List<TrackType> types = state.types;
-    if (!types.contains(type)) {
-      setTypes(<TrackType>[
-        for (final TrackType known in TrackType.values)
-          if (known == type || types.contains(known)) known,
-      ]);
-      return;
-    }
-    if (types.length == 1) return;
     setTypes(<TrackType>[
-      for (final TrackType existing in types)
-        if (existing != type) existing,
+      for (final TrackType known in TrackType.values)
+        if (known == type ? !types.contains(type) : types.contains(known))
+          known,
     ]);
   }
 
@@ -323,8 +320,6 @@ class TrackEditorController
           historyDepth: _history.length,
           clearFailure: true,
         );
-      case TrackEditorStep.review:
-        break;
     }
   }
 

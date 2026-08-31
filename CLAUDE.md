@@ -243,13 +243,20 @@ is gone from the editor. `corners` stays in `TrackGeometry` and
 `TrackOutline`: half the seeded catalog has no driving line and is drawn from
 its apexes.
 
-* `TrackEditorScreen` is five steps — start, finish, sectors, name, review —
-  and **not one-way**. Back walks them in reverse, the step's own button walks
-  them forward, and nothing a step placed is lost by leaving it. Steps 4 and 5
-  are an in-tree scrim and panel rather than a sheet, because a sheet is a
-  route and the header has to stay live behind it. The panel pads itself over
-  the keyboard: `resizeToAvoidBottomInset` is off, because a viewport that
-  resizes re-frames the map's camera on every frame of the keyboard's slide.
+* `TrackEditorScreen` is four steps — start, finish, sectors, name — and **not
+  one-way**. Back walks them in reverse, the step's own button walks them
+  forward, and nothing a step placed is lost by leaving it. Naming is the last
+  thing left to decide, so the button under the name saves and leaves; there
+  is no review step reading the map back to a driver who is looking at it.
+  Step 4 is an in-tree panel rather than a sheet, because a sheet is a route
+  and the header has to stay live behind it, and it does not dim the map. The
+  panel pads itself over the keyboard: `resizeToAvoidBottomInset` is off,
+  because a viewport that resizes re-frames the map's camera on every frame of
+  the keyboard's slide.
+* A track is **car, kart, or both** — `authorableTrackTypes`. RC stays a
+  catalog type and a filter, and a seeded RC track keeps it, but the editor
+  never offers it. Clearing every type is allowed and kills the save rather
+  than being refused: a control that ignores a tap reads as broken.
 * **A published layout's geometry is not editable.** Timing lines are what a
   season of laps was measured against, so there is no `EditConfig` target —
   a layout drawn wrong is deleted and drawn again, taking its laps with it.

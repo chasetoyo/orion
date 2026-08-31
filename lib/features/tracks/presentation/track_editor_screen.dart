@@ -44,7 +44,7 @@ import 'widgets/track_editor_prompt.dart';
 /// than anyone could tap out on a phone, so the editor does not ask for one
 /// and the track acquires its shape on its own afterwards.
 ///
-/// Five steps, and not one-way. Back walks them in reverse and the step's own
+/// Four steps, and not one-way. Back walks them in reverse and the step's own
 /// button walks them forward, and nothing placed is lost by leaving a step —
 /// which is what makes a sequence safe here. Placing a line at track speed in
 /// sunlight is the real context, so the chrome is arranged around the map
@@ -154,7 +154,7 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
   Future<void> _save() async {
     final NavigatorState navigator = Navigator.of(context);
     final String? trackId = await _controller.save();
-    // A refusal is reported inline by the review step's notice.
+    // A refusal is reported inline by the naming step's notice.
     if (trackId != null) navigator.pop(trackId);
   }
 
@@ -291,12 +291,6 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
           onNameChanged: _controller.setName,
           onLayoutNameChanged: _controller.setLayoutName,
           onTypeToggled: _controller.toggleType,
-          onNext: _controller.advance,
-        );
-      case TrackEditorStep.review:
-        return TrackEditorReviewStep(
-          key: const ValueKey<String>('review'),
-          editor: editor,
           onSave: _save,
         );
     }

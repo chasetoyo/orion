@@ -81,6 +81,19 @@ class _TrackEditorDetailsScreenState
     final TrackEditorState state = ref.watch(
       trackEditorControllerProvider(target),
     );
+
+    // The catalog is read after the first frame, so the name arrives late and
+    // the field it belongs in was already built empty — leaving the driver
+    // editing a track that looks unnamed. Typing cannot fight this: the state
+    // and the field hold the same text by then, so the write is skipped.
+    ref.listen<String>(
+      trackEditorControllerProvider(
+        target,
+      ).select((TrackEditorState state) => state.name),
+      (String? _, String name) {
+        if (_name.text != name) _name.text = name;
+      },
+    );
     final TrackEditorController controller = ref.read(
       trackEditorControllerProvider(target).notifier,
     );
@@ -106,7 +119,7 @@ class _TrackEditorDetailsScreenState
             Wrap(
               spacing: AppSpacing.sm,
               children: <Widget>[
-                for (final TrackType type in TrackType.values)
+                for (final TrackType type in authorableTrackTypes)
                   RlChip(
                     label: type.label(strings),
                     icon: type.icon,

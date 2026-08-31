@@ -14,6 +14,7 @@ import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/links/link_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
+import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_chip.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_map.dart';
@@ -98,7 +99,7 @@ void main() {
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Step 1 of 5'.toUpperCase()), findsOneWidget);
+    expect(find.text('Step 1 of 4'.toUpperCase()), findsOneWidget);
     expect(find.text('Tap one edge of the start line.'), findsOneWidget);
 
     await tester.tapAt(tester.getCenter(find.byType(RlMap)));
@@ -330,13 +331,22 @@ void main() {
     expect(_chip(tester, 'Car').selected, isTrue);
     expect(_chip(tester, 'Kart').selected, isTrue);
 
-    // The last one cannot be cleared: a track that matches no filter is a
-    // track nobody finds again.
+    // Both can come off, and the save goes dead rather than the taps being
+    // ignored.
+    await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
+    await tester.pump();
     await tester.tap(find.text('Car'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kart'));
     await tester.pumpAndSettle();
-    expect(_chip(tester, 'Kart').selected, isTrue);
+
+    expect(_chip(tester, 'Car').selected, isFalse);
+    expect(
+      tester
+          .widget<RlButton>(find.widgetWithText(RlButton, 'Save track'))
+          .onPressed,
+      isNull,
+    );
   });
 
   testWidgets('saving leaves the screen the editor was opened from standing', (
@@ -363,9 +373,9 @@ void main() {
 
     await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
     await tester.pump();
-    await tester.tap(find.text('Review & save'));
-    await tester.pumpAndSettle();
 
+    // Naming it is the last thing left to decide, so the button under the name
+    // finishes: there is no review step between them.
     await tester.tap(find.text('Save track'));
     await tester.pumpAndSettle();
 
