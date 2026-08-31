@@ -3,8 +3,8 @@
 
   "//API_BASE_URL": "Perseus root, no trailing slash. Android emulators reach the host machine at 10.0.2.2; iOS simulators use localhost.",
   "API_BASE_URL": "http://10.0.2.2:8080",
-  "API_CONNECT_TIMEOUT_MS": 15000,
-  "API_RECEIVE_TIMEOUT_MS": 30000,
+
+  "//API_CONNECT_TIMEOUT_MS": "Optional. Both timeouts default to 5s in AppConfig, and the calls that move real data ask for longer per request (ApiTimeouts.bulk). Pin them here only to debug a specific server; a value set here overrides the app's policy for every call.",
 
   "//MQTT_HOST": "EMQX broker for live session sharing. Leave empty until one is provisioned.",
   "MQTT_HOST": "",

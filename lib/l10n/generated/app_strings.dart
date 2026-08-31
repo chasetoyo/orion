@@ -2530,12 +2530,6 @@ abstract class AppStrings {
   /// **'Create profile'**
   String get profileEmptyAction;
 
-  /// No description provided for @profileStaleNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t refresh. Showing the profile saved on this device.'**
-  String get profileStaleNotice;
-
   /// No description provided for @profileCreateTitle.
   ///
   /// In en, this message translates to:

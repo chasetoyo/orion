@@ -1415,10 +1415,6 @@ class AppStringsEn extends AppStrings {
   String get profileEmptyAction => 'Create profile';
 
   @override
-  String get profileStaleNotice =>
-      'Couldn\'t refresh. Showing the profile saved on this device.';
-
-  @override
   String get profileCreateTitle => 'Create profile';
 
   @override

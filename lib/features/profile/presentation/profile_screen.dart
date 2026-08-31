@@ -128,20 +128,20 @@ class _ProfileDetail extends ConsumerStatefulWidget {
 }
 
 class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
-  /// Set when a pull-to-refresh could not reach the backend.
+  /// Why the last pull-to-refresh didn't land, if it didn't.
   ///
   /// Local to the screen rather than provider state: the profile on show is
   /// still the right answer, so this is a note about the *gesture* the driver
   /// just made and belongs to the screen they made it on. A refresh that
   /// succeeds clears it; leaving the screen forgets it.
-  bool _refreshFailed = false;
+  AppFailure? _refreshFailure;
 
   Future<void> _refresh() async {
     final AppFailure? failure = await ref
         .read(profileProvider.notifier)
         .refresh();
     if (!mounted) return;
-    setState(() => _refreshFailed = failure != null);
+    setState(() => _refreshFailure = failure);
   }
 
   @override
@@ -175,11 +175,13 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
           vertical: AppSpacing.lg,
         ),
         children: <Widget>[
-          if (_refreshFailed) ...<Widget>[
-            RlNotice(
-              message: strings.profileStaleNotice,
-              tone: RlNoticeTone.info,
-            ),
+          // The same notice a failed sync gets on the Sessions tab: what went
+          // wrong, in the failure's own words, and nothing about the cache.
+          // The profile below it is still the profile — a driver who pulled
+          // and got nothing needs to know the network didn't answer, not to
+          // be taught where the data came from.
+          if (_refreshFailure case final AppFailure failure) ...<Widget>[
+            RlNotice(message: failure.describe(strings)),
             const SizedBox(height: AppSpacing.lg),
           ],
           _IdentityCard(
