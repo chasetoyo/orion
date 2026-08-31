@@ -203,7 +203,7 @@
     "placeholders": { "number": { "type": "int" } }
   },
   "trackMapNotDriven": "Not driven",
-  "trackMapLegendStart": "Start — solid, with direction",
+  "trackMapLegendStart": "Start — solid line",
   "trackMapLegendFinish": "Finish — chequered band",
   "trackMapLegendSector": "Sector — dashed, numbered",
   "trackMapOutlinePending": "The outline appears after your first lap here.",

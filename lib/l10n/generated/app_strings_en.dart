@@ -535,7 +535,7 @@ class AppStringsEn extends AppStrings {
   String get trackMapNotDriven => 'Not driven';
 
   @override
-  String get trackMapLegendStart => 'Start — solid, with direction';
+  String get trackMapLegendStart => 'Start — solid line';
 
   @override
   String get trackMapLegendFinish => 'Finish — chequered band';

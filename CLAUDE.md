@@ -265,10 +265,19 @@ its apexes.
   tap places nothing until "Place a line" says a finish line is wanted, so a
   circuit driver never draws one by accident. No finish line *is* the finish
   line.
-* **Start, finish and sector are told apart by form, not hue** — solid with a
-  direction arrow, chequered band, dashed and numbered. Green, red and purple
-  are lap deltas, and colour alone fails in glare. `TimingLinePainter` is the
-  single implementation, shared by the editor and the track map.
+* **Start, finish and sector are told apart by form, not hue** — solid,
+  chequered band, dashed and numbered. Green, red and purple are lap deltas,
+  and colour alone fails in glare. `TimingLinePainter` is the single
+  implementation, shared by the editor and the track map.
+* **The start line's arrow is earned, not assumed.** A line's endpoint order is
+  whichever post the author tapped first, so it says nothing about which way a
+  lap runs. The direction comes from `TrackOutline.startLineTravel` — the chord
+  of the driving line that passes through the start line, in the order it was
+  driven — handed to `TimingLinePainter.line` as a screen-space `travel` vector
+  so the sign is taken in one space and no projection's handedness has to be
+  reasoned about. No driving line, no arrow: the editor and every layout
+  awaiting its first backfill draw a plain solid line, because an arrow guessed
+  from endpoint order is wrong half the time.
 * A layout with no outline still draws its lines. `TrackMapOverlay` takes an
   optional `TrackOutline` plus the lines, and `TrackMapScreen` frames on the
   lines' own bounds when there is no shape.

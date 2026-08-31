@@ -1033,7 +1033,7 @@ abstract class AppStrings {
   /// No description provided for @trackMapLegendStart.
   ///
   /// In en, this message translates to:
-  /// **'Start — solid, with direction'**
+  /// **'Start — solid line'**
   String get trackMapLegendStart;
 
   /// No description provided for @trackMapLegendFinish.

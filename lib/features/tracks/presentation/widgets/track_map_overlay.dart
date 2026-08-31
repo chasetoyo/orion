@@ -18,6 +18,11 @@ import 'track_layout_geometry.dart';
 /// start line and the splits *are* the track, so they are drawn on their own,
 /// in the same forms, over the same tiles.
 ///
+/// The start line's arrow comes from the outline, not from the line: a driving
+/// line is a lap in the order it was driven, and the chord of it that runs
+/// through the start line is the only honest statement of which way a lap
+/// goes. A layout with no lap behind it gets a plain solid line instead.
+///
 /// Nothing here is normalised — every vertex goes through the camera, so the
 /// geometry sits on the tarmac in the tiles underneath rather than beside it.
 /// Zooming in far enough is the check: the line should follow the road.
@@ -100,6 +105,14 @@ class _TrackMapOverlayPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (outline case final TrackOutline shape) _outline(canvas, shape);
 
+    // Through the same camera as the lines themselves, so the painter compares
+    // two vectors in one space and no one has to reason about which way
+    // latitude runs once it is on a screen.
+    final GeoSegment? chord = outline?.startLineTravel;
+    final Offset? travel = chord == null
+        ? null
+        : camera.toScreen(chord.b) - camera.toScreen(chord.a);
+
     // Posts are not drawn: there is nothing to grab here, and two dots per
     // line at map scale would read as a route through them.
     for (final ({GeoSegment segment, TimingLineKind kind, int? number}) line
@@ -115,6 +128,7 @@ class _TrackMapOverlayPainter extends CustomPainter {
         kind: line.kind,
         number: line.number,
         withPosts: false,
+        travel: line.kind == TimingLineKind.start ? travel : null,
       );
     }
   }

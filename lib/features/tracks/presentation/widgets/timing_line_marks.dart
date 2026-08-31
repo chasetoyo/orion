@@ -9,8 +9,9 @@ enum TimingLineKind { start, finish, split }
 
 /// How a start line, a finish line and a sector split are told apart.
 ///
-/// By **form**, not by hue: solid with a direction arrow, a chequered band,
-/// and a dash with its number. Green, red and purple are spoken for — they are
+/// By **form**, not by hue: a solid line, a chequered band, and a dash with
+/// its number. The start line also carries an arrow, but only where a driven
+/// lap has said which way it runs — see [TimingLinePainter.line]. Green, red and purple are spoken for — they are
 /// lap deltas everywhere else in the app — and a phone held at arm's length in
 /// direct sun is the worst possible place to ask someone to distinguish two
 /// tints of the same line.
@@ -55,6 +56,13 @@ class TimingLinePainter {
   /// [number] labels a split — "S1", "S2" — and is ignored for the other two.
   /// [withPosts] draws the grabbable dots on each end, which only the editor
   /// wants: on the track map there is nothing to grab.
+  ///
+  /// [travel] is any screen-space vector pointing the way a lap runs through
+  /// the line, and only a start line reads it. Null means the direction is not
+  /// known — an unauthored draft, or a layout with no lap behind it yet — and
+  /// then no arrow is drawn at all. The endpoint order `a → b` is emphatically
+  /// not a substitute: which post was tapped first is an accident, and an
+  /// arrow guessed from it is wrong half the time.
   void line(
     Canvas canvas,
     Offset a,
@@ -62,6 +70,7 @@ class TimingLinePainter {
     required TimingLineKind kind,
     int? number,
     bool withPosts = true,
+    Offset? travel,
   }) {
     final Offset along = b - a;
     final double length = along.distance;
@@ -82,7 +91,9 @@ class TimingLinePainter {
     switch (kind) {
       case TimingLineKind.start:
         canvas.drawLine(a, b, _stroke(colour, lineWidth));
-        _arrow(canvas, (a + b) / 2, normal, colour);
+        if (_heading(normal, travel) case final Offset heading) {
+          _arrow(canvas, (a + b) / 2, heading, colour);
+        }
       case TimingLineKind.finish:
         canvas
           ..drawLine(a, b, _stroke(colour, lineWidth))
@@ -123,15 +134,32 @@ class TimingLinePainter {
       ..drawCircle(at, postRadius, Paint()..color = colour);
   }
 
+  /// [normal] turned to agree with [travel], or null when there is nothing to
+  /// point at.
+  ///
+  /// The sign is taken in the caller's own space, so neither this nor its
+  /// callers has to reason about the handedness of a projection: a camera puts
+  /// north at the top and latitude therefore runs the opposite way to `dy`,
+  /// which would silently flip a cross product computed in degrees.
+  ///
+  /// A travel vector parallel to the line is a crossing that does not cross,
+  /// and there is no honest arrow for it.
+  static Offset? _heading(Offset normal, Offset? travel) {
+    if (travel == null) return null;
+    final double along = normal.dx * travel.dx + normal.dy * travel.dy;
+    if (along.abs() < 1e-9) return null;
+    return along > 0 ? normal : -normal;
+  }
+
   /// Which way a lap runs through the start line. The one piece of information
   /// a bare segment cannot carry, and the difference between timing a circuit
-  /// forwards and backwards.
-  void _arrow(Canvas canvas, Offset at, Offset normal, Color colour) {
+  /// forwards and backwards. [heading] points the way the lap goes.
+  void _arrow(Canvas canvas, Offset at, Offset heading, Color colour) {
     const double reach = 15;
     const double halfBase = 6;
-    final Offset tip = at + normal * reach;
-    final Offset base = at + normal * (reach - 9);
-    final Offset side = Offset(-normal.dy, normal.dx) * halfBase;
+    final Offset tip = at + heading * reach;
+    final Offset base = at + heading * (reach - 9);
+    final Offset side = Offset(-heading.dy, heading.dx) * halfBase;
 
     final Path head = Path()
       ..moveTo(tip.dx, tip.dy)

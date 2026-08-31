@@ -3,7 +3,9 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/units/geo_bounds.dart';
+import '../../../../core/units/geo_geometry.dart';
 import '../../../../core/units/geo_point.dart';
+import '../../../../core/units/measurements.dart';
 import '../../../../core/units/track_projection.dart';
 import '../../../../services/api/models/track_geometry.dart';
 import '../../../../services/database/stored_track.dart';
@@ -36,6 +38,7 @@ class TrackOutline {
     required this.bounds,
     this.handles,
     this.startLine,
+    this.startLineTravel,
   });
 
   /// Resolves the best available geometry for [config], or null when there is
@@ -56,6 +59,16 @@ class TrackOutline {
         closed: path.closed,
         source: TrackLayoutSource.drivingLine,
         startLine: startLine,
+        // Only a driving line knows this. Corner apexes are a shape, and the
+        // order they were seeded in is not a claim about which way anyone
+        // drives.
+        startLineTravel: startLine == null
+            ? null
+            : _travelThrough(
+                line: startLine,
+                vertices: path.vertices,
+                closed: path.closed,
+              ),
       );
     }
 
@@ -80,6 +93,7 @@ class TrackOutline {
     required TrackLayoutSource source,
     List<GeoHandles>? handles,
     GeoSegment? startLine,
+    GeoSegment? startLineTravel,
   }) {
     if (vertices.length < 2) return null;
 
@@ -94,7 +108,51 @@ class TrackOutline {
       source: source,
       bounds: bounds,
       startLine: startLine,
+      startLineTravel: startLineTravel,
     );
+  }
+
+  /// The chord of the driving line that runs through [line], in driven order.
+  ///
+  /// This is where the start line's direction actually comes from. The two
+  /// endpoints of the line itself carry none: whichever post the author tapped
+  /// first is an accident of authoring, and reading a direction out of it is a
+  /// coin toss. A lap is not — it was recorded in the order it was driven —
+  /// so the segment of it that passes through the line says which way, and the
+  /// backfill puts one there after the first completed lap.
+  ///
+  /// Crossing chord first; failing that, the chord that passes closest to the
+  /// line. The line is metres long and a decimated lap keeps only the vertices
+  /// a corner needs, so a chord that ought to cross can miss it by more than
+  /// the line's own length — and near the line, direction of travel and
+  /// direction through it are the same thing.
+  static GeoSegment? _travelThrough({
+    required GeoSegment line,
+    required List<GeoPoint> vertices,
+    required bool closed,
+  }) {
+    final GeoPoint midpoint = line.midpoint;
+    final int segments = closed ? vertices.length : vertices.length - 1;
+
+    GeoSegment? nearest;
+    double nearestMetres = double.infinity;
+
+    for (int i = 0; i < segments; i++) {
+      final GeoPoint from = vertices[i];
+      final GeoPoint to = vertices[(i + 1) % vertices.length];
+
+      if (segmentCrossing(a: from, b: to, c: line.a, d: line.b) != null) {
+        return GeoSegment(a: from, b: to);
+      }
+
+      final Distance gap = distanceToSegment(point: midpoint, a: from, b: to);
+      if (gap.metres < nearestMetres) {
+        nearestMetres = gap.metres;
+        nearest = GeoSegment(a: from, b: to);
+      }
+    }
+
+    return nearest;
   }
 
   final List<GeoPoint> vertices;
@@ -113,6 +171,10 @@ class TrackOutline {
 
   /// The start/finish line. Null when absent.
   final GeoSegment? startLine;
+
+  /// A driving-line chord through [startLine], pointing the way it was driven,
+  /// or null when the layout has no lap behind it yet. See [_travelThrough].
+  final GeoSegment? startLineTravel;
 }
 
 /// A track layout resolved into drawable geometry, independent of paint size.
