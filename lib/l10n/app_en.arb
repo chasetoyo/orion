@@ -569,6 +569,7 @@
   "timerTrackSuggested": "Nearest track",
   "timerTrackNotAtTrack": "No nearby tracks found",
   "timerTrackDraw": "Create track?",
+  "timerTrackBestLap": "Best lap",
 
   "timerFarTitle": "Location warning",
   "timerFarBody": "It looks like you're not at the circuit yet. Session data may be inaccurate.",

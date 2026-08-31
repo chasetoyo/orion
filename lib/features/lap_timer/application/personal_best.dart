@@ -114,3 +114,56 @@ personalBestReferenceProvider = FutureProvider.autoDispose
       }
       return trace.isUsable ? trace : null;
     }, name: 'personalBestReference');
+
+/// The best session ever driven on one track configuration, or null when this
+/// driver has never recorded a scored session on it.
+///
+/// **Ranked by the fastest lap in it, not by the score.** A driver standing in
+/// the paddock asking "what have I done here" means the time on the board; the
+/// score rates how the drive was executed and moves for reasons — traffic, a
+/// cool-down lap, a session cut short — that have nothing to do with the number
+/// they are trying to beat. Score is still shown beside it, and it is *that
+/// session's* score rather than the best one ever posted, so the two numbers
+/// describe the same afternoon instead of two unrelated records.
+///
+/// A session with no lap time falls back to the highest score, which is what a
+/// summary that arrived without `best_lap_ms` leaves to say. Sessions with
+/// neither are not "the best session at zero" — they are sessions with nothing
+/// to report, and they are skipped.
+///
+/// Reads the local catalog, so it survives a paddock with no signal — the same
+/// reason [personalBestLapProvider] does.
+final AutoDisposeProviderFamily<StoredSession?, String>
+bestSessionOnConfigProvider = Provider.autoDispose
+    .family<StoredSession?, String>((Ref ref, String configId) {
+      final List<StoredSession> sessions =
+          ref.watch(storedSessionsProvider).valueOrNull ??
+          const <StoredSession>[];
+
+      StoredSession? best;
+      for (final StoredSession session in sessions) {
+        if (session.trackConfigId != configId) continue;
+        final StoredSessionSummary? summary = session.summary;
+        if (summary == null) continue;
+        if (summary.bestLapMs == null && summary.scoreOverall == null) continue;
+        if (best == null || _outranks(session, best)) best = session;
+      }
+      return best;
+    }, name: 'bestSessionOnConfig');
+
+/// Whether [candidate] is the better drive of the two.
+///
+/// A lap time beats no lap time outright: a session that put a number on the
+/// board is the one a driver is chasing, however well the unscored one was
+/// rated.
+bool _outranks(StoredSession candidate, StoredSession incumbent) {
+  final int? lap = candidate.summary?.bestLapMs;
+  final int? bestLap = incumbent.summary?.bestLapMs;
+  if (lap != null || bestLap != null) {
+    if (bestLap == null) return true;
+    if (lap == null) return false;
+    return lap < bestLap;
+  }
+  return (candidate.summary?.scoreOverall ?? 0) >
+      (incumbent.summary?.scoreOverall ?? 0);
+}

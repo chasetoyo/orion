@@ -8,8 +8,10 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/drift/app_database.dart';
 import 'package:orion/services/database/drift/drift_session_store.dart';
 import 'package:orion/services/database/session_store.dart';
+import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 
+import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -211,5 +213,92 @@ void main() {
     );
 
     expect(trace, isNull);
+  });
+
+  group('the best session on a config', () {
+    /// A container over a fixed local catalog — no HTTP, because this ranking
+    /// is answered entirely from what is already on the device.
+    ProviderContainer containerOver(List<StoredSession> sessions) {
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          sessionStoreProvider.overrideWithValue(FakeSessionStore(sessions)),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    StoredSession sessionWith({
+      required String id,
+      int? bestLapMs,
+      double? scoreOverall,
+      String? configId = trackConfigId,
+    }) {
+      return StoredSession(
+        id: id,
+        userId: 'user-1',
+        trackConfigId: configId,
+        summary: StoredSessionSummary(
+          bestLapMs: bestLapMs,
+          scoreOverall: scoreOverall,
+        ),
+      );
+    }
+
+    test('is the one with the fastest lap, not the highest score', () async {
+      final ProviderContainer container = containerOver(<StoredSession>[
+        sessionWith(id: 'rated', bestLapMs: 92410, scoreOverall: 9.4),
+        sessionWith(id: 'quick', bestLapMs: 88412, scoreOverall: 7.6),
+      ]);
+      // The stream's first emission has to land before the synchronous read
+      // sees anything at all.
+      await container.read(storedSessionsProvider.future);
+
+      expect(
+        container.read(bestSessionOnConfigProvider(trackConfigId))?.id,
+        'quick',
+      );
+    });
+
+    test('ignores sessions driven on another configuration', () async {
+      final ProviderContainer container = containerOver(<StoredSession>[
+        sessionWith(id: 'here', bestLapMs: 92410),
+        sessionWith(id: 'elsewhere', bestLapMs: 61000, configId: 'other'),
+      ]);
+      await container.read(storedSessionsProvider.future);
+
+      expect(
+        container.read(bestSessionOnConfigProvider(trackConfigId))?.id,
+        'here',
+      );
+    });
+
+    test('falls back to the best score when no lap time exists', () async {
+      final ProviderContainer container = containerOver(<StoredSession>[
+        sessionWith(id: 'low', scoreOverall: 5.2),
+        sessionWith(id: 'high', scoreOverall: 8.8),
+        // Neither number: a summary with nothing to report is not a session
+        // scoring zero.
+        sessionWith(id: 'empty'),
+      ]);
+      await container.read(storedSessionsProvider.future);
+
+      expect(
+        container.read(bestSessionOnConfigProvider(trackConfigId))?.id,
+        'high',
+      );
+    });
+
+    test('is null on a configuration never driven', () async {
+      final ProviderContainer container = containerOver(
+        const <StoredSession>[],
+      );
+      await container.read(storedSessionsProvider.future);
+
+      expect(
+        container.read(bestSessionOnConfigProvider(trackConfigId)),
+        isNull,
+      );
+    });
   });
 }

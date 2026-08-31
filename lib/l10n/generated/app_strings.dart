@@ -2284,6 +2284,12 @@ abstract class AppStrings {
   /// **'Create track?'**
   String get timerTrackDraw;
 
+  /// No description provided for @timerTrackBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get timerTrackBestLap;
+
   /// No description provided for @timerFarTitle.
   ///
   /// In en, this message translates to:

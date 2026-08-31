@@ -25,6 +25,7 @@ import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
+import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/links/link_providers.dart';
@@ -46,6 +47,7 @@ import '../support/fake_link_service.dart';
 import '../support/fake_map_tile_source.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_screen_wake_service.dart';
+import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
@@ -96,6 +98,7 @@ Widget _host({
   bool dark = false,
   List<StoredTrack> catalogue = const <StoredTrack>[],
   GeoPoint? here,
+  List<StoredSession> history = const <StoredSession>[],
 }) {
   final StoredTrack? track = withTrack ? (overrideTrack ?? _summit) : null;
   final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
@@ -139,6 +142,7 @@ Widget _host({
       recordingStoreProvider.overrideWithValue(
         recordingStore ?? FakeRecordingStore(),
       ),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore(history)),
       locationServiceProvider.overrideWithValue(
         FakeLocationService(state: availability, position: here),
       ),
@@ -216,6 +220,64 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(shellTabProvider), ShellTab.tracks);
+  });
+
+  testWidgets('carries the best session driven on this layout', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        history: <StoredSession>[
+          StoredSession(
+            id: 'slower',
+            userId: 'user-1',
+            trackConfigId: 'summit-club',
+            summary: const StoredSessionSummary(
+              bestLapMs: 92410,
+              scoreOverall: 9.1,
+            ),
+          ),
+          StoredSession(
+            id: 'quicker',
+            userId: 'user-1',
+            trackConfigId: 'summit-club',
+            summary: const StoredSessionSummary(
+              bestLapMs: 88412,
+              scoreOverall: 7.6,
+            ),
+          ),
+          // Another layout's afternoon, quicker than either: a club lap and a
+          // full-course lap are not the same record.
+          StoredSession(
+            id: 'other-layout',
+            userId: 'user-1',
+            trackConfigId: 'summit-full',
+            summary: const StoredSessionSummary(
+              bestLapMs: 61000,
+              scoreOverall: 9.9,
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1:28.412'), findsOneWidget);
+    // The quicker session's score, not the higher one — both numbers describe
+    // the same drive.
+    expect(find.text('7.6'), findsOneWidget);
+    expect(find.text('9.1'), findsNothing);
+    expect(find.text('1:01.000'), findsNothing);
+  });
+
+  testWidgets('says nothing about history on a layout with none', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Summit Point'), findsOneWidget);
+    expect(find.text('Best lap'), findsNothing);
   });
 
   testWidgets('shows the selected track and a working Start button', (

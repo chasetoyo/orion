@@ -1281,6 +1281,9 @@ class AppStringsEn extends AppStrings {
   String get timerTrackDraw => 'Create track?';
 
   @override
+  String get timerTrackBestLap => 'Best lap';
+
+  @override
   String get timerFarTitle => 'Location warning';
 
   @override
