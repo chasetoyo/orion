@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_profile.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_tab_bar.dart';
 import '../../devices/application/device_connection_controller.dart';
 import '../../lap_timer/presentation/lap_timer_screen.dart';
+import '../../profile/application/profile_providers.dart';
 import '../../sessions/presentation/sessions_screen.dart';
 import '../../tracks/presentation/tracks_screen.dart';
 import '../application/upload_scheduler.dart';
@@ -35,9 +37,23 @@ class HomeShell extends ConsumerWidget {
     // lives under Settings now, which is nowhere a driver goes before a
     // session, so waiting for them to open it would mean the RaceBox connects
     // only if they thought to check on it.
+    //
+    // Who the driver is, fetched once per signed-in session rather than the
+    // first time they open Settings. `listen` and not `watch`: this shell has
+    // nothing to redraw when a name arrives — it only has to be the thing that
+    // asks, so the answer is cached and waiting by the time a screen wants it.
+    // Signing out disposes the shell, and the request with it.
     ref
       ..watch(uploadSchedulerProvider)
-      ..watch(deviceConnectionControllerProvider);
+      ..watch(deviceConnectionControllerProvider)
+      ..listen<AsyncValue<ApiProfile?>>(
+        profileProvider,
+        (AsyncValue<ApiProfile?>? _, AsyncValue<ApiProfile?> _) {},
+        // Swallowed deliberately. Nothing here renders the profile, so a
+        // failed warm-up is not this widget's problem — the screens that do
+        // show it report their own, and offline they show the cache instead.
+        onError: (Object _, StackTrace _) {},
+      );
 
     return RlScaffold(
       // One door out of the shell, not two: the driver's profile is reached

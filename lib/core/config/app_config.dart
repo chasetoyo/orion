@@ -33,13 +33,13 @@ class AppConfig {
       connectTimeout: const Duration(
         milliseconds: int.fromEnvironment(
           'API_CONNECT_TIMEOUT_MS',
-          defaultValue: 15000,
+          defaultValue: 5000,
         ),
       ),
       receiveTimeout: const Duration(
         milliseconds: int.fromEnvironment(
           'API_RECEIVE_TIMEOUT_MS',
-          defaultValue: 30000,
+          defaultValue: 5000,
         ),
       ),
       // Placeholder: EMQX broker for live session sharing.
@@ -58,6 +58,15 @@ class AppConfig {
   /// the endpoint constants, not here.
   final String apiBaseUrl;
 
+  /// How long an ordinary call may take.
+  ///
+  /// Five seconds, because almost every request this app makes is a small
+  /// JSON document and a driver in a paddock with one bar is better told
+  /// quickly that it didn't work than left watching a spinner for half a
+  /// minute — especially now that the screens which matter offline answer
+  /// from a cache the moment the attempt gives up. The handful of calls that
+  /// genuinely move a lot of data ask for more per request; see
+  /// `services/api/api_timeouts.dart`.
   final Duration connectTimeout;
   final Duration receiveTimeout;
 

@@ -627,6 +627,8 @@
   "profileEmptyBody": "Add your name and a few details so your lap times have someone attached to them.",
   "profileEmptyAction": "Create profile",
 
+  "profileStaleNotice": "Couldn't refresh. Showing the profile saved on this device.",
+
   "profileCreateTitle": "Create profile",
   "profileEditTitle": "Edit profile",
   "profileDetailsSection": "Details",

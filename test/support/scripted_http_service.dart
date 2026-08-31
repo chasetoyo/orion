@@ -41,7 +41,9 @@ class ScriptedHttpService implements HttpService {
     required ResponseDecoder<T> decode,
     Map<String, Object?>? query,
     bool authenticated = true,
+    Duration? timeout,
   }) async {
+    timeouts.add(timeout);
     await gate?.future;
     return _next<T>('GET', path, null, query, decode);
   }

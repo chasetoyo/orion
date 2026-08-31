@@ -5,6 +5,7 @@ import '../../core/result/result.dart';
 import '../http/http_providers.dart';
 import '../http/http_service.dart';
 import 'api_endpoints.dart';
+import 'api_timeouts.dart';
 import 'models/api_session.dart';
 import 'models/backfill_request.dart';
 
@@ -40,6 +41,9 @@ class SessionsApi {
     return _http.get<List<ApiSession>>(
       ApiEndpoints.sessions,
       query: <String, Object?>{'limit': limit, 'offset': offset},
+      // A hundred sessions per page, and every sync pages the whole list
+      // because there is no `updated_after` here. See [ApiTimeouts.bulk].
+      timeout: ApiTimeouts.bulk,
       decode: Decode.listAt<ApiSession>('sessions', ApiSession.fromJson),
     );
   }
@@ -114,6 +118,7 @@ class SessionsApi {
   Future<Result<List<ApiLap>>> laps(String sessionId) {
     return _http.get<List<ApiLap>>(
       ApiEndpoints.sessionLaps(sessionId),
+      timeout: ApiTimeouts.bulk,
       decode: Decode.list<ApiLap>(ApiLap.fromJson),
     );
   }
@@ -131,6 +136,9 @@ class SessionsApi {
     return _http.get<List<ApiTelemetrySample>>(
       ApiEndpoints.sessionSamples(sessionId),
       query: <String, Object?>{'lap': lap, 'limit': limit, 'offset': offset},
+      // A thousand telemetry rows a page, and an export walks every page of
+      // them. See [ApiTimeouts.bulk].
+      timeout: ApiTimeouts.bulk,
       decode: Decode.listAt<ApiTelemetrySample>(
         'samples',
         ApiTelemetrySample.fromJson,

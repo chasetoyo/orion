@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/result.dart';
 import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/services/api/api_timeouts.dart';
 import 'package:orion/services/api/models/api_track.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/api/models/track_requests.dart';
@@ -32,6 +33,25 @@ Map<String, Object?> _configJson({
 }
 
 void main() {
+  group('TracksApi.listTracks', () {
+    test('asks for the bulk timeout, not the five-second default', () async {
+      // A first sync walks the whole catalog, a hundred tracks at a time with
+      // every configuration embedded. Five seconds is the right ceiling for
+      // the small calls around it, and the wrong one for this.
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{
+          'tracks': <Object?>[
+            <String, Object?>{'track': _trackJson(), 'configs': <Object?>[]},
+          ],
+        },
+      ]);
+
+      await TracksApi(http).listTracks();
+
+      expect(http.timeouts.single, ApiTimeouts.bulk);
+    });
+  });
+
   group('TracksApi.createTrack', () {
     test('POSTs to /tracks and decodes the bare track', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[

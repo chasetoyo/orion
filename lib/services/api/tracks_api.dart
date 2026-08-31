@@ -4,6 +4,7 @@ import '../../core/result/result.dart';
 import '../http/http_providers.dart';
 import '../http/http_service.dart';
 import 'api_endpoints.dart';
+import 'api_timeouts.dart';
 import 'models/api_track.dart';
 import 'models/track_requests.dart';
 
@@ -34,6 +35,9 @@ class TracksApi {
         'offset': offset,
         'updated_after': updatedAfter?.toUtc().toIso8601String(),
       },
+      // A hundred tracks with every configuration embedded, and a first sync
+      // that walks the whole catalog. See [ApiTimeouts.bulk].
+      timeout: ApiTimeouts.bulk,
       decode: Decode.listAt<ApiTrackWithConfigs>(
         'tracks',
         ApiTrackWithConfigs.fromJson,

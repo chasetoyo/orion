@@ -35,6 +35,19 @@ class ApiUser {
   final DateTime? updatedAt;
   final bool deleted;
 
+  /// The wire shape, as the server would have sent it.
+  ///
+  /// Round-trips through [ApiUser.fromJson] so the identity survives a launch
+  /// with no signal — see `ProfileCache`. Nothing posts this: the API has no
+  /// endpoint that takes a user.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'firebase_auth_id': firebaseAuthId,
+    'created_at': createdAt?.toUtc().toIso8601String(),
+    'updated_at': updatedAt?.toUtc().toIso8601String(),
+    'deleted': deleted,
+  };
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) || other is ApiUser && other.id == id;

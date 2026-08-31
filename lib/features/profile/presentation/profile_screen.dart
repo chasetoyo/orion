@@ -118,13 +118,35 @@ class _ProfileError extends ConsumerWidget {
   }
 }
 
-class _ProfileDetail extends ConsumerWidget {
+class _ProfileDetail extends ConsumerStatefulWidget {
   const _ProfileDetail({required this.profile});
 
   final ApiProfile profile;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ProfileDetail> createState() => _ProfileDetailState();
+}
+
+class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
+  /// Set when a pull-to-refresh could not reach the backend.
+  ///
+  /// Local to the screen rather than provider state: the profile on show is
+  /// still the right answer, so this is a note about the *gesture* the driver
+  /// just made and belongs to the screen they made it on. A refresh that
+  /// succeeds clears it; leaving the screen forgets it.
+  bool _refreshFailed = false;
+
+  Future<void> _refresh() async {
+    final AppFailure? failure = await ref
+        .read(profileProvider.notifier)
+        .refresh();
+    if (!mounted) return;
+    setState(() => _refreshFailed = failure != null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ApiProfile profile = widget.profile;
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final UnitSystem units = ref.watch(unitsProvider);
@@ -146,13 +168,20 @@ class _ProfileDetail extends ConsumerWidget {
     return RefreshIndicator(
       color: palette.accent,
       backgroundColor: palette.surface,
-      onRefresh: () async => ref.invalidate(profileProvider),
+      onRefresh: _refresh,
       child: ListView(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.gutter,
           vertical: AppSpacing.lg,
         ),
         children: <Widget>[
+          if (_refreshFailed) ...<Widget>[
+            RlNotice(
+              message: strings.profileStaleNotice,
+              tone: RlNoticeTone.info,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           _IdentityCard(
             profile: profile,
             email: user?.email,
