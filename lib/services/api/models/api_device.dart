@@ -78,6 +78,20 @@ class ApiDevice {
 
   static final RegExp _macPattern = RegExp(r'^([0-9A-F]{2}:){5}[0-9A-F]{2}$');
 
+  /// The wire shape, as the server would have sent it.
+  ///
+  /// Round-trips through [ApiDevice.fromJson] so the paired list survives a
+  /// launch with no signal — see `DeviceCache`. Writes go through
+  /// [CreateDeviceRequest], which is a narrower shape on purpose.
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'device_type': deviceType.code,
+    'device_name': deviceName,
+    'mac_address': hardwareId,
+    'created_at': createdAt?.toUtc().toIso8601String(),
+    'updated_at': updatedAt?.toUtc().toIso8601String(),
+  };
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

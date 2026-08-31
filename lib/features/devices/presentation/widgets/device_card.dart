@@ -30,12 +30,21 @@ class DeviceCard extends StatelessWidget {
     required this.device,
     required this.linkState,
     this.battery,
+    this.pendingSync = false,
     this.onTap,
     super.key,
   });
 
   final ApiDevice device;
   final DeviceLinkState linkState;
+
+  /// Paired here, but Perseus has not been told yet — the driver was offline.
+  ///
+  /// Worth a line on the card because the device works either way, and saying
+  /// nothing would leave a driver who unpairs it on another phone wondering
+  /// why it came back. It is a note, not a warning: nothing is broken and
+  /// nothing needs doing.
+  final bool pendingSync;
 
   /// Null for hardware that does not report charge, or has not yet.
   final DeviceBattery? battery;
@@ -59,6 +68,7 @@ class DeviceCard extends StatelessWidget {
           device: device,
           linkState: linkState,
           battery: battery,
+          pendingSync: pendingSync,
           strings: strings,
         ),
       ),
@@ -91,12 +101,14 @@ class _Body extends StatelessWidget {
     required this.device,
     required this.linkState,
     required this.battery,
+    required this.pendingSync,
     required this.strings,
   });
 
   final ApiDevice device;
   final DeviceLinkState linkState;
   final DeviceBattery? battery;
+  final bool pendingSync;
   final AppStrings strings;
 
   @override
@@ -129,6 +141,26 @@ class _Body extends StatelessWidget {
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if (pendingSync) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.cloud_off_rounded,
+                          size: 13,
+                          color: context.palette.inkFaint,
+                        ),
+                        const SizedBox(width: AppSpacing.xxs),
+                        Text(
+                          strings.devicesPendingSync,
+                          style: context.typography.labelSmall?.copyWith(
+                            color: context.palette.inkFaint,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ],

@@ -3148,6 +3148,18 @@ abstract class AppStrings {
   /// **'Couldn\'t remove that device.'**
   String get devicesRemoveFailed;
 
+  /// No description provided for @devicesPendingSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to sync'**
+  String get devicesPendingSync;
+
+  /// No description provided for @devicesQueueRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'A change you made offline was refused: {reason}'**
+  String devicesQueueRejected(String reason);
+
   /// No description provided for @devicesSwipeHint.
   ///
   /// In en, this message translates to:

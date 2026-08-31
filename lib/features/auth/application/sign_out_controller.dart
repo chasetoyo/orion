@@ -12,6 +12,7 @@ import '../../../services/database/database_providers.dart';
 import '../../../services/media/media_providers.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
+import '../../devices/application/devices_controller.dart';
 import '../../devices/application/manual_disconnects.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../lap_timer/application/session_recorder.dart';
@@ -162,6 +163,10 @@ class SignOutController extends Notifier<bool> {
       ..invalidate(trackSyncControllerProvider)
       ..invalidate(sessionSyncControllerProvider)
       ..invalidate(manualDisconnectsProvider)
+      // Not autoDispose any more, and it holds the previous account's device
+      // list and their unsent pairings. The keys behind both are already gone
+      // with the rest of the store; this drops what is still in memory.
+      ..invalidate(devicesControllerProvider)
       ..invalidate(pairedRaceBoxProvider)
       ..invalidate(pairedObdAdapterProvider)
       ..invalidate(obdChannelsProvider)

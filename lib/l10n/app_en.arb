@@ -781,6 +781,11 @@
   },
   "devicesRemoveConfirm": "Remove",
   "devicesRemoveFailed": "Couldn't remove that device.",
+  "devicesPendingSync": "Waiting to sync",
+  "devicesQueueRejected": "A change you made offline was refused: {reason}",
+  "@devicesQueueRejected": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
   "devicesSwipeHint": "Swipe a device to remove it",
   "devicesTypeRaceBoxMini": "RaceBox Mini",
   "devicesTypeVeepeak": "VEEPEAK",

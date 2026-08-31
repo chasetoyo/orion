@@ -179,6 +179,32 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                 ),
               ),
 
+            // A queued pairing or unpairing the server refused when it finally
+            // reached it. Reported here rather than where it happened, because
+            // where it happened was days ago and probably a paddock.
+            if (devices.queueFailure != null)
+              SliverToBoxAdapter(
+                child: RlPageWidth(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.gutter,
+                      AppSpacing.md,
+                      AppSpacing.gutter,
+                      0,
+                    ),
+                    child: RlNotice(
+                      message: strings.devicesQueueRejected(
+                        devices.queueFailure!.describe(strings),
+                      ),
+                      actionLabel: strings.actionClose,
+                      onAction: () => ref
+                          .read(devicesControllerProvider.notifier)
+                          .clearQueueFailure(),
+                    ),
+                  ),
+                ),
+              ),
+
             if (devices.removalFailure != null)
               SliverToBoxAdapter(
                 child: RlPageWidth(
@@ -230,6 +256,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                                 links[device.hardwareId] ??
                                 DeviceLinkState.disconnected,
                             battery: batteries[device.hardwareId],
+                            pendingSync: devices.isPending(device),
                             onTap: () => Navigator.of(
                               context,
                             ).push(DeviceDetailScreen.route(device)),

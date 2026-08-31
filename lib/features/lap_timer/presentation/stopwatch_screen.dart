@@ -239,7 +239,14 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
                 right: false,
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  // Bottom heavier than top: the foot row is lifted clear
+                  // of the home indicator's strip so the four supporting
+                  // numbers sit as a group around the readout rather than one
+                  // pair of them being pushed onto the screen's edge.
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.sm,
+                    bottom: AppSpacing.lg,
+                  ),
                   child: _TimerLayout(
                     setup: widget.setup,
                     // Carried down rather than applied here, because the
@@ -489,7 +496,7 @@ class _TimerLayout extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.xs),
         Expanded(
           child: _ReadoutArea(
             setup: setup,
@@ -503,7 +510,7 @@ class _TimerLayout extends StatelessWidget {
             onTap: onToggleView,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.xs),
         Padding(
           padding: sides,
           child: SizedBox(
@@ -610,9 +617,9 @@ class _Metrics {
         math.min(math.max(min, height * fraction), max);
 
     return _Metrics(
-      rowHeight: band(58, 0.09, 84),
-      statSize: band(24, 0.05, 36),
-      footSize: band(22, 0.042, 30),
+      rowHeight: band(62, 0.095, 88),
+      statSize: band(27, 0.056, 40),
+      footSize: band(25, 0.047, 34),
       readoutLabelSize: band(12, 0.022, 15),
       readoutMax: band(56, 0.17, 148),
       stopWidth: band(80, 0.13, 110),
@@ -621,7 +628,7 @@ class _Metrics {
 
   /// The two bottom tiles sit a point under the top ones — they are read in
   /// the pits, not at speed.
-  static const double footLabelSize = 10;
+  static const double footLabelSize = 11;
 
   final double rowHeight;
   final double statSize;

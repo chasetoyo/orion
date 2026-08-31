@@ -10,6 +10,7 @@ import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/discovered_device.dart';
+import 'pending_device_op.dart';
 
 /// Where the pairing flow currently stands.
 ///
@@ -191,6 +192,30 @@ class PairingController
         );
 
         switch (created) {
+          // No network, which is not Perseus refusing anything — and pairing
+          // has already done the part that needs a network the least. The
+          // device answered, so it is this driver's; registration is
+          // bookkeeping, and `DevicesController` carries it until there is a
+          // connection to send it over. The link stays open, because the
+          // device is now paired as far as this phone is concerned.
+          case Err<ApiDevice>(:final AppFailure failure)
+              when failure is NetworkFailure || failure is TimeoutFailure:
+            debugPrint(
+              'Orion: queueing ${value.type.name} ${value.hardwareId} — '
+              'Perseus unreachable: $failure',
+            );
+            state = state.copyWith(
+              stage: PairingStage.paired,
+              paired: ApiDevice(
+                id: newLocalDeviceId(),
+                deviceType: value.type,
+                deviceName: value.name,
+                hardwareId: value.hardwareId,
+                createdAt: DateTime.now().toUtc(),
+              ),
+              clearConnectingTo: true,
+            );
+
           case Err<ApiDevice>(:final AppFailure failure):
             // The device answered and Perseus refused it, which is a wholly
             // different failure from the radio one above and reaches the

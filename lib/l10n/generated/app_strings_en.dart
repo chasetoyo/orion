@@ -1749,6 +1749,14 @@ class AppStringsEn extends AppStrings {
   String get devicesRemoveFailed => 'Couldn\'t remove that device.';
 
   @override
+  String get devicesPendingSync => 'Waiting to sync';
+
+  @override
+  String devicesQueueRejected(String reason) {
+    return 'A change you made offline was refused: $reason';
+  }
+
+  @override
   String get devicesSwipeHint => 'Swipe a device to remove it';
 
   @override
