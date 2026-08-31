@@ -25,7 +25,6 @@ import '../application/track_editor_controller.dart';
 import '../application/track_editor_target.dart';
 import '../application/tracks_providers.dart';
 import 'widgets/track_editor_header.dart';
-import 'widgets/track_editor_marks.dart';
 import 'widgets/track_editor_overlay.dart';
 import 'widgets/track_editor_panel.dart';
 import 'widgets/track_editor_prompt.dart';
@@ -45,11 +44,11 @@ import 'widgets/track_editor_prompt.dart';
 /// than anyone could tap out on a phone, so the editor does not ask for one
 /// and the track acquires its shape on its own afterwards.
 ///
-/// Five steps, and not one-way. The header's title opens the step list, every
-/// step is reachable from it at any time, and nothing placed is lost by
-/// leaving a step — which is what makes a sequence safe here. Placing a line
-/// at track speed in sunlight is the real context, so the chrome is arranged
-/// around the map rather than over it, and the middle is left alone.
+/// Five steps, and not one-way. Back walks them in reverse and the step's own
+/// button walks them forward, and nothing placed is lost by leaving a step —
+/// which is what makes a sequence safe here. Placing a line at track speed in
+/// sunlight is the real context, so the chrome is arranged around the map
+/// rather than over it, and the middle is left alone.
 class TrackEditorScreen extends ConsumerStatefulWidget {
   const TrackEditorScreen({required this.target, super.key});
 
@@ -138,17 +137,6 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
     if (confirmed == true) navigator.pop();
   }
 
-  Future<void> _openSteps() async {
-    final TrackEditorState editor = ref.read(
-      trackEditorControllerProvider(widget.target),
-    );
-    final TrackEditorStep? picked = await showTrackEditorSteps(
-      context: context,
-      editor: editor,
-    );
-    if (picked != null && mounted) _controller.setStep(picked);
-  }
-
   /// Restarting the details step has to reach the text fields too — they own
   /// their own text, so clearing the state alone would leave the old name
   /// sitting in a box that no longer backs it.
@@ -212,25 +200,29 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
         if (!didPop) _back();
       },
       child: RlScaffold(
+        // The map does not move for the keyboard. Resizing the viewport
+        // re-frames the camera on every frame of the slide, which re-projects
+        // the whole tile grid to show the same ground — step 4's name field is
+        // where that was felt. The panel pads itself over the keyboard
+        // instead.
+        resizeToAvoidBottomInset: false,
         body: frame == null
             ? const _NeedsLocation()
             : Stack(
                 fit: StackFit.expand,
                 children: <Widget>[
-                  _Editor(
-                    target: widget.target,
-                    editor: editor,
-                    bounds: frame,
-                    controlsInset: EdgeInsets.only(
+                  _map(
+                    frame,
+                    EdgeInsets.only(
                       top: TrackEditorHeader.reservedHeight,
                       bottom: editor.step.isPlacing
                           ? TrackEditorPrompt.reservedHeight
                           : 0,
                     ),
                   ),
-                  // Over the panel as well as the map: the step list has to
-                  // stay reachable while the last two steps are open, because
-                  // that is when a driver remembers a mis-placed split.
+                  // Over the panel as well as the map: back has to stay
+                  // reachable while the last two steps are open, because that
+                  // is when a driver remembers a mis-placed split.
                   Align(
                     alignment: AlignmentDirectional.bottomCenter,
                     child: RlSwap(child: _body(editor)),
@@ -242,13 +234,37 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
                       target: widget.target,
                       canRestart: editor.canRestartStep,
                       onBack: _back,
-                      onOpenSteps: _openSteps,
                       onRestart: _restart,
                     ),
                   ),
                 ],
               ),
       ),
+    );
+  }
+
+  /// The map subtree, held across rebuilds.
+  ///
+  /// It is the most expensive thing on the screen and it does not care what
+  /// the driver is typing: watched from the inside, it only has to be rebuilt
+  /// when the framing or the room left for its controls changes. Handing back
+  /// the same widget for every other rebuild is what keeps a keystroke in step
+  /// 4 from walking a tile grid.
+  Widget? _mapWidget;
+  GeoBounds? _mapBounds;
+  EdgeInsets? _mapInset;
+
+  Widget _map(GeoBounds bounds, EdgeInsets controlsInset) {
+    final Widget? held = _mapWidget;
+    if (held != null && bounds == _mapBounds && controlsInset == _mapInset) {
+      return held;
+    }
+    _mapBounds = bounds;
+    _mapInset = controlsInset;
+    return _mapWidget = _Editor(
+      target: widget.target,
+      bounds: bounds,
+      controlsInset: controlsInset,
     );
   }
 
@@ -274,7 +290,7 @@ class _TrackEditorScreenState extends ConsumerState<TrackEditorScreen> {
           layoutNameController: _layoutName,
           onNameChanged: _controller.setName,
           onLayoutNameChanged: _controller.setLayoutName,
-          onTypesChanged: _controller.setTypes,
+          onTypeToggled: _controller.toggleType,
           onNext: _controller.advance,
         );
       case TrackEditorStep.review:
@@ -305,16 +321,18 @@ class _NeedsLocation extends ConsumerWidget {
   }
 }
 
+/// The map, and what is drawn on it.
+///
+/// Watches the draft itself rather than being handed the editor's whole
+/// state: naming a track must not redraw a circuit's worth of tiles.
 class _Editor extends ConsumerWidget {
   const _Editor({
     required this.target,
-    required this.editor,
     required this.bounds,
     required this.controlsInset,
   });
 
   final TrackEditorTarget target;
-  final TrackEditorState editor;
   final GeoBounds bounds;
   final EdgeInsets controlsInset;
 
@@ -326,7 +344,21 @@ class _Editor extends ConsumerWidget {
     final TrackEditorController controller = ref.read(
       trackEditorControllerProvider(target).notifier,
     );
-    final bool placing = editor.tool != null;
+    final LayoutDraft draft = ref.watch(
+      trackEditorControllerProvider(
+        target,
+      ).select((TrackEditorState state) => state.draft),
+    );
+    final bool canUndo = ref.watch(
+      trackEditorControllerProvider(
+        target,
+      ).select((TrackEditorState state) => state.canUndo),
+    );
+    final bool placing = ref.watch(
+      trackEditorControllerProvider(
+        target,
+      ).select((TrackEditorState state) => state.tool != null),
+    );
 
     return RlMap(
       tiles: tiles,
@@ -341,7 +373,7 @@ class _Editor extends ConsumerWidget {
         RlIconButton.plain(
           icon: Icon(Icons.undo_rounded, size: 22, color: palette.ink),
           semanticLabel: strings.trackEditorUndo,
-          onPressed: editor.canUndo ? controller.undo : null,
+          onPressed: canUndo ? controller.undo : null,
         ),
       ],
       onAttributionTap: () =>
@@ -353,7 +385,7 @@ class _Editor extends ConsumerWidget {
         // surface. On a step that places nothing it claims neither, and the
         // map behaves exactly as it would with no editor on top of it.
         return TrackEditorOverlay(
-          draft: editor.draft,
+          draft: draft,
           camera: camera,
           isInteractive: placing,
           onTap: (GeoPoint point, double tolerance) =>

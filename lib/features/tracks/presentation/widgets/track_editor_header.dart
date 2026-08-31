@@ -6,25 +6,24 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_icon_button.dart';
-import '../../../../widgets/rl_pressable.dart';
 import '../../application/layout_draft.dart';
 import '../../application/track_editor_target.dart';
 import 'track_editor_marks.dart';
 
 /// Where the driver is, and the two ways out of it.
 ///
-/// The title is a button rather than a caption. A wizard that only goes
-/// forwards would fight the draft's whole design — nothing a step places is
-/// thrown away by leaving it — so the step number and name double as the way
-/// into the step list, and the chevron under them says so. Restart, in the
-/// opposite corner, throws away this step's work and nothing else.
+/// The title is a caption, not a control. Back is the way to the previous
+/// step and the step's own button is the way to the next one, which between
+/// them reach every step in both directions — a third way to move, hidden
+/// under the title, was a menu for a journey that is two arrows long.
+/// Restart, in the opposite corner, throws away this step's work and nothing
+/// else.
 class TrackEditorHeader extends StatelessWidget {
   const TrackEditorHeader({
     required this.step,
     required this.target,
     required this.canRestart,
     required this.onBack,
-    required this.onOpenSteps,
     required this.onRestart,
     super.key,
   });
@@ -33,7 +32,6 @@ class TrackEditorHeader extends StatelessWidget {
   final TrackEditorTarget target;
   final bool canRestart;
   final VoidCallback onBack;
-  final VoidCallback onOpenSteps;
   final VoidCallback onRestart;
 
   /// The band the header occupies below the safe area, so the map can lift its
@@ -82,11 +80,7 @@ class TrackEditorHeader extends StatelessWidget {
                       onPressed: onBack,
                     ),
                     Expanded(
-                      child: _Title(
-                        step: step,
-                        target: target,
-                        onPressed: onOpenSteps,
-                      ),
+                      child: _Title(step: step, target: target),
                     ),
                     RlIconButton(
                       icon: Icon(
@@ -110,66 +104,41 @@ class TrackEditorHeader extends StatelessWidget {
   }
 }
 
-/// The step number over its name, and the affordance that says both are a
-/// button.
+/// The step number over its name.
 class _Title extends StatelessWidget {
-  const _Title({
-    required this.step,
-    required this.target,
-    required this.onPressed,
-  });
+  const _Title({required this.step, required this.target});
 
   final TrackEditorStep step;
   final TrackEditorTarget target;
-  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
 
-    return RlPressable(
-      onPressed: onPressed,
-      semanticLabel: strings.trackEditorStepsOpen,
-      highlightRadius: AppRadii.lg,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs,
-          vertical: AppSpacing.xxs,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              strings
-                  .trackEditorStepOf(step.number, TrackEditorStep.count)
-                  .toUpperCase(),
-              style: context.typography.labelSmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Flexible(
-                  child: Text(
-                    stepTitle(step, target, strings),
-                    style: context.typography.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 18,
-                  color: palette.inkMuted,
-                ),
-              ],
-            ),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.xxs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            strings
+                .trackEditorStepOf(step.number, TrackEditorStep.count)
+                .toUpperCase(),
+            style: context.typography.labelSmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            stepTitle(step, target, strings),
+            style: context.typography.titleMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

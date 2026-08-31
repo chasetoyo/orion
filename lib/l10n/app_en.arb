@@ -187,9 +187,6 @@
   "trackEditorStepDetails": "Name your track",
   "trackEditorStepLayoutDetails": "Name this layout",
   "trackEditorStepReview": "Review & save",
-  "trackEditorStepsTitle": "Steps",
-  "trackEditorStepsBody": "Go back to any step. Nothing you have placed is lost.",
-  "trackEditorStepsOpen": "Change step",
   "trackEditorStepsProgress": "Step {current} of {total} of drawing this track",
   "@trackEditorStepsProgress": {
     "placeholders": { "current": { "type": "int" }, "total": { "type": "int" } }
@@ -224,7 +221,6 @@
   "trackEditorSaveFailed": "Couldn't save that.",
   "trackEditorTrackSavedNoLayout": "The track was created, but its layout wasn't saved. Try again to add it.",
   "trackEditTrackTitle": "Edit track",
-  "trackEditLayoutTitle": "Edit layout",
   "trackAddLayoutTitle": "Add layout",
   "trackAddLayoutAction": "Add layout",
   "trackDeleteTrackAction": "Delete track",
@@ -236,7 +232,6 @@
   "trackDeleteLayoutBody": "Sessions you recorded on it are kept.",
   "trackDeleteLayoutFailed": "Couldn't delete that layout.",
   "trackEditTrackAction": "Edit track",
-  "trackEditLayoutAction": "Edit layout",
   "trackEditorDiscardTitle": "Discard this track?",
   "trackEditorDiscardBody": "Nothing you've drawn will be kept.",
   "trackEditorDiscardConfirm": "Discard",

@@ -14,6 +14,7 @@ import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/links/link_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
+import 'package:orion/widgets/rl_chip.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_pressable.dart';
@@ -145,27 +146,6 @@ void main() {
     expect(find.text('Tap one edge of the finish line.'), findsOneWidget);
   });
 
-  testWidgets('the step list goes back to a finished step', (
-    WidgetTester tester,
-  ) async {
-    // A wizard that only went forwards would fight the draft's whole design:
-    // nothing a step places is thrown away by leaving it.
-    await tester.pumpWidget(_host(const NewTrack()));
-    await tester.pumpAndSettle();
-    await _placeStartLine(tester);
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(_control('Change step'));
-    await tester.pumpAndSettle();
-    expect(find.text('Placed'), findsOneWidget);
-
-    await tester.tap(find.text('Sectors'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Tap one edge of a sector split.'), findsOneWidget);
-  });
-
   testWidgets('tapping a placed mark selects it rather than placing another', (
     WidgetTester tester,
   ) async {
@@ -239,9 +219,11 @@ void main() {
     expect(find.text('Tap one edge of a sector split.'), findsOneWidget);
 
     // The start line two steps back is untouched.
-    await tester.tap(_control('Change step'));
+    await tester.tap(_control('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Placed'), findsOneWidget);
+    await tester.tap(_control('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Drag either post to adjust.'), findsOneWidget);
   });
 
   testWidgets('leaving with marks placed asks first', (
@@ -271,7 +253,11 @@ void main() {
     expect(find.text('Discard this track?'), findsNothing);
   });
 
-  testWidgets('back steps back before it leaves', (WidgetTester tester) async {
+  testWidgets('back steps back before it leaves, with the step intact', (
+    WidgetTester tester,
+  ) async {
+    // Back is the only way to a finished step now, so it has to arrive at one
+    // that still holds what was placed on it.
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
     await _placeStartLine(tester);
@@ -322,6 +308,37 @@ void main() {
     }
   });
 
+  testWidgets('step 4 takes both vehicle types at once', (
+    WidgetTester tester,
+  ) async {
+    // A karting circuit inside a road course is one venue driven two ways.
+    await tester.pumpWidget(_host(const NewTrack()));
+    await tester.pumpAndSettle();
+    await _placeStartLine(tester);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Same as start'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(_chip(tester, 'Car').selected, isTrue);
+    expect(_chip(tester, 'Kart').selected, isFalse);
+
+    await tester.tap(find.text('Kart'));
+    await tester.pumpAndSettle();
+    expect(_chip(tester, 'Car').selected, isTrue);
+    expect(_chip(tester, 'Kart').selected, isTrue);
+
+    // The last one cannot be cleared: a track that matches no filter is a
+    // track nobody finds again.
+    await tester.tap(find.text('Car'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kart'));
+    await tester.pumpAndSettle();
+    expect(_chip(tester, 'Kart').selected, isTrue);
+  });
+
   testWidgets('saving leaves the screen the editor was opened from standing', (
     WidgetTester tester,
   ) async {
@@ -356,6 +373,12 @@ void main() {
     expect(find.text('created track-new'), findsOneWidget);
   });
 }
+
+RlChip _chip(WidgetTester tester, String label) => tester.widget<RlChip>(
+  find.byWidgetPredicate(
+    (Widget widget) => widget is RlChip && widget.label == label,
+  ),
+);
 
 /// Two taps in open ground, which is one start line.
 Future<void> _placeStartLine(WidgetTester tester) async {

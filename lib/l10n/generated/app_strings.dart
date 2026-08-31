@@ -970,24 +970,6 @@ abstract class AppStrings {
   /// **'Review & save'**
   String get trackEditorStepReview;
 
-  /// No description provided for @trackEditorStepsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps'**
-  String get trackEditorStepsTitle;
-
-  /// No description provided for @trackEditorStepsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Go back to any step. Nothing you have placed is lost.'**
-  String get trackEditorStepsBody;
-
-  /// No description provided for @trackEditorStepsOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Change step'**
-  String get trackEditorStepsOpen;
-
   /// No description provided for @trackEditorStepsProgress.
   ///
   /// In en, this message translates to:
@@ -1138,12 +1120,6 @@ abstract class AppStrings {
   /// **'Edit track'**
   String get trackEditTrackTitle;
 
-  /// No description provided for @trackEditLayoutTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit layout'**
-  String get trackEditLayoutTitle;
-
   /// No description provided for @trackAddLayoutTitle.
   ///
   /// In en, this message translates to:
@@ -1209,12 +1185,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Edit track'**
   String get trackEditTrackAction;
-
-  /// No description provided for @trackEditLayoutAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit layout'**
-  String get trackEditLayoutAction;
 
   /// No description provided for @trackEditorDiscardTitle.
   ///

@@ -244,10 +244,16 @@ is gone from the editor. `corners` stays in `TrackGeometry` and
 its apexes.
 
 * `TrackEditorScreen` is five steps — start, finish, sectors, name, review —
-  and **not one-way**. The header's title opens the step list, any step is
-  reachable from it, and nothing a step placed is lost by leaving it. Steps 4
-  and 5 are an in-tree scrim and panel rather than a sheet, because a sheet is
-  a route and the header has to stay live behind it.
+  and **not one-way**. Back walks them in reverse, the step's own button walks
+  them forward, and nothing a step placed is lost by leaving it. Steps 4 and 5
+  are an in-tree scrim and panel rather than a sheet, because a sheet is a
+  route and the header has to stay live behind it. The panel pads itself over
+  the keyboard: `resizeToAvoidBottomInset` is off, because a viewport that
+  resizes re-frames the map's camera on every frame of the keyboard's slide.
+* **A published layout's geometry is not editable.** Timing lines are what a
+  season of laps was measured against, so there is no `EditConfig` target —
+  a layout drawn wrong is deleted and drawn again, taking its laps with it.
+  `EditTrack` (name and types) stays.
 * Step 2's resting state is a question, not a tool. `finishArmed` gates it: a
   tap places nothing until "Place a line" says a finish line is wanted, so a
   circuit driver never draws one by accident. No finish line *is* the finish

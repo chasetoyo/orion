@@ -181,10 +181,10 @@ class TrackEditorState {
 
 /// Drawing a layout and saving it, wherever it belongs.
 ///
-/// One controller for four write paths — a new track, a new layout on an
-/// existing one, an edit of a published layout, and an edit of a track's own
-/// name — because they differ only in which requests [save] sends. The target
-/// carries the ids each path needs, so there is no mode with a missing id.
+/// One controller for three write paths — a new track, a new layout on an
+/// existing one, and an edit of a track's own name — because they differ only
+/// in which requests [save] sends. The target carries the ids each path needs,
+/// so there is no mode with a missing id.
 class TrackEditorController
     extends AutoDisposeFamilyNotifier<TrackEditorState, TrackEditorTarget> {
   TracksApi get _api => ref.read(tracksApiProvider);
@@ -219,20 +219,6 @@ class TrackEditorController
     switch (target) {
       case EditTrack():
         state = state.copyWith(name: track.name, types: track.allTypes);
-      case EditConfig(:final String configId):
-        StoredTrackConfig? config;
-        for (final StoredTrackConfig candidate in track.configs) {
-          if (candidate.id == configId) config = candidate;
-        }
-        if (config == null) return;
-        state = state.copyWith(
-          layoutName: config.name,
-          draft: LayoutDraft(
-            startLine: TrackGeometry.parseSegment(config.startLine),
-            finishLine: TrackGeometry.parseSegment(config.finishLine),
-            splitLines: TrackGeometry.parseSegments(config.splitLines),
-          ),
-        );
       case NewTrack():
       case NewConfig():
         break;
@@ -244,6 +230,28 @@ class TrackEditorController
   void setLayoutName(String name) => state = state.copyWith(layoutName: name);
 
   void setTypes(List<TrackType> types) => state = state.copyWith(types: types);
+
+  /// Adds [type] to the track's types, or takes it away.
+  ///
+  /// A track is car, kart, or both — a karting circuit inside a road course is
+  /// one venue and two ways to drive it, and making the driver pick one filed
+  /// it under the wrong half. The last type cannot be cleared: a venue that
+  /// matches no filter is a venue nobody finds again.
+  void toggleType(TrackType type) {
+    final List<TrackType> types = state.types;
+    if (!types.contains(type)) {
+      setTypes(<TrackType>[
+        for (final TrackType known in TrackType.values)
+          if (known == type || types.contains(known)) known,
+      ]);
+      return;
+    }
+    if (types.length == 1) return;
+    setTypes(<TrackType>[
+      for (final TrackType existing in types)
+        if (existing != type) existing,
+    ]);
+  }
 
   /// Moves to [step].
   ///
@@ -425,8 +433,6 @@ class TrackEditorController
     try {
       final String? trackId = switch (state.target) {
         EditTrack(:final String trackId) => await _saveTrack(trackId),
-        EditConfig(:final String trackId, :final String configId) =>
-          await _saveConfig(trackId, configId),
         NewConfig(:final String trackId) => await _createConfig(trackId),
         NewTrack() => await _createTrackAndConfig(),
       };
@@ -452,25 +458,6 @@ class TrackEditorController
     return switch (updated) {
       Err<ApiTrack>(:final AppFailure failure) => _fail(failure),
       Ok<ApiTrack>() => trackId,
-    };
-  }
-
-  Future<String?> _saveConfig(String trackId, String configId) async {
-    final Result<ApiTrackConfig> updated = await _api.updateTrackConfig(
-      trackId,
-      configId,
-      UpdateTrackConfigRequest(
-        name: _layoutName,
-        startLine: state.draft.startLine,
-        finishLine: state.draft.finishLine,
-        splitLines: state.draft.splitLines.isEmpty
-            ? null
-            : state.draft.splitLines,
-      ),
-    );
-    return switch (updated) {
-      Err<ApiTrackConfig>(:final AppFailure failure) => _fail(failure),
-      Ok<ApiTrackConfig>() => trackId,
     };
   }
 

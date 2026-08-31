@@ -500,16 +500,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditorStepReview => 'Review & save';
 
   @override
-  String get trackEditorStepsTitle => 'Steps';
-
-  @override
-  String get trackEditorStepsBody =>
-      'Go back to any step. Nothing you have placed is lost.';
-
-  @override
-  String get trackEditorStepsOpen => 'Change step';
-
-  @override
   String trackEditorStepsProgress(int current, int total) {
     return 'Step $current of $total of drawing this track';
   }
@@ -601,9 +591,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditTrackTitle => 'Edit track';
 
   @override
-  String get trackEditLayoutTitle => 'Edit layout';
-
-  @override
   String get trackAddLayoutTitle => 'Add layout';
 
   @override
@@ -636,9 +623,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackEditTrackAction => 'Edit track';
-
-  @override
-  String get trackEditLayoutAction => 'Edit layout';
 
   @override
   String get trackEditorDiscardTitle => 'Discard this track?';

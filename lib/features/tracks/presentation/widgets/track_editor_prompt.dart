@@ -141,14 +141,19 @@ class _Placing extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         if (offersSameAsStart)
+          // Two halves of one question, so they get the same half of the row.
+          // Sizing the secondary to its own label made the pair read as a
+          // button with an afterthought beside it, and the shorter label is
+          // not the lesser answer.
           Row(
             children: <Widget>[
-              RlButton(
-                label: strings.trackEditorPlaceFinish,
-                variant: RlButtonVariant.secondary,
-                size: RlButtonSize.compact,
-                expand: false,
-                onPressed: onPlaceFinish,
+              Expanded(
+                child: RlButton(
+                  label: strings.trackEditorPlaceFinish,
+                  variant: RlButtonVariant.secondary,
+                  size: RlButtonSize.compact,
+                  onPressed: onPlaceFinish,
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(

@@ -6,21 +6,22 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_track.dart';
 import '../../../../widgets/rl_button.dart';
+import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_notice.dart';
-import '../../../../widgets/rl_segmented.dart';
 import '../../../../widgets/rl_text_field.dart';
 import '../../application/layout_draft.dart';
 import '../../application/track_editor_controller.dart';
+import '../../application/track_filters.dart';
 import 'track_editor_marks.dart';
 
 /// The frame the last two steps sit in: a scrim over the map, and a panel
 /// rising from the bottom edge.
 ///
-/// Not a sheet. A sheet is a route, and a step behind one would be a step the
-/// step list cannot navigate to — the header has to stay live and tappable
-/// while a driver is naming their track, because that is exactly when they
-/// remember the split they put in the wrong place.
+/// Not a sheet. A sheet is a route, and a step behind one would put the
+/// header behind it too — back has to stay live and tappable while a driver
+/// is naming their track, because that is exactly when they remember the
+/// split they put in the wrong place.
 class TrackEditorPanel extends StatelessWidget {
   const TrackEditorPanel({required this.children, super.key});
 
@@ -29,6 +30,12 @@ class TrackEditorPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+
+    // The panel lifts itself over the keyboard, because the screen underneath
+    // does not resize for it: a map that re-frames on every frame of the
+    // keyboard's slide re-projects its whole tile grid a hundred times to say
+    // the same thing, and step 4 is where a driver first opens one.
+    final double keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
     return Stack(
       fit: StackFit.expand,
@@ -51,11 +58,11 @@ class TrackEditorPanel extends StatelessWidget {
             child: SafeArea(
               top: false,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   AppSpacing.gutter,
                   AppSpacing.md,
                   AppSpacing.gutter,
-                  AppSpacing.xl,
+                  AppSpacing.xl + keyboard,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -98,7 +105,7 @@ class TrackEditorDetailsStep extends StatelessWidget {
     required this.layoutNameController,
     required this.onNameChanged,
     required this.onLayoutNameChanged,
-    required this.onTypesChanged,
+    required this.onTypeToggled,
     required this.onNext,
     super.key,
   });
@@ -108,12 +115,16 @@ class TrackEditorDetailsStep extends StatelessWidget {
   final TextEditingController layoutNameController;
   final ValueChanged<String> onNameChanged;
   final ValueChanged<String> onLayoutNameChanged;
-  final ValueChanged<List<TrackType>> onTypesChanged;
+  final ValueChanged<TrackType> onTypeToggled;
   final VoidCallback onNext;
 
-  /// Car or kart. RC is a real track type in the catalog and a real filter,
-  /// but nobody places a start line on a phone standing beside an RC circuit,
-  /// and a third position here is a third thing to read at a track day.
+  /// Car or kart, and both is an answer. A karting circuit inside a road
+  /// course is one venue driven two ways, and a control that made the driver
+  /// pick one filed their track under half of what it is.
+  ///
+  /// RC is a real track type in the catalog and a real filter, but nobody
+  /// places a start line on a phone standing beside an RC circuit, and a third
+  /// option here is a third thing to read at a track day.
   static const List<TrackType> _vehicleTypes = <TrackType>[
     TrackType.car,
     TrackType.kart,
@@ -139,15 +150,25 @@ class TrackEditorDetailsStep extends StatelessWidget {
             style: context.typography.labelSmall,
           ),
           const SizedBox(height: AppSpacing.sm),
-          RlSegmented(
-            segments: <RlSegment>[
-              for (final TrackType type in _vehicleTypes)
-                RlSegment(label: _typeLabel(strings, type)),
-            ],
-            selectedIndex: _selectedTypeIndex(),
-            semanticLabel: strings.trackEditorVehicleLabel,
-            onSelected: (int index) =>
-                onTypesChanged(<TrackType>[_vehicleTypes[index]]),
+          Semantics(
+            container: true,
+            label: strings.trackEditorVehicleLabel,
+            child: Row(
+              children: <Widget>[
+                for (final TrackType type in _vehicleTypes) ...<Widget>[
+                  if (type != _vehicleTypes.first)
+                    const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: RlChip(
+                      label: type.label(strings),
+                      icon: type.icon,
+                      selected: editor.types.contains(type),
+                      onTap: () => onTypeToggled(type),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
@@ -168,20 +189,6 @@ class TrackEditorDetailsStep extends StatelessWidget {
       ],
     );
   }
-
-  /// Falls back to the first position rather than none: the control has a
-  /// thumb that must be somewhere, and every track is at least one type.
-  int _selectedTypeIndex() {
-    final int index = _vehicleTypes.indexWhere(editor.types.contains);
-    return index < 0 ? 0 : index;
-  }
-
-  static String _typeLabel(AppStrings strings, TrackType type) =>
-      switch (type) {
-        TrackType.car => strings.trackTypeCar,
-        TrackType.kart => strings.trackTypeKart,
-        TrackType.rc => strings.trackTypeRc,
-      };
 }
 
 /// Step 5 — everything the four steps before it produced, and the save.

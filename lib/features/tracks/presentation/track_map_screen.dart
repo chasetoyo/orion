@@ -16,13 +16,10 @@ import '../../../services/maps/map_tile_source.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
-import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_map.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../shell/shell_tab.dart';
-import '../application/track_editor_target.dart';
-import 'track_editor_screen.dart';
 import 'widgets/timing_line_marks.dart';
 import 'widgets/track_layout_geometry.dart';
 import 'widgets/track_map_overlay.dart';
@@ -123,23 +120,6 @@ class _TrackMapScreenState extends ConsumerState<TrackMapScreen> {
         title: widget.config.name,
         eyebrow: widget.trackName,
         showBackButton: true,
-        actions: <Widget>[
-          // Only a layout this driver made: the server refuses the rest, and
-          // an action that always fails is worse than no action.
-          if (widget.config.isMine)
-            RlIconButton.plain(
-              icon: const Icon(Icons.edit_outlined),
-              semanticLabel: strings.trackEditLayoutAction,
-              onPressed: () => Navigator.of(context).push(
-                TrackEditorScreen.route(
-                  EditConfig(
-                    trackId: widget.trackId,
-                    configId: widget.config.id,
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
       body: bounds == null
           ? RlEmptyState(

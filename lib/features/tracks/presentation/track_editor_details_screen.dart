@@ -14,6 +14,7 @@ import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_text_field.dart';
 import '../application/track_editor_controller.dart';
 import '../application/track_editor_target.dart';
+import '../application/track_filters.dart';
 
 /// Naming what the map step drew, and saving it.
 ///
@@ -107,9 +108,10 @@ class _TrackEditorDetailsScreenState
               children: <Widget>[
                 for (final TrackType type in TrackType.values)
                   RlChip(
-                    label: _typeLabel(strings, type),
+                    label: type.label(strings),
+                    icon: type.icon,
                     selected: state.types.contains(type),
-                    onTap: () => controller.setTypes(_toggled(state, type)),
+                    onTap: () => controller.toggleType(type),
                   ),
               ],
             ),
@@ -152,30 +154,9 @@ class _TrackEditorDetailsScreenState
     );
   }
 
-  /// A track keeps at least one type; clearing the last one would leave a
-  /// venue that matches no filter at all.
-  List<TrackType> _toggled(TrackEditorState state, TrackType type) {
-    if (!state.types.contains(type)) {
-      return <TrackType>[...state.types, type];
-    }
-    if (state.types.length == 1) return state.types;
-    return <TrackType>[
-      for (final TrackType existing in state.types)
-        if (existing != type) existing,
-    ];
-  }
-
   String _title(AppStrings strings) => switch (widget.target) {
     NewTrack() => strings.trackEditorDetailsTitle,
     NewConfig() => strings.trackEditorLayoutDetailsTitle,
     EditTrack() => strings.trackEditTrackTitle,
-    EditConfig() => strings.trackEditLayoutTitle,
   };
-
-  static String _typeLabel(AppStrings strings, TrackType type) =>
-      switch (type) {
-        TrackType.car => strings.trackTypeCar,
-        TrackType.kart => strings.trackTypeKart,
-        TrackType.rc => strings.trackTypeRc,
-      };
 }

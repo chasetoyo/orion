@@ -4,11 +4,17 @@ import 'package:flutter/foundation.dart';
 ///
 /// A sealed type rather than a mode enum plus loose ids: the ids a given mode
 /// needs are exactly the ones its case carries, so there is no such thing as
-/// an edit with no config id to reach for.
+/// a write with no track id to reach for.
 ///
 /// Value equality is not decoration — the controller is a provider family
-/// keyed on this, so two `EditConfig`s for the same layout must be the same
-/// key or the driver gets a fresh empty draft every rebuild.
+/// keyed on this, so two targets for the same track must be the same key or
+/// the driver gets a fresh empty draft every rebuild.
+///
+/// A published layout's geometry is not one of these. Timing lines are what a
+/// lap was measured against, and a season of laps compared against a start
+/// line that has since moved is a leaderboard of different distances. A
+/// layout drawn wrong is deleted and drawn again, which costs the laps that
+/// were wrong along with it.
 @immutable
 sealed class TrackEditorTarget {
   const TrackEditorTarget();
@@ -55,25 +61,6 @@ class NewConfig extends TrackEditorTarget {
 
   @override
   int get hashCode => Object.hash(NewConfig, trackId);
-}
-
-/// Change a published layout's geometry or its name.
-class EditConfig extends TrackEditorTarget {
-  const EditConfig({required this.trackId, required this.configId});
-
-  @override
-  final String trackId;
-  final String configId;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is EditConfig &&
-          other.trackId == trackId &&
-          other.configId == configId;
-
-  @override
-  int get hashCode => Object.hash(EditConfig, trackId, configId);
 }
 
 /// Change a track's own name and types. No geometry, so no map step.

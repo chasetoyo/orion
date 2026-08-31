@@ -73,6 +73,10 @@ class RlChip extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        // Only bites when a caller stretches a chip to a shared width, where
+        // tight constraints override the min size and the label would
+        // otherwise sit against the left edge of its own pill.
+        mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           if (icon != null) ...<Widget>[
             Icon(icon, size: isControl ? 16 : 14, color: foreground),

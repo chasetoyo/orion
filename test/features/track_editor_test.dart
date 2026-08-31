@@ -249,49 +249,26 @@ void main() {
     });
   });
 
-  group('EditConfig', () {
-    test('seeds the draft from the stored layout', () async {
+  group('track types', () {
+    test('toggles on and off, and keeps the last one', () {
       final ProviderContainer container = _container(
         ScriptedHttpService(<Object?>[]),
       );
-      const TrackEditorTarget target = EditConfig(
-        trackId: summitPointId,
-        configId: 'config-1',
-      );
-
-      await _controller(container, target).ready;
-
-      final TrackEditorState state = _state(container, target);
-      expect(state.layoutName, 'Club');
-      expect(state.draft.startLine, isNotNull);
-      expect(state.draft.splitLines, hasLength(2));
-    });
-
-    test('sends the geometry as an update', () async {
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        _configJson(),
-        _emptySync(),
+      const TrackEditorTarget target = NewTrack();
+      final TrackEditorController controller = _controller(container, target)
+        ..toggleType(TrackType.kart);
+      expect(_state(container, target).types, <TrackType>[
+        TrackType.car,
+        TrackType.kart,
       ]);
-      final ProviderContainer container = _container(http);
-      const TrackEditorTarget target = EditConfig(
-        trackId: summitPointId,
-        configId: 'config-1',
-      );
 
-      final TrackEditorController controller = _controller(container, target);
-      await controller.ready;
-      controller
-        ..setStep(TrackEditorStep.sectors)
-        ..placeAt(_c)
-        ..placeAt(_a);
+      controller.toggleType(TrackType.car);
+      expect(_state(container, target).types, <TrackType>[TrackType.kart]);
 
-      expect(await controller.save(), summitPointId);
-      expect(
-        http.paths.first,
-        '/api/v1/tracks/$summitPointId/configs/config-1',
-      );
-      expect(_body(http, 0)['start_line'], isA<List<Object?>>());
-      expect(_body(http, 0).containsKey('is_default'), isFalse);
+      // The last one stays: a track that matches no filter is a track nobody
+      // finds again.
+      controller.toggleType(TrackType.kart);
+      expect(_state(container, target).types, <TrackType>[TrackType.kart]);
     });
   });
 
