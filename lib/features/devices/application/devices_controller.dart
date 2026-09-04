@@ -210,13 +210,11 @@ class DevicesController extends Notifier<DevicesState> {
   /// state, rather than the blank body it holds while a first fetch runs.
   @override
   DevicesState build() {
-    final DeviceCache cache = ref.watch(deviceCacheProvider);
-    final List<ApiDevice> cached = cache.readDevices();
-    final List<PendingDeviceOp> pending = cache.readPending();
+    final DeviceSnapshot cached = ref.watch(deviceCacheProvider).read();
     return DevicesState(
-      devices: cached,
-      pending: pending,
-      hasLoaded: cached.isNotEmpty || pending.isNotEmpty,
+      devices: cached.devices,
+      pending: cached.pending,
+      hasLoaded: !cached.isEmpty,
     );
   }
 
@@ -287,29 +285,49 @@ class DevicesController extends Notifier<DevicesState> {
     createdAt: op.queuedAt,
   );
 
-  /// Writes a new list everywhere it has to land: the mirror the lap timer
+  /// Writes a change everywhere it has to land: the mirror the lap timer
   /// reads, the cache the next launch opens on, and the state on screen.
-  Future<void> _adopt(List<ApiDevice> devices) async {
-    await _rememberDevices(devices);
-    await _cache.writeDevices(devices);
-    state = state.copyWith(devices: devices);
+  ///
+  /// **Disk before state, and one write for both halves.** Every caller that
+  /// changes the list and the queue together — an offline pairing, an offline
+  /// unpair, a flushed op — passes both here, so a force-stop can land either
+  /// side of the write but never inside it. What comes back on the next launch
+  /// is a list and a queue that agree, which is the whole reason [DeviceCache]
+  /// keeps them under one key.
+  ///
+  /// A null argument means that half is unchanged; passing `devices` is also
+  /// what re-mirrors the paired hardware, so a list that did not move does not
+  /// pay for it.
+  Future<void> _apply({
+    List<ApiDevice>? devices,
+    List<PendingDeviceOp>? pending,
+  }) async {
+    final List<ApiDevice> nextDevices = devices ?? state.devices;
+    final List<PendingDeviceOp> nextPending = pending ?? state.pending;
+
+    if (devices != null) await _rememberDevices(nextDevices);
+    await _cache.write(devices: nextDevices, pending: nextPending);
+    state = state.copyWith(devices: nextDevices, pending: nextPending);
   }
 
-  Future<void> _queue(PendingDeviceOp op) async {
-    final List<PendingDeviceOp> next = <PendingDeviceOp>[...state.pending, op];
-    await _cache.writePending(next);
-    state = state.copyWith(pending: next);
-  }
+  Future<void> _adopt(List<ApiDevice> devices) => _apply(devices: devices);
 
   Future<void> _dequeue(bool Function(PendingDeviceOp) matches) async {
-    final List<PendingDeviceOp> next = <PendingDeviceOp>[
-      for (final PendingDeviceOp op in state.pending)
-        if (!matches(op)) op,
-    ];
+    final List<PendingDeviceOp> next = _without(matches);
     if (next.length == state.pending.length) return;
-    await _cache.writePending(next);
-    state = state.copyWith(pending: next);
+    await _apply(pending: next);
   }
+
+  List<PendingDeviceOp> _without(bool Function(PendingDeviceOp) matches) =>
+      <PendingDeviceOp>[
+        for (final PendingDeviceOp op in state.pending)
+          if (!matches(op)) op,
+      ];
+
+  List<ApiDevice> _listWithout(String deviceId) => <ApiDevice>[
+    for (final ApiDevice existing in state.devices)
+      if (existing.id != deviceId) existing,
+  ];
 
   /// Pull-to-refresh's entry point. Same as [load], but throttled: a pull
   /// inside the cooldown still gives the gesture its usual feedback — it just
@@ -354,13 +372,15 @@ class DevicesController extends Notifier<DevicesState> {
         return DeviceRemoval.removed(bondCleared: await _applyRemoval(device));
 
       case Err<void>(:final AppFailure failure) when _isOffline(failure):
-        await _queue(
-          PendingDeviceOp.unpair(
-            deviceId: device.id,
-            queuedAt: DateTime.now().toUtc(),
+        return DeviceRemoval.removed(
+          bondCleared: await _applyRemoval(
+            device,
+            queueing: PendingDeviceOp.unpair(
+              deviceId: device.id,
+              queuedAt: DateTime.now().toUtc(),
+            ),
           ),
         );
-        return DeviceRemoval.removed(bondCleared: await _applyRemoval(device));
 
       case Err<void>(:final AppFailure failure):
         state = state.copyWith(removalFailure: failure);
@@ -369,14 +389,79 @@ class DevicesController extends Notifier<DevicesState> {
   }
 
   /// Drops the link and the row, whatever the server had to say about it.
-  Future<bool> _applyRemoval(ApiDevice device) async {
+  ///
+  /// [queueing] is the delete Perseus has not been told about yet. It lands in
+  /// the same write as the removal so the two can never disagree across a
+  /// force-stop — a device that vanished from the list but left no queued
+  /// delete would come back on the next fetch, since `GET /devices` reports no
+  /// tombstones.
+  Future<bool> _applyRemoval(
+    ApiDevice device, {
+    PendingDeviceOp? queueing,
+  }) async {
     final bool bondCleared = await _bluetooth.forget(device.hardwareId);
-    await _adopt(<ApiDevice>[
-      for (final ApiDevice existing in state.devices)
-        if (existing.id != device.id) existing,
-    ]);
+    await _apply(
+      devices: _listWithout(device.id),
+      pending: queueing == null
+          ? null
+          : <PendingDeviceOp>[...state.pending, queueing],
+    );
     state = state.copyWith(clearRemovalFailure: true);
     return bondCleared;
+  }
+
+  /// Registers a device the radio has already verified, and writes it down
+  /// before anything else happens.
+  ///
+  /// This is the one place that decides what a pairing *means* when Perseus
+  /// cannot be reached, and it lives here rather than in `PairingController`
+  /// so that the moment a device is paired is the moment it is on disk. The
+  /// pairing screen used to hand the device back up two navigator pops before
+  /// anyone persisted it; a force-stop on the success screen lost a pairing
+  /// that had genuinely happened, and offline there was no server row to
+  /// recover it from.
+  ///
+  /// Only a *transport* failure gets a provisional id. A refusal is returned
+  /// as an [Err] for the caller to show and to drop its link over — see the
+  /// class doc.
+  Future<Result<ApiDevice>> pairVerified({
+    required ApiDeviceType deviceType,
+    required String deviceName,
+    required String hardwareId,
+  }) async {
+    final Result<ApiDevice> created = await _api.createDevice(
+      CreateDeviceRequest(
+        deviceType: deviceType,
+        deviceName: deviceName,
+        hardwareId: hardwareId,
+      ),
+    );
+
+    switch (created) {
+      case Ok<ApiDevice>(:final ApiDevice value):
+        await addPaired(value);
+        return Ok<ApiDevice>(value);
+
+      case Err<ApiDevice>(:final AppFailure failure) when _isOffline(failure):
+        // The device answered, so it is this driver's. Registration is
+        // bookkeeping, and the queue carries it until there is a connection.
+        final ApiDevice provisional = ApiDevice(
+          id: newLocalDeviceId(),
+          deviceType: deviceType,
+          deviceName: deviceName,
+          hardwareId: hardwareId,
+          createdAt: DateTime.now().toUtc(),
+        );
+        debugPrint(
+          'Orion: queueing ${deviceType.name} $hardwareId — '
+          'Perseus unreachable: $failure',
+        );
+        await addPaired(provisional);
+        return Ok<ApiDevice>(provisional);
+
+      case Err<ApiDevice>(:final AppFailure failure):
+        return Err<ApiDevice>(failure);
+    }
   }
 
   /// Adds a freshly paired device without a round trip.
@@ -393,12 +478,18 @@ class DevicesController extends Notifier<DevicesState> {
     if (state.devices.any((ApiDevice existing) => existing.id == device.id)) {
       return;
     }
-    if (isLocalDeviceId(device.id)) {
-      await _queue(
-        PendingDeviceOp.pair(device: device, queuedAt: DateTime.now().toUtc()),
-      );
-    }
-    await _adopt(<ApiDevice>[device, ...state.devices]);
+    await _apply(
+      devices: <ApiDevice>[device, ...state.devices],
+      pending: isLocalDeviceId(device.id)
+          ? <PendingDeviceOp>[
+              ...state.pending,
+              PendingDeviceOp.pair(
+                device: device,
+                queuedAt: DateTime.now().toUtc(),
+              ),
+            ]
+          : null,
+    );
     state = state.copyWith(hasLoaded: true);
   }
 
@@ -430,51 +521,65 @@ class DevicesController extends Notifier<DevicesState> {
 
   /// Replays one op. Returns false when the network is the problem, which is
   /// the caller's signal to stop and leave the rest queued.
+  ///
+  /// Whatever the answer, the row and the queue move together in a single
+  /// write — an op dropped from the queue without the list catching up would
+  /// be replayed or stranded on the next launch.
   Future<bool> _send(PendingDeviceOp op) async {
-    final AppFailure? failure = switch (op.kind) {
+    final (AppFailure? failure, ApiDevice? registered) = switch (op.kind) {
       PendingDeviceOpKind.pair => await _sendPair(op),
-      PendingDeviceOpKind.unpair => await _sendUnpair(op),
+      PendingDeviceOpKind.unpair => (await _sendUnpair(op), null),
     };
 
     if (failure != null && _isOffline(failure)) return false;
 
-    await _dequeue((PendingDeviceOp queued) => queued == op);
-    if (failure == null) return true;
+    final List<PendingDeviceOp> pending = _without(
+      (PendingDeviceOp queued) => queued == op,
+    );
+
+    if (failure == null) {
+      await _apply(
+        // Perseus assigned the real id. Swap it in for the provisional one so
+        // a later unpair has something the server recognises.
+        devices: registered == null
+            ? null
+            : <ApiDevice>[
+                for (final ApiDevice existing in state.devices)
+                  if (existing.id == op.deviceId) registered else existing,
+              ],
+        pending: pending,
+      );
+      return true;
+    }
 
     // The server answered, and the answer was no. Almost always a 409 on a
     // pairing made offline: the hardware was claimed by another account, or
     // this one took a second device of the type in between. The local row
     // goes, because keeping a card for a device the account does not hold is
     // the lie this controller exists to avoid.
-    if (op.kind == PendingDeviceOpKind.pair) {
-      await _adopt(<ApiDevice>[
-        for (final ApiDevice existing in state.devices)
-          if (existing.id != op.deviceId) existing,
-      ]);
-    }
+    await _apply(
+      devices: op.kind == PendingDeviceOpKind.pair
+          ? _listWithout(op.deviceId)
+          : null,
+      pending: pending,
+    );
     state = state.copyWith(queueFailure: failure);
     return true;
   }
 
-  Future<AppFailure?> _sendPair(PendingDeviceOp op) async {
+  /// Replays a queued pairing, reporting the failure and the device Perseus
+  /// created — the caller needs the second to retire the provisional id.
+  Future<(AppFailure?, ApiDevice?)> _sendPair(PendingDeviceOp op) async {
     final CreateDeviceRequest? request = op.request;
     // A pair op that lost the fields it needs cannot be replayed and must not
     // sit in the queue forever. Dropping it leaves the local row, which the
     // next successful list either confirms or corrects.
-    if (request == null) return null;
+    if (request == null) return (null, null);
 
-    switch (await _api.createDevice(request)) {
-      case Ok<ApiDevice>(:final ApiDevice value):
-        // Perseus assigned the real id. Swap it in for the provisional one so
-        // a later unpair has something the server recognises.
-        await _adopt(<ApiDevice>[
-          for (final ApiDevice existing in state.devices)
-            if (existing.id == op.deviceId) value else existing,
-        ]);
-        return null;
-      case Err<ApiDevice>(:final AppFailure failure):
-        return failure;
-    }
+    return switch (await _api.createDevice(request)) {
+      Ok<ApiDevice>(:final ApiDevice value) => (null, value),
+      Err<ApiDevice>(:final AppFailure failure) => (failure, null),
+    };
   }
 
   Future<AppFailure?> _sendUnpair(PendingDeviceOp op) async {

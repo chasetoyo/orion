@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/devices/presentation/pairing_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -27,6 +29,7 @@ Widget _host({required FakeBluetoothService bluetooth}) {
     overrides: <Override>[
       bluetoothServiceProvider.overrideWithValue(bluetooth),
       httpServiceProvider.overrideWithValue(ScriptedHttpService(<Object?>[])),
+      keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),

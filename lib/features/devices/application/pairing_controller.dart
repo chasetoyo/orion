@@ -5,12 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
-import '../../../services/api/devices_api.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/discovered_device.dart';
-import 'pending_device_op.dart';
+import 'devices_controller.dart';
 
 /// Where the pairing flow currently stands.
 ///
@@ -39,7 +38,10 @@ class PairingState {
   final DiscoveredDevice? connectingTo;
   final AppFailure? failure;
 
-  /// Set once Perseus has accepted the device, and the screen's cue to pop.
+  /// Set once the device is paired *and on disk*, and the screen's cue to pop.
+  ///
+  /// Not "once Perseus accepted it": offline it carries the provisional id
+  /// [DevicesController] minted, and the registration is queued behind it.
   final ApiDevice? paired;
 
   PairingState copyWith({
@@ -83,13 +85,20 @@ class PairingState {
 /// Perseus until it has actually answered.** Registering straight off a scan
 /// result would let a driver pair a device they cannot talk to, and only find
 /// out at the track.
+///
+/// It owns the radio and nothing else. What a successful verify is worth —
+/// the `POST`, the queue behind it when there is no signal, and writing the
+/// device down before this screen pops — belongs to
+/// [DevicesController.pairVerified], which is the thing that survives a
+/// force-stop.
 class PairingController
     extends AutoDisposeFamilyNotifier<PairingState, ApiDeviceType> {
   StreamSubscription<DiscoveredDevice>? _scan;
 
   BluetoothService get _bluetooth => ref.read(bluetoothServiceProvider);
 
-  DevicesApi get _api => ref.read(devicesApiProvider);
+  DevicesController get _devices =>
+      ref.read(devicesControllerProvider.notifier);
 
   @override
   PairingState build(ApiDeviceType arg) {
@@ -183,36 +192,21 @@ class PairingController
       case Ok<VerifiedDevice>(:final VerifiedDevice value):
         state = state.copyWith(stage: PairingStage.registering);
 
-        final Result<ApiDevice> created = await _api.createDevice(
-          CreateDeviceRequest(
-            deviceType: value.type,
-            deviceName: value.name,
-            hardwareId: value.hardwareId,
-          ),
+        final Result<ApiDevice> registered = await _devices.pairVerified(
+          deviceType: value.type,
+          deviceName: value.name,
+          hardwareId: value.hardwareId,
         );
 
-        switch (created) {
-          // No network, which is not Perseus refusing anything — and pairing
-          // has already done the part that needs a network the least. The
-          // device answered, so it is this driver's; registration is
-          // bookkeeping, and `DevicesController` carries it until there is a
-          // connection to send it over. The link stays open, because the
-          // device is now paired as far as this phone is concerned.
-          case Err<ApiDevice>(:final AppFailure failure)
-              when failure is NetworkFailure || failure is TimeoutFailure:
-            debugPrint(
-              'Orion: queueing ${value.type.name} ${value.hardwareId} — '
-              'Perseus unreachable: $failure',
-            );
+        switch (registered) {
+          // Paired, and already written down — with a real id if Perseus
+          // answered, a provisional one if it could not be reached. The link
+          // stays open either way, because the device is paired as far as this
+          // phone is concerned and that is the half that matters at a track.
+          case Ok<ApiDevice>(:final ApiDevice value):
             state = state.copyWith(
               stage: PairingStage.paired,
-              paired: ApiDevice(
-                id: newLocalDeviceId(),
-                deviceType: value.type,
-                deviceName: value.name,
-                hardwareId: value.hardwareId,
-                createdAt: DateTime.now().toUtc(),
-              ),
+              paired: value,
               clearConnectingTo: true,
             );
 
@@ -230,13 +224,6 @@ class PairingController
             state = state.copyWith(
               stage: PairingStage.idle,
               failure: failure,
-              clearConnectingTo: true,
-            );
-
-          case Ok<ApiDevice>(:final ApiDevice value):
-            state = state.copyWith(
-              stage: PairingStage.paired,
-              paired: value,
               clearConnectingTo: true,
             );
         }

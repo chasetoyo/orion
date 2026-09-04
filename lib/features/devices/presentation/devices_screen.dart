@@ -63,14 +63,12 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
     // The kind screen owns the rest of the flow — picking a type, scanning,
     // pairing — and only pops once a device exists, so this is one push and
     // one wait rather than a hand-off between two routes.
-    final ApiDevice? paired = await navigator.push(
-      DeviceKindScreen.route(paired: _pairedTypes),
-    );
-    if (paired == null || !mounted) return;
-    // The kind screen already holds the created device, so showing it needs no
-    // round trip — a spinner between the driver and the card they just made
-    // would be pure ceremony.
-    ref.read(devicesControllerProvider.notifier).addPaired(paired);
+    //
+    // What it pops is ignored on purpose: `DevicesController.pairVerified`
+    // already put the device in the list, the cache and the pairing mirror
+    // the instant it was paired, so the card is on screen before this returns
+    // and nothing here needs a round trip either.
+    await navigator.push(DeviceKindScreen.route(paired: _pairedTypes));
   }
 
   Future<void> _confirmRemove(ApiDevice device) async {

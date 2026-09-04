@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/devices/application/pairing_controller.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
@@ -30,6 +32,7 @@ Map<String, Object?> createdDeviceJson() => <String, Object?>{
   required List<Object?> script,
   required FakeBluetoothService bluetooth,
   ApiDeviceType keepAlive = ApiDeviceType.veepeak,
+  KeyValueStore? prefs,
 }) {
   final ScriptedHttpService http = ScriptedHttpService(script);
   final ProviderContainer container =
@@ -37,6 +40,11 @@ Map<String, Object?> createdDeviceJson() => <String, Object?>{
           overrides: <Override>[
             httpServiceProvider.overrideWithValue(http),
             bluetoothServiceProvider.overrideWithValue(bluetooth),
+            // Registering is `DevicesController`'s job now, and it writes the
+            // device down before the screen is told it is paired.
+            keyValueStoreProvider.overrideWithValue(
+              prefs ?? InMemoryKeyValueStore(),
+            ),
           ],
         )
         // The controller is auto-dispose, so a bare `read` lets it be torn down

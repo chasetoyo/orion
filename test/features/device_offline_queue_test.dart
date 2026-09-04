@@ -1,14 +1,45 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/features/devices/application/device_cache.dart';
 import 'package:orion/features/devices/application/devices_controller.dart';
+import 'package:orion/features/devices/application/pairing_controller.dart';
 import 'package:orion/features/devices/application/pending_device_op.dart';
 import 'package:orion/services/api/models/api_device.dart';
+import 'package:orion/services/bluetooth/discovered_device.dart';
+import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/telemetry_source.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import 'devices_controller_test.dart' show deviceJson, makeContainer;
+
+/// The RaceBox a driver holds in the paddock, as the scan reports it.
+const DiscoveredDevice _raceBox = DiscoveredDevice(
+  platformId: '11:22:33:44:55:66',
+  name: 'RaceBox Mini 3344',
+  rssi: -42,
+  type: ApiDeviceType.raceBoxMini,
+);
+
+/// Pairs [_raceBox] over the radio, through the real pairing flow.
+///
+/// Goes through [PairingController] rather than calling `addPaired` directly
+/// because *when* the device is written down is the thing under test, and only
+/// the real flow can get that wrong.
+Future<void> _pairOverTheRadio(ProviderContainer container) async {
+  // The pairing controller is auto-dispose; a listener keeps it alive across
+  // the awaits, exactly as the screen's `watch` does.
+  container.listen<PairingState>(
+    pairingControllerProvider(ApiDeviceType.raceBoxMini),
+    (PairingState? previous, PairingState next) {},
+  );
+  await container
+      .read(pairingControllerProvider(ApiDeviceType.raceBoxMini).notifier)
+      .pair(_raceBox);
+}
 
 /// A device paired over the radio while Perseus was unreachable: real
 /// hardware, real name, and an id this phone minted.
@@ -24,7 +55,10 @@ ApiDevice _serverDevice() => ApiDevice.fromJson(deviceJson());
 void main() {
   test('a cold launch paints the cached list with no network at all', () async {
     final KeyValueStore prefs = InMemoryKeyValueStore();
-    await DeviceCache(prefs).writeDevices(<ApiDevice>[_serverDevice()]);
+    await DeviceCache(prefs).write(
+      devices: <ApiDevice>[_serverDevice()],
+      pending: const <PendingDeviceOp>[],
+    );
 
     // An empty script: touching the network at all throws "ran out of
     // responses". The list has to be there in the same turn the provider
@@ -54,7 +88,7 @@ void main() {
     expect(state.isPending(paired), isTrue);
     // Survives the launch it was made in — the flush usually happens on a
     // later one, driving home.
-    expect(DeviceCache(prefs).readPending(), hasLength(1));
+    expect(DeviceCache(prefs).read().pending, hasLength(1));
   });
 
   test('the flush sends the pairing and adopts the server id', () async {
@@ -201,5 +235,137 @@ void main() {
 
     expect(cleared, 0);
     expect(container.read(devicesControllerProvider).pending, hasLength(2));
+  });
+
+  group('surviving a force-stop', () {
+    test('a pairing made offline is on disk before the screen pops', () async {
+      // The scenario this whole design is for: a driver pairs a logger in a
+      // paddock, the app is force-stopped or killed for memory before it ever
+      // sees a connection, and the next launch has to behave as though the
+      // pairing happened — because it did. It happened over the radio, which
+      // needed no network at all.
+      final KeyValueStore prefs = InMemoryKeyValueStore();
+      final ProviderContainer paddock = makeContainer(
+        script: <Object?>[const NetworkFailure()],
+        bluetooth: FakeBluetoothService(
+          scanResults: <DiscoveredDevice>[_raceBox],
+        ),
+        prefs: prefs,
+      );
+
+      await _pairOverTheRadio(paddock);
+
+      // Nothing called `addPaired`, and no screen has popped. The write
+      // happened where the pairing did.
+      expect(DeviceCache(prefs).read().devices, hasLength(1));
+
+      // The force-stop: a wholly new container over the same disk, which is
+      // all a relaunch is.
+      final ProviderContainer relaunch = makeContainer(
+        script: <Object?>[],
+        prefs: prefs,
+      );
+      final DevicesState state = relaunch.read(devicesControllerProvider);
+
+      expect(state.devices.single.hardwareId, '11:22:33:44:55:66');
+      expect(isLocalDeviceId(state.devices.single.id), isTrue);
+      expect(state.pending, hasLength(1), reason: 'the POST is still owed');
+      // The half that actually matters at a track: the mirror a session reads
+      // to decide what to record from. Without this the driver relaunches to
+      // a listed RaceBox that the lap timer ignores in favour of the phone.
+      expect(relaunch.read(pairedRaceBoxProvider), '11:22:33:44:55:66');
+      expect(
+        relaunch.read(gpsSourcePreferenceProvider),
+        GpsSourcePreference.raceBox,
+      );
+    });
+
+    test('the relaunch is what finally sends the pairing', () async {
+      final KeyValueStore prefs = InMemoryKeyValueStore();
+      final ProviderContainer paddock = makeContainer(
+        script: <Object?>[const NetworkFailure()],
+        bluetooth: FakeBluetoothService(
+          scanResults: <DiscoveredDevice>[_raceBox],
+        ),
+        prefs: prefs,
+      );
+      await _pairOverTheRadio(paddock);
+
+      // Driving home, with signal.
+      final ProviderContainer relaunch = makeContainer(
+        script: <Object?>[
+          deviceJson(id: 'device-9', type: 1, mac: '11:22:33:44:55:66'),
+        ],
+        prefs: prefs,
+      );
+      final int cleared = await relaunch
+          .read(devicesControllerProvider.notifier)
+          .flushPending();
+
+      expect(cleared, 1);
+      final DevicesState state = relaunch.read(devicesControllerProvider);
+      expect(state.pending, isEmpty);
+      expect(state.devices.single.id, 'device-9');
+      // And the swap is on disk too, so a third launch does not replay it.
+      final DeviceSnapshot stored = DeviceCache(prefs).read();
+      expect(stored.devices.single.id, 'device-9');
+      expect(stored.pending, isEmpty);
+    });
+
+    test('an unpair made offline is not undone by the relaunch', () async {
+      // The list and the queue have to survive as one. A device dropped from
+      // the list with no queued delete comes straight back on the next fetch,
+      // and a queued delete whose device is still listed is a phantom the lap
+      // timer would try to record from.
+      final KeyValueStore prefs = InMemoryKeyValueStore();
+      final ApiDevice raceBox = ApiDevice.fromJson(
+        deviceJson(type: 1, mac: '11:22:33:44:55:66'),
+      );
+      final ProviderContainer paddock = makeContainer(
+        script: <Object?>[
+          <Object?>[deviceJson(type: 1, mac: '11:22:33:44:55:66')],
+          const NetworkFailure(),
+        ],
+        prefs: prefs,
+      );
+      await paddock.read(devicesControllerProvider.notifier).load();
+      await paddock.read(devicesControllerProvider.notifier).remove(raceBox);
+
+      final ProviderContainer relaunch = makeContainer(
+        script: <Object?>[],
+        prefs: prefs,
+      );
+      final DevicesState state = relaunch.read(devicesControllerProvider);
+
+      expect(state.devices, isEmpty);
+      expect(state.pending.single.kind, PendingDeviceOpKind.unpair);
+      expect(state.pending.single.deviceId, 'device-1');
+      // Forgotten by the recorder too, or the next session would still open a
+      // link to a device the driver removed.
+      expect(relaunch.read(pairedRaceBoxProvider), isNull);
+    });
+
+    test('a queue written by the previous build is not dropped', () async {
+      // The two-key cache this replaced. Losing its list would cost nothing —
+      // a fetch replaces it — but losing its queue would silently discard a
+      // pairing the driver was told had succeeded.
+      final KeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setString(
+        DeviceCache.legacyDevicesKey,
+        '[${jsonEncode(_localDevice(id: 'local-legacy').toJson())}]',
+      );
+      await prefs.setString(
+        DeviceCache.legacyPendingKey,
+        '[${jsonEncode(PendingDeviceOp.pair(
+          device: _localDevice(id: 'local-legacy'),
+          queuedAt: DateTime.utc(2026, 8, 30),
+        ).toJson())}]',
+      );
+
+      final DeviceSnapshot snapshot = DeviceCache(prefs).read();
+
+      expect(snapshot.devices.single.id, 'local-legacy');
+      expect(snapshot.pending.single.kind, PendingDeviceOpKind.pair);
+    });
   });
 }

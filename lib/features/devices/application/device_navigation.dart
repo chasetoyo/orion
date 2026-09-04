@@ -80,6 +80,12 @@ Future<void> openDeviceOfType(
 ///
 /// The radio is asked about first: putting a scan screen in front of someone
 /// with Bluetooth off wastes the one decision they came to make.
+///
+/// Nothing is done with what the screen pops. The device was written to the
+/// list, the cache and the pairing mirror by
+/// [DevicesController.pairVerified] at the moment it was paired, several
+/// screens ago — adopting it again here would only reopen the window where a
+/// force-stop loses a pairing that really happened.
 Future<void> pairDeviceOfType(
   BuildContext context,
   WidgetRef ref,
@@ -88,7 +94,5 @@ Future<void> pairDeviceOfType(
   final NavigatorState navigator = Navigator.of(context);
   if (!await ensureBluetoothReady(context, ref)) return;
 
-  final ApiDevice? paired = await navigator.push(PairingScreen.route(type));
-  if (paired == null) return;
-  await ref.read(devicesControllerProvider.notifier).addPaired(paired);
+  await navigator.push(PairingScreen.route(type));
 }
