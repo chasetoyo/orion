@@ -200,11 +200,17 @@ class DriftRecordingStore implements RecordingStore {
   }
 
   @override
-  Future<List<RecordedSession>> interruptedRecordings() async {
+  Future<List<RecordedSession>> interruptedRecordings() =>
+      _inState(RecordingUploadState.recording);
+
+  @override
+  Future<List<RecordedSession>> stalledUploads() =>
+      _inState(RecordingUploadState.uploading);
+
+  Future<List<RecordedSession>> _inState(RecordingUploadState state) async {
     final List<RecordedSessionRow> rows =
         await (_db.select(_db.recordedSessionRows)..where(
-              ($RecordedSessionRowsTable t) =>
-                  t.uploadState.equals(RecordingUploadState.recording.name),
+              ($RecordedSessionRowsTable t) => t.uploadState.equals(state.name),
             ))
             .get();
     return <RecordedSession>[

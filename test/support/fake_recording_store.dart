@@ -158,6 +158,16 @@ class FakeRecordingStore implements RecordingStore {
         .toList();
   }
 
+  @override
+  Future<List<RecordedSession>> stalledUploads() async {
+    return _sessions.values
+        .where(
+          (RecordedSession session) =>
+              session.uploadState == RecordingUploadState.uploading,
+        )
+        .toList();
+  }
+
   void _touch(String recordingId) {
     final RecordedSession? existing = _sessions[recordingId];
     if (existing == null) return;

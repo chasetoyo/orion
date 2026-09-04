@@ -34,13 +34,37 @@ class RecordingUploadController extends Notifier<bool> {
   @override
   bool build() => false;
 
-  /// Closes any recording a crash left open, so its samples can be uploaded
-  /// rather than sitting in a session that never ends.
+  /// Undoes whatever a process death left half-finished, so the next attempt
+  /// picks the work up instead of stepping around it.
+  ///
+  /// Two states outlive the process that wrote them:
+  ///
+  /// * [RecordingUploadState.recording] — the app died mid-drive. Closing it
+  ///   makes its samples uploadable; an interrupted session is a real drive.
+  /// * [RecordingUploadState.uploading] — the app died mid-request. Nothing
+  ///   retries that state and the screen offers no way out of it, so the card
+  ///   sits at "uploading" for good. It goes back to pending.
+  ///
+  /// Re-sending is safe, and not by luck: [BackfillRequest.uploadId] is the
+  /// recording's own id, so a payload the server already took comes back as
+  /// the session it already made rather than as a second one. That is the same
+  /// guarantee [_stateFor] leans on to retry a timeout.
+  ///
+  /// **Launch only.** It is called before any upload this run could have
+  /// started, and the in-flight guard keeps a later caller from reclaiming a
+  /// request that is genuinely still going.
   Future<void> recoverInterrupted({DateTime? now}) async {
+    if (state) return;
+
     final List<RecordedSession> interrupted = await _store
         .interruptedRecordings();
     for (final RecordedSession recording in interrupted) {
       await _store.finishRecording(recording.id, now ?? DateTime.now().toUtc());
+    }
+
+    for (final RecordedSession recording in await _store.stalledUploads()) {
+      debugPrint('Orion: reclaiming a stalled upload: ${recording.id}');
+      await _store.setUploadState(recording.id, RecordingUploadState.pending);
     }
   }
 

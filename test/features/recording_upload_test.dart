@@ -593,5 +593,93 @@ void main() {
       expect(recording.endedAt, at(600));
       expect(await store.nextPendingUpload(), isNotNull);
     });
+
+    test(
+      'an upload the app was killed inside is sent on the next launch',
+      () async {
+        // A session's payload is large and a paddock connection is slow, so the
+        // in-flight window is minutes wide — and it lands exactly when a driver
+        // puts the phone in a pocket. The row is left claiming a request that
+        // died with the process: nothing retries `uploading`, and the sheet
+        // offers no way out of it either, so this drive used to sit at
+        // "uploading" until the app was reinstalled.
+        await seedFinishedRecording(id: 'rec-killed');
+        await store.setUploadState(
+          'rec-killed',
+          RecordingUploadState.uploading,
+        );
+        expect(await store.nextPendingUpload(), isNull, reason: 'stranded');
+
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          sessionJson(),
+        ]);
+        final ProviderContainer container = containerWith(http);
+        final RecordingUploadController controller = container.read(
+          recordingUploadControllerProvider.notifier,
+        );
+
+        await controller.recoverInterrupted(now: at(600));
+        expect(await controller.uploadPending(), 1);
+
+        final RecordedSession recording = (await store.recordingById(
+          'rec-killed',
+        ))!;
+        expect(recording.uploadState, RecordingUploadState.uploaded);
+        expect(recording.remoteSessionId, 'server-session-1');
+        // The end time the drive actually had. Reclaiming an upload must not
+        // re-close a recording that was closed properly before it started.
+        expect(recording.endedAt, at(600));
+      },
+    );
+
+    test('a reclaimed upload cannot become a second session', () async {
+      // What makes the reclaim safe rather than lucky: the payload carries the
+      // recording's own id, so a body the server already accepted before the
+      // process died comes back as the session it already made.
+      await seedFinishedRecording(id: 'rec-killed');
+      await store.setUploadState('rec-killed', RecordingUploadState.uploading);
+
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+      final RecordingUploadController controller = container.read(
+        recordingUploadControllerProvider.notifier,
+      );
+
+      await controller.recoverInterrupted(now: at(600));
+      await controller.uploadPending();
+
+      final Map<String, Object?> body =
+          http.writes.single.body! as Map<String, Object?>;
+      expect(body['upload_id'], 'rec-killed');
+    });
+
+    test('a recording the server refused is left for a human', () async {
+      // The reclaim is for a state no process outlived, not for one the server
+      // put the row in. A 400 means re-sending fails identically forever, and
+      // quietly retrying it on every launch would spend a paddock connection
+      // on a request that cannot succeed.
+      await seedFinishedRecording(id: 'rec-refused');
+      final ProviderContainer container = containerWith(
+        ScriptedHttpService(<Object?>[const ServerFailure(statusCode: 400)]),
+      );
+      final RecordingUploadController controller = container.read(
+        recordingUploadControllerProvider.notifier,
+      );
+
+      await controller.uploadPending();
+      expect(
+        (await store.recordingById('rec-refused'))!.uploadState,
+        RecordingUploadState.failed,
+      );
+
+      await controller.recoverInterrupted(now: at(700));
+
+      expect(
+        (await store.recordingById('rec-refused'))!.uploadState,
+        RecordingUploadState.failed,
+      );
+    });
   });
 }
