@@ -2116,6 +2116,9 @@ class AppStringsEn extends AppStrings {
   String get scoresSection => 'Scores';
 
   @override
+  String get scoresBreakdownSection => 'Breakdown';
+
+  @override
   String scoreValue(String score) {
     return '$score out of 10';
   }
@@ -2124,21 +2127,33 @@ class AppStringsEn extends AppStrings {
   String get scoreUnavailable => 'Not scored';
 
   @override
-  String scoreConfidence(String percent) {
-    return 'Confidence $percent%';
-  }
-
-  @override
-  String get scoreConfidenceExplainer =>
-      'Built from clean lap count, GPS accuracy and sample rate.';
-
-  @override
-  String get scoreControlRangeNote =>
-      'Control runs about 4.6 to 9.7 in practice, so its bar is drawn against that range rather than a full 0–10.';
-
-  @override
   String get scoreVersionLegacy =>
       'Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.';
+
+  @override
+  String get scoresInfoLabel => 'Score details';
+
+  @override
+  String get scoresInfoTitle => 'How scores are calculated';
+
+  @override
+  String get scoresInfoBody => 'What each score measures.';
+
+  @override
+  String get scoresInfoPaceBody =>
+      'How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.';
+
+  @override
+  String get scoresInfoConsistencyBody =>
+      'How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.';
+
+  @override
+  String get scoresInfoControlBody =>
+      'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.';
+
+  @override
+  String get scoresInfoImprovementBody =>
+      'Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.';
 
   @override
   String get scoreReasonNoLaps => 'Not applicable to a free drive';
@@ -2169,33 +2184,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreReasonUnknown => 'Not enough data for this one';
-
-  @override
-  String paceReferenceVehicle(String delta, String vehicle) {
-    return '$delta off your best here in the $vehicle';
-  }
-
-  @override
-  String paceReferenceOwnBest(String delta) {
-    return '$delta off your best here';
-  }
-
-  @override
-  String paceReferenceScaled(String delta) {
-    return '$delta off your best here, adjusted from another car';
-  }
-
-  @override
-  String get paceReferenceScaledCaveat =>
-      'That benchmark came from a different car, scaled by power-to-weight. Treat it as an estimate.';
-
-  @override
-  String get paceReferenceOnPace => 'Matching your best here';
-
-  @override
-  String paceReferenceAhead(String delta) {
-    return '${delta}s quicker than your previous best here';
-  }
 
   @override
   String summaryTheoreticalTitle(String theoretical) {

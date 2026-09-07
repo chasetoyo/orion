@@ -380,6 +380,9 @@ class _ScoredSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        SessionScores(summary: summary),
+        const SizedBox(height: AppSpacing.lg),
+
         if (TheoreticalBestCard.canRender(summary)) ...<Widget>[
           TheoreticalBestCard(summary: summary),
           const SizedBox(height: AppSpacing.lg),
@@ -391,9 +394,6 @@ class _ScoredSummary extends StatelessWidget {
             context,
           ).push(SessionSegmentsScreen.route(sessionId)),
         ),
-
-        const SizedBox(height: AppSpacing.lg),
-        SessionScores(summary: summary),
 
         const SizedBox(height: AppSpacing.lg),
         GridView.count(

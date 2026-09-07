@@ -60,11 +60,4 @@ abstract final class ScoreDisplay {
     ScoreReasons reasons,
     AppStrings strings,
   ) => explain(score, reasons, strings) ?? strings.scoreUnavailable;
-
-  /// A confidence figure as whole percent. Null in, null out — an absent
-  /// confidence is not a confidence of zero.
-  static String? confidence(double? value, AppStrings strings) {
-    if (value == null) return null;
-    return strings.scoreConfidence('${(value.clamp(0.0, 1.0) * 100).round()}');
-  }
 }

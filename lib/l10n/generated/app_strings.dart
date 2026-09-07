@@ -3796,6 +3796,12 @@ abstract class AppStrings {
   /// **'Scores'**
   String get scoresSection;
 
+  /// No description provided for @scoresBreakdownSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown'**
+  String get scoresBreakdownSection;
+
   /// Screen-reader label for one score bar.
   ///
   /// In en, this message translates to:
@@ -3808,29 +3814,53 @@ abstract class AppStrings {
   /// **'Not scored'**
   String get scoreUnavailable;
 
-  /// How much the scores should be trusted, 0-100. Shown beside them because a 9.4 from two laps of 3 Hz GPS is not the same claim as a 9.4 from twelve laps of 10 Hz.
-  ///
-  /// In en, this message translates to:
-  /// **'Confidence {percent}%'**
-  String scoreConfidence(String percent);
-
-  /// No description provided for @scoreConfidenceExplainer.
-  ///
-  /// In en, this message translates to:
-  /// **'Built from clean lap count, GPS accuracy and sample rate.'**
-  String get scoreConfidenceExplainer;
-
-  /// No description provided for @scoreControlRangeNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Control runs about 4.6 to 9.7 in practice, so its bar is drawn against that range rather than a full 0–10.'**
-  String get scoreControlRangeNote;
-
   /// No description provided for @scoreVersionLegacy.
   ///
   /// In en, this message translates to:
   /// **'Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.'**
   String get scoreVersionLegacy;
+
+  /// No description provided for @scoresInfoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Score details'**
+  String get scoresInfoLabel;
+
+  /// No description provided for @scoresInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How scores are calculated'**
+  String get scoresInfoTitle;
+
+  /// No description provided for @scoresInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What each score measures.'**
+  String get scoresInfoBody;
+
+  /// No description provided for @scoresInfoPaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.'**
+  String get scoresInfoPaceBody;
+
+  /// No description provided for @scoresInfoConsistencyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.'**
+  String get scoresInfoConsistencyBody;
+
+  /// No description provided for @scoresInfoControlBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.'**
+  String get scoresInfoControlBody;
+
+  /// No description provided for @scoresInfoImprovementBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.'**
+  String get scoresInfoImprovementBody;
 
   /// No description provided for @scoreReasonNoLaps.
   ///
@@ -3885,42 +3915,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not enough data for this one'**
   String get scoreReasonUnknown;
-
-  /// Captions the Pace score with what it was measured against.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta} off your best here in the {vehicle}'**
-  String paceReferenceVehicle(String delta, String vehicle);
-
-  /// No description provided for @paceReferenceOwnBest.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta} off your best here'**
-  String paceReferenceOwnBest(String delta);
-
-  /// personal_best_scaled. Must read as an estimate.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta} off your best here, adjusted from another car'**
-  String paceReferenceScaled(String delta);
-
-  /// No description provided for @paceReferenceScaledCaveat.
-  ///
-  /// In en, this message translates to:
-  /// **'That benchmark came from a different car, scaled by power-to-weight. Treat it as an estimate.'**
-  String get paceReferenceScaledCaveat;
-
-  /// No description provided for @paceReferenceOnPace.
-  ///
-  /// In en, this message translates to:
-  /// **'Matching your best here'**
-  String get paceReferenceOnPace;
-
-  /// The session beat the benchmark. The Pace reference deliberately excludes the session being scored, so beating it means a new record here.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta}s quicker than your previous best here'**
-  String paceReferenceAhead(String delta);
 
   /// The headline pairing: the lap the segments say was available.
   ///

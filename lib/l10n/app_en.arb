@@ -971,20 +971,21 @@
   "scoreImprovement": "Improvement",
   "scoreOverall": "Overall",
   "scoresSection": "Scores",
+  "scoresBreakdownSection": "Breakdown",
   "scoreValue": "{score} out of 10",
   "@scoreValue": {
     "description": "Screen-reader label for one score bar.",
     "placeholders": { "score": { "type": "String" } }
   },
   "scoreUnavailable": "Not scored",
-  "scoreConfidence": "Confidence {percent}%",
-  "@scoreConfidence": {
-    "description": "How much the scores should be trusted, 0-100. Shown beside them because a 9.4 from two laps of 3 Hz GPS is not the same claim as a 9.4 from twelve laps of 10 Hz.",
-    "placeholders": { "percent": { "type": "String" } }
-  },
-  "scoreConfidenceExplainer": "Built from clean lap count, GPS accuracy and sample rate.",
-  "scoreControlRangeNote": "Control runs about 4.6 to 9.7 in practice, so its bar is drawn against that range rather than a full 0–10.",
   "scoreVersionLegacy": "Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.",
+  "scoresInfoLabel": "Score details",
+  "scoresInfoTitle": "How scores are calculated",
+  "scoresInfoBody": "What each score measures.",
+  "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",
+  "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
+  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.",
+  "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
 
   "scoreReasonNoLaps": "Not applicable to a free drive",
   "scoreReasonInsufficientLaps": "Needs at least {count} clean laps",
@@ -999,31 +1000,6 @@
   "scoreReasonLowConfidence": "Recording quality too low for an overall score",
   "scoreReasonNoSubscores": "Not enough data to score this session",
   "scoreReasonUnknown": "Not enough data for this one",
-
-  "paceReferenceVehicle": "{delta} off your best here in the {vehicle}",
-  "@paceReferenceVehicle": {
-    "description": "Captions the Pace score with what it was measured against.",
-    "placeholders": {
-      "delta": { "type": "String" },
-      "vehicle": { "type": "String" }
-    }
-  },
-  "paceReferenceOwnBest": "{delta} off your best here",
-  "@paceReferenceOwnBest": {
-    "placeholders": { "delta": { "type": "String" } }
-  },
-  "paceReferenceScaled": "{delta} off your best here, adjusted from another car",
-  "@paceReferenceScaled": {
-    "description": "personal_best_scaled. Must read as an estimate.",
-    "placeholders": { "delta": { "type": "String" } }
-  },
-  "paceReferenceScaledCaveat": "That benchmark came from a different car, scaled by power-to-weight. Treat it as an estimate.",
-  "paceReferenceOnPace": "Matching your best here",
-  "paceReferenceAhead": "{delta}s quicker than your previous best here",
-  "@paceReferenceAhead": {
-    "description": "The session beat the benchmark. The Pace reference deliberately excludes the session being scored, so beating it means a new record here.",
-    "placeholders": { "delta": { "type": "String" } }
-  },
 
   "summaryTheoreticalTitle": "You had a {theoretical} in you",
   "@summaryTheoreticalTitle": {

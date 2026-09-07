@@ -11,6 +11,7 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_ring_gauge.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
 import 'package:orion/widgets/rl_stat_tile.dart';
 
@@ -65,21 +66,39 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    expect(find.text('7.6'), findsOneWidget); // overall score
-    // Confidence is not optional decoration: a 7.6 from six clean laps of
-    // 10 Hz GPS is a different claim from a 7.6 from two of 3 Hz.
-    expect(find.text('Confidence 71%'), findsOneWidget);
+    // The overall reads out of 100 (76); the sub-score bars keep the wire's
+    // own 0-10 scale (6.4, 7.9, 7.1, 5.9).
+    expect(find.text('76'), findsOneWidget); // overall score
+    expect(find.text('7.6'), findsNothing);
+    expect(find.text('6.4'), findsOneWidget);
+    expect(find.text('7.9'), findsOneWidget);
+    expect(find.text('7.1'), findsOneWidget); // Control, same plain scale
+    expect(find.text('5.9'), findsOneWidget);
 
+    // The overall gauge: a dome, so the figure sits inside the arch and the
+    // scale it reads against flanks the two feet.
+    final List<RlRingGauge> rings = tester
+        .widgetList<RlRingGauge>(find.byType(RlRingGauge))
+        .toList();
+    expect(rings, hasLength(1));
+    expect(rings.single.value, closeTo(0.76, 0.001));
+    expect(rings.single.flipped, isTrue);
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('100'), findsOneWidget);
+
+    // The four sub-scores, each a bar in the breakdown.
     final List<RlScoreBar> bars = tester
         .widgetList<RlScoreBar>(find.byType(RlScoreBar))
         .toList();
     expect(bars, hasLength(4));
-    expect(bars.map((RlScoreBar bar) => bar.value), <double>[
+    for (final (int i, double expected) in const <double>[
       6.4,
       7.9,
       7.1,
       5.9,
-    ]);
+    ].indexed) {
+      expect(bars[i].value, closeTo(expected, 0.001));
+    }
 
     final List<RlStatTile> tiles = tester
         .widgetList<RlStatTile>(find.byType(RlStatTile))
@@ -91,7 +110,7 @@ void main() {
     expect(tiles[3].value, '118 mph'); // top speed
   });
 
-  testWidgets('Control is drawn against its own range, not a shared 0-10', (
+  testWidgets('the info icon opens the score breakdown sheet', (
     WidgetTester tester,
   ) async {
     await store.upsertSummary(sessionId, summary());
@@ -99,54 +118,57 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    final List<RlScoreBar> bars = tester
-        .widgetList<RlScoreBar>(find.byType(RlScoreBar))
-        .toList();
-    // Pace shares the full 0-10 axis, so 6.4 fills 64%.
-    expect(bars[0].fraction, closeTo(0.64, 0.001));
-    // Control tops out near 9.7 and bottoms out near 4.6, so 7.1 is roughly
-    // half of its real range rather than the 71% a shared axis would show.
-    expect(bars[2].fraction, closeTo((7.1 - 4.6) / (9.7 - 4.6), 0.001));
-    expect(bars[2].fraction, isNot(closeTo(0.71, 0.01)));
-  });
-
-  testWidgets('a null score shows its reason, never a number', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(
-          scoreReasons: <String, String>{
-            'score_improvement': 'insufficient_laps',
-            'score_pace': 'no_reference',
-          },
-          overrides: <String, Object?>{
-            'score_improvement': null,
-            'score_pace': null,
-          },
-        ),
-      ),
-    );
-
-    await tester.pumpWidget(host());
+    await tester.tap(find.byIcon(Icons.info_outline_rounded));
     await tester.pumpAndSettle();
 
-    // The whole point of scoring v2: neither of these renders as 0 or 5.0.
-    expect(find.text('No personal best here yet'), findsOneWidget);
-    // Improvement needs four clean laps; the copy names its own threshold
-    // rather than quoting Consistency's three.
-    expect(find.text('Needs at least 4 clean laps'), findsOneWidget);
-    expect(find.text('0.0'), findsNothing);
-    expect(find.text('5.0'), findsNothing);
-
-    final List<RlScoreBar> bars = tester
-        .widgetList<RlScoreBar>(find.byType(RlScoreBar))
-        .toList();
-    expect(bars[0].value, isNull); // Pace
-    expect(bars[3].value, isNull); // Improvement
-    expect(bars[0].fraction, 0);
+    expect(find.text('How scores are calculated'), findsOneWidget);
+    // One section per sub-score, each with its own copy. Overall isn't
+    // one of them: it's a weighting of the other four, not its own thing
+    // to explain.
+    expect(find.text('Pace'), findsWidgets);
+    expect(
+      find.textContaining('compared to your own best clean lap'),
+      findsOneWidget,
+    );
   });
+
+  testWidgets(
+    'a null score draws its bar unavailable and still names its reason',
+    (WidgetTester tester) async {
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(
+          summaryJson(
+            scoreReasons: <String, String>{
+              'score_improvement': 'insufficient_laps',
+              'score_pace': 'no_reference',
+            },
+            overrides: <String, Object?>{
+              'score_improvement': null,
+              'score_pace': null,
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      // A null score draws its bar unavailable — no number, the reason in
+      // its place — rather than the ring-and-zero simplification.
+      expect(find.text('No personal best here yet'), findsOneWidget);
+      // Improvement needs four clean laps; the copy names its own threshold
+      // rather than quoting Consistency's three.
+      expect(find.text('Needs at least 4 clean laps'), findsOneWidget);
+
+      final List<RlScoreBar> bars = tester
+          .widgetList<RlScoreBar>(find.byType(RlScoreBar))
+          .toList();
+      expect(bars, hasLength(4));
+      expect(bars[0].value, null); // Pace
+      expect(bars[3].value, null); // Improvement
+    },
+  );
 
   testWidgets('a reason this build does not recognise still reads as one', (
     WidgetTester tester,
@@ -186,8 +208,11 @@ void main() {
       find.text('Recording quality too low for an overall score'),
       findsOneWidget,
     );
-    expect(find.text('Confidence 18%'), findsOneWidget);
+    // The overall gauge reads zero (the null-score simplification), but the
+    // four sub-score bars above it are unaffected.
+    expect(find.byType(RlRingGauge), findsOneWidget);
     expect(find.byType(RlScoreBar), findsNWidgets(4));
+    expect(find.text('6.4'), findsOneWidget);
     expect(find.text('Error'), findsNothing);
   });
 
@@ -226,66 +251,8 @@ void main() {
 
     expect(find.textContaining('in you'), findsNothing);
     // The scores still render — they never depended on geometry.
+    expect(find.byType(RlRingGauge), findsOneWidget);
     expect(find.byType(RlScoreBar), findsNWidgets(4));
-  });
-
-  testWidgets('Pace is captioned with what it was measured against', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    expect(find.text('+2.11 off your best here'), findsOneWidget);
-  });
-
-  testWidgets('beating the benchmark reads as a record, not as a match', (
-    WidgetTester tester,
-  ) async {
-    // The Pace reference excludes the session being scored, so a session
-    // quicker than it has set a new best here. "Matching your best" would be
-    // the one reading that undersells it.
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(overrides: <String, Object?>{'pace_reference_ms': 89_000}),
-      ),
-    );
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('0.59s quicker than your previous best here'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a scaled Pace benchmark is caveated', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(
-          overrides: <String, Object?>{
-            'pace_reference_source': 'personal_best_scaled',
-          },
-        ),
-      ),
-    );
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('+2.11 off your best here, adjusted from another car'),
-      findsOneWidget,
-    );
-    // The scaling exponent is the backend's own least defensible constant, so
-    // the estimate says it is one.
-    expect(find.textContaining('scaled by power-to-weight'), findsOneWidget);
   });
 
   testWidgets('a free drive gets its own card, not a scorecard with blanks', (
