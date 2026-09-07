@@ -21,6 +21,7 @@ import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../../widgets/rl_swipe_action.dart';
+import '../../../widgets/rl_tab_bar.dart';
 import '../../shell/application/upload_scheduler.dart';
 import '../application/session_filters.dart';
 import '../application/session_listing.dart';
@@ -168,7 +169,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
           ),
         ),
 
-        const SliverPadding(padding: EdgeInsets.only(bottom: AppSpacing.xl)),
+        SliverPadding(
+          // The tab bar floats over the body rather than docking to it, so
+          // the list has to clear the capsule itself.
+          padding: EdgeInsets.only(bottom: RlTabBar.reservedHeight(context)),
+        ),
       ],
     );
   }

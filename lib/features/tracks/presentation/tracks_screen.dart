@@ -16,6 +16,7 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
+import '../../../widgets/rl_tab_bar.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/location_access_controller.dart';
 import '../application/track_editor_target.dart';
@@ -138,10 +139,13 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
             ),
           ),
 
-          // Clears the floating action button, so the last row in the list is
-          // still readable and tappable rather than sitting under it.
-          const SliverPadding(
-            padding: EdgeInsets.only(bottom: RlFab.diameter + AppSpacing.xxl),
+          // Clears the floating action button and the floating tab bar below
+          // it — both sit over the body rather than docking to it — so the
+          // last row in the list is still readable and tappable.
+          SliverPadding(
+            padding: EdgeInsets.only(
+              bottom: RlTabBar.reservedHeight(context) + RlFab.diameter,
+            ),
           ),
         ],
       ),

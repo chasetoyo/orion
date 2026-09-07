@@ -34,6 +34,17 @@ class RlTabBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onSelected;
 
+  /// Height of the floating capsule itself, before the bottom safe-area
+  /// inset it pads itself by below.
+  static const double height = 64;
+
+  /// Total space the bar occupies at the foot of the screen, safe-area
+  /// inset included. The shell floats this bar over the body rather than
+  /// docking it, so a scrolling screen must add this much clearance itself
+  /// or its last row ends up hidden beneath the capsule.
+  static double reservedHeight(BuildContext context) =>
+      height + MediaQuery.paddingOf(context).bottom;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
@@ -51,7 +62,7 @@ class RlTabBar extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: Container(
-            height: 64,
+            height: height,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             decoration: BoxDecoration(
               color: palette.surface.withValues(alpha: 0.86),
