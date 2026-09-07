@@ -11,6 +11,7 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_lap_bar_chart.dart';
 import 'package:orion/widgets/rl_ring_gauge.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
 import 'package:orion/widgets/rl_stat_tile.dart';
@@ -345,7 +346,7 @@ void main() {
     expect(find.textContaining('free drive isn\'t timed'), findsOneWidget);
   });
 
-  testWidgets('the fastest lap is green and the slowest is red', (
+  testWidgets('the fastest lap bar is marked best and the slowest worst', (
     WidgetTester tester,
   ) async {
     await store.upsertLaps(sessionId, <ApiLap>[
@@ -360,21 +361,19 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    final AppPalette palette = tester.element(find.text('Lap 1')).palette;
-    // Green, not the purple the mini-sector strip uses: this row is the time
-    // to beat, not a delta against one.
-    expect(
-      tester.widget<Text>(find.text('Lap 1')).style?.color,
-      palette.success,
+    final RlLapBarChart chart = tester.widget<RlLapBarChart>(
+      find.byType(RlLapBarChart),
     );
-    expect(
-      tester.widget<Text>(find.text('Lap 1')).style?.color,
-      isNot(palette.best),
+    final RlLapBar lap1 = chart.bars.firstWhere(
+      (RlLapBar b) => b.lapNumber == 1,
     );
-    expect(
-      tester.widget<Text>(find.text('Lap 2')).style?.color,
-      palette.danger,
+    final RlLapBar lap2 = chart.bars.firstWhere(
+      (RlLapBar b) => b.lapNumber == 2,
     );
+    expect(lap1.isBest, isTrue);
+    expect(lap1.isWorst, isFalse);
+    expect(lap2.isBest, isFalse);
+    expect(lap2.isWorst, isTrue);
   });
 
   testWidgets('the optimal lap row appears once two laps have cached samples', (
@@ -426,7 +425,7 @@ void main() {
     },
   );
 
-  testWidgets('tapping a closed lap pushes lap playback', (
+  testWidgets('tapping a closed lap bar pushes lap playback', (
     WidgetTester tester,
   ) async {
     await store.upsertLaps(sessionId, <ApiLap>[
@@ -438,13 +437,13 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Lap 1'));
+    tester.widget<RlLapBarChart>(find.byType(RlLapBarChart)).onTapLap?.call(1);
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsOneWidget);
   });
 
-  testWidgets('an unclosed lap is shown but is not tappable', (
+  testWidgets('an unclosed lap bar is not tappable to playback', (
     WidgetTester tester,
   ) async {
     await store.upsertLaps(sessionId, <ApiLap>[
@@ -456,13 +455,13 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Lap 1'));
+    tester.widget<RlLapBarChart>(find.byType(RlLapBarChart)).onTapLap?.call(1);
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsNothing);
   });
 
-  testWidgets('a non-clean lap is set apart and explains itself on tap', (
+  testWidgets('a non-clean lap bar explains itself on tap', (
     WidgetTester tester,
   ) async {
     await store.upsertLaps(sessionId, <ApiLap>[
@@ -483,9 +482,15 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    expect(find.text('Traffic'), findsOneWidget);
+    final RlLapBarChart chart = tester.widget<RlLapBarChart>(
+      find.byType(RlLapBarChart),
+    );
+    expect(
+      chart.bars.firstWhere((RlLapBar b) => b.lapNumber == 2).isClean,
+      isFalse,
+    );
 
-    await tester.tap(find.text('Lap 2'));
+    chart.onTapLap?.call(2);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('lost to something other than'), findsOneWidget);
@@ -509,9 +514,15 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    expect(find.text('Unjudged'), findsOneWidget);
+    final RlLapBarChart chart = tester.widget<RlLapBarChart>(
+      find.byType(RlLapBarChart),
+    );
+    expect(
+      chart.bars.firstWhere((RlLapBar b) => b.lapNumber == 1).isClean,
+      isFalse,
+    );
 
-    await tester.tap(find.text('Lap 1'));
+    chart.onTapLap?.call(1);
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsNothing);

@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
@@ -13,11 +11,12 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_icon_button.dart';
+import '../../../widgets/rl_lap_bar_chart.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
-import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_stat_tile.dart';
 import '../../lap_timer/presentation/widgets/session_type_display.dart';
@@ -284,38 +283,52 @@ class _SummaryBody extends ConsumerWidget {
       ];
     }
 
+    final AppStrings strings = context.strings;
     final BestAndWorstLap bestWorst = LapAnalysis.bestAndWorstLap(laps);
-    final int itemCount = laps.length + (optimalLap != null ? 1 : 0);
+
+    void onTapLap(int lapNumber) {
+      final StoredLap lap = laps.firstWhere(
+        (StoredLap l) => l.lapNumber == lapNumber,
+      );
+      if (!lap.quality.isClean) {
+        showLapQualitySheet(context, lap);
+      } else if (lap.isClosed) {
+        Navigator.of(context).push(
+          LapPlaybackScreen.route(sessionId: sessionId, lapNumber: lapNumber),
+        );
+      }
+    }
 
     return <Widget>[
-      SliverList.separated(
-        itemCount: itemCount,
-        separatorBuilder: (BuildContext context, int _) => Divider(
-          height: 1,
-          indent: AppSpacing.gutter,
-          endIndent: AppSpacing.gutter,
-          color: context.palette.hairline,
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.gutter,
+          AppSpacing.md,
+          AppSpacing.gutter,
+          0,
         ),
-        itemBuilder: (BuildContext context, int index) {
-          if (index == laps.length) {
-            return _OptimalLapRow(optimalLap: optimalLap!);
-          }
-          final StoredLap lap = laps[index];
-          return _LapRow(
-            lap: lap,
-            isBest: lap.id == bestWorst.best?.id,
-            isWorst: lap.id == bestWorst.worst?.id,
-            best: bestWorst.best,
-            onTap: lap.isClosed
-                ? () => Navigator.of(context).push(
-                    LapPlaybackScreen.route(
-                      sessionId: sessionId,
-                      lapNumber: lap.lapNumber,
-                    ),
-                  )
-                : null,
-          );
-        },
+        sliver: SliverToBoxAdapter(
+          child: RlCard(
+            child: RlLapBarChart(
+              bars: <RlLapBar>[
+                for (final StoredLap lap in laps)
+                  RlLapBar(
+                    lapNumber: lap.lapNumber,
+                    label: lap.isOutLap
+                        ? strings.sessionSummaryOutLapShort
+                        : '${lap.lapNumber}',
+                    duration: lap.duration,
+                    isBest: lap.id == bestWorst.best?.id,
+                    isWorst: lap.id == bestWorst.worst?.id,
+                    isClean: lap.quality.isClean,
+                    isOutLap: lap.isOutLap,
+                  ),
+              ],
+              optimalLap: optimalLap,
+              onTapLap: onTapLap,
+            ),
+          ),
+        ),
       ),
     ];
   }
@@ -394,8 +407,9 @@ class _ScoredSummary extends StatelessWidget {
             context,
           ).push(SessionSegmentsScreen.route(sessionId)),
         ),
-
         const SizedBox(height: AppSpacing.lg),
+
+        RlSectionHeader(label: strings.sessionSummaryStatisticsSection),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
@@ -434,152 +448,6 @@ class _ScoredSummary extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _LapRow extends StatelessWidget {
-  const _LapRow({
-    required this.lap,
-    required this.isBest,
-    required this.isWorst,
-    required this.best,
-    required this.onTap,
-  });
-
-  final StoredLap lap;
-  final bool isBest;
-  final bool isWorst;
-  final StoredLap? best;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    // Green, not the purple the mini-sector strip uses for a session best.
-    // Purple there means "no lap has been quicker through this corner"; here
-    // the row *is* the quickest lap, and a driver scanning the list reads
-    // green as the one to beat without having to learn a second convention.
-    final Color? tone = isBest
-        ? palette.success
-        : isWorst
-        ? palette.danger
-        : null;
-    final String label = lap.isOutLap
-        ? strings.sessionSummaryOutLap
-        : strings.sessionSummaryLapNumber(lap.lapNumber);
-
-    // The best lap is the reference everything else is measured against, so
-    // showing its own delta ("+0.00") next to it would be noise, not
-    // information.
-    final String? delta =
-        (!isBest && lap.duration != null && best?.duration != null)
-        ? lap.duration!.deltaLabel(best!.duration!)
-        : null;
-
-    // A lap that isn't clean is dimmed and named. `unclassified` is dimmed
-    // too — it has not been judged, and letting it read as clean would launder
-    // every session recorded before the classifier existed.
-    final bool isClean = lap.quality.isClean;
-
-    final Widget content = Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.gutter,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  label,
-                  style: context.typography.bodyLarge?.copyWith(
-                    color: tone ?? (isClean ? palette.ink : palette.inkMuted),
-                  ),
-                ),
-                if (!isClean) ...<Widget>[
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    LapQualityCopy.label(lap.quality, strings),
-                    style: context.typography.labelSmall?.copyWith(
-                      color: palette.inkFaint,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (delta != null) ...<Widget>[
-            Text(
-              delta,
-              style: context.typography.labelMedium?.copyWith(
-                color: tone ?? palette.inkFaint,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-          ],
-          Text(
-            lap.duration?.label ?? '—',
-            style: AppTypography.numeric(
-              size: 16,
-              color: tone ?? (isClean ? palette.ink : palette.inkMuted),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    // A non-clean lap's tap explains the verdict; a clean one plays back.
-    // Both are the same gesture on purpose — the row always answers.
-    final VoidCallback? action = isClean
-        ? onTap
-        : () => showLapQualitySheet(context, lap);
-
-    if (action == null) return content;
-    return RlPressable(
-      onPressed: action,
-      scale: 0.99,
-      semanticLabel: label,
-      child: content,
-    );
-  }
-}
-
-class _OptimalLapRow extends StatelessWidget {
-  const _OptimalLapRow({required this.optimalLap});
-
-  final LapTime optimalLap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.gutter,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              strings.sessionSummaryOptimalLap,
-              style: context.typography.bodyLarge?.copyWith(
-                color: palette.accent,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          ),
-          Text(
-            optimalLap.label,
-            style: AppTypography.numeric(size: 16, color: palette.accent),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -1558,6 +1558,12 @@ abstract class AppStrings {
   /// **'Rating'**
   String get sessionSummaryRatingSection;
 
+  /// No description provided for @sessionSummaryStatisticsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get sessionSummaryStatisticsSection;
+
   /// No description provided for @sessionSummaryScoreOverall.
   ///
   /// In en, this message translates to:
@@ -1635,6 +1641,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Out lap'**
   String get sessionSummaryOutLap;
+
+  /// No description provided for @sessionSummaryOutLapShort.
+  ///
+  /// In en, this message translates to:
+  /// **'OUT'**
+  String get sessionSummaryOutLapShort;
 
   /// No description provided for @sessionSummaryScoringTitle.
   ///
@@ -3847,13 +3859,13 @@ abstract class AppStrings {
   /// No description provided for @scoresInfoConsistencyBody.
   ///
   /// In en, this message translates to:
-  /// **'How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.'**
+  /// **'How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower.'**
   String get scoresInfoConsistencyBody;
 
   /// No description provided for @scoresInfoControlBody.
   ///
   /// In en, this message translates to:
-  /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.'**
+  /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.'**
   String get scoresInfoControlBody;
 
   /// No description provided for @scoresInfoImprovementBody.

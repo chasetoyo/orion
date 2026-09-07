@@ -340,6 +340,7 @@
   },
 
   "sessionSummaryRatingSection": "Rating",
+  "sessionSummaryStatisticsSection": "Statistics",
   "sessionSummaryScoreOverall": "Overall",
   "sessionSummaryScorePerformance": "Performance",
   "sessionSummaryScoreConsistency": "Consistency",
@@ -359,6 +360,7 @@
   "sessionSummaryLapsSection": "Laps",
   "sessionSummaryOptimalLap": "Optimal lap",
   "sessionSummaryOutLap": "Out lap",
+  "sessionSummaryOutLapShort": "OUT",
   "sessionSummaryScoringTitle": "Scoring in progress",
   "sessionSummaryScoringBody": "Check back shortly — this can take a minute right after a session closes.",
   "sessionSummaryUnscoredTitle": "No lap scoring",
@@ -983,8 +985,8 @@
   "scoresInfoTitle": "How scores are calculated",
   "scoresInfoBody": "What each score measures.",
   "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",
-  "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
-  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.",
+  "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower.",
+  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.",
   "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
 
   "scoreReasonNoLaps": "Not applicable to a free drive",

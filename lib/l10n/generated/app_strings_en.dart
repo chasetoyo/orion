@@ -848,6 +848,9 @@ class AppStringsEn extends AppStrings {
   String get sessionSummaryRatingSection => 'Rating';
 
   @override
+  String get sessionSummaryStatisticsSection => 'Statistics';
+
+  @override
   String get sessionSummaryScoreOverall => 'Overall';
 
   @override
@@ -889,6 +892,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionSummaryOutLap => 'Out lap';
+
+  @override
+  String get sessionSummaryOutLapShort => 'OUT';
 
   @override
   String get sessionSummaryScoringTitle => 'Scoring in progress';
@@ -2145,11 +2151,11 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoresInfoConsistencyBody =>
-      'How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.';
+      'How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower.';
 
   @override
   String get scoresInfoControlBody =>
-      'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.';
+      'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.';
 
   @override
   String get scoresInfoImprovementBody =>
