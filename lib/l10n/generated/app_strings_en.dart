@@ -42,14 +42,14 @@ class AppStringsEn extends AppStrings {
   String get authSignInTitle => 'Welcome back';
 
   @override
-  String get authSignInSubtitle => 'Sign in to pick up where you left off.';
+  String get authSignInSubtitle => 'Sign in to start tracking your laps.';
 
   @override
   String get authSignUpTitle => 'Create your account';
 
   @override
   String get authSignUpSubtitle =>
-      'Track days, laps and telemetry — all in one place.';
+      'Track days, laps and telemetry. All in one place.';
 
   @override
   String get authResetTitle => 'Reset your password';
@@ -2096,6 +2096,652 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get stopwatchDebugWrongWay => 'crossed the wrong way';
+
+  @override
+  String get scorePace => 'Pace';
+
+  @override
+  String get scoreConsistency => 'Consistency';
+
+  @override
+  String get scoreControl => 'Control';
+
+  @override
+  String get scoreImprovement => 'Improvement';
+
+  @override
+  String get scoreOverall => 'Overall';
+
+  @override
+  String get scoresSection => 'Scores';
+
+  @override
+  String scoreValue(String score) {
+    return '$score out of 10';
+  }
+
+  @override
+  String get scoreUnavailable => 'Not scored';
+
+  @override
+  String scoreConfidence(String percent) {
+    return 'Confidence $percent%';
+  }
+
+  @override
+  String get scoreConfidenceExplainer =>
+      'Built from clean lap count, GPS accuracy and sample rate.';
+
+  @override
+  String get scoreControlRangeNote =>
+      'Control runs about 4.6 to 9.7 in practice, so its bar is drawn against that range rather than a full 0–10.';
+
+  @override
+  String get scoreVersionLegacy =>
+      'Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.';
+
+  @override
+  String get scoreReasonNoLaps => 'Not applicable to a free drive';
+
+  @override
+  String scoreReasonInsufficientLaps(int count) {
+    return 'Needs at least $count clean laps';
+  }
+
+  @override
+  String get scoreReasonInsufficientLapsGeneric => 'Not enough clean laps';
+
+  @override
+  String get scoreReasonInsufficientSamples => 'Not enough telemetry';
+
+  @override
+  String get scoreReasonNoReference => 'No personal best here yet';
+
+  @override
+  String get scoreReasonNoGripEnvelope => 'Not enough cornering data';
+
+  @override
+  String get scoreReasonLowConfidence =>
+      'Recording quality too low for an overall score';
+
+  @override
+  String get scoreReasonNoSubscores => 'Not enough data to score this session';
+
+  @override
+  String get scoreReasonUnknown => 'Not enough data for this one';
+
+  @override
+  String paceReferenceVehicle(String delta, String vehicle) {
+    return '$delta off your best here in the $vehicle';
+  }
+
+  @override
+  String paceReferenceOwnBest(String delta) {
+    return '$delta off your best here';
+  }
+
+  @override
+  String paceReferenceScaled(String delta) {
+    return '$delta off your best here, adjusted from another car';
+  }
+
+  @override
+  String get paceReferenceScaledCaveat =>
+      'That benchmark came from a different car, scaled by power-to-weight. Treat it as an estimate.';
+
+  @override
+  String get paceReferenceOnPace => 'Matching your best here';
+
+  @override
+  String paceReferenceAhead(String delta) {
+    return '${delta}s quicker than your previous best here';
+  }
+
+  @override
+  String summaryTheoreticalTitle(String theoretical) {
+    return 'You had a $theoretical in you';
+  }
+
+  @override
+  String summaryTheoreticalBody(String actual, String gap) {
+    return 'You drove $actual — ${gap}s away, spread across the lap.';
+  }
+
+  @override
+  String get summaryTheoreticalLabel => 'Theoretical best';
+
+  @override
+  String get summaryActualLabel => 'Best lap';
+
+  @override
+  String summaryExecution(String percent) {
+    return '$percent% executed';
+  }
+
+  @override
+  String get freeDriveTitle => 'Free drive';
+
+  @override
+  String get freeDriveBody =>
+      'No laps to time, so there is nothing to score against. Here is the drive.';
+
+  @override
+  String get freeDriveDistance => 'Distance';
+
+  @override
+  String get freeDriveDuration => 'Duration';
+
+  @override
+  String get freeDrivePeakG => 'Peak G';
+
+  @override
+  String get opportunitiesSection => 'Where the time is';
+
+  @override
+  String get opportunitiesEmptyTitle => 'Not available at this track';
+
+  @override
+  String get opportunitiesEmptyBody =>
+      'This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.';
+
+  @override
+  String opportunitiesSegment(int number) {
+    return 'Segment $number';
+  }
+
+  @override
+  String opportunitiesAvailable(String seconds) {
+    return '${seconds}s available';
+  }
+
+  @override
+  String opportunitiesBacking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return 'over $_temp0';
+  }
+
+  @override
+  String opportunitiesBestOnLap(int number) {
+    return 'best on lap $number';
+  }
+
+  @override
+  String get opportunitiesSeeAll => 'All segments';
+
+  @override
+  String get opportunitiesSourceCorners =>
+      'Segments are derived from this layout\'s corners — one corner each — rather than from authored split lines.';
+
+  @override
+  String get lapQualityClean => 'Clean';
+
+  @override
+  String get lapQualityOut => 'Out lap';
+
+  @override
+  String get lapQualityIn => 'In lap';
+
+  @override
+  String get lapQualityTraffic => 'Traffic';
+
+  @override
+  String get lapQualityIncident => 'Incident';
+
+  @override
+  String get lapQualityInvalid => 'Invalid';
+
+  @override
+  String get lapQualityUnclassified => 'Unjudged';
+
+  @override
+  String lapQualitySheetTitle(int number) {
+    return 'Lap $number';
+  }
+
+  @override
+  String get lapQualityCleanBody =>
+      'A representative flying lap. Everything comparative is measured on these.';
+
+  @override
+  String get lapQualityOutBody => 'Lap 0, or a lap that started from rest.';
+
+  @override
+  String get lapQualityInBody =>
+      'Never closed by a finish-line crossing — whatever happened between the last crossing and the timer stopping.';
+
+  @override
+  String get lapQualityTrafficBody =>
+      'Slow in one or two segments and normal elsewhere: lost to something other than the driving.';
+
+  @override
+  String get lapQualityIncidentBody =>
+      'A segment far slower than the rest, with a speed collapse inside it — a spin or an off.';
+
+  @override
+  String get lapQualityInvalidBody =>
+      'The telemetry on this lap can\'t be trusted.';
+
+  @override
+  String get lapQualityUnclassifiedBody =>
+      'This lap hasn\'t been judged. Older sessions were recorded before laps were classified, and an unjudged lap is not the same as a clean one.';
+
+  @override
+  String get deltaTitle => 'Lap comparison';
+
+  @override
+  String get deltaAction => 'Compare';
+
+  @override
+  String deltaLapLabel(int number) {
+    return 'Lap $number';
+  }
+
+  @override
+  String get deltaAgainstSessionBest => 'vs session best';
+
+  @override
+  String get deltaAgainstPersonalBest => 'vs your personal best';
+
+  @override
+  String deltaAgainstLap(int number) {
+    return 'vs lap $number';
+  }
+
+  @override
+  String get deltaReferenceSheetTitle => 'Compare against';
+
+  @override
+  String get deltaReferenceSessionBest => 'Session best';
+
+  @override
+  String get deltaReferenceSessionBestDetail =>
+      'The quickest clean lap of this session';
+
+  @override
+  String get deltaReferencePersonalBest => 'Your personal best';
+
+  @override
+  String get deltaReferencePersonalBestDetail =>
+      'Your record at this layout, whichever session set it';
+
+  @override
+  String get deltaReferenceNamedLap => 'Pick a lap';
+
+  @override
+  String get deltaReferenceNamedLapDetail =>
+      'Any other clean lap in this session';
+
+  @override
+  String get deltaReferenceFromOtherSession =>
+      'This reference comes from an earlier session.';
+
+  @override
+  String get deltaAxisDistance => 'Distance';
+
+  @override
+  String get deltaAxisDelta => 'Delta';
+
+  @override
+  String deltaAhead(String delta) {
+    return '${delta}s ahead over the shared distance';
+  }
+
+  @override
+  String deltaBehind(String delta) {
+    return '${delta}s behind over the shared distance';
+  }
+
+  @override
+  String get deltaLevel => 'Dead level over the shared distance';
+
+  @override
+  String get deltaSpeedSeries => 'Speed';
+
+  @override
+  String get deltaReferenceSpeedSeries => 'Reference';
+
+  @override
+  String get deltaMapLegendLap => 'This lap';
+
+  @override
+  String get deltaMapLegendReference => 'Reference';
+
+  @override
+  String deltaReadoutAt(String distance) {
+    return 'at $distance';
+  }
+
+  @override
+  String deltaDistanceMetres(String value) {
+    return '$value m';
+  }
+
+  @override
+  String deltaDistanceFeet(String value) {
+    return '$value ft';
+  }
+
+  @override
+  String get analysisNoRacingLine =>
+      'Lap comparison isn\'t available at this track yet. This layout has no racing line, so two laps can\'t be lined up against each other.';
+
+  @override
+  String get analysisInvalidComparison =>
+      'Those two laps can\'t be compared — they don\'t cover the same stretch of track.';
+
+  @override
+  String get analysisNoCleanLaps => 'Not enough clean laps to compare.';
+
+  @override
+  String get analysisNotAvailableHere =>
+      'This analysis isn\'t available on the server yet.';
+
+  @override
+  String get analysisEmptyHere => 'Not available at this track';
+
+  @override
+  String get cornersTitle => 'Corners';
+
+  @override
+  String get cornersAction => 'Corners';
+
+  @override
+  String get cornersSection => 'Corners';
+
+  @override
+  String get cornersEmptyTitle => 'Not available at this track';
+
+  @override
+  String get cornersEmptyBody =>
+      'This layout has no corners recorded, so there is nothing to measure a corner against.';
+
+  @override
+  String cornerLabel(int number) {
+    return 'Corner $number';
+  }
+
+  @override
+  String cornerDeficit(String speed) {
+    return '$speed down';
+  }
+
+  @override
+  String get cornerOnPace => 'At your best here';
+
+  @override
+  String get cornerApexBest => 'Best apex';
+
+  @override
+  String get cornerApexMedian => 'Typical apex';
+
+  @override
+  String get cornerBrakePoint => 'Brake point';
+
+  @override
+  String get cornerBrakePointBest => 'Best lap';
+
+  @override
+  String get cornerBrakePointMedian => 'Typical';
+
+  @override
+  String cornerBrakePointLater(String distance) {
+    return '$distance later on your best lap';
+  }
+
+  @override
+  String cornerBrakePointEarlier(String distance) {
+    return '$distance earlier on your best lap';
+  }
+
+  @override
+  String get cornerBrakePointSame => 'Same brake point on both';
+
+  @override
+  String get cornerBrakePointUnknown => 'No braking detected here';
+
+  @override
+  String cornerApexEarly(String distance) {
+    return 'You reach minimum speed $distance before the apex — that\'s turning in early.';
+  }
+
+  @override
+  String cornerApexLate(String distance) {
+    return 'You reach minimum speed $distance past the apex.';
+  }
+
+  @override
+  String get cornerApexOnPoint => 'You reach minimum speed right at the apex.';
+
+  @override
+  String get cornerApexYours => 'Your apex';
+
+  @override
+  String get cornerApexConfig => 'The layout\'s apex';
+
+  @override
+  String get cornerExitAccel => 'Time accelerating out';
+
+  @override
+  String get cornerExitAccelInferred =>
+      'Inferred from acceleration, not read from the throttle. A real throttle trace needs an OBD adapter.';
+
+  @override
+  String get cornerEntrySpeed => 'Entry';
+
+  @override
+  String get cornerExitSpeed => 'Exit';
+
+  @override
+  String get cornerMinSpeed => 'Apex';
+
+  @override
+  String get cornerMaxLatG => 'Peak lateral';
+
+  @override
+  String get cornerMaxBrakeG => 'Peak braking';
+
+  @override
+  String cornerGForce(String value) {
+    return '${value}G';
+  }
+
+  @override
+  String cornerLapsMeasured(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get segmentsTitle => 'Segments';
+
+  @override
+  String get segmentsEmptyTitle => 'Not available at this track';
+
+  @override
+  String get segmentsEmptyBody =>
+      'This layout has no split lines or corners recorded, so the lap can\'t be divided.';
+
+  @override
+  String get segmentsMatrixHint =>
+      'Each bar is one lap, split by segment. Your quickest time in each is highlighted.';
+
+  @override
+  String get segmentsBestBadge => 'Best';
+
+  @override
+  String segmentsLapLabel(int number) {
+    return 'Lap $number';
+  }
+
+  @override
+  String get historyTitle => 'Your bests';
+
+  @override
+  String get historyAction => 'Your bests';
+
+  @override
+  String get menuHistory => 'Your bests';
+
+  @override
+  String get historyEmptyTitle => 'No personal bests yet';
+
+  @override
+  String get historyEmptyBody =>
+      'A clean lap at any layout becomes your record there. Record a session and this fills in.';
+
+  @override
+  String get historyNoVehicle => 'No vehicle recorded';
+
+  @override
+  String get historyNoVehicleDetail =>
+      'Laps recorded without a car are kept apart — a time in an unknown car isn\'t comparable to one in a known car.';
+
+  @override
+  String historyAchieved(String date) {
+    return 'Set $date';
+  }
+
+  @override
+  String historyLapNumber(int number) {
+    return 'Lap $number';
+  }
+
+  @override
+  String get progressTitle => 'Progress';
+
+  @override
+  String get progressEmptyTitle => 'Nothing to plot yet';
+
+  @override
+  String get progressEmptyBody =>
+      'Only sessions with at least one clean lap appear here — a session spent in traffic isn\'t evidence about pace.';
+
+  @override
+  String get progressPersonalBest => 'Personal best';
+
+  @override
+  String progressImprovedBy(String delta) {
+    return '${delta}s faster than your first session here';
+  }
+
+  @override
+  String progressSlowerBy(String delta) {
+    return '${delta}s off your first session here';
+  }
+
+  @override
+  String get progressSingleSession =>
+      'One session so far. A second one gives this a direction.';
+
+  @override
+  String progressSessionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ggTitle => 'Grip';
+
+  @override
+  String get ggAction => 'Grip';
+
+  @override
+  String get ggEmptyTitle => 'No cornering data';
+
+  @override
+  String get ggEmptyBody =>
+      'This session\'s accelerometer data doesn\'t describe a usable friction circle.';
+
+  @override
+  String get ggPeakG => 'Peak';
+
+  @override
+  String get ggRoundness => 'Roundness';
+
+  @override
+  String get ggRoundnessExplainer =>
+      'How much of the friction circle the car used. This is the same figure the Control score reads — an X-shaped plot is the low score.';
+
+  @override
+  String get ggUnalignedTitle => 'Axes are the phone\'s, not the car\'s';
+
+  @override
+  String get ggUnalignedBody =>
+      'The accelerometer frame couldn\'t be rotated into the car\'s, so this plot is turned by however the phone was mounted. Read the shape\'s size, not its angle.';
+
+  @override
+  String ggAlignedConfidence(String percent) {
+    return 'Axes aligned to the car ($percent% fit).';
+  }
+
+  @override
+  String get ggAxisBraking => 'Braking';
+
+  @override
+  String get ggAxisAccel => 'Power';
+
+  @override
+  String get ggAxisLeft => 'Left';
+
+  @override
+  String get ggAxisRight => 'Right';
+
+  @override
+  String get traceTitle => 'Track map';
+
+  @override
+  String get traceAction => 'Track map';
+
+  @override
+  String get traceChannelSpeed => 'Speed';
+
+  @override
+  String get traceChannelLatG => 'Lateral G';
+
+  @override
+  String get traceEmptyTitle => 'No trace to draw';
+
+  @override
+  String get traceEmptyBody =>
+      'This session has no positioned samples for that channel.';
+
+  @override
+  String get traceLatGNeedsAlignment =>
+      'Lateral G is measured in the phone\'s own axes on this session, so the colours are approximate.';
+
+  @override
+  String get traceWholeSession => 'Whole session';
+
+  @override
+  String traceScaleLow(String value) {
+    return '$value low';
+  }
+
+  @override
+  String traceScaleHigh(String value) {
+    return '$value high';
+  }
+
+  @override
+  String get analysisMenuTitle => 'Analysis';
+
+  @override
+  String get analysisMenuAction => 'Analysis';
 
   @override
   String get comingSoonLabel => 'Coming soon';

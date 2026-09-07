@@ -8,6 +8,8 @@ import 'api_endpoints.dart';
 import 'api_timeouts.dart';
 import 'models/api_session.dart';
 import 'models/backfill_request.dart';
+import 'models/driver_history.dart';
+import 'models/session_analysis.dart';
 
 /// Typed access to recorded sessions, laps and telemetry.
 class SessionsApi {
@@ -187,6 +189,182 @@ class SessionsApi {
 
     return Ok<List<ApiTelemetrySample>>(collected);
   }
+
+  /// `GET /api/v1/sessions/{id}/opportunities` — where the time is.
+  ///
+  /// Never fails on an empty track: a configuration with no segment geometry
+  /// answers `200` with an empty list and no source, which is *"not available
+  /// at this track"* and is modelled as a successful, empty
+  /// [ApiSessionOpportunities] rather than as an error.
+  Future<Result<ApiSessionOpportunities>> opportunities(String sessionId) {
+    return _analysis<ApiSessionOpportunities>(
+      ApiEndpoints.sessionOpportunities(sessionId),
+      Decode.object<ApiSessionOpportunities>(ApiSessionOpportunities.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/sessions/{id}/segments` — the lap × segment matrix.
+  Future<Result<ApiSessionSegments>> segments(String sessionId) {
+    return _analysis<ApiSessionSegments>(
+      ApiEndpoints.sessionSegments(sessionId),
+      Decode.object<ApiSessionSegments>(ApiSessionSegments.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/sessions/{id}/corners` — the lap × corner matrix and the
+  /// per-corner ranking, ordered by speed left on the table.
+  Future<Result<ApiSessionCorners>> corners(String sessionId) {
+    return _analysis<ApiSessionCorners>(
+      ApiEndpoints.sessionCorners(sessionId),
+      Decode.object<ApiSessionCorners>(ApiSessionCorners.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/sessions/{id}/delta` — one lap against a reference, on a
+  /// shared distance grid.
+  ///
+  /// **The defaults are load-bearing and are left to the server.** Omitting
+  /// [lap] asks for the session's last clean lap — the driving that just
+  /// happened — and omitting [reference] gets `session_best`. Sending the best
+  /// lap explicitly alongside the default reference would compare a lap
+  /// against itself and draw a flat line, which is why nothing here fills in a
+  /// lap number the caller didn't ask for.
+  ///
+  /// [referenceLap] names a lap outright, and is mutually exclusive with
+  /// [reference]: when it is set the `reference` parameter carries the lap
+  /// number, which is the wire form Perseus expects.
+  Future<Result<ApiSessionDelta>> delta(
+    String sessionId, {
+    int? lap,
+    DeltaSource? reference,
+    int? referenceLap,
+    int? points,
+  }) {
+    assert(
+      reference == null || referenceLap == null,
+      'reference and referenceLap both name the other side of the comparison',
+    );
+    assert(
+      referenceLap == null || lap == null || referenceLap != lap,
+      'a lap compared against itself draws a flat line',
+    );
+
+    return _analysis<ApiSessionDelta>(
+      ApiEndpoints.sessionDelta(sessionId),
+      Decode.object<ApiSessionDelta>(ApiSessionDelta.fromJson),
+      query: <String, Object?>{
+        'lap': lap,
+        'reference': referenceLap?.toString() ?? reference?.apiValue,
+        'points': points,
+      },
+    );
+  }
+
+  /// `GET /api/v1/sessions/{id}/analysis/gg` — the friction circle.
+  Future<Result<ApiSessionGg>> gg(String sessionId) {
+    return _analysis<ApiSessionGg>(
+      ApiEndpoints.sessionGg(sessionId),
+      Decode.object<ApiSessionGg>(ApiSessionGg.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/sessions/{id}/analysis/trace` — a downsampled GPS trace
+  /// coloured by one channel.
+  ///
+  /// Omitting [lap] traces the whole session, which is the endpoint's own
+  /// default and the right one for a session-level heatmap.
+  Future<Result<ApiSessionTrace>> trace(
+    String sessionId, {
+    TraceChannel channel = TraceChannel.speed,
+    int? lap,
+    int? points,
+  }) {
+    return _analysis<ApiSessionTrace>(
+      ApiEndpoints.sessionTrace(sessionId),
+      Decode.object<ApiSessionTrace>(ApiSessionTrace.fromJson),
+      query: <String, Object?>{
+        'channel': channel.apiValue,
+        'lap': lap,
+        'points': points,
+      },
+    );
+  }
+
+  /// `GET /api/v1/me/bests` — the driver's whole shelf, newest first.
+  Future<Result<List<ApiPersonalBest>>> personalBests() {
+    return _http.get<List<ApiPersonalBest>>(
+      ApiEndpoints.myBests,
+      timeout: ApiTimeouts.bulk,
+      decode: Decode.listAt<ApiPersonalBest>('bests', ApiPersonalBest.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/me/progress` — one point per session at a configuration.
+  ///
+  /// [vehicleId] is optional and **omitting it is a different query from
+  /// sending it empty**: absent means every vehicle, empty means the sessions
+  /// recorded without one. Nothing here ever sends an empty string by
+  /// accident, so a null argument omits the parameter entirely.
+  Future<Result<ApiProgress>> progress({
+    required String trackConfigId,
+    String? vehicleId,
+  }) {
+    return _analysis<ApiProgress>(
+      ApiEndpoints.myProgress,
+      Decode.object<ApiProgress>(ApiProgress.fromJson),
+      query: <String, Object?>{
+        'track_config_id': trackConfigId,
+        'vehicle_id': vehicleId,
+      },
+    );
+  }
+
+  /// Runs an analysis request and maps its refusals onto [AnalysisFailure].
+  ///
+  /// The four outcomes a screen has to tell apart are a 400 (the comparison
+  /// cannot be made), a 404 (no clean lap to make it with), a 501 (the server
+  /// has the route but not the machinery) and everything else, which stays a
+  /// transport failure and reads as one. Perseus flattens *every* bad-request
+  /// cause on these routes to one opaque body, so the 400 arrives here as
+  /// [AnalysisFailureReason.invalidComparison] and only a caller that knows
+  /// the configuration's geometry can sharpen it to `noRacingLine` — see
+  /// `SessionDeltaController`, which checks the driving line locally and never
+  /// makes the request at all when there isn't one.
+  Future<Result<T>> _analysis<T>(
+    String path,
+    ResponseDecoder<T> decode, {
+    Map<String, Object?>? query,
+  }) async {
+    final Result<T> result = await _http.get<T>(
+      path,
+      query: query,
+      timeout: ApiTimeouts.bulk,
+      decode: decode,
+    );
+
+    return switch (result) {
+      Ok<T>() => result,
+      Err<T>(:final AppFailure failure) => Err<T>(_asAnalysisFailure(failure)),
+    };
+  }
+
+  static AppFailure _asAnalysisFailure(AppFailure failure) => switch (failure) {
+    NotFoundFailure() => AnalysisFailure(
+      AnalysisFailureReason.noCleanLaps,
+      cause: failure,
+    ),
+    ServerFailure(statusCode: 400) => AnalysisFailure(
+      AnalysisFailureReason.invalidComparison,
+      cause: failure,
+    ),
+    ServerFailure(statusCode: 501) => AnalysisFailure(
+      AnalysisFailureReason.notAvailable,
+      cause: failure,
+    ),
+    // A 500, a dropped socket or a timeout is a failure of the request, not a
+    // statement about the session. Left alone so it reads as one.
+    _ => failure,
+  };
 
   /// A `202` body is `{"status": "computing"}`, which has none of a real
   /// summary's fields — checking for that key is cheaper and more explicit

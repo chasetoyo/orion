@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
@@ -181,42 +182,132 @@ sessionByIdProvider = FutureProvider.autoDispose.family<StoredSession?, String>(
   name: 'sessionById',
 );
 
-/// Fills in a summary the background sync hasn't reached yet.
+/// Whether a summary is still being computed, and why the last attempt
+/// failed.
+///
+/// Value equality is not decoration: this controller owns a [Timer], and a
+/// tick that rebuilt the screen with an identical state would schedule a frame
+/// forever — burning battery on a phone clamped to a windscreen, and hanging
+/// `pumpAndSettle` in every test that touches the summary.
+@immutable
+class SessionSummaryFetch {
+  const SessionSummaryFetch({this.isComputing = false, this.failure});
+
+  /// The server answered `202 {"status": "computing"}` (or the session isn't
+  /// closed yet). Not an error — a state, and one that resolves on its own.
+  final bool isComputing;
+
+  final AppFailure? failure;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionSummaryFetch &&
+          other.isComputing == isComputing &&
+          other.failure == failure;
+
+  @override
+  int get hashCode => Object.hash(isComputing, failure);
+}
+
+/// Fills in a summary the background sync hasn't reached yet, and **polls
+/// while the server is still computing one.**
 ///
 /// Local first: the four-table join in [SessionStore] already attaches a
 /// summary when one is cached. This only fires the network on a genuine
 /// miss — the bounded-concurrency backfill in `SessionSyncController` simply
 /// hadn't gotten to this session, or it closed after the last sync — so
 /// opening a session doesn't have to wait for the next background sync to
-/// pick it up. Its return value is irrelevant; callers watch it purely for
-/// the side effect of populating the store, which [sessionByIdProvider]
-/// then picks up through [storedSessionsProvider].
-final AutoDisposeFutureProviderFamily<void, String>
-sessionSummaryFetchProvider = FutureProvider.autoDispose.family<void, String>((
-  Ref ref,
-  String sessionId,
-) async {
-  final StoredSession? cached = await ref
-      .watch(sessionStoreProvider)
-      .sessionById(sessionId);
-  if (cached?.hasSummary ?? false) return;
+/// pick it up.
+///
+/// **A `202` is not a failure and not a dead end.** Perseus scores a session
+/// in the background, so a summary requested seconds after a session closes is
+/// genuinely on its way; surfacing that as an error would be wrong, and
+/// leaving it as a permanent "check back shortly" would make a driver leave
+/// the screen and come back for something that arrives on its own. So it is
+/// retried, on a fixed interval, for as long as a driver is plausibly still
+/// looking at the screen.
+///
+/// The polling is deliberately bounded rather than indefinite. A session stuck
+/// in `active` answers the same way as one mid-scoring, and an unbounded timer
+/// against that would run for as long as the screen stayed open. After
+/// [_maxAttempts] the screen keeps its quiet "scoring in progress" state and
+/// the next sync — or the next visit — picks it up.
+class SessionSummaryFetchController
+    extends AutoDisposeFamilyAsyncNotifier<SessionSummaryFetch, String> {
+  /// Long enough not to hammer a server that is mid-computation, short enough
+  /// that the result lands while the driver is still on the screen.
+  static const Duration retryInterval = Duration(seconds: 5);
 
-  final Result<ApiSessionSummary?> result = await ref
-      .watch(sessionsApiProvider)
-      .summary(sessionId);
-  switch (result) {
-    case Ok<ApiSessionSummary?>(value: final ApiSessionSummary? summary)
-        when summary != null:
-      await ref.read(sessionStoreProvider).upsertSummary(sessionId, summary);
-    case Ok<ApiSessionSummary?>():
-      // 202 (still computing) or 404 (not yet closed) — nothing to store
-      // yet; the screen shows a quiet scoring state, same as a card in the
-      // list, rather than an error.
-      break;
-    case Err<ApiSessionSummary?>(:final AppFailure failure):
-      throw failure; // surfaces as AsyncError; the screen shows an RlNotice
+  /// A minute of retries. Past that the wait is not about scoring latency any
+  /// more, and the state the screen already shows is the honest answer.
+  static const int _maxAttempts = 12;
+
+  Timer? _timer;
+  int _attempts = 0;
+
+  @override
+  Future<SessionSummaryFetch> build(String arg) async {
+    ref.onDispose(() => _timer?.cancel());
+    return _fetch();
   }
-}, name: 'sessionSummaryFetch');
+
+  Future<SessionSummaryFetch> _fetch() async {
+    final StoredSession? cached = await ref
+        .read(sessionStoreProvider)
+        .sessionById(arg);
+    if (cached?.hasSummary ?? false) return const SessionSummaryFetch();
+
+    _attempts++;
+    final Result<ApiSessionSummary?> result = await ref
+        .read(sessionsApiProvider)
+        .summary(arg);
+
+    switch (result) {
+      case Ok<ApiSessionSummary?>(value: final ApiSessionSummary? summary)
+          when summary != null:
+        await ref.read(sessionStoreProvider).upsertSummary(arg, summary);
+        return const SessionSummaryFetch();
+
+      case Ok<ApiSessionSummary?>():
+        // 202 (still computing) or 404 (not yet closed). Nothing to store, and
+        // nothing to apologise for — ask again shortly.
+        _scheduleRetry();
+        return const SessionSummaryFetch(isComputing: true);
+
+      case Err<ApiSessionSummary?>(:final AppFailure failure):
+        // A transport failure is the screen's to report, and is not retried on
+        // a timer: a driver in a paddock with no signal does not need a
+        // request every five seconds.
+        return SessionSummaryFetch(failure: failure);
+    }
+  }
+
+  void _scheduleRetry() {
+    if (_attempts >= _maxAttempts) return;
+    _timer?.cancel();
+    _timer = Timer(retryInterval, () async {
+      // Re-entering through `state` rather than through `ref.invalidateSelf`
+      // keeps the attempt counter, which is what bounds the polling at all.
+      final SessionSummaryFetch next = await _fetch();
+      // Skipped when nothing changed — see [SessionSummaryFetch]. A tick that
+      // writes an identical value schedules a frame forever.
+      if (state.valueOrNull == next) return;
+      state = AsyncValue<SessionSummaryFetch>.data(next);
+    });
+  }
+}
+
+final AutoDisposeAsyncNotifierProviderFamily<
+  SessionSummaryFetchController,
+  SessionSummaryFetch,
+  String
+>
+sessionSummaryFetchProvider = AsyncNotifierProvider.autoDispose
+    .family<SessionSummaryFetchController, SessionSummaryFetch, String>(
+      SessionSummaryFetchController.new,
+      name: 'sessionSummaryFetch',
+    );
 
 /// This session's laps, local first. Laps are deliberately not part of the
 /// background sync (`SessionSyncController` fetches sessions and summaries

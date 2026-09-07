@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../api/models/api_session.dart';
+import '../../api/models/session_scoring.dart';
 import '../session_store.dart';
 import '../stored_session.dart';
 import 'app_database.dart';
@@ -263,10 +264,24 @@ class DriftSessionStore implements SessionStore {
               totalTimeMs: summaryRow.totalTimeMs,
               topSpeedMph: summaryRow.topSpeedMph,
               topAccelG: summaryRow.topAccelG,
-              scoreOverall: summaryRow.scoreOverall,
-              scorePerformance: summaryRow.scorePerformance,
+              totalDistanceM: summaryRow.totalDistanceM,
+              scoreVersion: summaryRow.scoreVersion,
+              scorePace: summaryRow.scorePace,
               scoreConsistency: summaryRow.scoreConsistency,
-              scoreHandling: summaryRow.scoreHandling,
+              scoreControl: summaryRow.scoreControl,
+              scoreImprovement: summaryRow.scoreImprovement,
+              scoreOverall: summaryRow.scoreOverall,
+              scoreConfidence: summaryRow.scoreConfidence,
+              scoreReasons: decodeScoreReasons(summaryRow.scoreReasons),
+              paceReferenceMs: summaryRow.paceReferenceMs,
+              paceReferenceSource: PaceReferenceSource.fromApi(
+                summaryRow.paceReferenceSource,
+              ),
+              theoreticalBestMs: summaryRow.theoreticalBestMs,
+              cleanLapCount: summaryRow.cleanLapCount,
+              segmentCount: summaryRow.segmentCount,
+              segmentSource: SegmentSource.fromApi(summaryRow.segmentSource),
+              cornerCount: summaryRow.cornerCount,
               computedAt: summaryRow.computedAt?.toUtc(),
             ),
     );
@@ -276,6 +291,8 @@ class DriftSessionStore implements SessionStore {
     id: row.id,
     sessionId: row.sessionId,
     lapNumber: row.lapNumber,
+    quality: LapQuality.fromApi(row.quality),
+    qualityReason: row.qualityReason,
     startedAt: row.startedAt?.toUtc(),
     endedAt: row.endedAt?.toUtc(),
     durationMs: row.durationMs,
@@ -331,10 +348,24 @@ class DriftSessionStore implements SessionStore {
       totalTimeMs: Value<int?>(summary.totalTimeMs),
       topSpeedMph: Value<double?>(summary.topSpeedMph),
       topAccelG: Value<double?>(summary.topAccelG),
-      scoreOverall: Value<double?>(summary.scoreOverall),
-      scorePerformance: Value<double?>(summary.scorePerformance),
+      totalDistanceM: Value<double?>(summary.totalDistanceM),
+      scoreVersion: Value<int?>(summary.scoreVersion),
+      scorePace: Value<double?>(summary.scorePace),
       scoreConsistency: Value<double?>(summary.scoreConsistency),
-      scoreHandling: Value<double?>(summary.scoreHandling),
+      scoreControl: Value<double?>(summary.scoreControl),
+      scoreImprovement: Value<double?>(summary.scoreImprovement),
+      scoreOverall: Value<double?>(summary.scoreOverall),
+      scoreConfidence: Value<double?>(summary.scoreConfidence),
+      scoreReasons: Value<String?>(encodeScoreReasons(summary.scoreReasons)),
+      paceReferenceMs: Value<int?>(summary.paceReferenceMs),
+      paceReferenceSource: Value<String?>(
+        summary.paceReferenceSource?.apiValue,
+      ),
+      theoreticalBestMs: Value<int?>(summary.theoreticalBestMs),
+      cleanLapCount: Value<int?>(summary.cleanLapCount),
+      segmentCount: Value<int?>(summary.segmentCount),
+      segmentSource: Value<String?>(summary.segmentSource?.apiValue),
+      cornerCount: Value<int?>(summary.cornerCount),
       computedAt: Value<DateTime?>(summary.computedAt),
     );
   }
@@ -344,6 +375,8 @@ class DriftSessionStore implements SessionStore {
       id: lap.id,
       sessionId: lap.sessionId,
       lapNumber: lap.lapNumber,
+      quality: Value<String?>(lap.quality.apiValue),
+      qualityReason: Value<String?>(lap.qualityReason),
       startedAt: Value<DateTime?>(lap.startedAt),
       endedAt: Value<DateTime?>(lap.endedAt),
       durationMs: Value<int?>(lap.durationMs),
@@ -397,3 +430,25 @@ Map<String, double>? decodeSampleObd(String? stored) {
     return null;
   }
 }
+
+/// Reads `score_reasons` back out of its cached JSON.
+///
+/// A blob that cannot be parsed reads as *no reasons recorded* rather than
+/// throwing — same rule as [decodeSampleObd], and with a sharper consequence
+/// here: a summary whose reasons are unreadable still shows every score it
+/// has, and only the explanations beside the null ones go missing until the
+/// next sync rewrites the row.
+ScoreReasons decodeScoreReasons(String? stored) {
+  if (stored == null || stored.isEmpty) return const ScoreReasons.empty();
+  try {
+    return ScoreReasons.fromJson(jsonDecode(stored));
+  } catch (error) {
+    debugPrint('Orion: could not read a summary\'s score reasons: $error');
+    return const ScoreReasons.empty();
+  }
+}
+
+/// The other half of [decodeScoreReasons]. An empty map stores NULL rather
+/// than `{}`, matching how Perseus values the column.
+String? encodeScoreReasons(ScoreReasons reasons) =>
+    reasons.isEmpty ? null : jsonEncode(reasons.toJson());

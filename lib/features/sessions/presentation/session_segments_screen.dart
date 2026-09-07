@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/units/lap_time.dart';
+import '../../../core/units/measurement_labels.dart';
+import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/session_analysis.dart';
+import '../../../services/api/models/session_scoring.dart';
+import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_scaffold.dart';
+import '../application/session_insights_providers.dart';
+import 'widgets/opportunities_section.dart';
+import 'widgets/segment_matrix.dart';
+
+/// The full ranking, and the lap × segment matrix behind it.
+///
+/// Reached from the summary's top-three list, which is the same data cut to
+/// the three rows worth reading without leaving the page.
+///
+/// Empty here is not a failure. Most seeded layouts carry neither split lines
+/// nor corners, so there is nothing to divide the lap into — the screen says
+/// exactly that, and says it about the *track*, not about the recording.
+class SessionSegmentsScreen extends ConsumerWidget {
+  const SessionSegmentsScreen({required this.sessionId, super.key});
+
+  static Route<void> route(String sessionId) {
+    return MaterialPageRoute<void>(
+      builder: (_) => SessionSegmentsScreen(sessionId: sessionId),
+    );
+  }
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final AsyncValue<ApiSessionOpportunities> opportunities = ref.watch(
+      sessionOpportunitiesProvider(sessionId),
+    );
+    final AsyncValue<ApiSessionSegments> segments = ref.watch(
+      sessionSegmentsProvider(sessionId),
+    );
+
+    return RlScaffold(
+      appBar: RlAppBar(title: strings.segmentsTitle, showBackButton: true),
+      body: opportunities.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (Object error, StackTrace _) => RlEmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: strings.errorTitle,
+          message: error is AppFailure
+              ? error.describe(strings)
+              : strings.errorUnknown,
+        ),
+        data: (ApiSessionOpportunities value) => value.isEmpty
+            ? RlEmptyState(
+                icon: Icons.timeline_rounded,
+                title: strings.segmentsEmptyTitle,
+                message: strings.segmentsEmptyBody,
+              )
+            : _Body(opportunities: value, segments: segments.valueOrNull),
+      ),
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body({required this.opportunities, required this.segments});
+
+  final ApiSessionOpportunities opportunities;
+  final ApiSessionSegments? segments;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.gutter,
+        AppSpacing.md,
+        AppSpacing.gutter,
+        AppSpacing.xxxl,
+      ),
+      children: <Widget>[
+        if (opportunities.theoreticalBestMs case final int theoretical)
+          Text(
+            LapTime.fromMilliseconds(theoretical).label,
+            style: AppTypography.numeric(size: 28, color: palette.best),
+          ),
+        Text(
+          strings.opportunitiesBacking(opportunities.cleanLapCount),
+          style: context.typography.bodySmall?.copyWith(
+            color: palette.inkFaint,
+          ),
+        ),
+        RlSectionHeader(label: strings.opportunitiesSection),
+        for (final ApiSegmentOpportunity opportunity
+            in opportunities.opportunities)
+          OpportunityRow(opportunity: opportunity),
+        if (opportunities.segmentSource == SegmentSource.corners) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            strings.opportunitiesSourceCorners,
+            style: context.typography.bodySmall?.copyWith(
+              color: palette.inkFaint,
+            ),
+          ),
+        ],
+        // The matrix arrives on its own request and is the supporting detail,
+        // not the point — the ranking above already answers "where". It shows
+        // up when it lands rather than holding the ranking behind a spinner.
+        if (segments case final ApiSessionSegments matrix)
+          if (!matrix.isEmpty) ...<Widget>[
+            RlSectionHeader(label: strings.segmentsTitle),
+            Text(
+              strings.segmentsMatrixHint,
+              style: context.typography.bodySmall?.copyWith(
+                color: palette.inkFaint,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            SegmentMatrix(segments: matrix),
+          ],
+      ],
+    );
+  }
+}

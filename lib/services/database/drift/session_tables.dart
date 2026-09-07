@@ -68,14 +68,64 @@ class SessionSummaryRows extends Table {
   /// 3-axis magnitude including gravity — see `ApiSessionSummary.topAccelG`.
   RealColumn get topAccelG => real().nullable()();
 
-  /// All four scores are 0–10.
-  RealColumn get scoreOverall => real().nullable()();
+  /// Ground covered, the headline number for a free drive.
+  RealColumn get totalDistanceM => real().nullable()();
 
-  RealColumn get scorePerformance => real().nullable()();
+  /// Which generation of scorer produced these values — 1 legacy, 2 v1.5,
+  /// 3 v2. Existing server rows were never backfilled, so a synced session
+  /// keeps whatever version scored it.
+  IntColumn get scoreVersion => integer().nullable()();
+
+  /// The four sub-scores and their headline, 0–10 and **genuinely nullable**.
+  /// A null here is "not computable", never zero: the reason lives in
+  /// [scoreReasons], and defaulting one of these to a number at any layer
+  /// reintroduces the fabricated-5.0 bug scoring v2 exists to remove.
+  ///
+  /// `scorePerformance` and `scoreHandling` are gone. The first never carried
+  /// a value; the second is superseded by [scoreControl] and is not cached
+  /// even while the wire still sends it, so nothing downstream can read the
+  /// deprecated name by habit.
+  RealColumn get scorePace => real().nullable()();
 
   RealColumn get scoreConsistency => real().nullable()();
 
-  RealColumn get scoreHandling => real().nullable()();
+  RealColumn get scoreControl => real().nullable()();
+
+  RealColumn get scoreImprovement => real().nullable()();
+
+  RealColumn get scoreOverall => real().nullable()();
+
+  /// 0–1. Shown beside the scores, because a 9.4 from two laps of 3 Hz GPS is
+  /// not the same claim as a 9.4 from twelve laps of 10 Hz.
+  RealColumn get scoreConfidence => real().nullable()();
+
+  /// `score_reasons` as its JSON object, verbatim.
+  ///
+  /// Text rather than a column per score for the same reason the OBD blob is
+  /// text: the reason vocabulary is the server's to extend, and a column per
+  /// value would mean a migration every time Perseus names a new one — while a
+  /// reason this build doesn't recognise still round-trips and still reads as
+  /// *an explanation exists*.
+  TextColumn get scoreReasons => text().nullable()();
+
+  /// What Pace was measured against, and which rung of the ladder produced it.
+  IntColumn get paceReferenceMs => integer().nullable()();
+
+  TextColumn get paceReferenceSource => text().nullable()();
+
+  /// The lap the segments say was available, and how many clean laps backed
+  /// it. Null at a configuration with no segment geometry — the common case.
+  IntColumn get theoreticalBestMs => integer().nullable()();
+
+  IntColumn get cleanLapCount => integer().nullable()();
+
+  IntColumn get segmentCount => integer().nullable()();
+
+  /// `split_lines` or `corners`, denormalised so an unrecognised future source
+  /// round-trips through an older build — same reasoning as [SessionRows.status].
+  TextColumn get segmentSource => text().nullable()();
+
+  IntColumn get cornerCount => integer().nullable()();
 
   DateTimeColumn get computedAt => dateTime().nullable()();
 
@@ -91,6 +141,17 @@ class LapRows extends Table {
   TextColumn get sessionId => text().references(SessionRows, #id)();
 
   IntColumn get lapNumber => integer()();
+
+  /// The classifier's verdict — `clean` / `out` / `in` / `traffic` /
+  /// `incident` / `invalid` / `unclassified` — denormalised like every other
+  /// server-owned enum here. Nullable because this is a cache: a row synced
+  /// before Perseus grew the column has none, and it reads back as
+  /// `unclassified`, never as clean.
+  TextColumn get quality => text().nullable()();
+
+  /// The server's own sentence explaining that verdict. English, unlocalized,
+  /// and shown as supporting detail rather than as primary copy.
+  TextColumn get qualityReason => text().nullable()();
 
   DateTimeColumn get startedAt => dateTime().nullable()();
 

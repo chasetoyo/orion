@@ -14,9 +14,9 @@
   "actionBack": "Back",
 
   "authSignInTitle": "Welcome back",
-  "authSignInSubtitle": "Sign in to pick up where you left off.",
+  "authSignInSubtitle": "Sign in to start tracking your laps.",
   "authSignUpTitle": "Create your account",
-  "authSignUpSubtitle": "Track days, laps and telemetry — all in one place.",
+  "authSignUpSubtitle": "Track days, laps and telemetry. All in one place.",
   "authResetTitle": "Reset your password",
   "authResetSubtitle": "We'll email you a link to set a new password.",
 
@@ -964,6 +964,328 @@
   "stopwatchDebugNoIntersection": "not across the line",
   "stopwatchDebugTooSoon": "too soon after the last crossing",
   "stopwatchDebugWrongWay": "crossed the wrong way",
+
+  "scorePace": "Pace",
+  "scoreConsistency": "Consistency",
+  "scoreControl": "Control",
+  "scoreImprovement": "Improvement",
+  "scoreOverall": "Overall",
+  "scoresSection": "Scores",
+  "scoreValue": "{score} out of 10",
+  "@scoreValue": {
+    "description": "Screen-reader label for one score bar.",
+    "placeholders": { "score": { "type": "String" } }
+  },
+  "scoreUnavailable": "Not scored",
+  "scoreConfidence": "Confidence {percent}%",
+  "@scoreConfidence": {
+    "description": "How much the scores should be trusted, 0-100. Shown beside them because a 9.4 from two laps of 3 Hz GPS is not the same claim as a 9.4 from twelve laps of 10 Hz.",
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "scoreConfidenceExplainer": "Built from clean lap count, GPS accuracy and sample rate.",
+  "scoreControlRangeNote": "Control runs about 4.6 to 9.7 in practice, so its bar is drawn against that range rather than a full 0–10.",
+  "scoreVersionLegacy": "Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.",
+
+  "scoreReasonNoLaps": "Not applicable to a free drive",
+  "scoreReasonInsufficientLaps": "Needs at least {count} clean laps",
+  "@scoreReasonInsufficientLaps": {
+    "description": "Consistency needs 3, Improvement 4.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scoreReasonInsufficientLapsGeneric": "Not enough clean laps",
+  "scoreReasonInsufficientSamples": "Not enough telemetry",
+  "scoreReasonNoReference": "No personal best here yet",
+  "scoreReasonNoGripEnvelope": "Not enough cornering data",
+  "scoreReasonLowConfidence": "Recording quality too low for an overall score",
+  "scoreReasonNoSubscores": "Not enough data to score this session",
+  "scoreReasonUnknown": "Not enough data for this one",
+
+  "paceReferenceVehicle": "{delta} off your best here in the {vehicle}",
+  "@paceReferenceVehicle": {
+    "description": "Captions the Pace score with what it was measured against.",
+    "placeholders": {
+      "delta": { "type": "String" },
+      "vehicle": { "type": "String" }
+    }
+  },
+  "paceReferenceOwnBest": "{delta} off your best here",
+  "@paceReferenceOwnBest": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "paceReferenceScaled": "{delta} off your best here, adjusted from another car",
+  "@paceReferenceScaled": {
+    "description": "personal_best_scaled. Must read as an estimate.",
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "paceReferenceScaledCaveat": "That benchmark came from a different car, scaled by power-to-weight. Treat it as an estimate.",
+  "paceReferenceOnPace": "Matching your best here",
+  "paceReferenceAhead": "{delta}s quicker than your previous best here",
+  "@paceReferenceAhead": {
+    "description": "The session beat the benchmark. The Pace reference deliberately excludes the session being scored, so beating it means a new record here.",
+    "placeholders": { "delta": { "type": "String" } }
+  },
+
+  "summaryTheoreticalTitle": "You had a {theoretical} in you",
+  "@summaryTheoreticalTitle": {
+    "description": "The headline pairing: the lap the segments say was available.",
+    "placeholders": { "theoretical": { "type": "String" } }
+  },
+  "summaryTheoreticalBody": "You drove {actual} — {gap}s away, spread across the lap.",
+  "@summaryTheoreticalBody": {
+    "placeholders": {
+      "actual": { "type": "String" },
+      "gap": { "type": "String" }
+    }
+  },
+  "summaryTheoreticalLabel": "Theoretical best",
+  "summaryActualLabel": "Best lap",
+  "summaryExecution": "{percent}% executed",
+  "@summaryExecution": {
+    "description": "theoretical_best / best_lap: can the driver string it together.",
+    "placeholders": { "percent": { "type": "String" } }
+  },
+
+  "freeDriveTitle": "Free drive",
+  "freeDriveBody": "No laps to time, so there is nothing to score against. Here is the drive.",
+  "freeDriveDistance": "Distance",
+  "freeDriveDuration": "Duration",
+  "freeDrivePeakG": "Peak G",
+
+  "opportunitiesSection": "Where the time is",
+  "opportunitiesEmptyTitle": "Not available at this track",
+  "opportunitiesEmptyBody": "This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.",
+  "opportunitiesSegment": "Segment {number}",
+  "@opportunitiesSegment": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "opportunitiesAvailable": "{seconds}s available",
+  "@opportunitiesAvailable": {
+    "description": "Median minus best through this segment: time the driver has already proved they can find.",
+    "placeholders": { "seconds": { "type": "String" } }
+  },
+  "opportunitiesBacking": "over {count, plural, =1{1 clean lap} other{{count} clean laps}}",
+  "@opportunitiesBacking": {
+    "description": "A ranking built on two laps deserves visibly less trust than one built on twelve.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "opportunitiesBestOnLap": "best on lap {number}",
+  "@opportunitiesBestOnLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "opportunitiesSeeAll": "All segments",
+  "opportunitiesSourceCorners": "Segments are derived from this layout's corners — one corner each — rather than from authored split lines.",
+
+  "lapQualityClean": "Clean",
+  "lapQualityOut": "Out lap",
+  "lapQualityIn": "In lap",
+  "lapQualityTraffic": "Traffic",
+  "lapQualityIncident": "Incident",
+  "lapQualityInvalid": "Invalid",
+  "lapQualityUnclassified": "Unjudged",
+  "lapQualitySheetTitle": "Lap {number}",
+  "@lapQualitySheetTitle": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "lapQualityCleanBody": "A representative flying lap. Everything comparative is measured on these.",
+  "lapQualityOutBody": "Lap 0, or a lap that started from rest.",
+  "lapQualityInBody": "Never closed by a finish-line crossing — whatever happened between the last crossing and the timer stopping.",
+  "lapQualityTrafficBody": "Slow in one or two segments and normal elsewhere: lost to something other than the driving.",
+  "lapQualityIncidentBody": "A segment far slower than the rest, with a speed collapse inside it — a spin or an off.",
+  "lapQualityInvalidBody": "The telemetry on this lap can't be trusted.",
+  "lapQualityUnclassifiedBody": "This lap hasn't been judged. Older sessions were recorded before laps were classified, and an unjudged lap is not the same as a clean one.",
+
+  "deltaTitle": "Lap comparison",
+  "deltaAction": "Compare",
+  "deltaLapLabel": "Lap {number}",
+  "@deltaLapLabel": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "deltaAgainstSessionBest": "vs session best",
+  "deltaAgainstPersonalBest": "vs your personal best",
+  "deltaAgainstLap": "vs lap {number}",
+  "@deltaAgainstLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "deltaReferenceSheetTitle": "Compare against",
+  "deltaReferenceSessionBest": "Session best",
+  "deltaReferenceSessionBestDetail": "The quickest clean lap of this session",
+  "deltaReferencePersonalBest": "Your personal best",
+  "deltaReferencePersonalBestDetail": "Your record at this layout, whichever session set it",
+  "deltaReferenceNamedLap": "Pick a lap",
+  "deltaReferenceNamedLapDetail": "Any other clean lap in this session",
+  "deltaReferenceFromOtherSession": "This reference comes from an earlier session.",
+  "deltaAxisDistance": "Distance",
+  "deltaAxisDelta": "Delta",
+  "deltaAhead": "{delta}s ahead over the shared distance",
+  "@deltaAhead": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "deltaBehind": "{delta}s behind over the shared distance",
+  "@deltaBehind": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "deltaLevel": "Dead level over the shared distance",
+  "deltaSpeedSeries": "Speed",
+  "deltaReferenceSpeedSeries": "Reference",
+  "deltaMapLegendLap": "This lap",
+  "deltaMapLegendReference": "Reference",
+  "deltaReadoutAt": "at {distance}",
+  "@deltaReadoutAt": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "deltaDistanceMetres": "{value} m",
+  "@deltaDistanceMetres": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "deltaDistanceFeet": "{value} ft",
+  "@deltaDistanceFeet": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+
+  "analysisNoRacingLine": "Lap comparison isn't available at this track yet. This layout has no racing line, so two laps can't be lined up against each other.",
+  "analysisInvalidComparison": "Those two laps can't be compared — they don't cover the same stretch of track.",
+  "analysisNoCleanLaps": "Not enough clean laps to compare.",
+  "analysisNotAvailableHere": "This analysis isn't available on the server yet.",
+  "analysisEmptyHere": "Not available at this track",
+
+  "cornersTitle": "Corners",
+  "cornersAction": "Corners",
+  "cornersSection": "Corners",
+  "cornersEmptyTitle": "Not available at this track",
+  "cornersEmptyBody": "This layout has no corners recorded, so there is nothing to measure a corner against.",
+  "cornerLabel": "Corner {number}",
+  "@cornerLabel": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "cornerDeficit": "{speed} down",
+  "@cornerDeficit": {
+    "description": "Corners are ranked in speed, not seconds: '4 mph down in T3' is an instruction, '0.2s down' is only a diagnosis. Never convert this to a time.",
+    "placeholders": { "speed": { "type": "String" } }
+  },
+  "cornerOnPace": "At your best here",
+  "cornerApexBest": "Best apex",
+  "cornerApexMedian": "Typical apex",
+  "cornerBrakePoint": "Brake point",
+  "cornerBrakePointBest": "Best lap",
+  "cornerBrakePointMedian": "Typical",
+  "cornerBrakePointLater": "{distance} later on your best lap",
+  "@cornerBrakePointLater": {
+    "description": "brake_point_m counts metres BEFORE the apex, so fewer metres is a later brake point.",
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "cornerBrakePointEarlier": "{distance} earlier on your best lap",
+  "@cornerBrakePointEarlier": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "cornerBrakePointSame": "Same brake point on both",
+  "cornerBrakePointUnknown": "No braking detected here",
+  "cornerApexEarly": "You reach minimum speed {distance} before the apex — that's turning in early.",
+  "@cornerApexEarly": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "cornerApexLate": "You reach minimum speed {distance} past the apex.",
+  "@cornerApexLate": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "cornerApexOnPoint": "You reach minimum speed right at the apex.",
+  "cornerApexYours": "Your apex",
+  "cornerApexConfig": "The layout's apex",
+  "cornerExitAccel": "Time accelerating out",
+  "cornerExitAccelInferred": "Inferred from acceleration, not read from the throttle. A real throttle trace needs an OBD adapter.",
+  "cornerEntrySpeed": "Entry",
+  "cornerExitSpeed": "Exit",
+  "cornerMinSpeed": "Apex",
+  "cornerMaxLatG": "Peak lateral",
+  "cornerMaxBrakeG": "Peak braking",
+  "cornerGForce": "{value}G",
+  "@cornerGForce": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "cornerLapsMeasured": "{count, plural, =1{1 clean lap} other{{count} clean laps}}",
+  "@cornerLapsMeasured": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "segmentsTitle": "Segments",
+  "segmentsEmptyTitle": "Not available at this track",
+  "segmentsEmptyBody": "This layout has no split lines or corners recorded, so the lap can't be divided.",
+  "segmentsMatrixHint": "Each bar is one lap, split by segment. Your quickest time in each is highlighted.",
+  "segmentsBestBadge": "Best",
+  "segmentsLapLabel": "Lap {number}",
+  "@segmentsLapLabel": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+
+  "historyTitle": "Your bests",
+  "historyAction": "Your bests",
+  "menuHistory": "Your bests",
+  "historyEmptyTitle": "No personal bests yet",
+  "historyEmptyBody": "A clean lap at any layout becomes your record there. Record a session and this fills in.",
+  "historyNoVehicle": "No vehicle recorded",
+  "historyNoVehicleDetail": "Laps recorded without a car are kept apart — a time in an unknown car isn't comparable to one in a known car.",
+  "historyAchieved": "Set {date}",
+  "@historyAchieved": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "historyLapNumber": "Lap {number}",
+  "@historyLapNumber": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "progressTitle": "Progress",
+  "progressEmptyTitle": "Nothing to plot yet",
+  "progressEmptyBody": "Only sessions with at least one clean lap appear here — a session spent in traffic isn't evidence about pace.",
+  "progressPersonalBest": "Personal best",
+  "progressImprovedBy": "{delta}s faster than your first session here",
+  "@progressImprovedBy": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "progressSlowerBy": "{delta}s off your first session here",
+  "@progressSlowerBy": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "progressSingleSession": "One session so far. A second one gives this a direction.",
+  "progressSessionCount": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@progressSessionCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "ggTitle": "Grip",
+  "ggAction": "Grip",
+  "ggEmptyTitle": "No cornering data",
+  "ggEmptyBody": "This session's accelerometer data doesn't describe a usable friction circle.",
+  "ggPeakG": "Peak",
+  "ggRoundness": "Roundness",
+  "ggRoundnessExplainer": "How much of the friction circle the car used. This is the same figure the Control score reads — an X-shaped plot is the low score.",
+  "ggUnalignedTitle": "Axes are the phone's, not the car's",
+  "ggUnalignedBody": "The accelerometer frame couldn't be rotated into the car's, so this plot is turned by however the phone was mounted. Read the shape's size, not its angle.",
+  "ggAlignedConfidence": "Axes aligned to the car ({percent}% fit).",
+  "@ggAlignedConfidence": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "ggAxisBraking": "Braking",
+  "ggAxisAccel": "Power",
+  "ggAxisLeft": "Left",
+  "ggAxisRight": "Right",
+
+  "traceTitle": "Track map",
+  "traceAction": "Track map",
+  "traceChannelSpeed": "Speed",
+  "traceChannelLatG": "Lateral G",
+  "traceEmptyTitle": "No trace to draw",
+  "traceEmptyBody": "This session has no positioned samples for that channel.",
+  "traceLatGNeedsAlignment": "Lateral G is measured in the phone's own axes on this session, so the colours are approximate.",
+  "traceWholeSession": "Whole session",
+  "traceScaleLow": "{value} low",
+  "@traceScaleLow": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "traceScaleHigh": "{value} high",
+  "@traceScaleHigh": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+
+  "analysisMenuTitle": "Analysis",
+  "analysisMenuAction": "Analysis",
 
   "comingSoonLabel": "Coming soon"
 }

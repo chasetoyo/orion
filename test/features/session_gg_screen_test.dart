@@ -1,0 +1,101 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/sessions/presentation/session_gg_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/gg_plot.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_session.dart';
+import 'package:orion/services/http/http_providers.dart';
+
+import '../support/fake_session_store.dart';
+import '../support/scripted_http_service.dart';
+import '../support/session_fixtures.dart';
+
+void main() {
+  Widget host(Object? ggResponse) {
+    return ProviderScope(
+      overrides: <Override>[
+        sessionStoreProvider.overrideWithValue(
+          FakeSessionStore(<StoredSession>[storedSession(id: sessionId)]),
+        ),
+        httpServiceProvider.overrideWithValue(
+          ScriptedHttpService(
+            <Object?>[],
+            routes: <String, Object?>{'/analysis/gg': ggResponse},
+          ),
+        ),
+        keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppStrings.localizationsDelegates,
+        supportedLocales: AppStrings.supportedLocales,
+        home: const SessionGgScreen(sessionId: sessionId),
+      ),
+    );
+  }
+
+  testWidgets('an aligned session reports its fit quality', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(host(ggJson()));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GgPlot), findsOneWidget);
+    expect(find.text('Axes aligned to the car (78% fit).'), findsOneWidget);
+
+    // The plot is square and takes the width, so the figures under it start
+    // below the fold on a phone-sized viewport.
+    await tester.scrollUntilVisible(find.text('Roundness'), 200);
+    await tester.pumpAndSettle();
+
+    // Roundness is the same 0-1 figure the Control score reads, so the picture
+    // and the number cannot disagree.
+    expect(find.text('62%'), findsOneWidget);
+    expect(find.text('1.18G'), findsOneWidget);
+  });
+
+  testWidgets('aligned: false says the axes are the phone\'s own', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(host(ggJson(aligned: false)));
+    await tester.pumpAndSettle();
+
+    // A driver reading a mounting angle as a driving flaw is worse served than
+    // one shown nothing, so the caveat sits above the plot rather than under
+    // it — and the plot is still drawn, because its size is still real.
+    expect(
+      find.textContaining("Axes are the phone's, not the car's"),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('turned by however the phone was mounted'),
+      findsOneWidget,
+    );
+    expect(find.byType(GgPlot), findsOneWidget);
+    expect(find.textContaining('Axes aligned to the car'), findsNothing);
+  });
+
+  testWidgets('no usable friction circle is an empty state, not an error', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      host(<String, Object?>{
+        'session_id': sessionId,
+        'aligned': false,
+        'peak_g': 0.0,
+        'roundness': 0.0,
+        'sectors': <Object?>[],
+        'points': <Object?>[],
+      }),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No cornering data'), findsOneWidget);
+    expect(find.byType(GgPlot), findsNothing);
+  });
+}

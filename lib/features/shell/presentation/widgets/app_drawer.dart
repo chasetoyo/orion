@@ -14,6 +14,7 @@ import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_skeleton.dart';
 import '../../../auth/application/sign_out_controller.dart';
+import '../../../history/presentation/history_screen.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
@@ -80,6 +81,15 @@ class AppDrawer extends ConsumerWidget {
                 label: strings.menuProfile,
                 icon: Icons.person_outline_rounded,
                 onTap: () => _openProfile(context),
+              ),
+              RlListRow(
+                label: strings.menuHistory,
+                icon: Icons.emoji_events_outlined,
+                onTap: () {
+                  Navigator.of(context)
+                    ..pop()
+                    ..push(HistoryScreen.route());
+                },
               ),
               RlListRow(
                 label: strings.menuSettings,

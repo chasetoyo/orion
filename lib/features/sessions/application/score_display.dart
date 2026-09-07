@@ -1,0 +1,70 @@
+import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/session_scoring.dart';
+
+/// Turns the scoring vocabulary into the copy a screen shows.
+///
+/// Lives in `application/` rather than in a widget for the same reason
+/// `AppFailure.describe` lives on the failure: **no widget may switch on a
+/// reason to pick a sentence.** A screen asks for the label or the
+/// explanation, and gets one — including for a reason this build has never
+/// heard of, which is the case that matters most, because that is the one a
+/// naive `switch` would render as a bare dash.
+abstract final class ScoreDisplay {
+  static String label(SessionScore score, AppStrings strings) =>
+      switch (score) {
+        SessionScore.pace => strings.scorePace,
+        SessionScore.consistency => strings.scoreConsistency,
+        SessionScore.control => strings.scoreControl,
+        SessionScore.improvement => strings.scoreImprovement,
+        SessionScore.overall => strings.scoreOverall,
+      };
+
+  /// Why [score] is null, in words a driver can act on.
+  ///
+  /// [reasons] is asked twice on purpose. An unrecognised reason string still
+  /// means *the server explained itself and this build doesn't speak that
+  /// word yet* — which deserves the generic sentence, not silence. Only a
+  /// score with no entry at all returns null, and a caller that gets null has
+  /// a genuine gap rather than an unspoken one.
+  static String? explain(
+    SessionScore score,
+    ScoreReasons reasons,
+    AppStrings strings,
+  ) {
+    final ScoreReason? reason = reasons.reasonFor(score);
+    if (reason == null) {
+      return reasons.hasReasonFor(score) ? strings.scoreReasonUnknown : null;
+    }
+
+    return switch (reason) {
+      ScoreReason.noLaps => strings.scoreReasonNoLaps,
+      // The threshold differs per score — Consistency needs 3, Improvement 4 —
+      // so the sentence names the number when the score knows it rather than
+      // quoting one figure at a driver whose score needed the other.
+      ScoreReason.insufficientLaps => switch (score.minimumCleanLaps) {
+        final int minimum => strings.scoreReasonInsufficientLaps(minimum),
+        null => strings.scoreReasonInsufficientLapsGeneric,
+      },
+      ScoreReason.insufficientSamples => strings.scoreReasonInsufficientSamples,
+      ScoreReason.noReference => strings.scoreReasonNoReference,
+      ScoreReason.noGripEnvelope => strings.scoreReasonNoGripEnvelope,
+      ScoreReason.lowConfidence => strings.scoreReasonLowConfidence,
+      ScoreReason.noSubscores => strings.scoreReasonNoSubscores,
+    };
+  }
+
+  /// The sentence shown in place of a missing score, falling back to a plain
+  /// "not scored" only when the server offered no reason at all.
+  static String explainOrDefault(
+    SessionScore score,
+    ScoreReasons reasons,
+    AppStrings strings,
+  ) => explain(score, reasons, strings) ?? strings.scoreUnavailable;
+
+  /// A confidence figure as whole percent. Null in, null out — an absent
+  /// confidence is not a confidence of zero.
+  static String? confidence(double? value, AppStrings strings) {
+    if (value == null) return null;
+    return strings.scoreConfidence('${(value.clamp(0.0, 1.0) * 100).round()}');
+  }
+}

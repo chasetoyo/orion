@@ -1,5 +1,7 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/units/lap_time.dart';
 import 'package:orion/features/sessions/application/sessions_providers.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -7,8 +9,10 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/drift/app_database.dart';
 import 'package:orion/services/database/drift/drift_session_store.dart';
 import 'package:orion/services/database/session_store.dart';
+import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 
+import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -76,11 +80,117 @@ void main() {
         ]);
         final ProviderContainer container = containerFor(http);
 
-        await container.read(sessionSummaryFetchProvider(sessionId).future);
+        final SessionSummaryFetch fetch = await container.read(
+          sessionSummaryFetchProvider(sessionId).future,
+        );
 
+        // A 202 is a state, not an error: Perseus scores in the background,
+        // so the summary is genuinely on its way.
+        expect(fetch.isComputing, isTrue);
+        expect(fetch.failure, isNull);
         expect((await store.sessionById(sessionId))!.hasSummary, isFalse);
       },
     );
+  });
+
+  /// The polling tests run against the in-memory fake rather than drift: a
+  /// fake clock and a real SQLite file do not mix, and what is under test here
+  /// is the timer, not the store.
+  group('sessionSummaryFetchProvider polling', () {
+    late FakeSessionStore fake;
+
+    setUp(() {
+      fake = FakeSessionStore(<StoredSession>[storedSession(id: sessionId)]);
+    });
+
+    /// A container that is already listening.
+    ///
+    /// The subscription is the point: an `autoDispose` provider with no
+    /// listener is torn down between ticks, so a polling test that only read
+    /// it once would be measuring nothing.
+    ProviderContainer listening(ScriptedHttpService http) {
+      final ProviderContainer container =
+          ProviderContainer(
+            overrides: <Override>[
+              httpServiceProvider.overrideWithValue(http),
+              sessionStoreProvider.overrideWithValue(fake),
+            ],
+          )..listen<AsyncValue<SessionSummaryFetch>>(
+            sessionSummaryFetchProvider(sessionId),
+            (_, _) {},
+            fireImmediately: true,
+          );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    test('a still-computing response is retried, not abandoned', () {
+      fakeAsync((FakeAsync async) {
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          summaryComputingJson,
+          summaryJson(),
+        ]);
+        listening(http);
+
+        async.flushMicrotasks();
+        expect(http.paths, hasLength(1));
+
+        // The screen is still open, and the answer arrives on its own rather
+        // than making a driver leave and come back for it.
+        async
+          ..elapse(SessionSummaryFetchController.retryInterval)
+          ..flushMicrotasks();
+        expect(http.paths, hasLength(2));
+      });
+    });
+
+    test(
+      'polling is bounded rather than running for as long as the screen is',
+      () {
+        fakeAsync((FakeAsync async) {
+          // A session stuck in `active` answers the same way as one being
+          // scored, so an unbounded timer against it would never stop.
+          final ScriptedHttpService http = ScriptedHttpService(
+            <Object?>[],
+            routes: <String, Object?>{'/summary': summaryComputingJson},
+          );
+          listening(http);
+
+          async
+            ..flushMicrotasks()
+            ..elapse(const Duration(minutes: 10))
+            ..flushMicrotasks();
+
+          expect(http.paths.length, lessThanOrEqualTo(12));
+        });
+      },
+    );
+
+    test('a transport failure is reported and not retried on a timer', () {
+      fakeAsync((FakeAsync async) {
+        final ScriptedHttpService http = ScriptedHttpService(
+          <Object?>[],
+          routes: <String, Object?>{'/summary': const NetworkFailure()},
+        );
+        final ProviderContainer container = listening(http);
+
+        async
+          ..flushMicrotasks()
+          ..elapse(const Duration(minutes: 2))
+          ..flushMicrotasks();
+
+        // A driver in a paddock with no signal does not need a request every
+        // five seconds, and the screen has something to say either way.
+        expect(http.paths, hasLength(1));
+        expect(
+          container
+              .read(sessionSummaryFetchProvider(sessionId))
+              .valueOrNull
+              ?.failure,
+          isA<NetworkFailure>(),
+        );
+      });
+    });
   });
 
   group('sessionLapsProvider', () {

@@ -50,4 +50,30 @@ abstract final class ApiEndpoints {
 
   static String sessionSummary(String sessionId) =>
       '$_v1/sessions/$sessionId/summary';
+
+  // Session analysis — the time-loss group. Every one of these degrades to an
+  // empty collection at a configuration with no geometry rather than failing;
+  // [sessionDelta] is the single exception and answers 400, because there is
+  // no honest axis to compare two laps on without a racing line.
+  static String sessionOpportunities(String sessionId) =>
+      '$_v1/sessions/$sessionId/opportunities';
+
+  static String sessionSegments(String sessionId) =>
+      '$_v1/sessions/$sessionId/segments';
+
+  static String sessionCorners(String sessionId) =>
+      '$_v1/sessions/$sessionId/corners';
+
+  static String sessionDelta(String sessionId) =>
+      '$_v1/sessions/$sessionId/delta';
+
+  static String sessionGg(String sessionId) =>
+      '$_v1/sessions/$sessionId/analysis/gg';
+
+  static String sessionTrace(String sessionId) =>
+      '$_v1/sessions/$sessionId/analysis/trace';
+
+  // Driver history.
+  static const String myBests = '$_v1/me/bests';
+  static const String myProgress = '$_v1/me/progress';
 }

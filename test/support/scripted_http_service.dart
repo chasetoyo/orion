@@ -11,9 +11,21 @@ import 'package:orion/services/http/http_service.dart';
 /// rather than on Dio, this is all a provider test needs — no adapter, no
 /// serialization, no platform channel.
 class ScriptedHttpService implements HttpService {
-  ScriptedHttpService(this.script);
+  ScriptedHttpService(this.script, {this.routes = const <String, Object?>{}});
 
   final List<Object?> script;
+
+  /// Answers keyed by a path suffix, consulted before [script].
+  ///
+  /// The ordered script is fine for a screen that makes one request, and
+  /// misleading for one that makes several: a summary screen fires at laps,
+  /// opportunities and its own summary without promising an order, so a test
+  /// asserting on the second entry in a list is really asserting on a
+  /// scheduling detail. Registering by route says what a test means.
+  ///
+  /// A value here is reusable — a provider re-read after an invalidation asks
+  /// again — where a scripted entry is consumed once.
+  final Map<String, Object?> routes;
 
   /// Every path requested, in order, for assertions.
   final List<String> paths = <String>[];
@@ -100,6 +112,14 @@ class ScriptedHttpService implements HttpService {
           in (query ?? const <String, Object?>{}).entries)
         if (e.value != null) e.key: e.value,
     });
+
+    for (final MapEntry<String, Object?> route in routes.entries) {
+      if (path.endsWith(route.key)) {
+        final Object? answer = route.value;
+        if (answer is AppFailure) return Err<T>(answer);
+        return Ok<T>(decode(answer));
+      }
+    }
 
     if (script.isEmpty) {
       throw StateError('ScriptedHttpService ran out of responses at $path');

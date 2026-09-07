@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -25,8 +26,13 @@ import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
-import 'session_analysis_screen.dart';
-import 'widgets/rating_radar.dart';
+import 'session_segments_screen.dart';
+import 'widgets/analysis_menu_sheet.dart';
+import 'widgets/free_drive_card.dart';
+import 'widgets/lap_quality_sheet.dart';
+import 'widgets/opportunities_section.dart';
+import 'widgets/session_scores.dart';
+import 'widgets/theoretical_best_card.dart';
 
 /// A session's scored summary and lap list.
 class SessionSummaryScreen extends ConsumerWidget {
@@ -43,17 +49,20 @@ class SessionSummaryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    // Fired for its side effect only — see the provider's own doc comment.
-    // A failure here surfaces through this same AsyncValue's error branch.
-    final AsyncValue<void> fetch = ref.watch(
+    // Watched for its side effect — it fills in a summary the background sync
+    // hasn't reached, and keeps asking while the server is still computing
+    // one. Its failure is carried in the value rather than thrown, because a
+    // `202` is a state and only a transport failure is an error.
+    final AsyncValue<SessionSummaryFetch> fetch = ref.watch(
       sessionSummaryFetchProvider(sessionId),
     );
+    final AppFailure? fetchFailure = fetch.valueOrNull?.failure;
     final AsyncValue<StoredSession?> session = ref.watch(
       sessionByIdProvider(sessionId),
     );
     final StoredSession? value = session.valueOrNull;
-    final AsyncValue<StoredSession?> combined = fetch.hasError
-        ? AsyncError<StoredSession?>(fetch.error!, fetch.stackTrace!)
+    final AsyncValue<StoredSession?> combined = fetchFailure != null
+        ? AsyncError<StoredSession?>(fetchFailure, StackTrace.current)
         : session;
 
     return RlScaffold(
@@ -64,10 +73,9 @@ class SessionSummaryScreen extends ConsumerWidget {
         actions: <Widget>[
           RlIconButton(
             icon: const Icon(Icons.insights_outlined, size: 20),
-            semanticLabel: strings.analysisAction,
-            onPressed: () => Navigator.of(
-              context,
-            ).push(SessionAnalysisScreen.route(sessionId)),
+            semanticLabel: strings.analysisMenuAction,
+            onPressed: () =>
+                showAnalysisMenuSheet(context: context, sessionId: sessionId),
           ),
           // Only once the session has resolved: exporting needs its name and
           // start time for the file name, and a button that works before the
@@ -170,6 +178,8 @@ class _SummaryBody extends ConsumerWidget {
       sessionExportControllerProvider(sessionId),
     );
 
+    final StoredSessionSummary? summary = session.summary;
+
     return CustomScrollView(
       slivers: <Widget>[
         // Inline, next to what produced it — the export button is in the bar
@@ -195,9 +205,23 @@ class _SummaryBody extends ConsumerWidget {
               AppSpacing.gutter,
               0,
             ),
-            child: session.hasSummary
-                ? _ScoredSummary(summary: session.summary!, units: units)
-                : _Unscored(session: session),
+            child: switch (summary) {
+              null => _Unscored(session: session),
+              // The free drive branch comes first and is decided by the
+              // server's own `no_laps` reason rather than by the session type:
+              // the reason is what the scorer actually concluded, and a
+              // session recorded before the type column existed still has one.
+              final StoredSessionSummary s when s.isFreeDrive => FreeDriveCard(
+                summary: s,
+                units: units,
+                wallClock: _wallClockOf(session),
+              ),
+              final StoredSessionSummary s => _ScoredSummary(
+                sessionId: sessionId,
+                summary: s,
+                units: units,
+              ),
+            },
           ),
         ),
 
@@ -229,6 +253,17 @@ class _SummaryBody extends ConsumerWidget {
         const SliverPadding(padding: EdgeInsets.only(bottom: AppSpacing.xl)),
       ],
     );
+  }
+
+  /// Wall-clock length, for the free-drive card. `totalTimeMs` sums lap
+  /// durations and is therefore zero on a drive that never crossed a line, so
+  /// the only honest duration is the one the session itself carries.
+  static Duration? _wallClockOf(StoredSession session) {
+    final DateTime? start = session.startedAt;
+    final DateTime? end = session.endedAt;
+    if (start == null || end == null) return null;
+    final Duration elapsed = end.difference(start);
+    return elapsed.isNegative ? null : elapsed;
   }
 
   List<Widget> _lapSlivers({
@@ -321,48 +356,45 @@ class _Unscored extends StatelessWidget {
   }
 }
 
+/// A scored circuit session, in the order the data earns.
+///
+/// Theoretical best first, because *"you had a 1:52.3 in you"* is the most
+/// motivating thing here and every serious tool leads with it. Then where the
+/// time actually went. Only then the scores — which describe the session,
+/// where the two above it say what to do about it.
 class _ScoredSummary extends StatelessWidget {
-  const _ScoredSummary({required this.summary, required this.units});
+  const _ScoredSummary({
+    required this.sessionId,
+    required this.summary,
+    required this.units,
+  });
 
+  final String sessionId;
   final StoredSessionSummary summary;
   final UnitSystem units;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        RlSectionHeader(label: strings.sessionSummaryRatingSection),
-        Center(
-          child: RatingRadar(
-            performance: summary.scorePerformance ?? 0,
-            consistency: summary.scoreConsistency ?? 0,
-            handling: summary.scoreHandling ?? 0,
-            performanceLabel: strings.sessionSummaryScorePerformance,
-            consistencyLabel: strings.sessionSummaryScoreConsistency,
-            handlingLabel: strings.sessionSummaryScoreHandling,
-          ),
+        if (TheoreticalBestCard.canRender(summary)) ...<Widget>[
+          TheoreticalBestCard(summary: summary),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+
+        OpportunitiesSection(
+          sessionId: sessionId,
+          onSeeAll: () => Navigator.of(
+            context,
+          ).push(SessionSegmentsScreen.route(sessionId)),
         ),
-        if (summary.scoreOverall case final double overall)
-          Center(
-            child: Column(
-              children: <Widget>[
-                Text(
-                  overall.toStringAsFixed(1),
-                  style: AppTypography.numeric(size: 32, color: palette.ink),
-                ),
-                Text(
-                  strings.sessionSummaryScoreOverall,
-                  style: context.typography.labelMedium?.copyWith(
-                    color: palette.inkFaint,
-                  ),
-                ),
-              ],
-            ),
-          ),
+
+        const SizedBox(height: AppSpacing.lg),
+        SessionScores(summary: summary),
+
         const SizedBox(height: AppSpacing.lg),
         GridView.count(
           crossAxisCount: 2,
@@ -446,6 +478,11 @@ class _LapRow extends StatelessWidget {
         ? lap.duration!.deltaLabel(best!.duration!)
         : null;
 
+    // A lap that isn't clean is dimmed and named. `unclassified` is dimmed
+    // too — it has not been judged, and letting it read as clean would launder
+    // every session recorded before the classifier existed.
+    final bool isClean = lap.quality.isClean;
+
     final Widget content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.gutter,
@@ -454,11 +491,25 @@ class _LapRow extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Expanded(
-            child: Text(
-              label,
-              style: context.typography.bodyLarge?.copyWith(
-                color: tone ?? palette.ink,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: context.typography.bodyLarge?.copyWith(
+                    color: tone ?? (isClean ? palette.ink : palette.inkMuted),
+                  ),
+                ),
+                if (!isClean) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    LapQualityCopy.label(lap.quality, strings),
+                    style: context.typography.labelSmall?.copyWith(
+                      color: palette.inkFaint,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           if (delta != null) ...<Widget>[
@@ -472,15 +523,24 @@ class _LapRow extends StatelessWidget {
           ],
           Text(
             lap.duration?.label ?? '—',
-            style: AppTypography.numeric(size: 16, color: tone ?? palette.ink),
+            style: AppTypography.numeric(
+              size: 16,
+              color: tone ?? (isClean ? palette.ink : palette.inkMuted),
+            ),
           ),
         ],
       ),
     );
 
-    if (onTap == null) return content;
+    // A non-clean lap's tap explains the verdict; a clean one plays back.
+    // Both are the same gesture on purpose — the row always answers.
+    final VoidCallback? action = isClean
+        ? onTap
+        : () => showLapQualitySheet(context, lap);
+
+    if (action == null) return content;
     return RlPressable(
-      onPressed: onTap,
+      onPressed: action,
       scale: 0.99,
       semanticLabel: label,
       child: content,
