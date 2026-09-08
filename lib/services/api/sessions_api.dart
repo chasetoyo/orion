@@ -39,23 +39,17 @@ class SessionsApi {
   /// Each session arrives with the card projection embedded, so a list screen
   /// renders from this one call rather than one `/summary` per row.
   ///
-  /// [updatedAfter] switches the call to incremental sync, and changes the
-  /// ordering server-side from `started_at DESC` to `updated_at ASC` so page
-  /// boundaries line up with the watermark it returns. It covers analysis as
-  /// well as edits: a summary write touches its session's `updated_at` in the
-  /// same transaction, so a re-scored session appears in the delta.
+  /// **The endpoint's `updated_after` delta is deliberately not offered.** It
+  /// can only add or change rows — every response hard-filters `deleted =
+  /// false` — so a client syncing incrementally cannot see a deletion at all.
+  /// `SessionSyncController` lists the catalog in full for exactly that reason.
   Future<Result<ApiSessionPage>> listSessions({
-    DateTime? updatedAfter,
     int limit = pageSize,
     int offset = 0,
   }) {
     return _http.get<ApiSessionPage>(
       ApiEndpoints.sessions,
-      query: <String, Object?>{
-        'limit': limit,
-        'offset': offset,
-        'updated_after': updatedAfter?.toUtc().toIso8601String(),
-      },
+      query: <String, Object?>{'limit': limit, 'offset': offset},
       // A hundred sessions per page, and a full rebuild walks every one of
       // them. See [ApiTimeouts.bulk].
       timeout: ApiTimeouts.bulk,
@@ -76,25 +70,23 @@ class SessionsApi {
 
   /// `GET /api/v1/sessions/{id}/summary`.
   ///
-  /// A summary that isn't ready is a *state*, not a failure, so both a `202`
-  /// ("computing") and the "not yet closed" `404` come back as `Ok(null)`
-  /// rather than an [Err] — a caller checking `result.valueOrNull == null`
-  /// can't tell those two apart, and by the time this is called the session id
-  /// came from our own list, so a genuine "not found" 404 is functionally the
-  /// same outcome: nothing to show yet.
-  Future<Result<ApiSessionSummary?>> summary(String sessionId) async {
-    final Result<ApiSessionSummary?> result = await _http
-        .get<ApiSessionSummary?>(
-          ApiEndpoints.sessionSummary(sessionId),
-          decode: _decodeSummary,
-        );
-    return switch (result) {
-      Ok<ApiSessionSummary?>() => result,
-      Err<ApiSessionSummary?>(:final AppFailure failure) =>
-        failure is NotFoundFailure
-            ? const Ok<ApiSessionSummary?>(null)
-            : result,
-    };
+  /// A `202` is a *state*, not a failure — the server is computing the summary
+  /// and it will arrive — so it comes back as `Ok(null)`, which is the one
+  /// outcome worth asking about again shortly.
+  ///
+  /// **A `404` is not folded into that.** It used to be, on the reasoning that
+  /// the id came from our own list so "not found" could only mean "not yet
+  /// closed". Soft deletion breaks that: a session deleted here or on another
+  /// device answers 404 on this route for good, and dressed up as "still
+  /// computing" it bought a poll that could never succeed. It stays an [Err]
+  /// and the caller decides what it means — see `SessionSummaryFetchController`,
+  /// which reads the stored session's status to tell an open session from a
+  /// gone one, and retries neither.
+  Future<Result<ApiSessionSummary?>> summary(String sessionId) {
+    return _http.get<ApiSessionSummary?>(
+      ApiEndpoints.sessionSummary(sessionId),
+      decode: _decodeSummary,
+    );
   }
 
   /// How long to allow a backfill upload.
@@ -399,33 +391,22 @@ class SessionsApi {
   }
 }
 
-/// One page of `GET /api/v1/sessions`, and the watermark to sync from next.
+/// One page of `GET /api/v1/sessions`.
+///
+/// The response also carries a `synced_through` watermark, which nothing here
+/// reads: it exists to be sent back as `updated_after`, and this client never
+/// sends one. See [SessionsApi.listSessions].
 @immutable
 class ApiSessionPage {
-  const ApiSessionPage({required this.sessions, this.syncedThrough});
+  const ApiSessionPage({required this.sessions});
 
   factory ApiSessionPage.fromJson(Map<String, Object?> json) {
     return ApiSessionPage(
       sessions: json.objectList('sessions', ApiSession.fromJson),
-      syncedThrough: json.dateTimeOrNull('synced_through'),
     );
   }
 
   final List<ApiSession> sessions;
-
-  /// Where this response leaves the sync, to be sent back as `updated_after`.
-  /// Null unless the request carried one — a full listing has no watermark to
-  /// offer, since it made no claim about a starting point.
-  ///
-  /// **This is the only acceptable source of the next `updated_after`.**
-  /// Perseus builds it from the rows it actually returned, less a two-second
-  /// overlap, because `updated_at` is assigned at transaction start: a write
-  /// that commits after this read can carry a timestamp before the newest row
-  /// in it, and a watermark taken from the device clock or from the newest
-  /// `updated_at` seen would step straight over that write and lose it for
-  /// good. The overlap's price is that each sync re-delivers a row or two
-  /// already held, which an upsert by id absorbs without noticing.
-  final DateTime? syncedThrough;
 }
 
 final Provider<SessionsApi> sessionsApiProvider = Provider<SessionsApi>(

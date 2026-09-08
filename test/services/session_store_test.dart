@@ -327,25 +327,6 @@ void main() {
     });
   });
 
-  group('latestUpdatedAt', () {
-    test('is null on an empty catalog', () async {
-      expect(await store.latestUpdatedAt(), isNull);
-    });
-
-    test('is the newest updated_at held', () async {
-      await store.upsertSessions(<ApiSession>[
-        ApiSession.fromJson(
-          sessionJson(id: 'older', updatedAt: DateTime.utc(2026, 9)),
-        ),
-        ApiSession.fromJson(
-          sessionJson(id: 'newer', updatedAt: DateTime.utc(2026, 9, 6)),
-        ),
-      ]);
-
-      expect(await store.latestUpdatedAt(), DateTime.utc(2026, 9, 6));
-    });
-  });
-
   group('summary status', () {
     test('round-trips through the cache', () async {
       await store.upsertSessions(<ApiSession>[

@@ -9,18 +9,18 @@ import 'stored_session.dart';
 /// against an in-memory implementation without a native SQLite build.
 abstract interface class SessionStore {
   /// Merges a synced page into whatever is already stored, **including the
-  /// card projection each session carries.** Idempotent — an incremental sync
-  /// deliberately re-delivers rows already held, and an offset-paginated page
-  /// can repeat one, so neither may fail.
+  /// card projection each session carries.** Idempotent — an offset-paginated
+  /// page can hand back a row already held, so a repeat may not fail.
   ///
   /// A projection never demotes a summary already fetched in full: it writes
   /// its own handful of columns and leaves the rest of the row alone. See
   /// [StoredSessionSummary.isDetailed].
   Future<void> upsertSessions(List<ApiSession> sessions);
 
-  /// Replaces the session catalog atomically, same role as
-  /// `TrackStore.replaceAll`: it is the only thing that can notice a deletion,
-  /// because no listing and no delta ever reports one.
+  /// Replaces the session catalog atomically. **This is how the app learns a
+  /// session was deleted** — no listing ever reports one, so an absence is the
+  /// only evidence there is, and it counts only against a complete response.
+  /// Every session sync goes through here for that reason.
   ///
   /// Only [SessionRows] is replaced — the embedded projections are upserted as
   /// in [upsertSessions]. Cached summaries, laps and samples for a session that
@@ -57,16 +57,6 @@ abstract interface class SessionStore {
   Future<List<StoredLap>> lapsFor(String sessionId);
 
   Future<List<StoredSample>> samplesFor(String sessionId, int lapNumber);
-
-  /// The newest `updated_at` held locally, or null when nothing is stored.
-  ///
-  /// **Not a sync watermark.** A row's `updated_at` is assigned at transaction
-  /// start, so a write that commits after a read can carry a timestamp before
-  /// the newest row in it — sending this as `updated_after` would step over
-  /// that write permanently. The server's own `synced_through` is the
-  /// watermark; this only seeds the first delta after a full rebuild, and is
-  /// backdated well past the inversion before it is sent.
-  Future<DateTime?> latestUpdatedAt();
 
   /// Removes one session and everything hanging off it.
   ///

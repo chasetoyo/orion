@@ -49,34 +49,7 @@ void main() {
       expect((result as Ok<ApiSessionPage>).value.sessions, isEmpty);
     });
 
-    test('updated_after goes out as RFC3339 UTC', () async {
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        <String, Object?>{'sessions': <Object?>[], 'total_count': 0},
-      ]);
-
-      await SessionsApi(
-        http,
-      ).listSessions(updatedAfter: DateTime.utc(2026, 9, 7, 18, 22, 2));
-
-      expect(http.queries.single['updated_after'], '2026-09-07T18:22:02.000Z');
-    });
-
-    test('a full listing carries no watermark to hand back', () async {
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        <String, Object?>{
-          'sessions': <Object?>[sessionJson()],
-          'total_count': 1,
-        },
-      ]);
-
-      final Result<ApiSessionPage> result = await SessionsApi(
-        http,
-      ).listSessions();
-
-      expect((result as Ok<ApiSessionPage>).value.syncedThrough, isNull);
-    });
-
-    test('synced_through is read off the envelope', () async {
+    test('a watermark on the envelope is ignored, not stored', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
         <String, Object?>{
           'sessions': <Object?>[sessionJson()],
@@ -87,12 +60,11 @@ void main() {
 
       final Result<ApiSessionPage> result = await SessionsApi(
         http,
-      ).listSessions(updatedAfter: DateTime.utc(2026, 9, 7));
+      ).listSessions();
 
-      expect(
-        (result as Ok<ApiSessionPage>).value.syncedThrough?.toUtc(),
-        DateTime.utc(2026, 9, 7, 18, 22, 2),
-      );
+      // Nothing sends `updated_after`, so nothing needs the watermark that
+      // would be sent back with it.
+      expect((result as Ok<ApiSessionPage>).value.sessions, hasLength(1));
     });
   });
 
@@ -120,20 +92,19 @@ void main() {
       expect((result as Ok<ApiSessionSummary?>).value, isNull);
     });
 
-    test(
-      'a "not yet closed"/"not found" 404 is Ok(null), not an Err',
-      () async {
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          const NotFoundFailure(),
-        ]);
-        final SessionsApi api = SessionsApi(http);
+    test('a 404 stays an Err — it is not a summary on its way', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        const NotFoundFailure(),
+      ]);
+      final SessionsApi api = SessionsApi(http);
 
-        final Result<ApiSessionSummary?> result = await api.summary(sessionId);
+      final Result<ApiSessionSummary?> result = await api.summary(sessionId);
 
-        expect(result, isA<Ok<ApiSessionSummary?>>());
-        expect((result as Ok<ApiSessionSummary?>).value, isNull);
-      },
-    );
+      expect(
+        (result as Err<ApiSessionSummary?>).failure,
+        isA<NotFoundFailure>(),
+      );
+    });
 
     test('any other failure still propagates as an Err', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[

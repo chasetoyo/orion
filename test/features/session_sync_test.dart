@@ -17,19 +17,12 @@ import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
 /// One page of `GET /api/v1/sessions`.
-///
-/// [syncedThrough] is what the server sends only when the request carried
-/// `updated_after`, so a fixture standing in for a full listing leaves it out.
-Map<String, Object?> _page(
-  List<Map<String, Object?>> sessions, {
-  DateTime? syncedThrough,
-}) {
+Map<String, Object?> _page(List<Map<String, Object?>> sessions) {
   return <String, Object?>{
     'sessions': sessions,
     'limit': SessionsApi.pageSize,
     'offset': 0,
     'total_count': sessions.length,
-    'synced_through': ?syncedThrough?.toIso8601String(),
   };
 }
 
@@ -86,18 +79,29 @@ void main() {
     expect(http.paths, <String>['/api/v1/sessions']);
   });
 
-  test(
-    'a cold start sends no updated_after — there is nothing to sync from',
-    () async {
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
-      ]);
+  test('never sends updated_after, on any sync', () async {
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
+    ]);
+    final ProviderContainer container = containerFor(http);
+    final SessionSyncController controller = container.read(
+      sessionSyncControllerProvider.notifier,
+    );
 
-      await syncWith(http);
+    await controller.sync(now: DateTime.utc(2026, 9, 7, 18));
 
-      expect(http.queries.single.containsKey('updated_after'), isFalse);
-    },
-  );
+    final ScriptedHttpService second = ScriptedHttpService(<Object?>[
+      _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
+    ]);
+    await containerFor(second)
+        .read(sessionSyncControllerProvider.notifier)
+        .sync(now: DateTime.utc(2026, 9, 7, 18, 1));
+
+    // A delta hard-filters deleted rows, so it can only ever add or change
+    // one. Asking for it at all would make a deletion invisible.
+    expect(http.queries.single.containsKey('updated_after'), isFalse);
+    expect(second.queries.single.containsKey('updated_after'), isFalse);
+  });
 
   test('pages until a short page comes back', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
@@ -321,184 +325,34 @@ void main() {
     });
   });
 
-  group('incremental sync', () {
-    /// A first sync, so the watermark and the full-sync stamp are both set.
-    Future<void> primeCatalog({DateTime? now}) {
-      return syncWith(
-        ScriptedHttpService(<Object?>[
-          _page(<Map<String, Object?>>[
-            sessionJson(updatedAt: DateTime.utc(2026, 9, 7, 18)),
-          ]),
-        ]),
-        now: now ?? DateTime.utc(2026, 9, 7, 18, 30),
-      );
-    }
-
-    test('a full rebuild seeds a watermark the next sync can send', () async {
-      await primeCatalog();
-
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        _page(const <Map<String, Object?>>[]),
-      ]);
-      await syncWith(http, now: DateTime.utc(2026, 9, 7, 19));
-
-      // Backdated well past the newest row, because a row timestamp is not a
-      // watermark: five minutes behind 18:00.
-      expect(
-        DateTime.parse(http.queries.single['updated_after']! as String).toUtc(),
-        DateTime.utc(2026, 9, 7, 17, 55),
-      );
-    });
-
-    test('the server watermark replaces the seed and is sent next', () async {
-      await primeCatalog();
-
-      await syncWith(
-        ScriptedHttpService(<Object?>[
-          _page(<Map<String, Object?>>[
-            sessionJson(id: 'changed'),
-          ], syncedThrough: DateTime.utc(2026, 9, 7, 18, 22, 2)),
-        ]),
-        now: DateTime.utc(2026, 9, 7, 19),
-      );
-
-      final ScriptedHttpService third = ScriptedHttpService(<Object?>[
-        _page(const <Map<String, Object?>>[]),
-      ]);
-      await syncWith(third, now: DateTime.utc(2026, 9, 7, 19, 30));
-
-      expect(
-        DateTime.parse(
-          third.queries.single['updated_after']! as String,
-        ).toUtc(),
-        DateTime.utc(2026, 9, 7, 18, 22, 2),
-      );
-    });
-
-    test(
-      'a delta walk keeps the furthest watermark, not the last page',
-      () async {
-        await primeCatalog();
-
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          _page(_fullPage(), syncedThrough: DateTime.utc(2026, 9, 7, 20)),
-          _page(<Map<String, Object?>>[
-            sessionJson(id: 'tail'),
-          ], syncedThrough: DateTime.utc(2026, 9, 7, 19)),
-        ]);
-        await syncWith(http, now: DateTime.utc(2026, 9, 7, 21));
-
-        expect(
-          DateTime.parse(prefs.getString('sessions.syncedThrough')!).toUtc(),
-          DateTime.utc(2026, 9, 7, 20),
-        );
-      },
-    );
-
-    test('a delta adds and updates without dropping what it omits', () async {
-      await primeCatalog();
-
-      await syncWith(
-        ScriptedHttpService(<Object?>[
-          _page(<Map<String, Object?>>[
-            sessionJson(id: 'newly-scored', summary: summaryBriefJson()),
-          ], syncedThrough: DateTime.utc(2026, 9, 7, 18, 30)),
-        ]),
-        now: DateTime.utc(2026, 9, 7, 19),
-      );
-
-      expect(await store.count(), 2);
-      expect(
-        await store.sessionById(sessionId),
-        isNotNull,
-        reason: 'absent from a delta means unchanged, never deleted',
-      );
-    });
-
-    test('a re-delivered row is a no-op, not a duplicate', () async {
-      await primeCatalog();
-
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[
-          sessionJson(updatedAt: DateTime.utc(2026, 9, 7, 18)),
-        ], syncedThrough: DateTime.utc(2026, 9, 7, 18, 30)),
-      ]);
-      await syncWith(http, now: DateTime.utc(2026, 9, 7, 19));
-
-      expect(await store.count(), 1);
-      expect(
-        containerFor(http).read(sessionSyncControllerProvider).failure,
-        isNull,
-      );
-    });
-
-    test('an empty delta writes nothing and keeps the catalog', () async {
-      await primeCatalog();
-
-      await syncWith(
-        ScriptedHttpService(<Object?>[
-          _page(
-            const <Map<String, Object?>>[],
-            syncedThrough: DateTime.utc(2026, 9, 7, 18, 30),
-          ),
-        ]),
-        now: DateTime.utc(2026, 9, 7, 19),
-      );
-
-      expect(await store.count(), 1);
-    });
-  });
-
   group('deletion reconciliation', () {
-    test('a delta cannot notice a deletion, and a rebuild does', () async {
+    test('a session deleted upstream goes on the very next sync', () async {
       final DateTime firstRun = DateTime.utc(2026, 9, 7, 18, 30);
       await syncWith(
         ScriptedHttpService(<Object?>[
           _page(<Map<String, Object?>>[
-            sessionJson(id: 'stays', updatedAt: DateTime.utc(2026, 9, 7, 18)),
-            sessionJson(
-              id: 'vanishes',
-              updatedAt: DateTime.utc(2026, 9, 7, 18),
-            ),
+            sessionJson(id: 'stays'),
+            sessionJson(id: 'vanishes'),
           ]),
         ]),
         now: firstRun,
       );
       expect(await store.count(), 2);
 
-      // Same day: a delta, which excludes soft-deleted rows entirely and so
-      // says nothing at all about the one that went.
+      // Minutes later, not a day: there is no rebuild interval to wait out any
+      // more, because there is nothing else the sync could have been doing.
       await syncWith(
         ScriptedHttpService(<Object?>[
-          _page(
-            const <Map<String, Object?>>[],
-            syncedThrough: DateTime.utc(2026, 9, 7, 18, 30),
-          ),
+          _page(<Map<String, Object?>>[sessionJson(id: 'stays')]),
         ]),
-        now: firstRun.add(const Duration(hours: 1)),
-      );
-      expect(
-        await store.count(),
-        2,
-        reason: 'a delta must not infer deletions',
+        now: firstRun.add(const Duration(minutes: 1)),
       );
 
-      // Past the rebuild interval: a full listing, which is the only thing
-      // that can.
-      final ScriptedHttpService rebuild = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[sessionJson(id: 'stays')]),
-      ]);
-      await syncWith(
-        rebuild,
-        now: firstRun.add(SessionSyncController.fullResyncInterval),
-      );
-
-      expect(rebuild.queries.single.containsKey('updated_after'), isFalse);
       expect(await store.count(), 1);
       expect(await store.sessionById('vanishes'), isNull);
     });
 
-    test('a rebuild keeps the detailed summaries it already has', () async {
+    test('a sync keeps the detailed summaries it already has', () async {
       await syncWith(
         ScriptedHttpService(<Object?>[
           _page(<Map<String, Object?>>[sessionJson()]),

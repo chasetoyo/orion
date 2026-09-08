@@ -201,16 +201,6 @@ class DriftSessionStore implements SessionStore {
   }
 
   @override
-  Future<DateTime?> latestUpdatedAt() async {
-    final Expression<DateTime> newest = _db.sessionRows.updatedAt.max();
-    final TypedResult row = await (_db.selectOnly(
-      _db.sessionRows,
-    )..addColumns(<Expression<Object>>[newest])).getSingle();
-    // SQLite has no timezone; drift hands back local time.
-    return row.read(newest)?.toUtc();
-  }
-
-  @override
   Future<int> count() async {
     final Expression<int> total = _db.sessionRows.id.count();
     final TypedResult row = await (_db.selectOnly(

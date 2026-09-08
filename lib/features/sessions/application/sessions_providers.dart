@@ -229,11 +229,16 @@ class SessionSummaryFetch {
 /// retried, on a fixed interval, for as long as a driver is plausibly still
 /// looking at the screen.
 ///
-/// The polling is deliberately bounded rather than indefinite. A session stuck
-/// in `active` answers the same way as one mid-scoring, and an unbounded timer
-/// against that would run for as long as the screen stayed open. After
+/// The polling is deliberately bounded rather than indefinite: after
 /// [_maxAttempts] the screen keeps its quiet "scoring in progress" state and
 /// the next sync — or the next visit — picks it up.
+///
+/// **Only a `202` is polled.** A `404` is the other thing this route answers,
+/// and neither of its two causes resolves while the screen is open: the session
+/// is still open server-side and has nothing to compute yet, or it is gone.
+/// Deletion is a soft delete, so a session deleted on another device answers
+/// 404 here for good — a dozen requests over the next minute cannot change
+/// that, and the driver watching them go out gets nothing for it.
 class SessionSummaryFetchController
     extends AutoDisposeFamilyAsyncNotifier<SessionSummaryFetch, String> {
   /// Long enough not to hammer a server that is mid-computation, short enough
@@ -273,10 +278,20 @@ class SessionSummaryFetchController
         return const SessionSummaryFetch();
 
       case Ok<ApiSessionSummary?>():
-        // 202 (still computing) or 404 (not yet closed). Nothing to store, and
-        // nothing to apologise for — ask again shortly.
+        // 202: scoring is under way. Nothing to store, and nothing to
+        // apologise for — ask again shortly.
         _scheduleRetry();
         return const SessionSummaryFetch(isComputing: true);
+
+      case Err<ApiSessionSummary?>(failure: final NotFoundFailure failure):
+        // A session the server still has open has no summary yet, which is the
+        // same quiet state as one mid-scoring; anything else 404ing is a
+        // session this account no longer has. Neither is polled — see the class
+        // comment — so the stored status is the only thing that decides which
+        // of the two the driver is told about.
+        return _isOpen(cached)
+            ? const SessionSummaryFetch(isComputing: true)
+            : SessionSummaryFetch(failure: failure);
 
       case Err<ApiSessionSummary?>(:final AppFailure failure):
         // A transport failure is the screen's to report, and is not retried on
@@ -285,6 +300,11 @@ class SessionSummaryFetchController
         return SessionSummaryFetch(failure: failure);
     }
   }
+
+  /// Whether the server was still recording into this session last we heard.
+  static bool _isOpen(StoredSession? session) =>
+      session?.status == SessionStatus.staging ||
+      session?.status == SessionStatus.active;
 
   void _scheduleRetry() {
     if (_attempts >= _maxAttempts) return;

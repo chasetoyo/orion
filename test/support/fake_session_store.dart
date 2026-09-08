@@ -191,17 +191,6 @@ class FakeSessionStore implements SessionStore {
     String sessionId,
     int lapNumber,
   ) async => _samples[sessionId]?[lapNumber] ?? const <StoredSample>[];
-
-  @override
-  Future<DateTime?> latestUpdatedAt() async {
-    DateTime? newest;
-    for (final StoredSession session in _sessions) {
-      final DateTime? updated = session.updatedAt;
-      if (updated == null) continue;
-      if (newest == null || updated.isAfter(newest)) newest = updated;
-    }
-    return newest;
-  }
 }
 
 /// Builds a [StoredSession] without going through the API models.
