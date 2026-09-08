@@ -366,6 +366,11 @@
   "sessionSummaryLapColumnDelta": "Delta",
   "sessionSummaryScoringTitle": "Scoring in progress",
   "sessionSummaryScoringBody": "Check back shortly — this can take a minute right after a session closes.",
+  "sessionSummaryScoringStalledTitle": "Scoring didn't finish",
+  "sessionSummaryScoringStalledBody": "Your laps and telemetry are safe. Scoring stopped after several failed attempts.",
+  "@sessionSummaryScoringStalledBody": {
+    "description": "Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. There is no client-side retry, so this states the position rather than offering an action."
+  },
   "sessionSummaryUnscoredTitle": "No lap scoring",
   "sessionSummaryUnscoredBody": "A {discipline} isn't timed against a start line, so there are no laps to score. The whole drive is below.",
   "@sessionSummaryUnscoredBody": {

@@ -21,14 +21,17 @@ void main() {
       ]);
       final SessionsApi api = SessionsApi(http);
 
-      final Result<List<ApiSession>> result = await api.listSessions();
+      final Result<ApiSessionPage> result = await api.listSessions();
 
-      expect(result, isA<Ok<List<ApiSession>>>());
-      expect((result as Ok<List<ApiSession>>).value.single.id, sessionId);
+      expect(result, isA<Ok<ApiSessionPage>>());
+      expect(
+        (result as Ok<ApiSessionPage>).value.sessions.single.id,
+        sessionId,
+      );
       expect(http.queries.single['limit'], SessionsApi.pageSize);
       expect(http.queries.single['offset'], 0);
-      // There is no updated_after for sessions — the server doesn't support
-      // one — so nothing should ever be sent.
+      // Omitted rather than sent empty: no `updated_after` is what asks for a
+      // full listing, which is the only response that can reveal a deletion.
       expect(http.queries.single.containsKey('updated_after'), isFalse);
       // A hundred sessions is more than the five seconds an ordinary call
       // gets, so the list asks for its own ceiling.
@@ -41,9 +44,55 @@ void main() {
       ]);
       final SessionsApi api = SessionsApi(http);
 
-      final Result<List<ApiSession>> result = await api.listSessions();
+      final Result<ApiSessionPage> result = await api.listSessions();
 
-      expect((result as Ok<List<ApiSession>>).value, isEmpty);
+      expect((result as Ok<ApiSessionPage>).value.sessions, isEmpty);
+    });
+
+    test('updated_after goes out as RFC3339 UTC', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{'sessions': <Object?>[], 'total_count': 0},
+      ]);
+
+      await SessionsApi(
+        http,
+      ).listSessions(updatedAfter: DateTime.utc(2026, 9, 7, 18, 22, 2));
+
+      expect(http.queries.single['updated_after'], '2026-09-07T18:22:02.000Z');
+    });
+
+    test('a full listing carries no watermark to hand back', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{
+          'sessions': <Object?>[sessionJson()],
+          'total_count': 1,
+        },
+      ]);
+
+      final Result<ApiSessionPage> result = await SessionsApi(
+        http,
+      ).listSessions();
+
+      expect((result as Ok<ApiSessionPage>).value.syncedThrough, isNull);
+    });
+
+    test('synced_through is read off the envelope', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{
+          'sessions': <Object?>[sessionJson()],
+          'total_count': 1,
+          'synced_through': '2026-09-07T18:22:02Z',
+        },
+      ]);
+
+      final Result<ApiSessionPage> result = await SessionsApi(
+        http,
+      ).listSessions(updatedAfter: DateTime.utc(2026, 9, 7));
+
+      expect(
+        (result as Ok<ApiSessionPage>).value.syncedThrough?.toUtc(),
+        DateTime.utc(2026, 9, 7, 18, 22, 2),
+      );
     });
   });
 
@@ -61,7 +110,7 @@ void main() {
 
     test('a 202 "computing" body is Ok(null), not an error', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        summaryComputingJson,
+        summaryComputingJson(),
       ]);
       final SessionsApi api = SessionsApi(http);
 

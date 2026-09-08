@@ -76,7 +76,7 @@ void main() {
         ]);
 
         final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          summaryComputingJson,
+          summaryComputingJson(),
         ]);
         final ProviderContainer container = containerFor(http);
 
@@ -127,7 +127,7 @@ void main() {
     test('a still-computing response is retried, not abandoned', () {
       fakeAsync((FakeAsync async) {
         final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          summaryComputingJson,
+          summaryComputingJson(),
           summaryJson(),
         ]);
         listening(http);
@@ -152,7 +152,7 @@ void main() {
           // scored, so an unbounded timer against it would never stop.
           final ScriptedHttpService http = ScriptedHttpService(
             <Object?>[],
-            routes: <String, Object?>{'/summary': summaryComputingJson},
+            routes: <String, Object?>{'/summary': summaryComputingJson()},
           );
           listening(http);
 

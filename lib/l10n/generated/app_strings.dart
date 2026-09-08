@@ -1678,6 +1678,18 @@ abstract class AppStrings {
   /// **'Check back shortly — this can take a minute right after a session closes.'**
   String get sessionSummaryScoringBody;
 
+  /// No description provided for @sessionSummaryScoringStalledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoring didn\'t finish'**
+  String get sessionSummaryScoringStalledTitle;
+
+  /// Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. There is no client-side retry, so this states the position rather than offering an action.
+  ///
+  /// In en, this message translates to:
+  /// **'Your laps and telemetry are safe. Scoring stopped after several failed attempts.'**
+  String get sessionSummaryScoringStalledBody;
+
   /// No description provided for @sessionSummaryUnscoredTitle.
   ///
   /// In en, this message translates to:

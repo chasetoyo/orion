@@ -913,6 +913,13 @@ class AppStringsEn extends AppStrings {
       'Check back shortly — this can take a minute right after a session closes.';
 
   @override
+  String get sessionSummaryScoringStalledTitle => 'Scoring didn\'t finish';
+
+  @override
+  String get sessionSummaryScoringStalledBody =>
+      'Your laps and telemetry are safe. Scoring stopped after several failed attempts.';
+
+  @override
   String get sessionSummaryUnscoredTitle => 'No lap scoring';
 
   @override

@@ -1464,6 +1464,28 @@ class $SessionRowsTable extends SessionRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _summaryStatusMeta = const VerificationMeta(
+    'summaryStatus',
+  );
+  @override
+  late final GeneratedColumn<String> summaryStatus = GeneratedColumn<String>(
+    'summary_status',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _summaryAttemptsMeta = const VerificationMeta(
+    'summaryAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> summaryAttempts = GeneratedColumn<int>(
+    'summary_attempts',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startedAtMeta = const VerificationMeta(
     'startedAt',
   );
@@ -1515,6 +1537,8 @@ class $SessionRowsTable extends SessionRows
     trackConfigId,
     status,
     sessionType,
+    summaryStatus,
+    summaryAttempts,
     startedAt,
     endedAt,
     createdAt,
@@ -1566,6 +1590,24 @@ class $SessionRowsTable extends SessionRows
         sessionType.isAcceptableOrUnknown(
           data['session_type']!,
           _sessionTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('summary_status')) {
+      context.handle(
+        _summaryStatusMeta,
+        summaryStatus.isAcceptableOrUnknown(
+          data['summary_status']!,
+          _summaryStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('summary_attempts')) {
+      context.handle(
+        _summaryAttemptsMeta,
+        summaryAttempts.isAcceptableOrUnknown(
+          data['summary_attempts']!,
+          _summaryAttemptsMeta,
         ),
       );
     }
@@ -1622,6 +1664,14 @@ class $SessionRowsTable extends SessionRows
         DriftSqlType.string,
         data['${effectivePrefix}session_type'],
       ),
+      summaryStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary_status'],
+      ),
+      summaryAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}summary_attempts'],
+      ),
       startedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}started_at'],
@@ -1665,6 +1715,17 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   /// same reason as [status]. Nullable because this is a cache: a row synced
   /// before Perseus grew the column has none, and the next full sync fills it.
   final String? sessionType;
+
+  /// `pending` / `processing` / `ready` / `failed`, denormalised for the same
+  /// reason as [status]. This is what separates a session whose analysis is on
+  /// its way from one that has none and never will — an absent summary alone
+  /// cannot say which.
+  final String? summaryStatus;
+
+  /// Failed analysis attempts. Only ever read against
+  /// `SummaryStatus.maxAttempts`, to tell a failure the server is still
+  /// retrying from one it has given up on.
+  final int? summaryAttempts;
   final DateTime? startedAt;
 
   /// Null while the session is still open.
@@ -1677,6 +1738,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     this.trackConfigId,
     this.status,
     this.sessionType,
+    this.summaryStatus,
+    this.summaryAttempts,
     this.startedAt,
     this.endedAt,
     this.createdAt,
@@ -1695,6 +1758,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     }
     if (!nullToAbsent || sessionType != null) {
       map['session_type'] = Variable<String>(sessionType);
+    }
+    if (!nullToAbsent || summaryStatus != null) {
+      map['summary_status'] = Variable<String>(summaryStatus);
+    }
+    if (!nullToAbsent || summaryAttempts != null) {
+      map['summary_attempts'] = Variable<int>(summaryAttempts);
     }
     if (!nullToAbsent || startedAt != null) {
       map['started_at'] = Variable<DateTime>(startedAt);
@@ -1724,6 +1793,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       sessionType: sessionType == null && nullToAbsent
           ? const Value.absent()
           : Value(sessionType),
+      summaryStatus: summaryStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summaryStatus),
+      summaryAttempts: summaryAttempts == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summaryAttempts),
       startedAt: startedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(startedAt),
@@ -1750,6 +1825,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       trackConfigId: serializer.fromJson<String?>(json['trackConfigId']),
       status: serializer.fromJson<String?>(json['status']),
       sessionType: serializer.fromJson<String?>(json['sessionType']),
+      summaryStatus: serializer.fromJson<String?>(json['summaryStatus']),
+      summaryAttempts: serializer.fromJson<int?>(json['summaryAttempts']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
@@ -1765,6 +1842,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       'trackConfigId': serializer.toJson<String?>(trackConfigId),
       'status': serializer.toJson<String?>(status),
       'sessionType': serializer.toJson<String?>(sessionType),
+      'summaryStatus': serializer.toJson<String?>(summaryStatus),
+      'summaryAttempts': serializer.toJson<int?>(summaryAttempts),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'createdAt': serializer.toJson<DateTime?>(createdAt),
@@ -1778,6 +1857,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     Value<String?> trackConfigId = const Value.absent(),
     Value<String?> status = const Value.absent(),
     Value<String?> sessionType = const Value.absent(),
+    Value<String?> summaryStatus = const Value.absent(),
+    Value<int?> summaryAttempts = const Value.absent(),
     Value<DateTime?> startedAt = const Value.absent(),
     Value<DateTime?> endedAt = const Value.absent(),
     Value<DateTime?> createdAt = const Value.absent(),
@@ -1790,6 +1871,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
         : this.trackConfigId,
     status: status.present ? status.value : this.status,
     sessionType: sessionType.present ? sessionType.value : this.sessionType,
+    summaryStatus: summaryStatus.present
+        ? summaryStatus.value
+        : this.summaryStatus,
+    summaryAttempts: summaryAttempts.present
+        ? summaryAttempts.value
+        : this.summaryAttempts,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     createdAt: createdAt.present ? createdAt.value : this.createdAt,
@@ -1806,6 +1893,12 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       sessionType: data.sessionType.present
           ? data.sessionType.value
           : this.sessionType,
+      summaryStatus: data.summaryStatus.present
+          ? data.summaryStatus.value
+          : this.summaryStatus,
+      summaryAttempts: data.summaryAttempts.present
+          ? data.summaryAttempts.value
+          : this.summaryAttempts,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -1821,6 +1914,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ..write('trackConfigId: $trackConfigId, ')
           ..write('status: $status, ')
           ..write('sessionType: $sessionType, ')
+          ..write('summaryStatus: $summaryStatus, ')
+          ..write('summaryAttempts: $summaryAttempts, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('createdAt: $createdAt, ')
@@ -1836,6 +1931,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     trackConfigId,
     status,
     sessionType,
+    summaryStatus,
+    summaryAttempts,
     startedAt,
     endedAt,
     createdAt,
@@ -1850,6 +1947,8 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           other.trackConfigId == this.trackConfigId &&
           other.status == this.status &&
           other.sessionType == this.sessionType &&
+          other.summaryStatus == this.summaryStatus &&
+          other.summaryAttempts == this.summaryAttempts &&
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.createdAt == this.createdAt &&
@@ -1862,6 +1961,8 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String?> trackConfigId;
   final Value<String?> status;
   final Value<String?> sessionType;
+  final Value<String?> summaryStatus;
+  final Value<int?> summaryAttempts;
   final Value<DateTime?> startedAt;
   final Value<DateTime?> endedAt;
   final Value<DateTime?> createdAt;
@@ -1873,6 +1974,8 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     this.trackConfigId = const Value.absent(),
     this.status = const Value.absent(),
     this.sessionType = const Value.absent(),
+    this.summaryStatus = const Value.absent(),
+    this.summaryAttempts = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1885,6 +1988,8 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     this.trackConfigId = const Value.absent(),
     this.status = const Value.absent(),
     this.sessionType = const Value.absent(),
+    this.summaryStatus = const Value.absent(),
+    this.summaryAttempts = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1898,6 +2003,8 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Expression<String>? trackConfigId,
     Expression<String>? status,
     Expression<String>? sessionType,
+    Expression<String>? summaryStatus,
+    Expression<int>? summaryAttempts,
     Expression<DateTime>? startedAt,
     Expression<DateTime>? endedAt,
     Expression<DateTime>? createdAt,
@@ -1910,6 +2017,8 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       if (trackConfigId != null) 'track_config_id': trackConfigId,
       if (status != null) 'status': status,
       if (sessionType != null) 'session_type': sessionType,
+      if (summaryStatus != null) 'summary_status': summaryStatus,
+      if (summaryAttempts != null) 'summary_attempts': summaryAttempts,
       if (startedAt != null) 'started_at': startedAt,
       if (endedAt != null) 'ended_at': endedAt,
       if (createdAt != null) 'created_at': createdAt,
@@ -1924,6 +2033,8 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Value<String?>? trackConfigId,
     Value<String?>? status,
     Value<String?>? sessionType,
+    Value<String?>? summaryStatus,
+    Value<int?>? summaryAttempts,
     Value<DateTime?>? startedAt,
     Value<DateTime?>? endedAt,
     Value<DateTime?>? createdAt,
@@ -1936,6 +2047,8 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       trackConfigId: trackConfigId ?? this.trackConfigId,
       status: status ?? this.status,
       sessionType: sessionType ?? this.sessionType,
+      summaryStatus: summaryStatus ?? this.summaryStatus,
+      summaryAttempts: summaryAttempts ?? this.summaryAttempts,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
       createdAt: createdAt ?? this.createdAt,
@@ -1961,6 +2074,12 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     }
     if (sessionType.present) {
       map['session_type'] = Variable<String>(sessionType.value);
+    }
+    if (summaryStatus.present) {
+      map['summary_status'] = Variable<String>(summaryStatus.value);
+    }
+    if (summaryAttempts.present) {
+      map['summary_attempts'] = Variable<int>(summaryAttempts.value);
     }
     if (startedAt.present) {
       map['started_at'] = Variable<DateTime>(startedAt.value);
@@ -1988,6 +2107,8 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
           ..write('trackConfigId: $trackConfigId, ')
           ..write('status: $status, ')
           ..write('sessionType: $sessionType, ')
+          ..write('summaryStatus: $summaryStatus, ')
+          ..write('summaryAttempts: $summaryAttempts, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('createdAt: $createdAt, ')
@@ -2009,9 +2130,9 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
     'id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _sessionIdMeta = const VerificationMeta(
     'sessionId',
@@ -2026,6 +2147,21 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES session_rows (id)',
     ),
+  );
+  static const VerificationMeta _detailedMeta = const VerificationMeta(
+    'detailed',
+  );
+  @override
+  late final GeneratedColumn<bool> detailed = GeneratedColumn<bool>(
+    'detailed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("detailed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
   );
   static const VerificationMeta _bestLapMsMeta = const VerificationMeta(
     'bestLapMs',
@@ -2284,6 +2420,7 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
   List<GeneratedColumn> get $columns => [
     id,
     sessionId,
+    detailed,
     bestLapMs,
     avgLapMs,
     lapCount,
@@ -2322,8 +2459,6 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
     }
     if (data.containsKey('session_id')) {
       context.handle(
@@ -2332,6 +2467,12 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
       );
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('detailed')) {
+      context.handle(
+        _detailedMeta,
+        detailed.isAcceptableOrUnknown(data['detailed']!, _detailedMeta),
+      );
     }
     if (data.containsKey('best_lap_ms')) {
       context.handle(
@@ -2534,10 +2675,14 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
-      )!,
+      ),
       sessionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}session_id'],
+      )!,
+      detailed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}detailed'],
       )!,
       bestLapMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -2643,9 +2788,21 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
 class SessionSummaryRow extends DataClass
     implements Insertable<SessionSummaryRow> {
   /// The summary row's own id, kept for parity with the wire model. Not the
-  /// primary key here.
-  final String id;
+  /// primary key here, and **nullable because the card projection has none** —
+  /// a session whose summary has only ever arrived embedded in the list has
+  /// nothing to put here, and inventing an id would be a lie the detail fetch
+  /// would then have to overwrite.
+  final String? id;
   final String sessionId;
+
+  /// Whether this row holds the full analysis or only the card projection.
+  ///
+  /// Load-bearing rather than bookkeeping: the summary screen decides whether
+  /// to fetch `/summary` by asking this. Without it, the projection written by
+  /// every sync would look like a cache hit and the screen would render a
+  /// scorecard with its sub-scores, reasons and theoretical best missing, with
+  /// nothing left anywhere to notice the gap.
+  final bool detailed;
   final int? bestLapMs;
   final int? avgLapMs;
   final int? lapCount;
@@ -2709,8 +2866,9 @@ class SessionSummaryRow extends DataClass
   final int? cornerCount;
   final DateTime? computedAt;
   const SessionSummaryRow({
-    required this.id,
+    this.id,
     required this.sessionId,
+    required this.detailed,
     this.bestLapMs,
     this.avgLapMs,
     this.lapCount,
@@ -2738,8 +2896,11 @@ class SessionSummaryRow extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || id != null) {
+      map['id'] = Variable<String>(id);
+    }
     map['session_id'] = Variable<String>(sessionId);
+    map['detailed'] = Variable<bool>(detailed);
     if (!nullToAbsent || bestLapMs != null) {
       map['best_lap_ms'] = Variable<int>(bestLapMs);
     }
@@ -2814,8 +2975,9 @@ class SessionSummaryRow extends DataClass
 
   SessionSummaryRowsCompanion toCompanion(bool nullToAbsent) {
     return SessionSummaryRowsCompanion(
-      id: Value(id),
+      id: id == null && nullToAbsent ? const Value.absent() : Value(id),
       sessionId: Value(sessionId),
+      detailed: Value(detailed),
       bestLapMs: bestLapMs == null && nullToAbsent
           ? const Value.absent()
           : Value(bestLapMs),
@@ -2894,8 +3056,9 @@ class SessionSummaryRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SessionSummaryRow(
-      id: serializer.fromJson<String>(json['id']),
+      id: serializer.fromJson<String?>(json['id']),
       sessionId: serializer.fromJson<String>(json['sessionId']),
+      detailed: serializer.fromJson<bool>(json['detailed']),
       bestLapMs: serializer.fromJson<int?>(json['bestLapMs']),
       avgLapMs: serializer.fromJson<int?>(json['avgLapMs']),
       lapCount: serializer.fromJson<int?>(json['lapCount']),
@@ -2927,8 +3090,9 @@ class SessionSummaryRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
+      'id': serializer.toJson<String?>(id),
       'sessionId': serializer.toJson<String>(sessionId),
+      'detailed': serializer.toJson<bool>(detailed),
       'bestLapMs': serializer.toJson<int?>(bestLapMs),
       'avgLapMs': serializer.toJson<int?>(avgLapMs),
       'lapCount': serializer.toJson<int?>(lapCount),
@@ -2956,8 +3120,9 @@ class SessionSummaryRow extends DataClass
   }
 
   SessionSummaryRow copyWith({
-    String? id,
+    Value<String?> id = const Value.absent(),
     String? sessionId,
+    bool? detailed,
     Value<int?> bestLapMs = const Value.absent(),
     Value<int?> avgLapMs = const Value.absent(),
     Value<int?> lapCount = const Value.absent(),
@@ -2982,8 +3147,9 @@ class SessionSummaryRow extends DataClass
     Value<int?> cornerCount = const Value.absent(),
     Value<DateTime?> computedAt = const Value.absent(),
   }) => SessionSummaryRow(
-    id: id ?? this.id,
+    id: id.present ? id.value : this.id,
     sessionId: sessionId ?? this.sessionId,
+    detailed: detailed ?? this.detailed,
     bestLapMs: bestLapMs.present ? bestLapMs.value : this.bestLapMs,
     avgLapMs: avgLapMs.present ? avgLapMs.value : this.avgLapMs,
     lapCount: lapCount.present ? lapCount.value : this.lapCount,
@@ -3030,6 +3196,7 @@ class SessionSummaryRow extends DataClass
     return SessionSummaryRow(
       id: data.id.present ? data.id.value : this.id,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      detailed: data.detailed.present ? data.detailed.value : this.detailed,
       bestLapMs: data.bestLapMs.present ? data.bestLapMs.value : this.bestLapMs,
       avgLapMs: data.avgLapMs.present ? data.avgLapMs.value : this.avgLapMs,
       lapCount: data.lapCount.present ? data.lapCount.value : this.lapCount,
@@ -3097,6 +3264,7 @@ class SessionSummaryRow extends DataClass
     return (StringBuffer('SessionSummaryRow(')
           ..write('id: $id, ')
           ..write('sessionId: $sessionId, ')
+          ..write('detailed: $detailed, ')
           ..write('bestLapMs: $bestLapMs, ')
           ..write('avgLapMs: $avgLapMs, ')
           ..write('lapCount: $lapCount, ')
@@ -3128,6 +3296,7 @@ class SessionSummaryRow extends DataClass
   int get hashCode => Object.hashAll([
     id,
     sessionId,
+    detailed,
     bestLapMs,
     avgLapMs,
     lapCount,
@@ -3158,6 +3327,7 @@ class SessionSummaryRow extends DataClass
       (other is SessionSummaryRow &&
           other.id == this.id &&
           other.sessionId == this.sessionId &&
+          other.detailed == this.detailed &&
           other.bestLapMs == this.bestLapMs &&
           other.avgLapMs == this.avgLapMs &&
           other.lapCount == this.lapCount &&
@@ -3184,8 +3354,9 @@ class SessionSummaryRow extends DataClass
 }
 
 class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
-  final Value<String> id;
+  final Value<String?> id;
   final Value<String> sessionId;
+  final Value<bool> detailed;
   final Value<int?> bestLapMs;
   final Value<int?> avgLapMs;
   final Value<int?> lapCount;
@@ -3213,6 +3384,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
   const SessionSummaryRowsCompanion({
     this.id = const Value.absent(),
     this.sessionId = const Value.absent(),
+    this.detailed = const Value.absent(),
     this.bestLapMs = const Value.absent(),
     this.avgLapMs = const Value.absent(),
     this.lapCount = const Value.absent(),
@@ -3239,8 +3411,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.rowid = const Value.absent(),
   });
   SessionSummaryRowsCompanion.insert({
-    required String id,
+    this.id = const Value.absent(),
     required String sessionId,
+    this.detailed = const Value.absent(),
     this.bestLapMs = const Value.absent(),
     this.avgLapMs = const Value.absent(),
     this.lapCount = const Value.absent(),
@@ -3265,11 +3438,11 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.cornerCount = const Value.absent(),
     this.computedAt = const Value.absent(),
     this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       sessionId = Value(sessionId);
+  }) : sessionId = Value(sessionId);
   static Insertable<SessionSummaryRow> custom({
     Expression<String>? id,
     Expression<String>? sessionId,
+    Expression<bool>? detailed,
     Expression<int>? bestLapMs,
     Expression<int>? avgLapMs,
     Expression<int>? lapCount,
@@ -3298,6 +3471,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (sessionId != null) 'session_id': sessionId,
+      if (detailed != null) 'detailed': detailed,
       if (bestLapMs != null) 'best_lap_ms': bestLapMs,
       if (avgLapMs != null) 'avg_lap_ms': avgLapMs,
       if (lapCount != null) 'lap_count': lapCount,
@@ -3327,8 +3501,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
   }
 
   SessionSummaryRowsCompanion copyWith({
-    Value<String>? id,
+    Value<String?>? id,
     Value<String>? sessionId,
+    Value<bool>? detailed,
     Value<int?>? bestLapMs,
     Value<int?>? avgLapMs,
     Value<int?>? lapCount,
@@ -3357,6 +3532,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     return SessionSummaryRowsCompanion(
       id: id ?? this.id,
       sessionId: sessionId ?? this.sessionId,
+      detailed: detailed ?? this.detailed,
       bestLapMs: bestLapMs ?? this.bestLapMs,
       avgLapMs: avgLapMs ?? this.avgLapMs,
       lapCount: lapCount ?? this.lapCount,
@@ -3392,6 +3568,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     }
     if (sessionId.present) {
       map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (detailed.present) {
+      map['detailed'] = Variable<bool>(detailed.value);
     }
     if (bestLapMs.present) {
       map['best_lap_ms'] = Variable<int>(bestLapMs.value);
@@ -3475,6 +3654,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     return (StringBuffer('SessionSummaryRowsCompanion(')
           ..write('id: $id, ')
           ..write('sessionId: $sessionId, ')
+          ..write('detailed: $detailed, ')
           ..write('bestLapMs: $bestLapMs, ')
           ..write('avgLapMs: $avgLapMs, ')
           ..write('lapCount: $lapCount, ')
@@ -7590,6 +7770,8 @@ typedef $$SessionRowsTableCreateCompanionBuilder =
       Value<String?> trackConfigId,
       Value<String?> status,
       Value<String?> sessionType,
+      Value<String?> summaryStatus,
+      Value<int?> summaryAttempts,
       Value<DateTime?> startedAt,
       Value<DateTime?> endedAt,
       Value<DateTime?> createdAt,
@@ -7603,6 +7785,8 @@ typedef $$SessionRowsTableUpdateCompanionBuilder =
       Value<String?> trackConfigId,
       Value<String?> status,
       Value<String?> sessionType,
+      Value<String?> summaryStatus,
+      Value<int?> summaryAttempts,
       Value<DateTime?> startedAt,
       Value<DateTime?> endedAt,
       Value<DateTime?> createdAt,
@@ -7704,6 +7888,16 @@ class $$SessionRowsTableFilterComposer
 
   ColumnFilters<String> get sessionType => $composableBuilder(
     column: $table.sessionType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summaryStatus => $composableBuilder(
+    column: $table.summaryStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get summaryAttempts => $composableBuilder(
+    column: $table.summaryAttempts,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7837,6 +8031,16 @@ class $$SessionRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get summaryStatus => $composableBuilder(
+    column: $table.summaryStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get summaryAttempts => $composableBuilder(
+    column: $table.summaryAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
@@ -7883,6 +8087,16 @@ class $$SessionRowsTableAnnotationComposer
 
   GeneratedColumn<String> get sessionType => $composableBuilder(
     column: $table.sessionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get summaryStatus => $composableBuilder(
+    column: $table.summaryStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get summaryAttempts => $composableBuilder(
+    column: $table.summaryAttempts,
     builder: (column) => column,
   );
 
@@ -8012,6 +8226,8 @@ class $$SessionRowsTableTableManager
                 Value<String?> trackConfigId = const Value.absent(),
                 Value<String?> status = const Value.absent(),
                 Value<String?> sessionType = const Value.absent(),
+                Value<String?> summaryStatus = const Value.absent(),
+                Value<int?> summaryAttempts = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
@@ -8023,6 +8239,8 @@ class $$SessionRowsTableTableManager
                 trackConfigId: trackConfigId,
                 status: status,
                 sessionType: sessionType,
+                summaryStatus: summaryStatus,
+                summaryAttempts: summaryAttempts,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 createdAt: createdAt,
@@ -8036,6 +8254,8 @@ class $$SessionRowsTableTableManager
                 Value<String?> trackConfigId = const Value.absent(),
                 Value<String?> status = const Value.absent(),
                 Value<String?> sessionType = const Value.absent(),
+                Value<String?> summaryStatus = const Value.absent(),
+                Value<int?> summaryAttempts = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
@@ -8047,6 +8267,8 @@ class $$SessionRowsTableTableManager
                 trackConfigId: trackConfigId,
                 status: status,
                 sessionType: sessionType,
+                summaryStatus: summaryStatus,
+                summaryAttempts: summaryAttempts,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 createdAt: createdAt,
@@ -8168,8 +8390,9 @@ typedef $$SessionRowsTableProcessedTableManager =
     >;
 typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
     SessionSummaryRowsCompanion Function({
-      required String id,
+      Value<String?> id,
       required String sessionId,
+      Value<bool> detailed,
       Value<int?> bestLapMs,
       Value<int?> avgLapMs,
       Value<int?> lapCount,
@@ -8197,8 +8420,9 @@ typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
     });
 typedef $$SessionSummaryRowsTableUpdateCompanionBuilder =
     SessionSummaryRowsCompanion Function({
-      Value<String> id,
+      Value<String?> id,
       Value<String> sessionId,
+      Value<bool> detailed,
       Value<int?> bestLapMs,
       Value<int?> avgLapMs,
       Value<int?> lapCount,
@@ -8267,6 +8491,11 @@ class $$SessionSummaryRowsTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get detailed => $composableBuilder(
+    column: $table.detailed,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8423,6 +8652,11 @@ class $$SessionSummaryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get detailed => $composableBuilder(
+    column: $table.detailed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get bestLapMs => $composableBuilder(
     column: $table.bestLapMs,
     builder: (column) => ColumnOrderings(column),
@@ -8573,6 +8807,9 @@ class $$SessionSummaryRowsTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get detailed =>
+      $composableBuilder(column: $table.detailed, builder: (column) => column);
 
   GeneratedColumn<int> get bestLapMs =>
       $composableBuilder(column: $table.bestLapMs, builder: (column) => column);
@@ -8736,8 +8973,9 @@ class $$SessionSummaryRowsTableTableManager
               ),
           updateCompanionCallback:
               ({
-                Value<String> id = const Value.absent(),
+                Value<String?> id = const Value.absent(),
                 Value<String> sessionId = const Value.absent(),
+                Value<bool> detailed = const Value.absent(),
                 Value<int?> bestLapMs = const Value.absent(),
                 Value<int?> avgLapMs = const Value.absent(),
                 Value<int?> lapCount = const Value.absent(),
@@ -8765,6 +9003,7 @@ class $$SessionSummaryRowsTableTableManager
               }) => SessionSummaryRowsCompanion(
                 id: id,
                 sessionId: sessionId,
+                detailed: detailed,
                 bestLapMs: bestLapMs,
                 avgLapMs: avgLapMs,
                 lapCount: lapCount,
@@ -8792,8 +9031,9 @@ class $$SessionSummaryRowsTableTableManager
               ),
           createCompanionCallback:
               ({
-                required String id,
+                Value<String?> id = const Value.absent(),
                 required String sessionId,
+                Value<bool> detailed = const Value.absent(),
                 Value<int?> bestLapMs = const Value.absent(),
                 Value<int?> avgLapMs = const Value.absent(),
                 Value<int?> lapCount = const Value.absent(),
@@ -8821,6 +9061,7 @@ class $$SessionSummaryRowsTableTableManager
               }) => SessionSummaryRowsCompanion.insert(
                 id: id,
                 sessionId: sessionId,
+                detailed: detailed,
                 bestLapMs: bestLapMs,
                 avgLapMs: avgLapMs,
                 lapCount: lapCount,

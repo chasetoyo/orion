@@ -64,6 +64,15 @@ class SessionSummaryScreen extends ConsumerWidget {
         ? AsyncError<StoredSession?>(fetchFailure, StackTrace.current)
         : session;
 
+    // The list's card projection is cached for every session, so a summary is
+    // usually already attached by the time this screen builds — and it is not
+    // the one this screen renders. Drawing a scorecard from it would flash a
+    // panel with four blank sub-scores and no theoretical best before the real
+    // thing lands a moment later, which reads as a session missing data rather
+    // than one still loading.
+    final bool awaitingDetail =
+        fetch.isLoading && !(value?.summary?.isDetailed ?? false);
+
     return RlScaffold(
       appBar: RlAppBar(
         title: value?.trackName ?? strings.sessionsUnknownTrack,
@@ -85,6 +94,7 @@ class SessionSummaryScreen extends ConsumerWidget {
       ),
       body: switch (combined) {
         AsyncLoading<StoredSession?>() => const SizedBox.shrink(),
+        _ when awaitingDetail => const SizedBox.shrink(),
         AsyncError<StoredSession?>() => RlEmptyState(
           icon: Icons.timer_outlined,
           title: strings.errorTitle,
@@ -343,6 +353,14 @@ class _SummaryBody extends ConsumerWidget {
 /// that driver to wait is an empty state that never resolves, for a session
 /// that is not broken. The discipline is the only thing that separates the
 /// two, which is why it had to be known client-side at all.
+///
+/// The third case is a circuit session whose analysis has failed its way
+/// through every attempt the sweeper allows. It is rare by design — the
+/// pipeline degrades rather than fails, so reaching here means infrastructure
+/// rather than a drive nothing could be said about — and it still offers no
+/// button, because recovery is entirely server-side and there is no retry
+/// endpoint to point one at. All it does is stop saying "shortly" about
+/// something nothing is working on any more.
 class _Unscored extends StatelessWidget {
   const _Unscored({required this.session});
 
@@ -355,9 +373,15 @@ class _Unscored extends StatelessWidget {
 
     if (type == null || type.timesLaps) {
       return RlEmptyState(
-        icon: Icons.hourglass_top_rounded,
-        title: strings.sessionSummaryScoringTitle,
-        message: strings.sessionSummaryScoringBody,
+        icon: session.analysisStalled
+            ? Icons.report_gmailerrorred_rounded
+            : Icons.hourglass_top_rounded,
+        title: session.analysisStalled
+            ? strings.sessionSummaryScoringStalledTitle
+            : strings.sessionSummaryScoringTitle,
+        message: session.analysisStalled
+            ? strings.sessionSummaryScoringStalledBody
+            : strings.sessionSummaryScoringBody,
       );
     }
 

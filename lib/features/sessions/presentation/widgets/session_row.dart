@@ -274,7 +274,16 @@ class _Trailing extends StatelessWidget {
   }
 }
 
-/// A score, or why there isn't one yet.
+/// A score, or why there isn't one.
+///
+/// **Three states, not two.** A missing score used to mean one thing — the
+/// summary hadn't arrived — so every session without one read as "scoring".
+/// It no longer does: Perseus withholds the overall score on a fully computed
+/// summary whenever its confidence falls under the floor, because two laps of
+/// 3 Hz GPS cannot support a headline verdict. Telling that driver to check
+/// back is a promise nothing will ever keep, so the analysed-but-unscored case
+/// says so and leaves the explanation to the summary screen, which has the
+/// reason and the room to give it.
 class _Status extends StatelessWidget {
   const _Status({required this.listing});
 
@@ -294,15 +303,24 @@ class _Status extends StatelessWidget {
               : palette.warning,
         );
 
+      // A drive with no laps has no overall score and never will — the scorer
+      // has no pace, consistency or improvement to weigh. The row already
+      // leads with the discipline, so a slot saying "not scored" would only
+      // restate it as though something had gone wrong.
+      case SyncedSessionListing() when !listing.timesLaps:
+        return const SizedBox.shrink();
+
       case SyncedSessionListing(:final StoredSession session):
-        // A session with no summary yet reads as "scoring" rather than a
-        // zero — Perseus computes summaries asynchronously, and a session
-        // this sync just learned about may not have one yet.
         if (session.summary?.scoreOverall case final double score) {
           return RlScoreChip(score: score);
         }
         return Text(
-          strings.sessionsScoring,
+          // Running covers pending, processing and failed alike: the server
+          // retries failures on its own, so none of the three is the driver's
+          // to act on and none earns its own wording in a list being scanned.
+          session.scoring == SessionScoring.unscored
+              ? strings.scoreUnavailable
+              : strings.sessionsScoring,
           style: context.typography.labelMedium?.copyWith(
             color: palette.inkFaint,
           ),

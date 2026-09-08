@@ -80,6 +80,9 @@ class FakeSessionStore implements SessionStore {
       userId: existing.userId,
       trackConfigId: existing.trackConfigId,
       status: existing.status,
+      sessionType: existing.sessionType,
+      summaryStatus: existing.summaryStatus,
+      summaryAttempts: existing.summaryAttempts,
       startedAt: existing.startedAt,
       endedAt: existing.endedAt,
       createdAt: existing.createdAt,
@@ -87,6 +90,7 @@ class FakeSessionStore implements SessionStore {
       trackName: existing.trackName,
       configName: existing.configName,
       summary: StoredSessionSummary(
+        isDetailed: true,
         bestLapMs: summary.bestLapMs,
         avgLapMs: summary.avgLapMs,
         lapCount: summary.lapCount,
@@ -189,7 +193,15 @@ class FakeSessionStore implements SessionStore {
   ) async => _samples[sessionId]?[lapNumber] ?? const <StoredSample>[];
 
   @override
-  Future<Set<String>> sessionIdsMissingSummary() async => const <String>{};
+  Future<DateTime?> latestUpdatedAt() async {
+    DateTime? newest;
+    for (final StoredSession session in _sessions) {
+      final DateTime? updated = session.updatedAt;
+      if (updated == null) continue;
+      if (newest == null || updated.isAfter(newest)) newest = updated;
+    }
+    return newest;
+  }
 }
 
 /// Builds a [StoredSession] without going through the API models.
@@ -200,8 +212,11 @@ StoredSession storedSession({
   String? trackConfigId,
   DateTime? startedAt,
   DateTime? endedAt,
+  DateTime? updatedAt,
   SessionStatus? status = SessionStatus.closed,
   SessionType? sessionType,
+  SummaryStatus? summaryStatus,
+  int? summaryAttempts,
   StoredSessionSummary? summary,
 }) {
   return StoredSession(
@@ -212,8 +227,11 @@ StoredSession storedSession({
     trackConfigId: trackConfigId,
     startedAt: startedAt,
     endedAt: endedAt,
+    updatedAt: updatedAt,
     status: status,
     sessionType: sessionType,
+    summaryStatus: summaryStatus,
+    summaryAttempts: summaryAttempts,
     summary: summary,
   );
 }
