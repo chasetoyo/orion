@@ -8,21 +8,31 @@ import 'stored_session.dart';
 /// `services/database/drift/`. Features take this interface, so tests run
 /// against an in-memory implementation without a native SQLite build.
 abstract interface class SessionStore {
-  /// Merges a synced page into whatever is already stored. Idempotent — an
-  /// offset-paginated page repeated across a sync must not fail.
+  /// Merges a synced page into whatever is already stored, **including the
+  /// card projection each session carries.** Idempotent — an incremental sync
+  /// deliberately re-delivers rows already held, and an offset-paginated page
+  /// can repeat one, so neither may fail.
+  ///
+  /// A projection never demotes a summary already fetched in full: it writes
+  /// its own handful of columns and leaves the rest of the row alone. See
+  /// [StoredSessionSummary.isDetailed].
   Future<void> upsertSessions(List<ApiSession> sessions);
 
   /// Replaces the session catalog atomically, same role as
-  /// `TrackStore.replaceAll` in the weekly full resync that exists because
-  /// deletions are invisible to `GET /api/v1/sessions`.
+  /// `TrackStore.replaceAll`: it is the only thing that can notice a deletion,
+  /// because no listing and no delta ever reports one.
   ///
-  /// Only [SessionRows] is replaced. Cached summaries, laps and samples for a
-  /// session that vanished upstream are left behind as harmless orphans —
-  /// they're keyed by a session id nothing will ever join against again —
-  /// rather than paying for a cascading cleanup pass on every rebuild.
+  /// Only [SessionRows] is replaced — the embedded projections are upserted as
+  /// in [upsertSessions]. Cached summaries, laps and samples for a session that
+  /// vanished upstream are left behind as harmless orphans, keyed by a session
+  /// id nothing will ever join against again, rather than paying for a
+  /// cascading cleanup pass on every rebuild.
   Future<void> replaceAll(List<ApiSession> sessions);
 
-  /// One row, replacing whatever summary was cached for this session.
+  /// The full analysis for one session, from `GET /sessions/{id}/summary`.
+  ///
+  /// Marks the row detailed, which is what stops the summary screen fetching it
+  /// again on every visit.
   Future<void> upsertSummary(String sessionId, ApiSessionSummary summary);
 
   /// Replaces every lap for [sessionId] wholesale — laps have no tombstone
@@ -48,12 +58,16 @@ abstract interface class SessionStore {
 
   Future<List<StoredSample>> samplesFor(String sessionId, int lapNumber);
 
-  /// Closed/historical sessions with no cached summary yet — what
-  /// `SessionSyncController` fetches `/summary` for, bounded to a handful
-  /// concurrently.
-  Future<Set<String>> sessionIdsMissingSummary();
+  /// The newest `updated_at` held locally, or null when nothing is stored.
+  ///
+  /// **Not a sync watermark.** A row's `updated_at` is assigned at transaction
+  /// start, so a write that commits after a read can carry a timestamp before
+  /// the newest row in it — sending this as `updated_after` would step over
+  /// that write permanently. The server's own `synced_through` is the
+  /// watermark; this only seeds the first delta after a full rebuild, and is
+  /// backdated well past the inversion before it is sent.
+  Future<DateTime?> latestUpdatedAt();
 
-  /// Used to tell a cold start from a warm one.
   /// Removes one session and everything hanging off it.
   ///
   /// Local only — the caller deletes server-side first, so this never runs for

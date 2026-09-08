@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/result/app_failure.dart';
@@ -9,6 +10,7 @@ import 'api_timeouts.dart';
 import 'models/api_session.dart';
 import 'models/backfill_request.dart';
 import 'models/driver_history.dart';
+import 'models/json.dart';
 import 'models/session_analysis.dart';
 
 /// Typed access to recorded sessions, laps and telemetry.
@@ -34,19 +36,30 @@ class SessionsApi {
 
   /// `GET /api/v1/sessions`.
   ///
-  /// Unlike tracks, there is no `updated_after` here — Perseus doesn't expose
-  /// one for sessions — so every sync pages the full list.
-  Future<Result<List<ApiSession>>> listSessions({
+  /// Each session arrives with the card projection embedded, so a list screen
+  /// renders from this one call rather than one `/summary` per row.
+  ///
+  /// [updatedAfter] switches the call to incremental sync, and changes the
+  /// ordering server-side from `started_at DESC` to `updated_at ASC` so page
+  /// boundaries line up with the watermark it returns. It covers analysis as
+  /// well as edits: a summary write touches its session's `updated_at` in the
+  /// same transaction, so a re-scored session appears in the delta.
+  Future<Result<ApiSessionPage>> listSessions({
+    DateTime? updatedAfter,
     int limit = pageSize,
     int offset = 0,
   }) {
-    return _http.get<List<ApiSession>>(
+    return _http.get<ApiSessionPage>(
       ApiEndpoints.sessions,
-      query: <String, Object?>{'limit': limit, 'offset': offset},
-      // A hundred sessions per page, and every sync pages the whole list
-      // because there is no `updated_after` here. See [ApiTimeouts.bulk].
+      query: <String, Object?>{
+        'limit': limit,
+        'offset': offset,
+        'updated_after': updatedAfter?.toUtc().toIso8601String(),
+      },
+      // A hundred sessions per page, and a full rebuild walks every one of
+      // them. See [ApiTimeouts.bulk].
       timeout: ApiTimeouts.bulk,
-      decode: Decode.listAt<ApiSession>('sessions', ApiSession.fromJson),
+      decode: Decode.object<ApiSessionPage>(ApiSessionPage.fromJson),
     );
   }
 
@@ -366,13 +379,53 @@ class SessionsApi {
     _ => failure,
   };
 
-  /// A `202` body is `{"status": "computing"}`, which has none of a real
-  /// summary's fields — checking for that key is cheaper and more explicit
-  /// than trying to parse it as a summary and catching the failure.
+  /// A `202` body has none of a real summary's fields — checking for one of
+  /// its own is cheaper and more explicit than parsing it as a summary and
+  /// catching the failure.
+  ///
+  /// Two keys are checked because the body carries two vocabularies now.
+  /// `summary_status` is the real one; `status: computing` is kept on the wire
+  /// for compatibility and **says "computing" even when analysis has failed**,
+  /// which is why nothing branches on it to decide what to tell a driver. Here
+  /// the question is only *is this a summary*, and for that either key answers
+  /// — but the newer one is asked first, so a future Perseus that drops the
+  /// compatibility field needs no change.
   static ApiSessionSummary? _decodeSummary(Object? body) {
-    if (body is Map && body['status'] == 'computing') return null;
+    if (body is Map<Object?, Object?> &&
+        (body.containsKey('summary_status') || body['status'] == 'computing')) {
+      return null;
+    }
     return Decode.object<ApiSessionSummary>(ApiSessionSummary.fromJson)(body);
   }
+}
+
+/// One page of `GET /api/v1/sessions`, and the watermark to sync from next.
+@immutable
+class ApiSessionPage {
+  const ApiSessionPage({required this.sessions, this.syncedThrough});
+
+  factory ApiSessionPage.fromJson(Map<String, Object?> json) {
+    return ApiSessionPage(
+      sessions: json.objectList('sessions', ApiSession.fromJson),
+      syncedThrough: json.dateTimeOrNull('synced_through'),
+    );
+  }
+
+  final List<ApiSession> sessions;
+
+  /// Where this response leaves the sync, to be sent back as `updated_after`.
+  /// Null unless the request carried one — a full listing has no watermark to
+  /// offer, since it made no claim about a starting point.
+  ///
+  /// **This is the only acceptable source of the next `updated_after`.**
+  /// Perseus builds it from the rows it actually returned, less a two-second
+  /// overlap, because `updated_at` is assigned at transaction start: a write
+  /// that commits after this read can carry a timestamp before the newest row
+  /// in it, and a watermark taken from the device clock or from the newest
+  /// `updated_at` seen would step straight over that write and lose it for
+  /// good. The overlap's price is that each sync re-delivers a row or two
+  /// already held, which an upsert by id absorbs without noticing.
+  final DateTime? syncedThrough;
 }
 
 final Provider<SessionsApi> sessionsApiProvider = Provider<SessionsApi>(

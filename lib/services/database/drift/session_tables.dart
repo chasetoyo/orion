@@ -30,6 +30,17 @@ class SessionRows extends Table {
   /// before Perseus grew the column has none, and the next full sync fills it.
   TextColumn get sessionType => text().nullable()();
 
+  /// `pending` / `processing` / `ready` / `failed`, denormalised for the same
+  /// reason as [status]. This is what separates a session whose analysis is on
+  /// its way from one that has none and never will — an absent summary alone
+  /// cannot say which.
+  TextColumn get summaryStatus => text().nullable()();
+
+  /// Failed analysis attempts. Only ever read against
+  /// `SummaryStatus.maxAttempts`, to tell a failure the server is still
+  /// retrying from one it has given up on.
+  IntColumn get summaryAttempts => integer().nullable()();
+
   DateTimeColumn get startedAt => dateTime().nullable()();
 
   /// Null while the session is still open.
@@ -46,13 +57,33 @@ class SessionRows extends Table {
 /// One row per session — a session has exactly one current summary, so this
 /// is keyed by [sessionId] rather than the summary's own server-side id, which
 /// makes `insertOnConflictUpdate` naturally replace-in-place on every sync.
+///
+/// **A row here is filled from either of two sources, and [detailed] says
+/// which.** The session list embeds a card projection — best lap, lap count,
+/// total time, top speed and the headline score — which is enough to draw a
+/// row and is written for every session on every sync. The detail route
+/// carries the whole analysis. The projection's columns are a strict subset,
+/// so the two share a row: a brief write fills its six columns and leaves the
+/// rest of a detailed row exactly as it found them.
 @DataClassName('SessionSummaryRow')
 class SessionSummaryRows extends Table {
   /// The summary row's own id, kept for parity with the wire model. Not the
-  /// primary key here.
-  TextColumn get id => text()();
+  /// primary key here, and **nullable because the card projection has none** —
+  /// a session whose summary has only ever arrived embedded in the list has
+  /// nothing to put here, and inventing an id would be a lie the detail fetch
+  /// would then have to overwrite.
+  TextColumn get id => text().nullable()();
 
   TextColumn get sessionId => text().references(SessionRows, #id)();
+
+  /// Whether this row holds the full analysis or only the card projection.
+  ///
+  /// Load-bearing rather than bookkeeping: the summary screen decides whether
+  /// to fetch `/summary` by asking this. Without it, the projection written by
+  /// every sync would look like a cache hit and the screen would render a
+  /// scorecard with its sub-scores, reasons and theoretical best missing, with
+  /// nothing left anywhere to notice the gap.
+  BoolColumn get detailed => boolean().withDefault(const Constant(false))();
 
   IntColumn get bestLapMs => integer().nullable()();
 
