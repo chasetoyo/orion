@@ -358,9 +358,12 @@
     "placeholders": { "speed": { "type": "String" } }
   },
   "sessionSummaryLapsSection": "Laps",
-  "sessionSummaryOptimalLap": "Optimal lap",
   "sessionSummaryOutLap": "Out lap",
   "sessionSummaryOutLapShort": "OUT",
+  "sessionSummaryOptimalLapShort": "OPT",
+  "sessionSummaryLapColumnLap": "Lap",
+  "sessionSummaryLapColumnTime": "Time",
+  "sessionSummaryLapColumnDelta": "Delta",
   "sessionSummaryScoringTitle": "Scoring in progress",
   "sessionSummaryScoringBody": "Check back shortly — this can take a minute right after a session closes.",
   "sessionSummaryUnscoredTitle": "No lap scoring",

@@ -82,7 +82,7 @@ class FreeDriveCard extends StatelessWidget {
               value: switch (wallClock) {
                 final Duration elapsed => LapTime.fromMilliseconds(
                   elapsed.inMilliseconds,
-                ).label,
+                ).shortLabel,
                 null => '—',
               },
               label: strings.freeDriveDuration,

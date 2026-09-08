@@ -26,6 +26,18 @@ abstract final class ScoreDisplay {
   /// word yet* — which deserves the generic sentence, not silence. Only a
   /// score with no entry at all returns null, and a caller that gets null has
   /// a genuine gap rather than an unspoken one.
+  /// The paragraph behind a score's own info sheet — what it measures, in
+  /// words a driver can act on. Unlike [explain], this is never about a
+  /// missing value; it is shown whether or not the score is available.
+  static String infoBody(SessionScore score, AppStrings strings) =>
+      switch (score) {
+        SessionScore.pace => strings.scoresInfoPaceBody,
+        SessionScore.consistency => strings.scoresInfoConsistencyBody,
+        SessionScore.control => strings.scoresInfoControlBody,
+        SessionScore.improvement => strings.scoresInfoImprovementBody,
+        SessionScore.overall => strings.scoresInfoBody,
+      };
+
   static String? explain(
     SessionScore score,
     ScoreReasons reasons,

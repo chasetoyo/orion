@@ -7,27 +7,28 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
-import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_notice.dart';
+import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_ring_gauge.dart';
-import '../../../../widgets/rl_score_bar.dart';
+import '../../../../widgets/rl_score_chip.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../application/score_display.dart';
 
 /// The overall figure as a dome gauge, then the four sub-scores that feed it
-/// below it, each a bar in its own "Breakdown" subsection.
+/// below it, each a chip in its own "Breakdown" grid — title and value, with
+/// its own info button rather than one sheet explaining all four at once.
 ///
 /// **Every score is shown out of 10.0** — the wire value, to one decimal
-/// place — and **a null score draws its gauge or bar at zero**, with the
-/// reason it's missing carried alongside rather than a bare dash. A null
-/// overall is not an error — a confidence floor withheld the headline, and
-/// the sub-scores below it are real — so it gets the same
-/// zero-plus-sentence treatment rather than a special case.
+/// place — and **a null score draws its gauge at zero and its chip's value
+/// slot as the reason it's missing**, rather than a bare dash. A null overall
+/// is not an error — a confidence floor withheld the headline, and the
+/// sub-scores below it are real — so it gets the same zero-plus-sentence
+/// treatment rather than a special case.
 ///
-/// **Colour carries the same three bands `RlScoreBar` and `RlScoreChip`
-/// use** — a low score reads red, not just numerically small — because the
-/// point of putting this on the summary at all is to tell a driver what to
-/// work on, and a wall of identically-tinted fills doesn't do that.
+/// **Colour carries the same three bands `RlScoreChip` uses** — a low score
+/// reads red, not just numerically small — because the point of putting this
+/// on the summary at all is to tell a driver what to work on, and a wall of
+/// identically-tinted fills doesn't do that.
 class SessionScores extends StatelessWidget {
   const SessionScores({required this.summary, super.key});
 
@@ -58,48 +59,31 @@ class SessionScores extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        Row(
+        Text(
+          strings.scoresBreakdownSection.toUpperCase(),
+          style: context.typography.labelSmall,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: AppSpacing.md,
+          mainAxisSpacing: AppSpacing.md,
+          childAspectRatio: 1.7,
           children: <Widget>[
-            Expanded(
-              child: Text(
-                strings.scoresBreakdownSection.toUpperCase(),
-                style: context.typography.labelSmall,
-              ),
-            ),
-            // The button's own tap target is 44pt square around a 20pt glyph,
-            // so it carries 12pt of invisible padding the row's edge doesn't
-            // know about. Shifted right by that much, the glyph itself sits
-            // flush with the gutter instead of reading as inset from it.
-            Transform.translate(
-              offset: const Offset(12, 0),
-              child: RlIconButton.plain(
-                icon: Icon(
-                  Icons.info_outline_rounded,
-                  size: 20,
-                  color: context.palette.inkMuted,
+            for (final SessionScore score in SessionScore.subScores)
+              _ScoreChip(
+                score: score,
+                value: summary.score(score),
+                reason: ScoreDisplay.explainOrDefault(
+                  score,
+                  summary.scoreReasons,
+                  strings,
                 ),
-                semanticLabel: strings.scoresInfoLabel,
-                onPressed: () => _showScoreInfoSheet(context, strings),
               ),
-            ),
           ],
         ),
-        for (final SessionScore score in SessionScore.subScores)
-          switch (summary.score(score)) {
-            final double value => RlScoreBar(
-              label: ScoreDisplay.label(score, strings),
-              value: value,
-              fraction: score.fractionOf(value),
-            ),
-            null => RlScoreBar.unavailable(
-              label: ScoreDisplay.label(score, strings),
-              reason: ScoreDisplay.explainOrDefault(
-                score,
-                summary.scoreReasons,
-                strings,
-              ),
-            ),
-          },
         // Scores from an older scorer are not comparable with current ones —
         // rows were never backfilled — so a session that predates v2 says so
         // rather than inviting a comparison that doesn't hold.
@@ -114,30 +98,98 @@ class SessionScores extends StatelessWidget {
       ],
     );
   }
+}
 
-  void _showScoreInfoSheet(BuildContext context, AppStrings strings) {
+/// One sub-score as a stat-style chip: its name, its value, and an info
+/// button that explains that score alone — the breakdown used to spend one
+/// sheet explaining all four at once, but a driver tapping in from a single
+/// chip wants the one answer, not a scroll past three others.
+class _ScoreChip extends StatelessWidget {
+  const _ScoreChip({
+    required this.score,
+    required this.value,
+    required this.reason,
+  });
+
+  final SessionScore score;
+  final double? value;
+
+  /// Why [value] is null. Unused when it isn't.
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final double? scoreValue = value;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.lg,
+      ),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
+        border: Border.all(color: palette.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  ScoreDisplay.label(score, strings),
+                  style: context.typography.labelMedium?.copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+              ),
+              // A 44pt target would eat most of the chip's own height, so
+              // this trades the title-bar minimum for a smaller one — an
+              // in-card secondary affordance, not the primary way anything
+              // here is reached.
+              RlPressable(
+                onPressed: () => _showInfoSheet(context, strings),
+                scale: 0.85,
+                semanticLabel: strings.scoresInfoLabel,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xs),
+                  child: Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: palette.inkFaint,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.xxs),
+            child: scoreValue != null
+                ? RlScoreChip(score: scoreValue)
+                : Text(
+                    reason,
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.inkFaint,
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showInfoSheet(BuildContext context, AppStrings strings) {
     showRlSheet<void>(
       context: context,
       builder: (BuildContext sheetContext) => RlSheet(
-        title: strings.scoresInfoTitle,
-        children: <Widget>[
-          RlSheetSection(
-            label: strings.scorePace,
-            children: <Widget>[_InfoBody(strings.scoresInfoPaceBody)],
-          ),
-          RlSheetSection(
-            label: strings.scoreConsistency,
-            children: <Widget>[_InfoBody(strings.scoresInfoConsistencyBody)],
-          ),
-          RlSheetSection(
-            label: strings.scoreControl,
-            children: <Widget>[_InfoBody(strings.scoresInfoControlBody)],
-          ),
-          RlSheetSection(
-            label: strings.scoreImprovement,
-            children: <Widget>[_InfoBody(strings.scoresInfoImprovementBody)],
-          ),
-        ],
+        title: ScoreDisplay.label(score, strings),
+        children: <Widget>[_InfoBody(ScoreDisplay.infoBody(score, strings))],
       ),
     );
   }
@@ -151,7 +203,7 @@ String _formatted(double? value) =>
 
 double _fraction(double? value) => (value ?? 0).clamp(0.0, 10.0) / 10;
 
-/// The same three bands `RlScoreBar._tone` uses, so a score reads the same
+/// The same three bands `RlScoreChip._tone` uses, so a score reads the same
 /// colour everywhere it appears. A null score plots at zero, which draws no
 /// arc regardless of colour, so this is never reached for one.
 Color _tone(AppPalette palette, double value) {

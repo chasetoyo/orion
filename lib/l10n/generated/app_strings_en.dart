@@ -888,13 +888,22 @@ class AppStringsEn extends AppStrings {
   String get sessionSummaryLapsSection => 'Laps';
 
   @override
-  String get sessionSummaryOptimalLap => 'Optimal lap';
-
-  @override
   String get sessionSummaryOutLap => 'Out lap';
 
   @override
   String get sessionSummaryOutLapShort => 'OUT';
+
+  @override
+  String get sessionSummaryOptimalLapShort => 'OPT';
+
+  @override
+  String get sessionSummaryLapColumnLap => 'Lap';
+
+  @override
+  String get sessionSummaryLapColumnTime => 'Time';
+
+  @override
+  String get sessionSummaryLapColumnDelta => 'Delta';
 
   @override
   String get sessionSummaryScoringTitle => 'Scoring in progress';

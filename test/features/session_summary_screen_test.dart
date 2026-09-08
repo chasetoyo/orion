@@ -14,6 +14,7 @@ import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_lap_bar_chart.dart';
 import 'package:orion/widgets/rl_ring_gauge.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
+import 'package:orion/widgets/rl_score_chip.dart';
 import 'package:orion/widgets/rl_stat_tile.dart';
 
 import '../support/fake_session_store.dart';
@@ -87,18 +88,18 @@ void main() {
     expect(find.text('0'), findsOneWidget);
     expect(find.text('100'), findsOneWidget);
 
-    // The four sub-scores, each a bar in the breakdown.
-    final List<RlScoreBar> bars = tester
-        .widgetList<RlScoreBar>(find.byType(RlScoreBar))
+    // The four sub-scores, each a chip in the breakdown.
+    final List<RlScoreChip> chips = tester
+        .widgetList<RlScoreChip>(find.byType(RlScoreChip))
         .toList();
-    expect(bars, hasLength(4));
+    expect(chips, hasLength(4));
     for (final (int i, double expected) in const <double>[
       6.4,
       7.9,
       7.1,
       5.9,
     ].indexed) {
-      expect(bars[i].value, closeTo(expected, 0.001));
+      expect(chips[i].score, closeTo(expected, 0.001));
     }
 
     final List<RlStatTile> tiles = tester
@@ -111,7 +112,7 @@ void main() {
     expect(tiles[3].value, '118 mph'); // top speed
   });
 
-  testWidgets('the info icon opens the score breakdown sheet', (
+  testWidgets('each chip\'s info icon explains that score alone', (
     WidgetTester tester,
   ) async {
     await store.upsertSummary(sessionId, summary());
@@ -119,17 +120,23 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.info_outline_rounded));
+    // Four chips, four info icons — the first is Pace's, per
+    // SessionScore.subScores order.
+    expect(find.byIcon(Icons.info_outline_rounded), findsNWidgets(4));
+    await tester.tap(find.byIcon(Icons.info_outline_rounded).first);
     await tester.pumpAndSettle();
 
-    expect(find.text('How scores are calculated'), findsOneWidget);
-    // One section per sub-score, each with its own copy. Overall isn't
-    // one of them: it's a weighting of the other four, not its own thing
-    // to explain.
+    // The sheet is titled with just this score's own name, not a survey of
+    // all four — its body is Pace's alone.
     expect(find.text('Pace'), findsWidgets);
     expect(
       find.textContaining('compared to your own best clean lap'),
       findsOneWidget,
+    );
+    // Consistency's own explanation is not along for the ride.
+    expect(
+      find.textContaining('How repeatable your lap times were'),
+      findsNothing,
     );
   });
 
@@ -155,19 +162,16 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
 
-      // A null score draws its bar unavailable — no number, the reason in
+      // A null score draws its chip unavailable — no number, the reason in
       // its place — rather than the ring-and-zero simplification.
       expect(find.text('No personal best here yet'), findsOneWidget);
       // Improvement needs four clean laps; the copy names its own threshold
       // rather than quoting Consistency's three.
       expect(find.text('Needs at least 4 clean laps'), findsOneWidget);
 
-      final List<RlScoreBar> bars = tester
-          .widgetList<RlScoreBar>(find.byType(RlScoreBar))
-          .toList();
-      expect(bars, hasLength(4));
-      expect(bars[0].value, null); // Pace
-      expect(bars[3].value, null); // Improvement
+      // Pace and Improvement are null, so only Consistency and Control draw
+      // a value chip.
+      expect(find.byType(RlScoreChip), findsNWidgets(2));
     },
   );
 
@@ -212,7 +216,7 @@ void main() {
     // The overall gauge reads zero (the null-score simplification), but the
     // four sub-score bars above it are unaffected.
     expect(find.byType(RlRingGauge), findsOneWidget);
-    expect(find.byType(RlScoreBar), findsNWidgets(4));
+    expect(find.byType(RlScoreChip), findsNWidgets(4));
     expect(find.text('6.4'), findsOneWidget);
     expect(find.text('Error'), findsNothing);
   });
@@ -253,7 +257,7 @@ void main() {
     expect(find.textContaining('in you'), findsNothing);
     // The scores still render — they never depended on geometry.
     expect(find.byType(RlRingGauge), findsOneWidget);
-    expect(find.byType(RlScoreBar), findsNWidgets(4));
+    expect(find.byType(RlScoreChip), findsNWidgets(4));
   });
 
   testWidgets('a free drive gets its own card, not a scorecard with blanks', (
@@ -401,7 +405,7 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    expect(find.text('Optimal lap'), findsOneWidget);
+    expect(find.text('OPT'), findsOneWidget);
   });
 
   testWidgets(
@@ -421,7 +425,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
 
-      expect(find.text('Optimal lap'), findsNothing);
+      expect(find.text('OPT'), findsNothing);
     },
   );
 

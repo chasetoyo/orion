@@ -1630,12 +1630,6 @@ abstract class AppStrings {
   /// **'Laps'**
   String get sessionSummaryLapsSection;
 
-  /// No description provided for @sessionSummaryOptimalLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Optimal lap'**
-  String get sessionSummaryOptimalLap;
-
   /// No description provided for @sessionSummaryOutLap.
   ///
   /// In en, this message translates to:
@@ -1647,6 +1641,30 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'OUT'**
   String get sessionSummaryOutLapShort;
+
+  /// No description provided for @sessionSummaryOptimalLapShort.
+  ///
+  /// In en, this message translates to:
+  /// **'OPT'**
+  String get sessionSummaryOptimalLapShort;
+
+  /// No description provided for @sessionSummaryLapColumnLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap'**
+  String get sessionSummaryLapColumnLap;
+
+  /// No description provided for @sessionSummaryLapColumnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get sessionSummaryLapColumnTime;
+
+  /// No description provided for @sessionSummaryLapColumnDelta.
+  ///
+  /// In en, this message translates to:
+  /// **'Delta'**
+  String get sessionSummaryLapColumnDelta;
 
   /// No description provided for @sessionSummaryScoringTitle.
   ///

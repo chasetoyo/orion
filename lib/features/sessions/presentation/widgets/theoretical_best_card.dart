@@ -41,13 +41,13 @@ class TheoreticalBestCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
-            strings.summaryTheoreticalTitle(theoretical.label),
+            strings.summaryTheoreticalTitle(theoretical.shortLabel),
             style: context.typography.titleMedium?.copyWith(color: palette.ink),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             strings.summaryTheoreticalBody(
-              actual.label,
+              actual.shortLabel,
               // A plain magnitude, not a signed delta: the sentence around it
               // already says which way the gap runs.
               (gap.milliseconds / 1000).toStringAsFixed(2),
@@ -62,14 +62,14 @@ class TheoreticalBestCard extends StatelessWidget {
               Expanded(
                 child: _Figure(
                   label: strings.summaryTheoreticalLabel,
-                  value: theoretical.label,
+                  value: theoretical.shortLabel,
                   tone: palette.best,
                 ),
               ),
               Expanded(
                 child: _Figure(
                   label: strings.summaryActualLabel,
-                  value: actual.label,
+                  value: actual.shortLabel,
                   tone: palette.ink,
                 ),
               ),

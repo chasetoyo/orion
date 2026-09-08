@@ -420,7 +420,7 @@ class _ScoredSummary extends StatelessWidget {
           children: <Widget>[
             RlStatTile(
               icon: Icons.emoji_events_outlined,
-              value: summary.bestLap?.label ?? '—',
+              value: summary.bestLap?.shortLabel ?? '—',
               label: strings.sessionSummaryBestLap,
               subLabel: switch ((summary.bestLap, summary.avgLap)) {
                 (final LapTime best, final LapTime avg) => best.deltaLabel(avg),
@@ -434,7 +434,7 @@ class _ScoredSummary extends StatelessWidget {
             ),
             RlStatTile(
               icon: Icons.timer_outlined,
-              value: summary.totalTime?.label ?? '—',
+              value: summary.totalTime?.shortLabel ?? '—',
               label: strings.sessionSummaryTotalTime,
             ),
             RlStatTile(

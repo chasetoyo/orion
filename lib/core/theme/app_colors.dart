@@ -187,6 +187,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.timerNeutral,
     required this.timerBestInk,
     required this.onTimer,
+    required this.chartBar,
   });
 
   factory AppPalette.light() => const AppPalette(
@@ -220,6 +221,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerNeutral: AppColors.timerNeutral,
     timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
+    chartBar: AppColors.azureDeep,
   );
 
   factory AppPalette.dark() => const AppPalette(
@@ -253,6 +255,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerNeutral: AppColors.timerNeutral,
     timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
+    chartBar: AppColors.azure,
   );
 
   /// The splash surface, in either theme.
@@ -337,6 +340,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// on top of every one of them.
   final Color onTimer;
 
+  /// A plain magnitude bar — the lap-time splits chart, and anywhere else a
+  /// bar's length is the whole story and doesn't need its own verdict colour.
+  /// Deliberately not [accent]: that slot is reserved for interactive chrome
+  /// (links, active tabs, focus rings), and reusing it here would make a bar
+  /// read as tappable.
+  final Color chartBar;
+
   bool get isDark => brightness == Brightness.dark;
 
   @override
@@ -371,6 +381,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? timerNeutral,
     Color? timerBestInk,
     Color? onTimer,
+    Color? chartBar,
   }) {
     return AppPalette(
       brightness: brightness ?? this.brightness,
@@ -403,6 +414,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerNeutral: timerNeutral ?? this.timerNeutral,
       timerBestInk: timerBestInk ?? this.timerBestInk,
       onTimer: onTimer ?? this.onTimer,
+      chartBar: chartBar ?? this.chartBar,
     );
   }
 
@@ -451,6 +463,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerNeutral: Color.lerp(timerNeutral, other.timerNeutral, t)!,
       timerBestInk: Color.lerp(timerBestInk, other.timerBestInk, t)!,
       onTimer: Color.lerp(onTimer, other.onTimer, t)!,
+      chartBar: Color.lerp(chartBar, other.chartBar, t)!,
     );
   }
 }
