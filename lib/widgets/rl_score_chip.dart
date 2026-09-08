@@ -18,7 +18,11 @@ class RlScoreChip extends StatelessWidget {
   /// Green at 8 and above, amber from 5 up to 8, red below 5 — fixed
   /// thresholds rather than anything derived from a distribution, so the
   /// same score reads the same colour everywhere it appears.
-  static Color _tone(AppPalette palette, double score) {
+  ///
+  /// Public because "everywhere" now includes a bar, a gauge and a drilldown's
+  /// headline, and four private copies of three thresholds is three chances
+  /// for one of them to drift.
+  static Color toneFor(AppPalette palette, double score) {
     if (score >= 8) return palette.scoreHigh;
     if (score >= 5) return palette.scoreMid;
     return palette.scoreLow;
@@ -27,7 +31,7 @@ class RlScoreChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color tone = _tone(palette, score);
+    final Color tone = toneFor(palette, score);
 
     return Container(
       padding: const EdgeInsets.symmetric(

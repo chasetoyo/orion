@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/sessions/application/score_drilldown.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
+import 'package:orion/features/sessions/presentation/score_drilldowns/score_drilldown_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -68,10 +70,10 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // The overall reads out of 100 (76); the sub-score bars keep the wire's
-    // own 0-10 scale (6.4, 7.9, 7.1, 5.9).
-    expect(find.text('76'), findsOneWidget); // overall score
-    expect(find.text('7.6'), findsNothing);
+    // Every figure on the card is out of ten, the overall included: a 76 next
+    // to four numbers under ten reads as a different measurement rather than
+    // as the same one on a longer ruler.
+    expect(find.text('7.6'), findsOneWidget); // overall score
     expect(find.text('6.4'), findsOneWidget);
     expect(find.text('7.9'), findsOneWidget);
     expect(find.text('7.1'), findsOneWidget); // Control, same plain scale
@@ -86,7 +88,7 @@ void main() {
     expect(rings.single.value, closeTo(0.76, 0.001));
     expect(rings.single.flipped, isTrue);
     expect(find.text('0'), findsOneWidget);
-    expect(find.text('100'), findsOneWidget);
+    expect(find.text('10'), findsOneWidget);
 
     // The four sub-scores, each a chip in the breakdown.
     final List<RlScoreChip> chips = tester
@@ -106,13 +108,13 @@ void main() {
         .widgetList<RlStatTile>(find.byType(RlStatTile))
         .toList();
     expect(tiles, hasLength(4));
-    expect(tiles[0].value, '1:28.412'); // best lap
+    expect(tiles[0].value, '1:28.41'); // best lap
     expect(tiles[1].value, '8'); // lap count
-    expect(tiles[2].value, '12:01.840'); // total time
+    expect(tiles[2].value, '12:01.84'); // total time
     expect(tiles[3].value, '118 mph'); // top speed
   });
 
-  testWidgets('each chip\'s info icon explains that score alone', (
+  testWidgets('every sub-score chip opens its own drilldown', (
     WidgetTester tester,
   ) async {
     await store.upsertSummary(sessionId, summary());
@@ -120,23 +122,45 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // Four chips, four info icons — the first is Pace's, per
-    // SessionScore.subScores order.
-    expect(find.byIcon(Icons.info_outline_rounded), findsNWidgets(4));
-    await tester.tap(find.byIcon(Icons.info_outline_rounded).first);
+    // The whole chip is the target, not a small icon inside it: the screen
+    // behind it carries the chart the score was measured from as well as the
+    // paragraph a sheet used to hold on its own.
+    await tester.tap(find.byType(RlScoreChip).first);
     await tester.pumpAndSettle();
 
-    // The sheet is titled with just this score's own name, not a survey of
-    // all four — its body is Pace's alone.
-    expect(find.text('Pace'), findsWidgets);
+    expect(find.byType(ScoreDrilldownScreen), findsOneWidget);
     expect(
-      find.textContaining('compared to your own best clean lap'),
-      findsOneWidget,
+      tester.widget<ScoreDrilldownScreen>(find.byType(ScoreDrilldownScreen)),
+      isA<ScoreDrilldownScreen>().having(
+        (ScoreDrilldownScreen screen) => screen.drilldown,
+        'drilldown',
+        // First in SessionScore.subScores order.
+        ScoreDrilldown.pace,
+      ),
     );
-    // Consistency's own explanation is not along for the ride.
+  });
+
+  testWidgets('the overall gauge opens Confidence, not an overall screen', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(sessionId, summary());
+
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // There is no chart behind a weighted average of four other numbers. The
+    // question a headline raises is why it is what it is, and on the session
+    // where it is missing entirely, that answer is the recording's.
+    await tester.tap(find.byType(RlRingGauge));
+    await tester.pumpAndSettle();
+
     expect(
-      find.textContaining('How repeatable your lap times were'),
-      findsNothing,
+      tester.widget<ScoreDrilldownScreen>(find.byType(ScoreDrilldownScreen)),
+      isA<ScoreDrilldownScreen>().having(
+        (ScoreDrilldownScreen screen) => screen.drilldown,
+        'drilldown',
+        ScoreDrilldown.confidence,
+      ),
     );
   });
 
@@ -229,8 +253,8 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('You had a 1:26.940 in you'), findsOneWidget);
-    expect(find.textContaining('You drove 1:28.412'), findsOneWidget);
+    expect(find.textContaining('You had a 1:26.94 in you'), findsOneWidget);
+    expect(find.textContaining('You drove 1:28.41'), findsOneWidget);
     expect(find.textContaining('1.47s away'), findsOneWidget);
   });
 

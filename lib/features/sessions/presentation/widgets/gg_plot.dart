@@ -24,6 +24,7 @@ class GgPlot extends StatelessWidget {
     required this.powerLabel,
     required this.leftLabel,
     required this.rightLabel,
+    this.emptyFraction,
     super.key,
   });
 
@@ -32,6 +33,17 @@ class GgPlot extends StatelessWidget {
   final String powerLabel;
   final String leftLabel;
   final String rightLabel;
+
+  /// Shades every wedge whose envelope falls below this fraction of the
+  /// largest one.
+  ///
+  /// Null draws the envelope plainly, which is what the standalone analysis
+  /// screen wants — there the plot is the whole subject. The Control drilldown
+  /// passes a threshold because **the empty wedges are its coaching moment**:
+  /// the scorer deliberately records a never-loaded direction as zero rather
+  /// than skipping it, and without the shading that finding is invisible
+  /// inside a shape the eye reads as merely lopsided.
+  final double? emptyFraction;
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +55,10 @@ class GgPlot extends StatelessWidget {
         size: Size.infinite,
         painter: _GgPainter(
           gg: gg,
+          emptyFraction: emptyFraction,
           gridColor: palette.hairline,
           envelopeColor: palette.accent,
+          emptyColor: palette.warning,
           scatterColor: palette.inkFaint,
           labelStyle: context.typography.labelSmall!.copyWith(
             color: palette.inkFaint,
@@ -63,8 +77,10 @@ class GgPlot extends StatelessWidget {
 class _GgPainter extends CustomPainter {
   const _GgPainter({
     required this.gg,
+    required this.emptyFraction,
     required this.gridColor,
     required this.envelopeColor,
+    required this.emptyColor,
     required this.scatterColor,
     required this.labelStyle,
     required this.brakingLabel,
@@ -75,8 +91,10 @@ class _GgPainter extends CustomPainter {
   });
 
   final ApiSessionGg gg;
+  final double? emptyFraction;
   final Color gridColor;
   final Color envelopeColor;
+  final Color emptyColor;
   final Color scatterColor;
   final TextStyle labelStyle;
   final String brakingLabel;
@@ -133,10 +151,36 @@ class _GgPainter extends CustomPainter {
       );
     }
 
+    // The unused wedges, painted under the envelope and out to the full
+    // radius, so what is *missing* from the shape has an area of its own
+    // rather than being read as background.
+    final List<ApiGgSector> sectors = gg.sectors;
+    if (emptyFraction case final double threshold when sectors.length >= 3) {
+      double peak = 0;
+      for (final ApiGgSector sector in sectors) {
+        if (sector.envelopeG > peak) peak = sector.envelopeG;
+      }
+      final double sweep = 2 * math.pi / sectors.length;
+      final Paint shade = Paint()..color = emptyColor.withValues(alpha: 0.16);
+      for (final ApiGgSector sector in sectors) {
+        if (peak <= 0 || sector.envelopeG >= peak * threshold) continue;
+        canvas.drawArc(
+          Rect.fromCircle(center: centre, radius: radius),
+          // `place` puts a sector at screen (sin a, −cos a) — straight up at
+          // zero, turning toward the right — and `drawArc` measures from the
+          // +x axis. A quarter-turn is the whole of the difference, and the
+          // arc is centred on the sector rather than started at it.
+          sector.angleRad - math.pi / 2 - sweep / 2,
+          sweep,
+          true,
+          shade,
+        );
+      }
+    }
+
     // The envelope, closed, over the scatter. `angle_rad` is measured from
     // pure acceleration toward pure right-hand cornering, which is exactly the
     // (long, lat) pair `place` already expects.
-    final List<ApiGgSector> sectors = gg.sectors;
     if (sectors.length >= 3) {
       final Path envelope = Path();
       for (int i = 0; i < sectors.length; i++) {

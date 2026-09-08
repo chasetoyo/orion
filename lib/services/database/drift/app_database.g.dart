@@ -2405,6 +2405,126 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _consistencySpreadMsMeta =
+      const VerificationMeta('consistencySpreadMs');
+  @override
+  late final GeneratedColumn<int> consistencySpreadMs = GeneratedColumn<int>(
+    'consistency_spread_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _consistencyRmadMeta = const VerificationMeta(
+    'consistencyRmad',
+  );
+  @override
+  late final GeneratedColumn<double> consistencyRmad = GeneratedColumn<double>(
+    'consistency_rmad',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _controlGripScoreMeta = const VerificationMeta(
+    'controlGripScore',
+  );
+  @override
+  late final GeneratedColumn<double> controlGripScore = GeneratedColumn<double>(
+    'control_grip_score',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _controlSmoothScoreMeta =
+      const VerificationMeta('controlSmoothScore');
+  @override
+  late final GeneratedColumn<double> controlSmoothScore =
+      GeneratedColumn<double>(
+        'control_smooth_score',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _controlRoundnessMeta = const VerificationMeta(
+    'controlRoundness',
+  );
+  @override
+  late final GeneratedColumn<double> controlRoundness = GeneratedColumn<double>(
+    'control_roundness',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _controlPeakGMeta = const VerificationMeta(
+    'controlPeakG',
+  );
+  @override
+  late final GeneratedColumn<double> controlPeakG = GeneratedColumn<double>(
+    'control_peak_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _improvementSlopeMsPerLapMeta =
+      const VerificationMeta('improvementSlopeMsPerLap');
+  @override
+  late final GeneratedColumn<double> improvementSlopeMsPerLap =
+      GeneratedColumn<double>(
+        'improvement_slope_ms_per_lap',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _improvementInterceptMsMeta =
+      const VerificationMeta('improvementInterceptMs');
+  @override
+  late final GeneratedColumn<double> improvementInterceptMs =
+      GeneratedColumn<double>(
+        'improvement_intercept_ms',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _improvementGainPctMeta =
+      const VerificationMeta('improvementGainPct');
+  @override
+  late final GeneratedColumn<double> improvementGainPct =
+      GeneratedColumn<double>(
+        'improvement_gain_pct',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _gpsAccuracyP75MMeta = const VerificationMeta(
+    'gpsAccuracyP75M',
+  );
+  @override
+  late final GeneratedColumn<double> gpsAccuracyP75M = GeneratedColumn<double>(
+    'gps_accuracy_p75_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sampleRateHzMeta = const VerificationMeta(
+    'sampleRateHz',
+  );
+  @override
+  late final GeneratedColumn<double> sampleRateHz = GeneratedColumn<double>(
+    'sample_rate_hz',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _computedAtMeta = const VerificationMeta(
     'computedAt',
   );
@@ -2443,6 +2563,17 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     segmentCount,
     segmentSource,
     cornerCount,
+    consistencySpreadMs,
+    consistencyRmad,
+    controlGripScore,
+    controlSmoothScore,
+    controlRoundness,
+    controlPeakG,
+    improvementSlopeMsPerLap,
+    improvementInterceptMs,
+    improvementGainPct,
+    gpsAccuracyP75M,
+    sampleRateHz,
     computedAt,
   ];
   @override
@@ -2657,6 +2788,105 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         ),
       );
     }
+    if (data.containsKey('consistency_spread_ms')) {
+      context.handle(
+        _consistencySpreadMsMeta,
+        consistencySpreadMs.isAcceptableOrUnknown(
+          data['consistency_spread_ms']!,
+          _consistencySpreadMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('consistency_rmad')) {
+      context.handle(
+        _consistencyRmadMeta,
+        consistencyRmad.isAcceptableOrUnknown(
+          data['consistency_rmad']!,
+          _consistencyRmadMeta,
+        ),
+      );
+    }
+    if (data.containsKey('control_grip_score')) {
+      context.handle(
+        _controlGripScoreMeta,
+        controlGripScore.isAcceptableOrUnknown(
+          data['control_grip_score']!,
+          _controlGripScoreMeta,
+        ),
+      );
+    }
+    if (data.containsKey('control_smooth_score')) {
+      context.handle(
+        _controlSmoothScoreMeta,
+        controlSmoothScore.isAcceptableOrUnknown(
+          data['control_smooth_score']!,
+          _controlSmoothScoreMeta,
+        ),
+      );
+    }
+    if (data.containsKey('control_roundness')) {
+      context.handle(
+        _controlRoundnessMeta,
+        controlRoundness.isAcceptableOrUnknown(
+          data['control_roundness']!,
+          _controlRoundnessMeta,
+        ),
+      );
+    }
+    if (data.containsKey('control_peak_g')) {
+      context.handle(
+        _controlPeakGMeta,
+        controlPeakG.isAcceptableOrUnknown(
+          data['control_peak_g']!,
+          _controlPeakGMeta,
+        ),
+      );
+    }
+    if (data.containsKey('improvement_slope_ms_per_lap')) {
+      context.handle(
+        _improvementSlopeMsPerLapMeta,
+        improvementSlopeMsPerLap.isAcceptableOrUnknown(
+          data['improvement_slope_ms_per_lap']!,
+          _improvementSlopeMsPerLapMeta,
+        ),
+      );
+    }
+    if (data.containsKey('improvement_intercept_ms')) {
+      context.handle(
+        _improvementInterceptMsMeta,
+        improvementInterceptMs.isAcceptableOrUnknown(
+          data['improvement_intercept_ms']!,
+          _improvementInterceptMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('improvement_gain_pct')) {
+      context.handle(
+        _improvementGainPctMeta,
+        improvementGainPct.isAcceptableOrUnknown(
+          data['improvement_gain_pct']!,
+          _improvementGainPctMeta,
+        ),
+      );
+    }
+    if (data.containsKey('gps_accuracy_p75_m')) {
+      context.handle(
+        _gpsAccuracyP75MMeta,
+        gpsAccuracyP75M.isAcceptableOrUnknown(
+          data['gps_accuracy_p75_m']!,
+          _gpsAccuracyP75MMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sample_rate_hz')) {
+      context.handle(
+        _sampleRateHzMeta,
+        sampleRateHz.isAcceptableOrUnknown(
+          data['sample_rate_hz']!,
+          _sampleRateHzMeta,
+        ),
+      );
+    }
     if (data.containsKey('computed_at')) {
       context.handle(
         _computedAtMeta,
@@ -2772,6 +3002,50 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         DriftSqlType.int,
         data['${effectivePrefix}corner_count'],
       ),
+      consistencySpreadMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}consistency_spread_ms'],
+      ),
+      consistencyRmad: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}consistency_rmad'],
+      ),
+      controlGripScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}control_grip_score'],
+      ),
+      controlSmoothScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}control_smooth_score'],
+      ),
+      controlRoundness: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}control_roundness'],
+      ),
+      controlPeakG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}control_peak_g'],
+      ),
+      improvementSlopeMsPerLap: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}improvement_slope_ms_per_lap'],
+      ),
+      improvementInterceptMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}improvement_intercept_ms'],
+      ),
+      improvementGainPct: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}improvement_gain_pct'],
+      ),
+      gpsAccuracyP75M: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}gps_accuracy_p75_m'],
+      ),
+      sampleRateHz: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sample_rate_hz'],
+      ),
       computedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}computed_at'],
@@ -2864,6 +3138,30 @@ class SessionSummaryRow extends DataClass
   /// round-trips through an older build — same reasoning as [SessionRows.status].
   final String? segmentSource;
   final int? cornerCount;
+
+  /// The eleven score components a drilldown draws its chart from — see
+  /// `ApiSessionSummary.consistencySpreadMs` and the fields beside it.
+  ///
+  /// Cached rather than re-fetched because they arrive on the summary a
+  /// drilldown has already loaded, and null here means the same thing it means
+  /// on the wire: this session was analysed before the components existed. No
+  /// column below is defaulted to a number, for the same reason none of the
+  /// scores is.
+  final int? consistencySpreadMs;
+  final double? consistencyRmad;
+  final double? controlGripScore;
+  final double? controlSmoothScore;
+  final double? controlRoundness;
+  final double? controlPeakG;
+
+  /// The fitted trend line, as the server fitted it. Stored so the chart is
+  /// drawn from the same two numbers the score was computed from and cannot
+  /// disagree with it.
+  final double? improvementSlopeMsPerLap;
+  final double? improvementInterceptMs;
+  final double? improvementGainPct;
+  final double? gpsAccuracyP75M;
+  final double? sampleRateHz;
   final DateTime? computedAt;
   const SessionSummaryRow({
     this.id,
@@ -2891,6 +3189,17 @@ class SessionSummaryRow extends DataClass
     this.segmentCount,
     this.segmentSource,
     this.cornerCount,
+    this.consistencySpreadMs,
+    this.consistencyRmad,
+    this.controlGripScore,
+    this.controlSmoothScore,
+    this.controlRoundness,
+    this.controlPeakG,
+    this.improvementSlopeMsPerLap,
+    this.improvementInterceptMs,
+    this.improvementGainPct,
+    this.gpsAccuracyP75M,
+    this.sampleRateHz,
     this.computedAt,
   });
   @override
@@ -2966,6 +3275,43 @@ class SessionSummaryRow extends DataClass
     }
     if (!nullToAbsent || cornerCount != null) {
       map['corner_count'] = Variable<int>(cornerCount);
+    }
+    if (!nullToAbsent || consistencySpreadMs != null) {
+      map['consistency_spread_ms'] = Variable<int>(consistencySpreadMs);
+    }
+    if (!nullToAbsent || consistencyRmad != null) {
+      map['consistency_rmad'] = Variable<double>(consistencyRmad);
+    }
+    if (!nullToAbsent || controlGripScore != null) {
+      map['control_grip_score'] = Variable<double>(controlGripScore);
+    }
+    if (!nullToAbsent || controlSmoothScore != null) {
+      map['control_smooth_score'] = Variable<double>(controlSmoothScore);
+    }
+    if (!nullToAbsent || controlRoundness != null) {
+      map['control_roundness'] = Variable<double>(controlRoundness);
+    }
+    if (!nullToAbsent || controlPeakG != null) {
+      map['control_peak_g'] = Variable<double>(controlPeakG);
+    }
+    if (!nullToAbsent || improvementSlopeMsPerLap != null) {
+      map['improvement_slope_ms_per_lap'] = Variable<double>(
+        improvementSlopeMsPerLap,
+      );
+    }
+    if (!nullToAbsent || improvementInterceptMs != null) {
+      map['improvement_intercept_ms'] = Variable<double>(
+        improvementInterceptMs,
+      );
+    }
+    if (!nullToAbsent || improvementGainPct != null) {
+      map['improvement_gain_pct'] = Variable<double>(improvementGainPct);
+    }
+    if (!nullToAbsent || gpsAccuracyP75M != null) {
+      map['gps_accuracy_p75_m'] = Variable<double>(gpsAccuracyP75M);
+    }
+    if (!nullToAbsent || sampleRateHz != null) {
+      map['sample_rate_hz'] = Variable<double>(sampleRateHz);
     }
     if (!nullToAbsent || computedAt != null) {
       map['computed_at'] = Variable<DateTime>(computedAt);
@@ -3044,6 +3390,39 @@ class SessionSummaryRow extends DataClass
       cornerCount: cornerCount == null && nullToAbsent
           ? const Value.absent()
           : Value(cornerCount),
+      consistencySpreadMs: consistencySpreadMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(consistencySpreadMs),
+      consistencyRmad: consistencyRmad == null && nullToAbsent
+          ? const Value.absent()
+          : Value(consistencyRmad),
+      controlGripScore: controlGripScore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(controlGripScore),
+      controlSmoothScore: controlSmoothScore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(controlSmoothScore),
+      controlRoundness: controlRoundness == null && nullToAbsent
+          ? const Value.absent()
+          : Value(controlRoundness),
+      controlPeakG: controlPeakG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(controlPeakG),
+      improvementSlopeMsPerLap: improvementSlopeMsPerLap == null && nullToAbsent
+          ? const Value.absent()
+          : Value(improvementSlopeMsPerLap),
+      improvementInterceptMs: improvementInterceptMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(improvementInterceptMs),
+      improvementGainPct: improvementGainPct == null && nullToAbsent
+          ? const Value.absent()
+          : Value(improvementGainPct),
+      gpsAccuracyP75M: gpsAccuracyP75M == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gpsAccuracyP75M),
+      sampleRateHz: sampleRateHz == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sampleRateHz),
       computedAt: computedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(computedAt),
@@ -3083,6 +3462,27 @@ class SessionSummaryRow extends DataClass
       segmentCount: serializer.fromJson<int?>(json['segmentCount']),
       segmentSource: serializer.fromJson<String?>(json['segmentSource']),
       cornerCount: serializer.fromJson<int?>(json['cornerCount']),
+      consistencySpreadMs: serializer.fromJson<int?>(
+        json['consistencySpreadMs'],
+      ),
+      consistencyRmad: serializer.fromJson<double?>(json['consistencyRmad']),
+      controlGripScore: serializer.fromJson<double?>(json['controlGripScore']),
+      controlSmoothScore: serializer.fromJson<double?>(
+        json['controlSmoothScore'],
+      ),
+      controlRoundness: serializer.fromJson<double?>(json['controlRoundness']),
+      controlPeakG: serializer.fromJson<double?>(json['controlPeakG']),
+      improvementSlopeMsPerLap: serializer.fromJson<double?>(
+        json['improvementSlopeMsPerLap'],
+      ),
+      improvementInterceptMs: serializer.fromJson<double?>(
+        json['improvementInterceptMs'],
+      ),
+      improvementGainPct: serializer.fromJson<double?>(
+        json['improvementGainPct'],
+      ),
+      gpsAccuracyP75M: serializer.fromJson<double?>(json['gpsAccuracyP75M']),
+      sampleRateHz: serializer.fromJson<double?>(json['sampleRateHz']),
       computedAt: serializer.fromJson<DateTime?>(json['computedAt']),
     );
   }
@@ -3115,6 +3515,21 @@ class SessionSummaryRow extends DataClass
       'segmentCount': serializer.toJson<int?>(segmentCount),
       'segmentSource': serializer.toJson<String?>(segmentSource),
       'cornerCount': serializer.toJson<int?>(cornerCount),
+      'consistencySpreadMs': serializer.toJson<int?>(consistencySpreadMs),
+      'consistencyRmad': serializer.toJson<double?>(consistencyRmad),
+      'controlGripScore': serializer.toJson<double?>(controlGripScore),
+      'controlSmoothScore': serializer.toJson<double?>(controlSmoothScore),
+      'controlRoundness': serializer.toJson<double?>(controlRoundness),
+      'controlPeakG': serializer.toJson<double?>(controlPeakG),
+      'improvementSlopeMsPerLap': serializer.toJson<double?>(
+        improvementSlopeMsPerLap,
+      ),
+      'improvementInterceptMs': serializer.toJson<double?>(
+        improvementInterceptMs,
+      ),
+      'improvementGainPct': serializer.toJson<double?>(improvementGainPct),
+      'gpsAccuracyP75M': serializer.toJson<double?>(gpsAccuracyP75M),
+      'sampleRateHz': serializer.toJson<double?>(sampleRateHz),
       'computedAt': serializer.toJson<DateTime?>(computedAt),
     };
   }
@@ -3145,6 +3560,17 @@ class SessionSummaryRow extends DataClass
     Value<int?> segmentCount = const Value.absent(),
     Value<String?> segmentSource = const Value.absent(),
     Value<int?> cornerCount = const Value.absent(),
+    Value<int?> consistencySpreadMs = const Value.absent(),
+    Value<double?> consistencyRmad = const Value.absent(),
+    Value<double?> controlGripScore = const Value.absent(),
+    Value<double?> controlSmoothScore = const Value.absent(),
+    Value<double?> controlRoundness = const Value.absent(),
+    Value<double?> controlPeakG = const Value.absent(),
+    Value<double?> improvementSlopeMsPerLap = const Value.absent(),
+    Value<double?> improvementInterceptMs = const Value.absent(),
+    Value<double?> improvementGainPct = const Value.absent(),
+    Value<double?> gpsAccuracyP75M = const Value.absent(),
+    Value<double?> sampleRateHz = const Value.absent(),
     Value<DateTime?> computedAt = const Value.absent(),
   }) => SessionSummaryRow(
     id: id.present ? id.value : this.id,
@@ -3190,6 +3616,35 @@ class SessionSummaryRow extends DataClass
         ? segmentSource.value
         : this.segmentSource,
     cornerCount: cornerCount.present ? cornerCount.value : this.cornerCount,
+    consistencySpreadMs: consistencySpreadMs.present
+        ? consistencySpreadMs.value
+        : this.consistencySpreadMs,
+    consistencyRmad: consistencyRmad.present
+        ? consistencyRmad.value
+        : this.consistencyRmad,
+    controlGripScore: controlGripScore.present
+        ? controlGripScore.value
+        : this.controlGripScore,
+    controlSmoothScore: controlSmoothScore.present
+        ? controlSmoothScore.value
+        : this.controlSmoothScore,
+    controlRoundness: controlRoundness.present
+        ? controlRoundness.value
+        : this.controlRoundness,
+    controlPeakG: controlPeakG.present ? controlPeakG.value : this.controlPeakG,
+    improvementSlopeMsPerLap: improvementSlopeMsPerLap.present
+        ? improvementSlopeMsPerLap.value
+        : this.improvementSlopeMsPerLap,
+    improvementInterceptMs: improvementInterceptMs.present
+        ? improvementInterceptMs.value
+        : this.improvementInterceptMs,
+    improvementGainPct: improvementGainPct.present
+        ? improvementGainPct.value
+        : this.improvementGainPct,
+    gpsAccuracyP75M: gpsAccuracyP75M.present
+        ? gpsAccuracyP75M.value
+        : this.gpsAccuracyP75M,
+    sampleRateHz: sampleRateHz.present ? sampleRateHz.value : this.sampleRateHz,
     computedAt: computedAt.present ? computedAt.value : this.computedAt,
   );
   SessionSummaryRow copyWithCompanion(SessionSummaryRowsCompanion data) {
@@ -3253,6 +3708,39 @@ class SessionSummaryRow extends DataClass
       cornerCount: data.cornerCount.present
           ? data.cornerCount.value
           : this.cornerCount,
+      consistencySpreadMs: data.consistencySpreadMs.present
+          ? data.consistencySpreadMs.value
+          : this.consistencySpreadMs,
+      consistencyRmad: data.consistencyRmad.present
+          ? data.consistencyRmad.value
+          : this.consistencyRmad,
+      controlGripScore: data.controlGripScore.present
+          ? data.controlGripScore.value
+          : this.controlGripScore,
+      controlSmoothScore: data.controlSmoothScore.present
+          ? data.controlSmoothScore.value
+          : this.controlSmoothScore,
+      controlRoundness: data.controlRoundness.present
+          ? data.controlRoundness.value
+          : this.controlRoundness,
+      controlPeakG: data.controlPeakG.present
+          ? data.controlPeakG.value
+          : this.controlPeakG,
+      improvementSlopeMsPerLap: data.improvementSlopeMsPerLap.present
+          ? data.improvementSlopeMsPerLap.value
+          : this.improvementSlopeMsPerLap,
+      improvementInterceptMs: data.improvementInterceptMs.present
+          ? data.improvementInterceptMs.value
+          : this.improvementInterceptMs,
+      improvementGainPct: data.improvementGainPct.present
+          ? data.improvementGainPct.value
+          : this.improvementGainPct,
+      gpsAccuracyP75M: data.gpsAccuracyP75M.present
+          ? data.gpsAccuracyP75M.value
+          : this.gpsAccuracyP75M,
+      sampleRateHz: data.sampleRateHz.present
+          ? data.sampleRateHz.value
+          : this.sampleRateHz,
       computedAt: data.computedAt.present
           ? data.computedAt.value
           : this.computedAt,
@@ -3287,6 +3775,17 @@ class SessionSummaryRow extends DataClass
           ..write('segmentCount: $segmentCount, ')
           ..write('segmentSource: $segmentSource, ')
           ..write('cornerCount: $cornerCount, ')
+          ..write('consistencySpreadMs: $consistencySpreadMs, ')
+          ..write('consistencyRmad: $consistencyRmad, ')
+          ..write('controlGripScore: $controlGripScore, ')
+          ..write('controlSmoothScore: $controlSmoothScore, ')
+          ..write('controlRoundness: $controlRoundness, ')
+          ..write('controlPeakG: $controlPeakG, ')
+          ..write('improvementSlopeMsPerLap: $improvementSlopeMsPerLap, ')
+          ..write('improvementInterceptMs: $improvementInterceptMs, ')
+          ..write('improvementGainPct: $improvementGainPct, ')
+          ..write('gpsAccuracyP75M: $gpsAccuracyP75M, ')
+          ..write('sampleRateHz: $sampleRateHz, ')
           ..write('computedAt: $computedAt')
           ..write(')'))
         .toString();
@@ -3319,6 +3818,17 @@ class SessionSummaryRow extends DataClass
     segmentCount,
     segmentSource,
     cornerCount,
+    consistencySpreadMs,
+    consistencyRmad,
+    controlGripScore,
+    controlSmoothScore,
+    controlRoundness,
+    controlPeakG,
+    improvementSlopeMsPerLap,
+    improvementInterceptMs,
+    improvementGainPct,
+    gpsAccuracyP75M,
+    sampleRateHz,
     computedAt,
   ]);
   @override
@@ -3350,6 +3860,17 @@ class SessionSummaryRow extends DataClass
           other.segmentCount == this.segmentCount &&
           other.segmentSource == this.segmentSource &&
           other.cornerCount == this.cornerCount &&
+          other.consistencySpreadMs == this.consistencySpreadMs &&
+          other.consistencyRmad == this.consistencyRmad &&
+          other.controlGripScore == this.controlGripScore &&
+          other.controlSmoothScore == this.controlSmoothScore &&
+          other.controlRoundness == this.controlRoundness &&
+          other.controlPeakG == this.controlPeakG &&
+          other.improvementSlopeMsPerLap == this.improvementSlopeMsPerLap &&
+          other.improvementInterceptMs == this.improvementInterceptMs &&
+          other.improvementGainPct == this.improvementGainPct &&
+          other.gpsAccuracyP75M == this.gpsAccuracyP75M &&
+          other.sampleRateHz == this.sampleRateHz &&
           other.computedAt == this.computedAt);
 }
 
@@ -3379,6 +3900,17 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
   final Value<int?> segmentCount;
   final Value<String?> segmentSource;
   final Value<int?> cornerCount;
+  final Value<int?> consistencySpreadMs;
+  final Value<double?> consistencyRmad;
+  final Value<double?> controlGripScore;
+  final Value<double?> controlSmoothScore;
+  final Value<double?> controlRoundness;
+  final Value<double?> controlPeakG;
+  final Value<double?> improvementSlopeMsPerLap;
+  final Value<double?> improvementInterceptMs;
+  final Value<double?> improvementGainPct;
+  final Value<double?> gpsAccuracyP75M;
+  final Value<double?> sampleRateHz;
   final Value<DateTime?> computedAt;
   final Value<int> rowid;
   const SessionSummaryRowsCompanion({
@@ -3407,6 +3939,17 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.segmentCount = const Value.absent(),
     this.segmentSource = const Value.absent(),
     this.cornerCount = const Value.absent(),
+    this.consistencySpreadMs = const Value.absent(),
+    this.consistencyRmad = const Value.absent(),
+    this.controlGripScore = const Value.absent(),
+    this.controlSmoothScore = const Value.absent(),
+    this.controlRoundness = const Value.absent(),
+    this.controlPeakG = const Value.absent(),
+    this.improvementSlopeMsPerLap = const Value.absent(),
+    this.improvementInterceptMs = const Value.absent(),
+    this.improvementGainPct = const Value.absent(),
+    this.gpsAccuracyP75M = const Value.absent(),
+    this.sampleRateHz = const Value.absent(),
     this.computedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3436,6 +3979,17 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.segmentCount = const Value.absent(),
     this.segmentSource = const Value.absent(),
     this.cornerCount = const Value.absent(),
+    this.consistencySpreadMs = const Value.absent(),
+    this.consistencyRmad = const Value.absent(),
+    this.controlGripScore = const Value.absent(),
+    this.controlSmoothScore = const Value.absent(),
+    this.controlRoundness = const Value.absent(),
+    this.controlPeakG = const Value.absent(),
+    this.improvementSlopeMsPerLap = const Value.absent(),
+    this.improvementInterceptMs = const Value.absent(),
+    this.improvementGainPct = const Value.absent(),
+    this.gpsAccuracyP75M = const Value.absent(),
+    this.sampleRateHz = const Value.absent(),
     this.computedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : sessionId = Value(sessionId);
@@ -3465,6 +4019,17 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Expression<int>? segmentCount,
     Expression<String>? segmentSource,
     Expression<int>? cornerCount,
+    Expression<int>? consistencySpreadMs,
+    Expression<double>? consistencyRmad,
+    Expression<double>? controlGripScore,
+    Expression<double>? controlSmoothScore,
+    Expression<double>? controlRoundness,
+    Expression<double>? controlPeakG,
+    Expression<double>? improvementSlopeMsPerLap,
+    Expression<double>? improvementInterceptMs,
+    Expression<double>? improvementGainPct,
+    Expression<double>? gpsAccuracyP75M,
+    Expression<double>? sampleRateHz,
     Expression<DateTime>? computedAt,
     Expression<int>? rowid,
   }) {
@@ -3495,6 +4060,22 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       if (segmentCount != null) 'segment_count': segmentCount,
       if (segmentSource != null) 'segment_source': segmentSource,
       if (cornerCount != null) 'corner_count': cornerCount,
+      if (consistencySpreadMs != null)
+        'consistency_spread_ms': consistencySpreadMs,
+      if (consistencyRmad != null) 'consistency_rmad': consistencyRmad,
+      if (controlGripScore != null) 'control_grip_score': controlGripScore,
+      if (controlSmoothScore != null)
+        'control_smooth_score': controlSmoothScore,
+      if (controlRoundness != null) 'control_roundness': controlRoundness,
+      if (controlPeakG != null) 'control_peak_g': controlPeakG,
+      if (improvementSlopeMsPerLap != null)
+        'improvement_slope_ms_per_lap': improvementSlopeMsPerLap,
+      if (improvementInterceptMs != null)
+        'improvement_intercept_ms': improvementInterceptMs,
+      if (improvementGainPct != null)
+        'improvement_gain_pct': improvementGainPct,
+      if (gpsAccuracyP75M != null) 'gps_accuracy_p75_m': gpsAccuracyP75M,
+      if (sampleRateHz != null) 'sample_rate_hz': sampleRateHz,
       if (computedAt != null) 'computed_at': computedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3526,6 +4107,17 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Value<int?>? segmentCount,
     Value<String?>? segmentSource,
     Value<int?>? cornerCount,
+    Value<int?>? consistencySpreadMs,
+    Value<double?>? consistencyRmad,
+    Value<double?>? controlGripScore,
+    Value<double?>? controlSmoothScore,
+    Value<double?>? controlRoundness,
+    Value<double?>? controlPeakG,
+    Value<double?>? improvementSlopeMsPerLap,
+    Value<double?>? improvementInterceptMs,
+    Value<double?>? improvementGainPct,
+    Value<double?>? gpsAccuracyP75M,
+    Value<double?>? sampleRateHz,
     Value<DateTime?>? computedAt,
     Value<int>? rowid,
   }) {
@@ -3555,6 +4147,19 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       segmentCount: segmentCount ?? this.segmentCount,
       segmentSource: segmentSource ?? this.segmentSource,
       cornerCount: cornerCount ?? this.cornerCount,
+      consistencySpreadMs: consistencySpreadMs ?? this.consistencySpreadMs,
+      consistencyRmad: consistencyRmad ?? this.consistencyRmad,
+      controlGripScore: controlGripScore ?? this.controlGripScore,
+      controlSmoothScore: controlSmoothScore ?? this.controlSmoothScore,
+      controlRoundness: controlRoundness ?? this.controlRoundness,
+      controlPeakG: controlPeakG ?? this.controlPeakG,
+      improvementSlopeMsPerLap:
+          improvementSlopeMsPerLap ?? this.improvementSlopeMsPerLap,
+      improvementInterceptMs:
+          improvementInterceptMs ?? this.improvementInterceptMs,
+      improvementGainPct: improvementGainPct ?? this.improvementGainPct,
+      gpsAccuracyP75M: gpsAccuracyP75M ?? this.gpsAccuracyP75M,
+      sampleRateHz: sampleRateHz ?? this.sampleRateHz,
       computedAt: computedAt ?? this.computedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3640,6 +4245,43 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     if (cornerCount.present) {
       map['corner_count'] = Variable<int>(cornerCount.value);
     }
+    if (consistencySpreadMs.present) {
+      map['consistency_spread_ms'] = Variable<int>(consistencySpreadMs.value);
+    }
+    if (consistencyRmad.present) {
+      map['consistency_rmad'] = Variable<double>(consistencyRmad.value);
+    }
+    if (controlGripScore.present) {
+      map['control_grip_score'] = Variable<double>(controlGripScore.value);
+    }
+    if (controlSmoothScore.present) {
+      map['control_smooth_score'] = Variable<double>(controlSmoothScore.value);
+    }
+    if (controlRoundness.present) {
+      map['control_roundness'] = Variable<double>(controlRoundness.value);
+    }
+    if (controlPeakG.present) {
+      map['control_peak_g'] = Variable<double>(controlPeakG.value);
+    }
+    if (improvementSlopeMsPerLap.present) {
+      map['improvement_slope_ms_per_lap'] = Variable<double>(
+        improvementSlopeMsPerLap.value,
+      );
+    }
+    if (improvementInterceptMs.present) {
+      map['improvement_intercept_ms'] = Variable<double>(
+        improvementInterceptMs.value,
+      );
+    }
+    if (improvementGainPct.present) {
+      map['improvement_gain_pct'] = Variable<double>(improvementGainPct.value);
+    }
+    if (gpsAccuracyP75M.present) {
+      map['gps_accuracy_p75_m'] = Variable<double>(gpsAccuracyP75M.value);
+    }
+    if (sampleRateHz.present) {
+      map['sample_rate_hz'] = Variable<double>(sampleRateHz.value);
+    }
     if (computedAt.present) {
       map['computed_at'] = Variable<DateTime>(computedAt.value);
     }
@@ -3677,6 +4319,17 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
           ..write('segmentCount: $segmentCount, ')
           ..write('segmentSource: $segmentSource, ')
           ..write('cornerCount: $cornerCount, ')
+          ..write('consistencySpreadMs: $consistencySpreadMs, ')
+          ..write('consistencyRmad: $consistencyRmad, ')
+          ..write('controlGripScore: $controlGripScore, ')
+          ..write('controlSmoothScore: $controlSmoothScore, ')
+          ..write('controlRoundness: $controlRoundness, ')
+          ..write('controlPeakG: $controlPeakG, ')
+          ..write('improvementSlopeMsPerLap: $improvementSlopeMsPerLap, ')
+          ..write('improvementInterceptMs: $improvementInterceptMs, ')
+          ..write('improvementGainPct: $improvementGainPct, ')
+          ..write('gpsAccuracyP75M: $gpsAccuracyP75M, ')
+          ..write('sampleRateHz: $sampleRateHz, ')
           ..write('computedAt: $computedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8415,6 +9068,17 @@ typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
       Value<int?> segmentCount,
       Value<String?> segmentSource,
       Value<int?> cornerCount,
+      Value<int?> consistencySpreadMs,
+      Value<double?> consistencyRmad,
+      Value<double?> controlGripScore,
+      Value<double?> controlSmoothScore,
+      Value<double?> controlRoundness,
+      Value<double?> controlPeakG,
+      Value<double?> improvementSlopeMsPerLap,
+      Value<double?> improvementInterceptMs,
+      Value<double?> improvementGainPct,
+      Value<double?> gpsAccuracyP75M,
+      Value<double?> sampleRateHz,
       Value<DateTime?> computedAt,
       Value<int> rowid,
     });
@@ -8445,6 +9109,17 @@ typedef $$SessionSummaryRowsTableUpdateCompanionBuilder =
       Value<int?> segmentCount,
       Value<String?> segmentSource,
       Value<int?> cornerCount,
+      Value<int?> consistencySpreadMs,
+      Value<double?> consistencyRmad,
+      Value<double?> controlGripScore,
+      Value<double?> controlSmoothScore,
+      Value<double?> controlRoundness,
+      Value<double?> controlPeakG,
+      Value<double?> improvementSlopeMsPerLap,
+      Value<double?> improvementInterceptMs,
+      Value<double?> improvementGainPct,
+      Value<double?> gpsAccuracyP75M,
+      Value<double?> sampleRateHz,
       Value<DateTime?> computedAt,
       Value<int> rowid,
     });
@@ -8609,6 +9284,61 @@ class $$SessionSummaryRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get consistencySpreadMs => $composableBuilder(
+    column: $table.consistencySpreadMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get consistencyRmad => $composableBuilder(
+    column: $table.consistencyRmad,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get controlGripScore => $composableBuilder(
+    column: $table.controlGripScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get controlSmoothScore => $composableBuilder(
+    column: $table.controlSmoothScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get controlRoundness => $composableBuilder(
+    column: $table.controlRoundness,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get controlPeakG => $composableBuilder(
+    column: $table.controlPeakG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get improvementSlopeMsPerLap => $composableBuilder(
+    column: $table.improvementSlopeMsPerLap,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get improvementInterceptMs => $composableBuilder(
+    column: $table.improvementInterceptMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get improvementGainPct => $composableBuilder(
+    column: $table.improvementGainPct,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get gpsAccuracyP75M => $composableBuilder(
+    column: $table.gpsAccuracyP75M,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sampleRateHz => $composableBuilder(
+    column: $table.sampleRateHz,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get computedAt => $composableBuilder(
     column: $table.computedAt,
     builder: (column) => ColumnFilters(column),
@@ -8767,6 +9497,61 @@ class $$SessionSummaryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get consistencySpreadMs => $composableBuilder(
+    column: $table.consistencySpreadMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get consistencyRmad => $composableBuilder(
+    column: $table.consistencyRmad,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get controlGripScore => $composableBuilder(
+    column: $table.controlGripScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get controlSmoothScore => $composableBuilder(
+    column: $table.controlSmoothScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get controlRoundness => $composableBuilder(
+    column: $table.controlRoundness,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get controlPeakG => $composableBuilder(
+    column: $table.controlPeakG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get improvementSlopeMsPerLap => $composableBuilder(
+    column: $table.improvementSlopeMsPerLap,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get improvementInterceptMs => $composableBuilder(
+    column: $table.improvementInterceptMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get improvementGainPct => $composableBuilder(
+    column: $table.improvementGainPct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get gpsAccuracyP75M => $composableBuilder(
+    column: $table.gpsAccuracyP75M,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sampleRateHz => $composableBuilder(
+    column: $table.sampleRateHz,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get computedAt => $composableBuilder(
     column: $table.computedAt,
     builder: (column) => ColumnOrderings(column),
@@ -8911,6 +9696,61 @@ class $$SessionSummaryRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get consistencySpreadMs => $composableBuilder(
+    column: $table.consistencySpreadMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get consistencyRmad => $composableBuilder(
+    column: $table.consistencyRmad,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get controlGripScore => $composableBuilder(
+    column: $table.controlGripScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get controlSmoothScore => $composableBuilder(
+    column: $table.controlSmoothScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get controlRoundness => $composableBuilder(
+    column: $table.controlRoundness,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get controlPeakG => $composableBuilder(
+    column: $table.controlPeakG,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get improvementSlopeMsPerLap => $composableBuilder(
+    column: $table.improvementSlopeMsPerLap,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get improvementInterceptMs => $composableBuilder(
+    column: $table.improvementInterceptMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get improvementGainPct => $composableBuilder(
+    column: $table.improvementGainPct,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get gpsAccuracyP75M => $composableBuilder(
+    column: $table.gpsAccuracyP75M,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get sampleRateHz => $composableBuilder(
+    column: $table.sampleRateHz,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get computedAt => $composableBuilder(
     column: $table.computedAt,
     builder: (column) => column,
@@ -8998,6 +9838,17 @@ class $$SessionSummaryRowsTableTableManager
                 Value<int?> segmentCount = const Value.absent(),
                 Value<String?> segmentSource = const Value.absent(),
                 Value<int?> cornerCount = const Value.absent(),
+                Value<int?> consistencySpreadMs = const Value.absent(),
+                Value<double?> consistencyRmad = const Value.absent(),
+                Value<double?> controlGripScore = const Value.absent(),
+                Value<double?> controlSmoothScore = const Value.absent(),
+                Value<double?> controlRoundness = const Value.absent(),
+                Value<double?> controlPeakG = const Value.absent(),
+                Value<double?> improvementSlopeMsPerLap = const Value.absent(),
+                Value<double?> improvementInterceptMs = const Value.absent(),
+                Value<double?> improvementGainPct = const Value.absent(),
+                Value<double?> gpsAccuracyP75M = const Value.absent(),
+                Value<double?> sampleRateHz = const Value.absent(),
                 Value<DateTime?> computedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionSummaryRowsCompanion(
@@ -9026,6 +9877,17 @@ class $$SessionSummaryRowsTableTableManager
                 segmentCount: segmentCount,
                 segmentSource: segmentSource,
                 cornerCount: cornerCount,
+                consistencySpreadMs: consistencySpreadMs,
+                consistencyRmad: consistencyRmad,
+                controlGripScore: controlGripScore,
+                controlSmoothScore: controlSmoothScore,
+                controlRoundness: controlRoundness,
+                controlPeakG: controlPeakG,
+                improvementSlopeMsPerLap: improvementSlopeMsPerLap,
+                improvementInterceptMs: improvementInterceptMs,
+                improvementGainPct: improvementGainPct,
+                gpsAccuracyP75M: gpsAccuracyP75M,
+                sampleRateHz: sampleRateHz,
                 computedAt: computedAt,
                 rowid: rowid,
               ),
@@ -9056,6 +9918,17 @@ class $$SessionSummaryRowsTableTableManager
                 Value<int?> segmentCount = const Value.absent(),
                 Value<String?> segmentSource = const Value.absent(),
                 Value<int?> cornerCount = const Value.absent(),
+                Value<int?> consistencySpreadMs = const Value.absent(),
+                Value<double?> consistencyRmad = const Value.absent(),
+                Value<double?> controlGripScore = const Value.absent(),
+                Value<double?> controlSmoothScore = const Value.absent(),
+                Value<double?> controlRoundness = const Value.absent(),
+                Value<double?> controlPeakG = const Value.absent(),
+                Value<double?> improvementSlopeMsPerLap = const Value.absent(),
+                Value<double?> improvementInterceptMs = const Value.absent(),
+                Value<double?> improvementGainPct = const Value.absent(),
+                Value<double?> gpsAccuracyP75M = const Value.absent(),
+                Value<double?> sampleRateHz = const Value.absent(),
                 Value<DateTime?> computedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionSummaryRowsCompanion.insert(
@@ -9084,6 +9957,17 @@ class $$SessionSummaryRowsTableTableManager
                 segmentCount: segmentCount,
                 segmentSource: segmentSource,
                 cornerCount: cornerCount,
+                consistencySpreadMs: consistencySpreadMs,
+                consistencyRmad: consistencyRmad,
+                controlGripScore: controlGripScore,
+                controlSmoothScore: controlSmoothScore,
+                controlRoundness: controlRoundness,
+                controlPeakG: controlPeakG,
+                improvementSlopeMsPerLap: improvementSlopeMsPerLap,
+                improvementInterceptMs: improvementInterceptMs,
+                improvementGainPct: improvementGainPct,
+                gpsAccuracyP75M: gpsAccuracyP75M,
+                sampleRateHz: sampleRateHz,
                 computedAt: computedAt,
                 rowid: rowid,
               ),

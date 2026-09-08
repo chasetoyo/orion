@@ -329,6 +329,17 @@ class ApiSessionSummary {
     this.segmentCount,
     this.segmentSource,
     this.cornerCount,
+    this.consistencySpreadMs,
+    this.consistencyRmad,
+    this.controlGripScore,
+    this.controlSmoothScore,
+    this.controlRoundness,
+    this.controlPeakG,
+    this.improvementSlopeMsPerLap,
+    this.improvementInterceptMs,
+    this.improvementGainPct,
+    this.gpsAccuracyP75M,
+    this.sampleRateHz,
     this.computedAt,
   });
 
@@ -360,6 +371,19 @@ class ApiSessionSummary {
       segmentCount: json.integerOrNull('segment_count'),
       segmentSource: SegmentSource.fromApi(json.stringOrNull('segment_source')),
       cornerCount: json.integerOrNull('corner_count'),
+      consistencySpreadMs: json.integerOrNull('consistency_spread_ms'),
+      consistencyRmad: json.doubleOrNull('consistency_rmad'),
+      controlGripScore: json.doubleOrNull('control_grip_score'),
+      controlSmoothScore: json.doubleOrNull('control_smooth_score'),
+      controlRoundness: json.doubleOrNull('control_roundness'),
+      controlPeakG: json.doubleOrNull('control_peak_g'),
+      improvementSlopeMsPerLap: json.doubleOrNull(
+        'improvement_slope_ms_per_lap',
+      ),
+      improvementInterceptMs: json.doubleOrNull('improvement_intercept_ms'),
+      improvementGainPct: json.doubleOrNull('improvement_gain_pct'),
+      gpsAccuracyP75M: json.doubleOrNull('gps_accuracy_p75_m'),
+      sampleRateHz: json.doubleOrNull('sample_rate_hz'),
       computedAt: json.dateTimeOrNull('computed_at'),
     );
   }
@@ -435,6 +459,77 @@ class ApiSessionSummary {
   final SegmentSource? segmentSource;
 
   final int? cornerCount;
+
+  /// **The eleven components a drilldown draws its chart from.**
+  ///
+  /// Every one of them is null on a session analysed before the components
+  /// shipped: the sweeper only picks up sessions with *no* summary, so an
+  /// existing row keeps the scores it has and gains none of these. That is the
+  /// expected state of a driver's whole history on the day the drilldowns
+  /// launch, and it is not a gap to paper over — a screen missing its
+  /// component renders the empty state rather than approximating the figure
+  /// from something else it happens to have.
+  ///
+  /// The spread of the clean lap times: [consistencySpreadMs] in milliseconds,
+  /// [consistencyRmad] as a fraction of the median.
+  ///
+  /// **Only the first of those is ever shown to a driver.** "Your laps land
+  /// within ±0.42s" is a sentence; "0.0046" is the dimensionless input to the
+  /// score curve and is useful only for comparing two sessions at different
+  /// tracks.
+  final int? consistencySpreadMs;
+  final double? consistencyRmad;
+
+  /// The two halves of Control, 0–10 and **pre-weight** — the 60/40 blend that
+  /// produces [scoreControl] is applied after these.
+  ///
+  /// Shown as two bars rather than one number because they fail for opposite
+  /// reasons: a 5.8 is a driver who fills the friction circle but stabs at it,
+  /// *or* one who is silky and never leans on the car, and the blend cannot
+  /// tell those apart. Low [controlGripScore] is lap time left on the table;
+  /// low [controlSmoothScore] mostly costs tyres, which is the less urgent
+  /// half.
+  final double? controlGripScore;
+  final double? controlSmoothScore;
+
+  /// The friction circle's fill, 0–1, and the p95 acceleration magnitude it
+  /// was measured at. Mirrored here from the g-g endpoint so the summary can
+  /// show them without a second request; [controlGripScore] is exactly ten
+  /// times [controlRoundness].
+  final double? controlRoundness;
+  final double? controlPeakG;
+
+  /// The fitted trend through the clean lap times:
+  /// `y = improvementInterceptMs + improvementSlopeMsPerLap · lapNumber`.
+  ///
+  /// **Shipped so the client never fits its own.** A client-side regression is
+  /// a second implementation, free to disagree with the score printed above
+  /// the line it draws. Negative slope means getting faster, and it is
+  /// rendered with a direction word rather than as a bare signed number —
+  /// nobody thinks in milliseconds per lap.
+  ///
+  /// [improvementInterceptMs] is the lap time at lap zero. It exists only so
+  /// the segment can be drawn and is never shown.
+  final double? improvementSlopeMsPerLap;
+  final double? improvementInterceptMs;
+
+  /// Total gain across the session as a percentage of a typical lap. Positive
+  /// means faster — the opposite sign convention from
+  /// [improvementSlopeMsPerLap], which is why the two are never formatted by
+  /// the same helper.
+  final double? improvementGainPct;
+
+  /// Two of the three inputs behind [scoreConfidence]; the third is
+  /// [cleanLapCount]. Raw rather than normalised, because "GPS ±14 m" tells a
+  /// driver to remount their phone and "0.31" tells them nothing.
+  ///
+  /// [gpsAccuracyP75M] is the 75th percentile, so a few bad fixes under a
+  /// bridge don't condemn a well-located session. [sampleRateHz] is the
+  /// effective rate — samples over elapsed time — not the rate the device
+  /// claims: a phone promising 20 Hz and dropping half its samples is a 10 Hz
+  /// phone here.
+  final double? gpsAccuracyP75M;
+  final double? sampleRateHz;
 
   final DateTime? computedAt;
 

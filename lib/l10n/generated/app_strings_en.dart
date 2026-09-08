@@ -2153,9 +2153,6 @@ class AppStringsEn extends AppStrings {
       'Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.';
 
   @override
-  String get scoresInfoLabel => 'Score details';
-
-  @override
   String get scoresInfoTitle => 'How scores are calculated';
 
   @override
@@ -2752,6 +2749,357 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get analysisMenuAction => 'Analysis';
+
+  @override
+  String get drilldownComponentsMissing =>
+      'This session was analysed before Orion recorded the detail behind this score. New sessions carry it.';
+
+  @override
+  String get drilldownEmptyNoReferenceTitle => 'First time here';
+
+  @override
+  String get drilldownEmptyNoReferenceBody =>
+      'There\'s no lap of your own to measure this one against yet. Set a best here and we\'ll show you how much quicker you\'ve got.';
+
+  @override
+  String get drilldownEmptyInsufficientLapsTitle => 'Not enough clean laps';
+
+  @override
+  String drilldownEmptyInsufficientLapsBody(
+    String score,
+    int minimum,
+    int count,
+  ) {
+    return '$score needs $minimum clean laps. This session had $count.';
+  }
+
+  @override
+  String drilldownEmptyInsufficientLapsGeneric(String score, int minimum) {
+    return '$score needs $minimum clean laps before it means anything.';
+  }
+
+  @override
+  String get drilldownEmptyFreeDriveTitle => 'Free drive';
+
+  @override
+  String get drilldownEmptyFreeDriveBody =>
+      'No laps to time, so there\'s nothing here to score. Distance, top speed and Control are on the summary.';
+
+  @override
+  String get drilldownEmptySamplesTitle => 'Not enough telemetry';
+
+  @override
+  String get drilldownEmptySamplesBody =>
+      'Usually a very short session, or one that spent most of it without a GPS fix.';
+
+  @override
+  String get drilldownEmptyGripTitle => 'No usable friction circle';
+
+  @override
+  String get drilldownEmptyGripBody =>
+      'The accelerometer never described one, which is what a session spent parked looks like. Check the phone is mounted firmly before the next run.';
+
+  @override
+  String get drilldownEmptyNoSubscoresTitle => 'Nothing to score';
+
+  @override
+  String get drilldownEmptyNoSubscoresBody =>
+      'None of the four scores could be computed for this session.';
+
+  @override
+  String get drilldownEmptyGenericTitle => 'Not scored';
+
+  @override
+  String get drilldownEmptyGenericBody =>
+      'This one couldn\'t be computed for this session.';
+
+  @override
+  String paceDrilldownOff(String delta) {
+    return '${delta}s off your best here';
+  }
+
+  @override
+  String paceDrilldownUnder(String delta) {
+    return '${delta}s quicker than your best here';
+  }
+
+  @override
+  String get paceDrilldownLevel => 'Level with your best here';
+
+  @override
+  String get paceBarReference => 'Your best here';
+
+  @override
+  String get paceBarToday => 'Best lap today';
+
+  @override
+  String paceBarTodayOnLap(int number) {
+    return 'Best lap today · lap $number';
+  }
+
+  @override
+  String get paceBarTheoretical => 'Your theoretical best';
+
+  @override
+  String paceGapInHand(String delta) {
+    return '${delta}s already in your hands';
+  }
+
+  @override
+  String get paceWhereGapSection => 'Where the gap is';
+
+  @override
+  String get paceChipVehicle =>
+      'Measured against your own best here, in this car.';
+
+  @override
+  String get paceChipScaled =>
+      'Estimated from your best here in a different car, adjusted for power to weight. Not a measurement.';
+
+  @override
+  String get paceNoTheoretical =>
+      'This layout has no segments, so there\'s no theoretical best to draw.';
+
+  @override
+  String consistencySpreadSummary(String spread, String median) {
+    return '±${spread}s around $median';
+  }
+
+  @override
+  String consistencyBandLabel(String spread) {
+    return 'median ±${spread}s';
+  }
+
+  @override
+  String get consistencyRepeatSection => 'Hardest to repeat';
+
+  @override
+  String consistencySwing(String seconds) {
+    return 'swings ±${seconds}s';
+  }
+
+  @override
+  String consistencyLapRange(int worst, int best) {
+    return 'lap $worst to lap $best';
+  }
+
+  @override
+  String get consistencySpreadUnrecorded =>
+      'Lap times are here, but the spread this score was computed from isn\'t.';
+
+  @override
+  String consistencyChipLaps(int clean, int total) {
+    return '$clean of $total laps counted as clean.';
+  }
+
+  @override
+  String consistencyChipCleanOnly(int clean) {
+    String _temp0 = intl.Intl.pluralLogic(
+      clean,
+      locale: localeName,
+      other: '$clean clean laps counted.',
+      one: '1 clean lap counted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String controlSummary(String g, int percent) {
+    return 'peak ${g}g · $percent% of the circle';
+  }
+
+  @override
+  String get controlGripLabel => 'Using the car';
+
+  @override
+  String get controlGripCaption =>
+      'How much of the available grip you reached. Low is lap time left on the table.';
+
+  @override
+  String get controlSmoothLabel => 'Smoothness';
+
+  @override
+  String get controlSmoothCaption =>
+      'How gently load goes on. Low mostly costs tyres rather than lap time.';
+
+  @override
+  String get controlHalvesSection => 'The two halves';
+
+  @override
+  String get controlHalvesMissing =>
+      'This session recorded a Control score but not the two halves behind it.';
+
+  @override
+  String controlUnusedSectors(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count directions never loaded',
+      one: '1 direction never loaded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlUnusedTrailBraking =>
+      'You brake hard and you corner hard, but rarely both at once. That empty diagonal is where the points went.';
+
+  @override
+  String get controlUnusedGeneric =>
+      'The car was never loaded in those directions.';
+
+  @override
+  String get controlFullCircle => 'You reached every direction the car has.';
+
+  @override
+  String get controlDiagramSuppressed =>
+      'The grip diagram is hidden here: it would only show how the phone was angled, not how you drove.';
+
+  @override
+  String get controlWhereOnTrack => 'Where on track';
+
+  @override
+  String get controlWhereOnTrackBody =>
+      'Colour the racing line by lateral load to see where the grip went.';
+
+  @override
+  String improvementPerLapFaster(String delta) {
+    return '${delta}s quicker each lap';
+  }
+
+  @override
+  String improvementPerLapSlower(String delta) {
+    return '${delta}s slower each lap';
+  }
+
+  @override
+  String get improvementFlat => 'Flat across the session';
+
+  @override
+  String improvementGainFaster(String percent) {
+    return '$percent% quicker by the end';
+  }
+
+  @override
+  String improvementGainSlower(String percent) {
+    return '$percent% slower by the end';
+  }
+
+  @override
+  String improvementTrendLabel(String delta) {
+    return '${delta}s / lap';
+  }
+
+  @override
+  String get improvementTrendMissing =>
+      'This session was scored before Orion kept the fitted line, so only the laps are drawn.';
+
+  @override
+  String get improvementOpeningLaps => 'First three';
+
+  @override
+  String get improvementClosingLaps => 'Last three';
+
+  @override
+  String get improvementStartToEndSection => 'Start to end';
+
+  @override
+  String get improvementAcrossSessions => 'Across sessions';
+
+  @override
+  String get improvementFirstVisit =>
+      'Your first session at this layout. Come back and there\'s a trend to draw.';
+
+  @override
+  String improvementChipLaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fitted over $count clean laps.',
+      one: 'Fitted over 1 clean lap.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get confidenceTitle => 'Confidence';
+
+  @override
+  String confidenceBelowFloor(String floor) {
+    return 'Below the $floor floor, so the overall score is withheld';
+  }
+
+  @override
+  String confidenceAboveFloor(String floor) {
+    return 'Above the $floor floor, so the scores stand';
+  }
+
+  @override
+  String get confidenceCleanLaps => 'Clean laps';
+
+  @override
+  String get confidenceGpsAccuracy => 'GPS accuracy';
+
+  @override
+  String get confidenceSampleRate => 'Sample rate';
+
+  @override
+  String confidenceLapsReading(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count laps',
+      one: '1 lap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String confidenceGpsReading(String metres) {
+    return '±$metres m';
+  }
+
+  @override
+  String confidenceRateReading(String hz) {
+    return '$hz Hz';
+  }
+
+  @override
+  String get confidenceAdvicePlenty => 'plenty';
+
+  @override
+  String get confidenceAdviceMoreLaps => 'more laps would help';
+
+  @override
+  String get confidenceAdviceGpsGood => 'well located';
+
+  @override
+  String get confidenceAdviceGpsPoor => 'try a clearer mount';
+
+  @override
+  String get confidenceAdviceRateGood => 'fine';
+
+  @override
+  String get confidenceAdviceRatePoor => 'raise the recording rate';
+
+  @override
+  String get confidenceInputsMissing =>
+      'This session was analysed before Orion kept the GPS and sample-rate readings behind this figure.';
+
+  @override
+  String get confidenceChip =>
+      'A geometric mean, so one weak input holds the whole figure down.';
+
+  @override
+  String get confidenceUnavailableTitle => 'No confidence figure';
+
+  @override
+  String get confidenceUnavailableBody =>
+      'This session was scored before Orion recorded how much to trust the recording.';
+
+  @override
+  String get scoresInfoConfidenceBody =>
+      'How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate. This one is about your recording, not your driving.';
 
   @override
   String get comingSoonLabel => 'Coming soon';

@@ -169,6 +169,17 @@ class StoredSessionSummary {
     this.segmentCount,
     this.segmentSource,
     this.cornerCount,
+    this.consistencySpreadMs,
+    this.consistencyRmad,
+    this.controlGripScore,
+    this.controlSmoothScore,
+    this.controlRoundness,
+    this.controlPeakG,
+    this.improvementSlopeMsPerLap,
+    this.improvementInterceptMs,
+    this.improvementGainPct,
+    this.gpsAccuracyP75M,
+    this.sampleRateHz,
     this.computedAt,
   });
 
@@ -212,7 +223,48 @@ class StoredSessionSummary {
   final SegmentSource? segmentSource;
   final int? cornerCount;
 
+  /// The eleven score components, cached exactly as they arrive — see
+  /// `ApiSessionSummary.consistencySpreadMs` and the fields beside it for what
+  /// each one is and why none of them is derived here.
+  ///
+  /// **All eleven are null on a session analysed before they shipped**, which
+  /// is most of a driver's history on launch day. That reads through to the
+  /// drilldowns as their empty states, and nothing between here and the screen
+  /// substitutes an approximation.
+  final int? consistencySpreadMs;
+  final double? consistencyRmad;
+
+  final double? controlGripScore;
+  final double? controlSmoothScore;
+  final double? controlRoundness;
+  final double? controlPeakG;
+
+  final double? improvementSlopeMsPerLap;
+  final double? improvementInterceptMs;
+  final double? improvementGainPct;
+
+  final double? gpsAccuracyP75M;
+  final double? sampleRateHz;
+
   final DateTime? computedAt;
+
+  /// The ± band around the median clean lap, as a duration.
+  LapTime? get consistencySpread => consistencySpreadMs == null
+      ? null
+      : LapTime.fromMilliseconds(consistencySpreadMs!);
+
+  /// The fitted trend, when both halves of the line are here.
+  ///
+  /// Bundled as one value because a slope without an intercept cannot be
+  /// drawn and an intercept without a slope means nothing — there is no state
+  /// where exactly one of them is useful, so no screen should have to check
+  /// for two nulls to find that out.
+  ({double slopeMsPerLap, double interceptMs})? get improvementTrend {
+    final double? slope = improvementSlopeMsPerLap;
+    final double? intercept = improvementInterceptMs;
+    if (slope == null || intercept == null) return null;
+    return (slopeMsPerLap: slope, interceptMs: intercept);
+  }
 
   LapTime? get bestLap =>
       bestLapMs == null ? null : LapTime.fromMilliseconds(bestLapMs!);

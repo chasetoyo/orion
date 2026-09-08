@@ -421,7 +421,7 @@ class _ScoredSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        SessionScores(summary: summary),
+        SessionScores(sessionId: sessionId, summary: summary),
         const SizedBox(height: AppSpacing.lg),
 
         if (TheoreticalBestCard.canRender(summary)) ...<Widget>[

@@ -41,23 +41,89 @@ import 'widgets/delta_reference_sheet.dart';
 /// cannot be aligned without one; a trace built on sample index would look
 /// plausible and mean nothing. That case gets its own sentence — not a network
 /// error, and not an empty state that suggests waiting.
-class SessionDeltaScreen extends ConsumerWidget {
-  const SessionDeltaScreen({required this.sessionId, super.key});
+class SessionDeltaScreen extends ConsumerStatefulWidget {
+  const SessionDeltaScreen({
+    required this.sessionId,
+    this.lapNumber,
+    this.referenceLapNumber,
+    super.key,
+  });
 
-  static Route<void> route(String sessionId) {
+  /// Opens the comparison already pointed at two named laps.
+  ///
+  /// Both null is the ordinary entry from the analysis menu, and leaves the
+  /// endpoint's own defaults alone — the session's last clean lap against its
+  /// best — which are chosen so a driver who has just come off track sees the
+  /// driving that just happened. Naming both is the drilldown's deep link: a
+  /// ranked row knows exactly which two attempts at one corner are worth
+  /// laying over each other, and arriving on a different pair would make the
+  /// row a lie.
+  static Route<void> route(
+    String sessionId, {
+    int? lapNumber,
+    int? referenceLapNumber,
+  }) {
     return MaterialPageRoute<void>(
-      builder: (_) => SessionDeltaScreen(sessionId: sessionId),
+      builder: (_) => SessionDeltaScreen(
+        sessionId: sessionId,
+        lapNumber: lapNumber,
+        referenceLapNumber: referenceLapNumber,
+      ),
     );
   }
 
   final String sessionId;
+  final int? lapNumber;
+  final int? referenceLapNumber;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SessionDeltaScreen> createState() => _SessionDeltaScreenState();
+}
+
+class _SessionDeltaScreenState extends ConsumerState<SessionDeltaScreen> {
+  /// Whether the selection this screen was opened with has been applied.
+  ///
+  /// Always true when there was nothing to apply, which is the ordinary entry
+  /// from the analysis menu — the endpoint's defaults are already the right
+  /// answer there, and gating on a frame nobody needs would cost every driver
+  /// a spinner so that a deep link could avoid a wasted request.
+  late bool _seeded =
+      widget.lapNumber == null && widget.referenceLapNumber == null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_seeded) return;
+
+    // A provider cannot be written during the build that creates this route,
+    // so the seed lands on the next frame — and until it has, **nothing
+    // watches the delta provider**. Watching it first would fire the default
+    // comparison, put a real request on the wire, and throw the answer away a
+    // frame later.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final DeltaSelectionController selection = ref.read(
+        deltaSelectionProvider(widget.sessionId).notifier,
+      );
+      if (widget.lapNumber case final int lap) selection.setLap(lap);
+      if (widget.referenceLapNumber case final int reference) {
+        selection.setReference(DeltaReferenceChoice.lap(reference));
+      }
+      setState(() => _seeded = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String sessionId = widget.sessionId;
     final AppStrings strings = context.strings;
-    final AsyncValue<ApiSessionDelta> delta = ref.watch(
-      sessionDeltaProvider(sessionId),
-    );
+    // Watched from the first frame even before the seed lands, so the
+    // auto-disposing selection the callback is about to write to is the same
+    // one this build will read back rather than one collected in between.
+    ref.watch(deltaSelectionProvider(sessionId));
+    final AsyncValue<ApiSessionDelta> delta = _seeded
+        ? ref.watch(sessionDeltaProvider(sessionId))
+        : const AsyncLoading<ApiSessionDelta>();
     final List<StoredLap> laps =
         ref.watch(sessionLapsProvider(sessionId)).valueOrNull ??
         const <StoredLap>[];

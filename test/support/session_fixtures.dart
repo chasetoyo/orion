@@ -108,9 +108,52 @@ Map<String, Object?> summaryJson({
     'segment_count': 8,
     'segment_source': 'split_lines',
     'corner_count': 11,
+    // The eleven components the drilldowns draw from. Present here because a
+    // current Perseus sends them; `preReleaseSummaryJson` is the fixture for a
+    // session analysed before they existed, which is what most of a driver's
+    // history looks like on launch day.
+    'consistency_spread_ms': 420,
+    'consistency_rmad': 0.0046,
+    'control_grip_score': 6.2,
+    'control_smooth_score': 8.4,
+    'control_roundness': 0.62,
+    'control_peak_g': 1.08,
+    'improvement_slope_ms_per_lap': -510.0,
+    'improvement_intercept_ms': 95_000.0,
+    'improvement_gain_pct': 2.4,
+    'gps_accuracy_p75_m': 4.2,
+    'sample_rate_hz': 9.6,
     'computed_at': DateTime.utc(2026, 7, 20, 14, 30).toIso8601String(),
     ...?(overrides as Map<String, Object?>?),
   };
+}
+
+/// A summary from before the score components shipped: every score real, and
+/// all eleven components absent.
+///
+/// **The expected state of most of a driver's history**, not a defect. The
+/// analysis pipeline fills the components in and the sweeper only visits
+/// sessions with no summary at all, so an already-analysed session keeps its
+/// scores and gains none of the detail behind them until something re-scores
+/// it. The drilldowns degrade to what they can honestly draw.
+Map<String, Object?> preReleaseSummaryJson({String id = sessionId}) {
+  final Map<String, Object?> json = summaryJson(id: id);
+  for (final String key in const <String>[
+    'consistency_spread_ms',
+    'consistency_rmad',
+    'control_grip_score',
+    'control_smooth_score',
+    'control_roundness',
+    'control_peak_g',
+    'improvement_slope_ms_per_lap',
+    'improvement_intercept_ms',
+    'improvement_gain_pct',
+    'gps_accuracy_p75_m',
+    'sample_rate_hz',
+  ]) {
+    json.remove(key);
+  }
+  return json;
 }
 
 /// A summary whose overall was withheld by the confidence floor.
@@ -157,6 +200,9 @@ Map<String, Object?> opportunitiesJson({String id = sessionId}) {
     'best_lap_ms': 88_412,
     'segment_source': 'split_lines',
     'opportunities': <Map<String, Object?>>[
+      // Ranked by `loss_ms`, which is Pace's question. The spread runs the
+      // other way round on purpose, so a test that confuses the two orders
+      // fails rather than passing by coincidence.
       <String, Object?>{
         'segment_index': 4,
         'best_ms': 8210,
@@ -164,6 +210,10 @@ Map<String, Object?> opportunitiesJson({String id = sessionId}) {
         'best_lap_number': 7,
         'median_ms': 8630,
         'loss_ms': 420,
+        'spread_ms': 180,
+        'worst_ms': 9100,
+        'worst_lap_id': 'lap-2',
+        'worst_lap_number': 2,
         'lap_count': 9,
       },
       <String, Object?>{
@@ -173,6 +223,10 @@ Map<String, Object?> opportunitiesJson({String id = sessionId}) {
         'best_lap_number': 3,
         'median_ms': 11_250,
         'loss_ms': 210,
+        'spread_ms': 510,
+        'worst_ms': 12_300,
+        'worst_lap_id': 'lap-9',
+        'worst_lap_number': 9,
         'lap_count': 9,
       },
     ],

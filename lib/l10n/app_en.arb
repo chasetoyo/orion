@@ -989,7 +989,6 @@
   },
   "scoreUnavailable": "Not scored",
   "scoreVersionLegacy": "Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.",
-  "scoresInfoLabel": "Score details",
   "scoresInfoTitle": "How scores are calculated",
   "scoresInfoBody": "What each score measures.",
   "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",
@@ -1272,6 +1271,194 @@
 
   "analysisMenuTitle": "Analysis",
   "analysisMenuAction": "Analysis",
+
+  "drilldownComponentsMissing": "This session was analysed before Orion recorded the detail behind this score. New sessions carry it.",
+
+  "drilldownEmptyNoReferenceTitle": "First time here",
+  "drilldownEmptyNoReferenceBody": "There's no lap of your own to measure this one against yet. Set a best here and we'll show you how much quicker you've got.",
+  "drilldownEmptyInsufficientLapsTitle": "Not enough clean laps",
+  "drilldownEmptyInsufficientLapsBody": "{score} needs {minimum} clean laps. This session had {count}.",
+  "@drilldownEmptyInsufficientLapsBody": {
+    "description": "The threshold is named rather than implied: Consistency needs 3 clean laps and Improvement 4, so a single figure quoted at both would be wrong for one of them.",
+    "placeholders": {
+      "score": { "type": "String" },
+      "minimum": { "type": "int" },
+      "count": { "type": "int" }
+    }
+  },
+  "drilldownEmptyInsufficientLapsGeneric": "{score} needs {minimum} clean laps before it means anything.",
+  "@drilldownEmptyInsufficientLapsGeneric": {
+    "description": "Used when the session's clean lap count is unknown, so only the threshold can be named.",
+    "placeholders": {
+      "score": { "type": "String" },
+      "minimum": { "type": "int" }
+    }
+  },
+  "drilldownEmptyFreeDriveTitle": "Free drive",
+  "drilldownEmptyFreeDriveBody": "No laps to time, so there's nothing here to score. Distance, top speed and Control are on the summary.",
+  "drilldownEmptySamplesTitle": "Not enough telemetry",
+  "drilldownEmptySamplesBody": "Usually a very short session, or one that spent most of it without a GPS fix.",
+  "drilldownEmptyGripTitle": "No usable friction circle",
+  "drilldownEmptyGripBody": "The accelerometer never described one, which is what a session spent parked looks like. Check the phone is mounted firmly before the next run.",
+  "drilldownEmptyNoSubscoresTitle": "Nothing to score",
+  "drilldownEmptyNoSubscoresBody": "None of the four scores could be computed for this session.",
+  "drilldownEmptyGenericTitle": "Not scored",
+  "drilldownEmptyGenericBody": "This one couldn't be computed for this session.",
+
+  "paceDrilldownOff": "{delta}s off your best here",
+  "@paceDrilldownOff": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "paceDrilldownUnder": "{delta}s quicker than your best here",
+  "@paceDrilldownUnder": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "paceDrilldownLevel": "Level with your best here",
+  "paceBarReference": "Your best here",
+  "paceBarToday": "Best lap today",
+  "paceBarTodayOnLap": "Best lap today · lap {number}",
+  "@paceBarTodayOnLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "paceBarTheoretical": "Your theoretical best",
+  "paceGapInHand": "{delta}s already in your hands",
+  "@paceGapInHand": {
+    "description": "The gap between the best lap driven and the sum of the driver's own best segments: time they have already proved they can find today.",
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "paceWhereGapSection": "Where the gap is",
+  "paceChipVehicle": "Measured against your own best here, in this car.",
+  "paceChipScaled": "Estimated from your best here in a different car, adjusted for power to weight. Not a measurement.",
+  "paceNoTheoretical": "This layout has no segments, so there's no theoretical best to draw.",
+
+  "consistencySpreadSummary": "±{spread}s around {median}",
+  "@consistencySpreadSummary": {
+    "placeholders": {
+      "spread": { "type": "String" },
+      "median": { "type": "String" }
+    }
+  },
+  "consistencyBandLabel": "median ±{spread}s",
+  "@consistencyBandLabel": {
+    "placeholders": { "spread": { "type": "String" } }
+  },
+  "consistencyRepeatSection": "Hardest to repeat",
+  "consistencySwing": "swings ±{seconds}s",
+  "@consistencySwing": {
+    "placeholders": { "seconds": { "type": "String" } }
+  },
+  "consistencyLapRange": "lap {worst} to lap {best}",
+  "@consistencyLapRange": {
+    "placeholders": {
+      "worst": { "type": "int" },
+      "best": { "type": "int" }
+    }
+  },
+  "consistencySpreadUnrecorded": "Lap times are here, but the spread this score was computed from isn't.",
+  "consistencyChipLaps": "{clean} of {total} laps counted as clean.",
+  "@consistencyChipLaps": {
+    "placeholders": {
+      "clean": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "consistencyChipCleanOnly": "{clean, plural, =1{1 clean lap counted.} other{{clean} clean laps counted.}}",
+  "@consistencyChipCleanOnly": {
+    "placeholders": { "clean": { "type": "int" } }
+  },
+
+  "controlSummary": "peak {g}g · {percent}% of the circle",
+  "@controlSummary": {
+    "placeholders": {
+      "g": { "type": "String" },
+      "percent": { "type": "int" }
+    }
+  },
+  "controlGripLabel": "Using the car",
+  "controlGripCaption": "How much of the available grip you reached. Low is lap time left on the table.",
+  "controlSmoothLabel": "Smoothness",
+  "controlSmoothCaption": "How gently load goes on. Low mostly costs tyres rather than lap time.",
+  "controlHalvesSection": "The two halves",
+  "controlHalvesMissing": "This session recorded a Control score but not the two halves behind it.",
+  "controlUnusedSectors": "{count, plural, =1{1 direction never loaded} other{{count} directions never loaded}}",
+  "@controlUnusedSectors": {
+    "description": "The scorer records a never-loaded sector as zero rather than skipping it, so an empty wedge is a finding and not missing data.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "controlUnusedTrailBraking": "You brake hard and you corner hard, but rarely both at once. That empty diagonal is where the points went.",
+  "controlUnusedGeneric": "The car was never loaded in those directions.",
+  "controlFullCircle": "You reached every direction the car has.",
+  "controlDiagramSuppressed": "The grip diagram is hidden here: it would only show how the phone was angled, not how you drove.",
+  "controlWhereOnTrack": "Where on track",
+  "controlWhereOnTrackBody": "Colour the racing line by lateral load to see where the grip went.",
+
+  "improvementPerLapFaster": "{delta}s quicker each lap",
+  "@improvementPerLapFaster": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "improvementPerLapSlower": "{delta}s slower each lap",
+  "@improvementPerLapSlower": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "improvementFlat": "Flat across the session",
+  "improvementGainFaster": "{percent}% quicker by the end",
+  "@improvementGainFaster": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "improvementGainSlower": "{percent}% slower by the end",
+  "@improvementGainSlower": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "improvementTrendLabel": "{delta}s / lap",
+  "@improvementTrendLabel": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "improvementTrendMissing": "This session was scored before Orion kept the fitted line, so only the laps are drawn.",
+  "improvementOpeningLaps": "First three",
+  "improvementClosingLaps": "Last three",
+  "improvementStartToEndSection": "Start to end",
+  "improvementAcrossSessions": "Across sessions",
+  "improvementFirstVisit": "Your first session at this layout. Come back and there's a trend to draw.",
+  "improvementChipLaps": "{count, plural, =1{Fitted over 1 clean lap.} other{Fitted over {count} clean laps.}}",
+  "@improvementChipLaps": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "confidenceTitle": "Confidence",
+  "confidenceBelowFloor": "Below the {floor} floor, so the overall score is withheld",
+  "@confidenceBelowFloor": {
+    "placeholders": { "floor": { "type": "String" } }
+  },
+  "confidenceAboveFloor": "Above the {floor} floor, so the scores stand",
+  "@confidenceAboveFloor": {
+    "placeholders": { "floor": { "type": "String" } }
+  },
+  "confidenceCleanLaps": "Clean laps",
+  "confidenceGpsAccuracy": "GPS accuracy",
+  "confidenceSampleRate": "Sample rate",
+  "confidenceLapsReading": "{count, plural, =1{1 lap} other{{count} laps}}",
+  "@confidenceLapsReading": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "confidenceGpsReading": "±{metres} m",
+  "@confidenceGpsReading": {
+    "placeholders": { "metres": { "type": "String" } }
+  },
+  "confidenceRateReading": "{hz} Hz",
+  "@confidenceRateReading": {
+    "placeholders": { "hz": { "type": "String" } }
+  },
+  "confidenceAdvicePlenty": "plenty",
+  "confidenceAdviceMoreLaps": "more laps would help",
+  "confidenceAdviceGpsGood": "well located",
+  "confidenceAdviceGpsPoor": "try a clearer mount",
+  "confidenceAdviceRateGood": "fine",
+  "confidenceAdviceRatePoor": "raise the recording rate",
+  "confidenceInputsMissing": "This session was analysed before Orion kept the GPS and sample-rate readings behind this figure.",
+  "confidenceChip": "A geometric mean, so one weak input holds the whole figure down.",
+  "confidenceUnavailableTitle": "No confidence figure",
+  "confidenceUnavailableBody": "This session was scored before Orion recorded how much to trust the recording.",
+  "scoresInfoConfidenceBody": "How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate. This one is about your recording, not your driving.",
 
   "comingSoonLabel": "Coming soon"
 }

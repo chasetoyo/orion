@@ -712,7 +712,7 @@
                         "OAuth2Password": []
                     }
                 ],
-                "description": "Returns the authenticated user's sessions, paginated",
+                "description": "Returns the authenticated user's sessions, paginated, each with\nthe compact summary a session card renders. The full analysis\nstays on GET /sessions/{sessionID}/summary.\n\nsummary is present whenever a summary has been computed. It is\nabsent while analysis is pending, processing or failed — read\nsummary_status to tell those apart, and note that a computed\nsummary may still carry a null score_overall when confidence\nfell below the floor.\n\nPass updated_after for incremental sync: the response then\ncarries synced_through, which the client sends back as\nupdated_after next time. A delta page cannot express a deletion\n— soft-deleted sessions are excluded from every response — so a\nclient reconciles deletions against a full (updated_after-less)\nlisting instead.",
                 "produces": [
                     "application/json"
                 ],
@@ -725,6 +725,18 @@
                         "type": "string",
                         "description": "Filter by status",
                         "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by session type",
+                        "name": "session_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Return only sessions changed after this RFC3339 timestamp",
+                        "name": "updated_after",
                         "in": "query"
                     },
                     {
@@ -1455,7 +1467,7 @@
                         "OAuth2Password": []
                     }
                 ],
-                "description": "Returns computed stats and scores for a closed session. Returns 202 if computation is in progress.",
+                "description": "Returns computed stats and scores for a closed session.\n\nReturns 202 when no summary exists yet, with a body carrying\nsummary_status and attempts so the client can tell a session\nstill being analysed from one whose analysis failed. A status\nof \"failed\" with attempts at the cap will not retry on its own.",
                 "produces": [
                     "application/json"
                 ],
@@ -3419,6 +3431,20 @@
                 },
                 "segment_index": {
                     "type": "integer"
+                },
+                "spread_ms": {
+                    "description": "SpreadMS is how much this segment varies lap to lap — a median absolute\ndeviation, so one bad lap does not define it.\n\nDistinct from LossMS and answering a different question. LossMS is\nPace's question: how much time is available here. SpreadMS is\nConsistency's: how reliably the driver repeats this corner at all. A\nsegment can be repeatable and slow, or fast on its day and wildly\nvariable, and the two want different practice.",
+                    "type": "integer"
+                },
+                "worst_lap_id": {
+                    "type": "string"
+                },
+                "worst_lap_number": {
+                    "type": "integer"
+                },
+                "worst_ms": {
+                    "description": "WorstMS is the slowest clean-lap time through this segment, with\nWorstLapID and WorstLapNumber identifying it. Best and worst together\nare what an overlay is drawn from: the driver's two attempts at the same\ncorner, which is the most direct way to show what they did differently.",
+                    "type": "integer"
                 }
             }
         },
@@ -3455,6 +3481,25 @@
                 },
                 "status": {
                     "$ref": "#/definitions/model.SessionStatus"
+                },
+                "summary": {
+                    "description": "Summary is the compact card projection of the session's summary. It is\nset in list responses whenever a summary row exists, which is not quite\nthe same as SummaryStatus being ready: a session being re-scored is\nprocessing but still carries its previous summary, and showing that\nbeats blanking the card. SummaryStatus is what says whether it is\ncurrent.\n\nIt exists so that rendering a list of sessions is one request rather than\none per session; the full analysis stays on GET /sessions/{id}/summary.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.SessionSummaryBrief"
+                        }
+                    ]
+                },
+                "summary_attempts": {
+                    "type": "integer"
+                },
+                "summary_status": {
+                    "description": "SummaryStatus is where the asynchronous summary computation has got to,\none of the SummaryStatus* constants. It exists because an absent summary\nis ambiguous on its own: a session closed ten seconds ago and a session\nwhose analysis has failed four times both have no summary row, and the\nclient needs to show a spinner for one and a retry for the other.\n\nSummaryAttempts counts failed computes. The service refuses to\nre-dispatch past MaxSummaryAttempts, so a session that fails\ndeterministically stops re-running on every list and detail request.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.SummaryStatus"
+                        }
+                    ]
                 },
                 "track_config_id": {
                     "type": "string"
@@ -3513,6 +3558,10 @@
                     "items": {
                         "$ref": "#/definitions/model.Session"
                     }
+                },
+                "synced_through": {
+                    "description": "SyncedThrough is the watermark a client should send back as\nupdated_after on its next sync. Present only when the request supplied\nupdated_after.\n\nIt is the largest updated_at actually returned, less SyncOverlapWindow,\nand never the server's clock. NOW() in Postgres is transaction-start\ntime, so a row committed at 10:00:05.151 can carry updated_at =\n10:00:05.143. A watermark from the clock steps straight over such a row\nand the change is never delivered; a watermark from observed data still\nmisses a transaction that started before the read and committed after it.\nThe overlap covers both, at the cost of re-sending a little.",
+                    "type": "string"
                 },
                 "total_count": {
                     "type": "integer"
@@ -3597,12 +3646,46 @@
                 "computed_at": {
                     "type": "string"
                 },
+                "consistency_rmad": {
+                    "description": "ConsistencyRMAD is the relative median absolute deviation of clean lap\ntimes — the direct input to ScoreConsistency — and ConsistencySpreadMS\nthe same spread in milliseconds: the ± band to draw around the median\nlap.",
+                    "type": "number"
+                },
+                "consistency_spread_ms": {
+                    "type": "integer"
+                },
+                "control_grip_score": {
+                    "description": "ControlGripScore and ControlSmoothScore are the two halves of\nScoreControl, each 0–10 and reported before the 60/40 blend that\ncombines them. They are separate because they fail for opposite reasons:\na driver who never fills the friction circle and one who fills it\nabruptly can hold the same Control score and need contrary advice.\n\nControlRoundness is the 0–1 figure ControlGripScore scales, and\nControlPeakG the p95 acceleration magnitude — the radius the g-g plot is\ndrawn against.",
+                    "type": "number"
+                },
+                "control_peak_g": {
+                    "type": "number"
+                },
+                "control_roundness": {
+                    "type": "number"
+                },
+                "control_smooth_score": {
+                    "type": "number"
+                },
                 "corner_count": {
                     "description": "CornerCount is how many corners the config offered this session, or null\nwhen it carried none.",
                     "type": "integer"
                 },
+                "gps_accuracy_p75_m": {
+                    "description": "GPSAccuracyP75M and SampleRateHz are two of the three inputs behind\nScoreConfidence; the third, CleanLapCount, is already carried below.\nRaw rather than normalised, because a driver told \"GPS ±22m\" knows to\nremount the phone and a driver told \"0.31\" does not.",
+                    "type": "number"
+                },
                 "id": {
                     "type": "string"
+                },
+                "improvement_gain_pct": {
+                    "type": "number"
+                },
+                "improvement_intercept_ms": {
+                    "type": "number"
+                },
+                "improvement_slope_ms_per_lap": {
+                    "description": "ImprovementSlopeMSPerLap and ImprovementInterceptMS define the fitted\ntrend line y = intercept + slope*lap_number, so a client can draw the\nexact line the score came from over the driver's lap times. A negative\nslope means getting faster. ImprovementGainPct is the total gain across\nthe session as a percentage of a typical lap.",
+                    "type": "number"
                 },
                 "lap_count": {
                     "type": "integer"
@@ -3613,6 +3696,9 @@
                 },
                 "pace_reference_source": {
                     "type": "string"
+                },
+                "sample_rate_hz": {
+                    "type": "number"
                 },
                 "score_confidence": {
                     "description": "ScoreConfidence is 0–1 and says how much the rest of the scores should\nbe trusted, from clean lap count, GPS accuracy and sample rate. Below\nthe floor ScoreOverall is null however many sub-scores survived.",
@@ -3676,6 +3762,30 @@
                 }
             }
         },
+        "model.SessionSummaryBrief": {
+            "type": "object",
+            "properties": {
+                "best_lap_ms": {
+                    "type": "integer"
+                },
+                "lap_count": {
+                    "type": "integer"
+                },
+                "score_confidence": {
+                    "type": "number"
+                },
+                "score_overall": {
+                    "description": "ScoreOverall is null on a computed summary whenever confidence fell below\nthe floor, so a client must not read its absence as \"not computed yet\" —\nthat is what SummaryStatus is for. ScoreConfidence is carried alongside\nprecisely so the client can tell the two apart and explain the gap.",
+                    "type": "number"
+                },
+                "top_speed_mph": {
+                    "type": "number"
+                },
+                "total_time_ms": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.SessionType": {
             "type": "string",
             "enum": [
@@ -3689,6 +3799,21 @@
                 "SessionTypeHillClimb",
                 "SessionTypeFreeDrive",
                 "SessionTypeDrag"
+            ]
+        },
+        "model.SummaryStatus": {
+            "type": "string",
+            "enum": [
+                "pending",
+                "processing",
+                "ready",
+                "failed"
+            ],
+            "x-enum-varnames": [
+                "SummaryStatusPending",
+                "SummaryStatusProcessing",
+                "SummaryStatusReady",
+                "SummaryStatusFailed"
             ]
         },
         "model.TelemetrySample": {

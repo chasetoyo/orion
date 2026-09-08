@@ -158,6 +158,39 @@ class SessionSummaryRows extends Table {
 
   IntColumn get cornerCount => integer().nullable()();
 
+  /// The eleven score components a drilldown draws its chart from — see
+  /// `ApiSessionSummary.consistencySpreadMs` and the fields beside it.
+  ///
+  /// Cached rather than re-fetched because they arrive on the summary a
+  /// drilldown has already loaded, and null here means the same thing it means
+  /// on the wire: this session was analysed before the components existed. No
+  /// column below is defaulted to a number, for the same reason none of the
+  /// scores is.
+  IntColumn get consistencySpreadMs => integer().nullable()();
+
+  RealColumn get consistencyRmad => real().nullable()();
+
+  RealColumn get controlGripScore => real().nullable()();
+
+  RealColumn get controlSmoothScore => real().nullable()();
+
+  RealColumn get controlRoundness => real().nullable()();
+
+  RealColumn get controlPeakG => real().nullable()();
+
+  /// The fitted trend line, as the server fitted it. Stored so the chart is
+  /// drawn from the same two numbers the score was computed from and cannot
+  /// disagree with it.
+  RealColumn get improvementSlopeMsPerLap => real().nullable()();
+
+  RealColumn get improvementInterceptMs => real().nullable()();
+
+  RealColumn get improvementGainPct => real().nullable()();
+
+  RealColumn get gpsAccuracyP75M => real().nullable()();
+
+  RealColumn get sampleRateHz => real().nullable()();
+
   DateTimeColumn get computedAt => dateTime().nullable()();
 
   @override

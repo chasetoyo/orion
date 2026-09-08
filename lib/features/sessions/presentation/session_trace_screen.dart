@@ -35,22 +35,37 @@ import 'widgets/trace_map_overlay.dart';
 /// corners on a rotated frame is comparing the phone's mounting as much as
 /// their driving.
 class SessionTraceScreen extends ConsumerStatefulWidget {
-  const SessionTraceScreen({required this.sessionId, super.key});
+  const SessionTraceScreen({
+    required this.sessionId,
+    this.channel = TraceChannel.speed,
+    super.key,
+  });
 
-  static Route<void> route(String sessionId) {
+  /// [channel] opens the map already coloured by one channel.
+  ///
+  /// Speed is the default because it is the one that always means something.
+  /// The Control drilldown asks for lateral G outright, having already checked
+  /// the frame alignment that makes it readable — a caller who has done that
+  /// work should not land on speed and have to find the segment.
+  static Route<void> route(
+    String sessionId, {
+    TraceChannel channel = TraceChannel.speed,
+  }) {
     return MaterialPageRoute<void>(
-      builder: (_) => SessionTraceScreen(sessionId: sessionId),
+      builder: (_) =>
+          SessionTraceScreen(sessionId: sessionId, channel: channel),
     );
   }
 
   final String sessionId;
+  final TraceChannel channel;
 
   @override
   ConsumerState<SessionTraceScreen> createState() => _SessionTraceScreenState();
 }
 
 class _SessionTraceScreenState extends ConsumerState<SessionTraceScreen> {
-  TraceChannel _channel = TraceChannel.speed;
+  late TraceChannel _channel = widget.channel;
 
   @override
   Widget build(BuildContext context) {

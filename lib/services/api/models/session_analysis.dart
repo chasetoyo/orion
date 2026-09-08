@@ -20,6 +20,10 @@ class ApiSegmentOpportunity {
     required this.lapCount,
     this.bestLapId,
     this.bestLapNumber,
+    this.spreadMs,
+    this.worstMs,
+    this.worstLapId,
+    this.worstLapNumber,
   });
 
   factory ApiSegmentOpportunity.fromJson(Map<String, Object?> json) {
@@ -31,6 +35,10 @@ class ApiSegmentOpportunity {
       lapCount: json.integer('lap_count'),
       bestLapId: json.stringOrNull('best_lap_id'),
       bestLapNumber: json.integerOrNull('best_lap_number'),
+      spreadMs: json.integerOrNull('spread_ms'),
+      worstMs: json.integerOrNull('worst_ms'),
+      worstLapId: json.stringOrNull('worst_lap_id'),
+      worstLapNumber: json.integerOrNull('worst_lap_number'),
     );
   }
 
@@ -48,6 +56,39 @@ class ApiSegmentOpportunity {
 
   final String? bestLapId;
   final int? bestLapNumber;
+
+  /// How much this segment varies lap to lap — a median absolute deviation, so
+  /// one bad lap does not define it.
+  ///
+  /// **Asks a different question from [lossMs] and sorts differently.** Loss is
+  /// Pace's question: how much time is available here. Spread is Consistency's:
+  /// how reliably is this repeated at all. A segment can be repeatable and
+  /// slow, or quick on its day and wildly variable, and the two want different
+  /// practice — so the same array is ranked twice, once per screen.
+  ///
+  /// Null on a session analysed before the field shipped.
+  final int? spreadMs;
+
+  /// The slowest clean-lap time through this segment, and the lap that set it.
+  /// With [bestLapNumber], the two laps a worst-vs-best overlay is drawn from —
+  /// the driver's own two attempts at the same corner, which is the most direct
+  /// way to show what they did differently.
+  final int? worstMs;
+  final String? worstLapId;
+  final int? worstLapNumber;
+
+  /// The two laps to overlay, when both ends of the comparison are known and
+  /// are genuinely different laps.
+  ///
+  /// Null rather than a pair pointing at one lap: a lap overlaid on itself
+  /// draws a flat line, and the deep link would be a row that opens a screen
+  /// with nothing on it.
+  ({int lap, int reference})? get worstAgainstBest {
+    final int? worst = worstLapNumber;
+    final int? best = bestLapNumber;
+    if (worst == null || best == null || worst == best) return null;
+    return (lap: worst, reference: best);
+  }
 }
 
 /// `model.SessionOpportunitiesResponse` — the ranked list of where the time
@@ -91,6 +132,22 @@ class ApiSessionOpportunities {
   /// configuration carries no split lines and no corners, which is the common
   /// case across the seeded catalog.
   bool get isEmpty => opportunities.isEmpty;
+
+  /// The same segments ranked by [ApiSegmentOpportunity.spreadMs] instead —
+  /// Consistency's order rather than Pace's. See that field for why the two
+  /// screens rank one array two ways.
+  ///
+  /// Segments with no spread are dropped rather than sorted to the bottom: a
+  /// session analysed before the field shipped has none at all, and a list of
+  /// segments each claiming "±0.00s" would be a fabricated ranking.
+  List<ApiSegmentOpportunity> get bySpread =>
+      <ApiSegmentOpportunity>[
+        for (final ApiSegmentOpportunity opportunity in opportunities)
+          if (opportunity.spreadMs != null) opportunity,
+      ]..sort(
+        (ApiSegmentOpportunity a, ApiSegmentOpportunity b) =>
+            b.spreadMs!.compareTo(a.spreadMs!),
+      );
 }
 
 /// `model.LapSegment` — one lap's time and behaviour through one segment.

@@ -3862,12 +3862,6 @@ abstract class AppStrings {
   /// **'Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.'**
   String get scoreVersionLegacy;
 
-  /// No description provided for @scoresInfoLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Score details'**
-  String get scoresInfoLabel;
-
   /// No description provided for @scoresInfoTitle.
   ///
   /// In en, this message translates to:
@@ -4827,6 +4821,508 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Analysis'**
   String get analysisMenuAction;
+
+  /// No description provided for @drilldownComponentsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This session was analysed before Orion recorded the detail behind this score. New sessions carry it.'**
+  String get drilldownComponentsMissing;
+
+  /// No description provided for @drilldownEmptyNoReferenceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First time here'**
+  String get drilldownEmptyNoReferenceTitle;
+
+  /// No description provided for @drilldownEmptyNoReferenceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no lap of your own to measure this one against yet. Set a best here and we\'ll show you how much quicker you\'ve got.'**
+  String get drilldownEmptyNoReferenceBody;
+
+  /// No description provided for @drilldownEmptyInsufficientLapsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough clean laps'**
+  String get drilldownEmptyInsufficientLapsTitle;
+
+  /// The threshold is named rather than implied: Consistency needs 3 clean laps and Improvement 4, so a single figure quoted at both would be wrong for one of them.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} needs {minimum} clean laps. This session had {count}.'**
+  String drilldownEmptyInsufficientLapsBody(
+    String score,
+    int minimum,
+    int count,
+  );
+
+  /// Used when the session's clean lap count is unknown, so only the threshold can be named.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} needs {minimum} clean laps before it means anything.'**
+  String drilldownEmptyInsufficientLapsGeneric(String score, int minimum);
+
+  /// No description provided for @drilldownEmptyFreeDriveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free drive'**
+  String get drilldownEmptyFreeDriveTitle;
+
+  /// No description provided for @drilldownEmptyFreeDriveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No laps to time, so there\'s nothing here to score. Distance, top speed and Control are on the summary.'**
+  String get drilldownEmptyFreeDriveBody;
+
+  /// No description provided for @drilldownEmptySamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough telemetry'**
+  String get drilldownEmptySamplesTitle;
+
+  /// No description provided for @drilldownEmptySamplesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually a very short session, or one that spent most of it without a GPS fix.'**
+  String get drilldownEmptySamplesBody;
+
+  /// No description provided for @drilldownEmptyGripTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable friction circle'**
+  String get drilldownEmptyGripTitle;
+
+  /// No description provided for @drilldownEmptyGripBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The accelerometer never described one, which is what a session spent parked looks like. Check the phone is mounted firmly before the next run.'**
+  String get drilldownEmptyGripBody;
+
+  /// No description provided for @drilldownEmptyNoSubscoresTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to score'**
+  String get drilldownEmptyNoSubscoresTitle;
+
+  /// No description provided for @drilldownEmptyNoSubscoresBody.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the four scores could be computed for this session.'**
+  String get drilldownEmptyNoSubscoresBody;
+
+  /// No description provided for @drilldownEmptyGenericTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scored'**
+  String get drilldownEmptyGenericTitle;
+
+  /// No description provided for @drilldownEmptyGenericBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This one couldn\'t be computed for this session.'**
+  String get drilldownEmptyGenericBody;
+
+  /// No description provided for @paceDrilldownOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta}s off your best here'**
+  String paceDrilldownOff(String delta);
+
+  /// No description provided for @paceDrilldownUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta}s quicker than your best here'**
+  String paceDrilldownUnder(String delta);
+
+  /// No description provided for @paceDrilldownLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level with your best here'**
+  String get paceDrilldownLevel;
+
+  /// No description provided for @paceBarReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best here'**
+  String get paceBarReference;
+
+  /// No description provided for @paceBarToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap today'**
+  String get paceBarToday;
+
+  /// No description provided for @paceBarTodayOnLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap today · lap {number}'**
+  String paceBarTodayOnLap(int number);
+
+  /// No description provided for @paceBarTheoretical.
+  ///
+  /// In en, this message translates to:
+  /// **'Your theoretical best'**
+  String get paceBarTheoretical;
+
+  /// The gap between the best lap driven and the sum of the driver's own best segments: time they have already proved they can find today.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta}s already in your hands'**
+  String paceGapInHand(String delta);
+
+  /// No description provided for @paceWhereGapSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the gap is'**
+  String get paceWhereGapSection;
+
+  /// No description provided for @paceChipVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured against your own best here, in this car.'**
+  String get paceChipVehicle;
+
+  /// No description provided for @paceChipScaled.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated from your best here in a different car, adjusted for power to weight. Not a measurement.'**
+  String get paceChipScaled;
+
+  /// No description provided for @paceNoTheoretical.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout has no segments, so there\'s no theoretical best to draw.'**
+  String get paceNoTheoretical;
+
+  /// No description provided for @consistencySpreadSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'±{spread}s around {median}'**
+  String consistencySpreadSummary(String spread, String median);
+
+  /// No description provided for @consistencyBandLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'median ±{spread}s'**
+  String consistencyBandLabel(String spread);
+
+  /// No description provided for @consistencyRepeatSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardest to repeat'**
+  String get consistencyRepeatSection;
+
+  /// No description provided for @consistencySwing.
+  ///
+  /// In en, this message translates to:
+  /// **'swings ±{seconds}s'**
+  String consistencySwing(String seconds);
+
+  /// No description provided for @consistencyLapRange.
+  ///
+  /// In en, this message translates to:
+  /// **'lap {worst} to lap {best}'**
+  String consistencyLapRange(int worst, int best);
+
+  /// No description provided for @consistencySpreadUnrecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap times are here, but the spread this score was computed from isn\'t.'**
+  String get consistencySpreadUnrecorded;
+
+  /// No description provided for @consistencyChipLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{clean} of {total} laps counted as clean.'**
+  String consistencyChipLaps(int clean, int total);
+
+  /// No description provided for @consistencyChipCleanOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{clean, plural, =1{1 clean lap counted.} other{{clean} clean laps counted.}}'**
+  String consistencyChipCleanOnly(int clean);
+
+  /// No description provided for @controlSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'peak {g}g · {percent}% of the circle'**
+  String controlSummary(String g, int percent);
+
+  /// No description provided for @controlGripLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Using the car'**
+  String get controlGripLabel;
+
+  /// No description provided for @controlGripCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of the available grip you reached. Low is lap time left on the table.'**
+  String get controlGripCaption;
+
+  /// No description provided for @controlSmoothLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoothness'**
+  String get controlSmoothLabel;
+
+  /// No description provided for @controlSmoothCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'How gently load goes on. Low mostly costs tyres rather than lap time.'**
+  String get controlSmoothCaption;
+
+  /// No description provided for @controlHalvesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'The two halves'**
+  String get controlHalvesSection;
+
+  /// No description provided for @controlHalvesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This session recorded a Control score but not the two halves behind it.'**
+  String get controlHalvesMissing;
+
+  /// The scorer records a never-loaded sector as zero rather than skipping it, so an empty wedge is a finding and not missing data.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 direction never loaded} other{{count} directions never loaded}}'**
+  String controlUnusedSectors(int count);
+
+  /// No description provided for @controlUnusedTrailBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'You brake hard and you corner hard, but rarely both at once. That empty diagonal is where the points went.'**
+  String get controlUnusedTrailBraking;
+
+  /// No description provided for @controlUnusedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The car was never loaded in those directions.'**
+  String get controlUnusedGeneric;
+
+  /// No description provided for @controlFullCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached every direction the car has.'**
+  String get controlFullCircle;
+
+  /// No description provided for @controlDiagramSuppressed.
+  ///
+  /// In en, this message translates to:
+  /// **'The grip diagram is hidden here: it would only show how the phone was angled, not how you drove.'**
+  String get controlDiagramSuppressed;
+
+  /// No description provided for @controlWhereOnTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Where on track'**
+  String get controlWhereOnTrack;
+
+  /// No description provided for @controlWhereOnTrackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour the racing line by lateral load to see where the grip went.'**
+  String get controlWhereOnTrackBody;
+
+  /// No description provided for @improvementPerLapFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta}s quicker each lap'**
+  String improvementPerLapFaster(String delta);
+
+  /// No description provided for @improvementPerLapSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta}s slower each lap'**
+  String improvementPerLapSlower(String delta);
+
+  /// No description provided for @improvementFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat across the session'**
+  String get improvementFlat;
+
+  /// No description provided for @improvementGainFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% quicker by the end'**
+  String improvementGainFaster(String percent);
+
+  /// No description provided for @improvementGainSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% slower by the end'**
+  String improvementGainSlower(String percent);
+
+  /// No description provided for @improvementTrendLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta}s / lap'**
+  String improvementTrendLabel(String delta);
+
+  /// No description provided for @improvementTrendMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This session was scored before Orion kept the fitted line, so only the laps are drawn.'**
+  String get improvementTrendMissing;
+
+  /// No description provided for @improvementOpeningLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'First three'**
+  String get improvementOpeningLaps;
+
+  /// No description provided for @improvementClosingLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Last three'**
+  String get improvementClosingLaps;
+
+  /// No description provided for @improvementStartToEndSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Start to end'**
+  String get improvementStartToEndSection;
+
+  /// No description provided for @improvementAcrossSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Across sessions'**
+  String get improvementAcrossSessions;
+
+  /// No description provided for @improvementFirstVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first session at this layout. Come back and there\'s a trend to draw.'**
+  String get improvementFirstVisit;
+
+  /// No description provided for @improvementChipLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fitted over 1 clean lap.} other{Fitted over {count} clean laps.}}'**
+  String improvementChipLaps(int count);
+
+  /// No description provided for @confidenceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence'**
+  String get confidenceTitle;
+
+  /// No description provided for @confidenceBelowFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Below the {floor} floor, so the overall score is withheld'**
+  String confidenceBelowFloor(String floor);
+
+  /// No description provided for @confidenceAboveFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Above the {floor} floor, so the scores stand'**
+  String confidenceAboveFloor(String floor);
+
+  /// No description provided for @confidenceCleanLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean laps'**
+  String get confidenceCleanLaps;
+
+  /// No description provided for @confidenceGpsAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS accuracy'**
+  String get confidenceGpsAccuracy;
+
+  /// No description provided for @confidenceSampleRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample rate'**
+  String get confidenceSampleRate;
+
+  /// No description provided for @confidenceLapsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lap} other{{count} laps}}'**
+  String confidenceLapsReading(int count);
+
+  /// No description provided for @confidenceGpsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'±{metres} m'**
+  String confidenceGpsReading(String metres);
+
+  /// No description provided for @confidenceRateReading.
+  ///
+  /// In en, this message translates to:
+  /// **'{hz} Hz'**
+  String confidenceRateReading(String hz);
+
+  /// No description provided for @confidenceAdvicePlenty.
+  ///
+  /// In en, this message translates to:
+  /// **'plenty'**
+  String get confidenceAdvicePlenty;
+
+  /// No description provided for @confidenceAdviceMoreLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'more laps would help'**
+  String get confidenceAdviceMoreLaps;
+
+  /// No description provided for @confidenceAdviceGpsGood.
+  ///
+  /// In en, this message translates to:
+  /// **'well located'**
+  String get confidenceAdviceGpsGood;
+
+  /// No description provided for @confidenceAdviceGpsPoor.
+  ///
+  /// In en, this message translates to:
+  /// **'try a clearer mount'**
+  String get confidenceAdviceGpsPoor;
+
+  /// No description provided for @confidenceAdviceRateGood.
+  ///
+  /// In en, this message translates to:
+  /// **'fine'**
+  String get confidenceAdviceRateGood;
+
+  /// No description provided for @confidenceAdviceRatePoor.
+  ///
+  /// In en, this message translates to:
+  /// **'raise the recording rate'**
+  String get confidenceAdviceRatePoor;
+
+  /// No description provided for @confidenceInputsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This session was analysed before Orion kept the GPS and sample-rate readings behind this figure.'**
+  String get confidenceInputsMissing;
+
+  /// No description provided for @confidenceChip.
+  ///
+  /// In en, this message translates to:
+  /// **'A geometric mean, so one weak input holds the whole figure down.'**
+  String get confidenceChip;
+
+  /// No description provided for @confidenceUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No confidence figure'**
+  String get confidenceUnavailableTitle;
+
+  /// No description provided for @confidenceUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This session was scored before Orion recorded how much to trust the recording.'**
+  String get confidenceUnavailableBody;
+
+  /// No description provided for @scoresInfoConfidenceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate. This one is about your recording, not your driving.'**
+  String get scoresInfoConfidenceBody;
 
   /// No description provided for @comingSoonLabel.
   ///
