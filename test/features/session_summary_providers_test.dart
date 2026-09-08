@@ -148,8 +148,8 @@ void main() {
       'polling is bounded rather than running for as long as the screen is',
       () {
         fakeAsync((FakeAsync async) {
-          // A session stuck in `active` answers the same way as one being
-          // scored, so an unbounded timer against it would never stop.
+          // Scoring that never finishes answers 202 forever, and an unbounded
+          // timer against it would run for as long as the screen stayed open.
           final ScriptedHttpService http = ScriptedHttpService(
             <Object?>[],
             routes: <String, Object?>{'/summary': summaryComputingJson()},
@@ -165,6 +165,60 @@ void main() {
         });
       },
     );
+
+    test('a deleted session is reported once, never polled', () {
+      fakeAsync((FakeAsync async) {
+        // Perseus soft-deletes, so this 404s for good. Asking twelve more
+        // times over the next minute cannot bring the session back.
+        final ScriptedHttpService http = ScriptedHttpService(
+          <Object?>[],
+          routes: <String, Object?>{'/summary': const NotFoundFailure()},
+        );
+        final ProviderContainer container = listening(http);
+
+        async
+          ..flushMicrotasks()
+          ..elapse(const Duration(minutes: 2))
+          ..flushMicrotasks();
+
+        expect(http.paths, hasLength(1));
+        expect(
+          container
+              .read(sessionSummaryFetchProvider(sessionId))
+              .valueOrNull
+              ?.failure,
+          isA<NotFoundFailure>(),
+        );
+      });
+    });
+
+    test('a session the server still has open reads as still scoring', () {
+      fakeAsync((FakeAsync async) {
+        // The other thing a 404 means here. Nothing has gone wrong and there
+        // is nothing to apologise for — but it will not close while the driver
+        // watches this screen, so it isn't polled either.
+        fake = FakeSessionStore(<StoredSession>[
+          storedSession(id: sessionId, status: SessionStatus.active),
+        ]);
+        final ScriptedHttpService http = ScriptedHttpService(
+          <Object?>[],
+          routes: <String, Object?>{'/summary': const NotFoundFailure()},
+        );
+        final ProviderContainer container = listening(http);
+
+        async
+          ..flushMicrotasks()
+          ..elapse(const Duration(minutes: 2))
+          ..flushMicrotasks();
+
+        final SessionSummaryFetch? fetch = container
+            .read(sessionSummaryFetchProvider(sessionId))
+            .valueOrNull;
+        expect(http.paths, hasLength(1));
+        expect(fetch?.isComputing, isTrue);
+        expect(fetch?.failure, isNull);
+      });
+    });
 
     test('a transport failure is reported and not retried on a timer', () {
       fakeAsync((FakeAsync async) {

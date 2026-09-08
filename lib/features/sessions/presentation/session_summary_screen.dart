@@ -95,10 +95,14 @@ class SessionSummaryScreen extends ConsumerWidget {
       body: switch (combined) {
         AsyncLoading<StoredSession?>() => const SizedBox.shrink(),
         _ when awaitingDetail => const SizedBox.shrink(),
-        AsyncError<StoredSession?>() => RlEmptyState(
+        // A session deleted on another device 404s here, and reads as
+        // "couldn't find it" rather than as something having gone wrong.
+        AsyncError<StoredSession?>(:final Object error) => RlEmptyState(
           icon: Icons.timer_outlined,
           title: strings.errorTitle,
-          message: strings.errorUnknown,
+          message: error is AppFailure
+              ? error.describe(strings)
+              : strings.errorUnknown,
         ),
         _ when value == null => RlEmptyState(
           icon: Icons.timer_outlined,
