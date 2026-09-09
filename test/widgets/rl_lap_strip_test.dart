@@ -152,7 +152,7 @@ void main() {
     Rect box = tester.getRect(find.byType(CustomPaint).last);
 
     // Lap 1 is the slowest, so with no band it sits at the top of the axis.
-    final Offset crest = Offset(box.left + 44, box.top + 10);
+    final Offset crest = Offset(box.left + 60, box.top + 10);
     await tester.tapAt(crest);
     await tester.pump();
     expect(tapped, 1);

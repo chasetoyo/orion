@@ -461,9 +461,16 @@ class _StripGeometry {
   /// edge so nothing is clipped in half.
   ///
   /// Wide enough for a full `1:28.41` at the smallest supported width: the
-  /// labels are painted right-aligned against this edge, so an inset sized for
-  /// a sector time would clip the leading digit off every lap over a minute.
-  static const double leftInset = 56;
+  /// labels are painted right-aligned against [_labelGap] short of this edge,
+  /// so an inset sized for a sector time would clip the leading digit off
+  /// every lap over a minute.
+  ///
+  /// The gap is what keeps the first lap off its own axis labels. A dot is
+  /// five wide and its selection ring nine, both centred on the plot's first
+  /// column, so a label parked a hair's breadth from that column reads as
+  /// attached to the dot rather than to the axis.
+  static const double leftInset = 64;
+  static const double _labelGap = AppSpacing.lg;
   static const double _edgeInset = 10;
 
   double dx(num lapNumber, Size size) {
@@ -624,7 +631,7 @@ class _LapStripPainter extends CustomPainter {
       canvas,
       LapTime.fromMilliseconds(geometry.minMs).shortLabel,
       Offset(
-        _StripGeometry.leftInset - AppSpacing.sm,
+        _StripGeometry.leftInset - _StripGeometry._labelGap,
         geometry.dy(geometry.minMs, size),
       ),
       labelStyle,
@@ -634,7 +641,7 @@ class _LapStripPainter extends CustomPainter {
       canvas,
       LapTime.fromMilliseconds(geometry.maxMs).shortLabel,
       Offset(
-        _StripGeometry.leftInset - AppSpacing.sm,
+        _StripGeometry.leftInset - _StripGeometry._labelGap,
         geometry.dy(geometry.maxMs, size),
       ),
       labelStyle,

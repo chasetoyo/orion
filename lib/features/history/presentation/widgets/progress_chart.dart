@@ -207,10 +207,13 @@ class _ProgressPainter extends CustomPainter {
   final TextStyle labelStyle;
   final TextDirection textDirection;
 
-  /// Room for the lap-time labels down the left. Wide enough for a full
+  /// Room for the lap-time labels down the left, then [_labelGap] of air
+  /// before the plot starts, so the first session's dot and its selection ring
+  /// don't crowd the axis they are measured against. Wide enough for a full
   /// `1:28.41` at the smallest supported width, and the same gutter the lap
   /// strip uses so the two charts on the Improvement screen line up.
-  static const double leftInset = 56;
+  static const double leftInset = 64;
+  static const double _labelGap = AppSpacing.lg;
   static const double _edgeInset = AppSpacing.md;
 
   /// Which session sits nearest [x]. Shared with the gesture handler so the
@@ -272,10 +275,10 @@ class _ProgressPainter extends CustomPainter {
     // without them the y axis is a shape with no units on it, and a two-tenth
     // gain looks identical to a five-second one.
     if (span <= 0) {
-      _text(canvas, quickest, Offset(left - AppSpacing.sm, yAt(quickest)));
+      _text(canvas, quickest, Offset(left - _labelGap, yAt(quickest)));
     } else {
-      _text(canvas, quickest, Offset(left - AppSpacing.sm, top));
-      _text(canvas, slowest, Offset(left - AppSpacing.sm, bottom));
+      _text(canvas, quickest, Offset(left - _labelGap, top));
+      _text(canvas, slowest, Offset(left - _labelGap, bottom));
     }
 
     final double cursorX = xAt(selected);
