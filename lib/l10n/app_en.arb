@@ -360,7 +360,6 @@
   "sessionSummaryLapsSection": "Laps",
   "sessionSummaryOutLap": "Out lap",
   "sessionSummaryOutLapShort": "OUT",
-  "sessionSummaryOptimalLapShort": "OPT",
   "sessionSummaryLapColumnLap": "Lap",
   "sessionSummaryLapColumnTime": "Time",
   "sessionSummaryLapColumnDelta": "Delta",
@@ -1009,26 +1008,6 @@
   "scoreReasonLowConfidence": "Recording quality too low for an overall score",
   "scoreReasonNoSubscores": "Not enough data to score this session",
   "scoreReasonUnknown": "Not enough data for this one",
-
-  "summaryTheoreticalTitle": "You had a {theoretical} in you",
-  "@summaryTheoreticalTitle": {
-    "description": "The headline pairing: the lap the segments say was available.",
-    "placeholders": { "theoretical": { "type": "String" } }
-  },
-  "summaryTheoreticalBody": "You drove {actual} — {gap}s away, spread across the lap.",
-  "@summaryTheoreticalBody": {
-    "placeholders": {
-      "actual": { "type": "String" },
-      "gap": { "type": "String" }
-    }
-  },
-  "summaryTheoreticalLabel": "Theoretical best",
-  "summaryActualLabel": "Best lap",
-  "summaryExecution": "{percent}% executed",
-  "@summaryExecution": {
-    "description": "theoretical_best / best_lap: can the driver string it together.",
-    "placeholders": { "percent": { "type": "String" } }
-  },
 
   "freeDriveTitle": "Free drive",
   "freeDriveBody": "No laps to time, so there is nothing to score against. Here is the drive.",

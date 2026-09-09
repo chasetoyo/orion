@@ -61,23 +61,14 @@ class RlLapBar {
 /// lap the classifier didn't call clean) lives on the time and its delta
 /// instead.
 ///
-/// **The out lap and the optimal-lap row carry no bar.** Neither is a raced
-/// lap on the same footing as the rest — one is a partial distance, the other
-/// was never driven — so a bar for either would be a comparison that doesn't
-/// hold. Both keep their place in the table so the columns still line up.
+/// **The out lap carries no bar.** It is a partial distance, not a raced lap
+/// on the same footing as the rest, so a bar for it would be a comparison
+/// that doesn't hold. It keeps its place in the table so the columns still
+/// line up.
 class RlLapBarChart extends StatelessWidget {
-  const RlLapBarChart({
-    required this.bars,
-    this.optimalLap,
-    this.onTapLap,
-    super.key,
-  });
+  const RlLapBarChart({required this.bars, this.onTapLap, super.key});
 
   final List<RlLapBar> bars;
-
-  /// A driver's fastest theoretical lap, shown as one more row in accent —
-  /// not a lap that was driven, so it never wins best or loses worst.
-  final LapTime? optimalLap;
 
   final ValueChanged<int>? onTapLap;
 
@@ -129,16 +120,6 @@ class RlLapBarChart extends StatelessWidget {
             onTap: onTapLap == null ? null : () => onTapLap!(bar.lapNumber),
           ),
           const SizedBox(height: AppSpacing.sm),
-        ],
-        if (optimalLap != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          _LapBarRow(
-            label: context.strings.sessionSummaryOptimalLapShort,
-            duration: optimalLap,
-            fraction: null,
-            delta: _deltaOf(optimalLap, best),
-            timeTone: context.palette.accent,
-          ),
         ],
       ],
     );
@@ -212,7 +193,7 @@ class _LapBarRow extends StatelessWidget {
   final String label;
   final LapTime? duration;
 
-  /// Null draws no bar — the out lap and the optimal-lap row.
+  /// Null draws no bar — the out lap.
   final double? fraction;
   final String? delta;
 

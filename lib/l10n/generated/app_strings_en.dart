@@ -894,9 +894,6 @@ class AppStringsEn extends AppStrings {
   String get sessionSummaryOutLapShort => 'OUT';
 
   @override
-  String get sessionSummaryOptimalLapShort => 'OPT';
-
-  @override
   String get sessionSummaryLapColumnLap => 'Lap';
 
   @override
@@ -2203,27 +2200,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreReasonUnknown => 'Not enough data for this one';
-
-  @override
-  String summaryTheoreticalTitle(String theoretical) {
-    return 'You had a $theoretical in you';
-  }
-
-  @override
-  String summaryTheoreticalBody(String actual, String gap) {
-    return 'You drove $actual — ${gap}s away, spread across the lap.';
-  }
-
-  @override
-  String get summaryTheoreticalLabel => 'Theoretical best';
-
-  @override
-  String get summaryActualLabel => 'Best lap';
-
-  @override
-  String summaryExecution(String percent) {
-    return '$percent% executed';
-  }
 
   @override
   String get freeDriveTitle => 'Free drive';

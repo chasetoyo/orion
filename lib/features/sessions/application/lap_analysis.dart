@@ -7,7 +7,7 @@ import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/stored_session.dart';
 
 /// Derived lap and sector analysis — sector times, distance-normalised
-/// mini-sectors, the optimal lap, best/worst.
+/// mini-sectors, best/worst.
 ///
 /// Pure functions, no Riverpod: directly testable, and the provider layer
 /// stays a wiring concern, same pattern as `track_listing.dart`. Nothing in
@@ -269,36 +269,6 @@ abstract final class LapAnalysis {
   }) {
     if (samples.length < 2) return const <LapTime>[];
     return _durationsBetween(_sectorBoundaries(samples, splitLines));
-  }
-
-  /// The theoretical fastest lap: the sum of the quickest recorded time
-  /// through each sector, even if no single lap strung all of them together.
-  ///
-  /// Meaningful only with two or more laps that agree on sector count —
-  /// otherwise the sum isn't comparing like with like, and with a single lap
-  /// it would just equal that lap's own time, which isn't worth a row of its
-  /// own.
-  static LapTime? optimalLap(List<List<LapTime>> sectorTimesPerLap) {
-    final List<List<LapTime>> comparable = <List<LapTime>>[
-      for (final List<LapTime> times in sectorTimesPerLap)
-        if (times.isNotEmpty) times,
-    ];
-    if (comparable.length < 2) return null;
-
-    final int sectorCount = comparable.first.length;
-    if (comparable.any((List<LapTime> times) => times.length != sectorCount)) {
-      return null;
-    }
-
-    int totalMs = 0;
-    for (int s = 0; s < sectorCount; s++) {
-      int best = comparable.first[s].milliseconds;
-      for (final List<LapTime> times in comparable.skip(1)) {
-        if (times[s].milliseconds < best) best = times[s].milliseconds;
-      }
-      totalMs += best;
-    }
-    return LapTime.fromMilliseconds(totalMs);
   }
 
   static List<double> _sectorBoundaries(

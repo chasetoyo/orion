@@ -8,8 +8,7 @@ import '../../application/lap_analysis.dart';
 /// Deliberately paints only the line the samples themselves describe — no
 /// static track outline underneath. Drawing the config's own layout would
 /// need a track-config lookup by id, a capability `TrackStore` doesn't have
-/// yet; the same scope line `sessionOptimalLapProvider` already drew around
-/// `split_lines`. The line reads fine on its own without it.
+/// yet. The line reads fine on its own without it.
 class LapLinePainter extends CustomPainter {
   const LapLinePainter({
     required this.points,

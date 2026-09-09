@@ -1642,12 +1642,6 @@ abstract class AppStrings {
   /// **'OUT'**
   String get sessionSummaryOutLapShort;
 
-  /// No description provided for @sessionSummaryOptimalLapShort.
-  ///
-  /// In en, this message translates to:
-  /// **'OPT'**
-  String get sessionSummaryOptimalLapShort;
-
   /// No description provided for @sessionSummaryLapColumnLap.
   ///
   /// In en, this message translates to:
@@ -3951,36 +3945,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not enough data for this one'**
   String get scoreReasonUnknown;
-
-  /// The headline pairing: the lap the segments say was available.
-  ///
-  /// In en, this message translates to:
-  /// **'You had a {theoretical} in you'**
-  String summaryTheoreticalTitle(String theoretical);
-
-  /// No description provided for @summaryTheoreticalBody.
-  ///
-  /// In en, this message translates to:
-  /// **'You drove {actual} — {gap}s away, spread across the lap.'**
-  String summaryTheoreticalBody(String actual, String gap);
-
-  /// No description provided for @summaryTheoreticalLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Theoretical best'**
-  String get summaryTheoreticalLabel;
-
-  /// No description provided for @summaryActualLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Best lap'**
-  String get summaryActualLabel;
-
-  /// theoretical_best / best_lap: can the driver string it together.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% executed'**
-  String summaryExecution(String percent);
 
   /// No description provided for @freeDriveTitle.
   ///

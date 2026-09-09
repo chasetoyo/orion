@@ -31,7 +31,6 @@ import 'widgets/free_drive_card.dart';
 import 'widgets/lap_quality_sheet.dart';
 import 'widgets/opportunities_section.dart';
 import 'widgets/session_scores.dart';
-import 'widgets/theoretical_best_card.dart';
 
 /// A session's scored summary and lap list.
 class SessionSummaryScreen extends ConsumerWidget {
@@ -183,9 +182,6 @@ class _SummaryBody extends ConsumerWidget {
     final AsyncValue<List<StoredLap>> laps = ref.watch(
       sessionLapsProvider(sessionId),
     );
-    final AsyncValue<LapTime?> optimalLap = ref.watch(
-      sessionOptimalLapProvider(sessionId),
-    );
 
     final SessionExportState export = ref.watch(
       sessionExportControllerProvider(sessionId),
@@ -256,11 +252,8 @@ class _SummaryBody extends ConsumerWidget {
               ),
             ),
           ],
-          data: (List<StoredLap> value) => _lapSlivers(
-            context: context,
-            laps: value,
-            optimalLap: optimalLap.valueOrNull,
-          ),
+          data: (List<StoredLap> value) =>
+              _lapSlivers(context: context, laps: value),
         ),
 
         const SliverPadding(padding: EdgeInsets.only(bottom: AppSpacing.xl)),
@@ -282,7 +275,6 @@ class _SummaryBody extends ConsumerWidget {
   List<Widget> _lapSlivers({
     required BuildContext context,
     required List<StoredLap> laps,
-    required LapTime? optimalLap,
   }) {
     if (laps.isEmpty) {
       final AppStrings strings = context.strings;
@@ -338,7 +330,6 @@ class _SummaryBody extends ConsumerWidget {
                     isOutLap: lap.isOutLap,
                   ),
               ],
-              optimalLap: optimalLap,
               onTapLap: onTapLap,
             ),
           ),
@@ -399,10 +390,11 @@ class _Unscored extends StatelessWidget {
 
 /// A scored circuit session, in the order the data earns.
 ///
-/// Theoretical best first, because *"you had a 1:52.3 in you"* is the most
-/// motivating thing here and every serious tool leads with it. Then where the
-/// time actually went. Only then the scores — which describe the session,
-/// where the two above it say what to do about it.
+/// Where the time actually went comes first — the opportunities section —
+/// because it says what to do about the session. The scores come after,
+/// since they describe it rather than direct it. Theoretical best has its
+/// own dedicated views elsewhere (the pace drilldown, the segments screen)
+/// rather than repeating here.
 class _ScoredSummary extends StatelessWidget {
   const _ScoredSummary({
     required this.sessionId,
@@ -423,11 +415,6 @@ class _ScoredSummary extends StatelessWidget {
       children: <Widget>[
         SessionScores(sessionId: sessionId, summary: summary),
         const SizedBox(height: AppSpacing.lg),
-
-        if (TheoreticalBestCard.canRender(summary)) ...<Widget>[
-          TheoreticalBestCard(summary: summary),
-          const SizedBox(height: AppSpacing.lg),
-        ],
 
         OpportunitiesSection(
           sessionId: sessionId,
