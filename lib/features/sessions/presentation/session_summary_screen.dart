@@ -30,6 +30,13 @@ import 'widgets/free_drive_card.dart';
 import 'widgets/lap_quality_sheet.dart';
 import 'widgets/session_scores.dart';
 
+/// The gap between this screen's three sections — Scores, Statistics, Laps —
+/// and nothing else. Smaller than `RlSectionHeader`'s own default top inset,
+/// which is sized for a sheet's looser rhythm rather than three sections
+/// stacked on one scroll view; each header below overrides that default so
+/// this is the only source of the gap, not one of two stacking together.
+const double _sectionGap = AppSpacing.lg;
+
 /// A session's scored summary and lap list.
 class SessionSummaryScreen extends ConsumerWidget {
   const SessionSummaryScreen({required this.sessionId, super.key});
@@ -232,10 +239,14 @@ class _SummaryBody extends ConsumerWidget {
           ),
         ),
 
+        const SliverPadding(padding: EdgeInsets.only(top: _sectionGap)),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
           sliver: SliverToBoxAdapter(
-            child: RlSectionHeader(label: strings.sessionSummaryLapsSection),
+            child: RlSectionHeader(
+              label: strings.sessionSummaryLapsSection,
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            ),
           ),
         ),
 
@@ -411,9 +422,11 @@ class _ScoredSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         SessionScores(sessionId: sessionId, summary: summary),
-        const SizedBox(height: AppSpacing.lg),
-
-        RlSectionHeader(label: strings.sessionSummaryStatisticsSection),
+        const SizedBox(height: _sectionGap),
+        RlSectionHeader(
+          label: strings.sessionSummaryStatisticsSection,
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        ),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
@@ -445,7 +458,7 @@ class _ScoredSummary extends StatelessWidget {
               label: strings.sessionSummaryTopSpeed,
             ),
             RlStatTile(
-              icon: Icons.loop_rounded,
+              icon: Icons.flag_outlined,
               value: '${summary.lapCount ?? '—'}',
               label: strings.sessionSummaryLapCount,
             ),
