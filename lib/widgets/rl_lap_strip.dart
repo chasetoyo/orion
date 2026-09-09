@@ -330,15 +330,19 @@ class _Readout extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
       child: Row(
         children: <Widget>[
+          // Expanded, not Flexible: a loose fit hands back the width its text
+          // didn't use, and a Row packs that slack at the end — which lifts
+          // the figure off the right edge it is supposed to be aligned to.
           if (axisLabel case final String label)
-            Flexible(
+            Expanded(
               child: Text(
                 label.toUpperCase(),
                 overflow: TextOverflow.ellipsis,
                 style: caption,
               ),
-            ),
-          const Spacer(),
+            )
+          else
+            const Spacer(),
           if (lapLabel case final String label) ...<Widget>[
             Text(label, style: caption),
             const SizedBox(width: AppSpacing.sm),

@@ -71,14 +71,16 @@ class _ProgressChartState extends State<ProgressChart> {
           padding: const EdgeInsets.only(bottom: AppSpacing.xs),
           child: Row(
             children: <Widget>[
-              Flexible(
+              // Expanded, not Flexible: a loose fit hands back the width its
+              // text didn't use, and a Row packs that slack at the end —
+              // which lifts the figure off the right edge.
+              Expanded(
                 child: Text(
                   strings.chartAxisBestLap.toUpperCase(),
                   overflow: TextOverflow.ellipsis,
                   style: caption,
                 ),
               ),
-              const Spacer(),
               if (_date(point, strings) case final String date) ...<Widget>[
                 Text(date, style: caption),
                 const SizedBox(width: AppSpacing.sm),
