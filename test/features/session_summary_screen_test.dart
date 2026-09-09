@@ -40,16 +40,7 @@ void main() {
         // specifically about a scored session (which never issues the
         // request at all, since the store already has one).
         httpServiceProvider.overrideWithValue(
-          http ??
-              ScriptedHttpService(
-                <Object?>[summaryComputingJson()],
-                // The summary screen asks for the time-loss ranking as well as
-                // its own summary. Registered by route rather than queued, so
-                // no test depends on which provider resolves first.
-                routes: <String, Object?>{
-                  '/opportunities': emptyOpportunitiesJson(),
-                },
-              ),
+          http ?? ScriptedHttpService(<Object?>[summaryComputingJson()]),
         ),
         keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       ],
@@ -245,45 +236,6 @@ void main() {
     expect(find.text('Error'), findsNothing);
   });
 
-  testWidgets('theoretical best and actual best appear together', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('You had a 1:26.94 in you'), findsOneWidget);
-    expect(find.textContaining('You drove 1:28.41'), findsOneWidget);
-    expect(find.textContaining('1.47s away'), findsOneWidget);
-  });
-
-  testWidgets('no theoretical best means no card, not an invented one', (
-    WidgetTester tester,
-  ) async {
-    // The common case: a layout with no split lines and no corners.
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(
-          overrides: <String, Object?>{
-            'theoretical_best_ms': null,
-            'segment_count': null,
-            'segment_source': null,
-          },
-        ),
-      ),
-    );
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('in you'), findsNothing);
-    // The scores still render — they never depended on geometry.
-    expect(find.byType(RlRingGauge), findsOneWidget);
-    expect(find.byType(RlScoreChip), findsNWidgets(4));
-  });
-
   testWidgets('a free drive gets its own card, not a scorecard with blanks', (
     WidgetTester tester,
   ) async {
@@ -302,44 +254,6 @@ void main() {
     expect(find.text('Distance'), findsOneWidget);
     expect(find.text('Peak G'), findsOneWidget);
     expect(find.text('Not applicable to a free drive'), findsNothing);
-  });
-
-  testWidgets('an empty opportunities list reads as a property of the track', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('no split lines or corners recorded'),
-      findsOneWidget,
-    );
-    expect(find.text('Error'), findsNothing);
-  });
-
-  testWidgets('the top opportunities appear with the laps backing them', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(
-      host(
-        http: ScriptedHttpService(
-          <Object?>[],
-          routes: <String, Object?>{'/opportunities': opportunitiesJson()},
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Segment indices are zero-based on the wire; a driver counts from one.
-    expect(find.text('Segment 5'), findsOneWidget);
-    expect(find.text('0.42s available'), findsOneWidget);
-    // A ranking built on nine laps says so — one built on two deserves less
-    // trust, and hiding the count would make them look alike.
-    expect(find.textContaining('over 9 clean laps'), findsWidgets);
   });
 
   testWidgets('an unscored session shows the scoring-in-progress state', (
@@ -403,55 +317,6 @@ void main() {
     expect(lap2.isBest, isFalse);
     expect(lap2.isWorst, isTrue);
   });
-
-  testWidgets('the optimal lap row appears once two laps have cached samples', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(
-        lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000, quality: 'clean'),
-      ),
-      ApiLap.fromJson(
-        lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000, quality: 'clean'),
-      ),
-    ]);
-    for (final int lap in <int>[1, 2]) {
-      await store.upsertSamples(sessionId, lap, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: lap),
-        ),
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 90, lat: 39.24, lng: -77.96, lapNumber: lap),
-        ),
-      ]);
-    }
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    expect(find.text('OPT'), findsOneWidget);
-  });
-
-  testWidgets(
-    'the optimal lap row is absent with fewer than two sampled laps',
-    (WidgetTester tester) async {
-      await store.upsertLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(
-          lapJson(
-            lapNumber: 1,
-            id: 'lap-1',
-            durationMs: 90000,
-            quality: 'clean',
-          ),
-        ),
-      ]);
-
-      await tester.pumpWidget(host());
-      await tester.pumpAndSettle();
-
-      expect(find.text('OPT'), findsNothing);
-    },
-  );
 
   testWidgets('tapping a closed lap bar pushes lap playback', (
     WidgetTester tester,

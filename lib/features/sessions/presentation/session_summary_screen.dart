@@ -25,11 +25,9 @@ import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
-import 'session_segments_screen.dart';
 import 'widgets/analysis_menu_sheet.dart';
 import 'widgets/free_drive_card.dart';
 import 'widgets/lap_quality_sheet.dart';
-import 'widgets/opportunities_section.dart';
 import 'widgets/session_scores.dart';
 
 /// A session's scored summary and lap list.
@@ -390,11 +388,10 @@ class _Unscored extends StatelessWidget {
 
 /// A scored circuit session, in the order the data earns.
 ///
-/// Where the time actually went comes first — the opportunities section —
-/// because it says what to do about the session. The scores come after,
-/// since they describe it rather than direct it. Theoretical best has its
-/// own dedicated views elsewhere (the pace drilldown, the segments screen)
-/// rather than repeating here.
+/// The scores describe the session; theoretical best and where the time
+/// actually went have their own dedicated views — the pace drilldown and the
+/// segments screen — both reachable from the insights button, rather than
+/// repeating here.
 class _ScoredSummary extends StatelessWidget {
   const _ScoredSummary({
     required this.sessionId,
@@ -414,14 +411,6 @@ class _ScoredSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         SessionScores(sessionId: sessionId, summary: summary),
-        const SizedBox(height: AppSpacing.lg),
-
-        OpportunitiesSection(
-          sessionId: sessionId,
-          onSeeAll: () => Navigator.of(
-            context,
-          ).push(SessionSegmentsScreen.route(sessionId)),
-        ),
         const SizedBox(height: AppSpacing.lg),
 
         RlSectionHeader(label: strings.sessionSummaryStatisticsSection),
