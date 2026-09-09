@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_haptics.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_typography.dart';
@@ -94,7 +95,14 @@ class RlLapStripTrend {
 ///
 /// The axis is framed on the laps themselves rather than zeroed: three
 /// ninety-second laps on a zero-based axis are three identical dots.
-class RlLapStrip extends StatelessWidget {
+///
+/// **One lap is always selected**, marked by a line down the plot and read out
+/// in full above it. A dot on a chart this dense is a position, not a time —
+/// the readout is where the driver gets the figure, and dragging across the
+/// strip walks it lap by lap. The resting selection is the last lap driven
+/// rather than nothing, so the readout never starts blank and then shoves the
+/// chart down the screen on first touch.
+class RlLapStrip extends StatefulWidget {
   const RlLapStrip({
     required this.points,
     this.medianMs,
@@ -102,6 +110,10 @@ class RlLapStrip extends StatelessWidget {
     this.bandLabel,
     this.trend,
     this.onTapLap,
+    this.lapLabel,
+    this.excludedLabel,
+    this.xAxisLabel,
+    this.yAxisLabel,
     this.height = 180,
     super.key,
   });
@@ -123,7 +135,33 @@ class RlLapStrip extends StatelessWidget {
   /// about it.
   final void Function(int lapNumber)? onTapLap;
 
+  /// Names the selected lap in the readout — "Lap 7". Supplied rather than
+  /// built here, like [bandLabel] and [RlLapStripTrend.label], so the strip
+  /// carries no copy of its own.
+  final String Function(int lapNumber)? lapLabel;
+
+  /// Tags the readout when the selected lap was left out of the score. The
+  /// dot already says so in its shape, but the readout is a number and a
+  /// number that didn't count has to say so in words.
+  final String? excludedLabel;
+
+  /// What the two axes measure. Both optional: a chart in a context that has
+  /// already said it is drawing lap times doesn't need to repeat itself.
+  final String? xAxisLabel;
+  final String? yAxisLabel;
+
   final double height;
+
+  @override
+  State<RlLapStrip> createState() => _RlLapStripState();
+}
+
+class _RlLapStripState extends State<RlLapStrip> {
+  /// Null until the driver picks one, and then held across rebuilds. Resolved
+  /// through [_selected] rather than seeded in `initState`, so a strip whose
+  /// laps arrive late — or whose selected lap is no longer in the list — falls
+  /// back to the last lap instead of pointing at nothing.
+  int? _selectedLap;
 
   /// How close a tap has to land to count as hitting a dot.
   static const double _touchSlop = 22;
@@ -132,19 +170,26 @@ class RlLapStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
 
-    if (points.isEmpty) return SizedBox(height: height);
+    if (widget.points.isEmpty) return SizedBox(height: widget.height);
 
     final _StripGeometry geometry = _StripGeometry.of(
-      points: points,
-      medianMs: medianMs,
-      bandMs: bandMs,
-      trend: trend,
+      points: widget.points,
+      medianMs: widget.medianMs,
+      bandMs: widget.bandMs,
+      trend: widget.trend,
     );
+    final RlLapStripPoint selected = _selected(geometry);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (bandLabel case final String label)
+        _Readout(
+          axisLabel: widget.yAxisLabel,
+          lapLabel: widget.lapLabel?.call(selected.lapNumber),
+          value: LapTime.fromMilliseconds(selected.durationMs).shortLabel,
+          note: selected.isClean ? null : widget.excludedLabel,
+        ),
+        if (widget.bandLabel case final String label)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
             child: Text(
@@ -155,13 +200,23 @@ class RlLapStrip extends StatelessWidget {
             ),
           ),
         SizedBox(
-          height: height,
+          height: widget.height,
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
-              final Size size = Size(constraints.maxWidth, height);
+              final Size size = Size(constraints.maxWidth, widget.height);
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: onTapLap == null
+                // A drag scrubs and a tap picks, both snapping to the nearest
+                // lap by x alone: asking a thumb to land within a dot's radius
+                // on a chart this dense would make most of the strip
+                // unreachable.
+                onHorizontalDragStart: (DragStartDetails details) =>
+                    _selectAt(details.localPosition, size, geometry, selected),
+                onHorizontalDragUpdate: (DragUpdateDetails details) =>
+                    _selectAt(details.localPosition, size, geometry, selected),
+                onTapDown: (TapDownDetails details) =>
+                    _selectAt(details.localPosition, size, geometry, selected),
+                onTapUp: widget.onTapLap == null
                     ? null
                     : (TapUpDetails details) {
                         final int? lap = geometry.lapNear(
@@ -169,12 +224,13 @@ class RlLapStrip extends StatelessWidget {
                           size,
                           _touchSlop,
                         );
-                        if (lap != null) onTapLap!(lap);
+                        if (lap != null) widget.onTapLap!(lap);
                       },
                 child: CustomPaint(
                   size: Size.infinite,
                   painter: _LapStripPainter(
                     geometry: geometry,
+                    selectedLap: selected.lapNumber,
                     dotColor: palette.chartBar,
                     bestColor: palette.success,
                     excludedColor: palette.inkFaint,
@@ -182,6 +238,7 @@ class RlLapStrip extends StatelessWidget {
                     medianColor: palette.chartBar,
                     trendColor: palette.success,
                     axisColor: palette.hairline,
+                    cursorColor: palette.accent,
                     labelStyle: AppTypography.numeric(
                       size: 11,
                       color: palette.inkFaint,
@@ -197,20 +254,107 @@ class RlLapStrip extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: <Widget>[
-            Text(
-              '${geometry.firstLap}',
-              style: AppTypography.numeric(size: 11, color: palette.inkFaint),
-            ),
-            Text(
-              '${geometry.lastLap}',
-              style: AppTypography.numeric(size: 11, color: palette.inkFaint),
-            ),
-          ],
+        // Inset to the plot, so the first lap's number sits under the first
+        // lap rather than under the time labels in the gutter.
+        Padding(
+          padding: const EdgeInsets.only(left: _StripGeometry.leftInset),
+          child: Row(
+            children: <Widget>[
+              Text(
+                '${geometry.firstLap}',
+                style: AppTypography.numeric(size: 11, color: palette.inkFaint),
+              ),
+              Expanded(
+                child: Text(
+                  widget.xAxisLabel?.toUpperCase() ?? '',
+                  textAlign: TextAlign.center,
+                  style: context.typography.labelSmall?.copyWith(
+                    color: palette.inkFaint,
+                  ),
+                ),
+              ),
+              Text(
+                '${geometry.lastLap}',
+                style: AppTypography.numeric(size: 11, color: palette.inkFaint),
+              ),
+            ],
+          ),
         ),
       ],
+    );
+  }
+
+  /// The selected lap, or the last one driven when nothing has been picked.
+  RlLapStripPoint _selected(_StripGeometry geometry) {
+    RlLapStripPoint last = geometry.points.first;
+    for (final RlLapStripPoint point in geometry.points) {
+      if (point.lapNumber == _selectedLap) return point;
+      if (point.lapNumber > last.lapNumber) last = point;
+    }
+    return last;
+  }
+
+  void _selectAt(
+    Offset local,
+    Size size,
+    _StripGeometry geometry,
+    RlLapStripPoint current,
+  ) {
+    final int lap = geometry.lapNearestX(local.dx, size);
+    if (lap == current.lapNumber) return;
+    AppHaptics.selection();
+    setState(() => _selectedLap = lap);
+  }
+}
+
+/// The selected lap in words and figures, above the chart it belongs to.
+class _Readout extends StatelessWidget {
+  const _Readout({
+    required this.axisLabel,
+    required this.lapLabel,
+    required this.value,
+    required this.note,
+  });
+
+  final String? axisLabel;
+  final String? lapLabel;
+  final String value;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextStyle? caption = context.typography.labelSmall?.copyWith(
+      color: palette.inkFaint,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Row(
+        children: <Widget>[
+          if (axisLabel case final String label)
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                overflow: TextOverflow.ellipsis,
+                style: caption,
+              ),
+            ),
+          const Spacer(),
+          if (lapLabel case final String label) ...<Widget>[
+            Text(label, style: caption),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          Text(
+            value,
+            style: AppTypography.numeric(size: 15, color: palette.ink),
+          ),
+          if (note case final String note) ...<Widget>[
+            const SizedBox(width: AppSpacing.sm),
+            Text(note.toUpperCase(), style: caption),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -315,14 +459,14 @@ class _StripGeometry {
   /// Wide enough for a full `1:28.41` at the smallest supported width: the
   /// labels are painted right-aligned against this edge, so an inset sized for
   /// a sector time would clip the leading digit off every lap over a minute.
-  static const double _leftInset = 56;
+  static const double leftInset = 56;
   static const double _edgeInset = 10;
 
   double dx(num lapNumber, Size size) {
     final double span = (lastLap - firstLap).toDouble();
-    final double usable = size.width - _leftInset - _edgeInset;
-    if (span <= 0) return _leftInset + usable / 2;
-    return _leftInset + ((lapNumber - firstLap) / span) * usable;
+    final double usable = size.width - leftInset - _edgeInset;
+    if (span <= 0) return leftInset + usable / 2;
+    return leftInset + ((lapNumber - firstLap) / span) * usable;
   }
 
   /// Clamped to the plot area, so a lap outside the frame lands on the edge
@@ -343,6 +487,23 @@ class _StripGeometry {
 
   Offset offsetOf(RlLapStripPoint point, Size size) =>
       Offset(dx(point.lapNumber, size), dy(point.durationMs, size));
+
+  /// The lap nearest [x] horizontally, whatever its height. What a scrub
+  /// snaps to: a driver dragging along the strip is picking a position on the
+  /// lap axis, and making them track the dot's height as well would make the
+  /// slowest laps in a session the hardest ones to read.
+  int lapNearestX(double x, Size size) {
+    int nearest = points.first.lapNumber;
+    double best = double.infinity;
+    for (final RlLapStripPoint point in points) {
+      final double distance = (dx(point.lapNumber, size) - x).abs();
+      if (distance < best) {
+        best = distance;
+        nearest = point.lapNumber;
+      }
+    }
+    return nearest;
+  }
 
   /// The lap whose dot is nearest [local], or null when the tap missed
   /// everything by more than [slop].
@@ -388,6 +549,7 @@ class _StripGeometry {
 class _LapStripPainter extends CustomPainter {
   const _LapStripPainter({
     required this.geometry,
+    required this.selectedLap,
     required this.dotColor,
     required this.bestColor,
     required this.excludedColor,
@@ -395,12 +557,14 @@ class _LapStripPainter extends CustomPainter {
     required this.medianColor,
     required this.trendColor,
     required this.axisColor,
+    required this.cursorColor,
     required this.labelStyle,
     required this.trendLabelStyle,
     required this.textDirection,
   });
 
   final _StripGeometry geometry;
+  final int selectedLap;
   final Color dotColor;
   final Color bestColor;
   final Color excludedColor;
@@ -408,6 +572,7 @@ class _LapStripPainter extends CustomPainter {
   final Color medianColor;
   final Color trendColor;
   final Color axisColor;
+  final Color cursorColor;
   final TextStyle labelStyle;
   final TextStyle trendLabelStyle;
   final TextDirection textDirection;
@@ -423,7 +588,7 @@ class _LapStripPainter extends CustomPainter {
       canvas
         ..drawRect(
           Rect.fromLTRB(
-            _StripGeometry._leftInset,
+            _StripGeometry.leftInset,
             geometry.dy(median - band, size),
             size.width,
             geometry.dy(median + band, size),
@@ -431,7 +596,7 @@ class _LapStripPainter extends CustomPainter {
           Paint()..color = bandColor,
         )
         ..drawLine(
-          Offset(_StripGeometry._leftInset, geometry.dy(median, size)),
+          Offset(_StripGeometry.leftInset, geometry.dy(median, size)),
           Offset(size.width, geometry.dy(median, size)),
           Paint()
             ..color = medianColor
@@ -439,12 +604,23 @@ class _LapStripPainter extends CustomPainter {
         );
     }
 
+    // The cursor goes under everything it points at: a line over the dot it
+    // selects would hide the one lap the driver is reading.
+    final double cursorX = geometry.dx(selectedLap, size);
+    canvas.drawLine(
+      Offset(cursorX, 0),
+      Offset(cursorX, size.height),
+      Paint()
+        ..color = cursorColor.withValues(alpha: 0.55)
+        ..strokeWidth = 1.5,
+    );
+
     // The two ends of the visible range, labelled where they actually sit.
     _text(
       canvas,
       LapTime.fromMilliseconds(geometry.minMs).shortLabel,
       Offset(
-        _StripGeometry._leftInset - AppSpacing.sm,
+        _StripGeometry.leftInset - AppSpacing.sm,
         geometry.dy(geometry.minMs, size),
       ),
       labelStyle,
@@ -454,7 +630,7 @@ class _LapStripPainter extends CustomPainter {
       canvas,
       LapTime.fromMilliseconds(geometry.maxMs).shortLabel,
       Offset(
-        _StripGeometry._leftInset - AppSpacing.sm,
+        _StripGeometry.leftInset - AppSpacing.sm,
         geometry.dy(geometry.maxMs, size),
       ),
       labelStyle,
@@ -497,6 +673,16 @@ class _LapStripPainter extends CustomPainter {
 
     for (final RlLapStripPoint point in geometry.points) {
       final Offset at = geometry.offsetOf(point, size);
+      if (point.lapNumber == selectedLap) {
+        canvas.drawCircle(
+          at,
+          _dotRadius + 4,
+          Paint()
+            ..color = cursorColor
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      }
       if (!point.isClean) {
         // Hollow and dashed rather than absent, and at its true height, so a
         // driver can see the lap the score left out and where it fell.
@@ -523,7 +709,7 @@ class _LapStripPainter extends CustomPainter {
     }
 
     canvas.drawLine(
-      Offset(_StripGeometry._leftInset, size.height),
+      Offset(_StripGeometry.leftInset, size.height),
       Offset(size.width, size.height),
       Paint()
         ..color = axisColor
@@ -596,6 +782,7 @@ class _LapStripPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LapStripPainter old) =>
       old.geometry != geometry ||
+      old.selectedLap != selectedLap ||
       old.dotColor != dotColor ||
       old.trendColor != trendColor;
 }

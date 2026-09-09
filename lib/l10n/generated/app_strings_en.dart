@@ -2843,6 +2843,21 @@ class AppStringsEn extends AppStrings {
       'This layout has no segments, so there\'s no theoretical best to draw.';
 
   @override
+  String get chartAxisLap => 'Lap';
+
+  @override
+  String get chartAxisLapTime => 'Lap time';
+
+  @override
+  String get chartAxisSession => 'Session';
+
+  @override
+  String get chartAxisBestLap => 'Best lap';
+
+  @override
+  String get chartLapExcluded => 'Not counted';
+
+  @override
   String consistencySpreadSummary(String spread, String median) {
     return '±${spread}s around $median';
   }
@@ -2996,6 +3011,10 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get improvementAcrossSessions => 'Across sessions';
+
+  @override
+  String get improvementAcrossSessionsCaption =>
+      'Your best lap in each session at this layout, oldest to newest.';
 
   @override
   String get improvementFirstVisit =>

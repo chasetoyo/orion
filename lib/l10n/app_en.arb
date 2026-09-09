@@ -1312,6 +1312,15 @@
   "paceChipScaled": "Estimated from your best here in a different car, adjusted for power to weight. Not a measurement.",
   "paceNoTheoretical": "This layout has no segments, so there's no theoretical best to draw.",
 
+  "chartAxisLap": "Lap",
+  "chartAxisLapTime": "Lap time",
+  "chartAxisSession": "Session",
+  "chartAxisBestLap": "Best lap",
+  "chartLapExcluded": "Not counted",
+  "@chartLapExcluded": {
+    "description": "Tags the lap-strip readout when the selected lap was left out of the score. The dot is already drawn hollow, but a number needs words."
+  },
+
   "consistencySpreadSummary": "±{spread}s around {median}",
   "@consistencySpreadSummary": {
     "placeholders": {
@@ -1402,6 +1411,7 @@
   "improvementTrendSection": "Lap trend",
   "improvementStartToEndSection": "Start to end",
   "improvementAcrossSessions": "Across sessions",
+  "improvementAcrossSessionsCaption": "Your best lap in each session at this layout, oldest to newest.",
   "improvementFirstVisit": "Your first session at this layout. Come back and there's a trend to draw.",
   "improvementChipLaps": "{count, plural, =1{Fitted over 1 clean lap.} other{Fitted over {count} clean laps.}}",
   "@improvementChipLaps": {

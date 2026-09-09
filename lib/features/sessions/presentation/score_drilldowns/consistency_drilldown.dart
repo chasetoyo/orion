@@ -141,6 +141,10 @@ class _LapStrip extends StatelessWidget {
     return DrilldownBlock(
       header: strings.consistencyLapsSection,
       child: RlLapStrip(
+        lapLabel: strings.sessionSummaryLapNumber,
+        excludedLabel: strings.chartLapExcluded,
+        xAxisLabel: strings.chartAxisLap,
+        yAxisLabel: strings.chartAxisLapTime,
         points: <RlLapStripPoint>[
           for (final StoredLap lap in closed)
             RlLapStripPoint(

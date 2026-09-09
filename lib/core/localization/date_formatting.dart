@@ -14,4 +14,10 @@ abstract final class DateFormatting {
   /// A whole date, in the locale's medium form.
   static String mediumDate(DateTime date, String localeName) =>
       DateFormat.yMMMd(localeName).format(date);
+
+  /// Day and month, no year — "14 Mar". For axis ends and readouts, where the
+  /// year costs a third of the width and the surrounding chart already says
+  /// which season is being looked at.
+  static String shortDate(DateTime date, String localeName) =>
+      DateFormat.MMMd(localeName).format(date);
 }

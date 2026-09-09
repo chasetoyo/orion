@@ -159,7 +159,7 @@ class _Body extends StatelessWidget {
         ),
 
         const SizedBox(height: AppSpacing.xl),
-        SizedBox(height: 180, child: ProgressChart(progress: progress)),
+        ProgressChart(progress: progress),
         const SizedBox(height: AppSpacing.xl),
 
         for (final ApiProgressPoint point in progress.points.reversed)

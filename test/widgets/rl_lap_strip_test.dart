@@ -25,6 +25,8 @@ void main() {
             bandMs: bandMs,
             trend: trend,
             onTapLap: onTapLap,
+            lapLabel: (int lapNumber) => 'Lap $lapNumber',
+            excludedLabel: 'Not counted',
           ),
         ),
       ),
@@ -45,6 +47,51 @@ void main() {
 
     expect(find.text('1'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
+  });
+
+  testWidgets('the strip opens reading out the last lap driven', (
+    WidgetTester tester,
+  ) async {
+    // Not blank until touched: a readout that appears on first contact shoves
+    // the chart down the screen under the thumb that was aiming at it.
+    await tester.pumpWidget(host(laps));
+
+    expect(find.text('Lap 4'), findsOneWidget);
+    expect(find.text('1:32.60'), findsOneWidget);
+  });
+
+  testWidgets('dragging walks the readout lap by lap', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(host(laps));
+
+    // Dragging to the left-hand end of the plot lands on lap 1, whatever
+    // height the thumb is at: the scrub snaps by lap, not by dot.
+    final Rect box = tester.getRect(find.byType(CustomPaint).last);
+    await tester.dragFrom(
+      box.centerRight - const Offset(12, 0),
+      Offset(-box.width, 0),
+    );
+    await tester.pump();
+
+    expect(find.text('Lap 1'), findsOneWidget);
+    expect(find.text('1:33.00'), findsOneWidget);
+  });
+
+  testWidgets('a lap the score left out says so in the readout', (
+    WidgetTester tester,
+  ) async {
+    // Lap 2 is excluded and is the quickest time on the strip. Reading it out
+    // as a bare figure would hand the driver a personal best the score never
+    // counted.
+    await tester.pumpWidget(host(laps));
+
+    final Rect box = tester.getRect(find.byType(CustomPaint).last);
+    await tester.tapAt(Offset(box.left + 156, box.center.dy));
+    await tester.pump();
+
+    expect(find.text('Lap 2'), findsOneWidget);
+    expect(find.text('NOT COUNTED'), findsOneWidget);
   });
 
   testWidgets('an excluded lap is drawn at its real time, not dropped', (

@@ -4970,6 +4970,36 @@ abstract class AppStrings {
   /// **'This layout has no segments, so there\'s no theoretical best to draw.'**
   String get paceNoTheoretical;
 
+  /// No description provided for @chartAxisLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap'**
+  String get chartAxisLap;
+
+  /// No description provided for @chartAxisLapTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap time'**
+  String get chartAxisLapTime;
+
+  /// No description provided for @chartAxisSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get chartAxisSession;
+
+  /// No description provided for @chartAxisBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get chartAxisBestLap;
+
+  /// Tags the lap-strip readout when the selected lap was left out of the score. The dot is already drawn hollow, but a number needs words.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted'**
+  String get chartLapExcluded;
+
   /// No description provided for @consistencySpreadSummary.
   ///
   /// In en, this message translates to:
@@ -5185,6 +5215,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Across sessions'**
   String get improvementAcrossSessions;
+
+  /// No description provided for @improvementAcrossSessionsCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best lap in each session at this layout, oldest to newest.'**
+  String get improvementAcrossSessionsCaption;
 
   /// No description provided for @improvementFirstVisit.
   ///

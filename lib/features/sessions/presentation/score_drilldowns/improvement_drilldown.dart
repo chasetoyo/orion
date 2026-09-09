@@ -138,6 +138,10 @@ class _TrendStrip extends StatelessWidget {
     return DrilldownBlock(
       header: strings.improvementTrendSection,
       child: RlLapStrip(
+        lapLabel: strings.sessionSummaryLapNumber,
+        excludedLabel: strings.chartLapExcluded,
+        xAxisLabel: strings.chartAxisLap,
+        yAxisLabel: strings.chartAxisLapTime,
         points: <RlLapStripPoint>[
           for (final StoredLap lap in closed)
             RlLapStripPoint(
@@ -302,6 +306,19 @@ class _AcrossSessions extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // What the chart is, before the chart. The header names the block;
+          // it does not say that a point is a session or which end is now,
+          // and a driver who has to work that out from the shape reads it
+          // wrong.
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(
+              strings.improvementAcrossSessionsCaption,
+              style: context.typography.bodyMedium?.copyWith(
+                color: context.palette.inkMuted,
+              ),
+            ),
+          ),
           // One session is a data point, not a direction — the dot is drawn
           // and no trend is claimed over it.
           if (!progress.hasTrend)
@@ -314,7 +331,7 @@ class _AcrossSessions extends ConsumerWidget {
                 ),
               ),
             ),
-          SizedBox(height: 140, child: ProgressChart(progress: progress)),
+          ProgressChart(progress: progress, height: 140),
           DrilldownLink(
             label: strings.improvementAcrossSessions,
             onTap: () => Navigator.of(context).push(
