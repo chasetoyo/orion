@@ -81,16 +81,22 @@ class RlScoreBar extends StatelessWidget {
               if (score != null)
                 Text(
                   score.toStringAsFixed(1),
-                  style: AppTypography.numeric(size: 16, color: palette.ink),
+                  style: AppTypography.numeric(
+                    size: 16,
+                    color: RlScoreChip.toneFor(palette, score),
+                  ),
                 ),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
           _Track(
             fraction: isUnavailable ? 0 : fraction.clamp(0.0, 1.0),
-            tone: isUnavailable
-                ? palette.hairline
-                : RlScoreChip.toneFor(palette, score),
+            // The band colour rides the number, not the bar. A bar is a length
+            // and already says how good the score is; painting it green or red
+            // as well says it twice and leaves the row shouting a verdict from
+            // across the card. The one chart ink keeps these reading as
+            // measurements, beside every other bar in the app.
+            tone: isUnavailable ? palette.hairline : palette.chartBar,
             trackColor: palette.hairline,
           ),
           if (isUnavailable && unavailableReason != null) ...<Widget>[

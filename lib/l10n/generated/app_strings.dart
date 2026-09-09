@@ -4919,25 +4919,25 @@ abstract class AppStrings {
   /// No description provided for @paceBarReference.
   ///
   /// In en, this message translates to:
-  /// **'Your best here'**
+  /// **'Personal best'**
   String get paceBarReference;
 
   /// No description provided for @paceBarToday.
   ///
   /// In en, this message translates to:
-  /// **'Best lap today'**
+  /// **'Today\'s best'**
   String get paceBarToday;
 
   /// No description provided for @paceBarTodayOnLap.
   ///
   /// In en, this message translates to:
-  /// **'Best lap today · lap {number}'**
+  /// **'Today\'s best · lap {number}'**
   String paceBarTodayOnLap(int number);
 
   /// No description provided for @paceBarTheoretical.
   ///
   /// In en, this message translates to:
-  /// **'Your theoretical best'**
+  /// **'Theoretical best'**
   String get paceBarTheoretical;
 
   /// The gap between the best lap driven and the sum of the driver's own best segments: time they have already proved they can find today.
@@ -4949,7 +4949,7 @@ abstract class AppStrings {
   /// No description provided for @paceWhereGapSection.
   ///
   /// In en, this message translates to:
-  /// **'Where the gap is'**
+  /// **'Breakdown'**
   String get paceWhereGapSection;
 
   /// No description provided for @paceChipVehicle.
@@ -4981,6 +4981,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'median ±{spread}s'**
   String consistencyBandLabel(String spread);
+
+  /// No description provided for @consistencyLapsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Every lap'**
+  String get consistencyLapsSection;
 
   /// No description provided for @consistencyRepeatSection.
   ///
@@ -5033,7 +5039,7 @@ abstract class AppStrings {
   /// No description provided for @controlGripCaption.
   ///
   /// In en, this message translates to:
-  /// **'How much of the available grip you reached. Low is lap time left on the table.'**
+  /// **'How much of the available grip you reached.'**
   String get controlGripCaption;
 
   /// No description provided for @controlSmoothLabel.
@@ -5045,19 +5051,25 @@ abstract class AppStrings {
   /// No description provided for @controlSmoothCaption.
   ///
   /// In en, this message translates to:
-  /// **'How gently load goes on. Low mostly costs tyres rather than lap time.'**
+  /// **'How gently load goes on. Low values can attribute to increased tire wear.'**
   String get controlSmoothCaption;
+
+  /// No description provided for @controlEnvelopeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Friction circle'**
+  String get controlEnvelopeSection;
 
   /// No description provided for @controlHalvesSection.
   ///
   /// In en, this message translates to:
-  /// **'The two halves'**
+  /// **'Breakdown'**
   String get controlHalvesSection;
 
   /// No description provided for @controlHalvesMissing.
   ///
   /// In en, this message translates to:
-  /// **'This session recorded a Control score but not the two halves behind it.'**
+  /// **'This session recorded a Control score but not the components behind it.'**
   String get controlHalvesMissing;
 
   /// The scorer records a never-loaded sector as zero rather than skipping it, so an empty wedge is a finding and not missing data.
@@ -5155,6 +5167,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Last three'**
   String get improvementClosingLaps;
+
+  /// No description provided for @improvementTrendSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap trend'**
+  String get improvementTrendSection;
 
   /// No description provided for @improvementStartToEndSection.
   ///
@@ -5297,7 +5315,7 @@ abstract class AppStrings {
   /// No description provided for @scoresInfoConfidenceBody.
   ///
   /// In en, this message translates to:
-  /// **'How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate. This one is about your recording, not your driving.'**
+  /// **'How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate.'**
   String get scoresInfoConfidenceBody;
 
   /// No description provided for @comingSoonLabel.

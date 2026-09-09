@@ -2,7 +2,6 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
-import 'package:orion/core/units/lap_time.dart';
 import 'package:orion/features/sessions/application/sessions_providers.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';

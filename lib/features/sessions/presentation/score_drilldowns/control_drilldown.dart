@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,7 +9,6 @@ import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_score_bar.dart';
-import '../../../../widgets/rl_score_chip.dart';
 import '../../../../widgets/rl_stat_tile.dart';
 import '../../application/score_drilldown.dart';
 import '../../application/session_insights_providers.dart';
@@ -69,7 +66,6 @@ class ControlDrilldown extends ConsumerWidget {
     return ScoreDrilldownView(
       drilldown: ScoreDrilldown.control,
       headline: DrilldownFormat.score(score),
-      headlineTone: RlScoreChip.toneFor(context.palette, score),
       subtitle: switch ((peakG, roundness)) {
         (final double peak, final double fill) => strings.controlSummary(
           peak.toStringAsFixed(2),
@@ -106,25 +102,18 @@ class ControlDrilldown extends ConsumerWidget {
             ),
           ),
       ],
-      contextChip: switch ((aligned, gg?.rotationConfidence)) {
-        (true, final double confidence) => strings.ggAlignedConfidence(
-          '${(confidence.clamp(0.0, 1.0) * 100).round()}',
-        ),
-        (false, _) => strings.ggUnalignedBody,
-        _ => strings.ggRoundnessExplainer,
-      },
     );
   }
 }
 
-/// The friction circle, and the reading of its empty wedges.
+/// The friction circle, and the two figures the score reads off it.
 class _Envelope extends StatelessWidget {
   const _Envelope({required this.gg});
 
   final ApiSessionGg gg;
 
   /// How small a wedge has to be, against the envelope's own largest, before
-  /// it counts as never loaded.
+  /// the plot draws it as never loaded.
   ///
   /// Relative rather than an absolute G figure, because the whole plot is
   /// drawn against `peak_g` for exactly the same reason: a road car on street
@@ -135,101 +124,43 @@ class _Envelope extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final List<int> empty = _emptySectors(gg.sectors);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        GgPlot(
-          gg: gg,
-          emptyFraction: _emptyFraction,
-          brakingLabel: strings.ggAxisBraking,
-          powerLabel: strings.ggAxisAccel,
-          leftLabel: strings.ggAxisLeft,
-          rightLabel: strings.ggAxisRight,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          empty.isEmpty
-              ? strings.controlFullCircle
-              : strings.controlUnusedSectors(empty.length),
-          style: context.typography.titleMedium?.copyWith(color: palette.ink),
-        ),
-        if (empty.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            // Naming the shape is what turns a pretty blob into the most
-            // specific advice the app gives. An empty diagonal is the one
-            // pattern worth naming outright.
-            _isDiagonal(empty, gg.sectors.length)
-                ? strings.controlUnusedTrailBraking
-                : strings.controlUnusedGeneric,
-            style: context.typography.bodyMedium?.copyWith(
-              color: palette.inkMuted,
-            ),
+    return DrilldownBlock(
+      header: strings.controlEnvelopeSection,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          GgPlot(
+            gg: gg,
+            emptyFraction: _emptyFraction,
+            brakingLabel: strings.ggAxisBraking,
+            powerLabel: strings.ggAxisAccel,
+            leftLabel: strings.ggAxisLeft,
+            rightLabel: strings.ggAxisRight,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: RlStatTile(
+                  icon: Icons.speed_outlined,
+                  value: strings.cornerGForce(gg.peakG.toStringAsFixed(2)),
+                  label: strings.ggPeakG,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: RlStatTile(
+                  icon: Icons.circle_outlined,
+                  value: '${(gg.roundness.clamp(0.0, 1.0) * 100).round()}%',
+                  label: strings.ggRoundness,
+                ),
+              ),
+            ],
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: RlStatTile(
-                icon: Icons.speed_outlined,
-                value: strings.cornerGForce(gg.peakG.toStringAsFixed(2)),
-                label: strings.ggPeakG,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: RlStatTile(
-                icon: Icons.circle_outlined,
-                value: '${(gg.roundness.clamp(0.0, 1.0) * 100).round()}%',
-                label: strings.ggRoundness,
-              ),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
-  }
-
-  static List<int> _emptySectors(List<ApiGgSector> sectors) {
-    double peak = 0;
-    for (final ApiGgSector sector in sectors) {
-      if (sector.envelopeG > peak) peak = sector.envelopeG;
-    }
-    if (peak <= 0) return const <int>[];
-    return <int>[
-      for (int i = 0; i < sectors.length; i++)
-        if (sectors[i].envelopeG < peak * _emptyFraction) i,
-    ];
-  }
-
-  /// How near a quarter-turn's midpoint a wedge has to sit to count as a
-  /// diagonal. Deliberately narrow: the sentence this gates names a specific
-  /// driving habit, and it should be said only when the empty wedges really
-  /// are the braking-while-turning ones rather than merely off-axis.
-  static const double _diagonalBand = 0.2;
-
-  /// Whether *every* unused wedge sits on a diagonal rather than on an axis.
-  ///
-  /// Sector 0 is centred on pure longitudinal and they run counter-clockwise
-  /// to pure lateral, so the diagonals are the midpoints between the four
-  /// cardinal directions — which is exactly where braking-while-turning lives.
-  /// A driver who is missing an axis as well is missing something else, and
-  /// gets the sentence that does not claim to know what.
-  static bool _isDiagonal(List<int> empty, int sectorCount) {
-    if (empty.isEmpty || sectorCount < 8) return false;
-    final double step = 2 * math.pi / sectorCount;
-    for (final int index in empty) {
-      // Distance from the nearest axis, as a fraction of a quarter turn: 0.5
-      // is a diagonal, 0 is an axis.
-      final double intoQuadrant =
-          ((index * step) % (math.pi / 2)) / (math.pi / 2);
-      if ((intoQuadrant - 0.5).abs() > _diagonalBand) return false;
-    }
-    return true;
   }
 }
 

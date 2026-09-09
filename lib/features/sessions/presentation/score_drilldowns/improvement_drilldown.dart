@@ -12,7 +12,6 @@ import '../../../../services/api/models/driver_history.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_card.dart';
 import '../../../../widgets/rl_lap_strip.dart';
-import '../../../../widgets/rl_score_chip.dart';
 import '../../../history/application/history_providers.dart';
 import '../../../history/presentation/progress_screen.dart';
 import '../../../history/presentation/widgets/progress_chart.dart';
@@ -67,7 +66,6 @@ class ImprovementDrilldown extends ConsumerWidget {
     return ScoreDrilldownView(
       drilldown: ScoreDrilldown.improvement,
       headline: DrilldownFormat.score(score),
-      headlineTone: RlScoreChip.toneFor(context.palette, score),
       subtitle: _subtitle(strings),
       blocks: <Widget>[
         if (summary.improvementTrend == null)
@@ -77,10 +75,6 @@ class ImprovementDrilldown extends ConsumerWidget {
         if (trackConfigId case final String configId)
           _AcrossSessions(trackConfigId: configId),
       ],
-      contextChip: switch (summary.cleanLapCount) {
-        final int count => strings.improvementChipLaps(count),
-        null => null,
-      },
     );
   }
 
@@ -141,33 +135,38 @@ class _TrendStrip extends StatelessWidget {
       if (best == null || lap.durationMs! < best.durationMs!) best = lap;
     }
 
-    return RlLapStrip(
-      points: <RlLapStripPoint>[
-        for (final StoredLap lap in closed)
-          RlLapStripPoint(
-            lapNumber: lap.lapNumber,
-            durationMs: lap.durationMs!,
-            isClean: lap.quality.isClean,
-            isBest: lap.id == best?.id,
-          ),
-      ],
-      // Straight from the two fields the score was computed from. **Nothing
-      // here fits a regression**: a client-side fit is a second
-      // implementation, free to disagree with the number printed above the
-      // line it draws.
-      trend: switch (summary.improvementTrend) {
-        final ({double slopeMsPerLap, double interceptMs}) trend =>
-          RlLapStripTrend(
-            slopeMsPerLap: trend.slopeMsPerLap,
-            interceptMs: trend.interceptMs,
-            label: trend.slopeMsPerLap.abs() < 10
-                ? null
-                : strings.improvementTrendLabel(
-                    DrilldownFormat.signedSeconds(trend.slopeMsPerLap.round()),
-                  ),
-          ),
-        null => null,
-      },
+    return DrilldownBlock(
+      header: strings.improvementTrendSection,
+      child: RlLapStrip(
+        points: <RlLapStripPoint>[
+          for (final StoredLap lap in closed)
+            RlLapStripPoint(
+              lapNumber: lap.lapNumber,
+              durationMs: lap.durationMs!,
+              isClean: lap.quality.isClean,
+              isBest: lap.id == best?.id,
+            ),
+        ],
+        // Straight from the two fields the score was computed from. **Nothing
+        // here fits a regression**: a client-side fit is a second
+        // implementation, free to disagree with the number printed above the
+        // line it draws.
+        trend: switch (summary.improvementTrend) {
+          final ({double slopeMsPerLap, double interceptMs}) trend =>
+            RlLapStripTrend(
+              slopeMsPerLap: trend.slopeMsPerLap,
+              interceptMs: trend.interceptMs,
+              label: trend.slopeMsPerLap.abs() < 10
+                  ? null
+                  : strings.improvementTrendLabel(
+                      DrilldownFormat.signedSeconds(
+                        trend.slopeMsPerLap.round(),
+                      ),
+                    ),
+            ),
+          null => null,
+        },
+      ),
     );
   }
 }

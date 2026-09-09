@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/strings_context.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_meter_bar.dart';
@@ -36,7 +35,6 @@ class ConfidenceDrilldown extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
 
     if (DrilldownEmptyState.covers(ScoreDrilldown.confidence, summary)) {
       return DrilldownEmptyState(
@@ -60,10 +58,6 @@ class ConfidenceDrilldown extends ConsumerWidget {
     return ScoreDrilldownView(
       drilldown: ScoreDrilldown.confidence,
       headline: DrilldownFormat.confidence(confidence),
-      // Not the score bands: this figure is 0–1 and its only threshold is the
-      // floor the overall is withheld below, so it reads red under it and
-      // green over it rather than being sorted into three arbitrary tiers.
-      headlineTone: withheld ? palette.scoreLow : palette.scoreHigh,
       subtitle: withheld
           ? strings.confidenceBelowFloor(floor)
           : strings.confidenceAboveFloor(floor),

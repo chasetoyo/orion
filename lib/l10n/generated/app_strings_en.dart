@@ -2809,18 +2809,18 @@ class AppStringsEn extends AppStrings {
   String get paceDrilldownLevel => 'Level with your best here';
 
   @override
-  String get paceBarReference => 'Your best here';
+  String get paceBarReference => 'Personal best';
 
   @override
-  String get paceBarToday => 'Best lap today';
+  String get paceBarToday => 'Today\'s best';
 
   @override
   String paceBarTodayOnLap(int number) {
-    return 'Best lap today · lap $number';
+    return 'Today\'s best · lap $number';
   }
 
   @override
-  String get paceBarTheoretical => 'Your theoretical best';
+  String get paceBarTheoretical => 'Theoretical best';
 
   @override
   String paceGapInHand(String delta) {
@@ -2828,7 +2828,7 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get paceWhereGapSection => 'Where the gap is';
+  String get paceWhereGapSection => 'Breakdown';
 
   @override
   String get paceChipVehicle =>
@@ -2851,6 +2851,9 @@ class AppStringsEn extends AppStrings {
   String consistencyBandLabel(String spread) {
     return 'median ±${spread}s';
   }
+
+  @override
+  String get consistencyLapsSection => 'Every lap';
 
   @override
   String get consistencyRepeatSection => 'Hardest to repeat';
@@ -2895,21 +2898,24 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get controlGripCaption =>
-      'How much of the available grip you reached. Low is lap time left on the table.';
+      'How much of the available grip you reached.';
 
   @override
   String get controlSmoothLabel => 'Smoothness';
 
   @override
   String get controlSmoothCaption =>
-      'How gently load goes on. Low mostly costs tyres rather than lap time.';
+      'How gently load goes on. Low values can attribute to increased tire wear.';
 
   @override
-  String get controlHalvesSection => 'The two halves';
+  String get controlEnvelopeSection => 'Friction circle';
+
+  @override
+  String get controlHalvesSection => 'Breakdown';
 
   @override
   String get controlHalvesMissing =>
-      'This session recorded a Control score but not the two halves behind it.';
+      'This session recorded a Control score but not the components behind it.';
 
   @override
   String controlUnusedSectors(int count) {
@@ -2981,6 +2987,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get improvementClosingLaps => 'Last three';
+
+  @override
+  String get improvementTrendSection => 'Lap trend';
 
   @override
   String get improvementStartToEndSection => 'Start to end';
@@ -3081,7 +3090,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoresInfoConfidenceBody =>
-      'How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate. This one is about your recording, not your driving.';
+      'How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate.';
 
   @override
   String get comingSoonLabel => 'Coming soon';

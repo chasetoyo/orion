@@ -7,9 +7,7 @@ import '../../../../core/units/measurement_labels.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
-import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
-import '../../../../widgets/rl_score_chip.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/score_drilldown.dart';
 import '../../application/session_insights_providers.dart';
@@ -56,7 +54,6 @@ class PaceDrilldown extends ConsumerWidget {
     return ScoreDrilldownView(
       drilldown: ScoreDrilldown.pace,
       headline: DrilldownFormat.score(score),
-      headlineTone: RlScoreChip.toneFor(context.palette, score),
       subtitle: switch ((reference, best)) {
         (final int reference, final int best) => _gapSentence(
           best - reference,
@@ -68,14 +65,6 @@ class PaceDrilldown extends ConsumerWidget {
         _Waterfall(summary: summary),
         _WhereTheGapIs(sessionId: sessionId, summary: summary),
       ],
-      contextChip: switch (summary.paceReferenceSource) {
-        // The scaled rung is a power-to-weight estimate, and Perseus calls the
-        // exponent behind it its least defensible constant. It is labelled as
-        // an estimate rather than presented as a measurement.
-        PaceReferenceSource.personalBestScaled => strings.paceChipScaled,
-        PaceReferenceSource.personalBestVehicle => strings.paceChipVehicle,
-        null => null,
-      },
     );
   }
 
@@ -150,12 +139,6 @@ class _Waterfall extends ConsumerWidget {
                 ),
               ),
           ],
-          footnote: switch (summary.timeLeftOnTableMs) {
-            final int gap when gap > 0 => strings.paceGapInHand(
-              DrilldownFormat.seconds(gap, decimals: 1),
-            ),
-            _ => null,
-          },
         ),
         if (theoretical == null)
           Text(

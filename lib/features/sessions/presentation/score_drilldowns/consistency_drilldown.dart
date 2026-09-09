@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/strings_context.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_lap_strip.dart';
-import '../../../../widgets/rl_score_chip.dart';
 import '../../application/score_drilldown.dart';
 import '../../application/session_insights_providers.dart';
 import '../../application/sessions_providers.dart';
@@ -61,7 +59,6 @@ class ConsistencyDrilldown extends ConsumerWidget {
     return ScoreDrilldownView(
       drilldown: ScoreDrilldown.consistency,
       headline: DrilldownFormat.score(score),
-      headlineTone: RlScoreChip.toneFor(context.palette, score),
       subtitle: switch ((spreadMs, medianMs)) {
         (final int spread, final int median) =>
           strings.consistencySpreadSummary(
@@ -88,14 +85,6 @@ class ConsistencyDrilldown extends ConsumerWidget {
           opportunities: opportunities.valueOrNull,
         ),
       ],
-      contextChip: switch ((summary.cleanLapCount, summary.lapCount)) {
-        (final int clean, final int total) => strings.consistencyChipLaps(
-          clean,
-          total,
-        ),
-        (final int clean, null) => strings.consistencyChipCleanOnly(clean),
-        _ => null,
-      },
     );
   }
 
@@ -149,32 +138,35 @@ class _LapStrip extends StatelessWidget {
       if (best == null || lap.durationMs! < best.durationMs!) best = lap;
     }
 
-    return RlLapStrip(
-      points: <RlLapStripPoint>[
-        for (final StoredLap lap in closed)
-          RlLapStripPoint(
-            lapNumber: lap.lapNumber,
-            durationMs: lap.durationMs!,
-            isClean: lap.quality.isClean,
-            isBest: lap.id == best?.id,
+    return DrilldownBlock(
+      header: strings.consistencyLapsSection,
+      child: RlLapStrip(
+        points: <RlLapStripPoint>[
+          for (final StoredLap lap in closed)
+            RlLapStripPoint(
+              lapNumber: lap.lapNumber,
+              durationMs: lap.durationMs!,
+              isClean: lap.quality.isClean,
+              isBest: lap.id == best?.id,
+            ),
+        ],
+        medianMs: spreadMs == null ? null : medianMs,
+        bandMs: spreadMs,
+        bandLabel: switch (spreadMs) {
+          final int spread => strings.consistencyBandLabel(
+            DrilldownFormat.seconds(spread),
           ),
-      ],
-      medianMs: spreadMs == null ? null : medianMs,
-      bandMs: spreadMs,
-      bandLabel: switch (spreadMs) {
-        final int spread => strings.consistencyBandLabel(
-          DrilldownFormat.seconds(spread),
-        ),
-        null => null,
-      },
-      onTapLap: (int lapNumber) {
-        final StoredLap lap = closed.firstWhere(
-          (StoredLap l) => l.lapNumber == lapNumber,
-        );
-        // Only an excluded lap has anything to say here. A clean lap's dot is
-        // already fully described by where it sits.
-        if (!lap.quality.isClean) showLapQualitySheet(context, lap);
-      },
+          null => null,
+        },
+        onTapLap: (int lapNumber) {
+          final StoredLap lap = closed.firstWhere(
+            (StoredLap l) => l.lapNumber == lapNumber,
+          );
+          // Only an excluded lap has anything to say here. A clean lap's dot
+          // is already fully described by where it sits.
+          if (!lap.quality.isClean) showLapQualitySheet(context, lap);
+        },
+      ),
     );
   }
 }

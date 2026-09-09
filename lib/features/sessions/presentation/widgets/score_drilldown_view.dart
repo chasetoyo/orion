@@ -8,7 +8,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../application/score_drilldown.dart';
 
-/// The shape every score drilldown shares: a headline that *is* the score, a
+/// The shape every score drilldown shares: the figure alone at the top, a
 /// stack of blocks led by the chart it was measured from, and one line of
 /// context at the bottom.
 ///
@@ -16,6 +16,11 @@ import '../../application/score_drilldown.dart';
 /// learns the layout once and the next score they open is already familiar.
 /// What varies between them is the contents of [blocks] — a lap strip, a
 /// friction circle, three bars — not the frame around it.
+///
+/// **The score's name is not repeated here.** The app bar already carries it,
+/// and it is in no band colour either: the drilldown exists to explain the
+/// figure, and a green or red number pre-empts that explanation with a verdict
+/// before the driver has read a single block of it.
 ///
 /// **[headline] is a formatted string, not a number.** Two of these figures are
 /// not on the same scale: the four sub-scores are 0–10 to one decimal, and
@@ -29,23 +34,18 @@ class ScoreDrilldownView extends StatelessWidget {
     required this.drilldown,
     required this.blocks,
     this.headline,
-    this.headlineTone,
     this.subtitle,
     this.contextChip,
     super.key,
   });
 
-  /// Which of the five this is. The heading and the closing paragraph come
-  /// from it, so the two lines every screen would otherwise repeat are written
-  /// once and cannot drift into five slightly different names for one score.
+  /// Which of the five this is. The closing paragraph comes from it, so the
+  /// line every screen would otherwise repeat is written once and cannot drift
+  /// into five slightly different accounts of one score.
   final ScoreDrilldown drilldown;
 
   /// The figure, already formatted for its own scale.
   final String? headline;
-
-  /// The band [headline] falls in. Null leaves it in body ink, which is what
-  /// a figure with no verdict attached to it should look like.
-  final Color? headlineTone;
 
   /// One line under the headline, in a driver's units — "±0.42s around
   /// 1:32.6", never the dimensionless input the score curve actually ate.
@@ -72,32 +72,17 @@ class ScoreDrilldownView extends StatelessWidget {
         AppSpacing.xxxl,
       ),
       children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: <Widget>[
-            Flexible(
-              child: Text(
-                drilldown.title(strings),
-                style: context.typography.titleLarge?.copyWith(
-                  color: palette.ink,
-                ),
-              ),
+        if (headline case final String headline)
+          Text(
+            headline,
+            style: AppTypography.numeric(
+              size: 36,
+              color: palette.ink,
+              weight: FontWeight.w800,
             ),
-            if (headline case final String headline) ...<Widget>[
-              const SizedBox(width: AppSpacing.md),
-              Text(
-                headline,
-                style: AppTypography.numeric(
-                  size: 30,
-                  color: headlineTone ?? palette.ink,
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
         if (subtitle case final String subtitle) ...<Widget>[
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.sm),
           Text(
             subtitle,
             style: context.typography.bodyMedium?.copyWith(

@@ -1295,19 +1295,19 @@
     "placeholders": { "delta": { "type": "String" } }
   },
   "paceDrilldownLevel": "Level with your best here",
-  "paceBarReference": "Your best here",
-  "paceBarToday": "Best lap today",
-  "paceBarTodayOnLap": "Best lap today · lap {number}",
+  "paceBarReference": "Personal best",
+  "paceBarToday": "Today's best",
+  "paceBarTodayOnLap": "Today's best · lap {number}",
   "@paceBarTodayOnLap": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "paceBarTheoretical": "Your theoretical best",
+  "paceBarTheoretical": "Theoretical best",
   "paceGapInHand": "{delta}s already in your hands",
   "@paceGapInHand": {
     "description": "The gap between the best lap driven and the sum of the driver's own best segments: time they have already proved they can find today.",
     "placeholders": { "delta": { "type": "String" } }
   },
-  "paceWhereGapSection": "Where the gap is",
+  "paceWhereGapSection": "Breakdown",
   "paceChipVehicle": "Measured against your own best here, in this car.",
   "paceChipScaled": "Estimated from your best here in a different car, adjusted for power to weight. Not a measurement.",
   "paceNoTheoretical": "This layout has no segments, so there's no theoretical best to draw.",
@@ -1323,6 +1323,7 @@
   "@consistencyBandLabel": {
     "placeholders": { "spread": { "type": "String" } }
   },
+  "consistencyLapsSection": "Every lap",
   "consistencyRepeatSection": "Hardest to repeat",
   "consistencySwing": "swings ±{seconds}s",
   "@consistencySwing": {
@@ -1356,11 +1357,12 @@
     }
   },
   "controlGripLabel": "Using the car",
-  "controlGripCaption": "How much of the available grip you reached. Low is lap time left on the table.",
+  "controlGripCaption": "How much of the available grip you reached.",
   "controlSmoothLabel": "Smoothness",
-  "controlSmoothCaption": "How gently load goes on. Low mostly costs tyres rather than lap time.",
-  "controlHalvesSection": "The two halves",
-  "controlHalvesMissing": "This session recorded a Control score but not the two halves behind it.",
+  "controlSmoothCaption": "How gently load goes on. Low values can attribute to increased tire wear.",
+  "controlEnvelopeSection": "Friction circle",
+  "controlHalvesSection": "Breakdown",
+  "controlHalvesMissing": "This session recorded a Control score but not the components behind it.",
   "controlUnusedSectors": "{count, plural, =1{1 direction never loaded} other{{count} directions never loaded}}",
   "@controlUnusedSectors": {
     "description": "The scorer records a never-loaded sector as zero rather than skipping it, so an empty wedge is a finding and not missing data.",
@@ -1397,6 +1399,7 @@
   "improvementTrendMissing": "This session was scored before Orion kept the fitted line, so only the laps are drawn.",
   "improvementOpeningLaps": "First three",
   "improvementClosingLaps": "Last three",
+  "improvementTrendSection": "Lap trend",
   "improvementStartToEndSection": "Start to end",
   "improvementAcrossSessions": "Across sessions",
   "improvementFirstVisit": "Your first session at this layout. Come back and there's a trend to draw.",
@@ -1439,7 +1442,7 @@
   "confidenceChip": "A geometric mean, so one weak input holds the whole figure down.",
   "confidenceUnavailableTitle": "No confidence figure",
   "confidenceUnavailableBody": "This session was scored before Orion recorded how much to trust the recording.",
-  "scoresInfoConfidenceBody": "How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate. This one is about your recording, not your driving.",
+  "scoresInfoConfidenceBody": "How much the rest of the scores should be trusted, from the number of clean laps, the GPS accuracy and the sample rate.",
 
   "comingSoonLabel": "Coming soon"
 }

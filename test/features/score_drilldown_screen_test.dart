@@ -289,6 +289,9 @@ void main() {
       // is left off rather than approximated from the laps on screen.
       expect(find.text('7.9'), findsOneWidget);
       expect(find.byType(RlLapStrip), findsOneWidget);
+      // The chart is a block like any other and says what it is: the app bar
+      // carries the score's name, so nothing else on the screen has to.
+      expect(find.text('Every lap'.toUpperCase()), findsOneWidget);
       expect(
         find.textContaining("the spread this score was computed from isn't"),
         findsOneWidget,
@@ -326,6 +329,7 @@ void main() {
       );
 
       expect(find.textContaining('only the laps are drawn'), findsOneWidget);
+      expect(find.text('Lap trend'.toUpperCase()), findsOneWidget);
       // A client-side fit would be a second implementation free to disagree
       // with the score printed above it, so there is no line at all.
       expect(tester.widget<RlLapStrip>(find.byType(RlLapStrip)).trend, isNull);
@@ -362,6 +366,7 @@ void main() {
       );
 
       expect(find.byType(GgPlot), findsOneWidget);
+      expect(find.text('Friction circle'.toUpperCase()), findsOneWidget);
       expect(find.text('Where on track'.toUpperCase()), findsOneWidget);
     });
 
@@ -565,21 +570,5 @@ void main() {
       find.textContaining('no segments, so there\'s no theoretical best'),
       findsOneWidget,
     );
-  });
-
-  testWidgets('Pace names the estimated benchmark as an estimate', (
-    WidgetTester tester,
-  ) async {
-    await load(
-      tester,
-      ScoreDrilldown.pace,
-      summary: summaryJson(
-        overrides: <String, Object?>{
-          'pace_reference_source': 'personal_best_scaled',
-        },
-      ),
-    );
-
-    expect(find.textContaining('Not a measurement.'), findsOneWidget);
   });
 }
