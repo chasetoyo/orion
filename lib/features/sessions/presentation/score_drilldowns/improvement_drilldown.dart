@@ -160,13 +160,6 @@ class _TrendStrip extends StatelessWidget {
             RlLapStripTrend(
               slopeMsPerLap: trend.slopeMsPerLap,
               interceptMs: trend.interceptMs,
-              label: trend.slopeMsPerLap.abs() < 10
-                  ? null
-                  : strings.improvementTrendLabel(
-                      DrilldownFormat.signedSeconds(
-                        trend.slopeMsPerLap.round(),
-                      ),
-                    ),
             ),
           null => null,
         },

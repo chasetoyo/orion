@@ -21,10 +21,10 @@ class RlLapStripPoint {
   final int lapNumber;
   final int durationMs;
 
-  /// Whether the lap counted toward the score. An excluded lap is drawn hollow
-  /// and dashed **at its real time**, never hidden: a strip that silently drops
-  /// three laps makes the classifier look arbitrary and invites "why does it
-  /// say 9 laps when I did 12".
+  /// Whether the lap counted toward the score. An excluded lap is drawn grey
+  /// **at its real time**, never hidden: a strip that silently drops three laps
+  /// makes the classifier look arbitrary and invites "why does it say 9 laps
+  /// when I did 12".
   final bool isClean;
 
   /// The quickest clean lap. Green, following the summary's lap list — there
@@ -50,19 +50,19 @@ class RlLapStripPoint {
 /// caller was handed by whatever computed the number printed above the chart,
 /// so the picture and that number cannot disagree. A regression run in here
 /// would be a second implementation free to draw a different story.
+///
+/// It carries no label of its own. The slope is already stated in words above
+/// the chart — "0.51s quicker each lap" — and repeating it on the line was one
+/// figure too many on a plot whose whole job is to show the dots.
 @immutable
 class RlLapStripTrend {
   const RlLapStripTrend({
     required this.slopeMsPerLap,
     required this.interceptMs,
-    this.label,
   });
 
   final double slopeMsPerLap;
   final double interceptMs;
-
-  /// Drawn beside the line — "0.51s quicker each lap", in the caller's words.
-  final String? label;
 
   double msAt(int lapNumber) => interceptMs + slopeMsPerLap * lapNumber;
 
@@ -71,11 +71,10 @@ class RlLapStripTrend {
       identical(this, other) ||
       other is RlLapStripTrend &&
           other.slopeMsPerLap == slopeMsPerLap &&
-          other.interceptMs == interceptMs &&
-          other.label == label;
+          other.interceptMs == interceptMs;
 
   @override
-  int get hashCode => Object.hash(slopeMsPerLap, interceptMs, label);
+  int get hashCode => Object.hash(slopeMsPerLap, interceptMs);
 }
 
 /// Every lap as a dot: lap number across, lap time up.
@@ -86,12 +85,12 @@ class RlLapStripTrend {
 /// from. A driver reads their own laps in about two seconds, which is more
 /// than a bare "7.1" ever achieves.
 ///
-/// **The y axis is inverted: a quicker lap sits higher.** A lap time is a
-/// smaller number when it is better, so plotting it straight would draw a
-/// session of steady improvement as a decline. `ProgressChart` inverts for the
-/// same reason, and the two appear on one screen — the trend through today's
-/// laps above the trend across every session — where opposite conventions
-/// would be worse than either.
+/// **The y axis runs the way a clock does: the quickest lap is at the origin
+/// and a slower one sits higher.** A session that got quicker therefore draws
+/// as a line falling toward the bottom of the plot, which is the opposite of
+/// the "up is better" reflex — the fitted line is dashed and the slope is
+/// stated in words above the chart so the direction is never read off the
+/// shape alone. `ProgressChart` still puts its quickest lap at the top.
 ///
 /// The axis is framed on the laps themselves rather than zeroed: three
 /// ninety-second laps on a zero-based axis are three identical dots.
@@ -236,15 +235,12 @@ class _RlLapStripState extends State<RlLapStrip> {
                     excludedColor: palette.inkFaint,
                     bandColor: palette.chartBar.withValues(alpha: 0.20),
                     medianColor: palette.chartBar,
-                    trendColor: palette.success,
+                    trendColor: palette.chartBar,
                     axisColor: palette.hairline,
                     cursorColor: palette.accent,
                     labelStyle: AppTypography.numeric(
                       size: 11,
                       color: palette.inkFaint,
-                    ),
-                    trendLabelStyle: context.typography.labelMedium!.copyWith(
-                      color: palette.ink,
                     ),
                     textDirection: Directionality.of(context),
                   ),
@@ -329,7 +325,9 @@ class _Readout extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      // Enough air under the block's own header that the axis label reads as
+      // part of the chart rather than as a second title under the first.
+      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
       child: Row(
         children: <Widget>[
           if (axisLabel case final String label)
@@ -345,14 +343,16 @@ class _Readout extends StatelessWidget {
             Text(label, style: caption),
             const SizedBox(width: AppSpacing.sm),
           ],
+          if (note case final String note) ...<Widget>[
+            Text(note.toUpperCase(), style: caption),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          // Last in the row, so the figure sits against the right edge and
+          // stays in one place as the laps either side of it change width.
           Text(
             value,
             style: AppTypography.numeric(size: 15, color: palette.ink),
           ),
-          if (note case final String note) ...<Widget>[
-            const SizedBox(width: AppSpacing.sm),
-            Text(note.toUpperCase(), style: caption),
-          ],
         ],
       ),
     );
@@ -469,6 +469,8 @@ class _StripGeometry {
     return leftInset + ((lapNumber - firstLap) / span) * usable;
   }
 
+  /// The quickest time in the frame is the origin, at the foot of the axis.
+  ///
   /// Clamped to the plot area, so a lap outside the frame lands on the edge
   /// nearest it rather than off the canvas. See [isOffScale], which is what
   /// keeps that from reading as a time the lap actually ran.
@@ -476,7 +478,7 @@ class _StripGeometry {
     final double span = (maxMs - minMs).toDouble();
     final double usable = size.height - _edgeInset * 2;
     final double fraction = ((ms - minMs) / span).clamp(0.0, 1.0);
-    return _edgeInset + fraction * usable;
+    return size.height - _edgeInset - fraction * usable;
   }
 
   /// Whether this lap fell outside the frame and is being drawn on its edge.
@@ -559,7 +561,6 @@ class _LapStripPainter extends CustomPainter {
     required this.axisColor,
     required this.cursorColor,
     required this.labelStyle,
-    required this.trendLabelStyle,
     required this.textDirection,
   });
 
@@ -574,10 +575,11 @@ class _LapStripPainter extends CustomPainter {
   final Color axisColor;
   final Color cursorColor;
   final TextStyle labelStyle;
-  final TextStyle trendLabelStyle;
   final TextDirection textDirection;
 
   static const double _dotRadius = 5;
+  static const double _dash = 6;
+  static const double _gap = 5;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -587,11 +589,13 @@ class _LapStripPainter extends CustomPainter {
     if (median != null && band != null) {
       canvas
         ..drawRect(
+          // The slower edge of the band is the top one: the axis has its
+          // quickest time at the origin.
           Rect.fromLTRB(
             _StripGeometry.leftInset,
-            geometry.dy(median - band, size),
-            size.width,
             geometry.dy(median + band, size),
+            size.width,
+            geometry.dy(median - band, size),
           ),
           Paint()..color = bandColor,
         )
@@ -646,29 +650,19 @@ class _LapStripPainter extends CustomPainter {
         geometry.dx(geometry.lastLap, size),
         geometry.dy(trend.msAt(geometry.lastLap), size),
       );
-      canvas.drawLine(
+      // Dashed, because it is the only mark on the plot that is not a lap the
+      // driver drove. It shares the dots' colour rather than taking a verdict
+      // hue of its own — a green line would call a slower session's own trend
+      // an improvement.
+      _dashedLine(
+        canvas,
         from,
         to,
         Paint()
           ..color = trendColor
-          ..strokeWidth = 2.5
+          ..strokeWidth = 2
           ..strokeCap = StrokeCap.round,
       );
-      if (trend.label case final String label) {
-        // Placed on the side the line is climbing toward, which is the side
-        // with no laps on it: a session that got quicker has nothing above its
-        // trend at the right-hand end, and one that got slower has nothing
-        // below. Anchored short of the end so the text has room before the
-        // edge.
-        final bool quicker = trend.slopeMsPerLap < 0;
-        _text(
-          canvas,
-          label,
-          Offset.lerp(from, to, 0.72)! + Offset(0, quicker ? -20 : 20),
-          trendLabelStyle,
-          maxX: size.width,
-        );
-      }
     }
 
     for (final RlLapStripPoint point in geometry.points) {
@@ -684,19 +678,21 @@ class _LapStripPainter extends CustomPainter {
         );
       }
       if (!point.isClean) {
-        // Hollow and dashed rather than absent, and at its true height, so a
-        // driver can see the lap the score left out and where it fell.
-        _dashedRing(canvas, at, excludedColor);
-        // Unless it fell outside the frame, where the ring sits on the edge
-        // and a caret says the real time is further out. Better than silently
-        // dropping the lap, and better than a ring pinned to the edge with no
+        // Grey rather than absent, and at its true height, so a driver can see
+        // the lap the score left out and where it fell. Colour is the whole
+        // distinction: an out-lap is a lap, not a broken one, and drawing it
+        // as a hollow ring made it look like missing data.
+        canvas.drawCircle(at, _dotRadius, Paint()..color = excludedColor);
+        // Unless it fell outside the frame, where the dot sits on the edge and
+        // a caret says the real time is further out. Better than silently
+        // dropping the lap, and better than a dot pinned to the edge with no
         // mark, which would claim a time it did not run.
         if (geometry.isOffScale(point)) {
           _caret(
             canvas,
             at,
             excludedColor,
-            pointingDown: point.durationMs > geometry.maxMs,
+            pointingDown: point.durationMs < geometry.minMs,
           );
         }
         continue;
@@ -717,17 +713,16 @@ class _LapStripPainter extends CustomPainter {
     );
   }
 
-  /// Eight dashes around the ring — enough to read as broken at dot scale
-  /// without turning into a grey blob.
-  void _dashedRing(Canvas canvas, Offset centre, Color color) {
-    final Rect box = Rect.fromCircle(center: centre, radius: _dotRadius - 1);
-    final Paint paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    const double sweep = 6.2831853 / 8;
-    for (int i = 0; i < 8; i += 2) {
-      canvas.drawArc(box, sweep * i, sweep, false, paint);
+  /// A dashed segment, stepped along in even runs of [_dash] on and [_gap]
+  /// off. Whatever is left at the far end is drawn short rather than skipped,
+  /// so the line reaches the last lap instead of stopping just before it.
+  void _dashedLine(Canvas canvas, Offset from, Offset to, Paint paint) {
+    final double length = (to - from).distance;
+    if (length <= 0) return;
+    final Offset step = (to - from) / length;
+    for (double at = 0; at < length; at += _dash + _gap) {
+      final double end = at + _dash < length ? at + _dash : length;
+      canvas.drawLine(from + step * at, from + step * end, paint);
     }
   }
 

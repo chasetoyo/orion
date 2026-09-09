@@ -101,10 +101,11 @@ void main() {
     await tester.pumpWidget(host(laps, onTapLap: (int lap) => tapped = lap));
 
     // Lap 2 is the quickest time on the strip and is excluded. Hiding it would
-    // make the classifier look arbitrary; it sits at the bottom of the axis
-    // and answers a tap with its own reason.
+    // make the classifier look arbitrary; it sits at the origin — the foot of
+    // the axis, where the quickest time is — and answers a tap with its own
+    // reason.
     final Rect box = tester.getRect(find.byType(CustomPaint).last);
-    await tester.tapAt(Offset(box.left + 156, box.top + 10));
+    await tester.tapAt(Offset(box.left + 156, box.bottom - 10));
     await tester.pump();
 
     expect(tapped, 2);
@@ -150,9 +151,9 @@ void main() {
     await tester.pumpWidget(host(laps, onTapLap: (int lap) => tapped = lap));
     Rect box = tester.getRect(find.byType(CustomPaint).last);
 
-    // Lap 1 is the slowest, so with no band it sits at the foot of the axis.
-    final Offset foot = Offset(box.left + 44, box.bottom - 10);
-    await tester.tapAt(foot);
+    // Lap 1 is the slowest, so with no band it sits at the top of the axis.
+    final Offset crest = Offset(box.left + 44, box.top + 10);
+    await tester.tapAt(crest);
     await tester.pump();
     expect(tapped, 1);
 
@@ -169,7 +170,7 @@ void main() {
 
     // The same point now misses: the axis stretched to hold a ±4s band, and
     // every lap moved toward the middle of it.
-    await tester.tapAt(foot);
+    await tester.tapAt(crest);
     await tester.pump();
     expect(tapped, isNull);
   });

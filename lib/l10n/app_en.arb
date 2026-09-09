@@ -1401,10 +1401,6 @@
   "@improvementGainSlower": {
     "placeholders": { "percent": { "type": "String" } }
   },
-  "improvementTrendLabel": "{delta}s / lap",
-  "@improvementTrendLabel": {
-    "placeholders": { "delta": { "type": "String" } }
-  },
   "improvementTrendMissing": "This session was scored before Orion kept the fitted line, so only the laps are drawn.",
   "improvementOpeningLaps": "First three",
   "improvementClosingLaps": "Last three",

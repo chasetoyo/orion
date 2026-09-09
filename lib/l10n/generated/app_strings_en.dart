@@ -2989,11 +2989,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String improvementTrendLabel(String delta) {
-    return '${delta}s / lap';
-  }
-
-  @override
   String get improvementTrendMissing =>
       'This session was scored before Orion kept the fitted line, so only the laps are drawn.';
 

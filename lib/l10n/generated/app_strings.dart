@@ -5174,12 +5174,6 @@ abstract class AppStrings {
   /// **'{percent}% slower by the end'**
   String improvementGainSlower(String percent);
 
-  /// No description provided for @improvementTrendLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta}s / lap'**
-  String improvementTrendLabel(String delta);
-
   /// No description provided for @improvementTrendMissing.
   ///
   /// In en, this message translates to:
