@@ -218,7 +218,7 @@ void main() {
       expect(find.text('Not enough telemetry'), findsOneWidget);
     });
 
-    testWidgets('no friction circle pairs its reason with the mount prompt', (
+    testWidgets('no G meter pairs its reason with the mount prompt', (
       WidgetTester tester,
     ) async {
       await load(
@@ -230,7 +230,7 @@ void main() {
         ),
       );
 
-      expect(find.text('No usable friction circle'), findsOneWidget);
+      expect(find.text('No G meter'), findsOneWidget);
       expect(find.textContaining('phone is mounted firmly'), findsOneWidget);
     });
 
@@ -366,7 +366,7 @@ void main() {
       );
 
       expect(find.byType(GgPlot), findsOneWidget);
-      expect(find.text('Friction circle'.toUpperCase()), findsOneWidget);
+      expect(find.text('G meter'.toUpperCase()), findsOneWidget);
       expect(find.text('Where on track'.toUpperCase()), findsOneWidget);
     });
 

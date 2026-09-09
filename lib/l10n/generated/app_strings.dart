@@ -4663,7 +4663,7 @@ abstract class AppStrings {
   /// No description provided for @ggEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This session\'s accelerometer data doesn\'t describe a usable friction circle.'**
+  /// **'This session\'s accelerometer data isn\'t enough to draw a G meter.'**
   String get ggEmptyBody;
 
   /// No description provided for @ggPeakG.
@@ -4681,7 +4681,7 @@ abstract class AppStrings {
   /// No description provided for @ggRoundnessExplainer.
   ///
   /// In en, this message translates to:
-  /// **'How much of the friction circle the car used. This is the same figure the Control score reads — an X-shaped plot is the low score.'**
+  /// **'How much of the car\'s grip you used across every direction. It\'s the same figure the Control score reads, so an X-shaped plot is the low score.'**
   String get ggRoundnessExplainer;
 
   /// No description provided for @ggUnalignedTitle.
@@ -4865,13 +4865,13 @@ abstract class AppStrings {
   /// No description provided for @drilldownEmptyGripTitle.
   ///
   /// In en, this message translates to:
-  /// **'No usable friction circle'**
+  /// **'No G meter'**
   String get drilldownEmptyGripTitle;
 
   /// No description provided for @drilldownEmptyGripBody.
   ///
   /// In en, this message translates to:
-  /// **'The accelerometer never described one, which is what a session spent parked looks like. Check the phone is mounted firmly before the next run.'**
+  /// **'The accelerometer never recorded enough to draw one, which is what a session spent parked looks like. Check the phone is mounted firmly before the next run.'**
   String get drilldownEmptyGripBody;
 
   /// No description provided for @drilldownEmptyNoSubscoresTitle.
@@ -5057,7 +5057,7 @@ abstract class AppStrings {
   /// No description provided for @controlEnvelopeSection.
   ///
   /// In en, this message translates to:
-  /// **'Friction circle'**
+  /// **'G meter'**
   String get controlEnvelopeSection;
 
   /// No description provided for @controlHalvesSection.
@@ -5099,7 +5099,7 @@ abstract class AppStrings {
   /// No description provided for @controlDiagramSuppressed.
   ///
   /// In en, this message translates to:
-  /// **'The grip diagram is hidden here: it would only show how the phone was angled, not how you drove.'**
+  /// **'The G meter is hidden here: it would only show how the phone was angled, not how you drove.'**
   String get controlDiagramSuppressed;
 
   /// No description provided for @controlWhereOnTrack.

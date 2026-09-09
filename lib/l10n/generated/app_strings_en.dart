@@ -2654,7 +2654,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get ggEmptyBody =>
-      'This session\'s accelerometer data doesn\'t describe a usable friction circle.';
+      'This session\'s accelerometer data isn\'t enough to draw a G meter.';
 
   @override
   String get ggPeakG => 'Peak';
@@ -2664,7 +2664,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get ggRoundnessExplainer =>
-      'How much of the friction circle the car used. This is the same figure the Control score reads — an X-shaped plot is the low score.';
+      'How much of the car\'s grip you used across every direction. It\'s the same figure the Control score reads, so an X-shaped plot is the low score.';
 
   @override
   String get ggUnalignedTitle => 'Axes are the phone\'s, not the car\'s';
@@ -2775,11 +2775,11 @@ class AppStringsEn extends AppStrings {
       'Usually a very short session, or one that spent most of it without a GPS fix.';
 
   @override
-  String get drilldownEmptyGripTitle => 'No usable friction circle';
+  String get drilldownEmptyGripTitle => 'No G meter';
 
   @override
   String get drilldownEmptyGripBody =>
-      'The accelerometer never described one, which is what a session spent parked looks like. Check the phone is mounted firmly before the next run.';
+      'The accelerometer never recorded enough to draw one, which is what a session spent parked looks like. Check the phone is mounted firmly before the next run.';
 
   @override
   String get drilldownEmptyNoSubscoresTitle => 'Nothing to score';
@@ -2908,7 +2908,7 @@ class AppStringsEn extends AppStrings {
       'How gently load goes on. Low values can attribute to increased tire wear.';
 
   @override
-  String get controlEnvelopeSection => 'Friction circle';
+  String get controlEnvelopeSection => 'G meter';
 
   @override
   String get controlHalvesSection => 'Breakdown';
@@ -2941,7 +2941,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get controlDiagramSuppressed =>
-      'The grip diagram is hidden here: it would only show how the phone was angled, not how you drove.';
+      'The G meter is hidden here: it would only show how the phone was angled, not how you drove.';
 
   @override
   String get controlWhereOnTrack => 'Where on track';

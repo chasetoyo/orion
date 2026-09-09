@@ -83,7 +83,7 @@ void main() {
     expect(find.textContaining('Axes aligned to the car'), findsNothing);
   });
 
-  testWidgets('no usable friction circle is an empty state, not an error', (
+  testWidgets('no usable G meter is an empty state, not an error', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
