@@ -321,13 +321,11 @@ class _SummaryBody extends ConsumerWidget {
     }
 
     return <Widget>[
+      // No top inset here — the Laps header above already ends in its own
+      // bottom spacing, matching the Statistics header's gap to its grid
+      // rather than stacking another one on top of it.
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.gutter,
-          AppSpacing.md,
-          AppSpacing.gutter,
-          0,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
         sliver: SliverToBoxAdapter(
           child: RlCard(
             child: RlLapBarChart(

@@ -7,7 +7,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
-import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_ring_gauge.dart';
 import '../../../../widgets/rl_score_chip.dart';
@@ -87,7 +86,13 @@ class SessionScores extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: AppSpacing.md,
           mainAxisSpacing: AppSpacing.md,
-          childAspectRatio: 1.7,
+          // Shorter than the statistics grid's 1.7 — a score chip's content
+          // (a label row and a pill) is a lot shorter than a stat tile's (an
+          // icon, a headline number and a label), and matching the taller
+          // ratio left each chip with a card's worth of dead space below its
+          // pill, reading as a much bigger gap before Statistics than the
+          // one after it.
+          childAspectRatio: 1.9,
           children: <Widget>[
             for (final SessionScore score in SessionScore.subScores)
               _ScoreChip(
@@ -102,17 +107,6 @@ class SessionScores extends StatelessWidget {
               ),
           ],
         ),
-        // Scores from an older scorer are not comparable with current ones —
-        // rows were never backfilled — so a session that predates v2 says so
-        // rather than inviting a comparison that doesn't hold.
-        if ((summary.scoreVersion ?? 0) > 0 &&
-            (summary.scoreVersion ?? 0) < 3) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          RlNotice(
-            message: strings.scoreVersionLegacy,
-            tone: RlNoticeTone.info,
-          ),
-        ],
       ],
     );
   }
