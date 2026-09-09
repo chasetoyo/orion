@@ -476,20 +476,16 @@ class _StripGeometry {
   /// The quickest time in the frame is the origin, at the foot of the axis.
   ///
   /// Clamped to the plot area, so a lap outside the frame lands on the edge
-  /// nearest it rather than off the canvas. See [isOffScale], which is what
-  /// keeps that from reading as a time the lap actually ran.
+  /// nearest it rather than off the canvas. Only an excluded lap can be out
+  /// there — the frame is built around the clean ones — and selecting it reads
+  /// its real time out above the chart, which is where a driver gets a figure
+  /// off this strip anyway.
   double dy(num ms, Size size) {
     final double span = (maxMs - minMs).toDouble();
     final double usable = size.height - _edgeInset * 2;
     final double fraction = ((ms - minMs) / span).clamp(0.0, 1.0);
     return size.height - _edgeInset - fraction * usable;
   }
-
-  /// Whether this lap fell outside the frame and is being drawn on its edge.
-  /// Only ever true of an excluded lap — the frame is built around the clean
-  /// ones.
-  bool isOffScale(RlLapStripPoint point) =>
-      point.durationMs < minMs || point.durationMs > maxMs;
 
   Offset offsetOf(RlLapStripPoint point, Size size) =>
       Offset(dx(point.lapNumber, size), dy(point.durationMs, size));
@@ -685,20 +681,10 @@ class _LapStripPainter extends CustomPainter {
         // Grey rather than absent, and at its true height, so a driver can see
         // the lap the score left out and where it fell. Colour is the whole
         // distinction: an out-lap is a lap, not a broken one, and drawing it
-        // as a hollow ring made it look like missing data.
+        // as a hollow ring made it look like missing data. A lap outside the
+        // frame sits on the nearest edge and carries no mark of its own — the
+        // readout has its real time when it is selected.
         canvas.drawCircle(at, _dotRadius, Paint()..color = excludedColor);
-        // Unless it fell outside the frame, where the dot sits on the edge and
-        // a caret says the real time is further out. Better than silently
-        // dropping the lap, and better than a dot pinned to the edge with no
-        // mark, which would claim a time it did not run.
-        if (geometry.isOffScale(point)) {
-          _caret(
-            canvas,
-            at,
-            excludedColor,
-            pointingDown: point.durationMs < geometry.minMs,
-          );
-        }
         continue;
       }
       canvas.drawCircle(
@@ -728,29 +714,6 @@ class _LapStripPainter extends CustomPainter {
       final double end = at + _dash < length ? at + _dash : length;
       canvas.drawLine(from + step * at, from + step * end, paint);
     }
-  }
-
-  /// A small chevron just outside the ring, saying the lap's real time is
-  /// further out than the axis goes.
-  void _caret(
-    Canvas canvas,
-    Offset centre,
-    Color color, {
-    required bool pointingDown,
-  }) {
-    const double reach = 5;
-    final double tipY = centre.dy + (pointingDown ? reach + 5 : -reach - 5);
-    canvas.drawPath(
-      Path()
-        ..moveTo(centre.dx - reach, tipY + (pointingDown ? -reach : reach))
-        ..lineTo(centre.dx, tipY)
-        ..lineTo(centre.dx + reach, tipY + (pointingDown ? -reach : reach)),
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..strokeJoin = StrokeJoin.round,
-    );
   }
 
   void _text(
