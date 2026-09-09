@@ -98,11 +98,13 @@ void main() {
     final List<RlStatTile> tiles = tester
         .widgetList<RlStatTile>(find.byType(RlStatTile))
         .toList();
-    expect(tiles, hasLength(4));
+    expect(tiles, hasLength(6));
     expect(tiles[0].value, '1:28.41'); // best lap
-    expect(tiles[1].value, '8'); // lap count
-    expect(tiles[2].value, '12:01.84'); // total time
-    expect(tiles[3].value, '118 mph'); // top speed
+    expect(tiles[1].value, '1:30.10'); // avg lap
+    expect(tiles[2].value, '8'); // lap count
+    expect(tiles[3].value, '12:01.84'); // total time
+    expect(tiles[4].value, '15.11 mi'); // total distance
+    expect(tiles[5].value, '118 mph'); // top speed
   });
 
   testWidgets('every sub-score chip opens its own drilldown', (

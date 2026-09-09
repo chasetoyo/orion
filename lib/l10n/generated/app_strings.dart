@@ -1594,6 +1594,12 @@ abstract class AppStrings {
   /// **'Best lap'**
   String get sessionSummaryBestLap;
 
+  /// No description provided for @sessionSummaryAvgLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg lap'**
+  String get sessionSummaryAvgLap;
+
   /// No description provided for @sessionSummaryLapCount.
   ///
   /// In en, this message translates to:
@@ -1605,6 +1611,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Total time'**
   String get sessionSummaryTotalTime;
+
+  /// No description provided for @sessionSummaryTotalDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get sessionSummaryTotalDistance;
 
   /// No description provided for @sessionSummaryTopSpeed.
   ///

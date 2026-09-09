@@ -282,5 +282,4 @@ void main() {
       expect(await store.lapsFor(sessionId), hasLength(2));
     });
   });
-
 }

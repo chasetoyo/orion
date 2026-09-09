@@ -346,8 +346,10 @@
   "sessionSummaryScoreConsistency": "Consistency",
   "sessionSummaryScoreHandling": "Handling",
   "sessionSummaryBestLap": "Best lap",
+  "sessionSummaryAvgLap": "Avg lap",
   "sessionSummaryLapCount": "Laps",
   "sessionSummaryTotalTime": "Total time",
+  "sessionSummaryTotalDistance": "Distance",
   "sessionSummaryTopSpeed": "Top speed",
   "sessionSummaryTopSpeedMph": "{speed} mph",
   "@sessionSummaryTopSpeedMph": {

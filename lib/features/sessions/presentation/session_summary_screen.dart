@@ -432,6 +432,11 @@ class _ScoredSummary extends StatelessWidget {
               },
             ),
             RlStatTile(
+              icon: Icons.timelapse_outlined,
+              value: summary.avgLap?.shortLabel ?? '—',
+              label: strings.sessionSummaryAvgLap,
+            ),
+            RlStatTile(
               icon: Icons.route_outlined,
               value: '${summary.lapCount ?? '—'}',
               label: strings.sessionSummaryLapCount,
@@ -440,6 +445,16 @@ class _ScoredSummary extends StatelessWidget {
               icon: Icons.timer_outlined,
               value: summary.totalTime?.shortLabel ?? '—',
               label: strings.sessionSummaryTotalTime,
+            ),
+            RlStatTile(
+              icon: Icons.straighten_outlined,
+              value: switch (summary.totalDistanceM) {
+                final double metres => Distance.fromMetres(
+                  metres,
+                ).lengthLabel(units, strings),
+                null => '—',
+              },
+              label: strings.sessionSummaryTotalDistance,
             ),
             RlStatTile(
               icon: Icons.speed_outlined,

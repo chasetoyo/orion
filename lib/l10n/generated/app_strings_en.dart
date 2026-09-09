@@ -866,10 +866,16 @@ class AppStringsEn extends AppStrings {
   String get sessionSummaryBestLap => 'Best lap';
 
   @override
+  String get sessionSummaryAvgLap => 'Avg lap';
+
+  @override
   String get sessionSummaryLapCount => 'Laps';
 
   @override
   String get sessionSummaryTotalTime => 'Total time';
+
+  @override
+  String get sessionSummaryTotalDistance => 'Distance';
 
   @override
   String get sessionSummaryTopSpeed => 'Top speed';
