@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
@@ -8,15 +9,14 @@ import '../../../../services/api/models/session_analysis.dart';
 
 /// The friction circle: what the car actually reached in every direction.
 ///
-/// The **envelope** is the subject and the scatter is context underneath it.
-/// The envelope is what the Control score is computed from — the endpoint and
-/// the scorer call the same function — so this picture and that number cannot
-/// disagree, and a driver looking at an X-shaped plot is looking at the reason
-/// their Control is low.
+/// The **envelope** is the whole subject. The scatter it used to be drawn over
+/// said nothing the outline doesn't — the envelope is its hull — and 1500 dots
+/// only made the shape harder to read.
 ///
-/// Scaled against `peak_g` rather than a fixed axis. A road car on street
-/// tyres never reaches 1.5G, and a plot drawn to a constant would show every
-/// such session as a dot in the middle of an empty square.
+/// Scaled to the envelope's own reach, on a ladder of labelled rings. A road
+/// car on street tyres never sees 1.5G and a plot drawn to a constant would
+/// show that session as a dot in an empty square; a plot drawn with no ladder
+/// at all would leave a driver unable to say what any of it is worth.
 class GgPlot extends StatelessWidget {
   const GgPlot({
     required this.gg,
@@ -24,9 +24,13 @@ class GgPlot extends StatelessWidget {
     required this.powerLabel,
     required this.leftLabel,
     required this.rightLabel,
-    this.emptyFraction,
+    required this.ringLabel,
     super.key,
   });
+
+  /// The G ladder's candidate spacings, coarsest last. The first one that puts
+  /// the outermost ring within a step of the envelope wins.
+  static const List<double> _steps = <double>[0.05, 0.1, 0.25, 0.5, 1.0, 2.0];
 
   final ApiSessionGg gg;
   final String brakingLabel;
@@ -34,20 +38,37 @@ class GgPlot extends StatelessWidget {
   final String leftLabel;
   final String rightLabel;
 
-  /// Shades every wedge whose envelope falls below this fraction of the
-  /// largest one.
+  /// Formats one ring's G figure — `strings.cornerGForce`.
+  final String Function(String value) ringLabel;
+
+  /// The rings, in G, outermost last.
   ///
-  /// Null draws the envelope plainly, which is what the standalone analysis
-  /// screen wants — there the plot is the whole subject. The Control drilldown
-  /// passes a threshold because **the empty wedges are its coaching moment**:
-  /// the scorer deliberately records a never-loaded direction as zero rather
-  /// than skipping it, and without the shading that finding is invisible
-  /// inside a shape the eye reads as merely lopsided.
-  final double? emptyFraction;
+  /// Taken from what is actually drawn, **not from `peak_g`**: that figure is
+  /// the 95th percentile, so scaling to it puts the top of the envelope
+  /// outside the circle and the plot reads as broken rather than as fast.
+  static List<double> ringsFor(ApiSessionGg gg) {
+    double extent = gg.peakG;
+    for (final ApiGgSector sector in gg.sectors) {
+      if (sector.envelopeG > extent) extent = sector.envelopeG;
+    }
+    if (!(extent > 0)) extent = 1;
+
+    // Aim for three rings, then round the spacing up to a figure a driver can
+    // read off — 0.25G, not 0.31G.
+    final double wanted = extent / 3;
+    final double step = _steps.firstWhere(
+      (double candidate) => candidate >= wanted,
+      orElse: () => _steps.last,
+    );
+    final int count = math.max(1, (extent / step).ceil());
+    return <double>[for (int i = 1; i <= count; i++) i * step];
+  }
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+    final List<double> rings = ringsFor(gg);
+    final int decimals = rings.first < 0.5 ? 2 : 1;
 
     return AspectRatio(
       aspectRatio: 1,
@@ -55,11 +76,13 @@ class GgPlot extends StatelessWidget {
         size: Size.infinite,
         painter: _GgPainter(
           gg: gg,
-          emptyFraction: emptyFraction,
+          rings: rings,
+          ringLabels: <String>[
+            for (final double ring in rings)
+              ringLabel(ring.toStringAsFixed(decimals)),
+          ],
           gridColor: palette.hairline,
           envelopeColor: palette.accent,
-          emptyColor: palette.warning,
-          scatterColor: palette.inkFaint,
           labelStyle: context.typography.labelSmall!.copyWith(
             color: palette.inkFaint,
           ),
@@ -77,11 +100,10 @@ class GgPlot extends StatelessWidget {
 class _GgPainter extends CustomPainter {
   const _GgPainter({
     required this.gg,
-    required this.emptyFraction,
+    required this.rings,
+    required this.ringLabels,
     required this.gridColor,
     required this.envelopeColor,
-    required this.emptyColor,
-    required this.scatterColor,
     required this.labelStyle,
     required this.brakingLabel,
     required this.powerLabel,
@@ -91,11 +113,10 @@ class _GgPainter extends CustomPainter {
   });
 
   final ApiSessionGg gg;
-  final double? emptyFraction;
+  final List<double> rings;
+  final List<String> ringLabels;
   final Color gridColor;
   final Color envelopeColor;
-  final Color emptyColor;
-  final Color scatterColor;
   final TextStyle labelStyle;
   final String brakingLabel;
   final String powerLabel;
@@ -108,20 +129,18 @@ class _GgPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final double radius = math.min(size.width, size.height) / 2 - _inset;
-    if (radius <= 0) return;
+    if (radius <= 0 || rings.isEmpty) return;
 
     final Offset centre = Offset(size.width / 2, size.height / 2);
-    // Never zero: a session with no acceleration at all would otherwise divide
-    // every point by nothing.
-    final double scale = gg.peakG > 0 ? gg.peakG : 1;
+    final double scale = rings.last;
 
     final Paint grid = Paint()
       ..color = gridColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
-    for (final double fraction in const <double>[0.5, 1.0]) {
-      canvas.drawCircle(centre, radius * fraction, grid);
+    for (final double ring in rings) {
+      canvas.drawCircle(centre, radius * (ring / scale), grid);
     }
     canvas
       ..drawLine(
@@ -143,44 +162,10 @@ class _GgPainter extends CustomPainter {
       centre.dy - (longG / scale) * radius,
     );
 
-    for (final ApiGgPoint point in gg.points) {
-      canvas.drawCircle(
-        place(point.longG, point.latG),
-        1.4,
-        Paint()..color = scatterColor.withValues(alpha: 0.35),
-      );
-    }
-
-    // The unused wedges, painted under the envelope and out to the full
-    // radius, so what is *missing* from the shape has an area of its own
-    // rather than being read as background.
+    // The envelope, closed. `angle_rad` is measured from pure acceleration
+    // toward pure right-hand cornering, which is exactly the (long, lat) pair
+    // `place` already expects.
     final List<ApiGgSector> sectors = gg.sectors;
-    if (emptyFraction case final double threshold when sectors.length >= 3) {
-      double peak = 0;
-      for (final ApiGgSector sector in sectors) {
-        if (sector.envelopeG > peak) peak = sector.envelopeG;
-      }
-      final double sweep = 2 * math.pi / sectors.length;
-      final Paint shade = Paint()..color = emptyColor.withValues(alpha: 0.16);
-      for (final ApiGgSector sector in sectors) {
-        if (peak <= 0 || sector.envelopeG >= peak * threshold) continue;
-        canvas.drawArc(
-          Rect.fromCircle(center: centre, radius: radius),
-          // `place` puts a sector at screen (sin a, −cos a) — straight up at
-          // zero, turning toward the right — and `drawArc` measures from the
-          // +x axis. A quarter-turn is the whole of the difference, and the
-          // arc is centred on the sector rather than started at it.
-          sector.angleRad - math.pi / 2 - sweep / 2,
-          sweep,
-          true,
-          shade,
-        );
-      }
-    }
-
-    // The envelope, closed, over the scatter. `angle_rad` is measured from
-    // pure acceleration toward pure right-hand cornering, which is exactly the
-    // (long, lat) pair `place` already expects.
     if (sectors.length >= 3) {
       final Path envelope = Path();
       for (int i = 0; i < sectors.length; i++) {
@@ -212,21 +197,34 @@ class _GgPainter extends CustomPainter {
         );
     }
 
+    // The ladder's figures, up the vertical axis and inside their own ring, so
+    // they never crowd the axis captions sitting outside the circle.
+    for (int i = 0; i < rings.length; i++) {
+      _label(
+        canvas,
+        ringLabels[i],
+        Offset(centre.dx + 4, centre.dy - radius * (rings[i] / scale) + 2),
+        centred: false,
+      );
+    }
+
     _label(canvas, powerLabel, Offset(centre.dx, centre.dy - radius - 16));
     _label(canvas, brakingLabel, Offset(centre.dx, centre.dy + radius + 4));
     _label(canvas, rightLabel, Offset(centre.dx + radius + 4, centre.dy - 6));
     _label(canvas, leftLabel, Offset(centre.dx - radius - 4, centre.dy - 6));
   }
 
-  void _label(Canvas canvas, String text, Offset at) {
+  void _label(Canvas canvas, String text, Offset at, {bool centred = true}) {
     final TextPainter painter = TextPainter(
       text: TextSpan(text: text, style: labelStyle),
       textDirection: textDirection,
     )..layout();
-    painter.paint(canvas, at - Offset(painter.width / 2, 0));
+    painter.paint(canvas, centred ? at - Offset(painter.width / 2, 0) : at);
   }
 
   @override
   bool shouldRepaint(_GgPainter old) =>
-      old.gg != gg || old.envelopeColor != envelopeColor;
+      old.gg != gg ||
+      old.envelopeColor != envelopeColor ||
+      !listEquals(old.ringLabels, ringLabels);
 }

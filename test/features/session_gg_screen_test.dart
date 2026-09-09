@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/session_gg_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/gg_plot.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/session_analysis.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
@@ -97,5 +100,54 @@ void main() {
 
     expect(find.text('No cornering data'), findsOneWidget);
     expect(find.byType(GgPlot), findsNothing);
+  });
+
+  group('the G ladder', () {
+    ApiSessionGg gg({required double peakG, required List<double> envelope}) {
+      return ApiSessionGg.fromJson(<String, Object?>{
+        'session_id': sessionId,
+        'aligned': true,
+        'peak_g': peakG,
+        'roundness': 0.5,
+        'sectors': <Map<String, Object?>>[
+          for (int i = 0; i < envelope.length; i++)
+            <String, Object?>{
+              'angle_rad': i * 2 * math.pi / envelope.length,
+              'envelope_g': envelope[i],
+              'sample_count': 100,
+            },
+        ],
+        'points': <Object?>[],
+      });
+    }
+
+    test('the outermost ring clears the envelope, not the 95th percentile', () {
+      // `peak_g` is p95, so an envelope drawn against it spills outside the
+      // circle and the plot reads as broken rather than as fast.
+      final List<double> rings = GgPlot.ringsFor(
+        gg(peakG: 1.18, envelope: <double>[0.94, 1.02, 1.11, 1.42]),
+      );
+
+      expect(rings.last, greaterThanOrEqualTo(1.42));
+    });
+
+    test('the ladder is readable figures, and never more than a handful', () {
+      for (final double peak in <double>[0.3, 0.8, 1.18, 2.4, 5.0]) {
+        final List<double> rings = GgPlot.ringsFor(
+          gg(peakG: peak, envelope: <double>[peak, peak, peak]),
+        );
+
+        expect(rings.length, inInclusiveRange(1, 4), reason: 'peak $peak');
+        expect(rings.last, greaterThanOrEqualTo(peak), reason: 'peak $peak');
+        // Evenly spaced off zero, so a driver can read a value off any ring.
+        for (int i = 0; i < rings.length; i++) {
+          expect(rings[i], closeTo(rings.first * (i + 1), 1e-9));
+        }
+      }
+    });
+
+    test('a session with no acceleration still gets a ladder', () {
+      expect(GgPlot.ringsFor(gg(peakG: 0, envelope: <double>[])), isNotEmpty);
+    });
   });
 }

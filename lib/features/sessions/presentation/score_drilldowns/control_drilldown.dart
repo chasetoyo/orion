@@ -21,9 +21,10 @@ import 'drilldown_common.dart';
 ///
 /// The score already *is* a picture, so this screen mostly gets out of its way:
 /// the g-g endpoint returns the exact envelope the score was computed from, and
-/// the empty wedges in it are the coaching moment. The scorer records a
+/// where that envelope caves in is the coaching moment. The scorer records a
 /// never-loaded direction as zero rather than skipping it, precisely so "the
-/// driver never braked while turning right" can be said out loud.
+/// driver never braked while turning right" can be said out loud — the outline
+/// pulling to the centre there says it without any shading behind it.
 ///
 /// **`aligned: false` suppresses the diagram entirely.** The axes are then the
 /// phone's own, the plot is a blob turned by however it was mounted, and a
@@ -112,15 +113,6 @@ class _Envelope extends StatelessWidget {
 
   final ApiSessionGg gg;
 
-  /// How small a wedge has to be, against the envelope's own largest, before
-  /// the plot draws it as never loaded.
-  ///
-  /// Relative rather than an absolute G figure, because the whole plot is
-  /// drawn against `peak_g` for exactly the same reason: a road car on street
-  /// tyres and a slick-shod track car have different envelopes and the same
-  /// question — did the driver reach everything this car has.
-  static const double _emptyFraction = 0.25;
-
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
@@ -132,11 +124,11 @@ class _Envelope extends StatelessWidget {
         children: <Widget>[
           GgPlot(
             gg: gg,
-            emptyFraction: _emptyFraction,
             brakingLabel: strings.ggAxisBraking,
             powerLabel: strings.ggAxisAccel,
             leftLabel: strings.ggAxisLeft,
             rightLabel: strings.ggAxisRight,
+            ringLabel: strings.cornerGForce,
           ),
           const SizedBox(height: AppSpacing.lg),
           Row(

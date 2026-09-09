@@ -101,6 +101,7 @@ class _Body extends StatelessWidget {
           powerLabel: strings.ggAxisAccel,
           leftLabel: strings.ggAxisLeft,
           rightLabel: strings.ggAxisRight,
+          ringLabel: strings.cornerGForce,
         ),
         const SizedBox(height: AppSpacing.lg),
         Row(
