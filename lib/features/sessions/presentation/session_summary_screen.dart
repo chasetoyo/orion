@@ -30,12 +30,18 @@ import 'widgets/free_drive_card.dart';
 import 'widgets/lap_quality_sheet.dart';
 import 'widgets/session_scores.dart';
 
-/// The gap between this screen's three sections — Scores, Statistics, Laps —
-/// and nothing else. Smaller than `RlSectionHeader`'s own default top inset,
-/// which is sized for a sheet's looser rhythm rather than three sections
-/// stacked on one scroll view; each header below overrides that default so
-/// this is the only source of the gap, not one of two stacking together.
+/// The gap between Statistics and Laps, and nothing else. Smaller than
+/// `RlSectionHeader`'s own default top inset, which is sized for a sheet's
+/// looser rhythm rather than three sections stacked on one scroll view; the
+/// Laps header below overrides that default so this is the only source of
+/// the gap, not one of two stacking together.
 const double _sectionGap = AppSpacing.lg;
+
+/// The gap between Scores and Statistics specifically — smaller again, since
+/// the breakdown grid's own chips already end in a card's worth of padding
+/// and a second full [_sectionGap] on top of that reads as more air than the
+/// other two sections carry between them.
+const double _scoresToStatsGap = AppSpacing.sm;
 
 /// A session's scored summary and lap list.
 class SessionSummaryScreen extends ConsumerWidget {
@@ -422,7 +428,7 @@ class _ScoredSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         SessionScores(sessionId: sessionId, summary: summary),
-        const SizedBox(height: _sectionGap),
+        const SizedBox(height: _scoresToStatsGap),
         RlSectionHeader(
           label: strings.sessionSummaryStatisticsSection,
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
