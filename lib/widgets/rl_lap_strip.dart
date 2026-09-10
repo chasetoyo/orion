@@ -107,7 +107,6 @@ class RlLapStrip extends StatefulWidget {
     required this.points,
     this.medianMs,
     this.bandMs,
-    this.bandLabel,
     this.trend,
     this.onTapLap,
     this.lapLabel,
@@ -122,11 +121,12 @@ class RlLapStrip extends StatefulWidget {
 
   /// The centre line, and the ± band shaded around it. Drawn only together:
   /// a band with no line has no centre to be a band around.
+  ///
+  /// **Carries no label of its own.** The figure it draws — "±0.42s around
+  /// 1:32.6" — is already the subtitle above the whole screen; a caption
+  /// repeating it here would be the same sentence printed twice.
   final int? medianMs;
   final int? bandMs;
-
-  /// Names the band above it — "median ±0.42s".
-  final String? bandLabel;
 
   final RlLapStripTrend? trend;
 
@@ -136,8 +136,8 @@ class RlLapStrip extends StatefulWidget {
   final void Function(int lapNumber)? onTapLap;
 
   /// Names the selected lap in the readout — "Lap 7". Supplied rather than
-  /// built here, like [bandLabel] and [RlLapStripTrend.label], so the strip
-  /// carries no copy of its own.
+  /// built here, like [RlLapStripTrend.label], so the strip carries no copy
+  /// of its own.
   final String Function(int lapNumber)? lapLabel;
 
   /// Tags the readout when the selected lap was left out of the score. The
@@ -189,16 +189,6 @@ class _RlLapStripState extends State<RlLapStrip> {
           value: LapTime.fromMilliseconds(selected.durationMs).shortLabel,
           note: selected.isClean ? null : widget.excludedLabel,
         ),
-        if (widget.bandLabel case final String label)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: Text(
-              label.toUpperCase(),
-              style: context.typography.labelSmall?.copyWith(
-                color: palette.inkFaint,
-              ),
-            ),
-          ),
         SizedBox(
           height: widget.height,
           child: LayoutBuilder(

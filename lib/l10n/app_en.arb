@@ -1328,17 +1328,13 @@
       "median": { "type": "String" }
     }
   },
-  "consistencyBandLabel": "median ±{spread}s",
-  "@consistencyBandLabel": {
-    "placeholders": { "spread": { "type": "String" } }
-  },
-  "consistencyLapsSection": "Every lap",
+  "consistencyLapsSection": "Lap Times",
   "consistencyRepeatSection": "Hardest to repeat",
-  "consistencySwing": "swings ±{seconds}s",
-  "@consistencySwing": {
+  "consistencySpread": "±{seconds}s spread",
+  "@consistencySpread": {
     "placeholders": { "seconds": { "type": "String" } }
   },
-  "consistencyLapRange": "lap {worst} to lap {best}",
+  "consistencyLapRange": "worst on lap {worst}, best on lap {best}",
   "@consistencyLapRange": {
     "placeholders": {
       "worst": { "type": "int" },

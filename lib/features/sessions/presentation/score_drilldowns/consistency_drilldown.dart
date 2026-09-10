@@ -156,12 +156,6 @@ class _LapStrip extends StatelessWidget {
         ],
         medianMs: spreadMs == null ? null : medianMs,
         bandMs: spreadMs,
-        bandLabel: switch (spreadMs) {
-          final int spread => strings.consistencyBandLabel(
-            DrilldownFormat.seconds(spread),
-          ),
-          null => null,
-        },
         onTapLap: (int lapNumber) {
           final StoredLap lap = closed.firstWhere(
             (StoredLap l) => l.lapNumber == lapNumber,
@@ -207,7 +201,7 @@ class _HardestToRepeat extends StatelessWidget {
             // Segment indices are zero-based on the wire; a driver counts
             // from one.
             label: strings.opportunitiesSegment(segment.segmentIndex + 1),
-            magnitude: strings.consistencySwing(
+            magnitude: strings.consistencySpread(
               DrilldownFormat.seconds(segment.spreadMs!),
             ),
             detail: switch (segment.worstAgainstBest) {

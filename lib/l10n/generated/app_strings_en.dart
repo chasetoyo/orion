@@ -2863,24 +2863,19 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String consistencyBandLabel(String spread) {
-    return 'median ±${spread}s';
-  }
-
-  @override
-  String get consistencyLapsSection => 'Every lap';
+  String get consistencyLapsSection => 'Lap Times';
 
   @override
   String get consistencyRepeatSection => 'Hardest to repeat';
 
   @override
-  String consistencySwing(String seconds) {
-    return 'swings ±${seconds}s';
+  String consistencySpread(String seconds) {
+    return '±${seconds}s spread';
   }
 
   @override
   String consistencyLapRange(int worst, int best) {
-    return 'lap $worst to lap $best';
+    return 'worst on lap $worst, best on lap $best';
   }
 
   @override

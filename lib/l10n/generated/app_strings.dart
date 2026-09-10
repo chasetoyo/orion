@@ -5006,16 +5006,10 @@ abstract class AppStrings {
   /// **'±{spread}s around {median}'**
   String consistencySpreadSummary(String spread, String median);
 
-  /// No description provided for @consistencyBandLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'median ±{spread}s'**
-  String consistencyBandLabel(String spread);
-
   /// No description provided for @consistencyLapsSection.
   ///
   /// In en, this message translates to:
-  /// **'Every lap'**
+  /// **'Lap Times'**
   String get consistencyLapsSection;
 
   /// No description provided for @consistencyRepeatSection.
@@ -5024,16 +5018,16 @@ abstract class AppStrings {
   /// **'Hardest to repeat'**
   String get consistencyRepeatSection;
 
-  /// No description provided for @consistencySwing.
+  /// No description provided for @consistencySpread.
   ///
   /// In en, this message translates to:
-  /// **'swings ±{seconds}s'**
-  String consistencySwing(String seconds);
+  /// **'±{seconds}s spread'**
+  String consistencySpread(String seconds);
 
   /// No description provided for @consistencyLapRange.
   ///
   /// In en, this message translates to:
-  /// **'lap {worst} to lap {best}'**
+  /// **'worst on lap {worst}, best on lap {best}'**
   String consistencyLapRange(int worst, int best);
 
   /// No description provided for @consistencySpreadUnrecorded.

@@ -409,8 +409,8 @@ void main() {
 
       // Segment 2 leads on spread (510ms) where segment 5 leads on loss —
       // the same array, ranked by Consistency's question rather than Pace's.
-      expect(find.text('swings ±0.51s'), findsOneWidget);
-      expect(find.text('lap 9 to lap 3'), findsOneWidget);
+      expect(find.text('±0.51s spread'), findsOneWidget);
+      expect(find.text('worst on lap 9, best on lap 3'), findsOneWidget);
       final DrilldownPlaces places = tester.widget<DrilldownPlaces>(
         find.byType(DrilldownPlaces),
       );
