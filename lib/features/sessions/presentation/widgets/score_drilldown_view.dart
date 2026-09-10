@@ -321,7 +321,7 @@ class DrilldownBlock extends StatelessWidget {
             color: context.palette.inkFaint,
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         child,
       ],
     );

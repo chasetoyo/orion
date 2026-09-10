@@ -13,10 +13,11 @@ import '../../../../services/api/models/driver_history.dart';
 
 /// Best lap per session, oldest to newest.
 ///
-/// **The y axis is inverted**: a quicker lap is a smaller number and belongs
-/// higher up, so the line rises as the driver improves. Getting this backwards
-/// would draw progress as decline, which is the one thing this chart must not
-/// do.
+/// **The y axis runs the way a clock does, the same convention `RlLapStrip`
+/// uses**: the quickest session sits at the origin and a slower one sits
+/// higher, so an improving driver's line falls toward the bottom of the plot
+/// rather than rising. Matching `RlLapStrip` means the two charts on the
+/// Improvement screen read the same way instead of arguing with each other.
 ///
 /// Points are evenly spaced by session rather than by date. Sessions arrive in
 /// clusters — three in one weekend, then nothing for two months — and a true
@@ -251,9 +252,10 @@ class _ProgressPainter extends CustomPainter {
     double xAt(int index) => points.length == 1
         ? left + width / 2
         : left + index / (points.length - 1) * width;
-    // Inverted: quickest at the top.
+    // The quickest session is the origin, at the foot of the axis — the same
+    // convention `RlLapStrip` draws lap times with.
     double yAt(int ms) =>
-        span <= 0 ? top + height / 2 : bottom - (slowest - ms) / span * height;
+        span <= 0 ? top + height / 2 : bottom - (ms - quickest) / span * height;
 
     canvas
       ..drawLine(
@@ -277,8 +279,8 @@ class _ProgressPainter extends CustomPainter {
     if (span <= 0) {
       _text(canvas, quickest, Offset(left - _labelGap, yAt(quickest)));
     } else {
-      _text(canvas, quickest, Offset(left - _labelGap, top));
-      _text(canvas, slowest, Offset(left - _labelGap, bottom));
+      _text(canvas, quickest, Offset(left - _labelGap, bottom));
+      _text(canvas, slowest, Offset(left - _labelGap, top));
     }
 
     final double cursorX = xAt(selected);

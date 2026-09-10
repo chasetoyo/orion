@@ -90,7 +90,8 @@ class RlLapStripTrend {
 /// as a line falling toward the bottom of the plot, which is the opposite of
 /// the "up is better" reflex — the fitted line is dashed and the slope is
 /// stated in words above the chart so the direction is never read off the
-/// shape alone. `ProgressChart` still puts its quickest lap at the top.
+/// shape alone. `ProgressChart` runs the same way, so the two charts on the
+/// Improvement screen agree with each other.
 ///
 /// The axis is framed on the laps themselves rather than zeroed: three
 /// ninety-second laps on a zero-based axis are three identical dots.
@@ -327,18 +328,25 @@ class _Readout extends StatelessWidget {
     return Padding(
       // Enough air under the block's own header that the axis label reads as
       // part of the chart rather than as a second title under the first.
-      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
       child: Row(
         children: <Widget>[
           // Expanded, not Flexible: a loose fit hands back the width its text
           // didn't use, and a Row packs that slack at the end — which lifts
           // the figure off the right edge it is supposed to be aligned to.
+          //
+          // Sentence case, not the block header's bold tracked-out caps — the
+          // two sit one padding away from each other, and matching styles
+          // read as the same title printed twice rather than as a section
+          // header with its chart underneath.
           if (axisLabel case final String label)
             Expanded(
               child: Text(
-                label.toUpperCase(),
+                label,
                 overflow: TextOverflow.ellipsis,
-                style: caption,
+                style: context.typography.bodySmall?.copyWith(
+                  color: palette.inkFaint,
+                ),
               ),
             )
           else
