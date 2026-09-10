@@ -568,31 +568,62 @@ void main() {
   });
 
   group('crash recovery', () {
-    test('a recording left open is closed and becomes uploadable', () async {
-      await store.startRecording(
-        id: 'crashed',
-        trackConfigId: 'config',
-        sessionType: SessionType.circuit,
-        startedAt: at(0),
-      );
-      await store.appendSamples('crashed', <RecordedSample>[
-        sample(lapNumber: 1, second: 5),
-      ]);
-      final ProviderContainer container = containerWith(
-        ScriptedHttpService(<Object?>[]),
-      );
+    test(
+      'a recording left open is closed as of its last sample, not now',
+      () async {
+        await store.startRecording(
+          id: 'crashed',
+          trackConfigId: 'config',
+          sessionType: SessionType.circuit,
+          startedAt: at(0),
+        );
+        await store.appendSamples('crashed', <RecordedSample>[
+          sample(lapNumber: 1, second: 5),
+        ]);
+        final ProviderContainer container = containerWith(
+          ScriptedHttpService(<Object?>[]),
+        );
 
-      expect(await store.nextPendingUpload(), isNull);
+        expect(await store.nextPendingUpload(), isNull);
 
-      await container
-          .read(recordingUploadControllerProvider.notifier)
-          .recoverInterrupted(now: at(600));
+        // The app relaunched long after the crash — none of that gap belongs
+        // to the drive.
+        await container
+            .read(recordingUploadControllerProvider.notifier)
+            .recoverInterrupted(now: at(600));
 
-      final RecordedSession recording = (await store.recordingById('crashed'))!;
-      expect(recording.uploadState, RecordingUploadState.pending);
-      expect(recording.endedAt, at(600));
-      expect(await store.nextPendingUpload(), isNotNull);
-    });
+        final RecordedSession recording = (await store.recordingById(
+          'crashed',
+        ))!;
+        expect(recording.uploadState, RecordingUploadState.pending);
+        expect(recording.endedAt, at(5));
+        expect(await store.nextPendingUpload(), isNotNull);
+      },
+    );
+
+    test(
+      'a recording left open with no samples at all falls back to now',
+      () async {
+        await store.startRecording(
+          id: 'crashed-empty',
+          trackConfigId: 'config',
+          sessionType: SessionType.circuit,
+          startedAt: at(0),
+        );
+        final ProviderContainer container = containerWith(
+          ScriptedHttpService(<Object?>[]),
+        );
+
+        await container
+            .read(recordingUploadControllerProvider.notifier)
+            .recoverInterrupted(now: at(600));
+
+        final RecordedSession recording = (await store.recordingById(
+          'crashed-empty',
+        ))!;
+        expect(recording.endedAt, at(600));
+      },
+    );
 
     test(
       'an upload the app was killed inside is sent on the next launch',
