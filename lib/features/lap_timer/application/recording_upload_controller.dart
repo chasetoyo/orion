@@ -41,6 +41,9 @@ class RecordingUploadController extends Notifier<bool> {
   ///
   /// * [RecordingUploadState.recording] — the app died mid-drive. Closing it
   ///   makes its samples uploadable; an interrupted session is a real drive.
+  ///   Closed as of its last sample, not as of this launch — a driver who
+  ///   force-quits mid-session and reopens the app three days later must not
+  ///   have that session report three days of duration.
   /// * [RecordingUploadState.uploading] — the app died mid-request. Nothing
   ///   retries that state and the screen offers no way out of it, so the card
   ///   sits at "uploading" for good. It goes back to pending.
@@ -59,7 +62,15 @@ class RecordingUploadController extends Notifier<bool> {
     final List<RecordedSession> interrupted = await _store
         .interruptedRecordings();
     for (final RecordedSession recording in interrupted) {
-      await _store.finishRecording(recording.id, now ?? DateTime.now().toUtc());
+      final List<RecordedSample> samples = await _store.samplesFor(
+        recording.id,
+      );
+      // Empty only when the crash landed before the first flush — nothing was
+      // ever driven, so there is no better instant than now to close it with.
+      final DateTime endedAt = samples.isEmpty
+          ? now ?? DateTime.now().toUtc()
+          : samples.last.recordedAt;
+      await _store.finishRecording(recording.id, endedAt);
     }
 
     for (final RecordedSession recording in await _store.stalledUploads()) {
