@@ -80,7 +80,7 @@ class ConsistencyDrilldown extends ConsumerWidget {
           spreadMs: spreadMs,
           medianMs: medianMs,
         ),
-        _HardestToRepeat(
+        _LeastConsistent(
           sessionId: sessionId,
           opportunities: opportunities.valueOrNull,
         ),
@@ -169,14 +169,15 @@ class _LapStrip extends StatelessWidget {
   }
 }
 
-/// The segments the driver cannot repeat, ranked by how much they swing.
+/// The segments with the widest lap-to-lap spread — where the driver's time
+/// through that stretch varies most from one attempt to the next.
 ///
 /// **A different order from the Pace screen, over the same array.** `loss_ms`
 /// asks how much time is available in a segment; `spread_ms` asks how reliably
 /// it is driven at all. A segment can be repeatable and slow, or quick on its
 /// day and wildly variable, and the two want different practice.
-class _HardestToRepeat extends StatelessWidget {
-  const _HardestToRepeat({
+class _LeastConsistent extends StatelessWidget {
+  const _LeastConsistent({
     required this.sessionId,
     required this.opportunities,
   });

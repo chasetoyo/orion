@@ -1329,7 +1329,7 @@
     }
   },
   "consistencyLapsSection": "Lap Times",
-  "consistencyRepeatSection": "Hardest to repeat",
+  "consistencyRepeatSection": "Least consistent",
   "consistencySpread": "±{seconds}s spread",
   "@consistencySpread": {
     "placeholders": { "seconds": { "type": "String" } }

@@ -2866,7 +2866,7 @@ class AppStringsEn extends AppStrings {
   String get consistencyLapsSection => 'Lap Times';
 
   @override
-  String get consistencyRepeatSection => 'Hardest to repeat';
+  String get consistencyRepeatSection => 'Least consistent';
 
   @override
   String consistencySpread(String seconds) {

@@ -5015,7 +5015,7 @@ abstract class AppStrings {
   /// No description provided for @consistencyRepeatSection.
   ///
   /// In en, this message translates to:
-  /// **'Hardest to repeat'**
+  /// **'Least consistent'**
   String get consistencyRepeatSection;
 
   /// No description provided for @consistencySpread.
