@@ -5,8 +5,8 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/score_drilldown.dart';
-import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/score_drilldowns/score_drilldown_screen.dart';
+import 'package:orion/features/sessions/presentation/session_laps_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -320,7 +320,7 @@ void main() {
     expect(lap2.isWorst, isTrue);
   });
 
-  testWidgets('tapping a closed lap bar pushes lap playback', (
+  testWidgets('the chart is one target, and it opens the laps screen', (
     WidgetTester tester,
   ) async {
     await store.upsertLaps(sessionId, <ApiLap>[
@@ -329,34 +329,27 @@ void main() {
       ),
     ]);
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          <Object?>[summaryComputingJson()],
+          routes: <String, Object?>{'/segments': segmentsJson()},
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    tester.widget<RlLapBarChart>(find.byType(RlLapBarChart)).onTapLap?.call(1);
+    // A row that opened a screen taught nobody it could: there was nothing on
+    // it saying so. The disclosure mark sits over the whole chart instead.
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+
+    await tester.tap(find.byType(RlLapBarChart));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LapPlaybackScreen), findsOneWidget);
+    expect(find.byType(SessionLapsScreen), findsOneWidget);
   });
 
-  testWidgets('an unclosed lap bar is not tappable to playback', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(
-        lapJson(lapNumber: 1, id: 'lap-1', quality: 'clean'),
-      ), // no duration
-    ]);
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    tester.widget<RlLapBarChart>(find.byType(RlLapBarChart)).onTapLap?.call(1);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LapPlaybackScreen), findsNothing);
-  });
-
-  testWidgets('a non-clean lap bar explains itself on tap', (
+  testWidgets('a non-clean lap is still marked on the chart', (
     WidgetTester tester,
   ) async {
     await store.upsertLaps(sessionId, <ApiLap>[
@@ -384,17 +377,6 @@ void main() {
       chart.bars.firstWhere((RlLapBar b) => b.lapNumber == 2).isClean,
       isFalse,
     );
-
-    chart.onTapLap?.call(2);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('lost to something other than'), findsOneWidget);
-    // The server's own sentence is English and unlocalized, so it supports the
-    // translated copy rather than standing in for it.
-    expect(
-      find.text('segment 3 was 4.1s slower than the median'),
-      findsOneWidget,
-    );
   });
 
   testWidgets('an unjudged lap does not read as clean', (
@@ -416,11 +398,5 @@ void main() {
       chart.bars.firstWhere((RlLapBar b) => b.lapNumber == 1).isClean,
       isFalse,
     );
-
-    chart.onTapLap?.call(1);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LapPlaybackScreen), findsNothing);
-    expect(find.textContaining("hasn't been judged"), findsOneWidget);
   });
 }

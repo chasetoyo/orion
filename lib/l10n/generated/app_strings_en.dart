@@ -936,6 +936,37 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get lapsTitle => 'Laps';
+
+  @override
+  String get lapsSplitsSection => 'Splits';
+
+  @override
+  String get lapsSplitsHint => 'Your quickest time in each segment is marked.';
+
+  @override
+  String lapsSplitsSegment(int number) {
+    return 'S$number';
+  }
+
+  @override
+  String get lapsSplitsIdeal => 'Ideal';
+
+  @override
+  String get lapsCompareAction => 'Compare two laps';
+
+  @override
+  String get lapsCompareDetail => 'Lay one lap over another on the map.';
+
+  @override
+  String get lapsCompareTitle => 'Compare laps';
+
+  @override
+  String lapsCompareVersus(int number) {
+    return 'vs lap $number';
+  }
+
+  @override
   String get analysisTitle => 'Coaching';
 
   @override

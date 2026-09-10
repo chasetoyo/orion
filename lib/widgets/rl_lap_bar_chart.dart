@@ -7,6 +7,7 @@ import '../core/theme/app_typography.dart';
 import '../core/units/lap_time.dart';
 import '../core/units/measurement_labels.dart';
 import '../l10n/generated/app_strings.dart';
+import 'rl_pressable.dart';
 
 /// One row: a lap's number, its time, and how it should read against the
 /// rest.
@@ -65,18 +66,30 @@ class RlLapBar {
 /// on the same footing as the rest, so a bar for it would be a comparison
 /// that doesn't hold. It keeps its place in the table so the columns still
 /// line up.
+///
+/// **The chart is one target, not a column of them.** A row is a bar and a
+/// time, with nothing about it that says it can be pressed — a driver who
+/// never tried would never learn the rows led anywhere. [onTap] puts a single
+/// disclosure mark at the top right and makes the whole chart open the same
+/// place, which is a promise the layout can actually keep.
 class RlLapBarChart extends StatelessWidget {
-  const RlLapBarChart({required this.bars, this.onTapLap, super.key});
+  const RlLapBarChart({required this.bars, this.onTap, super.key});
 
   final List<RlLapBar> bars;
 
-  final ValueChanged<int>? onTapLap;
+  /// Opens the fuller lap analysis. Null leaves the chart inert, and drops the
+  /// disclosure mark with it.
+  final VoidCallback? onTap;
 
   static const double _barHeight = 22;
   static const double _barRadius = 4;
   static const double _numberWidth = 40;
   static const double _timeWidth = 64;
   static const double _deltaWidth = 56;
+
+  /// The gutter the disclosure mark sits in, reserved on every row so the
+  /// delta column stays under its own heading rather than shifting left of it.
+  static const double _disclosureWidth = 20;
 
   @override
   Widget build(BuildContext context) {
@@ -102,9 +115,10 @@ class RlLapBarChart extends StatelessWidget {
       if (d.milliseconds > slowest) slowest = d.milliseconds;
     }
 
-    return Column(
+    final AppStrings strings = context.strings;
+    final Widget content = Column(
       children: <Widget>[
-        _ColumnHeaders(strings: context.strings),
+        _ColumnHeaders(strings: strings, showsDisclosure: onTap != null),
         const SizedBox(height: AppSpacing.xs),
         for (final RlLapBar bar in bars) ...<Widget>[
           _LapBarRow(
@@ -117,11 +131,25 @@ class RlLapBarChart extends StatelessWidget {
                 ? null
                 : _deltaOf(bar.duration, best),
             timeTone: _toneOf(context.palette, bar),
-            onTap: onTapLap == null ? null : () => onTapLap!(bar.lapNumber),
+            reservesDisclosure: onTap != null,
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
       ],
+    );
+
+    if (onTap == null) return content;
+    // A wash behind the rows rather than a scrim over them: the scrim is
+    // clipped to a rounded rect, and this chart's headings sit hard against
+    // its own corners with no padding of their own to lose.
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.99,
+      darkenOnPress: false,
+      highlight: context.palette.ink.withValues(alpha: 0.05),
+      highlightRadius: AppRadii.md,
+      semanticLabel: strings.sessionSummaryLapsSection,
+      child: content,
     );
   }
 
@@ -137,9 +165,10 @@ class RlLapBarChart extends StatelessWidget {
 }
 
 class _ColumnHeaders extends StatelessWidget {
-  const _ColumnHeaders({required this.strings});
+  const _ColumnHeaders({required this.strings, required this.showsDisclosure});
 
   final AppStrings strings;
+  final bool showsDisclosure;
 
   @override
   Widget build(BuildContext context) {
@@ -175,6 +204,18 @@ class _ColumnHeaders extends StatelessWidget {
             style: style,
           ),
         ),
+        if (showsDisclosure)
+          SizedBox(
+            width: RlLapBarChart._disclosureWidth,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: context.palette.inkFaint,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -187,7 +228,7 @@ class _LapBarRow extends StatelessWidget {
     required this.fraction,
     required this.delta,
     required this.timeTone,
-    this.onTap,
+    required this.reservesDisclosure,
   });
 
   final String label;
@@ -200,13 +241,15 @@ class _LapBarRow extends StatelessWidget {
   /// Colours the time and its delta only. Green, red, or dimmed says what
   /// happened; the bar itself only says how long, so it stays one colour.
   final Color timeTone;
-  final VoidCallback? onTap;
+
+  /// Keeps the header's disclosure gutter clear on this row too.
+  final bool reservesDisclosure;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
 
-    final Widget content = Row(
+    return Row(
       children: <Widget>[
         SizedBox(
           width: RlLapBarChart._numberWidth,
@@ -258,14 +301,9 @@ class _LapBarRow extends StatelessWidget {
             ),
           ),
         ),
+        if (reservesDisclosure)
+          const SizedBox(width: RlLapBarChart._disclosureWidth),
       ],
-    );
-
-    if (onTap == null) return content;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: content,
     );
   }
 }

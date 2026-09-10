@@ -24,10 +24,9 @@ import '../../settings/application/units_controller.dart';
 import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
 import '../application/sessions_providers.dart';
-import 'lap_playback_screen.dart';
+import 'session_laps_screen.dart';
 import 'widgets/analysis_menu_sheet.dart';
 import 'widgets/free_drive_card.dart';
-import 'widgets/lap_quality_sheet.dart';
 import 'widgets/session_scores.dart';
 
 /// The gap between Statistics and Laps, and nothing else. Smaller than
@@ -307,19 +306,6 @@ class _SummaryBody extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final BestAndWorstLap bestWorst = LapAnalysis.bestAndWorstLap(laps);
 
-    void onTapLap(int lapNumber) {
-      final StoredLap lap = laps.firstWhere(
-        (StoredLap l) => l.lapNumber == lapNumber,
-      );
-      if (!lap.quality.isClean) {
-        showLapQualitySheet(context, lap);
-      } else if (lap.isClosed) {
-        Navigator.of(context).push(
-          LapPlaybackScreen.route(sessionId: sessionId, lapNumber: lapNumber),
-        );
-      }
-    }
-
     return <Widget>[
       // No top inset here — the Laps header above already ends in its own
       // bottom spacing, matching the Statistics header's gap to its grid
@@ -343,7 +329,13 @@ class _SummaryBody extends ConsumerWidget {
                     isOutLap: lap.isOutLap,
                   ),
               ],
-              onTapLap: onTapLap,
+              // The whole chart, not the rows: a lap's own detail — its
+              // segment times, its playback, the map it can be laid over
+              // another lap on — is a screen, and this card is the one place
+              // it is announced.
+              onTap: () => Navigator.of(
+                context,
+              ).push(SessionLapsScreen.route(sessionId)),
             ),
           ),
         ),

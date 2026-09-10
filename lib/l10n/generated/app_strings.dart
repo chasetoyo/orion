@@ -1714,6 +1714,60 @@ abstract class AppStrings {
   /// **'Lap {number}'**
   String sessionSummaryLapNumber(int number);
 
+  /// No description provided for @lapsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Laps'**
+  String get lapsTitle;
+
+  /// No description provided for @lapsSplitsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits'**
+  String get lapsSplitsSection;
+
+  /// No description provided for @lapsSplitsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quickest time in each segment is marked.'**
+  String get lapsSplitsHint;
+
+  /// Column heading for one segment of the lap, numbered from one.
+  ///
+  /// In en, this message translates to:
+  /// **'S{number}'**
+  String lapsSplitsSegment(int number);
+
+  /// Row label for the lap assembled from the quickest time in every segment. Short because it shares the lap-number column.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideal'**
+  String get lapsSplitsIdeal;
+
+  /// No description provided for @lapsCompareAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare two laps'**
+  String get lapsCompareAction;
+
+  /// No description provided for @lapsCompareDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Lay one lap over another on the map.'**
+  String get lapsCompareDetail;
+
+  /// No description provided for @lapsCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare laps'**
+  String get lapsCompareTitle;
+
+  /// The second wheel of the comparison picker. It names its own role so the two wheels don't need headings.
+  ///
+  /// In en, this message translates to:
+  /// **'vs lap {number}'**
+  String lapsCompareVersus(int number);
+
   /// No description provided for @analysisTitle.
   ///
   /// In en, this message translates to:

@@ -383,6 +383,27 @@
     "placeholders": { "number": { "type": "int" } }
   },
 
+  "lapsTitle": "Laps",
+  "lapsSplitsSection": "Splits",
+  "lapsSplitsHint": "Your quickest time in each segment is marked.",
+  "lapsSplitsSegment": "S{number}",
+  "@lapsSplitsSegment": {
+    "description": "Column heading for one segment of the lap, numbered from one.",
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "lapsSplitsIdeal": "Ideal",
+  "@lapsSplitsIdeal": {
+    "description": "Row label for the lap assembled from the quickest time in every segment. Short because it shares the lap-number column."
+  },
+  "lapsCompareAction": "Compare two laps",
+  "lapsCompareDetail": "Lay one lap over another on the map.",
+  "lapsCompareTitle": "Compare laps",
+  "lapsCompareVersus": "vs lap {number}",
+  "@lapsCompareVersus": {
+    "description": "The second wheel of the comparison picker. It names its own role so the two wheels don't need headings.",
+    "placeholders": { "number": { "type": "int" } }
+  },
+
   "analysisTitle": "Coaching",
   "analysisAction": "Coaching",
   "analysisRunTitle": "Analyse this session",
