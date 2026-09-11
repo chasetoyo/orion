@@ -18,6 +18,11 @@ class FakeRecordingStore implements RecordingStore {
   final Map<String, RecordedSession> _sessions = <String, RecordedSession>{};
   final Map<String, List<RecordedSample>> _samples =
       <String, List<RecordedSample>>{};
+
+  /// Laps by recording, keyed by lap number so re-opening one replaces it
+  /// rather than adding a duplicate, as the primary key does in drift.
+  final Map<String, Map<int, RecordedLap>> _laps =
+      <String, Map<int, RecordedLap>>{};
   final StreamController<List<RecordedSession>> _recordings =
       StreamController<List<RecordedSession>>.broadcast();
 
@@ -58,6 +63,51 @@ class FakeRecordingStore implements RecordingStore {
     _samples.putIfAbsent(recordingId, () => <RecordedSample>[]).addAll(samples);
     _touch(recordingId);
     _emit();
+  }
+
+  @override
+  Future<void> openLap(
+    String recordingId, {
+    required int lapNumber,
+    required DateTime startedAt,
+  }) async {
+    final Map<int, RecordedLap> laps = _laps.putIfAbsent(
+      recordingId,
+      () => <int, RecordedLap>{},
+    );
+    final RecordedLap? existing = laps[lapNumber];
+    laps[lapNumber] = RecordedLap(
+      lapNumber: lapNumber,
+      startedAt: startedAt,
+      endedAt: existing?.endedAt,
+      durationMs: existing?.durationMs,
+    );
+  }
+
+  @override
+  Future<void> closeLap(
+    String recordingId, {
+    required int lapNumber,
+    required DateTime endedAt,
+    required int durationMs,
+  }) async {
+    final RecordedLap? existing = _laps[recordingId]?[lapNumber];
+    if (existing == null) return;
+    _laps[recordingId]![lapNumber] = RecordedLap(
+      lapNumber: lapNumber,
+      startedAt: existing.startedAt,
+      endedAt: endedAt,
+      durationMs: durationMs,
+    );
+  }
+
+  @override
+  Future<List<RecordedLap>> lapsFor(String recordingId) async {
+    final List<RecordedLap> laps = (_laps[recordingId] ?? <int, RecordedLap>{})
+        .values
+        .toList();
+    return laps
+      ..sort((RecordedLap a, RecordedLap b) => a.lapNumber - b.lapNumber);
   }
 
   @override
@@ -148,6 +198,7 @@ class FakeRecordingStore implements RecordingStore {
   Future<void> deleteRecording(String recordingId) async {
     _sessions.remove(recordingId);
     _samples.remove(recordingId);
+    _laps.remove(recordingId);
     _emit();
   }
 

@@ -181,10 +181,17 @@ class RecordingUploadController extends Notifier<bool> {
       return true;
     }
 
+    // The device's own lap timing, which the server would otherwise guess
+    // back out of the sample bounds. Empty for a recording made before these
+    // were kept, and for one whose crossings were lost — both upload fine
+    // without it, on the terms they always had.
+    final List<RecordedLap> laps = await _store.lapsFor(recording.id);
+
     final Result<ApiSession> result = await _api.backfill(
       BackfillRequest.fromRecording(
         recording: recording,
         samples: samples,
+        laps: laps,
         endedAt: DateTime.now().toUtc(),
       ),
     );
@@ -245,6 +252,12 @@ class RecordingUploadController extends Notifier<bool> {
   ///   recordings queued must not park all six.
   /// * 413 is the one permanent 4xx worth expecting from a long session, and
   ///   only until chunked upload lands.
+  /// * A 400 naming a lap — `lap 3 is unclosed but is not the last lap` and
+  ///   its siblings — is permanent in the same way, and means the recorder's
+  ///   lap bookkeeping is wrong rather than that the upload was unlucky.
+  ///   `BackfillRequest` checks those rules before sending precisely so this
+  ///   does not happen; one arriving anyway is a bug, and the server message
+  ///   in the log below names it.
   static RecordingUploadState _stateFor(AppFailure failure) {
     if (failure case ServerFailure(:final int statusCode)
         when statusCode >= 400 &&

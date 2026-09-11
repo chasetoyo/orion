@@ -72,6 +72,72 @@ class DriftRecordingStore implements RecordingStore {
   }
 
   @override
+  Future<void> openLap(
+    String recordingId, {
+    required int lapNumber,
+    required DateTime startedAt,
+  }) async {
+    await _db
+        .into(_db.recordedLapRows)
+        .insert(
+          RecordedLapRowsCompanion.insert(
+            recordingId: recordingId,
+            lapNumber: lapNumber,
+            startedAt: startedAt,
+          ),
+          // The companion names only `startedAt`, so a conflict updates that
+          // and leaves a close already written alone.
+          onConflict: DoUpdate(
+            (_) =>
+                RecordedLapRowsCompanion(startedAt: Value<DateTime>(startedAt)),
+          ),
+        );
+  }
+
+  @override
+  Future<void> closeLap(
+    String recordingId, {
+    required int lapNumber,
+    required DateTime endedAt,
+    required int durationMs,
+  }) async {
+    await (_db.update(_db.recordedLapRows)..where(
+          ($RecordedLapRowsTable t) =>
+              t.recordingId.equals(recordingId) & t.lapNumber.equals(lapNumber),
+        ))
+        .write(
+          RecordedLapRowsCompanion(
+            endedAt: Value<DateTime?>(endedAt),
+            durationMs: Value<int?>(durationMs),
+          ),
+        );
+  }
+
+  @override
+  Future<List<RecordedLap>> lapsFor(String recordingId) async {
+    final List<RecordedLapRow> rows =
+        await (_db.select(_db.recordedLapRows)
+              ..where(
+                ($RecordedLapRowsTable t) => t.recordingId.equals(recordingId),
+              )
+              ..orderBy(<OrderClauseGenerator<$RecordedLapRowsTable>>[
+                ($RecordedLapRowsTable t) =>
+                    OrderingTerm(expression: t.lapNumber),
+              ]))
+            .get();
+
+    return <RecordedLap>[
+      for (final RecordedLapRow row in rows)
+        RecordedLap(
+          lapNumber: row.lapNumber,
+          startedAt: row.startedAt.toUtc(),
+          endedAt: row.endedAt?.toUtc(),
+          durationMs: row.durationMs,
+        ),
+    ];
+  }
+
+  @override
   Future<void> finishRecording(String recordingId, DateTime endedAt) async {
     await (_db.update(
       _db.recordedSessionRows,
@@ -191,6 +257,10 @@ class DriftRecordingStore implements RecordingStore {
     await _db.transaction(() async {
       await (_db.delete(_db.recordedSampleRows)..where(
             ($RecordedSampleRowsTable t) => t.recordingId.equals(recordingId),
+          ))
+          .go();
+      await (_db.delete(_db.recordedLapRows)..where(
+            ($RecordedLapRowsTable t) => t.recordingId.equals(recordingId),
           ))
           .go();
       await (_db.delete(

@@ -15,9 +15,10 @@ part 'app_database.g.dart';
 /// * **Cache** — [TrackRows], [TrackConfigRows], [SessionRows],
 ///   [SessionSummaryRows], [LapRows], [SampleRows]. Copies of server-owned
 ///   rows, all re-fetchable. Dropping them costs one re-sync.
-/// * **Locally authored** — [RecordedSessionRows], [RecordedSampleRows]. A
-///   session recorded at a track and not yet uploaded exists *only* here.
-///   Dropping them destroys a drive that cannot be recovered from anywhere.
+/// * **Locally authored** — [RecordedSessionRows], [RecordedLapRows],
+///   [RecordedSampleRows]. A session recorded at a track and not yet uploaded
+///   exists *only* here. Dropping them destroys a drive that cannot be
+///   recovered from anywhere.
 ///
 /// Schema v2 and earlier were cache-only, and `onUpgrade` was allowed to drop
 /// and rebuild everything. Schema v3 introduced the recording tables and ended
@@ -33,6 +34,7 @@ part 'app_database.g.dart';
     LapRows,
     SampleRows,
     RecordedSessionRows,
+    RecordedLapRows,
     RecordedSampleRows,
   ],
 )
@@ -47,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   static const String _databaseName = 'orion';
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -104,6 +106,19 @@ class AppDatabase extends _$AppDatabase {
       // will accept rather than becoming a 400 nobody can fix.
       if (from >= 3 && from < 8) {
         await m.addColumn(recordedSessionRows, recordedSessionRows.sessionType);
+      }
+
+      // v12 gave recordings their own lap table, so the exact times the device
+      // measured can be uploaded instead of the server guessing them back out
+      // of sample bounds. Created, never dropped — and unconditional on the
+      // branch above, since a device arriving from before v3 needs it too.
+      //
+      // A recording already waiting to upload gets no rows here and none can
+      // be invented for it: its crossings were never written down. It uploads
+      // exactly as it would have before, which is what omitting `laps` means
+      // to Perseus.
+      if (from < 12) {
+        await m.createTable(recordedLapRows);
       }
     },
   );

@@ -315,3 +315,21 @@ than a screen.
 false`), so `updated_after` can only add or change rows. `TrackSyncController`
 compensates with a weekly full rebuild; drop it if Perseus starts sending
 tombstones.
+
+**Lap timing is the client's to report, not the server's to infer.** Perseus
+can only rebuild a lap from `MIN`/`MAX` of the samples carrying its number,
+which loses the gap between laps and cannot tell a finished lap from an
+abandoned one. So `RecordedLapRows` records every boundary as it happens and
+`BackfillRequest` sends the `laps` array:
+
+* A lap is closed **by a crossing and by nothing else.** Stopping the recorder
+  never closes the lap that was running. That unclosed last lap is the in-lap,
+  and marking it finished is how a half-lap becomes a personal best and then
+  the benchmark for every later session at the track.
+* `duration_ms` is the interval the timer measured and the driver was shown,
+  to the millisecond. Never `ended_at - started_at` recomputed.
+* Every lap goes, lap 0 included; any lap omitted falls back to sample bounds.
+* The array must satisfy the server's rules before it is sent
+  (`BackfillRequest._rejectionReason`). A 400 rejects the whole upload and
+  parks the drive in `failed`, so a bookkeeping bug drops the lap timing and
+  keeps the session, rather than the other way round.

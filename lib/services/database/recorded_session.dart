@@ -114,6 +114,72 @@ class RecordedSession {
   int get hashCode => id.hashCode;
 }
 
+/// One lap, as the on-device timer measured it.
+///
+/// **The device is the authority on lap timing, not the server.** Perseus can
+/// only reconstruct a lap from the samples it was sent — `MIN(recorded_at)` to
+/// `MAX(recorded_at)` — which throws away the gap between a lap's last sample
+/// and the next lap's first, and cannot tell a lap that crossed the line from
+/// one that merely stopped recording. Both answers are wrong in the same
+/// direction: too short. The second is the dangerous one, because a truncated
+/// in-lap wins the best-lap comparison and becomes the benchmark every later
+/// session at that track is scored against.
+///
+/// Only [LapCrossingDetector] knows the difference, so these rows are written
+/// as the laps happen and uploaded alongside the samples.
+@immutable
+class RecordedLap {
+  const RecordedLap({
+    required this.lapNumber,
+    required this.startedAt,
+    this.endedAt,
+    this.durationMs,
+  });
+
+  /// `0` is the out-lap, matching [RecordedSample.lapNumber] and the backend's
+  /// own convention. The server pairs the two by this number.
+  final int lapNumber;
+
+  /// For lap 0 the instant the driver armed the timer; for every other lap the
+  /// interpolated instant of the crossing that opened it.
+  final DateTime startedAt;
+
+  /// Null when the lap never crossed the line — the drive back to the pits.
+  ///
+  /// **A lap is closed by a crossing and by nothing else.** Stopping the
+  /// recorder does not close the lap that was running, because the driver did
+  /// not finish it, and reporting it closed is precisely how a 40-second
+  /// half-lap becomes a personal best.
+  final DateTime? endedAt;
+
+  /// The interval the timer measured, and the number the driver was shown.
+  ///
+  /// Sent rather than left to the server to subtract [startedAt] from
+  /// [endedAt]: a duration measured on-device survives a clock the absolute
+  /// timestamps do not. Null exactly when [endedAt] is — the server rejects a
+  /// duration on a lap that never ended.
+  final int? durationMs;
+
+  bool get isClosed => endedAt != null;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecordedLap &&
+          other.lapNumber == lapNumber &&
+          other.startedAt == startedAt &&
+          other.endedAt == endedAt &&
+          other.durationMs == durationMs;
+
+  @override
+  int get hashCode => Object.hash(lapNumber, startedAt, endedAt, durationMs);
+
+  @override
+  String toString() =>
+      'RecordedLap($lapNumber, ${startedAt.toIso8601String()} → '
+      '${endedAt?.toIso8601String() ?? 'open'}, ${durationMs ?? '-'} ms)';
+}
+
 /// One recorded GPS fix.
 @immutable
 class RecordedSample {

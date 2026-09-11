@@ -79,6 +79,13 @@ class LapTimerSetup {
   bool get timesLaps => startLine != null;
 }
 
+/// A crossing, as the two laps it touches: the one it ended and the one it
+/// began. Lifted out of [SessionRecorder._applyCrossing] so the state change
+/// stays synchronous and the disk write happens after the screen has been
+/// told — a lap boundary is one event, and writing it as two independent
+/// updates would let a crash land between them.
+typedef _LapBoundary = ({int closed, DateTime from, DateTime at, int opened});
+
 /// Records a session and times its laps.
 ///
 /// Headless on purpose: it owns no widgets, holds no `BuildContext`, and
@@ -250,6 +257,12 @@ class SessionRecorder extends Notifier<LapTimerState> {
       return;
     }
 
+    // The out-lap opens with the session. It is lap 0 and the server excludes
+    // it from analysis, but it still needs its timing sent: the alternative is
+    // the server deriving it from sample bounds, which is the lossy answer
+    // every lap here exists to replace.
+    await _openLap(id, lapNumber: 0, startedAt: startedAt);
+
     _setup = setup;
     // **Left null for an untimed session, and that is the whole mechanism.**
     // With no detector `_applyCrossing` never fires, the phase never leaves
@@ -403,8 +416,21 @@ class SessionRecorder extends Notifier<LapTimerState> {
     }
 
     final DateTime? crossing = _detector?.offer(fix);
+    // Captured before the state moves on, because closing a lap needs the
+    // start [_applyCrossing] is about to overwrite.
+    _LapBoundary? boundary;
     if (crossing != null) {
+      final int closed = next.currentLapNumber;
+      final DateTime? from = next.currentLapStartedAt;
       next = _applyCrossing(next, crossing);
+      if (from != null) {
+        boundary = (
+          closed: closed,
+          from: from,
+          at: crossing,
+          opened: next.currentLapNumber,
+        );
+      }
     }
     next = _applyCrossingDebug(next);
 
@@ -422,10 +448,62 @@ class SessionRecorder extends Notifier<LapTimerState> {
     );
 
     _set(next);
+    if (boundary != null) await _recordLapBoundary(boundary);
     await _flush();
 
     if (next.isOutsideBounds && _hasLeftForGood(fix.timestamp)) {
       await stop();
+    }
+  }
+
+  /// Writes a crossing down: the lap it finished, and the one it started.
+  ///
+  /// The duration is the same subtraction [_applyCrossing] shows the driver,
+  /// so the number Perseus stores is the number that was on the phone. It is
+  /// deliberately not left for the server to recompute from the two
+  /// timestamps: those cross a device clock, and this does not.
+  Future<void> _recordLapBoundary(_LapBoundary boundary) async {
+    final String? id = state.recordingId;
+    if (id == null) return;
+
+    // A lap cannot have taken no time, and the server rejects the whole
+    // upload over one that claims to. Only ever reachable on the out-lap:
+    // every later crossing is held off by `minimumLapInterval`, but the first
+    // has no floor, so a driver who arms the timer while already on the line
+    // can close lap 0 in under a millisecond.
+    final int measured = boundary.at.difference(boundary.from).inMilliseconds;
+    try {
+      await _store.closeLap(
+        id,
+        lapNumber: boundary.closed,
+        endedAt: boundary.at,
+        durationMs: math.max(1, measured),
+      );
+    } catch (error) {
+      debugPrint('Orion: could not close lap ${boundary.closed}: $error');
+    }
+    await _openLap(id, lapNumber: boundary.opened, startedAt: boundary.at);
+  }
+
+  /// Opens a lap, and treats failing to as a bad day rather than a disaster.
+  ///
+  /// A lap that never reaches the table simply isn't sent, and Perseus falls
+  /// back to sample-derived bounds for that one lap. Losing a drive over a
+  /// failed write to a table that only improves the drive's timing would be
+  /// the wrong trade by a mile.
+  Future<void> _openLap(
+    String recordingId, {
+    required int lapNumber,
+    required DateTime startedAt,
+  }) async {
+    try {
+      await _store.openLap(
+        recordingId,
+        lapNumber: lapNumber,
+        startedAt: startedAt,
+      );
+    } catch (error) {
+      debugPrint('Orion: could not open lap $lapNumber: $error');
     }
   }
 
