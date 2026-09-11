@@ -291,7 +291,7 @@ void main() {
       expect(find.byType(RlLapStrip), findsOneWidget);
       // The chart is a block like any other and says what it is: the app bar
       // carries the score's name, so nothing else on the screen has to.
-      expect(find.text('Every lap'.toUpperCase()), findsOneWidget);
+      expect(find.text('Lap Times'.toUpperCase()), findsOneWidget);
       expect(
         find.textContaining("the spread this score was computed from isn't"),
         findsOneWidget,
