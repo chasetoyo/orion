@@ -27,7 +27,46 @@ abstract interface class RecordingStore {
   /// interval instead of losing everything.
   Future<void> appendSamples(String recordingId, List<RecordedSample> samples);
 
+  /// Opens a lap at [startedAt] — the moment the timer was armed for lap 0,
+  /// the interpolated crossing instant for every lap after it.
+  ///
+  /// Idempotent on [lapNumber]: re-opening a lap moves its start rather than
+  /// adding a second row, because two rows for one lap is a 400 that rejects
+  /// the whole upload.
+  Future<void> openLap(
+    String recordingId, {
+    required int lapNumber,
+    required DateTime startedAt,
+  });
+
+  /// Closes a lap the car has driven across the line to finish.
+  ///
+  /// [durationMs] is the interval the timer measured and the driver was shown,
+  /// not a subtraction for someone to redo later, and it must be positive —
+  /// the server rejects a lap claiming to have taken no time.
+  ///
+  /// **Never called for a lap that merely stopped recording.** An unclosed lap
+  /// is the whole point of this table; see [RecordedLap.endedAt].
+  Future<void> closeLap(
+    String recordingId, {
+    required int lapNumber,
+    required DateTime endedAt,
+    required int durationMs,
+  });
+
+  /// Every lap of a recording, ascending by lap number.
+  ///
+  /// Empty for a recording made before this was kept, which is a real state
+  /// and not an error: that session uploads without lap timing, exactly as it
+  /// would have then.
+  Future<List<RecordedLap>> lapsFor(String recordingId);
+
   /// Marks a recording finished and ready to upload.
+  ///
+  /// Deliberately does **not** close the lap that was running. A session ends
+  /// when the driver stops recording; a lap ends when the car crosses the
+  /// line, and conflating the two is what makes an in-lap look like the
+  /// quickest lap of the day.
   Future<void> finishRecording(String recordingId, DateTime endedAt);
 
   Future<void> setUploadState(
