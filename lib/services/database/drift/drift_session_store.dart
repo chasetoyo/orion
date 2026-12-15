@@ -66,15 +66,58 @@ class DriftSessionStore implements SessionStore {
     for (final ApiSession session in sessions) {
       final ApiSessionSummaryBrief? brief = session.summary;
       if (brief == null) continue;
+
+      final SessionSummaryRow? cached =
+          await (_db.select(_db.sessionSummaryRows)..where(
+                ($SessionSummaryRowsTable r) => r.sessionId.equals(session.id),
+              ))
+              .getSingleOrNull();
+      final bool stale =
+          cached != null && _recomputed(cached.computedAt, brief.computedAt);
+
       await _db
           .into(_db.sessionSummaryRows)
           .insert(
-            _briefCompanion(session.id, brief, detailed: false),
+            _briefCompanion(
+              session.id,
+              brief,
+              detailed: false,
+            ).copyWith(computedAt: Value<DateTime?>(brief.computedAt)),
             onConflict: DoUpdate<$SessionSummaryRowsTable, SessionSummaryRow>(
-              (_) => _briefCompanion(session.id, brief),
+              (_) => stale
+                  // Re-scored on the server: the cached sub-scores, reasons
+                  // and pace reference are the old ones, so the row is
+                  // demoted to a brief and the summary screen fetches it
+                  // again the next time it is shown.
+                  ? _briefCompanion(
+                      session.id,
+                      brief,
+                      detailed: false,
+                    ).copyWith(computedAt: Value<DateTime?>(brief.computedAt))
+                  : _briefCompanion(session.id, brief),
             ),
           );
+
+      // A re-summarised session can have its laps re-judged, so the cached
+      // classification goes with the stale summary. Samples are raw telemetry
+      // and do not change.
+      if (stale) {
+        await (_db.delete(
+          _db.lapRows,
+        )..where(($LapRowsTable r) => r.sessionId.equals(session.id))).go();
+      }
     }
+  }
+
+  /// Whether the server's [incoming] stamp says the cached figures, stamped
+  /// [cached], were computed again since. Compared to the second, which is the
+  /// resolution the cache stores; a brief without a stamp (an older Perseus)
+  /// never invalidates anything.
+  static bool _recomputed(DateTime? cached, DateTime? incoming) {
+    if (incoming == null) return false;
+    if (cached == null) return true;
+    return cached.toUtc().millisecondsSinceEpoch ~/ 1000 !=
+        incoming.toUtc().millisecondsSinceEpoch ~/ 1000;
   }
 
   @override
@@ -213,19 +256,43 @@ class DriftSessionStore implements SessionStore {
   Future<void> deleteSession(String id) async {
     // Children first, in one transaction: a crash between statements must not
     // leave laps and samples orphaned against a session row that is gone.
+    await _db.transaction(() => _deleteRows(id));
+  }
+
+  Future<void> _deleteRows(String id) async {
+    await (_db.delete(
+      _db.sampleRows,
+    )..where(($SampleRowsTable r) => r.sessionId.equals(id))).go();
+    await (_db.delete(
+      _db.lapRows,
+    )..where(($LapRowsTable r) => r.sessionId.equals(id))).go();
+    await (_db.delete(
+      _db.sessionSummaryRows,
+    )..where(($SessionSummaryRowsTable r) => r.sessionId.equals(id))).go();
+    await (_db.delete(
+      _db.sessionRows,
+    )..where(($SessionRowsTable r) => r.id.equals(id))).go();
+  }
+
+  @override
+  Future<void> applyChanges(
+    List<ApiSession> upserts,
+    List<String> deletedIds,
+  ) async {
+    if (upserts.isEmpty && deletedIds.isEmpty) return;
     await _db.transaction(() async {
-      await (_db.delete(
-        _db.sampleRows,
-      )..where(($SampleRowsTable r) => r.sessionId.equals(id))).go();
-      await (_db.delete(
-        _db.lapRows,
-      )..where(($LapRowsTable r) => r.sessionId.equals(id))).go();
-      await (_db.delete(
-        _db.sessionSummaryRows,
-      )..where(($SessionSummaryRowsTable r) => r.sessionId.equals(id))).go();
-      await (_db.delete(
-        _db.sessionRows,
-      )..where(($SessionRowsTable r) => r.id.equals(id))).go();
+      for (final String id in deletedIds) {
+        await _deleteRows(id);
+      }
+      if (upserts.isEmpty) return;
+      await _db.batch((Batch batch) {
+        batch.insertAll(
+          _db.sessionRows,
+          upserts.map(_sessionCompanion),
+          mode: InsertMode.insertOrReplace,
+        );
+      });
+      await _writeBriefs(upserts);
     });
   }
 

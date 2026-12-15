@@ -9,6 +9,7 @@ import '../../../widgets/rl_tab_bar.dart';
 import '../../devices/application/device_connection_controller.dart';
 import '../../lap_timer/presentation/lap_timer_screen.dart';
 import '../../profile/application/profile_providers.dart';
+import '../../sessions/application/session_auto_sync.dart';
 import '../../sessions/presentation/sessions_screen.dart';
 import '../../tracks/presentation/tracks_screen.dart';
 import '../application/upload_scheduler.dart';
@@ -46,6 +47,9 @@ class HomeShell extends ConsumerWidget {
     // Signing out disposes the shell, and the request with it.
     ref
       ..watch(uploadSchedulerProvider)
+      // And for keeping sessions current across devices: a sync on launch and
+      // on every return to the foreground.
+      ..watch(sessionAutoSyncProvider)
       ..watch(deviceConnectionControllerProvider)
       ..listen<AsyncValue<ApiProfile?>>(
         profileProvider,

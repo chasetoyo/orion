@@ -52,6 +52,50 @@ void main() {
       expect(http.paths, isEmpty);
     });
 
+    test('a summary re-scored while on screen is fetched again', () async {
+      final DateTime scored = DateTime.utc(2026, 9, 20, 14, 30);
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(sessionJson()),
+      ]);
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(
+          summaryJson(
+            overrides: <String, Object?>{
+              'computed_at': scored.toIso8601String(),
+            },
+          ),
+        ),
+      );
+
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        summaryJson(),
+      ]);
+      // As a screen does: a lasting listener on the fetch.
+      final ProviderContainer container = containerFor(http)
+        ..listen(sessionSummaryFetchProvider(sessionId), (_, _) {});
+      await container.read(sessionSummaryFetchProvider(sessionId).future);
+      await container.read(sessionByIdProvider(sessionId).future);
+      expect(http.paths, isEmpty, reason: 'cached and current');
+
+      // Another device deleted an earlier session; the feed brings this one
+      // back re-scored.
+      await store.applyChanges(<ApiSession>[
+        ApiSession.fromJson(
+          sessionJson(
+            summary: summaryBriefJson(
+              computedAt: scored.add(const Duration(minutes: 3)),
+            ),
+          ),
+        ),
+      ], const <String>[]);
+      await pumpEventQueue();
+      await container.read(sessionByIdProvider(sessionId).future);
+      await container.read(sessionSummaryFetchProvider(sessionId).future);
+
+      expect(http.paths, <String>['/api/v1/sessions/$sessionId/summary']);
+    });
+
     test('fetches on a genuine cache miss', () async {
       await store.upsertSessions(<ApiSession>[
         ApiSession.fromJson(sessionJson()),

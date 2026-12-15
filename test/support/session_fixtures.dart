@@ -47,7 +47,7 @@ Map<String, Object?> sessionJson({
 
 /// The card projection embedded on a listed session — `model.SessionSummaryBrief`.
 ///
-/// Six fields and no more. A fixture that carried sub-scores or score reasons
+/// Six fields and the stamp: no more. A fixture that carried sub-scores or score reasons
 /// would let a parser reading the full summary's shape pass a test the real
 /// list response would fail.
 Map<String, Object?> summaryBriefJson({
@@ -57,8 +57,10 @@ Map<String, Object?> summaryBriefJson({
   double? topSpeedMph = 118.4,
   double? scoreOverall = 7.6,
   double? scoreConfidence = 0.71,
+  DateTime? computedAt,
 }) {
   return <String, Object?>{
+    'computed_at': ?computedAt?.toIso8601String(),
     'best_lap_ms': ?bestLapMs,
     'lap_count': ?lapCount,
     'total_time_ms': ?totalTimeMs,
@@ -548,3 +550,22 @@ ApiSession session({
 
 ApiSessionSummary summary({String id = sessionId}) =>
     ApiSessionSummary.fromJson(summaryJson(id: id));
+
+/// One page of `GET /api/v1/sessions/changes`.
+Map<String, Object?> sessionChangesJson({
+  List<Map<String, Object?>> sessions = const <Map<String, Object?>>[],
+  List<String> deleted = const <String>[],
+  DateTime? nextSince,
+  String? nextAfterId,
+  bool hasMore = false,
+}) {
+  return <String, Object?>{
+    'sessions': sessions,
+    'deleted': <Map<String, Object?>>[
+      for (final String id in deleted) <String, Object?>{'id': id},
+    ],
+    'next_since': (nextSince ?? DateTime.utc(2026, 10)).toIso8601String(),
+    'next_after_id': ?nextAfterId,
+    'has_more': hasMore,
+  };
+}

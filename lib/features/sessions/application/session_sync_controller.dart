@@ -32,59 +32,81 @@ class SessionSyncState {
   int get hashCode => Object.hash(isSyncing, failure);
 }
 
+/// Moves on every sync that changed the local catalog.
+///
+/// Views fetched live rather than cached — personal bests, progress at a
+/// layout — watch it, so a session deleted or re-scored on another device
+/// refetches them instead of leaving last visit's figures on screen.
+final StateProvider<int> sessionDataVersionProvider = StateProvider<int>(
+  (Ref ref) => 0,
+  name: 'sessionDataVersion',
+);
+
 /// Keeps the local session catalog current.
 ///
-/// Runs when the Sessions tab first builds, not during `bootstrap` — same
-/// reasoning as `TrackSyncController`: the endpoints are authenticated and
-/// there is no token yet at bootstrap.
+/// Runs when the app starts and returns to the foreground (see
+/// `UploadScheduler`), when the Sessions tab first builds, and on pull to
+/// refresh. Not during `bootstrap`: the endpoints are authenticated and there
+/// is no token yet.
 ///
-/// **There is no summary backfill here.** Each listed session arrives with the
-/// card projection a row renders, so a page of twenty sessions is one request
-/// rather than twenty-one — each of the twenty having re-verified a token over
-/// a mobile round trip for a best lap and a score. The full analysis is still
-/// one call per session, made once, when a driver actually opens one.
+/// **Incremental, from the change feed.** `GET /sessions/changes` returns what
+/// was created, changed or deleted since a cursor — deletions as tombstones,
+/// re-scored sessions as changes — so a session removed or recalculated on
+/// another device reaches this one without re-listing everything. A device
+/// with no cursor walks the feed from the beginning, which both fills the
+/// cache and yields the cursor; so does a weekly rebuild, which bounds how long
+/// any drift between cache and server can survive.
 ///
-/// **And there is no delta.** Every sync is a complete listing written with
-/// [SessionStore.replaceAll], which is what makes a deletion visible. The list
-/// endpoint hard-filters `deleted = false` and never sends a tombstone, so a
-/// session removed on another device is simply *absent* from an `updated_after`
-/// response — indistinguishable from one that hasn't changed. Tracks can live
-/// with that, because a shared catalog of thousands of rows is worth an
-/// incremental sync and nobody deletes a track from under you. Sessions are the
-/// driver's own, they are few, and the driver deletes them from this very list:
-/// a pull-to-refresh that leaves a deleted row sitting there reads as the
-/// delete having failed. Correctness on that is worth re-listing a page.
+/// **There is no summary backfill here.** Each session arrives with the brief a
+/// row renders. The full analysis is one call per session, made when a driver
+/// opens one. When a brief arrives stamped later than the cached analysis, the
+/// store demotes the cached copy so that call is made again.
+///
+/// A Perseus without the change feed answers 404, and the sync falls back to
+/// the full listing it always did.
 class SessionSyncController extends Notifier<SessionSyncState> {
   static const String _lastSyncedKey = 'sessions.lastSyncedAt';
+  static const String _cursorSinceKey = 'sessions.changeCursor.since';
+  static const String _cursorAfterKey = 'sessions.changeCursor.afterId';
+  static const String _lastFullKey = 'sessions.lastFullSyncAt';
+
+  /// How often the cache is rebuilt from scratch even with a good cursor.
+  static const Duration fullRebuildInterval = Duration(days: 7);
 
   bool _running = false;
   final ManualRefreshThrottle _manualRefreshThrottle = ManualRefreshThrottle();
 
   SessionStore get _store => ref.read(sessionStoreProvider);
-
   SessionsApi get _api => ref.read(sessionsApiProvider);
-
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
   @override
   SessionSyncState build() => const SessionSyncState();
 
-  /// Brings the catalog up to date. Safe to call repeatedly; overlapping calls
-  /// are ignored rather than queued.
   Future<void> sync({DateTime? now}) async {
     if (_running) return;
     _running = true;
     state = const SessionSyncState(isSyncing: true);
-
     final DateTime moment = now ?? DateTime.now().toUtc();
     try {
-      switch (await _fetchAll()) {
-        case Err<List<ApiSession>>(:final AppFailure failure):
-          state = SessionSyncState(failure: failure);
+      final _Cursor? cursor = _readCursor();
+      final DateTime? lastFull = DateTime.tryParse(
+        _prefs.getString(_lastFullKey) ?? '',
+      );
+      final bool rebuild =
+          cursor == null ||
+          lastFull == null ||
+          moment.difference(lastFull) >= fullRebuildInterval;
 
-        case Ok<List<ApiSession>>(value: final List<ApiSession> sessions):
-          await _store.replaceAll(sessions);
+      final Result<bool> result = rebuild
+          ? await _rebuild(moment)
+          : await _catchUp(cursor);
+      switch (result) {
+        case Err<bool>(:final AppFailure failure):
+          state = SessionSyncState(failure: failure);
+        case Ok<bool>(value: final bool changed):
           await _prefs.setString(_lastSyncedKey, moment.toIso8601String());
+          if (changed) ref.read(sessionDataVersionProvider.notifier).state++;
           state = const SessionSyncState();
       }
     } finally {
@@ -92,9 +114,6 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     }
   }
 
-  /// Pull-to-refresh's entry point. Same as [sync], but throttled: a pull
-  /// inside the cooldown still gives the gesture its usual feedback — it just
-  /// never touches the network the user hit moments ago.
   Future<void> refreshManually({DateTime? now}) async {
     final DateTime moment = now ?? DateTime.now().toUtc();
     if (!_manualRefreshThrottle.admit(moment)) {
@@ -104,25 +123,88 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     await sync(now: moment);
   }
 
-  /// Walks the paginated endpoint to the end. There is no total count to page
-  /// against — same as tracks — so a short page is the only signal that it
-  /// was the last one.
+  /// Applies every page after [cursor], saving the cursor after each one so an
+  /// interrupted catch-up resumes where it stopped rather than from the start.
+  Future<Result<bool>> _catchUp(_Cursor cursor) async {
+    _Cursor at = cursor;
+    bool changed = false;
+    while (true) {
+      final Result<ApiSessionChanges> page = await _api.sessionChanges(
+        since: at.since,
+        afterId: at.afterId,
+      );
+      switch (page) {
+        case Err<ApiSessionChanges>(failure: final NotFoundFailure _):
+          return _legacyRebuild();
+        case Err<ApiSessionChanges>(:final AppFailure failure):
+          return Err<bool>(failure);
+        case Ok<ApiSessionChanges>(:final ApiSessionChanges value):
+          await _store.applyChanges(value.sessions, value.deletedIds);
+          changed |= value.sessions.isNotEmpty || value.deletedIds.isNotEmpty;
+          at = _Cursor.after(value) ?? at;
+          await _writeCursor(at);
+          if (!value.hasMore) return Ok<bool>(changed);
+      }
+    }
+  }
+
+  /// Walks the feed from the beginning and replaces the cache with what is
+  /// live. Nothing is written until the walk completes: a half-walked listing
+  /// written with `replaceAll` would delete every session it hadn't reached.
+  Future<Result<bool>> _rebuild(DateTime moment) async {
+    final Map<String, ApiSession> live = <String, ApiSession>{};
+    _Cursor? at;
+    while (true) {
+      final Result<ApiSessionChanges> page = await _api.sessionChanges(
+        since: at?.since,
+        afterId: at?.afterId,
+      );
+      switch (page) {
+        case Err<ApiSessionChanges>(failure: final NotFoundFailure _):
+          return _legacyRebuild();
+        case Err<ApiSessionChanges>(:final AppFailure failure):
+          return Err<bool>(failure);
+        case Ok<ApiSessionChanges>(:final ApiSessionChanges value):
+          for (final ApiSession session in value.sessions) {
+            live[session.id] = session;
+          }
+          value.deletedIds.forEach(live.remove);
+          at = _Cursor.after(value) ?? at;
+          if (value.hasMore) continue;
+      }
+      break;
+    }
+    await _store.replaceAll(live.values.toList());
+    if (at != null) await _writeCursor(at);
+    await _prefs.setString(_lastFullKey, moment.toIso8601String());
+    return const Ok<bool>(true);
+  }
+
+  /// The full listing, for a Perseus that predates the change feed. It gives
+  /// no cursor, so the next sync tries the feed again.
+  Future<Result<bool>> _legacyRebuild() async {
+    switch (await _fetchAll()) {
+      case Err<List<ApiSession>>(:final AppFailure failure):
+        return Err<bool>(failure);
+      case Ok<List<ApiSession>>(value: final List<ApiSession> sessions):
+        await _store.replaceAll(sessions);
+        await _clearCursor();
+        return const Ok<bool>(true);
+    }
+  }
+
   Future<Result<List<ApiSession>>> _fetchAll() async {
     final List<ApiSession> collected = <ApiSession>[];
     int offset = 0;
-
     while (true) {
       final Result<ApiSessionPage> page = await _api.listSessions(
         offset: offset,
       );
-
       switch (page) {
         case Err<ApiSessionPage>(:final AppFailure failure):
-          // Partial results are discarded, and here that matters more than it
-          // used to: a half-walked listing written with `replaceAll` would
-          // delete every session the walk hadn't reached yet.
+          // Partial results are discarded: a half-walked listing written with
+          // `replaceAll` would delete every session the walk hadn't reached.
           return Err<List<ApiSession>>(failure);
-
         case Ok<ApiSessionPage>(value: final ApiSessionPage value):
           collected.addAll(value.sessions);
           if (value.sessions.length < SessionsApi.pageSize) {
@@ -133,8 +215,6 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     }
   }
 
-  /// Offset pagination can return the same session on two pages if rows shift
-  /// between requests. Later wins — same reasoning as tracks.
   static List<ApiSession> _deduplicate(List<ApiSession> sessions) {
     final Map<String, ApiSession> byId = <String, ApiSession>{};
     for (final ApiSession entry in sessions) {
@@ -142,6 +222,43 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     }
     return byId.values.toList();
   }
+
+  _Cursor? _readCursor() {
+    final DateTime? since = DateTime.tryParse(
+      _prefs.getString(_cursorSinceKey) ?? '',
+    );
+    if (since == null) return null;
+    final String? afterId = _prefs.getString(_cursorAfterKey);
+    return _Cursor(since, afterId == null || afterId.isEmpty ? null : afterId);
+  }
+
+  Future<void> _writeCursor(_Cursor cursor) async {
+    await _prefs.setString(
+      _cursorSinceKey,
+      cursor.since.toUtc().toIso8601String(),
+    );
+    await _prefs.setString(_cursorAfterKey, cursor.afterId ?? '');
+  }
+
+  Future<void> _clearCursor() async {
+    await _prefs.remove(_cursorSinceKey);
+    await _prefs.remove(_cursorAfterKey);
+  }
+}
+
+/// Where the change feed resumes: past this moment, or past this session at
+/// exactly this moment.
+@immutable
+class _Cursor {
+  const _Cursor(this.since, this.afterId);
+
+  final DateTime since;
+  final String? afterId;
+
+  static _Cursor? after(ApiSessionChanges page) => switch (page.nextSince) {
+    final DateTime since => _Cursor(since, page.nextAfterId),
+    null => null,
+  };
 }
 
 final NotifierProvider<SessionSyncController, SessionSyncState>

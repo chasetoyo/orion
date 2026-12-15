@@ -38,6 +38,10 @@ abstract final class ApiEndpoints {
 
   // Telemetry.
   static const String sessions = '$_v1/sessions';
+
+  /// Sessions created, changed or deleted since a cursor — the incremental
+  /// half of session sync.
+  static const String sessionChanges = '$_v1/sessions/changes';
   static const String sessionBackfill = '$_v1/sessions/backfill';
 
   static String session(String sessionId) => '$_v1/sessions/$sessionId';

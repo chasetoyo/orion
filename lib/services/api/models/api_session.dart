@@ -168,6 +168,7 @@ class ApiSessionSummaryBrief {
     this.topSpeedMph,
     this.scoreOverall,
     this.scoreConfidence,
+    this.computedAt,
   });
 
   factory ApiSessionSummaryBrief.fromJson(Map<String, Object?> json) {
@@ -178,6 +179,7 @@ class ApiSessionSummaryBrief {
       topSpeedMph: json.doubleOrNull('top_speed_mph'),
       scoreOverall: json.doubleOrNull('score_overall'),
       scoreConfidence: json.doubleOrNull('score_confidence'),
+      computedAt: json.dateTimeOrNull('computed_at'),
     );
   }
 
@@ -187,6 +189,11 @@ class ApiSessionSummaryBrief {
   final double? topSpeedMph;
   final double? scoreOverall;
   final double? scoreConfidence;
+
+  /// When the figures behind this brief were last computed. A cached summary
+  /// stamped differently is stale — the session was re-scored on the server,
+  /// typically because an earlier session at the layout was deleted.
+  final DateTime? computedAt;
 }
 
 /// `model.Session`.
@@ -648,4 +655,43 @@ class ApiTelemetrySample {
   final DateTime? recordedAt;
 
   GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);
+}
+
+/// One page of `GET /api/v1/sessions/changes`.
+///
+/// [sessions] were created or changed since the cursor — a re-score counts —
+/// and [deletedIds] were removed, from this device or any other. Apply both,
+/// keep ([nextSince], [nextAfterId]) as the cursor, and ask again while
+/// [hasMore].
+@immutable
+class ApiSessionChanges {
+  const ApiSessionChanges({
+    required this.sessions,
+    required this.deletedIds,
+    required this.nextSince,
+    required this.hasMore,
+    this.nextAfterId,
+  });
+
+  factory ApiSessionChanges.fromJson(Map<String, Object?> json) {
+    return ApiSessionChanges(
+      sessions: json.objectList('sessions', ApiSession.fromJson),
+      deletedIds: <String>[
+        for (final String id in json.objectList(
+          'deleted',
+          (Map<String, Object?> tombstone) => tombstone.string('id'),
+        ))
+          if (id.isNotEmpty) id,
+      ],
+      nextSince: json.dateTimeOrNull('next_since'),
+      nextAfterId: json.stringOrNull('next_after_id'),
+      hasMore: json.boolean('has_more'),
+    );
+  }
+
+  final List<ApiSession> sessions;
+  final List<String> deletedIds;
+  final DateTime? nextSince;
+  final String? nextAfterId;
+  final bool hasMore;
 }

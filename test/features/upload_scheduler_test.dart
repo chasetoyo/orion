@@ -30,7 +30,7 @@ RecordedSample sample(int second) => RecordedSample(
   recordedAt: at(second),
 );
 
-/// A backfill response, followed by the empty session list a sync fetches.
+/// A backfill response, followed by the empty change-feed page a sync fetches.
 List<Object?> uploadThenSync() => <Object?>[
   <String, Object?>{
     'id': 'server-session-1',
@@ -39,7 +39,12 @@ List<Object?> uploadThenSync() => <Object?>[
     'started_at': at(0).toIso8601String(),
     'ended_at': at(600).toIso8601String(),
   },
-  <String, Object?>{'sessions': <Object?>[]},
+  <String, Object?>{
+    'sessions': <Object?>[],
+    'deleted': <Object?>[],
+    'next_since': at(601).toIso8601String(),
+    'has_more': false,
+  },
 ];
 
 const AuthUser _user = AuthUser(
@@ -216,7 +221,7 @@ void main() {
       // server's own row is on the device, so the card never blinks out.
       expect(http.paths, <String>[
         '/api/v1/sessions/backfill',
-        '/api/v1/sessions',
+        '/api/v1/sessions/changes',
       ]);
       expect(await recordings.recordingById('rec-1'), isNull);
     },

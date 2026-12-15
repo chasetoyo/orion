@@ -66,6 +66,16 @@ class FakeSessionStore implements SessionStore {
   Future<void> replaceAll(List<ApiSession> sessions) async {}
 
   @override
+  Future<void> applyChanges(
+    List<ApiSession> upserts,
+    List<String> deletedIds,
+  ) async {
+    for (final String id in deletedIds) {
+      await deleteSession(id);
+    }
+  }
+
+  @override
   Future<void> upsertSummary(
     String sessionId,
     ApiSessionSummary summary,

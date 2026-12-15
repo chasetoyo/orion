@@ -29,6 +29,15 @@ abstract interface class SessionStore {
   /// cascading cleanup pass on every rebuild.
   Future<void> replaceAll(List<ApiSession> sessions);
 
+  /// Applies one page of the change feed in one transaction: [upserts] are
+  /// written as [upsertSessions] writes them, and [deletedIds] are removed
+  /// with everything cached under them — summary, laps and samples.
+  ///
+  /// A session deleted on another device arrives here as an id, which is the
+  /// only way this device can learn it is gone without re-downloading the
+  /// whole list.
+  Future<void> applyChanges(List<ApiSession> upserts, List<String> deletedIds);
+
   /// The full analysis for one session, from `GET /sessions/{id}/summary`.
   ///
   /// Marks the row detailed, which is what stops the summary screen fetching it

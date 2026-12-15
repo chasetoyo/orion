@@ -20,6 +20,10 @@ class SessionsApi {
   /// The server caps `limit` at 100 for sessions, same as tracks.
   static const int pageSize = 100;
 
+  /// The change feed allows larger pages than the list: its rows are small
+  /// and a fresh device walks the whole history through it once.
+  static const int changesPageSize = 200;
+
   /// Samples are capped harder — 1000 per page — because a session can carry
   /// tens of thousands of them at ~10 Hz.
   static const int samplePageSize = 1000;
@@ -54,6 +58,27 @@ class SessionsApi {
       // them. See [ApiTimeouts.bulk].
       timeout: ApiTimeouts.bulk,
       decode: Decode.object<ApiSessionPage>(ApiSessionPage.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/sessions/changes` — what changed since the cursor.
+  ///
+  /// A null [since] walks every session from the beginning, which is how a
+  /// device with no cursor rebuilds its cache and learns where to resume.
+  Future<Result<ApiSessionChanges>> sessionChanges({
+    DateTime? since,
+    String? afterId,
+    int limit = changesPageSize,
+  }) {
+    return _http.get<ApiSessionChanges>(
+      ApiEndpoints.sessionChanges,
+      query: <String, Object?>{
+        'since': since?.toUtc().toIso8601String(),
+        'after_id': afterId,
+        'limit': limit,
+      },
+      timeout: ApiTimeouts.bulk,
+      decode: Decode.object<ApiSessionChanges>(ApiSessionChanges.fromJson),
     );
   }
 
