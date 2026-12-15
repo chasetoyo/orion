@@ -341,8 +341,8 @@ void main() {
         reason: 'search is a floating header and leaves on a scroll down',
       );
 
-      // A small swipe back up brings it straight back.
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, 40));
+      // Any upward movement brings it back, not a scroll to the top.
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 24));
       await tester.pumpAndSettle();
       expect(find.byType(RlSearchField), findsOneWidget);
     });
