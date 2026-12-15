@@ -27,13 +27,11 @@ import '../../lap_timer/application/selected_track_controller.dart';
 import '../../settings/application/units_controller.dart';
 import '../../shell/shell_tab.dart';
 import '../application/outline_trace.dart';
-import '../application/track_editor_target.dart';
 import '../application/track_filters.dart';
 import '../application/track_removal_controller.dart';
 import '../application/track_sessions.dart';
 import '../application/track_wizard_controller.dart';
 import '../application/tracks_providers.dart';
-import 'track_editor_details_screen.dart';
 import 'track_layout_edit_screen.dart';
 import 'track_map_screen.dart';
 import 'track_wizard_screen.dart';
@@ -252,9 +250,12 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
         ).push<String?>(TrackWizardScreen.route(NewLayoutWizard(track.id)));
         if (created != null && mounted) setState(() => _configId = null);
       case _MenuChoice.editTrack:
-        await Navigator.of(
-          context,
-        ).push(TrackEditorDetailsScreen.route(EditTrack(track.id)));
+        await Navigator.of(context).push(
+          TrackWizardStepScreen.route(
+            EditTrackWizard(track.id),
+            TrackWizardStep.basics,
+          ),
+        );
       case _MenuChoice.delete:
         await _deleteTrack(track);
     }

@@ -29,7 +29,12 @@ import 'wizard_map.dart';
 ) {
   return switch (state.step) {
     TrackWizardStep.basics =>
-      state.target.asksForTrack
+      state.target is EditTrackWizard
+          ? (
+              title: strings.trackEditTrackTitle,
+              subtitle: strings.trackEditTrackSubtitle,
+            )
+          : state.target.asksForTrack
           ? (
               title: strings.wizardBasicsTitle,
               subtitle: strings.wizardBasicsSubtitle,
@@ -106,7 +111,7 @@ class WizardStepBody extends StatelessWidget {
         state: state,
         controller: controller,
         trackName: trackName!,
-        layoutName: layoutName!,
+        layoutName: layoutName,
       ),
       TrackWizardStep.outline => _OutlineChoice(
         state: state,
@@ -134,7 +139,7 @@ class _Basics extends StatelessWidget {
   final TrackWizardState state;
   final TrackWizardController controller;
   final TextEditingController trackName;
-  final TextEditingController layoutName;
+  final TextEditingController? layoutName;
 
   Future<void> _pickVehicle(BuildContext context) async {
     final AppStrings strings = context.strings;
@@ -210,14 +215,16 @@ class _Basics extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        RlTextField(
-          label: strings.wizardLayoutName,
-          hint: strings.wizardLayoutNameHint,
-          controller: layoutName,
-          textInputAction: TextInputAction.done,
-          onChanged: controller.setLayoutName,
-        ),
-        const SizedBox(height: AppSpacing.xl),
+        if (state.target.asksForLayout) ...<Widget>[
+          RlTextField(
+            label: strings.wizardLayoutName,
+            hint: strings.wizardLayoutNameHint,
+            controller: layoutName!,
+            textInputAction: TextInputAction.done,
+            onChanged: controller.setLayoutName,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+        ],
         RlGroup(
           children: <Widget>[
             if (state.target.asksForTrack)
@@ -226,13 +233,14 @@ class _Basics extends StatelessWidget {
                 value: vehicleLabel(state.types, strings),
                 onTap: () => _pickVehicle(context),
               ),
-            RlListRow(
-              label: strings.wizardShape,
-              value: state.isCircuit
-                  ? strings.wizardShapeCircuit
-                  : strings.wizardShapeRoad,
-              onTap: () => _pickShape(context),
-            ),
+            if (state.target.asksForLayout)
+              RlListRow(
+                label: strings.wizardShape,
+                value: state.isCircuit
+                    ? strings.wizardShapeCircuit
+                    : strings.wizardShapeRoad,
+                onTap: () => _pickShape(context),
+              ),
           ],
         ),
       ],

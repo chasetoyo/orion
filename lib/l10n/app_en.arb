@@ -1631,5 +1631,7 @@
   "trackMenuAddLayout": "Add a layout",
   "trackMenuEditTrack": "Track name and vehicle",
   "trackMenuDeleteTrack": "Delete track",
-  "trackLayoutPickerTitle": "Layouts"
+  "trackLayoutPickerTitle": "Layouts",
+
+  "trackEditTrackSubtitle": "Rename it, or change the vehicles it is for."
 }

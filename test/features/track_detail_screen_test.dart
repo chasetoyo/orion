@@ -157,4 +157,23 @@ void main() {
 
     expect(find.text('Copy as a new layout'), findsOneWidget);
   });
+
+  testWidgets('track name and vehicle reuse the wizard basics, track only', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(_ownedTrack()));
+    await tester.pumpAndSettle();
+    await _openMenu(tester);
+
+    await tester.tap(find.text('Track name and vehicle'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Track name'), findsOneWidget);
+    expect(find.text('Airfield Sprint'), findsWidgets);
+    expect(find.text('Vehicle'), findsOneWidget);
+    // A layout is not part of renaming a track.
+    expect(find.text('Layout name'), findsNothing);
+    expect(find.text('Shape'), findsNothing);
+    expect(find.text('Save'), findsOneWidget);
+  });
 }

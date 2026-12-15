@@ -3418,4 +3418,8 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackLayoutPickerTitle => 'Layouts';
+
+  @override
+  String get trackEditTrackSubtitle =>
+      'Rename it, or change the vehicles it is for.';
 }

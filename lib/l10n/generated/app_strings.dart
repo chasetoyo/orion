@@ -5967,6 +5967,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Layouts'**
   String get trackLayoutPickerTitle;
+
+  /// No description provided for @trackEditTrackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename it, or change the vehicles it is for.'**
+  String get trackEditTrackSubtitle;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

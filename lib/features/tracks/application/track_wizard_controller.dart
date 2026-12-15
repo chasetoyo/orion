@@ -33,6 +33,30 @@ sealed class TrackWizardTarget {
   /// A brand-new track asks for the track's own name and vehicle; anything
   /// else is a layout on a track that already has them.
   bool get asksForTrack => false;
+
+  /// Everything but renaming a track also carries a layout.
+  bool get asksForLayout => true;
+}
+
+/// Only a track's own name and vehicle — no layout is touched.
+class EditTrackWizard extends TrackWizardTarget {
+  const EditTrackWizard(this.trackId);
+
+  @override
+  final String trackId;
+
+  @override
+  bool get asksForTrack => true;
+
+  @override
+  bool get asksForLayout => false;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EditTrackWizard && other.trackId == trackId;
+
+  @override
+  int get hashCode => Object.hash(EditTrackWizard, trackId);
 }
 
 /// A track and its first layout.
@@ -250,6 +274,11 @@ class TrackWizardState {
   bool get canSave =>
       !isSaving &&
       isSeeded &&
+      (target.asksForLayout ? _layoutReady : _trackReady);
+
+  bool get _trackReady => trackName.trim().isNotEmpty && types.isNotEmpty;
+
+  bool get _layoutReady =>
       outline != null &&
       start != null &&
       (isCircuit || finish != null) &&
@@ -390,7 +419,8 @@ class TrackWizardController
     switch (arg) {
       case NewTrackWizard():
         return TrackWizardState(target: arg);
-      case NewLayoutWizard(:final String trackId):
+      case NewLayoutWizard(:final String trackId) ||
+          EditTrackWizard(:final String trackId):
         _ready = _seedNewLayout(trackId);
         return TrackWizardState(target: arg);
       case EditLayoutWizard(:final String trackId, :final String configId):
@@ -744,6 +774,7 @@ class TrackWizardController
     state = state.copyWith(isSaving: true, clearFailure: true);
     try {
       final String? trackId = switch (state.target) {
+        EditTrackWizard(:final String trackId) => await _updateTrack(trackId),
         NewTrackWizard() => await _createTrackAndLayout(),
         NewLayoutWizard(:final String trackId) ||
         CopyLayoutWizard(:final String trackId) => await _createLayout(trackId),
@@ -759,6 +790,17 @@ class TrackWizardController
     } finally {
       if (state.isSaving) state = state.copyWith(isSaving: false);
     }
+  }
+
+  Future<String?> _updateTrack(String trackId) async {
+    final Result<ApiTrack> updated = await _api.updateTrack(
+      trackId,
+      UpdateTrackRequest(name: state.trackName.trim(), types: state.types),
+    );
+    return switch (updated) {
+      Err<ApiTrack>(:final AppFailure failure) => _fail(failure),
+      Ok<ApiTrack>() => trackId,
+    };
   }
 
   Future<String?> _createTrackAndLayout() async {

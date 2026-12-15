@@ -196,6 +196,7 @@ class TrackWizardStepScreen extends ConsumerStatefulWidget {
 
   final TrackWizardTarget target;
 
+  /// [TrackWizardStep.basics] (a track's own name and vehicle),
   /// [TrackWizardStep.outline], [TrackWizardStep.start] or
   /// [TrackWizardStep.sectors].
   final TrackWizardStep step;
@@ -206,8 +207,18 @@ class TrackWizardStepScreen extends ConsumerStatefulWidget {
 }
 
 class _TrackWizardStepScreenState extends ConsumerState<TrackWizardStepScreen> {
+  // Only the track-name edit has a text field here; owned so a keystroke does
+  // not rebuild the field from state and lose the cursor.
+  final TextEditingController _trackName = TextEditingController();
+
   TrackWizardController get _controller =>
       ref.read(trackWizardProvider(widget.target).notifier);
+
+  @override
+  void dispose() {
+    _trackName.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -231,7 +242,17 @@ class _TrackWizardStepScreenState extends ConsumerState<TrackWizardStepScreen> {
     Navigator.of(context).pop();
   }
 
+  Future<void> _save() async {
+    final NavigatorState navigator = Navigator.of(context);
+    final String? trackId = await _controller.save();
+    if (trackId != null) navigator.pop();
+  }
+
   void _primary() {
+    if (widget.step == TrackWizardStep.basics) {
+      _save();
+      return;
+    }
     final TrackWizardState state = ref.read(trackWizardProvider(widget.target));
     if (_tracing && state.step != TrackWizardStep.start) {
       _controller.advance();
@@ -266,7 +287,12 @@ class _TrackWizardStepScreenState extends ConsumerState<TrackWizardStepScreen> {
       state,
       strings,
     );
+    // The catalog is read after the first frame; the field was built empty.
+    if (_trackName.text.isEmpty && state.trackName.isNotEmpty) {
+      _trackName.text = state.trackName;
+    }
     final String label = switch (state.step) {
+      TrackWizardStep.basics => strings.actionSave,
       TrackWizardStep.drive => strings.wizardDriveStop,
       TrackWizardStep.outline || TrackWizardStep.draw => strings.wizardNext,
       _ => strings.actionDone,
@@ -305,13 +331,26 @@ class _TrackWizardStepScreenState extends ConsumerState<TrackWizardStepScreen> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     if (state.step == widget.step || _tracing)
-                      WizardStepBody(state: state, controller: _controller),
+                      WizardStepBody(
+                        state: state,
+                        controller: _controller,
+                        trackName: _trackName,
+                      ),
+                    if (state.failure != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.lg),
+                      RlNotice(message: state.failure!.describe(strings)),
+                    ],
                   ],
                 ),
               ),
               WizardFooter(
                 primaryLabel: label,
-                onPrimary: state.canAdvance ? _primary : null,
+                onPrimary:
+                    (widget.step == TrackWizardStep.basics
+                        ? state.canSave
+                        : state.canAdvance)
+                    ? _primary
+                    : null,
               ),
             ],
           ),
