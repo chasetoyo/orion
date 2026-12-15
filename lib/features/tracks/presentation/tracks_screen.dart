@@ -10,6 +10,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_pinned_header.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
@@ -96,10 +97,16 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
                 .refreshManually(),
           ),
 
-          SliverToBoxAdapter(child: TabHeader(title: strings.tracksTitle)),
-
           SliverPersistentHeader(
             pinned: true,
+            delegate: RlPinnedHeaderDelegate(
+              height: 72,
+              child: TabHeader(title: strings.tracksTitle),
+            ),
+          ),
+
+          SliverPersistentHeader(
+            floating: true,
             delegate: RlFloatingHeaderDelegate(
               height: 48,
               vsync: this,

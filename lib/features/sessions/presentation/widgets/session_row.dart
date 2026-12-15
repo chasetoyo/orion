@@ -75,7 +75,7 @@ class SessionRow extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
+            vertical: AppSpacing.lg,
           ),
           decoration: filled
               ? BoxDecoration(
@@ -94,8 +94,8 @@ class SessionRow extends ConsumerWidget {
               else if (showLayout)
                 TrackLayoutMark(
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 88,
-                  height: 72,
+                  size: 120,
+                  height: 96,
                   strokeWidth: 2.2,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,

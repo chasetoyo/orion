@@ -313,8 +313,8 @@ void main() {
     });
   });
 
-  group('the pinned search', () {
-    testWidgets('stays on screen while the list scrolls', (
+  group('the title and search', () {
+    testWidgets('the title stays while the search scrolls away and returns', (
       WidgetTester tester,
     ) async {
       // Enough rows to scroll.
@@ -327,15 +327,24 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(RlSearchField), findsOneWidget);
 
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
       await tester.pumpAndSettle();
       expect(
-        find.byType(RlSearchField),
+        find.text('Tracks'),
         findsOneWidget,
-        reason: 'the design keeps search within reach of a long list',
+        reason: 'the title is pinned',
       );
+      expect(
+        find.byType(RlSearchField),
+        findsNothing,
+        reason: 'search is a floating header and leaves on a scroll down',
+      );
+
+      // A small swipe back up brings it straight back.
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 40));
+      await tester.pumpAndSettle();
+      expect(find.byType(RlSearchField), findsOneWidget);
     });
   });
 

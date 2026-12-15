@@ -12,6 +12,7 @@ import '../../../services/database/recorded_session.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_pinned_header.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_motion.dart';
@@ -115,10 +116,16 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
           },
         ),
 
-        SliverToBoxAdapter(child: TabHeader(title: strings.sessionsTitle)),
-
         SliverPersistentHeader(
           pinned: true,
+          delegate: RlPinnedHeaderDelegate(
+            height: 72,
+            child: TabHeader(title: strings.sessionsTitle),
+          ),
+        ),
+
+        SliverPersistentHeader(
+          floating: true,
           delegate: RlFloatingHeaderDelegate(
             height: 48,
             vsync: this,
