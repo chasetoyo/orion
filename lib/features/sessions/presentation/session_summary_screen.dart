@@ -13,6 +13,7 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/database/stored_session.dart';
+import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
@@ -156,89 +157,114 @@ class _SummaryBody extends ConsumerWidget {
     final StoredSessionSummary? summary = session.summary;
     final bool scored = summary != null && !summary.isFreeDrive;
 
-    return Stack(
+    return Column(
       children: <Widget>[
-        ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-          children: <Widget>[
-            _Hero(session: session),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  _Heading(session: session),
-                  if (export.failure != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.md),
-                    RlNotice(message: strings.sessionExportFailed),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  switch (summary) {
-                    null => _Unscored(session: session),
-                    // Decided by the server's own `no_laps` reason rather than
-                    // the session type: the reason is what the scorer actually
-                    // concluded, and a session recorded before the type column
-                    // existed still has one.
-                    final StoredSessionSummary s when s.isFreeDrive =>
-                      FreeDriveCard(
-                        summary: s,
-                        units: units,
-                        wallClock: _wallClockOf(session),
-                      ),
-                    final StoredSessionSummary s => _StatsCard(
-                      summary: s,
-                      units: units,
+        // One line, as on the other pushed screens: back, the large title,
+        // and the menu at the far edge.
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              0,
+            ),
+            child: Row(
+              children: <Widget>[
+                const _BackButton(),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      session.trackName ?? strings.sessionsUnknownTrack,
+                      style: context.typography.headlineLarge,
                     ),
-                  },
-                ],
-              ),
-            ),
-            if (scored)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.md,
-                  AppSpacing.page,
-                  0,
-                ),
-                child: _NavRows(
-                  sessionId: sessionId,
-                  summary: summary,
-                  lapCount: summary.lapCount,
-                ),
-              ),
-          ],
-        ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  const _BackButton(),
-                  RlIconButton(
-                    icon: const RlGlyph(RlGlyphs.more),
-                    semanticLabel: strings.summaryMoreOptions,
-                    onPressed: () => _showMenu(context, ref),
                   ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                RlIconButton(
+                  icon: const RlGlyph(RlGlyphs.more),
+                  semanticLabel: strings.summaryMoreOptions,
+                  onPressed: () => _showMenu(context, ref),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: Stack(
+            children: <Widget>[
+              ListView(
+                padding: EdgeInsets.only(
+                  top: AppSpacing.lg,
+                  bottom: scored ? _ctaClearance(context) : AppSpacing.xxl,
+                ),
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        _Heading(session: session),
+                        if (export.failure != null) ...<Widget>[
+                          const SizedBox(height: AppSpacing.md),
+                          RlNotice(message: strings.sessionExportFailed),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+                        _Hero(session: session),
+                        const SizedBox(height: AppSpacing.lg),
+                        switch (summary) {
+                          null => _Unscored(session: session),
+                          // Decided by the server's own `no_laps` reason rather than
+                          // the session type: the reason is what the scorer actually
+                          // concluded, and a session recorded before the type column
+                          // existed still has one.
+                          final StoredSessionSummary s when s.isFreeDrive =>
+                            FreeDriveCard(
+                              summary: s,
+                              units: units,
+                              wallClock: _wallClockOf(session),
+                            ),
+                          final StoredSessionSummary s => _KeyFigures(
+                            summary: s,
+                            units: units,
+                          ),
+                        },
+                      ],
+                    ),
+                  ),
+                  if (scored)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        AppSpacing.md,
+                        AppSpacing.page,
+                        0,
+                      ),
+                      child: _NavRows(sessionId: sessionId, summary: summary),
+                    ),
                 ],
               ),
-            ),
+              if (scored)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _LapTimesBar(sessionId: sessionId),
+                ),
+            ],
           ),
         ),
       ],
     );
   }
+
+  static double _ctaClearance(BuildContext context) =>
+      _LapTimesBar.height + MediaQuery.paddingOf(context).bottom;
 
   Future<void> _showMenu(BuildContext context, WidgetRef ref) async {
     final _MenuChoice? choice = await showRlSheet<_MenuChoice>(
@@ -246,21 +272,31 @@ class _SummaryBody extends ConsumerWidget {
       builder: (BuildContext sheetContext) => RlSheet(
         title: sheetContext.strings.summaryMoreOptions,
         children: <Widget>[
-          RlGroup(
-            children: <Widget>[
-              RlListRow(
-                label: sheetContext.strings.summaryExport,
-                glyph: RlGlyphs.external,
-                onTap: () => Navigator.of(sheetContext).pop(_MenuChoice.export),
-              ),
-              RlListRow(
-                label: sheetContext.strings.summaryDelete,
-                glyph: RlGlyphs.trash,
-                tone: sheetContext.palette.destructive,
-                showChevron: false,
-                onTap: () => Navigator.of(sheetContext).pop(_MenuChoice.delete),
-              ),
-            ],
+          // Plain rows rather than a card: a filled card on the sheet's own
+          // surface read as shading around each button. Undense, so the
+          // targets are as big as the page's own rows.
+          RlRowDensity(
+            dense: false,
+            child: Column(
+              children: <Widget>[
+                RlListRow(
+                  label: sheetContext.strings.summaryExport,
+                  glyph: RlGlyphs.external,
+                  showChevron: false,
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_MenuChoice.export),
+                ),
+                Divider(height: 1, color: sheetContext.palette.hairline),
+                RlListRow(
+                  label: sheetContext.strings.summaryDelete,
+                  glyph: RlGlyphs.trash,
+                  tone: sheetContext.palette.destructive,
+                  showChevron: false,
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_MenuChoice.delete),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -309,7 +345,8 @@ class _SummaryBody extends ConsumerWidget {
 
 enum _MenuChoice { export, delete }
 
-/// The layout's outline, large, with the start point marked.
+/// The layout's outline, large, with the start point marked. The track list
+/// draws its layouts the same way, so the page reads as one family.
 class _Hero extends ConsumerWidget {
   const _Hero({required this.session});
 
@@ -318,19 +355,15 @@ class _Hero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxl + AppSpacing.lg),
-      child: Center(
-        child: TrackLayoutMark(
-          config: ref.watch(trackConfigsByIdProvider)[session.trackConfigId],
-          size: 300,
-          height: 132,
-          strokeWidth: 3,
-          padding: AppSpacing.lg,
-          color: palette.accent,
-          halo: palette.accentWash,
-          dot: palette.ink,
-        ),
+    return Center(
+      child: TrackLayoutMark(
+        config: ref.watch(trackConfigsByIdProvider)[session.trackConfigId],
+        size: 320,
+        height: 176,
+        strokeWidth: 3,
+        padding: AppSpacing.md,
+        color: palette.accent,
+        dot: palette.ink,
       ),
     );
   }
@@ -356,28 +389,19 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          session.trackName ?? strings.sessionsUnknownTrack,
-          style: context.typography.headlineLarge,
-        ),
-        if (context_.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxs),
+        if (context_.isNotEmpty)
           Text(
             context_,
             style: context.typography.bodyMedium?.copyWith(
               color: palette.inkMuted,
             ),
           ),
-        ],
         if (best != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
-              RlGlyph(RlGlyphs.flag, color: palette.accent),
-              const SizedBox(width: AppSpacing.sm),
               Text(
                 best.label,
                 style: AppTypography.numeric(size: 32, color: palette.ink),
@@ -397,9 +421,10 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// Six figures in a two-column card, hairline-separated.
-class _StatsCard extends StatelessWidget {
-  const _StatsCard({required this.summary, required this.units});
+/// The session's six figures, as a flat grid of two columns, hairline-divided.
+/// No fill: the figures sit on the page the way the track list's rows do.
+class _KeyFigures extends StatelessWidget {
+  const _KeyFigures({required this.summary, required this.units});
 
   final StoredSessionSummary summary;
   final UnitSystem units;
@@ -410,6 +435,7 @@ class _StatsCard extends StatelessWidget {
     final AppPalette palette = context.palette;
     final double? mph = summary.topSpeedMph;
     final double? g = summary.topAccelG;
+    final double? avgMph = _avgSpeedMph(summary);
     final List<_Stat> stats = <_Stat>[
       _Stat(
         RlGlyphs.stopwatch,
@@ -428,9 +454,7 @@ class _StatsCard extends StatelessWidget {
       ),
       _Stat(
         RlGlyphs.average,
-        _avgSpeedMph(summary) == null
-            ? '—'
-            : Speed.fromMph(_avgSpeedMph(summary)!).label(units, strings),
+        avgMph == null ? '—' : Speed.fromMph(avgMph).label(units, strings),
         strings.summaryAvgSpeed,
       ),
       _Stat(
@@ -445,27 +469,21 @@ class _StatsCard extends StatelessWidget {
       ),
     ];
 
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-      child: ColoredBox(
-        color: palette.surface,
-        child: Column(
-          children: <Widget>[
-            for (int row = 0; row < 3; row++) ...<Widget>[
-              if (row > 0) Divider(height: 1, color: palette.hairline),
-              IntrinsicHeight(
-                child: Row(
-                  children: <Widget>[
-                    Expanded(child: _StatCell(stat: stats[row * 2])),
-                    VerticalDivider(width: 1, color: palette.hairline),
-                    Expanded(child: _StatCell(stat: stats[row * 2 + 1])),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return Column(
+      children: <Widget>[
+        for (int row = 0; row < 3; row++) ...<Widget>[
+          if (row > 0) Divider(height: 1, color: palette.hairline),
+          IntrinsicHeight(
+            child: Row(
+              children: <Widget>[
+                Expanded(child: _StatCell(stat: stats[row * 2])),
+                VerticalDivider(width: 1, color: palette.hairline),
+                Expanded(child: _StatCell(stat: stats[row * 2 + 1])),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -496,7 +514,10 @@ class _StatCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.md,
+        horizontal: AppSpacing.sm,
+      ),
       child: Row(
         children: <Widget>[
           RlGlyph(stat.glyph, size: 18, color: palette.accent),
@@ -526,23 +547,19 @@ class _StatCell extends StatelessWidget {
   }
 }
 
-/// Driver score, lap times and coaching — plain rows on the canvas.
+/// The score and coaching, as one card. The primary action, lap times, is
+/// pinned to the bottom of the screen where a thumb rests.
 class _NavRows extends StatelessWidget {
-  const _NavRows({
-    required this.sessionId,
-    required this.summary,
-    required this.lapCount,
-  });
+  const _NavRows({required this.sessionId, required this.summary});
 
   final String sessionId;
   final StoredSessionSummary summary;
-  final int? lapCount;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final double? score = summary.scoreOverall;
-    return Column(
+    return RlGroup(
       children: <Widget>[
         RlListRow(
           label: strings.summaryDriverScore,
@@ -552,13 +569,6 @@ class _NavRows extends StatelessWidget {
               Navigator.of(context).push(SessionScoresScreen.route(sessionId)),
         ),
         RlListRow(
-          label: strings.summaryLapTimes,
-          glyph: RlGlyphs.laps,
-          value: lapCount == null ? null : strings.summaryLapCount(lapCount!),
-          onTap: () =>
-              Navigator.of(context).push(LapTimesScreen.route(sessionId)),
-        ),
-        RlListRow(
           label: strings.summaryCoaching,
           glyph: RlGlyphs.trend,
           onTap: () => Navigator.of(
@@ -566,6 +576,48 @@ class _NavRows extends StatelessWidget {
           ).push(SessionSegmentsScreen.route(sessionId)),
         ),
       ],
+    );
+  }
+}
+
+/// Lap times, pinned over the bottom of the page. Content fades out beneath it
+/// rather than being cut by a hard edge.
+class _LapTimesBar extends StatelessWidget {
+  const _LapTimesBar({required this.sessionId});
+
+  static const double height = 54 + AppSpacing.md + AppSpacing.lg;
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[palette.canvas.withValues(alpha: 0), palette.canvas],
+          stops: const <double>[0, 0.35],
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.lg,
+            AppSpacing.page,
+            0,
+          ),
+          child: RlButton(
+            label: context.strings.summaryLapTimes,
+            onPressed: () =>
+                Navigator.of(context).push(LapTimesScreen.route(sessionId)),
+          ),
+        ),
+      ),
     );
   }
 }

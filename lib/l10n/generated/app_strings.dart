@@ -559,12 +559,6 @@ abstract class AppStrings {
   /// **'Your profile'**
   String get menuSignedOutName;
 
-  /// No description provided for @menuSignedInAs.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in as {email}'**
-  String menuSignedInAs(String email);
-
   /// No description provided for @tracksTitle.
   ///
   /// In en, this message translates to:
@@ -702,12 +696,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'My tracks'**
   String get tracksCreatorMine;
-
-  /// No description provided for @tracksFilterTypeSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Track type'**
-  String get tracksFilterTypeSection;
 
   /// No description provided for @tracksFilterClear.
   ///
@@ -5263,12 +5251,6 @@ abstract class AppStrings {
   /// **'Timer'**
   String get timerTitle;
 
-  /// No description provided for @timerStartHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Timing starts when you first cross the line.'**
-  String get timerStartHint;
-
   /// No description provided for @lapTimesGapSaturation.
   ///
   /// In en, this message translates to:
@@ -5454,24 +5436,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Main'**
   String get wizardLayoutNameHint;
-
-  /// No description provided for @wizardVehicle.
-  ///
-  /// In en, this message translates to:
-  /// **'Vehicle'**
-  String get wizardVehicle;
-
-  /// No description provided for @wizardVehicleBoth.
-  ///
-  /// In en, this message translates to:
-  /// **'Car and kart'**
-  String get wizardVehicleBoth;
-
-  /// No description provided for @wizardVehicleNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose'**
-  String get wizardVehicleNone;
 
   /// No description provided for @wizardShape.
   ///
@@ -5848,8 +5812,8 @@ abstract class AppStrings {
   /// No description provided for @trackCreatedByYou.
   ///
   /// In en, this message translates to:
-  /// **'{types} · created by you'**
-  String trackCreatedByYou(String types);
+  /// **'Created by you'**
+  String get trackCreatedByYou;
 
   /// No description provided for @trackLayoutLabel.
   ///
@@ -5962,7 +5926,7 @@ abstract class AppStrings {
   /// No description provided for @trackMenuEditTrack.
   ///
   /// In en, this message translates to:
-  /// **'Track name and vehicle'**
+  /// **'Track name'**
   String get trackMenuEditTrack;
 
   /// No description provided for @trackMenuDeleteTrack.

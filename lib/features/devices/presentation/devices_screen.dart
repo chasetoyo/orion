@@ -10,6 +10,7 @@ import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/device_battery.dart';
 import '../../../services/bluetooth/device_link.dart';
+import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_motion.dart';
@@ -133,6 +134,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
         const <String, DeviceBattery>{};
 
     return RlScaffold(
+      appBar: RlAppBar(title: strings.devicesTitle, showBackButton: true),
       body: RlFabLayer(
         fab: isEmpty
             ? const SizedBox.shrink()
@@ -158,7 +160,10 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
 
             // The refresh control collapses to nothing at rest, so without
             // this the first card sits flush under the app bar.
-            const SliverPadding(padding: EdgeInsets.only(top: AppSpacing.md)),
+            // Left out for the empty state, which should centre in the full
+            // height rather than the height less this gap.
+            if (!isEmpty)
+              const SliverPadding(padding: EdgeInsets.only(top: AppSpacing.md)),
 
             if (devices.failure != null)
               SliverToBoxAdapter(

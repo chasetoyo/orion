@@ -7,8 +7,8 @@ import 'rl_icon_button.dart';
 
 /// The header of every pushed screen.
 ///
-/// Not a title bar. A round glass back button and any actions float on the
-/// top row, and the title sits beneath them as the page's own large heading,
+/// Not a title bar. The back button sits on the title's own line, and any
+/// actions float on a top row above it. The title is the page's large heading,
 /// with an optional context line above it ("Ridgeline Raceway · Sat 12 Sep").
 /// It never scrolls away: the heading is how a driver knows which drill-down
 /// they are in, and on these screens it is short enough to keep.
@@ -31,6 +31,8 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Trailing controls on the top row, beside where the back button sits.
   final List<Widget> actions;
 
+  /// With a title, the back button sits on the title's line. Without one, it
+  /// sits on the top row.
   final bool showBackButton;
   final VoidCallback? onBack;
 
@@ -41,104 +43,115 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   static const double _row = 52;
   static const double _titleBlock = 46;
+
+  /// The back button is 44pt, so the title line grows to hold it.
+  static const double _titleBlockWithBack = 60;
   static const double _eyebrowBlock = 19;
+
+  /// Whether the top row has anything to show. Without a title, the back
+  /// button lives there; with one, only actions do.
+  bool get _hasTopRow =>
+      showTitle ? actions.isNotEmpty : (showBackButton || actions.isNotEmpty);
 
   @override
   Size get preferredSize => Size.fromHeight(
-    _row +
-        (showTitle ? _titleBlock : 0) +
+    (_hasTopRow ? _row : 0) +
+        (showTitle ? (showBackButton ? _titleBlockWithBack : _titleBlock) : 0) +
         (showTitle && eyebrow != null ? _eyebrowBlock : 0),
   );
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final bool hasRow = showBackButton || actions.isNotEmpty;
+
+    final Widget backButton = RlIconButton(
+      icon: RlGlyph(RlGlyphs.chevronLeft, color: palette.ink, strokeWidth: 2.2),
+      semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+      onPressed: onBack ?? Navigator.of(context).maybePop,
+    );
 
     return SafeArea(
       bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          SizedBox(
-            height: _row,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                0,
+          if (_hasTopRow)
+            SizedBox(
+              height: _row,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    if (showBackButton && !showTitle) backButton,
+                    // Without a title the top row is the whole header, so the
+                    // title moves up between the buttons.
+                    if (!showTitle)
+                      Expanded(
+                        child: Text(
+                          eyebrow ?? title,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.typography.titleMedium,
+                        ),
+                      )
+                    else
+                      const Spacer(),
+                    for (int i = 0; i < actions.length; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(width: AppSpacing.sm),
+                      actions[i],
+                    ],
+                  ],
+                ),
               ),
-              child: !hasRow
-                  ? const SizedBox.shrink()
-                  : Row(
-                      children: <Widget>[
-                        if (showBackButton)
-                          RlIconButton(
-                            icon: RlGlyph(
-                              RlGlyphs.chevronLeft,
-                              color: palette.ink,
-                              strokeWidth: 2.2,
-                            ),
-                            semanticLabel: MaterialLocalizations.of(
-                              context,
-                            ).backButtonTooltip,
-                            onPressed: onBack ?? Navigator.of(context).maybePop,
-                          ),
-                        // With no large title below, the title moves up between
-                        // the buttons — for screens whose content needs the
-                        // height, like a map with its controls.
-                        if (showTitle)
-                          const Spacer()
-                        else
-                          Expanded(
-                            child: Text(
-                              eyebrow ?? title,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.typography.titleMedium,
-                            ),
-                          ),
-                        for (int i = 0; i < actions.length; i++) ...<Widget>[
-                          if (i > 0) const SizedBox(width: AppSpacing.sm),
-                          actions[i],
-                        ],
-                      ],
-                    ),
             ),
-          ),
           if (showTitle)
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
+              padding: EdgeInsets.fromLTRB(
+                showBackButton ? AppSpacing.md : AppSpacing.page,
                 AppSpacing.md,
                 AppSpacing.page,
                 0,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
-                  if (eyebrow != null)
-                    SizedBox(
-                      height: _eyebrowBlock,
-                      child: Text(
-                        eyebrow!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.typography.bodySmall?.copyWith(
-                          fontSize: 14,
-                          color: palette.inkMuted,
+                  if (showBackButton) ...<Widget>[
+                    backButton,
+                    const SizedBox(width: AppSpacing.md),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        if (eyebrow != null)
+                          SizedBox(
+                            height: _eyebrowBlock,
+                            child: Text(
+                              eyebrow!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.typography.bodySmall?.copyWith(
+                                fontSize: 14,
+                                color: palette.inkMuted,
+                              ),
+                            ),
+                          ),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.typography.headlineLarge,
+                          ),
                         ),
-                      ),
-                    ),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.typography.headlineLarge,
+                      ],
                     ),
                   ),
                 ],

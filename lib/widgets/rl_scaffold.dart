@@ -41,9 +41,6 @@ class RlScaffold extends StatelessWidget {
         // short.
         extendBody: floatBottomBar,
         drawer: drawer,
-        // The drawer is opened from the title bar's menu button; an edge swipe
-        // would fight the map and chart gestures on the content screens.
-        drawerEnableOpenDragGesture: false,
         appBar: appBar,
         body: GestureDetector(
           behavior: HitTestBehavior.opaque,

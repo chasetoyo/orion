@@ -26,6 +26,8 @@ class RlChoiceRow extends StatelessWidget {
     final AppPalette palette = context.palette;
     return RlListRow(
       label: label,
+      // The current choice is named in the accent, not only ticked.
+      labelColor: selected ? palette.accent : null,
       subtitle: subtitle,
       onTap: onTap,
       showChevron: false,

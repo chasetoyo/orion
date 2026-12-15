@@ -67,21 +67,21 @@ void main() {
 
     expect(find.text('Dale Fisher'), findsOneWidget);
     expect(find.byType(RlAvatar), findsOneWidget);
-    // The design names the account under the driver's name.
-    expect(find.text('Signed in as driver@example.com'), findsOneWidget);
+    // No account line under the name, and no way into the profile from here:
+    // profile editing lives in settings.
+    expect(find.textContaining('Signed in as'), findsNothing);
+    expect(find.text('Profile'), findsNothing);
   });
 
   testWidgets('falls back to the email before the profile arrives', (
     WidgetTester tester,
   ) async {
     // The drawer opens at tracks with no signal, so the profile request may
-    // never land. Showing nothing at all would be worse than showing which
-    // account this is.
+    // never land. Showing nothing at all would be worse than a placeholder.
     await tester.pumpWidget(_host(<Object?>[]));
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
     await tester.pumpAndSettle();
 
-    expect(find.text('Signed in as driver@example.com'), findsOneWidget);
     expect(find.text('Your profile'), findsOneWidget);
     expect(find.byType(RlAvatar), findsOneWidget);
   });
@@ -103,9 +103,8 @@ void main() {
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
     await tester.pumpAndSettle();
 
-    expect(find.byType(RlSkeleton), findsNWidgets(3));
+    expect(find.byType(RlSkeleton), findsNWidgets(2));
     expect(find.text('Your profile'), findsNothing);
-    expect(find.text('Signed in as driver@example.com'), findsNothing);
     expect(find.byType(RlAvatar), findsNothing);
 
     http.gate!.complete();
@@ -128,6 +127,5 @@ void main() {
 
     expect(find.byType(RlSkeleton), findsNothing);
     expect(find.text('Your profile'), findsOneWidget);
-    expect(find.text('Signed in as driver@example.com'), findsOneWidget);
   });
 }

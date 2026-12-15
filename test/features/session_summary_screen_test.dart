@@ -98,7 +98,7 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // The hero line, then the stats card.
+    // The heading's best lap, then the six flat figures.
     expect(find.text('1:28.412'), findsOneWidget);
     expect(find.text('best lap'), findsOneWidget);
     expect(find.text('12:01.840'), findsOneWidget); // total time
@@ -120,12 +120,16 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Driver score'));
     await tester.pumpAndSettle();
     expect(find.byType(SessionScoresScreen), findsOneWidget);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Lap times').first);
     await tester.pumpAndSettle();
     expect(find.byType(LapTimesScreen), findsOneWidget);
@@ -141,7 +145,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(RlIconButton).last);
+    // The action button sits on the top row, ahead of the back button.
+    await tester.tap(find.byType(RlIconButton).first);
     await tester.pumpAndSettle();
 
     expect(find.text('How scores are calculated'), findsOneWidget);

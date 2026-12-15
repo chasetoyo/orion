@@ -5,7 +5,9 @@ import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_haptics.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../widgets/rl_tab_bar.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
@@ -83,11 +85,26 @@ class LapTimerScreen extends ConsumerWidget {
                 // Only the body travels. The chooser holds still because it
                 // is the thing being operated, and the footer holds still
                 // because Start must not move under a gloved thumb.
-                _DisciplineSwap(
-                  index: circuit ? 0 : 1,
-                  child: circuit
-                      ? const _CircuitBody(key: ValueKey<int>(0))
-                      : const _UntimedBody(key: ValueKey<int>(1)),
+                // A swipe left or right moves to the neighbouring discipline,
+                // the same as pressing it on the chooser.
+                _DisciplineSwipe(
+                  onSwipe: (int direction) {
+                    final List<SessionType> types = SessionType.selectable;
+                    final int current = types.indexOf(sessionType);
+                    final int next = (current + direction).clamp(
+                      0,
+                      types.length - 1,
+                    );
+                    if (next == current) return;
+                    AppHaptics.selection();
+                    ref.read(sessionTypeProvider.notifier).select(types[next]);
+                  },
+                  child: _DisciplineSwap(
+                    index: circuit ? 0 : 1,
+                    child: circuit
+                        ? const _CircuitBody(key: ValueKey<int>(0))
+                        : const _UntimedBody(key: ValueKey<int>(1)),
+                  ),
                 ),
               ],
             ),
@@ -601,11 +618,12 @@ class _StartBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
+          // A touch more room above the tab bar than the page's own margin.
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.page,
             AppSpacing.sm,
             AppSpacing.page,
-            AppSpacing.md,
+            AppSpacing.lg,
           ),
           child: RlPageWidth(
             child: Column(
@@ -621,15 +639,6 @@ class _StartBar extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                 ],
                 RlButton(label: strings.lapTimerStart, onPressed: onPressed),
-                if (!showWaitingNote) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    strings.timerStartHint,
-                    style: context.typography.labelSmall?.copyWith(
-                      color: palette.inkMuted,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -771,5 +780,48 @@ class _PendingRow extends ConsumerWidget {
     await ref
         .read(recordingUploadControllerProvider.notifier)
         .discard(recording.id);
+  }
+}
+
+/// Reports a horizontal swipe as -1 (left-to-right, the previous discipline) or
+/// +1 (right-to-left, the next).
+///
+/// A raw [Listener], not a [GestureDetector]: the body holds a scroll view and
+/// its own gestures, and a detector inside that arena never wins a horizontal
+/// drag. A listener sees the pointer without entering the arena at all.
+class _DisciplineSwipe extends StatefulWidget {
+  const _DisciplineSwipe({required this.onSwipe, required this.child});
+
+  final ValueChanged<int> onSwipe;
+  final Widget child;
+
+  @override
+  State<_DisciplineSwipe> createState() => _DisciplineSwipeState();
+}
+
+class _DisciplineSwipeState extends State<_DisciplineSwipe> {
+  Offset? _start;
+
+  /// Long enough to be deliberate, and clearly more horizontal than vertical
+  /// so a scroll that drifts sideways is not taken for a switch.
+  static const double _minDistance = 60;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (PointerDownEvent event) => _start = event.position,
+      onPointerUp: (PointerUpEvent event) {
+        final Offset? start = _start;
+        _start = null;
+        if (start == null) return;
+        final Offset delta = event.position - start;
+        if (delta.dx.abs() < _minDistance) return;
+        if (delta.dx.abs() < delta.dy.abs() * 1.5) return;
+        // Dragged left reveals the next discipline, right the previous one.
+        widget.onSwipe(delta.dx < 0 ? 1 : -1);
+      },
+      child: widget.child,
+    );
   }
 }

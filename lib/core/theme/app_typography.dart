@@ -72,7 +72,7 @@ abstract final class AppTypography {
 
       // Labels — buttons, tabs, chips.
       labelLarge: TextStyle(
-        fontSize: 17,
+        fontSize: 15,
         height: 1.2,
         fontWeight: FontWeight.w700,
         color: ink,

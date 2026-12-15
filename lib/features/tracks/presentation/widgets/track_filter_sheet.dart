@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../services/api/models/api_track.dart';
 import '../../../../services/location/location_providers.dart';
 import '../../../../services/location/location_service.dart';
 import '../../../../widgets/rl_button.dart';
@@ -136,27 +135,9 @@ class _TrackFilterSheet extends ConsumerWidget {
             ),
           ],
         ),
-        RlSheetSection(
-          label: strings.tracksFilterTypeSection,
-          children: <Widget>[
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: <Widget>[
-                for (final TrackType type in <TrackType>[
-                  TrackType.car,
-                  TrackType.kart,
-                ])
-                  RlChip(
-                    label: type.label(strings),
-                    icon: type.icon,
-                    selected: filters.types.contains(type),
-                    onTap: () => controller.toggleType(type),
-                  ),
-              ],
-            ),
-          ],
-        ),
+        // Room between the last section and the buttons, which sit right under
+        // the content otherwise.
+        const SizedBox(height: AppSpacing.lg),
       ],
     );
   }

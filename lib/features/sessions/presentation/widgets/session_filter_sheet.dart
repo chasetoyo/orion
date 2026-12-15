@@ -119,6 +119,9 @@ class _SessionFilterSheet extends ConsumerWidget {
             ],
           ],
         ),
+        // Room between the last section and the buttons, which sit right under
+        // the content otherwise.
+        const SizedBox(height: AppSpacing.lg),
       ],
     );
   }

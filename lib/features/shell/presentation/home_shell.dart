@@ -72,13 +72,18 @@ class HomeShell extends ConsumerWidget {
       ),
       // Order matches ShellTab's declaration order — the enum's index selects
       // both the tab and the body.
-      body: IndexedStack(
-        index: current.index,
-        children: const <Widget>[
-          SessionsScreen(),
-          LapTimerScreen(),
-          TracksScreen(),
-        ],
+      // The tabs' headers have no inset of their own, and the bottom is left
+      // to the floating tab bar, so only the status bar and notch are cleared.
+      body: SafeArea(
+        bottom: false,
+        child: IndexedStack(
+          index: current.index,
+          children: const <Widget>[
+            SessionsScreen(),
+            LapTimerScreen(),
+            TracksScreen(),
+          ],
+        ),
       ),
     );
   }

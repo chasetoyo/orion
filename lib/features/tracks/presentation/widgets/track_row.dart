@@ -6,11 +6,9 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../services/api/models/api_track.dart';
 import '../../../../services/database/stored_track.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
-import '../../application/track_filters.dart';
 import '../../application/track_listing.dart';
 import 'track_layout_mark.dart';
 
@@ -46,19 +44,19 @@ class TrackRow extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               0,
-              AppSpacing.md,
+              AppSpacing.sm,
               AppSpacing.page,
-              AppSpacing.md,
+              AppSpacing.sm,
             ),
             child: Row(
               children: <Widget>[
                 TrackLayoutMark(
                   config: track.defaultConfig,
-                  size: 64,
-                  height: 44,
+                  size: 88,
+                  height: 72,
                   strokeWidth: 2.2,
                   padding: AppSpacing.xs,
-                  color: palette.inkMuted,
+                  color: palette.accent,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -103,8 +101,8 @@ class TrackRow extends StatelessWidget {
   }
 
   String _join(StoredTrack track, AppStrings strings, Distance? distance) {
+    // Every track is a car track for now, so naming the vehicle says nothing.
     final List<String> parts = <String>[
-      for (final TrackType type in track.allTypes) type.label(strings),
       if (track.configs.isNotEmpty)
         strings.tracksConfigCount(track.configs.length),
       if (distance != null)

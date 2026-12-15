@@ -127,7 +127,7 @@ class RlButton extends StatelessWidget {
                             color: enabled || isBusy
                                 ? foreground
                                 : foreground.withValues(alpha: 0.6),
-                            fontSize: compact ? 15 : (expand ? 17 : 16),
+                            fontSize: compact ? 14 : 15,
                             fontWeight: compact
                                 ? FontWeight.w600
                                 : FontWeight.w700,

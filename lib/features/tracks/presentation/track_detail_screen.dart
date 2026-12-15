@@ -27,7 +27,6 @@ import '../../lap_timer/application/selected_track_controller.dart';
 import '../../settings/application/units_controller.dart';
 import '../../shell/shell_tab.dart';
 import '../application/outline_trace.dart';
-import '../application/track_filters.dart';
 import '../application/track_removal_controller.dart';
 import '../application/track_sessions.dart';
 import '../application/track_wizard_controller.dart';
@@ -80,10 +79,7 @@ class TrackDetailScreen extends ConsumerWidget {
   }
 
   static String eyebrowOf(StoredTrack track, AppStrings strings) {
-    return <String>[
-      if (track.country != null) track.country!,
-      for (final TrackType type in track.allTypes) type.label(strings),
-    ].join(' · ');
+    return <String>[if (track.country != null) track.country!].join(' · ');
   }
 }
 
@@ -124,16 +120,12 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
       builder: (BuildContext sheet) => RlSheet(
         title: strings.trackLayoutPickerTitle,
         children: <Widget>[
-          RlGroup(
-            children: <Widget>[
-              for (final StoredTrackConfig config in track.configs)
-                RlChoiceRow(
-                  label: config.name,
-                  selected: config.id == current?.id,
-                  onTap: () => Navigator.of(sheet).pop(config.id),
-                ),
-            ],
-          ),
+          for (final StoredTrackConfig config in track.configs)
+            RlChoiceRow(
+              label: config.name,
+              selected: config.id == current?.id,
+              onTap: () => Navigator.of(sheet).pop(config.id),
+            ),
         ],
       ),
     );
@@ -322,7 +314,6 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
                 strokeWidth: 3,
                 padding: AppSpacing.lg,
                 color: palette.accent,
-                halo: palette.accentWash,
                 dot: palette.ink,
               ),
             ),
@@ -399,9 +390,6 @@ class _Title extends StatelessWidget {
     final TextStyle? muted = context.typography.bodyMedium?.copyWith(
       color: palette.inkMuted,
     );
-    final String types = <String>[
-      for (final TrackType type in track.allTypes) type.label(strings),
-    ].join(' · ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,7 +423,7 @@ class _Title extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Flexible(
                 child: Text(
-                  strings.trackCreatedByYou(types),
+                  strings.trackCreatedByYou,
                   style: muted,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -527,15 +515,10 @@ class _LayoutCard extends StatelessWidget {
       trailing = const SizedBox.shrink();
     }
 
+    // No horizontal padding: the page already insets it, so the text lines up
+    // with the title above.
     final Widget card = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.gutter,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -647,10 +630,6 @@ class _Stats extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-      ),
       child: IntrinsicHeight(
         child: Row(
           children: <Widget>[
@@ -662,23 +641,29 @@ class _Stats extends StatelessWidget {
                   color: palette.hairline,
                 ),
               Expanded(
-                child: Column(
-                  children: <Widget>[
-                    RlGlyph(cells[i].glyph, size: 18, color: palette.accent),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      cells[i].value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.typography.titleMedium,
-                    ),
-                    Text(
-                      cells[i].label,
-                      style: context.typography.bodySmall?.copyWith(
-                        color: palette.inkMuted,
+                child: Padding(
+                  // The first cell starts on the page edge, like the title, and
+                  // each later one clears its divider.
+                  padding: EdgeInsets.only(left: i == 0 ? 0 : AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      RlGlyph(cells[i].glyph, size: 18, color: palette.accent),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        cells[i].value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typography.titleMedium,
                       ),
-                    ),
-                  ],
+                      Text(
+                        cells[i].label,
+                        style: context.typography.bodySmall?.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

@@ -508,4 +508,28 @@ void main() {
       expect(find.text('Discard'), findsOneWidget);
     });
   });
+
+  group('the title and search', () {
+    testWidgets('search returns on a short upward swipe after scrolling down', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          sessions: <StoredSession>[
+            for (int i = 0; i < 40; i++)
+              storedSession(id: 's-$i', trackName: 'Circuit $i'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(find.byType(RlSearchField), findsNothing);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 24));
+      await tester.pumpAndSettle();
+      expect(find.byType(RlSearchField), findsOneWidget);
+    });
+  });
 }

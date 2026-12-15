@@ -253,16 +253,16 @@ void main() {
       expect(find.textContaining('km'), findsWidgets);
     });
 
-    testWidgets('shows type and layout count under the name', (
+    testWidgets('shows the layout count under the name, not the type', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      // The backend stores no city; the line is type, layouts, then distance.
-      expect(find.textContaining('Car · '), findsWidgets);
+      // Every track is a car track, so the vehicle is not part of the line.
+      expect(find.textContaining('Car'), findsNothing);
+      expect(find.textContaining('Kart'), findsNothing);
       expect(find.textContaining('config'), findsWidgets);
-      expect(find.textContaining('Kart · '), findsOneWidget);
     });
 
     testWidgets('omits distance entirely when there is no position', (
@@ -313,8 +313,8 @@ void main() {
     });
   });
 
-  group('the pinned search', () {
-    testWidgets('stays on screen while the list scrolls', (
+  group('the title and search', () {
+    testWidgets('the title stays while the search scrolls away and returns', (
       WidgetTester tester,
     ) async {
       // Enough rows to scroll.
@@ -327,15 +327,24 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(RlSearchField), findsOneWidget);
 
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
       await tester.pumpAndSettle();
       expect(
-        find.byType(RlSearchField),
+        find.text('Tracks'),
         findsOneWidget,
-        reason: 'the design keeps search within reach of a long list',
+        reason: 'the title is pinned',
       );
+      expect(
+        find.byType(RlSearchField),
+        findsNothing,
+        reason: 'search is a floating header and leaves on a scroll down',
+      );
+
+      // Any upward movement brings it back, not a scroll to the top.
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 24));
+      await tester.pumpAndSettle();
+      expect(find.byType(RlSearchField), findsOneWidget);
     });
   });
 
@@ -378,22 +387,6 @@ void main() {
   });
 
   group('sort and filter', () {
-    testWidgets('the sheet filters by track type', (WidgetTester tester) async {
-      await tester.pumpWidget(_host());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byType(TabFilterButton));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.widgetWithText(RlChip, 'Kart'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Show results'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Allsports Grand Prix'), findsOneWidget);
-      expect(find.text('Summit Point'), findsNothing);
-    });
-
     testWidgets('the sheet switches to alphabetical order', (
       WidgetTester tester,
     ) async {
@@ -466,7 +459,7 @@ void main() {
 
       await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(RlChip, 'Kart'));
+      await tester.tap(find.text('Name (A–Z)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Clear filters'));
       await tester.pumpAndSettle();
