@@ -138,8 +138,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
               const SliverFillRemaining(child: SizedBox()),
             ],
             error: (Object error, StackTrace _) => <Widget>[
-              SliverFillRemaining(
-                hasScrollBody: false,
+              RlSliverEmptyState(
                 child: RlEmptyState(
                   glyph: RlGlyphs.track,
                   title: strings.errorTitle,
@@ -218,8 +217,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
     // the user set and can undo.
     final bool isFiltered = !filters.isDefault || filters.query.isNotEmpty;
     return <Widget>[
-      SliverFillRemaining(
-        hasScrollBody: false,
+      RlSliverEmptyState(
         child: isFiltered
             ? RlEmptyState(
                 glyph: RlGlyphs.search,

@@ -266,11 +266,6 @@ class AppStringsEn extends AppStrings {
   String get menuSignedOutName => 'Your profile';
 
   @override
-  String menuSignedInAs(String email) {
-    return 'Signed in as $email';
-  }
-
-  @override
   String get tracksTitle => 'Tracks';
 
   @override
@@ -351,7 +346,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get tracksCreatorMine => 'My tracks';
-
 
   @override
   String get tracksFilterClear => 'Clear filters';
@@ -3029,9 +3023,6 @@ class AppStringsEn extends AppStrings {
   String get timerTitle => 'Timer';
 
   @override
-  String get timerStartHint => 'Timing starts when you first cross the line.';
-
-  @override
   String get lapTimesGapSaturation => '2.0s+';
 
   @override
@@ -3126,9 +3117,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get wizardLayoutNameHint => 'Main';
-
-
-
 
   @override
   String get wizardShape => 'Shape';

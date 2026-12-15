@@ -4,6 +4,29 @@ import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import 'rl_button.dart';
 import 'rl_glyph.dart';
+import 'rl_tab_bar.dart';
+
+/// An empty state as the body of a sliver on a tab.
+///
+/// The fill runs to the bottom of the screen, under the floating tab bar, so
+/// without clearing the bar the state centres low. The bar's height comes off
+/// the bottom here, so it centres in the space the driver can actually see.
+class RlSliverEmptyState extends StatelessWidget {
+  const RlSliverEmptyState({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: RlTabBar.reservedHeight(context)),
+        child: child,
+      ),
+    );
+  }
+}
 
 /// What a screen shows before it has any data, or when it can't get any.
 ///

@@ -170,8 +170,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
         ...listings.when(
           loading: () => <Widget>[const SliverFillRemaining(child: SizedBox())],
           error: (Object error, StackTrace _) => <Widget>[
-            SliverFillRemaining(
-              hasScrollBody: false,
+            RlSliverEmptyState(
               child: RlEmptyState(
                 glyph: RlGlyphs.cloudOff,
                 title: strings.sessionsErrorTitle,
@@ -281,8 +280,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
     // a filter the user set and can undo.
     final bool isFiltered = !filters.isDefault || filters.query.isNotEmpty;
     return <Widget>[
-      SliverFillRemaining(
-        hasScrollBody: false,
+      RlSliverEmptyState(
         child: isFiltered
             ? RlEmptyState(
                 glyph: RlGlyphs.search,

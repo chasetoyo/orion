@@ -621,15 +621,6 @@ class _StartBar extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                 ],
                 RlButton(label: strings.lapTimerStart, onPressed: onPressed),
-                if (!showWaitingNote) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    strings.timerStartHint,
-                    style: context.typography.labelSmall?.copyWith(
-                      color: palette.inkMuted,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

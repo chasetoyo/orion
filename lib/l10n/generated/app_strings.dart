@@ -559,12 +559,6 @@ abstract class AppStrings {
   /// **'Your profile'**
   String get menuSignedOutName;
 
-  /// No description provided for @menuSignedInAs.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in as {email}'**
-  String menuSignedInAs(String email);
-
   /// No description provided for @tracksTitle.
   ///
   /// In en, this message translates to:
@@ -5256,12 +5250,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Timer'**
   String get timerTitle;
-
-  /// No description provided for @timerStartHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Timing starts when you first cross the line.'**
-  String get timerStartHint;
 
   /// No description provided for @lapTimesGapSaturation.
   ///
