@@ -399,8 +399,6 @@ class _Heading extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
-              RlGlyph(RlGlyphs.flag, color: palette.accent),
-              const SizedBox(width: AppSpacing.sm),
               Text(
                 best.label,
                 style: AppTypography.numeric(size: 32, color: palette.ink),
