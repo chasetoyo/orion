@@ -20,7 +20,7 @@ class _NextSchemaDatabase extends AppDatabase {
   _NextSchemaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 13;
 }
 
 DateTime _at(int second) => DateTime.utc(2026, 7, 26, 10, 0, second);
@@ -95,6 +95,78 @@ void main() {
       ]);
 
       expect(await store.samplesFor('rec-1'), hasLength(3));
+    });
+
+    test('a lap opens unclosed and is closed by a crossing', () async {
+      await startOne();
+
+      await store.openLap('rec-1', lapNumber: 0, startedAt: _at(0));
+      expect((await store.lapsFor('rec-1')).single.isClosed, isFalse);
+
+      await store.closeLap(
+        'rec-1',
+        lapNumber: 0,
+        endedAt: _at(60),
+        durationMs: 60_000,
+      );
+
+      final RecordedLap lap = (await store.lapsFor('rec-1')).single;
+      expect(lap.endedAt, _at(60));
+      expect(lap.durationMs, 60_000);
+    });
+
+    test('laps come back ascending by lap number', () async {
+      await startOne();
+      await store.openLap('rec-1', lapNumber: 2, startedAt: _at(150));
+      await store.openLap('rec-1', lapNumber: 0, startedAt: _at(0));
+      await store.openLap('rec-1', lapNumber: 1, startedAt: _at(60));
+
+      expect(
+        (await store.lapsFor('rec-1')).map((RecordedLap l) => l.lapNumber),
+        <int>[0, 1, 2],
+      );
+    });
+
+    test('re-opening a lap moves it rather than duplicating it', () async {
+      // Two rows for one lap is a 400 that rejects the whole upload, so the
+      // lap number is part of the key rather than something to trust.
+      await startOne();
+      await store.openLap('rec-1', lapNumber: 1, startedAt: _at(60));
+      await store.openLap('rec-1', lapNumber: 1, startedAt: _at(62));
+
+      final RecordedLap lap = (await store.lapsFor('rec-1')).single;
+      expect(lap.startedAt, _at(62));
+    });
+
+    test('laps are kept apart by recording', () async {
+      await startOne();
+      await startOne(id: 'rec-2');
+      await store.openLap('rec-1', lapNumber: 0, startedAt: _at(0));
+      await store.openLap('rec-2', lapNumber: 0, startedAt: _at(0));
+      await store.openLap('rec-2', lapNumber: 1, startedAt: _at(60));
+
+      expect(await store.lapsFor('rec-1'), hasLength(1));
+      expect(await store.lapsFor('rec-2'), hasLength(2));
+    });
+
+    test(
+      'a recording with no laps reads back empty, not as an error',
+      () async {
+        // Every recording made before laps were kept looks like this, and it
+        // uploads without them rather than failing.
+        await startOne();
+
+        expect(await store.lapsFor('rec-1'), isEmpty);
+      },
+    );
+
+    test('deleting a recording takes its laps with it', () async {
+      await startOne();
+      await store.openLap('rec-1', lapNumber: 0, startedAt: _at(0));
+
+      await store.deleteRecording('rec-1');
+
+      expect(await store.lapsFor('rec-1'), isEmpty);
     });
 
     test('an empty flush is a no-op, not an error', () async {
@@ -452,6 +524,47 @@ void main() {
       expect(after, hasLength(3));
       expect(after.last.obd, <String, double>{'Engine RPM': 4200});
       expect(after.last.obdUpdate, isTrue);
+    });
+
+    test('a v11 file gains the lap table and keeps its drive', () async {
+      silenceMultiInstanceWarning();
+      final File file = await temporaryDatabaseFile();
+
+      // A genuine schema-11 file: a drive recorded and waiting to upload
+      // before the device kept its lap boundaries at all.
+      final AppDatabase v11 = AppDatabase(NativeDatabase(file));
+      final RecordingStore v11Store = DriftRecordingStore(v11);
+      await v11Store.startRecording(
+        id: 'from-v11',
+        trackConfigId: 'summit-point-club',
+        sessionType: SessionType.circuit,
+        startedAt: _at(0),
+      );
+      await v11Store.appendSamples('from-v11', <RecordedSample>[
+        _sample(lapNumber: 0, second: 1),
+        _sample(lapNumber: 1, second: 2),
+      ]);
+      await v11Store.finishRecording('from-v11', _at(600));
+      await v11.customStatement('DROP TABLE IF EXISTS recorded_lap_rows');
+      await v11.customStatement('PRAGMA user_version = 11');
+      await v11.close();
+
+      final AppDatabase upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final RecordingStore upgradedStore = DriftRecordingStore(upgraded);
+
+      // The drive survives untouched, and the table it never wrote to is
+      // simply empty. No lap timing can be invented for it — its crossings
+      // were never written down — so it uploads on exactly the terms it
+      // always had.
+      expect(await upgradedStore.samplesFor('from-v11'), hasLength(2));
+      expect(await upgradedStore.nextPendingUpload(), isNotNull);
+      expect(await upgradedStore.lapsFor('from-v11'), isEmpty);
+
+      // …and the new table is usable, which is the part the migration had to
+      // get right.
+      await upgradedStore.openLap('from-v11', lapNumber: 0, startedAt: _at(0));
+      expect(await upgradedStore.lapsFor('from-v11'), hasLength(1));
     });
 
     test('the next schema bump does NOT destroy a recorded session', () async {

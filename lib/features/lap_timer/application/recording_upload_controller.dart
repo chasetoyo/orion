@@ -41,6 +41,9 @@ class RecordingUploadController extends Notifier<bool> {
   ///
   /// * [RecordingUploadState.recording] — the app died mid-drive. Closing it
   ///   makes its samples uploadable; an interrupted session is a real drive.
+  ///   Closed as of its last sample, not as of this launch — a driver who
+  ///   force-quits mid-session and reopens the app three days later must not
+  ///   have that session report three days of duration.
   /// * [RecordingUploadState.uploading] — the app died mid-request. Nothing
   ///   retries that state and the screen offers no way out of it, so the card
   ///   sits at "uploading" for good. It goes back to pending.
@@ -59,7 +62,15 @@ class RecordingUploadController extends Notifier<bool> {
     final List<RecordedSession> interrupted = await _store
         .interruptedRecordings();
     for (final RecordedSession recording in interrupted) {
-      await _store.finishRecording(recording.id, now ?? DateTime.now().toUtc());
+      final List<RecordedSample> samples = await _store.samplesFor(
+        recording.id,
+      );
+      // Empty only when the crash landed before the first flush — nothing was
+      // ever driven, so there is no better instant than now to close it with.
+      final DateTime endedAt = samples.isEmpty
+          ? now ?? DateTime.now().toUtc()
+          : samples.last.recordedAt;
+      await _store.finishRecording(recording.id, endedAt);
     }
 
     for (final RecordedSession recording in await _store.stalledUploads()) {
@@ -170,10 +181,17 @@ class RecordingUploadController extends Notifier<bool> {
       return true;
     }
 
+    // The device's own lap timing, which the server would otherwise guess
+    // back out of the sample bounds. Empty for a recording made before these
+    // were kept, and for one whose crossings were lost — both upload fine
+    // without it, on the terms they always had.
+    final List<RecordedLap> laps = await _store.lapsFor(recording.id);
+
     final Result<ApiSession> result = await _api.backfill(
       BackfillRequest.fromRecording(
         recording: recording,
         samples: samples,
+        laps: laps,
         endedAt: DateTime.now().toUtc(),
       ),
     );
@@ -234,6 +252,12 @@ class RecordingUploadController extends Notifier<bool> {
   ///   recordings queued must not park all six.
   /// * 413 is the one permanent 4xx worth expecting from a long session, and
   ///   only until chunked upload lands.
+  /// * A 400 naming a lap — `lap 3 is unclosed but is not the last lap` and
+  ///   its siblings — is permanent in the same way, and means the recorder's
+  ///   lap bookkeeping is wrong rather than that the upload was unlucky.
+  ///   `BackfillRequest` checks those rules before sending precisely so this
+  ///   does not happen; one arriving anyway is a bug, and the server message
+  ///   in the log below names it.
   static RecordingUploadState _stateFor(AppFailure failure) {
     if (failure case ServerFailure(:final int statusCode)
         when statusCode >= 400 &&

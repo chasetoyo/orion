@@ -65,14 +65,26 @@ class SessionSummaryScreen extends ConsumerWidget {
         ? AsyncError<StoredSession?>(fetchFailure, StackTrace.current)
         : session;
 
+    // The list's card projection is cached for every session, so a summary is
+    // usually attached already, and it is not the one this screen renders.
+    // Drawing a scorecard from it would flash blank sub-scores before the real
+    // thing lands.
+    final bool awaitingDetail =
+        fetch.isLoading && !(value?.summary?.isDetailed ?? false);
+
     return RlScaffold(
       body: switch (combined) {
         AsyncLoading<StoredSession?>() => const SizedBox.shrink(),
-        AsyncError<StoredSession?>() => _Frame(
+        _ when awaitingDetail => const SizedBox.shrink(),
+        // A session deleted on another device 404s here, and reads as
+        // "couldn't find it" rather than as something having gone wrong.
+        AsyncError<StoredSession?>(:final Object error) => _Frame(
           child: RlEmptyState(
             glyph: RlGlyphs.warning,
             title: strings.errorTitle,
-            message: strings.errorUnknown,
+            message: error is AppFailure
+                ? error.describe(strings)
+                : strings.errorUnknown,
           ),
         ),
         _ when value == null => _Frame(

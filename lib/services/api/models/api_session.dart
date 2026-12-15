@@ -89,13 +89,115 @@ enum SessionType {
       fromApi(value) ?? SessionType.circuit;
 }
 
+/// `model.SummaryStatus` — how far a session's asynchronous analysis has got.
+///
+/// It exists because an absent summary is ambiguous on its own: a session
+/// closed ten seconds ago and one whose analysis has errored three times both
+/// arrive carrying nothing, and only this tells them apart.
+///
+/// **None of the three unfinished states is a prompt for the driver.** Perseus
+/// re-dispatches failed analysis from a background sweeper, there is no retry
+/// endpoint to call, and every failure path in the pipeline is a database call
+/// rather than a verdict on the drive — a `failed` session is infrastructure
+/// having a bad minute, not data that cannot be scored. So [pending],
+/// [processing] and [failed] all read as *still working on it* on screen, and
+/// nothing anywhere offers a button to hurry them along.
+enum SummaryStatus {
+  /// Nothing dispatched yet, or a dead compute reclaimed. Also the resting
+  /// state of every live session, which has nothing to summarise.
+  pending('pending'),
+
+  /// A compute is running — or died holding the lock, which the server times
+  /// out back to [pending] rather than believing forever.
+  processing('processing'),
+
+  /// A summary exists and is current. Note the converse does not hold: a
+  /// session being re-scored is [processing] while still carrying its previous
+  /// summary, which is worth showing.
+  ready('ready'),
+
+  /// The compute errored. Rare by design, and transient in almost every case.
+  failed('failed');
+
+  const SummaryStatus(this.apiValue);
+
+  final String apiValue;
+
+  /// How many times Perseus re-dispatches a failing analysis before leaving it
+  /// alone — `model.MaxSummaryAttempts`.
+  ///
+  /// Copied rather than read off the wire because the list response carries the
+  /// attempt count without the cap; only the detail route's `202` sends both.
+  /// The cost of this drifting is that one empty state softens its wording an
+  /// attempt early or late, which is why a copy is tolerable here and would not
+  /// be if a request depended on it.
+  static const int maxAttempts = 3;
+
+  /// Unrecognised values map to null rather than throwing — same reasoning as
+  /// [SessionStatus.fromApi].
+  static SummaryStatus? fromApi(String? value) {
+    if (value == null || value.isEmpty) return null;
+    final String normalized = value.trim().toLowerCase();
+    for (final SummaryStatus status in SummaryStatus.values) {
+      if (status.apiValue == normalized) return status;
+    }
+    return null;
+  }
+}
+
+/// `model.SessionSummaryBrief` — the part of a summary a session card renders,
+/// embedded on every element of `GET /api/v1/sessions`.
+///
+/// Deliberately not the whole [ApiSessionSummary]. Sector times, score reasons,
+/// the segment matrix and the pace reference are none of a list's business and
+/// would be paid for on every page; they stay on the detail route. This
+/// projection is what turned a page of twenty sessions from twenty-one
+/// authenticated round trips into one.
+///
+/// **A null [scoreOverall] here does not mean "still computing".** Perseus
+/// withholds the headline whenever [scoreConfidence] falls under its floor, on
+/// a summary that is otherwise complete. The confidence travels alongside it
+/// for exactly that reason: the pair is what lets a card say *not scored*
+/// instead of *scoring*, and `ApiSession.summaryStatus` is what says which.
+@immutable
+class ApiSessionSummaryBrief {
+  const ApiSessionSummaryBrief({
+    this.bestLapMs,
+    this.lapCount,
+    this.totalTimeMs,
+    this.topSpeedMph,
+    this.scoreOverall,
+    this.scoreConfidence,
+  });
+
+  factory ApiSessionSummaryBrief.fromJson(Map<String, Object?> json) {
+    return ApiSessionSummaryBrief(
+      bestLapMs: json.integerOrNull('best_lap_ms'),
+      lapCount: json.integerOrNull('lap_count'),
+      totalTimeMs: json.integerOrNull('total_time_ms'),
+      topSpeedMph: json.doubleOrNull('top_speed_mph'),
+      scoreOverall: json.doubleOrNull('score_overall'),
+      scoreConfidence: json.doubleOrNull('score_confidence'),
+    );
+  }
+
+  final int? bestLapMs;
+  final int? lapCount;
+  final int? totalTimeMs;
+  final double? topSpeedMph;
+  final double? scoreOverall;
+  final double? scoreConfidence;
+}
+
 /// `model.Session`.
 ///
-/// There is no track name here, no best lap, no score — those all live on
-/// [ApiSessionSummary], one call away. [trackConfigId] is nullable: the
-/// session manager only tags a session with a config when GPS lands inside a
-/// known track's bounds, and the column is `ON DELETE SET NULL`, so a config
-/// deleted later orphans the session rather than the row disappearing.
+/// There is no track name here, and no sub-scores — those live on
+/// [ApiSessionSummary], one call away. What *is* here since the list grew a
+/// card projection is [summary]: enough to draw a row without asking again.
+/// [trackConfigId] is nullable: the session manager only tags a session with a
+/// config when GPS lands inside a known track's bounds, and the column is
+/// `ON DELETE SET NULL`, so a config deleted later orphans the session rather
+/// than the row disappearing.
 @immutable
 class ApiSession {
   const ApiSession({
@@ -104,6 +206,9 @@ class ApiSession {
     this.trackConfigId,
     this.status,
     this.sessionType,
+    this.summaryStatus,
+    this.summaryAttempts,
+    this.summary,
     this.startedAt,
     this.endedAt,
     this.createdAt,
@@ -117,6 +222,14 @@ class ApiSession {
       trackConfigId: json.stringOrNull('track_config_id'),
       status: SessionStatus.fromApi(json.stringOrNull('status')),
       sessionType: SessionType.fromApi(json.stringOrNull('session_type')),
+      summaryStatus: SummaryStatus.fromApi(json.stringOrNull('summary_status')),
+      summaryAttempts: json.integerOrNull('summary_attempts'),
+      summary: switch (json.objectOrNull('summary')) {
+        final Map<String, Object?> brief => ApiSessionSummaryBrief.fromJson(
+          brief,
+        ),
+        null => null,
+      },
       startedAt: json.dateTimeOrNull('started_at'),
       endedAt: json.dateTimeOrNull('ended_at'),
       createdAt: json.dateTimeOrNull('created_at'),
@@ -128,6 +241,24 @@ class ApiSession {
   final String userId;
   final String? trackConfigId;
   final SessionStatus? status;
+
+  /// Where analysis has got to. Null only from a Perseus older than the
+  /// column — which reads as *nothing known*, the same way a missing
+  /// [sessionType] does, rather than as any particular stage.
+  final SummaryStatus? summaryStatus;
+
+  /// Failed analysis attempts, counted server-side. Read with
+  /// [SummaryStatus.maxAttempts] to tell a failure still being retried from one
+  /// the sweeper has given up on.
+  final int? summaryAttempts;
+
+  /// The card projection, present whenever analysis has ever produced a result.
+  ///
+  /// Absent while [summaryStatus] is `pending` or `failed`, and **present
+  /// during a re-score**, which is `processing` and still carries the previous
+  /// numbers. Showing those beats blanking the card; the status is what says
+  /// whether they are current.
+  final ApiSessionSummaryBrief? summary;
 
   /// Sent on every session by a current Perseus, and modelled nullable
   /// anyway: Go omits zero values, this route is read by builds older than

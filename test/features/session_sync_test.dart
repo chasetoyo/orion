@@ -27,11 +27,6 @@ Map<String, Object?> _page(List<Map<String, Object?>> sessions) {
 }
 
 /// A page that is exactly full, so the sync loop asks for another.
-///
-/// `status: 'active'` throughout: these fixtures drive pagination tests, not
-/// the summary backfill, and an active session is never in
-/// `sessionIdsMissingSummary` — there's nothing to score yet — so the script
-/// doesn't also need a `/summary` response per row.
 List<Map<String, Object?>> _fullPage() {
   return <Map<String, Object?>>[
     for (int i = 0; i < SessionsApi.pageSize; i++)
@@ -60,6 +55,12 @@ void main() {
     return container;
   }
 
+  Future<void> syncWith(ScriptedHttpService http, {DateTime? now}) {
+    return containerFor(
+      http,
+    ).read(sessionSyncControllerProvider.notifier).sync(now: now);
+  }
+
   setUp(() {
     database = AppDatabase.memory();
     store = DriftSessionStore(database);
@@ -71,23 +72,35 @@ void main() {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
       _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
     ]);
-    final ProviderContainer container = containerFor(http);
 
-    await container.read(sessionSyncControllerProvider.notifier).sync();
+    await syncWith(http);
 
     expect(await store.count(), 1);
     expect(http.paths, <String>['/api/v1/sessions']);
   });
 
-  test('there is no updated_after — sessions has none to send', () async {
+  test('never sends updated_after, on any sync', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
       _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
     ]);
     final ProviderContainer container = containerFor(http);
+    final SessionSyncController controller = container.read(
+      sessionSyncControllerProvider.notifier,
+    );
 
-    await container.read(sessionSyncControllerProvider.notifier).sync();
+    await controller.sync(now: DateTime.utc(2026, 9, 7, 18));
 
+    final ScriptedHttpService second = ScriptedHttpService(<Object?>[
+      _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
+    ]);
+    await containerFor(second)
+        .read(sessionSyncControllerProvider.notifier)
+        .sync(now: DateTime.utc(2026, 9, 7, 18, 1));
+
+    // A delta hard-filters deleted rows, so it can only ever add or change
+    // one. Asking for it at all would make a deletion invisible.
     expect(http.queries.single.containsKey('updated_after'), isFalse);
+    expect(second.queries.single.containsKey('updated_after'), isFalse);
   });
 
   test('pages until a short page comes back', () async {
@@ -97,16 +110,10 @@ void main() {
         sessionJson(id: 'last-session', status: 'active'),
       ]),
     ]);
-    final ProviderContainer container = containerFor(http);
 
-    await container.read(sessionSyncControllerProvider.notifier).sync();
+    await syncWith(http);
 
-    // The two /sessions pages are the only requests — every fixture session
-    // here is active, so none of them appear in sessionIdsMissingSummary.
-    expect(
-      http.paths.where((String p) => p == '/api/v1/sessions'),
-      hasLength(2),
-    );
+    expect(http.paths, hasLength(2));
     expect(http.queries[0]['offset'], 0);
     expect(http.queries[1]['offset'], SessionsApi.pageSize);
   });
@@ -158,43 +165,11 @@ void main() {
       _page(_fullPage()),
       const ServerFailure(statusCode: 500),
     ]);
-    final ProviderContainer container = containerFor(http);
 
-    await container.read(sessionSyncControllerProvider.notifier).sync();
+    await syncWith(http);
 
     expect(await store.count(), 0);
   });
-
-  test(
-    'every sync catches a deletion — there is no weekly-only rebuild',
-    () async {
-      final ScriptedHttpService firstSync = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[
-          sessionJson(id: 'stays', status: 'active'),
-          sessionJson(id: 'vanishes', status: 'active'),
-        ]),
-      ]);
-      await containerFor(
-        firstSync,
-      ).read(sessionSyncControllerProvider.notifier).sync();
-      expect(await store.count(), 2);
-
-      // The next sync's complete list no longer includes "vanishes" — since
-      // this endpoint has no incremental filter, that list is already the
-      // full truth, so the very next sync must drop it, not wait a week.
-      final ScriptedHttpService secondSync = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[
-          sessionJson(id: 'stays', status: 'active'),
-        ]),
-      ]);
-      await containerFor(
-        secondSync,
-      ).read(sessionSyncControllerProvider.notifier).sync();
-
-      expect(await store.count(), 1);
-      expect(await store.sessionById('vanishes'), isNull);
-    },
-  );
 
   test('a session with a null track_config_id still syncs', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
@@ -202,9 +177,8 @@ void main() {
         sessionJson(trackConfigId: null, status: 'active'),
       ]),
     ]);
-    final ProviderContainer container = containerFor(http);
 
-    await container.read(sessionSyncControllerProvider.notifier).sync();
+    await syncWith(http);
 
     final StoredSession? stored = await store.sessionById(sessionId);
     expect(stored, isNotNull);
@@ -222,91 +196,184 @@ void main() {
 
     await Future.wait(<Future<void>>[controller.sync(), controller.sync()]);
 
-    expect(
-      http.paths.where((String p) => p == '/api/v1/sessions'),
-      hasLength(1),
-    );
+    expect(http.paths, hasLength(1));
   });
 
-  group('summary backfill', () {
-    test(
-      'fetches a summary for every closed session with none cached',
-      () async {
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          _page(<Map<String, Object?>>[sessionJson()]),
-          summaryJson(),
-        ]);
-        final ProviderContainer container = containerFor(http);
-
-        await container.read(sessionSyncControllerProvider.notifier).sync();
-
-        final StoredSession? stored = await store.sessionById(sessionId);
-        expect(stored!.hasSummary, isTrue);
-        expect(stored.summary!.bestLapMs, 88412);
-      },
-    );
-
-    test('makes no /summary calls when nothing is missing', () async {
+  group('the embedded card projection', () {
+    test('is stored without a second request per row', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
+        _page(<Map<String, Object?>>[sessionJson(summary: summaryBriefJson())]),
       ]);
-      final ProviderContainer container = containerFor(http);
 
-      await container.read(sessionSyncControllerProvider.notifier).sync();
+      await syncWith(http);
 
-      expect(http.paths, <String>['/api/v1/sessions']);
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored!.summary?.bestLapMs, 88_412);
+      expect(stored.summary?.scoreOverall, 7.6);
+      expect(http.paths, <String>[
+        '/api/v1/sessions',
+      ], reason: 'the whole point: no /summary call per session');
     });
 
-    test(
-      'backfills every missing session across more than one batch',
-      () async {
-        const int missingCount = 8; // more than the concurrency cap of 6
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          _page(<Map<String, Object?>>[
-            for (int i = 0; i < missingCount; i++)
-              sessionJson(id: 'session-$i'),
-          ]),
-          for (int i = 0; i < missingCount; i++) summaryJson(id: 'session-$i'),
-        ]);
-        final ProviderContainer container = containerFor(http);
-
-        await container.read(sessionSyncControllerProvider.notifier).sync();
-
-        expect(await store.sessionIdsMissingSummary(), isEmpty);
-      },
-    );
-
-    test(
-      'a still-computing summary leaves the session summary-less, not failed',
-      () async {
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          _page(<Map<String, Object?>>[sessionJson()]),
-          summaryComputingJson,
-        ]);
-        final ProviderContainer container = containerFor(http);
-
-        await container.read(sessionSyncControllerProvider.notifier).sync();
-
-        expect(container.read(sessionSyncControllerProvider).failure, isNull);
-        expect(await store.sessionIdsMissingSummary(), contains(sessionId));
-      },
-    );
-
-    test('a failed summary request does not fail the overall sync', () async {
+    test('does not claim to be the full analysis', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        _page(<Map<String, Object?>>[sessionJson()]),
-        const ServerFailure(statusCode: 500),
+        _page(<Map<String, Object?>>[sessionJson(summary: summaryBriefJson())]),
       ]);
-      final ProviderContainer container = containerFor(http);
 
-      await container.read(sessionSyncControllerProvider.notifier).sync();
+      await syncWith(http);
 
-      expect(container.read(sessionSyncControllerProvider).failure, isNull);
+      final StoredSession? stored = await store.sessionById(sessionId);
       expect(
-        await store.sessionIdsMissingSummary(),
-        contains(sessionId),
-        reason: 'left for the next sync to retry',
+        stored!.summary!.isDetailed,
+        isFalse,
+        reason: 'the summary screen must still fetch the real thing',
       );
+    });
+
+    test('never demotes a summary already fetched in full', () async {
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(sessionJson()),
+      ]);
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(summaryJson()),
+      );
+
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _page(<Map<String, Object?>>[sessionJson(summary: summaryBriefJson())]),
+      ]);
+      await syncWith(http);
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored!.summary!.isDetailed, isTrue);
+      // The columns the projection cannot carry survived the write.
+      expect(stored.summary!.scorePace, 6.4);
+      expect(stored.summary!.theoreticalBestMs, 86_940);
+      expect(stored.summary!.scoreReasons.isEmpty, isTrue);
+    });
+
+    test('a session still being analysed carries no summary at all', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _page(<Map<String, Object?>>[sessionJson(summaryStatus: 'processing')]),
+      ]);
+
+      await syncWith(http);
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored!.hasSummary, isFalse);
+      expect(stored.summaryStatus, SummaryStatus.processing);
+      expect(stored.scoring, SessionScoring.running);
+    });
+
+    test('a withheld overall score is analysed, not still running', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _page(<Map<String, Object?>>[
+          sessionJson(
+            summary: summaryBriefJson(
+              scoreOverall: null,
+              scoreConfidence: 0.18,
+            ),
+          ),
+        ]),
+      ]);
+
+      await syncWith(http);
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored!.scoring, SessionScoring.unscored);
+      expect(stored.summary!.scoreConfidence, 0.18);
+    });
+
+    test('a re-score keeps the previous numbers on screen', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _page(<Map<String, Object?>>[
+          sessionJson(summaryStatus: 'processing', summary: summaryBriefJson()),
+        ]),
+      ]);
+
+      await syncWith(http);
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored!.summaryStatus, SummaryStatus.processing);
+      expect(
+        stored.scoring,
+        SessionScoring.scored,
+        reason: 'blanking a card mid-re-score is worse than a stale number',
+      );
+    });
+
+    test('an exhausted failure is stalled, and a first one is not', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _page(<Map<String, Object?>>[
+          sessionJson(
+            id: 'retrying',
+            summaryStatus: 'failed',
+            summaryAttempts: 1,
+          ),
+          sessionJson(
+            id: 'given-up',
+            summaryStatus: 'failed',
+            summaryAttempts: SummaryStatus.maxAttempts,
+          ),
+        ]),
+      ]);
+
+      await syncWith(http);
+
+      expect((await store.sessionById('retrying'))!.analysisStalled, isFalse);
+      expect((await store.sessionById('given-up'))!.analysisStalled, isTrue);
+    });
+  });
+
+  group('deletion reconciliation', () {
+    test('a session deleted upstream goes on the very next sync', () async {
+      final DateTime firstRun = DateTime.utc(2026, 9, 7, 18, 30);
+      await syncWith(
+        ScriptedHttpService(<Object?>[
+          _page(<Map<String, Object?>>[
+            sessionJson(id: 'stays'),
+            sessionJson(id: 'vanishes'),
+          ]),
+        ]),
+        now: firstRun,
+      );
+      expect(await store.count(), 2);
+
+      // Minutes later, not a day: there is no rebuild interval to wait out any
+      // more, because there is nothing else the sync could have been doing.
+      await syncWith(
+        ScriptedHttpService(<Object?>[
+          _page(<Map<String, Object?>>[sessionJson(id: 'stays')]),
+        ]),
+        now: firstRun.add(const Duration(minutes: 1)),
+      );
+
+      expect(await store.count(), 1);
+      expect(await store.sessionById('vanishes'), isNull);
+    });
+
+    test('a sync keeps the detailed summaries it already has', () async {
+      await syncWith(
+        ScriptedHttpService(<Object?>[
+          _page(<Map<String, Object?>>[sessionJson()]),
+        ]),
+        now: DateTime.utc(2026, 9, 7, 18, 30),
+      );
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(summaryJson()),
+      );
+
+      await syncWith(
+        ScriptedHttpService(<Object?>[
+          _page(<Map<String, Object?>>[sessionJson()]),
+        ]),
+        now: DateTime.utc(2026, 9, 8, 18, 30),
+      );
+
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored!.summary!.isDetailed, isTrue);
+      expect(stored.summary!.scorePace, 6.4);
     });
   });
 

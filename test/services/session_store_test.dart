@@ -271,37 +271,83 @@ void main() {
     });
   });
 
-  group('sessionIdsMissingSummary', () {
-    test('finds closed and historical sessions with no summary', () async {
+  group('the embedded card projection', () {
+    test('is written by upsertSessions, with no separate call', () async {
       await store.upsertSessions(<ApiSession>[
-        session(id: 'closed-no-summary'),
-        session(id: 'historical-no-summary', status: 'historical'),
+        ApiSession.fromJson(sessionJson(summary: summaryBriefJson())),
       ]);
 
-      expect(await store.sessionIdsMissingSummary(), <String>{
-        'closed-no-summary',
-        'historical-no-summary',
-      });
+      final StoredSession? stored = await store.sessionById(sessionId);
+      expect(stored!.summary!.bestLapMs, 88_412);
+      expect(stored.summary!.lapCount, 8);
+      expect(stored.summary!.isDetailed, isFalse);
     });
 
-    test('excludes a session that already has a summary', () async {
+    test('is written by replaceAll too', () async {
+      await store.replaceAll(<ApiSession>[
+        ApiSession.fromJson(sessionJson(summary: summaryBriefJson())),
+      ]);
+
+      expect((await store.sessionById(sessionId))!.summary!.topSpeedMph, 118.4);
+    });
+
+    test('leaves a detailed summary detailed, and its columns alone', () async {
       await store.upsertSessions(<ApiSession>[session()]);
       await store.upsertSummary(sessionId, summary());
 
-      expect(await store.sessionIdsMissingSummary(), isEmpty);
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(
+          sessionJson(summary: summaryBriefJson(bestLapMs: 87_000)),
+        ),
+      ]);
+
+      final StoredSessionSummary stored = (await store.sessionById(
+        sessionId,
+      ))!.summary!;
+      expect(stored.isDetailed, isTrue, reason: 'a projection cannot demote');
+      // Refreshed by the projection...
+      expect(stored.bestLapMs, 87_000);
+      // ...and everything it has no column for is untouched.
+      expect(stored.scoreConsistency, 7.9);
+      expect(stored.paceReferenceMs, 86_300);
+      expect(stored.cornerCount, 11);
     });
 
-    test(
-      'excludes active and staging sessions — nothing to score yet',
-      () async {
-        await store.upsertSessions(<ApiSession>[
-          session(id: 'active-session', status: 'active'),
-          session(id: 'staging-session', status: 'staging'),
-        ]);
+    test('a later detailed fetch upgrades a projection in place', () async {
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(sessionJson(summary: summaryBriefJson())),
+      ]);
+      await store.upsertSummary(sessionId, summary());
 
-        expect(await store.sessionIdsMissingSummary(), isEmpty);
-      },
-    );
+      final StoredSessionSummary stored = (await store.sessionById(
+        sessionId,
+      ))!.summary!;
+      expect(stored.isDetailed, isTrue);
+      expect(stored.theoreticalBestMs, 86_940);
+    });
+  });
+
+  group('summary status', () {
+    test('round-trips through the cache', () async {
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(
+          sessionJson(summaryStatus: 'failed', summaryAttempts: 3),
+        ),
+      ]);
+
+      final StoredSession stored = (await store.sessionById(sessionId))!;
+      expect(stored.summaryStatus, SummaryStatus.failed);
+      expect(stored.summaryAttempts, 3);
+      expect(stored.analysisStalled, isTrue);
+    });
+
+    test('a status this build has never heard of reads as absent', () async {
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(sessionJson(summaryStatus: 'quarantined')),
+      ]);
+
+      expect((await store.sessionById(sessionId))!.summaryStatus, isNull);
+    });
   });
 
   group('queries', () {

@@ -23,15 +23,19 @@ class DriftSessionStore implements SessionStore {
   Future<void> upsertSessions(List<ApiSession> sessions) async {
     if (sessions.isEmpty) return;
 
-    // insertOrReplace, not insertOnConflictUpdate: offset pagination can hand
-    // back the same row twice across a sync, and a duplicate must not abort
-    // the whole thing — same reasoning as tracks.
-    await _db.batch((Batch batch) {
-      batch.insertAll(
-        _db.sessionRows,
-        sessions.map(_sessionCompanion),
-        mode: InsertMode.insertOrReplace,
-      );
+    await _db.transaction(() async {
+      // insertOrReplace, not insertOnConflictUpdate: offset pagination can hand
+      // back the same row twice across a sync, and an incremental sync
+      // re-delivers rows on purpose, so a duplicate must not abort the whole
+      // thing — same reasoning as tracks.
+      await _db.batch((Batch batch) {
+        batch.insertAll(
+          _db.sessionRows,
+          sessions.map(_sessionCompanion),
+          mode: InsertMode.insertOrReplace,
+        );
+      });
+      await _writeBriefs(sessions);
     });
   }
 
@@ -46,7 +50,31 @@ class DriftSessionStore implements SessionStore {
           mode: InsertMode.insertOrReplace,
         );
       });
+      await _writeBriefs(sessions);
     });
+  }
+
+  /// Writes the card projection each listed session carries.
+  ///
+  /// Every one of these is an upsert whose update clause names only the six
+  /// projected columns — never `detailed`, and never the summary's own id. A
+  /// session whose full analysis is already cached therefore keeps it: the
+  /// projection refreshes the numbers a row renders and touches nothing else.
+  /// Were `detailed` in that clause, every sync would quietly demote every
+  /// cached scorecard and the summary screen would re-fetch each one.
+  Future<void> _writeBriefs(List<ApiSession> sessions) async {
+    for (final ApiSession session in sessions) {
+      final ApiSessionSummaryBrief? brief = session.summary;
+      if (brief == null) continue;
+      await _db
+          .into(_db.sessionSummaryRows)
+          .insert(
+            _briefCompanion(session.id, brief, detailed: false),
+            onConflict: DoUpdate<$SessionSummaryRowsTable, SessionSummaryRow>(
+              (_) => _briefCompanion(session.id, brief),
+            ),
+          );
+    }
   }
 
   @override
@@ -173,31 +201,6 @@ class DriftSessionStore implements SessionStore {
   }
 
   @override
-  Future<Set<String>> sessionIdsMissingSummary() async {
-    // Anti-join: a session row with no matching summary row leaves the
-    // summary's columns null, including its (non-null-in-the-table) key.
-    final JoinedSelectStatement<HasResultSet, dynamic> query =
-        _db.select(_db.sessionRows).join(<Join<HasResultSet, dynamic>>[
-          leftOuterJoin(
-            _db.sessionSummaryRows,
-            _db.sessionSummaryRows.sessionId.equalsExp(_db.sessionRows.id),
-          ),
-        ])..where(
-          _db.sessionSummaryRows.sessionId.isNull() &
-              _db.sessionRows.status.isIn(<String>[
-                SessionStatus.closed.apiValue,
-                SessionStatus.historical.apiValue,
-              ]),
-        );
-
-    final List<TypedResult> results = await query.get();
-    return <String>{
-      for (final TypedResult result in results)
-        result.readTable(_db.sessionRows).id,
-    };
-  }
-
-  @override
   Future<int> count() async {
     final Expression<int> total = _db.sessionRows.id.count();
     final TypedResult row = await (_db.selectOnly(
@@ -248,6 +251,8 @@ class DriftSessionStore implements SessionStore {
       trackConfigId: session.trackConfigId,
       status: SessionStatus.fromApi(session.status),
       sessionType: SessionType.fromApi(session.sessionType),
+      summaryStatus: SummaryStatus.fromApi(session.summaryStatus),
+      summaryAttempts: session.summaryAttempts,
       // SQLite has no timezone; drift hands back local time.
       startedAt: session.startedAt?.toUtc(),
       endedAt: session.endedAt?.toUtc(),
@@ -258,6 +263,7 @@ class DriftSessionStore implements SessionStore {
       summary: summaryRow == null
           ? null
           : StoredSessionSummary(
+              isDetailed: summaryRow.detailed,
               bestLapMs: summaryRow.bestLapMs,
               avgLapMs: summaryRow.avgLapMs,
               lapCount: summaryRow.lapCount,
@@ -328,10 +334,38 @@ class DriftSessionStore implements SessionStore {
       trackConfigId: Value<String?>(session.trackConfigId),
       status: Value<String?>(session.status?.apiValue),
       sessionType: Value<String?>(session.sessionType?.apiValue),
+      summaryStatus: Value<String?>(session.summaryStatus?.apiValue),
+      summaryAttempts: Value<int?>(session.summaryAttempts),
       startedAt: Value<DateTime?>(session.startedAt),
       endedAt: Value<DateTime?>(session.endedAt),
       createdAt: Value<DateTime?>(session.createdAt),
       updatedAt: Value<DateTime?>(session.updatedAt),
+    );
+  }
+
+  /// The card projection's six columns, and nothing else.
+  ///
+  /// Every other field is left [Value.absent], which is what keeps a brief
+  /// write additive: drift names only the present columns in both the INSERT
+  /// and the ON CONFLICT clause, so the sub-scores, reasons and pace reference
+  /// of a detailed row survive untouched. [detailed] is passed only on the
+  /// insert path — omitting it from the update is the whole trick.
+  SessionSummaryRowsCompanion _briefCompanion(
+    String sessionId,
+    ApiSessionSummaryBrief brief, {
+    bool? detailed,
+  }) {
+    return SessionSummaryRowsCompanion(
+      sessionId: Value<String>(sessionId),
+      detailed: detailed == null
+          ? const Value<bool>.absent()
+          : Value<bool>(detailed),
+      bestLapMs: Value<int?>(brief.bestLapMs),
+      lapCount: Value<int?>(brief.lapCount),
+      totalTimeMs: Value<int?>(brief.totalTimeMs),
+      topSpeedMph: Value<double?>(brief.topSpeedMph),
+      scoreOverall: Value<double?>(brief.scoreOverall),
+      scoreConfidence: Value<double?>(brief.scoreConfidence),
     );
   }
 
@@ -340,8 +374,9 @@ class DriftSessionStore implements SessionStore {
     ApiSessionSummary summary,
   ) {
     return SessionSummaryRowsCompanion.insert(
-      id: summary.id,
+      id: Value<String?>(summary.id),
       sessionId: sessionId,
+      detailed: const Value<bool>(true),
       bestLapMs: Value<int?>(summary.bestLapMs),
       avgLapMs: Value<int?>(summary.avgLapMs),
       lapCount: Value<int?>(summary.lapCount),

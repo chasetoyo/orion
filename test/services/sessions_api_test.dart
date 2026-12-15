@@ -21,14 +21,17 @@ void main() {
       ]);
       final SessionsApi api = SessionsApi(http);
 
-      final Result<List<ApiSession>> result = await api.listSessions();
+      final Result<ApiSessionPage> result = await api.listSessions();
 
-      expect(result, isA<Ok<List<ApiSession>>>());
-      expect((result as Ok<List<ApiSession>>).value.single.id, sessionId);
+      expect(result, isA<Ok<ApiSessionPage>>());
+      expect(
+        (result as Ok<ApiSessionPage>).value.sessions.single.id,
+        sessionId,
+      );
       expect(http.queries.single['limit'], SessionsApi.pageSize);
       expect(http.queries.single['offset'], 0);
-      // There is no updated_after for sessions — the server doesn't support
-      // one — so nothing should ever be sent.
+      // Omitted rather than sent empty: no `updated_after` is what asks for a
+      // full listing, which is the only response that can reveal a deletion.
       expect(http.queries.single.containsKey('updated_after'), isFalse);
       // A hundred sessions is more than the five seconds an ordinary call
       // gets, so the list asks for its own ceiling.
@@ -41,9 +44,27 @@ void main() {
       ]);
       final SessionsApi api = SessionsApi(http);
 
-      final Result<List<ApiSession>> result = await api.listSessions();
+      final Result<ApiSessionPage> result = await api.listSessions();
 
-      expect((result as Ok<List<ApiSession>>).value, isEmpty);
+      expect((result as Ok<ApiSessionPage>).value.sessions, isEmpty);
+    });
+
+    test('a watermark on the envelope is ignored, not stored', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{
+          'sessions': <Object?>[sessionJson()],
+          'total_count': 1,
+          'synced_through': '2026-09-07T18:22:02Z',
+        },
+      ]);
+
+      final Result<ApiSessionPage> result = await SessionsApi(
+        http,
+      ).listSessions();
+
+      // Nothing sends `updated_after`, so nothing needs the watermark that
+      // would be sent back with it.
+      expect((result as Ok<ApiSessionPage>).value.sessions, hasLength(1));
     });
   });
 
@@ -61,7 +82,7 @@ void main() {
 
     test('a 202 "computing" body is Ok(null), not an error', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        summaryComputingJson,
+        summaryComputingJson(),
       ]);
       final SessionsApi api = SessionsApi(http);
 
@@ -71,20 +92,19 @@ void main() {
       expect((result as Ok<ApiSessionSummary?>).value, isNull);
     });
 
-    test(
-      'a "not yet closed"/"not found" 404 is Ok(null), not an Err',
-      () async {
-        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          const NotFoundFailure(),
-        ]);
-        final SessionsApi api = SessionsApi(http);
+    test('a 404 stays an Err — it is not a summary on its way', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        const NotFoundFailure(),
+      ]);
+      final SessionsApi api = SessionsApi(http);
 
-        final Result<ApiSessionSummary?> result = await api.summary(sessionId);
+      final Result<ApiSessionSummary?> result = await api.summary(sessionId);
 
-        expect(result, isA<Ok<ApiSessionSummary?>>());
-        expect((result as Ok<ApiSessionSummary?>).value, isNull);
-      },
-    );
+      expect(
+        (result as Err<ApiSessionSummary?>).failure,
+        isA<NotFoundFailure>(),
+      );
+    });
 
     test('any other failure still propagates as an Err', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[

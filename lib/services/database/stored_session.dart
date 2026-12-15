@@ -5,6 +5,26 @@ import '../../core/units/lap_time.dart';
 import '../api/models/api_session.dart';
 import '../api/models/session_scoring.dart';
 
+/// The three things a session card has to be able to say about its analysis.
+///
+/// They are not a spectrum, and the middle one is the reason this enum exists
+/// rather than a nullable score: a summary with no headline score is **not** a
+/// summary that hasn't arrived. Perseus withholds the overall when confidence
+/// falls under its floor, on an otherwise complete analysis, and a card that
+/// renders that as a spinner promises a number that is never coming.
+enum SessionScoring {
+  /// No summary yet. Pending, processing or failed alike — all three are the
+  /// server's to resolve, and it retries failures on its own.
+  running,
+
+  /// Analysed, and deliberately unscored: the inputs could not support a
+  /// headline verdict. Whatever else the summary holds is still real.
+  unscored,
+
+  /// Analysed and scored.
+  scored,
+}
+
 /// A session as the app holds it — read from the local database, not the
 /// wire, with [trackName]/[configName] already resolved through the local
 /// track cache and [summary] already joined in.
@@ -19,6 +39,8 @@ class StoredSession {
     this.trackConfigId,
     this.status,
     this.sessionType,
+    this.summaryStatus,
+    this.summaryAttempts,
     this.startedAt,
     this.endedAt,
     this.createdAt,
@@ -32,6 +54,15 @@ class StoredSession {
   final String userId;
   final String? trackConfigId;
   final SessionStatus? status;
+
+  /// How far analysis has got. Null on a row synced by a build or a server
+  /// that predates the column, which reads as *nothing known* rather than as
+  /// any particular stage.
+  final SummaryStatus? summaryStatus;
+
+  /// Failed analysis attempts, only meaningful beside
+  /// [SummaryStatus.maxAttempts] — see [analysisStalled].
+  final int? summaryAttempts;
 
   /// Nullable here where it is required on a local recording: this side is a
   /// cache of a server row, and a session synced down by a build that predates
@@ -62,6 +93,29 @@ class StoredSession {
 
   bool get hasSummary => summary != null;
 
+  /// Which of the three card states this session is in — see [SessionScoring].
+  ///
+  /// The summary decides it, not [summaryStatus]: a session being re-scored is
+  /// `processing` while still carrying the numbers from last time, and blanking
+  /// a card that has something true to show would be a worse answer than a
+  /// slightly stale one.
+  SessionScoring get scoring => switch (summary) {
+    null => SessionScoring.running,
+    StoredSessionSummary(scoreOverall: final double _) => SessionScoring.scored,
+    _ => SessionScoring.unscored,
+  };
+
+  /// Analysis has errored and the server has stopped retrying it.
+  ///
+  /// The one case where [SessionScoring.running] is a lie: a sweeper picks
+  /// failures back up every few minutes, but only until the attempt cap, and
+  /// past that "check back shortly" is telling a driver to wait for something
+  /// nothing is working on. There is still no action to offer them — the
+  /// recovery is entirely server-side — so this only softens the wording.
+  bool get analysisStalled =>
+      summaryStatus == SummaryStatus.failed &&
+      (summaryAttempts ?? 0) >= SummaryStatus.maxAttempts;
+
   bool get isOpen => endedAt == null;
 
   @override
@@ -81,9 +135,18 @@ class StoredSession {
 /// the cache is exactly where a fabricated default would become invisible —
 /// the screen would read a real number out of the database and have no way
 /// left to know it was invented.
+///
+/// **Two things fill this in, and [isDetailed] says which.** The session list
+/// embeds a card projection on every row — best lap, lap count, total time, top
+/// speed, the headline score and its confidence — and the detail route carries
+/// the whole analysis. Everything a projection cannot know reads as null here,
+/// exactly like a genuinely absent field, so nothing but that flag can tell a
+/// summary that has not been fetched in full from one that simply has little to
+/// say.
 @immutable
 class StoredSessionSummary {
   const StoredSessionSummary({
+    this.isDetailed = false,
     this.bestLapMs,
     this.avgLapMs,
     this.lapCount,
@@ -108,6 +171,14 @@ class StoredSessionSummary {
     this.cornerCount,
     this.computedAt,
   });
+
+  /// Whether the whole analysis is here, or only the list's card projection.
+  ///
+  /// What the summary screen asks before deciding to fetch: a projection is a
+  /// cache hit for a row and a cache *miss* for a scorecard, and treating it as
+  /// the latter would silently drop every sub-score, reason and theoretical
+  /// best from the screen that exists to show them.
+  final bool isDetailed;
 
   final int? bestLapMs;
   final int? avgLapMs;

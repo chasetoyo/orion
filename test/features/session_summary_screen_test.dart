@@ -47,7 +47,7 @@ void main() {
         httpServiceProvider.overrideWithValue(
           http ??
               ScriptedHttpService(
-                <Object?>[summaryComputingJson],
+                <Object?>[summaryComputingJson()],
                 // The summary screen asks for the time-loss ranking as well as
                 // its own summary. Registered by route rather than queued, so
                 // no test depends on which provider resolves first.

@@ -217,6 +217,200 @@ void main() {
     });
   });
 
+  group('BackfillRequest laps', () {
+    /// A three-lap session driven to a stop mid-lap: out-lap, two timed laps,
+    /// and an in-lap that never reached the line.
+    List<RecordedLap> drivenLaps() {
+      return <RecordedLap>[
+        RecordedLap(
+          lapNumber: 0,
+          startedAt: at(0),
+          endedAt: at(60),
+          durationMs: 60000,
+        ),
+        RecordedLap(
+          lapNumber: 1,
+          startedAt: at(60),
+          endedAt: at(150),
+          durationMs: 90120,
+        ),
+        RecordedLap(
+          lapNumber: 2,
+          startedAt: at(150),
+          endedAt: at(240),
+          durationMs: 88420,
+        ),
+        RecordedLap(lapNumber: 3, startedAt: at(240)),
+      ];
+    }
+
+    BackfillRequest requestWith(List<RecordedLap> laps) {
+      return BackfillRequest(
+        uploadId: 'rec-1',
+        trackConfigId: 'config',
+        sessionType: SessionType.circuit,
+        startedAt: at(0),
+        endedAt: at(300),
+        samples: <RecordedSample>[sample(lapNumber: 0, second: 1)],
+        laps: laps,
+      );
+    }
+
+    List<Map<String, Object?>>? lapsIn(BackfillRequest request) {
+      return (request.toJson()['laps'] as List<Object?>?)
+          ?.cast<Map<String, Object?>>();
+    }
+
+    test('omits the array entirely when there are no laps', () {
+      // The backward-compatible path, and the one every recording made before
+      // the device kept its laps takes. An empty array is not the same thing.
+      expect(
+        requestWith(const <RecordedLap>[]).toJson().containsKey('laps'),
+        isFalse,
+      );
+    });
+
+    test('sends every lap, out-lap included', () {
+      final List<Map<String, Object?>> laps = lapsIn(
+        requestWith(drivenLaps()),
+      )!;
+
+      // Lap 0 is excluded from the server's analysis but still needs its
+      // timing: any lap omitted falls back to sample-derived bounds, which is
+      // the lossy path this exists to avoid.
+      expect(laps.map((Map<String, Object?> l) => l['lap_number']), <int>[
+        0,
+        1,
+        2,
+        3,
+      ]);
+    });
+
+    test('sends the measured duration, not a subtraction to redo', () {
+      final List<Map<String, Object?>> laps = lapsIn(
+        requestWith(drivenLaps()),
+      )!;
+
+      // 90120 ms, against 90 s between the two timestamps. The measured
+      // interval wins: it survives a device clock that the absolute stamps do
+      // not, and it is the number that was on the driver's phone.
+      expect(laps[1]['duration_ms'], 90120);
+      expect(laps[1]['started_at'], at(60).toIso8601String());
+      expect(laps[1]['ended_at'], at(150).toIso8601String());
+    });
+
+    test('the in-lap carries no end and no duration', () {
+      final Map<String, Object?> inLap = lapsIn(
+        requestWith(drivenLaps()),
+      )!.last;
+
+      // The whole point of the field. The server reads an absent end as "never
+      // crossed the line" and marks the lap `in`, which keeps a half-lap out
+      // of the best-lap comparison.
+      expect(inLap['lap_number'], 3);
+      expect(inLap['started_at'], at(240).toIso8601String());
+      expect(inLap.containsKey('ended_at'), isFalse);
+      expect(inLap.containsKey('duration_ms'), isFalse);
+    });
+
+    test('orders the array by lap number whatever order it arrives in', () {
+      final List<RecordedLap> shuffled = drivenLaps().reversed.toList();
+
+      expect(
+        lapsIn(requestWith(shuffled))!.map((Map<String, Object?> l) {
+          return l['lap_number'];
+        }),
+        <int>[0, 1, 2, 3],
+      );
+    });
+
+    // A rejected `laps` array rejects the whole upload, and the recording
+    // lands in `failed` where nothing retries it. Every case below is a bug in
+    // the recorder's bookkeeping, and the right answer to one is to send the
+    // drive without its lap timing — degraded to what the server did before —
+    // rather than to lose the drive.
+    group('refuses to send an array the server would reject', () {
+      void expectDowngraded(List<RecordedLap> laps) {
+        expect(requestWith(laps).toJson().containsKey('laps'), isFalse);
+      }
+
+      test('an unclosed lap that is not the last', () {
+        expectDowngraded(<RecordedLap>[
+          RecordedLap(lapNumber: 0, startedAt: at(0)),
+          RecordedLap(
+            lapNumber: 1,
+            startedAt: at(60),
+            endedAt: at(150),
+            durationMs: 90000,
+          ),
+        ]);
+      });
+
+      test('two unclosed laps', () {
+        expectDowngraded(<RecordedLap>[
+          RecordedLap(lapNumber: 0, startedAt: at(0)),
+          RecordedLap(lapNumber: 1, startedAt: at(60)),
+        ]);
+      });
+
+      test('the same lap number twice', () {
+        expectDowngraded(<RecordedLap>[
+          RecordedLap(
+            lapNumber: 1,
+            startedAt: at(0),
+            endedAt: at(60),
+            durationMs: 60000,
+          ),
+          RecordedLap(
+            lapNumber: 1,
+            startedAt: at(60),
+            endedAt: at(150),
+            durationMs: 90000,
+          ),
+        ]);
+      });
+
+      test('a negative lap number', () {
+        expectDowngraded(<RecordedLap>[
+          RecordedLap(
+            lapNumber: -1,
+            startedAt: at(0),
+            endedAt: at(60),
+            durationMs: 60000,
+          ),
+        ]);
+      });
+
+      test('an end before the start', () {
+        expectDowngraded(<RecordedLap>[
+          RecordedLap(
+            lapNumber: 0,
+            startedAt: at(60),
+            endedAt: at(10),
+            durationMs: 1000,
+          ),
+        ]);
+      });
+
+      test('a duration of zero', () {
+        expectDowngraded(<RecordedLap>[
+          RecordedLap(
+            lapNumber: 0,
+            startedAt: at(0),
+            endedAt: at(60),
+            durationMs: 0,
+          ),
+        ]);
+      });
+
+      test('a duration on a lap that never ended', () {
+        expectDowngraded(<RecordedLap>[
+          RecordedLap(lapNumber: 0, startedAt: at(0), durationMs: 60000),
+        ]);
+      });
+    });
+  });
+
   group('uploading', () {
     test('a success marks the recording but keeps it', () async {
       await seedFinishedRecording();
@@ -237,6 +431,61 @@ void main() {
       expect(recording.uploadState, RecordingUploadState.uploaded);
       expect(recording.remoteSessionId, 'server-session-1');
       expect(await store.nextPendingUpload(), isNull);
+    });
+
+    test('sends the lap timing the device recorded', () async {
+      await seedFinishedRecording();
+      await store.openLap('rec-1', lapNumber: 0, startedAt: at(0));
+      await store.closeLap(
+        'rec-1',
+        lapNumber: 0,
+        endedAt: at(60),
+        durationMs: 60000,
+      );
+      await store.openLap('rec-1', lapNumber: 1, startedAt: at(60));
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+
+      await container
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+
+      final Map<String, Object?> body =
+          http.writes.single.body! as Map<String, Object?>;
+      final List<Map<String, Object?>> laps = (body['laps']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+
+      expect(laps, hasLength(2));
+      expect(laps.first['duration_ms'], 60000);
+      // Lap 1 was still running when the driver stopped, so it goes up
+      // unclosed rather than being closed from its last sample — which is
+      // what used to make an in-lap the session's best.
+      expect(laps.last.containsKey('ended_at'), isFalse);
+    });
+
+    test('a recording with no stored laps uploads without the array', () async {
+      // Recorded by a build that did not keep laps, and still waiting for
+      // signal. It is not a failure and must not become one: the server falls
+      // back to sample bounds, exactly as it always did.
+      await seedFinishedRecording();
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+
+      await container
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+
+      final Map<String, Object?> body =
+          http.writes.single.body! as Map<String, Object?>;
+      expect(body.containsKey('laps'), isFalse);
+      expect(
+        (await store.recordingById('rec-1'))!.uploadState,
+        RecordingUploadState.uploaded,
+      );
     });
 
     test('a session with no completed lap is dropped, not uploaded', () async {
@@ -568,31 +817,62 @@ void main() {
   });
 
   group('crash recovery', () {
-    test('a recording left open is closed and becomes uploadable', () async {
-      await store.startRecording(
-        id: 'crashed',
-        trackConfigId: 'config',
-        sessionType: SessionType.circuit,
-        startedAt: at(0),
-      );
-      await store.appendSamples('crashed', <RecordedSample>[
-        sample(lapNumber: 1, second: 5),
-      ]);
-      final ProviderContainer container = containerWith(
-        ScriptedHttpService(<Object?>[]),
-      );
+    test(
+      'a recording left open is closed as of its last sample, not now',
+      () async {
+        await store.startRecording(
+          id: 'crashed',
+          trackConfigId: 'config',
+          sessionType: SessionType.circuit,
+          startedAt: at(0),
+        );
+        await store.appendSamples('crashed', <RecordedSample>[
+          sample(lapNumber: 1, second: 5),
+        ]);
+        final ProviderContainer container = containerWith(
+          ScriptedHttpService(<Object?>[]),
+        );
 
-      expect(await store.nextPendingUpload(), isNull);
+        expect(await store.nextPendingUpload(), isNull);
 
-      await container
-          .read(recordingUploadControllerProvider.notifier)
-          .recoverInterrupted(now: at(600));
+        // The app relaunched long after the crash — none of that gap belongs
+        // to the drive.
+        await container
+            .read(recordingUploadControllerProvider.notifier)
+            .recoverInterrupted(now: at(600));
 
-      final RecordedSession recording = (await store.recordingById('crashed'))!;
-      expect(recording.uploadState, RecordingUploadState.pending);
-      expect(recording.endedAt, at(600));
-      expect(await store.nextPendingUpload(), isNotNull);
-    });
+        final RecordedSession recording = (await store.recordingById(
+          'crashed',
+        ))!;
+        expect(recording.uploadState, RecordingUploadState.pending);
+        expect(recording.endedAt, at(5));
+        expect(await store.nextPendingUpload(), isNotNull);
+      },
+    );
+
+    test(
+      'a recording left open with no samples at all falls back to now',
+      () async {
+        await store.startRecording(
+          id: 'crashed-empty',
+          trackConfigId: 'config',
+          sessionType: SessionType.circuit,
+          startedAt: at(0),
+        );
+        final ProviderContainer container = containerWith(
+          ScriptedHttpService(<Object?>[]),
+        );
+
+        await container
+            .read(recordingUploadControllerProvider.notifier)
+            .recoverInterrupted(now: at(600));
+
+        final RecordedSession recording = (await store.recordingById(
+          'crashed-empty',
+        ))!;
+        expect(recording.endedAt, at(600));
+      },
+    );
 
     test(
       'an upload the app was killed inside is sent on the next launch',

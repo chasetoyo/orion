@@ -9,12 +9,22 @@ const String sessionId = 'b4b6b6a0-2f2e-4f0c-9b0e-1a2b3c4d5e6f';
 const String trackConfigId = 'summit-point-club';
 
 /// A closed session with a resolvable track config.
+///
+/// [summaryStatus] defaults to what the session's own status implies, the way
+/// Perseus backfilled the column: a live session has nothing to summarise and
+/// is `pending`, a closed one that carries a [summary] projection is `ready`.
+/// Pass it explicitly to build the states that do not follow from either — a
+/// closed session mid-analysis, or one whose analysis has failed.
 Map<String, Object?> sessionJson({
   String id = sessionId,
   String? trackConfigId = trackConfigId,
   String status = 'closed',
+  String? summaryStatus,
+  int? summaryAttempts,
+  Map<String, Object?>? summary,
   DateTime? startedAt,
   DateTime? endedAt,
+  DateTime? updatedAt,
 }) {
   final DateTime start = startedAt ?? DateTime.utc(2026, 7, 20, 14);
   return <String, Object?>{
@@ -22,13 +32,42 @@ Map<String, Object?> sessionJson({
     'user_id': 'user-1',
     'track_config_id': ?trackConfigId,
     'status': status,
+    'summary_status': summaryStatus ?? (summary == null ? 'pending' : 'ready'),
+    'summary_attempts': summaryAttempts ?? 0,
+    'summary': ?summary,
     'started_at': start.toIso8601String(),
     if (endedAt != null || status == 'closed' || status == 'historical')
       'ended_at': (endedAt ?? start.add(const Duration(minutes: 22)))
           .toIso8601String(),
     'created_at': start.toIso8601String(),
-    'updated_at': start.toIso8601String(),
+    'updated_at': (updatedAt ?? start).toIso8601String(),
     'deleted': false,
+  };
+}
+
+/// The card projection embedded on a listed session — `model.SessionSummaryBrief`.
+///
+/// Six fields and no more. A fixture that carried sub-scores or score reasons
+/// would let a parser reading the full summary's shape pass a test the real
+/// list response would fail.
+Map<String, Object?> summaryBriefJson({
+  int? bestLapMs = 88_412,
+  int? lapCount = 8,
+  int? totalTimeMs = 721_840,
+  double? topSpeedMph = 118.4,
+  double? scoreOverall = 7.6,
+  double? scoreConfidence = 0.71,
+}) {
+  return <String, Object?>{
+    'best_lap_ms': ?bestLapMs,
+    'lap_count': ?lapCount,
+    'total_time_ms': ?totalTimeMs,
+    'top_speed_mph': ?topSpeedMph,
+    // Go omits a nil pointer, so a withheld overall arrives as an absent key
+    // rather than an explicit null — which is the case a card has to read as
+    // "analysed, no verdict".
+    'score_overall': ?scoreOverall,
+    'score_confidence': ?scoreConfidence,
   };
 }
 
@@ -414,9 +453,21 @@ Map<String, Object?> progressJson() {
 
 /// The `202` body while a summary is still computing — none of a real
 /// summary's fields, on purpose.
-const Map<String, Object?> summaryComputingJson = <String, Object?>{
-  'status': 'computing',
-};
+///
+/// `status` is the compatibility field and says "computing" whatever actually
+/// happened, including a failure; `summary_status` is the one that tells the
+/// truth. Both are here because the wire sends both.
+Map<String, Object?> summaryComputingJson({
+  String summaryStatus = 'processing',
+  int attempts = 0,
+}) {
+  return <String, Object?>{
+    'status': 'computing',
+    'summary_status': summaryStatus,
+    'attempts': attempts,
+    'max_attempts': 3,
+  };
+}
 
 /// A lap, including the out-lap convention (`lap_number == 0`).
 Map<String, Object?> lapJson({

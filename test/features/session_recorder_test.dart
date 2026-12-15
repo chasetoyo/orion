@@ -464,6 +464,147 @@ void main() {
     });
   });
 
+  // The device is the only thing that can tell "crossed the line" from
+  // "stopped recording", so these rows are what stop Perseus reconstructing
+  // lap bounds from sample timestamps — short by the gap between laps, and
+  // wrong about the in-lap in a way that writes a personal best.
+  group('lap timing written down', () {
+    test('the out-lap opens with the session', () async {
+      final ProviderContainer container = containerWith();
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final List<RecordedLap> laps = await store.lapsFor(id);
+
+      expect(laps, hasLength(1));
+      expect(laps.single.lapNumber, 0);
+      expect(laps.single.startedAt, origin);
+      // Nothing has crossed the line, so nothing is closed.
+      expect(laps.single.isClosed, isFalse);
+    });
+
+    test('a crossing closes one lap and opens the next', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+
+      await drive(passAt(10));
+      await drive(passAt(50));
+      await recorder.stop();
+
+      final String id = container.read(sessionRecorderProvider).recordingId!;
+      final List<RecordedLap> laps = await store.lapsFor(id);
+
+      expect(laps.map((RecordedLap l) => l.lapNumber), <int>[0, 1, 2]);
+      // The out-lap runs from arming to the first crossing, and every lap
+      // after it from one crossing to the next — so each lap starts exactly
+      // where the one before it ended, with no gap for the server to lose.
+      expect(laps[0].startedAt, origin);
+      expect(laps[0].endedAt, laps[1].startedAt);
+      expect(laps[1].endedAt, laps[2].startedAt);
+    });
+
+    test('the stored duration is the one the driver was shown', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+
+      await drive(passAt(10));
+      await drive(passAt(50));
+      await recorder.stop();
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      final List<RecordedLap> laps = await store.lapsFor(state.recordingId!);
+
+      // To the millisecond, not close to it. The number on the phone and the
+      // number in the payload are the same subtraction, and a driver whose
+      // API disagrees with their own lap times has no reason to trust either.
+      expect(laps[1].durationMs, state.lastLap!.milliseconds);
+    });
+
+    test('stopping mid-lap leaves the in-lap open', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+
+      await drive(passAt(10));
+      await drive(passAt(50));
+      // Peels off into the pits: fixes continue, but the line is never
+      // reached again.
+      await drive(<PositionFix>[
+        fixAt(lng: -0.002, seconds: 60),
+        fixAt(lng: -0.003, seconds: 62),
+      ]);
+      await recorder.stop();
+
+      final List<RecordedLap> laps = await store.lapsFor(
+        container.read(sessionRecorderProvider).recordingId!,
+      );
+
+      // This is the whole point. The server would close lap 2 from its own
+      // samples, producing a time shorter than any real lap — which sails
+      // past an outlier fence that only has an upper bound and becomes the
+      // benchmark for every later session here.
+      expect(laps.last.lapNumber, 2);
+      expect(laps.last.endedAt, isNull);
+      expect(laps.last.durationMs, isNull);
+      // …and exactly one lap is open, the last.
+      expect(laps.where((RecordedLap l) => !l.isClosed), hasLength(1));
+    });
+
+    test('laps survive a session the app died inside', () async {
+      // No stop(), which is what a crash looks like from here: the laps that
+      // were finished still have exact times, and the one that was running
+      // is honestly unclosed.
+      final ProviderContainer container = containerWith();
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+
+      await drive(passAt(10));
+      await drive(passAt(50));
+
+      final List<RecordedLap> laps = await store.lapsFor(
+        container.read(sessionRecorderProvider).recordingId!,
+      );
+
+      expect(laps.where((RecordedLap l) => l.isClosed), hasLength(2));
+      expect(laps.last.isClosed, isFalse);
+    });
+
+    test('an untimed session records one open lap 0', () async {
+      const LapTimerSetup freeDrive = LapTimerSetup.untimed(
+        sessionType: SessionType.freeDrive,
+      );
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(freeDrive, now: origin);
+      await drive(passAt(10));
+      await recorder.stop();
+
+      final List<RecordedLap> laps = await store.lapsFor(
+        container.read(sessionRecorderProvider).recordingId!,
+      );
+
+      // A free drive has no line to cross, so its one lap never closes —
+      // which is true, and is what the server already does with lap 0.
+      expect(laps, hasLength(1));
+      expect(laps.single.lapNumber, 0);
+      expect(laps.single.isClosed, isFalse);
+    });
+  });
+
   group('recording', () {
     test('samples are written with the lap they belong to', () async {
       final ProviderContainer container = containerWith();

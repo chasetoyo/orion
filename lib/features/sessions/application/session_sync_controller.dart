@@ -32,29 +32,30 @@ class SessionSyncState {
   int get hashCode => Object.hash(isSyncing, failure);
 }
 
-/// Keeps the local session catalog current, and backfills summaries for
-/// sessions that don't have one cached.
+/// Keeps the local session catalog current.
 ///
 /// Runs when the Sessions tab first builds, not during `bootstrap` — same
 /// reasoning as `TrackSyncController`: the endpoints are authenticated and
 /// there is no token yet at bootstrap.
 ///
-/// One deliberate departure from the tracks pattern: `GET /api/v1/sessions`
-/// has no `updated_after`, so **every fetch already returns the complete,
-/// current session list** — there is no narrower query to ask for. That
-/// removes the reason tracks needs an incremental-vs-full split: this
-/// controller always writes with [SessionStore.replaceAll], which is exactly
-/// as cheap as a merge-only upsert once the network round-trip has already
-/// happened, and it catches a session deleted upstream on the very next sync
-/// rather than waiting out a weekly interval. There is no `lastFullSyncAt`
-/// watermark here for that reason.
+/// **There is no summary backfill here.** Each listed session arrives with the
+/// card projection a row renders, so a page of twenty sessions is one request
+/// rather than twenty-one — each of the twenty having re-verified a token over
+/// a mobile round trip for a best lap and a score. The full analysis is still
+/// one call per session, made once, when a driver actually opens one.
+///
+/// **And there is no delta.** Every sync is a complete listing written with
+/// [SessionStore.replaceAll], which is what makes a deletion visible. The list
+/// endpoint hard-filters `deleted = false` and never sends a tombstone, so a
+/// session removed on another device is simply *absent* from an `updated_after`
+/// response — indistinguishable from one that hasn't changed. Tracks can live
+/// with that, because a shared catalog of thousands of rows is worth an
+/// incremental sync and nobody deletes a track from under you. Sessions are the
+/// driver's own, they are few, and the driver deletes them from this very list:
+/// a pull-to-refresh that leaves a deleted row sitting there reads as the
+/// delete having failed. Correctness on that is worth re-listing a page.
 class SessionSyncController extends Notifier<SessionSyncState> {
   static const String _lastSyncedKey = 'sessions.lastSyncedAt';
-
-  /// How many `/summary` requests run at once. Bounded so opening the tab
-  /// after a long gap — dozens of newly-closed sessions with nothing cached —
-  /// doesn't fire a request per row.
-  static const int _maxConcurrentSummaryFetches = 6;
 
   bool _running = false;
   final ManualRefreshThrottle _manualRefreshThrottle = ManualRefreshThrottle();
@@ -68,8 +69,8 @@ class SessionSyncController extends Notifier<SessionSyncState> {
   @override
   SessionSyncState build() => const SessionSyncState();
 
-  /// Brings the catalog up to date, then backfills missing summaries. Safe to
-  /// call repeatedly; overlapping calls are ignored rather than queued.
+  /// Brings the catalog up to date. Safe to call repeatedly; overlapping calls
+  /// are ignored rather than queued.
   Future<void> sync({DateTime? now}) async {
     if (_running) return;
     _running = true;
@@ -77,17 +78,13 @@ class SessionSyncController extends Notifier<SessionSyncState> {
 
     final DateTime moment = now ?? DateTime.now().toUtc();
     try {
-      final Result<List<ApiSession>> fetched = await _fetchAll();
-
-      switch (fetched) {
+      switch (await _fetchAll()) {
         case Err<List<ApiSession>>(:final AppFailure failure):
           state = SessionSyncState(failure: failure);
-          return;
 
-        case Ok<List<ApiSession>>(:final List<ApiSession> value):
-          await _store.replaceAll(value);
+        case Ok<List<ApiSession>>(value: final List<ApiSession> sessions):
+          await _store.replaceAll(sessions);
           await _prefs.setString(_lastSyncedKey, moment.toIso8601String());
-          await _fetchMissingSummaries();
           state = const SessionSyncState();
       }
     } finally {
@@ -115,19 +112,20 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     int offset = 0;
 
     while (true) {
-      final Result<List<ApiSession>> page = await _api.listSessions(
+      final Result<ApiSessionPage> page = await _api.listSessions(
         offset: offset,
       );
 
       switch (page) {
-        case Err<List<ApiSession>>(:final AppFailure failure):
-          // Partial results are discarded: half a catalog written over a full
-          // one is worse than a stale but complete one.
+        case Err<ApiSessionPage>(:final AppFailure failure):
+          // Partial results are discarded, and here that matters more than it
+          // used to: a half-walked listing written with `replaceAll` would
+          // delete every session the walk hadn't reached yet.
           return Err<List<ApiSession>>(failure);
 
-        case Ok<List<ApiSession>>(:final List<ApiSession> value):
-          collected.addAll(value);
-          if (value.length < SessionsApi.pageSize) {
+        case Ok<ApiSessionPage>(value: final ApiSessionPage value):
+          collected.addAll(value.sessions);
+          if (value.sessions.length < SessionsApi.pageSize) {
             return Ok<List<ApiSession>>(_deduplicate(collected));
           }
           offset += SessionsApi.pageSize;
@@ -143,37 +141,6 @@ class SessionSyncController extends Notifier<SessionSyncState> {
       byId[entry.id] = entry;
     }
     return byId.values.toList();
-  }
-
-  /// Fetches `/summary` for every closed/historical session with nothing
-  /// cached, a handful at a time rather than one at a time or all at once.
-  Future<void> _fetchMissingSummaries() async {
-    final Set<String> missing = await _store.sessionIdsMissingSummary();
-    if (missing.isEmpty) return;
-
-    final List<String> ids = missing.toList();
-    for (int i = 0; i < ids.length; i += _maxConcurrentSummaryFetches) {
-      final Iterable<String> batch = ids
-          .skip(i)
-          .take(_maxConcurrentSummaryFetches);
-      await Future.wait(batch.map(_fetchSummary));
-    }
-  }
-
-  /// A summary that isn't ready, or a summary request that fails outright,
-  /// both leave the session summary-less for this sync — retried next time,
-  /// never surfaced as *the* sync failure. One flaky or still-computing
-  /// summary must not put a notice on a screen that otherwise loaded fine.
-  Future<void> _fetchSummary(String sessionId) async {
-    final Result<ApiSessionSummary?> result = await _api.summary(sessionId);
-    switch (result) {
-      case Ok<ApiSessionSummary?>(value: final ApiSessionSummary? summary)
-          when summary != null:
-        await _store.upsertSummary(sessionId, summary);
-      case Ok<ApiSessionSummary?>():
-      case Err<ApiSessionSummary?>():
-        break;
-    }
   }
 }
 

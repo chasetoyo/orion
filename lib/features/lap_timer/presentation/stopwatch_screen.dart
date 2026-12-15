@@ -104,13 +104,34 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     super.dispose();
   }
 
-  /// Guards against a second Stop while the first is still finishing.
+  /// Guards against a second teardown once one is already under way —
+  /// whether that is a second tap of Stop, or [_handleAutoEnd] racing it.
   ///
   /// Ending is not instantaneous — it flushes buffered samples and closes the
   /// recording — and the button stays on screen throughout. Two taps used to
   /// mean two teardowns and two pops, the second of which had no route left to
   /// take and brought the app down with it.
   bool _ending = false;
+
+  /// Leaves the screen when the recorder stops itself — the car left the
+  /// track's bounds for good — rather than from the driver pressing Stop.
+  ///
+  /// Without this, [LapTimerPhase.finished] had no listener at all: the
+  /// readout went blank (`SizedBox.shrink()`) and the driver was stranded on
+  /// a screen `PopScope` had already told not to accept a back gesture,
+  /// nothing was ever reset, and nothing tried to upload. Stop already
+  /// happened by the time this runs — [SessionRecorder._onFix] called it
+  /// before setting the phase — so this only does what [_confirmEnd] does
+  /// after its own `stop()` completes: reset, try an upload, leave.
+  void _handleAutoEnd() {
+    if (_ending) return;
+    _ending = true;
+
+    ref.read(sessionRecorderProvider.notifier).reset();
+    unawaited(ref.read(uploadSchedulerProvider.notifier).uploadNow());
+
+    if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+  }
 
   Future<void> _confirmEnd() async {
     if (_ending) return;
@@ -179,6 +200,9 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       if (previous == null) return;
       if (next.currentLapNumber > previous.currentLapNumber) {
         AppHaptics.event();
+      }
+      if (previous.phase.isRecording && next.phase == LapTimerPhase.finished) {
+        _handleAutoEnd();
       }
     });
 

@@ -57,6 +57,40 @@ class RecordedSessionRows extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
 
+/// One lap, as the on-device crossing detector timed it.
+///
+/// **Locally authored, like the two tables either side of it.** Nothing
+/// re-derives these: the interpolated crossing instant they hold exists only
+/// on the device that measured it, and the server's own reconstruction from
+/// sample bounds is the lossy answer this table exists to replace.
+///
+/// A row is written when a lap opens and completed when a crossing closes it,
+/// rather than assembled at upload time, so a session the app dies in the
+/// middle of still uploads exact times for the laps that were finished.
+@DataClassName('RecordedLapRow')
+class RecordedLapRows extends Table {
+  TextColumn get recordingId => text().references(RecordedSessionRows, #id)();
+
+  /// `0` is the out-lap. Part of the key, so a replayed crossing updates the
+  /// lap it names rather than adding a second row the server would 400 on.
+  IntColumn get lapNumber => integer()();
+
+  DateTimeColumn get startedAt => dateTime()();
+
+  /// Null until a crossing closes the lap, and null for good on the in-lap.
+  DateTimeColumn get endedAt => dateTime().nullable()();
+
+  /// The measured interval, not `endedAt - startedAt` for someone to subtract
+  /// later. Null exactly when [endedAt] is.
+  IntColumn get durationMs => integer().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{
+    recordingId,
+    lapNumber,
+  };
+}
+
 /// One GPS fix, as recorded. The shape mirrors `SampleRows` because the upload
 /// payload and the playback cache describe the same thing — but these are
 /// keyed to a local recording, not to a server session.

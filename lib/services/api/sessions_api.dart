@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/result/app_failure.dart';
@@ -9,6 +10,7 @@ import 'api_timeouts.dart';
 import 'models/api_session.dart';
 import 'models/backfill_request.dart';
 import 'models/driver_history.dart';
+import 'models/json.dart';
 import 'models/session_analysis.dart';
 
 /// Typed access to recorded sessions, laps and telemetry.
@@ -34,19 +36,24 @@ class SessionsApi {
 
   /// `GET /api/v1/sessions`.
   ///
-  /// Unlike tracks, there is no `updated_after` here — Perseus doesn't expose
-  /// one for sessions — so every sync pages the full list.
-  Future<Result<List<ApiSession>>> listSessions({
+  /// Each session arrives with the card projection embedded, so a list screen
+  /// renders from this one call rather than one `/summary` per row.
+  ///
+  /// **The endpoint's `updated_after` delta is deliberately not offered.** It
+  /// can only add or change rows — every response hard-filters `deleted =
+  /// false` — so a client syncing incrementally cannot see a deletion at all.
+  /// `SessionSyncController` lists the catalog in full for exactly that reason.
+  Future<Result<ApiSessionPage>> listSessions({
     int limit = pageSize,
     int offset = 0,
   }) {
-    return _http.get<List<ApiSession>>(
+    return _http.get<ApiSessionPage>(
       ApiEndpoints.sessions,
       query: <String, Object?>{'limit': limit, 'offset': offset},
-      // A hundred sessions per page, and every sync pages the whole list
-      // because there is no `updated_after` here. See [ApiTimeouts.bulk].
+      // A hundred sessions per page, and a full rebuild walks every one of
+      // them. See [ApiTimeouts.bulk].
       timeout: ApiTimeouts.bulk,
-      decode: Decode.listAt<ApiSession>('sessions', ApiSession.fromJson),
+      decode: Decode.object<ApiSessionPage>(ApiSessionPage.fromJson),
     );
   }
 
@@ -63,25 +70,23 @@ class SessionsApi {
 
   /// `GET /api/v1/sessions/{id}/summary`.
   ///
-  /// A summary that isn't ready is a *state*, not a failure, so both a `202`
-  /// ("computing") and the "not yet closed" `404` come back as `Ok(null)`
-  /// rather than an [Err] — a caller checking `result.valueOrNull == null`
-  /// can't tell those two apart, and by the time this is called the session id
-  /// came from our own list, so a genuine "not found" 404 is functionally the
-  /// same outcome: nothing to show yet.
-  Future<Result<ApiSessionSummary?>> summary(String sessionId) async {
-    final Result<ApiSessionSummary?> result = await _http
-        .get<ApiSessionSummary?>(
-          ApiEndpoints.sessionSummary(sessionId),
-          decode: _decodeSummary,
-        );
-    return switch (result) {
-      Ok<ApiSessionSummary?>() => result,
-      Err<ApiSessionSummary?>(:final AppFailure failure) =>
-        failure is NotFoundFailure
-            ? const Ok<ApiSessionSummary?>(null)
-            : result,
-    };
+  /// A `202` is a *state*, not a failure — the server is computing the summary
+  /// and it will arrive — so it comes back as `Ok(null)`, which is the one
+  /// outcome worth asking about again shortly.
+  ///
+  /// **A `404` is not folded into that.** It used to be, on the reasoning that
+  /// the id came from our own list so "not found" could only mean "not yet
+  /// closed". Soft deletion breaks that: a session deleted here or on another
+  /// device answers 404 on this route for good, and dressed up as "still
+  /// computing" it bought a poll that could never succeed. It stays an [Err]
+  /// and the caller decides what it means — see `SessionSummaryFetchController`,
+  /// which reads the stored session's status to tell an open session from a
+  /// gone one, and retries neither.
+  Future<Result<ApiSessionSummary?>> summary(String sessionId) {
+    return _http.get<ApiSessionSummary?>(
+      ApiEndpoints.sessionSummary(sessionId),
+      decode: _decodeSummary,
+    );
   }
 
   /// How long to allow a backfill upload.
@@ -366,13 +371,42 @@ class SessionsApi {
     _ => failure,
   };
 
-  /// A `202` body is `{"status": "computing"}`, which has none of a real
-  /// summary's fields — checking for that key is cheaper and more explicit
-  /// than trying to parse it as a summary and catching the failure.
+  /// A `202` body has none of a real summary's fields — checking for one of
+  /// its own is cheaper and more explicit than parsing it as a summary and
+  /// catching the failure.
+  ///
+  /// Two keys are checked because the body carries two vocabularies now.
+  /// `summary_status` is the real one; `status: computing` is kept on the wire
+  /// for compatibility and **says "computing" even when analysis has failed**,
+  /// which is why nothing branches on it to decide what to tell a driver. Here
+  /// the question is only *is this a summary*, and for that either key answers
+  /// — but the newer one is asked first, so a future Perseus that drops the
+  /// compatibility field needs no change.
   static ApiSessionSummary? _decodeSummary(Object? body) {
-    if (body is Map && body['status'] == 'computing') return null;
+    if (body is Map<Object?, Object?> &&
+        (body.containsKey('summary_status') || body['status'] == 'computing')) {
+      return null;
+    }
     return Decode.object<ApiSessionSummary>(ApiSessionSummary.fromJson)(body);
   }
+}
+
+/// One page of `GET /api/v1/sessions`.
+///
+/// The response also carries a `synced_through` watermark, which nothing here
+/// reads: it exists to be sent back as `updated_after`, and this client never
+/// sends one. See [SessionsApi.listSessions].
+@immutable
+class ApiSessionPage {
+  const ApiSessionPage({required this.sessions});
+
+  factory ApiSessionPage.fromJson(Map<String, Object?> json) {
+    return ApiSessionPage(
+      sessions: json.objectList('sessions', ApiSession.fromJson),
+    );
+  }
+
+  final List<ApiSession> sessions;
 }
 
 final Provider<SessionsApi> sessionsApiProvider = Provider<SessionsApi>(
