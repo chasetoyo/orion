@@ -47,7 +47,7 @@ class AppDatabase extends _$AppDatabase {
   static const String _databaseName = 'orion';
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -95,6 +95,15 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 3 && from < 4) {
         await m.addColumn(recordedSampleRows, recordedSampleRows.obd);
         await m.addColumn(recordedSampleRows, recordedSampleRows.obdUpdate);
+      }
+
+      // v8 gave recordings a session type. Same rule: added, never recreated.
+      // The column's `circuit` default is what backfills the rows already in
+      // there — they were all circuit sessions, because until v8 nothing else
+      // could be recorded — so an unuploaded drive keeps a type the server
+      // will accept rather than becoming a 400 nobody can fix.
+      if (from >= 3 && from < 8) {
+        await m.addColumn(recordedSessionRows, recordedSessionRows.sessionType);
       }
     },
   );

@@ -12,6 +12,7 @@ import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
+import 'manual_disconnects.dart';
 
 /// What the last attempt to reach one device did.
 ///
@@ -32,16 +33,6 @@ class DeviceConnectAttempt {
   /// driver who did not ask for a connection should not be handed a failure
   /// about one. The detail screen shows it, because going there is asking.
   final AppFailure? failure;
-
-  /// Whether the last failure was a completed scan that found nothing.
-  ///
-  /// The one failure that can mean the *pairing* is stale rather than the
-  /// device merely being off or out of range, so it is what the detail screen
-  /// offers to re-pair against.
-  bool get isMissing =>
-      failure is BluetoothFailure &&
-      (failure! as BluetoothFailure).reason ==
-          BluetoothFailureReason.deviceNotFound;
 
   @override
   bool operator ==(Object other) =>
@@ -76,6 +67,8 @@ class DeviceConnectionController
 
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
+  ManualDisconnects get _held => ref.read(manualDisconnectsProvider.notifier);
+
   @override
   Map<String, DeviceConnectAttempt> build() {
     ref.onDispose(() => _disposed = true);
@@ -99,9 +92,18 @@ class DeviceConnectionController
     if (_sweeping) return;
     _sweeping = true;
     try {
-      for (final MapEntry<String, ApiDeviceType> pairing
-          in rememberedPairings().entries) {
+      final Map<String, ApiDeviceType> pairings = rememberedPairings();
+      if (pairings.isEmpty) return;
+      // A background sweep must never itself prompt for permission or nag
+      // about a radio that's off — that's what the pairing flow is for. It
+      // simply has nothing useful to attempt this run.
+      if (!(await _bluetooth.availability()).isReady) return;
+      for (final MapEntry<String, ApiDeviceType> pairing in pairings.entries) {
         if (_disposed) return;
+        // Read per device rather than once up front: a sweep is twelve seconds
+        // of scanning apiece, which is long enough for a driver to disconnect
+        // something while it is running.
+        if (ref.read(manualDisconnectsProvider).contains(pairing.key)) continue;
         await connect(pairing.key, pairing.value);
       }
     } finally {
@@ -115,6 +117,11 @@ class DeviceConnectionController
   /// next without reaching back into state.
   Future<bool> connect(String hardwareId, ApiDeviceType type) async {
     if (state[hardwareId]?.inProgress ?? false) return false;
+    // Asking for a link is the plainest retraction there is of "leave it
+    // alone". Safe to do unconditionally: the only caller that is not a
+    // driver's own tap is [reconnectRemembered], which skips held devices
+    // before it gets here.
+    _held.release(hardwareId);
     _write(hardwareId, const DeviceConnectAttempt(inProgress: true));
 
     final Result<void> result = await _bluetooth.connect(hardwareId, type);
@@ -130,10 +137,26 @@ class DeviceConnectionController
     }
   }
 
+  /// Drops the link to [hardwareId], if this app holds one, and **keeps it
+  /// dropped** — see [ManualDisconnects] for what was reconnecting it a
+  /// heartbeat later.
+  ///
+  /// Leaves the remembered attempt state alone: a driver choosing to
+  /// disconnect is not the same fact as the last attempt having failed.
+  Future<void> disconnect(String hardwareId) async {
+    // Recorded before the link goes, not after. Dropping it is what wakes the
+    // sweep and the timer's GPS preview, and either of them reading this a
+    // moment too late would reconnect the device the driver just let go.
+    _held.hold(hardwareId);
+    await _bluetooth.disconnect(hardwareId);
+  }
+
   /// Forgets what we know about [hardwareId], for a device that has just been
   /// unpaired. A stale "couldn't find it" outliving the device it described
-  /// would reappear against the next device to reuse the identifier.
+  /// would reappear against the next device to reuse the identifier — and so
+  /// would a standing instruction not to connect to it.
   void forget(String hardwareId) {
+    _held.release(hardwareId);
     if (!state.containsKey(hardwareId)) return;
     state = <String, DeviceConnectAttempt>{...state}..remove(hardwareId);
   }

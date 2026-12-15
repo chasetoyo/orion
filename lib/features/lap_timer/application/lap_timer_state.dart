@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../services/obd/obd_collector.dart';
+import 'lap_crossing_detector.dart';
 
 /// Where a session is in its life.
 enum LapTimerPhase {
@@ -29,6 +30,26 @@ enum LapTimerPhase {
       this == LapTimerPhase.running;
 }
 
+/// Whether fixes are actually arriving.
+///
+/// Separate from [LapTimerPhase] because it is a different question. The phase
+/// says what the session is doing; this says whether the receiver behind it is
+/// still talking. A RaceBox that drops at the far end of the circuit leaves the
+/// phase exactly where it was — running, timing a lap that will never close —
+/// and before this existed nothing on the screen said so.
+enum GpsLinkState {
+  /// Opened, nothing through it yet. Brief by construction: the pre-flight
+  /// check will not release the start button until the source is live, so a
+  /// session opens on a receiver that was reporting a second ago.
+  acquiring,
+
+  live,
+
+  /// The source ended. It does not come back on its own — see
+  /// `BluetoothService.raceBoxFixes`.
+  lost,
+}
+
 /// What the lap timer knows right now.
 ///
 /// **Deliberately holds instants, not durations.** `sessionStartedAt` and
@@ -49,10 +70,15 @@ class LapTimerState {
     this.lastLap,
     this.bestLap,
     this.liveDelta,
+    this.liveDeltaAllTime,
     this.sessionBestSetAt,
     this.sampleCount = 0,
     this.isOutsideBounds = false,
+    this.gpsLink = GpsLinkState.acquiring,
     this.obdLink = ObdLinkState.off,
+    this.crossingReport,
+    this.lastAcceptedCrossing,
+    this.crossingCount = 0,
     this.failure,
   });
 
@@ -73,9 +99,16 @@ class LapTimerState {
   final LapTime? lastLap;
   final LapTime? bestLap;
 
-  /// Gap to the previous lap at the point the car has reached. Negative is
-  /// ahead. Null when there is nothing honest to compare against yet.
+  /// Gap to the session's best lap at the point the car has reached. Negative
+  /// is ahead. Null when there is nothing honest to compare against yet — no
+  /// lap completed, or the current one has not moved far enough to place
+  /// itself on the reference.
   final Duration? liveDelta;
+
+  /// Gap to the all-time best lap on this track configuration, on the same
+  /// terms as [liveDelta]. Null whenever that is — no all-time reference
+  /// cached for this configuration, or nothing to place on it yet.
+  final Duration? liveDeltaAllTime;
 
   /// When the current best lap was set, so the screen can flash and then stop
   /// flashing. Not a bool: a flag would need clearing on a timer, and this
@@ -88,6 +121,9 @@ class LapTimerState {
   /// the session on its own.
   final bool isOutsideBounds;
 
+  /// Whether the source this session opened is still producing fixes.
+  final GpsLinkState gpsLink;
+
   /// Where the OBD-II adapter is, if there is one.
   ///
   /// Deliberately separate from [failure]. Engine data rides along with a lap
@@ -95,6 +131,25 @@ class LapTimerState {
   /// showing, but it is never a reason to interrupt the driver or to stop
   /// recording the drive.
   final ObdLinkState obdLink;
+
+  /// What the crossing detector made of the last fix.
+  ///
+  /// **Debug scaffolding.** Written only in debug builds, so it is null in
+  /// release and the state changes exactly as often as it used to. Nothing in
+  /// the timing path reads it; it exists because "I drove past the line and
+  /// the clock didn't move" is unanswerable from a screen that only shows the
+  /// clock.
+  final LapCrossingReport? crossingReport;
+
+  /// The report from the last accepted crossing, which persists after the one
+  /// fix [crossingReport] described has gone by. Debug scaffolding, on the same
+  /// terms.
+  final LapCrossingReport? lastAcceptedCrossing;
+
+  /// Crossings the detector has accepted this session. Debug scaffolding, on
+  /// the same terms as [crossingReport] — [currentLapNumber] is the number the
+  /// driver should be reading.
+  final int crossingCount;
 
   final AppFailure? failure;
 
@@ -112,13 +167,19 @@ class LapTimerState {
     LapTime? lastLap,
     LapTime? bestLap,
     Duration? liveDelta,
+    Duration? liveDeltaAllTime,
     DateTime? sessionBestSetAt,
     int? sampleCount,
     bool? isOutsideBounds,
+    GpsLinkState? gpsLink,
     ObdLinkState? obdLink,
+    LapCrossingReport? crossingReport,
+    LapCrossingReport? lastAcceptedCrossing,
+    int? crossingCount,
     AppFailure? failure,
     bool clearFailure = false,
     bool clearLiveDelta = false,
+    bool clearLiveDeltaAllTime = false,
   }) {
     return LapTimerState(
       phase: phase ?? this.phase,
@@ -129,10 +190,17 @@ class LapTimerState {
       lastLap: lastLap ?? this.lastLap,
       bestLap: bestLap ?? this.bestLap,
       liveDelta: clearLiveDelta ? null : liveDelta ?? this.liveDelta,
+      liveDeltaAllTime: clearLiveDeltaAllTime
+          ? null
+          : liveDeltaAllTime ?? this.liveDeltaAllTime,
       sessionBestSetAt: sessionBestSetAt ?? this.sessionBestSetAt,
       sampleCount: sampleCount ?? this.sampleCount,
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
+      gpsLink: gpsLink ?? this.gpsLink,
       obdLink: obdLink ?? this.obdLink,
+      crossingReport: crossingReport ?? this.crossingReport,
+      lastAcceptedCrossing: lastAcceptedCrossing ?? this.lastAcceptedCrossing,
+      crossingCount: crossingCount ?? this.crossingCount,
       failure: clearFailure ? null : failure ?? this.failure,
     );
   }
@@ -151,10 +219,15 @@ class LapTimerState {
           other.lastLap == lastLap &&
           other.bestLap == bestLap &&
           other.liveDelta == liveDelta &&
+          other.liveDeltaAllTime == liveDeltaAllTime &&
           other.sessionBestSetAt == sessionBestSetAt &&
           other.sampleCount == sampleCount &&
           other.isOutsideBounds == isOutsideBounds &&
+          other.gpsLink == gpsLink &&
           other.obdLink == obdLink &&
+          other.crossingReport == crossingReport &&
+          other.lastAcceptedCrossing == lastAcceptedCrossing &&
+          other.crossingCount == crossingCount &&
           other.failure == failure;
 
   @override
@@ -167,10 +240,12 @@ class LapTimerState {
     lastLap,
     bestLap,
     liveDelta,
+    liveDeltaAllTime,
     sessionBestSetAt,
     sampleCount,
     isOutsideBounds,
+    gpsLink,
     obdLink,
-    failure,
+    Object.hash(crossingReport, lastAcceptedCrossing, crossingCount, failure),
   );
 }

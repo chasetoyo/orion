@@ -159,6 +159,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       appBar: RlAppBar(
         title: sessionValue?.trackName ?? strings.sessionsUnknownTrack,
         eyebrow: strings.sessionSummaryLapNumber(widget.lapNumber),
+        showTitle: false,
         showBackButton: true,
         actions: <Widget>[
           RlIconButton(

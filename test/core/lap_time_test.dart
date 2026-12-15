@@ -84,6 +84,29 @@ void main() {
     });
   });
 
+  group('LapTimeLabels.shortLabel', () {
+    test('drops the thousandths, keeping the rest of the shape', () {
+      expect(const LapTime.fromMilliseconds(88412).shortLabel, '1:28.41');
+      expect(const LapTime.fromMilliseconds(62005).shortLabel, '1:02.00');
+      expect(const LapTime.fromMilliseconds(5231).shortLabel, '5.23');
+    });
+
+    test('truncates rather than rounding', () {
+      // 45.999 must never read as 46.00: the lap has not been run yet.
+      expect(const LapTime.fromMilliseconds(45999).shortLabel, '45.99');
+    });
+  });
+
+  group('LapTimeLabels.clockLabel', () {
+    test('elapsed minutes and seconds, no fractions', () {
+      expect(const LapTime.fromMilliseconds(724900).clockLabel, '12:04');
+    });
+
+    test('picks up an hours field once past one', () {
+      expect(const LapTime.fromMilliseconds(3922000).clockLabel, '1:05:22');
+    });
+  });
+
   group('LapTimeLabels.deltaLabel', () {
     test('a slower time is a positive delta', () {
       const LapTime lap = LapTime.fromMilliseconds(88412);

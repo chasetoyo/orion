@@ -11,22 +11,42 @@ import 'package:orion/features/auth/presentation/verify_email_screen.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/location/location_providers.dart';
 
 import '../support/fake_auth_service.dart';
+import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 
 const AuthUser _unconfirmed = AuthUser(
   id: 'uid-1',
   email: 'driver@example.com',
 );
 
+/// Same stubs as `auth_gate_test`, for the same reason: confirming an email
+/// lands on the shell, the shell opens on the lap timer, and the timer shows
+/// activity until it knows where the phone is and what is in the catalogue —
+/// which `pumpAndSettle` would wait for forever.
 Widget _app(FakeAuthService auth) {
   return ProviderScope(
     overrides: <Override>[
       authServiceProvider.overrideWithValue(auth),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+      trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore()),
+      locationServiceProvider.overrideWithValue(FakeLocationService()),
     ],
     child: const OrionApp(),
   );
+}
+
+/// Lands on the confirmation screen and lets it finish arriving.
+///
+/// `pumpAndSettle` cannot be used once that screen is up: its waiting dots
+/// breathe for as long as it is open, by design, so the tree never goes quiet.
+Future<void> _pumpOntoVerify(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
 }
 
 void main() {
@@ -35,7 +55,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_app(FakeAuthService(initialUser: _unconfirmed)));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
 
       expect(find.byType(VerifyEmailScreen), findsOneWidget);
       expect(find.byType(HomeShell), findsNothing);
@@ -46,7 +66,7 @@ void main() {
     ) async {
       final FakeAuthService auth = FakeAuthService(initialUser: _unconfirmed);
       await tester.pumpWidget(_app(auth));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
       expect(find.byType(VerifyEmailScreen), findsOneWidget);
 
       // The user opens the link in their inbox; the provider emits.
@@ -62,7 +82,7 @@ void main() {
     ) async {
       final FakeAuthService auth = FakeAuthService(initialUser: _unconfirmed);
       await tester.pumpWidget(_app(auth));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
 
       await tester.tap(find.text('Use a different account'));
       await tester.pumpAndSettle();
@@ -143,7 +163,7 @@ void main() {
     ) async {
       final FakeAuthService auth = FakeAuthService(initialUser: _unconfirmed);
       await tester.pumpWidget(_app(auth));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
       expect(find.byType(VerifyEmailScreen), findsOneWidget);
 
       final int before = auth.calls
@@ -166,7 +186,7 @@ void main() {
     ) async {
       final FakeAuthService auth = FakeAuthService(initialUser: _unconfirmed);
       await tester.pumpWidget(_app(auth));
-      await tester.pumpAndSettle();
+      await _pumpOntoVerify(tester);
 
       // Confirmed out of band, exactly as clicking the emailed link does.
       auth.setEmailVerified(silently: true);

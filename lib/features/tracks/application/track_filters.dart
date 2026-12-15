@@ -51,6 +51,38 @@ enum TrackSort {
   bool get isReversible => flipped != this;
 }
 
+/// Who put a track in the catalog.
+///
+/// Only two answers are worth offering. "Mine" is the useful one — a driver
+/// who has drawn their own layout wants to find it again without scrolling
+/// past three hundred seeded circuits — and everything else is just the
+/// catalog, which is what [all] already means.
+enum TrackCreator {
+  all,
+  mine;
+
+  String label(AppStrings strings) => switch (this) {
+    TrackCreator.all => strings.tracksCreatorAll,
+    TrackCreator.mine => strings.tracksCreatorMine,
+  };
+
+  IconData get icon => switch (this) {
+    TrackCreator.all => Icons.public_rounded,
+    TrackCreator.mine => Icons.edit_location_alt_outlined,
+  };
+}
+
+/// The types a driver may put on a track they authored.
+///
+/// RC is a real type in the catalog and a real filter, but nobody stands
+/// beside an RC circuit placing a start line on a phone, and a third option is
+/// a third thing to read at a track day. A seeded RC track keeps the type it
+/// already has — the editor only ever toggles what it shows.
+const List<TrackType> authorableTrackTypes = <TrackType>[
+  TrackType.car,
+  TrackType.kart,
+];
+
 extension TrackTypeLabels on TrackType {
   String label(AppStrings strings) => switch (this) {
     TrackType.car => strings.trackTypeCar,
@@ -76,6 +108,7 @@ class TrackFilters {
   const TrackFilters({
     this.query = '',
     this.types = const <TrackType>{},
+    this.creator = TrackCreator.all,
     this.sort = TrackSort.distance,
   });
 
@@ -85,24 +118,35 @@ class TrackFilters {
   /// everything.
   final Set<TrackType> types;
 
+  /// Whose tracks to show. [TrackCreator.all] is the absence of a filter.
+  final TrackCreator creator;
+
   final TrackSort sort;
 
   /// Drives the "Clear filters" action and the badge on the sort button.
   bool get isDefault =>
-      query.isEmpty && types.isEmpty && sort == TrackSort.distance;
+      query.isEmpty &&
+      types.isEmpty &&
+      creator == TrackCreator.all &&
+      sort == TrackSort.distance;
 
   /// How many filters to show on the badge. The search box is visible on its
   /// own, so it doesn't count; a non-default sort does.
-  int get activeCount => types.length + (sort == TrackSort.distance ? 0 : 1);
+  int get activeCount =>
+      types.length +
+      (creator == TrackCreator.all ? 0 : 1) +
+      (sort == TrackSort.distance ? 0 : 1);
 
   TrackFilters copyWith({
     String? query,
     Set<TrackType>? types,
+    TrackCreator? creator,
     TrackSort? sort,
   }) {
     return TrackFilters(
       query: query ?? this.query,
       types: types ?? this.types,
+      creator: creator ?? this.creator,
       sort: sort ?? this.sort,
     );
   }
@@ -123,8 +167,10 @@ class TrackFilters {
       other is TrackFilters &&
           other.query == query &&
           other.sort == sort &&
+          other.creator == creator &&
           setEquals(other.types, types);
 
   @override
-  int get hashCode => Object.hash(query, sort, Object.hashAllUnordered(types));
+  int get hashCode =>
+      Object.hash(query, sort, creator, Object.hashAllUnordered(types));
 }

@@ -3,6 +3,9 @@ import '../../core/units/position_fix.dart';
 import '../api/models/api_device.dart';
 import '../obd/obd_channel.dart';
 import '../obd/obd_snapshot.dart';
+import 'device_battery.dart';
+import 'device_gps_signal.dart';
+import 'device_information.dart';
 import 'device_link.dart';
 import 'discovered_device.dart';
 
@@ -65,9 +68,11 @@ abstract interface class BluetoothService {
   ///
   /// The standby connection, and deliberately not a recording one: it proves
   /// the hardware is here and makes the card say so, without starting a
-  /// session. [raceBoxFixes] and [obdReadings] take the link back when a
-  /// session begins — standby always yields, because two links to one
-  /// peripheral is how a BLE stack ends up refusing both.
+  /// session. [raceBoxFixes] and [obdReadings] **ride this link rather than
+  /// replacing it** when a session begins, because two links to one
+  /// peripheral is how a BLE stack ends up refusing both — and because a
+  /// device that was connected before Start should still be connected after
+  /// it.
   ///
   /// Matches [hardwareId] exactly the way the recording streams do, so a
   /// device standby claims to have reached is one a session can find.
@@ -111,6 +116,11 @@ abstract interface class BluetoothService {
   /// without it: this is engine data riding along with a lap timer, and a
   /// missing adapter must never be what stops a session.
   ///
+  /// **Ending it does not disconnect the adapter.** Only the OBD conversation
+  /// is torn down; the link goes back to being the standby one [connect]
+  /// opened, so the card still reads connected once the chequered flag is
+  /// out.
+  ///
   /// Errors with a [BluetoothFailure] if the adapter cannot be found.
   Stream<ObdSnapshot> obdReadings(String hardwareId, List<ObdChannel> channels);
 
@@ -136,6 +146,54 @@ abstract interface class BluetoothService {
 
   /// The most recent link states, for a synchronous first build.
   Map<String, DeviceLinkState> get currentLinkStates;
+
+  /// Battery level for every connected device that reports one, keyed by
+  /// hardware identifier.
+  ///
+  /// Only ever populated for a device this app is *linked to*: charge is not
+  /// advertised, it arrives inside the telemetry the device pushes once
+  /// connected. So a device that has never answered has no entry, and one that
+  /// drops keeps its last reading rather than reverting to nothing — a level
+  /// from five minutes ago is still the right thing to tell a driver deciding
+  /// whether to find a cable.
+  ///
+  /// An ELM327 adapter never appears here at all. It runs off the OBD port, so
+  /// there is no charge to report and a "100%" would be an invention.
+  Stream<Map<String, DeviceBattery>> batteryLevels();
+
+  /// The most recent battery levels, for a synchronous first build.
+  Map<String, DeviceBattery> get currentBatteryLevels;
+
+  /// The RaceBox's GPS signal, for every connected device that reports one,
+  /// keyed by hardware identifier.
+  ///
+  /// Same absence convention as [batteryLevels]: arrives inside the telemetry
+  /// once linked, so a device that has never answered has no entry, and one
+  /// that drops keeps its last reading.
+  Stream<Map<String, DeviceGpsSignal>> gpsSignals();
+
+  /// The most recent GPS signal readings, for a synchronous first build.
+  Map<String, DeviceGpsSignal> get currentGpsSignals;
+
+  /// What each device published about itself, keyed by hardware identifier.
+  ///
+  /// **Not a reading, unlike [batteryLevels] and [gpsSignals].** These are read
+  /// once off the standby link and are facts about the hardware rather than
+  /// about this moment, so an entry survives a disconnect intact rather than
+  /// reverting to a placeholder. A firmware revision does not stop being true
+  /// because the device is out of range.
+  ///
+  /// Read once per link rather than polled, because none of it can change while
+  /// the link is up: the only way a RaceBox's firmware revision changes is a
+  /// flash, which drops the connection.
+  ///
+  /// Sparse, like the others. A device with no entry has not answered yet; a
+  /// device with an entry whose fields are all null answered and had nothing to
+  /// publish, which is a different thing and is why the entry exists at all.
+  Stream<Map<String, DeviceInformation>> deviceInformation();
+
+  /// The most recent device information, for a synchronous first build.
+  Map<String, DeviceInformation> get currentDeviceInformation;
 
   /// Releases every link and any scan in progress.
   Future<void> dispose();

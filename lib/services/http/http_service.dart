@@ -12,11 +12,14 @@ typedef ResponseDecoder<T> = T Function(Object? body);
 /// Implementations must never throw across this boundary — transport errors
 /// and non-2xx responses come back as an [Err] carrying an [AppFailure].
 abstract interface class HttpService {
+  /// [timeout] overrides the client's configured receive timeout for this one
+  /// request — see `services/api/api_timeouts.dart` for who asks and why.
   Future<Result<T>> get<T>(
     String path, {
     required ResponseDecoder<T> decode,
     Map<String, Object?>? query,
     bool authenticated,
+    Duration? timeout,
   });
 
   /// [timeout] overrides the client's configured send and receive timeouts
@@ -24,9 +27,9 @@ abstract interface class HttpService {
   ///
   /// Exists for session backfill, which is a single unchunkable upload of
   /// every sample in a session — thousands of rows that the server inserts
-  /// one at a time and then summarises, all inside the request. The default
-  /// thirty seconds is nowhere near enough, and raising it globally would
-  /// make every ordinary call hang for minutes when the network is bad.
+  /// one at a time and then summarises, all inside the request. Five seconds
+  /// is nowhere near enough, and raising the default globally would make
+  /// every ordinary call hang for minutes when the network is bad.
   Future<Result<T>> post<T>(
     String path, {
     required ResponseDecoder<T> decode,

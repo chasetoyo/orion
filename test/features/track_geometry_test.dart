@@ -387,6 +387,120 @@ void main() {
       expect(layout.startLine, isNotNull);
     });
   });
+
+  group('TrackOutline.startLineTravel', () {
+    // A square lap at the equator, driven anticlockwise on the map: east along
+    // the bottom edge first.
+    const List<List<double>> square = <List<double>>[
+      <double>[0.0, 0.0],
+      <double>[0.0, 1.0],
+      <double>[1.0, 1.0],
+      <double>[1.0, 0.0],
+    ];
+
+    Map<String, Object?> drivingLine(List<List<double>> points) {
+      return <String, Object?>{
+        'points': <Map<String, Object?>>[
+          for (final List<double> p in points)
+            <String, Object?>{'lat': p[0], 'lng': p[1]},
+        ],
+        'closed': true,
+      };
+    }
+
+    // Across the bottom edge, halfway along it.
+    const List<double> acrossTheBottom = <double>[-0.1, 0.5, 0.1, 0.5];
+
+    test('is the driving-line chord through the line, in driven order', () {
+      final TrackOutline outline = TrackOutline.resolve(
+        _config(drivingLine: drivingLine(square), startLine: acrossTheBottom),
+      )!;
+
+      expect(outline.startLineTravel, isNotNull);
+      expect(
+        outline.startLineTravel!.a,
+        const GeoPoint(latitude: 0, longitude: 0),
+      );
+      expect(
+        outline.startLineTravel!.b,
+        const GeoPoint(latitude: 0, longitude: 1),
+      );
+    });
+
+    test('reverses when the lap is driven the other way round', () {
+      final TrackOutline outline = TrackOutline.resolve(
+        _config(
+          drivingLine: drivingLine(square.reversed.toList()),
+          startLine: acrossTheBottom,
+        ),
+      )!;
+
+      // Same edge, driven west: the chord now ends where it began.
+      expect(
+        outline.startLineTravel!.a,
+        const GeoPoint(latitude: 0, longitude: 1),
+      );
+      expect(
+        outline.startLineTravel!.b,
+        const GeoPoint(latitude: 0, longitude: 0),
+      );
+    });
+
+    test('does not care which end of the start line was placed first', () {
+      final TrackOutline outline = TrackOutline.resolve(
+        _config(
+          drivingLine: drivingLine(square),
+          // The same line, both posts swapped.
+          startLine: <double>[0.1, 0.5, -0.1, 0.5],
+        ),
+      )!;
+
+      expect(
+        outline.startLineTravel!.a,
+        const GeoPoint(latitude: 0, longitude: 0),
+      );
+      expect(
+        outline.startLineTravel!.b,
+        const GeoPoint(latitude: 0, longitude: 1),
+      );
+    });
+
+    test('falls back to the nearest chord when a decimated lap misses', () {
+      final TrackOutline outline = TrackOutline.resolve(
+        _config(
+          drivingLine: drivingLine(square),
+          // Wholly north of the bottom edge, so nothing crosses it.
+          startLine: <double>[0.02, 0.5, 0.04, 0.5],
+        ),
+      )!;
+
+      expect(
+        outline.startLineTravel!.a,
+        const GeoPoint(latitude: 0, longitude: 0),
+      );
+      expect(
+        outline.startLineTravel!.b,
+        const GeoPoint(latitude: 0, longitude: 1),
+      );
+    });
+
+    test('is null for a corner outline — apex order is not a lap', () {
+      final TrackOutline outline = TrackOutline.resolve(
+        _config(corners: cornersJson, startLine: startLineJson),
+      )!;
+
+      expect(outline.source, TrackLayoutSource.corners);
+      expect(outline.startLineTravel, isNull);
+    });
+
+    test('is null when the layout has no start line', () {
+      final TrackOutline outline = TrackOutline.resolve(
+        _config(drivingLine: sampleDrivingLineJson),
+      )!;
+
+      expect(outline.startLineTravel, isNull);
+    });
+  });
 }
 
 double _span(List<Offset> points, double Function(Offset) axis) {

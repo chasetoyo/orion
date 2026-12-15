@@ -53,6 +53,39 @@ class FakeTrackStore implements TrackStore {
   }
 
   @override
+  Future<void> deleteTrack(String id) async {
+    _tracks.removeWhere((StoredTrack track) => track.id == id);
+    _controller.add(_tracks);
+  }
+
+  @override
+  Future<void> deleteConfig(String configId) async {
+    for (int i = 0; i < _tracks.length; i++) {
+      final StoredTrack track = _tracks[i];
+      if (!track.configs.any((StoredTrackConfig c) => c.id == configId)) {
+        continue;
+      }
+      _tracks[i] = StoredTrack(
+        id: track.id,
+        name: track.name,
+        official: track.official,
+        types: track.types,
+        configs: <StoredTrackConfig>[
+          for (final StoredTrackConfig config in track.configs)
+            if (config.id != configId) config,
+        ],
+        country: track.country,
+        trackType: track.trackType,
+        length: track.length,
+        center: track.center,
+        updatedAt: track.updatedAt,
+        userId: track.userId,
+      );
+    }
+    _controller.add(_tracks);
+  }
+
+  @override
   Future<void> upsertTracks(List<ApiTrackWithConfigs> tracks) async {}
 
   @override

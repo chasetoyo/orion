@@ -58,6 +58,16 @@ class TrackConfigRows extends Table {
 
   BoolColumn get official => boolean().withDefault(const Constant(false))();
 
+  /// Who made this layout. Null for every seeded one. The server only ever
+  /// sends this device configs it may see (its list filters to
+  /// `official = true OR created_by = caller`), so a non-null value here means
+  /// the layout is this driver's — which is what gates editing and deleting it.
+  TextColumn get createdBy => text().nullable()();
+
+  /// Whether any session has been timed on this layout — see
+  /// `StoredTrackConfig.isLocked`.
+  BoolColumn get hasSessions => boolean().withDefault(const Constant(false))();
+
   RealColumn get lengthM => real().nullable()();
 
   // Geometry is kept as the JSON text exactly as received and parsed only when

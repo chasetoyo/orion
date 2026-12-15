@@ -23,17 +23,23 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<AuthUser?> authState = ref.watch(authStateProvider);
 
-    // Sign-up and forgot-password are reached via Navigator.push, so they sit
-    // on top of this gate. Gaining a session doesn't unwind that push on its
-    // own, which would leave the swap below correct but invisible — so this
-    // is the one place allowed to pop, back to the gate itself.
+    // Screens on both sides of the gate are reached via Navigator.push and sit
+    // on top of it: sign-up and forgot-password before a session, settings and
+    // the account screen after one. Changing session doesn't unwind those
+    // pushes on its own, which would leave the swap below correct but hidden
+    // under whatever was open — a driver signing out from Account settings
+    // watched the sheet close and nothing else happen. So this is the one
+    // place allowed to pop, back to the gate itself, in either direction.
     ref.listen<AsyncValue<AuthUser?>>(authStateProvider, (
       AsyncValue<AuthUser?>? previous,
       AsyncValue<AuthUser?> next,
     ) {
-      final bool gainedSession =
-          previous?.valueOrNull == null && next.valueOrNull != null;
-      if (gainedSession) {
+      // `previous == null` is the first emission, not a change: there was no
+      // session to gain or lose before the stream had spoken once.
+      if (previous == null) return;
+      final bool changedSession =
+          (previous.valueOrNull == null) != (next.valueOrNull == null);
+      if (changedSession) {
         Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
       }
     });

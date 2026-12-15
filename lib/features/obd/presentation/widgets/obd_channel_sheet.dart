@@ -8,6 +8,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/obd/obd_channel.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_sheet.dart';
+import '../../../../widgets/rl_switch_row.dart';
 import '../../../../widgets/rl_text_field.dart';
 
 /// Collects a hand-entered channel, or edits one that already exists.
@@ -237,7 +238,8 @@ class _ObdChannelSheetState extends State<ObdChannelSheet> {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        _SignedToggle(
+        RlSwitchRow(
+          label: context.strings.obdChannelSigned,
           value: _signed,
           onChanged: (bool next) {
             HapticFeedback.selectionClick();
@@ -246,30 +248,6 @@ class _ObdChannelSheetState extends State<ObdChannelSheet> {
         ),
         const SizedBox(height: AppSpacing.lg),
         RlButton(label: strings.obdChannelSave, onPressed: _submit),
-      ],
-    );
-  }
-}
-
-/// A labelled switch. Material's [SwitchListTile] is a [ListTile], which this
-/// codebase does not use in feature code.
-class _SignedToggle extends StatelessWidget {
-  const _SignedToggle({required this.value, required this.onChanged});
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            context.strings.obdChannelSigned,
-            style: context.typography.bodyMedium,
-          ),
-        ),
-        Switch.adaptive(value: value, onChanged: onChanged),
       ],
     );
   }

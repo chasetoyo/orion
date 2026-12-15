@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/sync/manual_refresh_throttle.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/connectivity/connectivity_providers.dart';
+import '../../devices/application/devices_controller.dart';
 import '../../lap_timer/application/recording_upload_controller.dart';
 import '../../sessions/application/session_sync_controller.dart';
 
@@ -85,6 +86,14 @@ class UploadScheduler extends AutoDisposeNotifier<void>
     // `HomeShell` lingers inside AuthGate's switcher for a beat after sign-out,
     // which is exactly when a resume or connectivity edge could land.
     if (ref.read(currentUserProvider) == null) return;
+
+    // Devices before the throttle, deliberately. The queue holds at most a
+    // couple of small JSON calls, so the cooldown below — sized for a backfill
+    // body carrying every sample of a session — is the wrong yardstick for it.
+    // A pairing made in a paddock is also the thing a driver is most likely to
+    // be waiting on, and making it sit out a minute behind an upload it has
+    // nothing to do with would be the wrong trade.
+    await ref.read(devicesControllerProvider.notifier).flushPending();
 
     // Always consult the throttle, even when the answer can't stop us: a
     // user-initiated attempt still marks the clock, so an automatic trigger

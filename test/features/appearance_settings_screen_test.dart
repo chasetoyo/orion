@@ -9,7 +9,6 @@ import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/settings/application/units_controller.dart';
 import 'package:orion/features/settings/presentation/appearance_settings_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
-import 'package:orion/widgets/rl_sheet.dart';
 
 late ProviderContainer _container;
 
@@ -25,13 +24,6 @@ Widget _host() {
   );
 }
 
-Future<void> _tapInSheet(WidgetTester tester, String label) async {
-  await tester.tap(
-    find.descendant(of: find.byType(RlSheet), matching: find.text(label)),
-  );
-  await tester.pumpAndSettle();
-}
-
 void main() {
   setUp(() {
     _container = ProviderContainer(
@@ -43,28 +35,23 @@ void main() {
 
   tearDown(() => _container.dispose());
 
-  testWidgets('picking a theme from the sheet applies it', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('picking a theme row applies it', (WidgetTester tester) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Theme'));
+    // The choices sit on the page itself, not behind a row and a sheet.
+    await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
-    await _tapInSheet(tester, 'Dark');
 
     expect(_container.read(themeModeProvider), ThemeMode.dark);
   });
 
-  testWidgets('picking units from the sheet applies them', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('picking a units row applies them', (WidgetTester tester) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Units'));
+    await tester.tap(find.text('Metric'));
     await tester.pumpAndSettle();
-    await _tapInSheet(tester, 'Metric · km/h, cm, kg');
 
     expect(_container.read(unitsProvider), UnitSystem.metric);
   });

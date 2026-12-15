@@ -75,6 +75,28 @@ void main() {
       );
     });
 
+    testWidgets('a second press while the first is in flight is ignored', (
+      WidgetTester tester,
+    ) async {
+      final FakeAuthService auth = FakeAuthService(initialUser: _user);
+      await tester.pumpWidget(_host(auth: auth));
+      await tester.pumpAndSettle();
+
+      // Two presses inside one frame, which is what an impatient tap on a row
+      // that shows nothing back actually looks like: the request had not
+      // returned, so the screen used to send a second mail and stack a second
+      // sheet behind the first.
+      await tester.tap(find.text('Change password'));
+      await tester.tap(find.text('Change password'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(
+        auth.calls.where((String call) => call.startsWith('reset:')).length,
+        1,
+      );
+      expect(find.text('Check your inbox'), findsOneWidget);
+    });
+
     testWidgets('a failure shows its own description', (
       WidgetTester tester,
     ) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import 'rl_glyph.dart';
 import 'rl_pressable.dart';
 
 /// Tightens the rows below it.
@@ -23,6 +24,54 @@ class RlRowDensity extends InheritedWidget {
   bool updateShouldNotify(RlRowDensity oldWidget) => dense != oldWidget.dense;
 }
 
+/// A card of rows: a rounded surface with a hairline between each row.
+///
+/// The way every list of settings, facts or choices is set. Rows inside it
+/// take the card's inner padding and draw no edge of their own; the card
+/// draws the dividers, so the last row never ends on a stray rule.
+class RlGroup extends StatelessWidget {
+  const RlGroup({required this.children, this.color, super.key});
+
+  final List<Widget> children;
+
+  /// Overrides the surface, for a group that sits on a panel which is already
+  /// the surface tone.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return _InGroup(
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+        child: ColoredBox(
+          color: color ?? palette.surface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (int i = 0; i < children.length; i++) ...<Widget>[
+                if (i > 0) Container(height: 1, color: palette.hairline),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Whether [context] sits inside a group, so a row knows to pad itself.
+  static bool contains(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_InGroup>() != null;
+}
+
+class _InGroup extends InheritedWidget {
+  const _InGroup({required super.child});
+
+  @override
+  bool updateShouldNotify(_InGroup oldWidget) => false;
+}
+
 /// A settings/menu row: leading icon, label, optional value and trailing mark.
 ///
 /// Replaces [ListTile], whose padding and typography don't match the rest of
@@ -31,16 +80,25 @@ class RlListRow extends StatelessWidget {
   const RlListRow({
     required this.label,
     this.icon,
+    this.glyph,
     this.subtitle,
     this.value,
     this.trailing,
     this.onTap,
     this.tone,
+    this.showChevron = true,
     super.key,
   });
 
   final String label;
   final IconData? icon;
+
+  /// A drawn leading mark; preferred over [icon].
+  final RlGlyphs? glyph;
+
+  /// Whether a tappable row with no [trailing] ends in a chevron. Off for a
+  /// row that acts in place — "Sign out" — rather than leading somewhere.
+  final bool showChevron;
 
   /// Muted second line under the label, e.g. what a row leads to.
   final String? subtitle;
@@ -59,32 +117,33 @@ class RlListRow extends StatelessWidget {
     final AppPalette palette = context.palette;
     final Color foreground = tone ?? palette.ink;
     final bool dense = RlRowDensity.isDense(context);
+    final bool grouped = RlGroup.contains(context);
 
     return RlPressable(
       onPressed: onTap,
-      scale: 0.99,
-      // A row is too big for a 1% scale to register on its own, so it gets a
-      // wash as well. The tint is pulled in from the row's own tone, which
-      // makes a destructive row flash red rather than neutral.
-      highlight: onTap == null
-          ? null
-          : (tone ?? palette.ink).withValues(alpha: 0.05),
+      scale: grouped ? 1 : 0.99,
+      highlight: onTap == null ? null : palette.pressWash,
+      highlightRadius: grouped ? 0 : AppRadii.xl,
+      darkenOnPress: false,
       child: Container(
-        // 44pt is the smallest target Apple's HIG will sign off on; the
-        // padding alone gets close, but a row with no icon and a short label
-        // used to come in under it. A dense row sits on that floor exactly
-        // rather than below it.
-        constraints: BoxConstraints(minHeight: dense ? 44 : 52),
-        // Vertical only: horizontal inset here would push labels out of line
-        // with the section headers above them, which share the page gutter.
+        // 44pt is the smallest target Apple's HIG will sign off on. A row in
+        // a card is a little taller so a two-line row and a one-line row sit
+        // at the same height.
+        constraints: BoxConstraints(minHeight: dense ? 44 : 56),
+        // Outside a card the row has no inset of its own, so its label lines
+        // up with the section header above it on the page gutter.
         padding: EdgeInsets.symmetric(
-          vertical: dense ? AppSpacing.sm : AppSpacing.md,
+          horizontal: grouped ? AppSpacing.lg : 0,
+          vertical: dense ? AppSpacing.sm : AppSpacing.sm + AppSpacing.xxs,
         ),
         child: Row(
           children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 19, color: tone ?? palette.inkMuted),
-              const SizedBox(width: AppSpacing.lg),
+            if (glyph != null) ...<Widget>[
+              RlGlyph(glyph!, color: tone ?? palette.inkMuted),
+              const SizedBox(width: AppSpacing.md),
+            ] else if (icon != null) ...<Widget>[
+              Icon(icon, size: 20, color: tone ?? palette.inkMuted),
+              const SizedBox(width: AppSpacing.md),
             ],
             Expanded(
               child: Column(
@@ -95,6 +154,7 @@ class RlListRow extends StatelessWidget {
                     label,
                     style: context.typography.bodyLarge?.copyWith(
                       color: foreground,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (subtitle != null) ...<Widget>[
@@ -102,30 +162,36 @@ class RlListRow extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: context.typography.bodySmall?.copyWith(
-                        color: palette.inkFaint,
+                        color: palette.inkMuted,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            if (value != null)
-              Text(
-                value!,
-                style: context.typography.bodyMedium?.copyWith(
-                  color: palette.inkFaint,
+            if (value != null) ...<Widget>[
+              const SizedBox(width: AppSpacing.md),
+              // Not a Flexible: beside the Expanded label it would claim half the
+              // row and push the chevron inward.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: Text(
+                  value!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: context.typography.bodyMedium?.copyWith(
+                    color: palette.inkMuted,
+                  ),
                 ),
               ),
+            ],
             if (trailing != null) ...<Widget>[
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.md),
               trailing!,
-            ] else if (onTap != null) ...<Widget>[
-              const SizedBox(width: AppSpacing.sm),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: palette.inkFaint,
-              ),
+            ] else if (onTap != null && showChevron) ...<Widget>[
+              const SizedBox(width: AppSpacing.md),
+              RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
             ],
           ],
         ),
@@ -192,7 +258,7 @@ class RlSortRow extends StatelessWidget {
   }
 }
 
-/// Small uppercase divider between groups of rows.
+/// The label over a group of rows — "Demographics", "Units".
 class RlSectionHeader extends StatelessWidget {
   const RlSectionHeader({required this.label, this.padding, super.key});
 
@@ -208,11 +274,16 @@ class RlSectionHeader extends StatelessWidget {
     return Padding(
       padding:
           padding ??
-          EdgeInsets.only(
-            top: RlRowDensity.isDense(context) ? AppSpacing.lg : AppSpacing.xl,
-            bottom: AppSpacing.sm,
+          EdgeInsets.fromLTRB(
+            AppSpacing.xs,
+            RlRowDensity.isDense(context) ? AppSpacing.lg : AppSpacing.section,
+            AppSpacing.xs,
+            AppSpacing.sm + AppSpacing.xxs,
           ),
-      child: Text(label.toUpperCase(), style: context.typography.labelSmall),
+      child: Semantics(
+        header: true,
+        child: Text(label, style: context.typography.labelMedium),
+      ),
     );
   }
 }

@@ -90,6 +90,8 @@ class StoredTrackConfig {
     required this.name,
     required this.isDefault,
     required this.official,
+    this.createdBy,
+    this.hasSessions = false,
     this.length,
     this.startLine,
     this.finishLine,
@@ -103,7 +105,28 @@ class StoredTrackConfig {
   final String name;
   final bool isDefault;
   final bool official;
+
+  /// Who made this layout. Null for every seeded one. The server only ever
+  /// sends this device configs it may see (its list filters to
+  /// `official = true OR created_by = caller`), so a non-null value here means
+  /// the layout is this driver's — which is what gates editing and deleting it.
+  final String? createdBy;
+
   final Distance? length;
+
+  /// See [createdBy]. Mirrors [StoredTrack.isMine].
+  bool get isMine => createdBy != null;
+
+  /// Whether any session has been timed on this layout, as the server last
+  /// reported it.
+  final bool hasSessions;
+
+  /// Whether this layout can be edited: only one a driver made, and only until
+  /// a session is timed on it. Its timing lines are what those laps were
+  /// measured against, so moving them would quietly change what every lap
+  /// time on it means. The server enforces the same rule and answers 409; this
+  /// is so the app can show the lock instead of offering an edit it refuses.
+  bool get isEditable => isMine && !hasSessions;
 
   // Raw JSON, parsed on demand.
   final String? startLine;

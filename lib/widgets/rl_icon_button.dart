@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import 'rl_glass.dart';
 import 'rl_pressable.dart';
 
-/// A square, hairline-bordered icon button. Used in the title bar and as the
-/// trailing affordance in list rows.
+/// A round icon button.
+///
+/// Bordered, it is a glass disc — the back button and header actions, which
+/// float over whatever scrolls beneath them. Plain, it is the bare icon with
+/// the same 44pt target.
 class RlIconButton extends StatelessWidget {
   const RlIconButton({
     required this.icon,
@@ -34,18 +38,21 @@ class RlIconButton extends StatelessWidget {
       onPressed: onPressed,
       scale: 0.9,
       semanticLabel: semanticLabel,
-      child: Container(
-        // Apple's 44pt minimum target. Below it, a title-bar control is
-        // genuinely harder to hit one-handed in a moving car.
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: bordered ? palette.surfaceRaised : null,
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
-          border: bordered ? Border.all(color: palette.hairline) : null,
-        ),
-        child: icon,
+      highlightRadius: AppRadii.pill,
+      // Apple's 44pt minimum target. Below it, a header control is genuinely
+      // harder to hit one-handed in a moving car.
+      child: SizedBox.square(
+        dimension: 44,
+        child: bordered
+            ? RlGlass(
+                child: Center(
+                  child: IconTheme.merge(
+                    data: IconThemeData(color: palette.ink, size: 20),
+                    child: icon,
+                  ),
+                ),
+              )
+            : Center(child: icon),
       ),
     );
   }

@@ -12,6 +12,7 @@ import '../../../services/api/sessions_api.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/recording_store.dart';
+import '../../tracks/application/driving_line_backfill_controller.dart';
 
 /// Everything stored locally that hasn't reached the server, newest first.
 final StreamProvider<List<RecordedSession>> recordingsProvider =
@@ -33,13 +34,37 @@ class RecordingUploadController extends Notifier<bool> {
   @override
   bool build() => false;
 
-  /// Closes any recording a crash left open, so its samples can be uploaded
-  /// rather than sitting in a session that never ends.
+  /// Undoes whatever a process death left half-finished, so the next attempt
+  /// picks the work up instead of stepping around it.
+  ///
+  /// Two states outlive the process that wrote them:
+  ///
+  /// * [RecordingUploadState.recording] — the app died mid-drive. Closing it
+  ///   makes its samples uploadable; an interrupted session is a real drive.
+  /// * [RecordingUploadState.uploading] — the app died mid-request. Nothing
+  ///   retries that state and the screen offers no way out of it, so the card
+  ///   sits at "uploading" for good. It goes back to pending.
+  ///
+  /// Re-sending is safe, and not by luck: [BackfillRequest.uploadId] is the
+  /// recording's own id, so a payload the server already took comes back as
+  /// the session it already made rather than as a second one. That is the same
+  /// guarantee [_stateFor] leans on to retry a timeout.
+  ///
+  /// **Launch only.** It is called before any upload this run could have
+  /// started, and the in-flight guard keeps a later caller from reclaiming a
+  /// request that is genuinely still going.
   Future<void> recoverInterrupted({DateTime? now}) async {
+    if (state) return;
+
     final List<RecordedSession> interrupted = await _store
         .interruptedRecordings();
     for (final RecordedSession recording in interrupted) {
       await _store.finishRecording(recording.id, now ?? DateTime.now().toUtc());
+    }
+
+    for (final RecordedSession recording in await _store.stalledUploads()) {
+      debugPrint('Orion: reclaiming a stalled upload: ${recording.id}');
+      await _store.setUploadState(recording.id, RecordingUploadState.pending);
     }
   }
 
@@ -60,6 +85,13 @@ class RecordingUploadController extends Notifier<bool> {
     try {
       RecordedSession? next = await _store.nextPendingUpload();
       while (next != null) {
+        if (_isLapless(next)) {
+          await _store.deleteRecording(next.id);
+          // Not counted: nothing reached the server, so there is no reason to
+          // follow this with a session sync.
+          next = await _store.nextPendingUpload();
+          continue;
+        }
         final bool succeeded = await _upload(next, strings: strings);
         if (!succeeded) break;
         uploaded++;
@@ -79,6 +111,10 @@ class RecordingUploadController extends Notifier<bool> {
   Future<void> retry(String recordingId, {AppStrings? strings}) async {
     final RecordedSession? recording = await _store.recordingById(recordingId);
     if (recording == null || state) return;
+    if (_isLapless(recording)) {
+      await _store.deleteRecording(recording.id);
+      return;
+    }
 
     state = true;
     try {
@@ -87,6 +123,18 @@ class RecordingUploadController extends Notifier<bool> {
       state = false;
     }
   }
+
+  /// Whether a recording has nothing worth uploading.
+  ///
+  /// The recorder already drops these as it closes them, so in practice this
+  /// only ever catches two things: a recording made before that rule existed,
+  /// and one the app died in the middle of, which `recoverInterrupted` closes
+  /// long after the recorder's own state has gone. Both would otherwise become
+  /// a session with no lap to score.
+  ///
+  /// `lapCount` excludes the out-lap, matching how the backend scores, so a
+  /// drive that only ever left the pits counts as zero here — which is right.
+  static bool _isLapless(RecordedSession recording) => recording.lapCount < 1;
 
   /// Gives up on a recording and deletes it.
   Future<void> discard(String recordingId) =>
@@ -132,6 +180,17 @@ class RecordingUploadController extends Notifier<bool> {
 
     switch (result) {
       case Ok<ApiSession>(:final ApiSession value):
+        // The track this was driven on may still be a set of timing lines with
+        // no shape. This is the moment it can stop being one — the samples are
+        // still on the device, and they are about to be reaped.
+        //
+        // Awaited but never allowed to matter: a failure leaves the column
+        // empty and the next lap on the same layout tries again, and the
+        // session upload has already succeeded either way.
+        await ref
+            .read(drivingLineBackfillControllerProvider.notifier)
+            .backfillFor(recording: recording, samples: samples);
+
         // Marked, deliberately not deleted. The server has it, but the
         // Sessions list won't until the next sync completes — and a recording
         // deleted now would leave the session existing nowhere at all for the

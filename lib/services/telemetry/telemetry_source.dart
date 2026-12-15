@@ -11,6 +11,17 @@ enum TelemetrySourceKind {
   raceBox,
 }
 
+/// The driver's standing choice of GPS source, independent of what is
+/// actually paired or reachable right now.
+///
+/// Deliberately distinct from [PhoneGpsOverride] in `telemetry_providers.dart`:
+/// this is persisted and answers "which receiver do I want", the override is
+/// ephemeral and answers "not today, this one won't answer". A driver who
+/// prefers the phone still sees [ReadyBlocker]-style trouble on their phone's
+/// own permissions rather than being offered a RaceBox fallback that was never
+/// wanted in the first place.
+enum GpsSourcePreference { phone, raceBox }
+
 /// A stream of position fixes for the lap timer to record.
 ///
 /// One method, deliberately. The recorder does not care which device is

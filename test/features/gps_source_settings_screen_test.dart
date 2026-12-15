@@ -1,0 +1,278 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/devices/presentation/device_info_screen.dart';
+import 'package:orion/features/lap_timer/application/gps_preview.dart';
+import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/device_link.dart';
+import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/telemetry_source.dart';
+
+import '../support/fake_bluetooth_service.dart';
+import '../support/fake_track_store.dart';
+import '../support/scripted_http_service.dart';
+
+final PositionFix _fix = PositionFix(
+  position: const GeoPoint(latitude: 39.1, longitude: -77.9),
+  timestamp: DateTime.utc(2026, 7, 20, 10),
+  accuracyM: 4,
+);
+
+Map<String, Object?> _raceBoxJson({String hardwareId = 'RB-123456'}) {
+  return <String, Object?>{
+    'id': 'device-1',
+    'user_id': 'user-1',
+    'device_type': 1,
+    'device_name': 'My RaceBox',
+    'mac_address': hardwareId,
+  };
+}
+
+Widget _host({
+  String? pairedRaceBox,
+  DeviceLinkState raceBoxLink = DeviceLinkState.connected,
+  bool raceBoxUnreachable = false,
+  LocationAvailability availability = LocationAvailability.grantedAlways,
+  PositionFix? fix,
+}) {
+  final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+  if (pairedRaceBox != null) {
+    store.setString(pairedRaceBoxKey, pairedRaceBox);
+  }
+
+  final FakeBluetoothService bluetooth = FakeBluetoothService();
+  if (pairedRaceBox != null && raceBoxLink != DeviceLinkState.disconnected) {
+    bluetooth.setLink(pairedRaceBox, raceBoxLink);
+  }
+  // The device actions keep the reconnect sweep alive for as long as they are
+  // on screen, and the fake connects on demand — so a logger that is meant to
+  // stay down has to refuse, not merely start disconnected.
+  if (pairedRaceBox != null && raceBoxUnreachable) {
+    bluetooth.connectFailures[pairedRaceBox] = const BluetoothFailure(
+      BluetoothFailureReason.deviceNotFound,
+    );
+  }
+
+  return ProviderScope(
+    overrides: <Override>[
+      keyValueStoreProvider.overrideWithValue(store),
+      bluetoothServiceProvider.overrideWithValue(bluetooth),
+      locationServiceProvider.overrideWithValue(
+        FakeLocationService(state: availability),
+      ),
+      gpsPreviewProvider.overrideWith(
+        (Ref ref) => Stream<PositionFix>.value(fix ?? _fix),
+      ),
+      httpServiceProvider.overrideWithValue(
+        ScriptedHttpService(<Object?>[
+          if (pairedRaceBox != null)
+            <Object?>[_raceBoxJson(hardwareId: pairedRaceBox)],
+        ]),
+      ),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppStrings.localizationsDelegates,
+      supportedLocales: AppStrings.supportedLocales,
+      home: const GpsSourceSettingsScreen(),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('with nothing paired the phone is the standing choice', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(GpsSourceSettingsScreen)),
+    );
+    // A driver who has never owned a logger opens this screen on their own
+    // handset's fix, not on an empty state about hardware they do not have.
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.phone,
+    );
+    expect(find.text('Not paired'), findsOneWidget);
+    expect(find.text('Pair RaceBox Mini'), findsNothing);
+  });
+
+  testWidgets('choosing the RaceBox with none paired offers to pair one', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('RaceBox Mini'));
+    await tester.pumpAndSettle();
+
+    // The tile takes the choice; the body then admits there is nothing behind
+    // it yet, rather than a panel of dashes for a receiver that does not exist.
+    expect(find.text('No RaceBox paired'), findsOneWidget);
+    expect(find.text('Pair RaceBox Mini'), findsOneWidget);
+    expect(find.text('Accuracy'), findsNothing);
+  });
+
+  testWidgets('selecting the phone persists the preference', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(GpsSourceSettingsScreen)),
+    );
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.raceBox,
+    );
+
+    await tester.tap(find.text('Phone GPS'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.phone,
+    );
+  });
+
+  testWidgets('selecting a paired RaceBox persists the preference', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(GpsSourceSettingsScreen)),
+    );
+    await container
+        .read(gpsSourcePreferenceProvider.notifier)
+        .set(GpsSourcePreference.phone);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('RaceBox Mini'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.raceBox,
+    );
+  });
+
+  testWidgets('the RaceBox brings its own actions, and the phone does not', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpAndSettle();
+
+    // Everything the devices tab used to own for this logger, on the tab that
+    // is about it.
+    expect(find.text('Device info'), findsOneWidget);
+    expect(find.text('Remove device'), findsOneWidget);
+
+    await tester.tap(find.text('Phone GPS'));
+    await tester.pumpAndSettle();
+
+    // A logger's Remove button has no business on screen while the handset is
+    // the thing recording.
+    expect(find.text('Device info'), findsNothing);
+    expect(find.text('Remove device'), findsNothing);
+  });
+
+  testWidgets('a connected RaceBox offers to disconnect instead', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Disconnect'), findsOneWidget);
+    expect(find.text('Connect'), findsNothing);
+  });
+
+  testWidgets('the info row leads to the device facts', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Device info'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeviceInfoScreen), findsOneWidget);
+  });
+
+  group('the live card', () {
+    testWidgets('reads the fix the phone is producing', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Connected'), findsOneWidget);
+      // Imperial by default, converted at the edge like every other
+      // measurement the app shows.
+      expect(find.text('±13 ft'), findsOneWidget);
+      // The handset reports no satellite count, and a receiver that is
+      // solving cleanly without saying how is still a 3D fix.
+      expect(find.text('—'), findsOneWidget);
+      expect(find.text('3D'), findsOneWidget);
+    });
+
+    testWidgets('a RaceBox holding too few satellites reads as a weak fix', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          pairedRaceBox: 'RB-123456',
+          fix: PositionFix(
+            position: const GeoPoint(latitude: 39.1, longitude: -77.9),
+            timestamp: DateTime.utc(2026, 7, 20, 10),
+            accuracyM: 7,
+            satellites: 5,
+          ),
+        ),
+      );
+      // Not `pumpAndSettle`: a weak fix breathes its status dot until the
+      // state settles, which is the whole point of it.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Weak fix'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('2D'), findsOneWidget);
+    });
+
+    testWidgets('a logger that is not answering shows no figures at all', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          pairedRaceBox: 'RB-123456',
+          raceBoxLink: DeviceLinkState.disconnected,
+          raceBoxUnreachable: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Not connected'), findsOneWidget);
+      // Accuracy, satellites and fix: a stale figure under a dead link would
+      // describe a solution that is no longer arriving. Charge is not among
+      // them — the corner gauge greys out and prints nothing rather than
+      // spending a dash on it.
+      expect(find.text('—'), findsNWidgets(3));
+    });
+  });
+}

@@ -1,0 +1,437 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/units/geo_bounds.dart';
+import '../../../core/units/geo_point.dart';
+import '../../../core/units/lap_time.dart';
+import '../../../core/units/measurement_labels.dart';
+import '../../../core/units/measurements.dart';
+import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/session_analysis.dart';
+import '../../../services/database/stored_session.dart';
+import '../../../services/links/link_providers.dart';
+import '../../../services/maps/map_providers.dart';
+import '../../../services/maps/map_tile_source.dart';
+import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_delta_chart.dart';
+import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_icon_button.dart';
+import '../../../widgets/rl_map.dart';
+import '../../../widgets/rl_notice.dart';
+import '../../../widgets/rl_scaffold.dart';
+import '../../settings/application/units_controller.dart';
+import '../application/session_delta_controller.dart';
+import '../application/sessions_providers.dart';
+import 'widgets/delta_map_overlay.dart';
+import 'widgets/delta_reference_sheet.dart';
+
+/// One lap against a reference: the delta trace, and both driving lines.
+///
+/// The hero is the trace, and the map is its second half — scrubbing the trace
+/// moves a marker along the lap, so *"0.42s lost by here"* is answered with a
+/// place on the track rather than a number on an axis.
+///
+/// **This is the one analysis screen that fails rather than degrades.** A
+/// layout with no racing line gives the samples no distance, and two laps
+/// cannot be aligned without one; a trace built on sample index would look
+/// plausible and mean nothing. That case gets its own sentence — not a network
+/// error, and not an empty state that suggests waiting.
+class SessionDeltaScreen extends ConsumerWidget {
+  const SessionDeltaScreen({required this.sessionId, super.key});
+
+  static Route<void> route(String sessionId) {
+    return MaterialPageRoute<void>(
+      builder: (_) => SessionDeltaScreen(sessionId: sessionId),
+    );
+  }
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final AsyncValue<ApiSessionDelta> delta = ref.watch(
+      sessionDeltaProvider(sessionId),
+    );
+    final List<StoredLap> laps =
+        ref.watch(sessionLapsProvider(sessionId)).valueOrNull ??
+        const <StoredLap>[];
+
+    return RlScaffold(
+      appBar: RlAppBar(
+        title: strings.deltaTitle,
+        eyebrow: switch (delta.valueOrNull) {
+          final ApiSessionDelta value => strings.deltaLapLabel(value.lapNumber),
+          null => null,
+        },
+        showBackButton: true,
+        actions: <Widget>[
+          RlIconButton(
+            icon: const Icon(Icons.compare_arrows_rounded, size: 20),
+            semanticLabel: strings.deltaReferenceSheetTitle,
+            onPressed: () => showDeltaReferenceSheet(
+              context: context,
+              sessionId: sessionId,
+              cleanLaps: <StoredLap>[
+                for (final StoredLap lap in laps)
+                  if (lap.quality.isClean && lap.isClosed) lap,
+              ],
+              examinedLapNumber: delta.valueOrNull?.lapNumber,
+            ),
+          ),
+        ],
+      ),
+      body: delta.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (Object error, StackTrace _) => _DeltaUnavailable(error: error),
+        data: (ApiSessionDelta value) =>
+            _DeltaBody(sessionId: sessionId, delta: value),
+      ),
+    );
+  }
+}
+
+/// Why there is no comparison, in the words the cause deserves.
+///
+/// [AnalysisFailure] describes itself, so nothing here switches on a reason to
+/// choose copy — the distinction that matters, "this track can't do this" from
+/// "the request failed", is already carried by the failure type.
+class _DeltaUnavailable extends StatelessWidget {
+  const _DeltaUnavailable({required this.error});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppFailure? failure = error is AppFailure
+        ? error as AppFailure
+        : null;
+
+    return RlEmptyState(
+      icon: failure is AnalysisFailure
+          ? Icons.route_outlined
+          : Icons.cloud_off_rounded,
+      title: failure is AnalysisFailure
+          ? strings.analysisEmptyHere
+          : strings.errorTitle,
+      message: failure?.describe(strings) ?? strings.errorUnknown,
+    );
+  }
+}
+
+class _DeltaBody extends ConsumerStatefulWidget {
+  const _DeltaBody({required this.sessionId, required this.delta});
+
+  final String sessionId;
+  final ApiSessionDelta delta;
+
+  @override
+  ConsumerState<_DeltaBody> createState() => _DeltaBodyState();
+}
+
+class _DeltaBodyState extends ConsumerState<_DeltaBody> {
+  /// Where the scrub sits, 0..1 across the shared grid. Null until touched —
+  /// an opening marker at zero would claim a reading nobody asked for.
+  double? _progress;
+
+  @override
+  void didUpdateWidget(_DeltaBody old) {
+    super.didUpdateWidget(old);
+    // A new reference is a new grid; carrying the old scrub position across
+    // would point at a different place on the track.
+    if (old.delta.reference.lapId != widget.delta.reference.lapId) {
+      _progress = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final UnitSystem units = ref.watch(unitsProvider);
+    final ApiSessionDelta delta = widget.delta;
+
+    if (delta.isEmpty) {
+      return RlEmptyState(
+        icon: Icons.route_outlined,
+        title: strings.analysisEmptyHere,
+        message: strings.analysisInvalidComparison,
+      );
+    }
+
+    final int? markerIndex = switch (_progress) {
+      final double at => (at * (delta.length - 1)).round(),
+      null => null,
+    };
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.gutter,
+        AppSpacing.md,
+        AppSpacing.gutter,
+        AppSpacing.xxxl,
+      ),
+      children: <Widget>[
+        _Headline(delta: delta),
+        // A personal-best reference can live in another session entirely, and
+        // that changes what the comparison means — it is no longer "against
+        // today", it is "against my record".
+        if (delta.reference.sessionId != delta.sessionId) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          RlNotice(
+            message: strings.deltaReferenceFromOtherSession,
+            tone: RlNoticeTone.info,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        SizedBox(
+          height: 160,
+          child: RlDeltaChart(
+            distanceM: delta.distanceM,
+            deltaMs: delta.deltaMs,
+            progress: _progress,
+            onScrub: (double at) => setState(() => _progress = at),
+          ),
+        ),
+        if (markerIndex != null && markerIndex < delta.length) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          _Readout(delta: delta, index: markerIndex, units: units),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        _Legend(
+          lapLabel: strings.deltaMapLegendLap,
+          referenceLabel: strings.deltaMapLegendReference,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SizedBox(
+          height: 280,
+          child: _DeltaMap(delta: delta, markerIndex: markerIndex),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          strings.deltaAxisDistance,
+          style: context.typography.labelSmall?.copyWith(
+            color: palette.inkFaint,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Whether the lap came out ahead, and against what.
+class _Headline extends StatelessWidget {
+  const _Headline({required this.delta});
+
+  final ApiSessionDelta delta;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final double? finalDelta = delta.finalDeltaMs;
+
+    final String against = switch (delta.reference.source) {
+      DeltaSource.sessionBest => strings.deltaAgainstSessionBest,
+      DeltaSource.personalBest => strings.deltaAgainstPersonalBest,
+      DeltaSource.explicit ||
+      null => strings.deltaAgainstLap(delta.reference.lapNumber),
+    };
+
+    // Rounded to hundredths before the sign is chosen, so a delta that reads
+    // "0.00" never carries an "ahead" or "behind" colour it hasn't earned.
+    final double seconds = (finalDelta ?? 0) / 1000;
+    final String magnitude = seconds.abs().toStringAsFixed(2);
+    final bool isLevel = magnitude == '0.00';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          strings.deltaLapLabel(delta.lapNumber),
+          style: context.typography.titleMedium?.copyWith(color: palette.ink),
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          against,
+          style: context.typography.bodyMedium?.copyWith(
+            color: palette.inkMuted,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          isLevel
+              ? strings.deltaLevel
+              : seconds < 0
+              ? strings.deltaAhead(magnitude)
+              : strings.deltaBehind(magnitude),
+          style: AppTypography.numeric(
+            size: 20,
+            color: isLevel
+                ? palette.ink
+                : seconds < 0
+                ? palette.success
+                : palette.danger,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          '${LapTime.fromMilliseconds(delta.durationMs).label} · '
+          '${LapTime.fromMilliseconds(delta.reference.durationMs).label}',
+          style: context.typography.bodySmall?.copyWith(
+            color: palette.inkFaint,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// What both laps were doing at the scrubbed point.
+class _Readout extends StatelessWidget {
+  const _Readout({
+    required this.delta,
+    required this.index,
+    required this.units,
+  });
+
+  final ApiSessionDelta delta;
+  final int index;
+  final UnitSystem units;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final double gap = delta.deltaMs[index] / 1000;
+
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            strings.deltaReadoutAt(
+              Distance.fromMetres(
+                delta.distanceM[index],
+              ).lengthLabel(units, strings),
+            ),
+            style: context.typography.bodySmall?.copyWith(
+              color: palette.inkMuted,
+            ),
+          ),
+        ),
+        Text(
+          '${Speed.fromMph(delta.speedMph[index]).label(units, strings)} · '
+          '${Speed.fromMph(delta.referenceSpeedMph[index]).label(units, strings)}',
+          style: context.typography.bodySmall?.copyWith(
+            color: palette.inkFaint,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Text(
+          '${gap < 0 ? '−' : '+'}${gap.abs().toStringAsFixed(2)}',
+          style: AppTypography.numeric(
+            size: 14,
+            color: gap < 0 ? palette.success : palette.danger,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.lapLabel, required this.referenceLabel});
+
+  final String lapLabel;
+  final String referenceLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+
+    return Row(
+      children: <Widget>[
+        _Swatch(color: palette.accent, label: lapLabel),
+        const SizedBox(width: AppSpacing.lg),
+        _Swatch(color: palette.inkFaint, label: referenceLabel),
+      ],
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 14,
+          height: 3,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: const BorderRadius.all(Radius.circular(2)),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          label,
+          style: context.typography.labelSmall?.copyWith(
+            color: context.palette.inkFaint,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeltaMap extends ConsumerWidget {
+  const _DeltaMap({required this.delta, required this.markerIndex});
+
+  final ApiSessionDelta delta;
+  final int? markerIndex;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final MapTileSource tiles = ref.watch(mapTileSourceProvider);
+
+    // Framed on both laps together, so a divergence never runs off the edge.
+    final GeoBounds? bounds = GeoBounds.fromPoints(<GeoPoint>[
+      ...delta.path,
+      ...delta.referencePath,
+    ]);
+    if (bounds == null) return const SizedBox.shrink();
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
+      child: RlMap(
+        tiles: tiles,
+        bounds: bounds,
+        attribution: strings.mapAttribution,
+        attributionSemanticLabel: strings.mapAttributionSemantics,
+        recentreSemanticLabel: strings.mapRecentre,
+        onAttributionTap: () =>
+            ref.read(linkServiceProvider).open(tiles.copyright),
+        overlayBuilder: (BuildContext context, MapCamera camera) =>
+            DeltaMapOverlay(
+              camera: camera,
+              path: delta.path,
+              referencePath: delta.referencePath,
+              markerIndex: markerIndex,
+            ),
+      ),
+    );
+  }
+}

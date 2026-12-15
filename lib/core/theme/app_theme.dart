@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -18,6 +19,9 @@ abstract final class AppTheme {
   static ThemeData light() => _build(AppPalette.light());
 
   static ThemeData dark() => _build(AppPalette.dark());
+
+  /// The splash's own theme. Not offered to the user — see [AppPalette.carbon].
+  static ThemeData carbon() => _build(AppPalette.carbon());
 
   static ThemeData _build(AppPalette palette) {
     final TextTheme textTheme = AppTypography.textTheme(palette);
@@ -92,7 +96,7 @@ abstract final class AppTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: palette.canvas),
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.md)),
+          borderRadius: BorderRadius.all(Radius.circular(AppRadii.xl)),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

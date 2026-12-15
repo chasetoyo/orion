@@ -3,9 +3,17 @@ import 'dart:io';
 
 // Both packages re-export ble_core, so `hide` keeps the shared types coming
 // from exactly one of them rather than ambiguously from both.
-import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart';
+// `hide` rather than a prefix: Orion has its own DeviceInformation, and this
+// file's job is to translate between the two. The Spring one comes in below
+// under a prefix so the mapping reads as the boundary crossing it is.
+import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart'
+    hide DeviceInformation, readDeviceInformation;
+import 'package:flutter/foundation.dart';
 import 'package:racebox_ble/racebox_ble.dart'
-    show RaceBoxClient, RaceBoxData, raceBoxProfile, raceBoxSerialFrom;
+    show RaceBoxData, UbxFrame, UbxFramer, raceBoxProfile, raceBoxSerialFrom;
+import 'package:racebox_ble/racebox_ble.dart'
+    as spring
+    show DeviceInformation, readDeviceInformation;
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
@@ -16,8 +24,12 @@ import '../../api/models/api_device.dart';
 import '../../obd/obd_channel.dart';
 import '../../obd/obd_snapshot.dart';
 import '../bluetooth_service.dart';
+import '../device_battery.dart';
+import '../device_gps_signal.dart';
+import '../device_information.dart';
 import '../device_link.dart';
 import '../discovered_device.dart';
+import '../shared_device_feed.dart';
 
 /// [BluetoothService] backed by Spring's `ble_core`.
 ///
@@ -29,9 +41,34 @@ import '../discovered_device.dart';
 /// swapping the BLE stack underneath it — is one new class and one line in
 /// `bluetooth_providers.dart`.
 class SpringBluetoothService implements BluetoothService {
-  SpringBluetoothService(this._backend);
+  SpringBluetoothService(
+    this._backend, {
+    Duration connectTimeout = _defaultConnectTimeout,
+    Duration obdInitTimeout = _defaultObdInitTimeout,
+  }) : _connectTimeout = connectTimeout,
+       _obdInitTimeout = obdInitTimeout;
 
   final BleBackend _backend;
+
+  /// How long opening a link may take before it is abandoned.
+  ///
+  /// Generous, because it covers the whole handshake — connect, MTU, service
+  /// discovery and the CCCD write — on a phone that may be doing all of it
+  /// while a scan for the other paired device is still settling. It is a
+  /// backstop against a stall, not a latency budget. Injectable so a test can
+  /// reach the stall in milliseconds rather than half a minute.
+  final Duration _connectTimeout;
+
+  /// How long the ELM327 AT init sequence may take before the adapter is
+  /// treated as unresponsive.
+  ///
+  /// Five commands, each a round trip over BLE to a device that resets itself
+  /// on the first one. Slow adapters are common and a session is already
+  /// recording by the time this runs, so the bound is loose.
+  final Duration _obdInitTimeout;
+
+  static const Duration _defaultConnectTimeout = Duration(seconds: 30);
+  static const Duration _defaultObdInitTimeout = Duration(seconds: 20);
 
   final Map<String, DeviceLinkState> _links = <String, DeviceLinkState>{};
   final Map<String, BleConnection> _connections = <String, BleConnection>{};
@@ -41,9 +78,78 @@ class SpringBluetoothService implements BluetoothService {
   final StreamController<Map<String, DeviceLinkState>> _linkStates =
       StreamController<Map<String, DeviceLinkState>>.broadcast();
 
+  /// One live RaceBox link per device, shared by everything watching it.
+  ///
+  /// See [SharedDeviceFeed] for why the link outlives its subscribers. Keyed
+  /// by hardware id, never by platform id, because the platform id is not
+  /// stable on iOS.
+  final Map<String, SharedDeviceFeed<PositionFix>> _raceBoxFeeds =
+      <String, SharedDeviceFeed<PositionFix>>{};
+
+  /// Hardware ids whose current RaceBox feed opened its own connection,
+  /// rather than riding the standby link. Only this feed is allowed to tear
+  /// down [_links]/[_platformIds] when it closes — one it borrowed from
+  /// standby is still standby's to manage.
+  final Set<String> _raceBoxOwnedLinks = <String>{};
+
+  /// Hardware ids currently being reached — scanned for and connected to —
+  /// by either [connect]/[verify]'s own attempt or a RaceBox feed's
+  /// [_openFreshRaceBoxLink], whichever got there first.
+  ///
+  /// A concurrent caller joins the one already running rather than starting
+  /// a second scan+connect at the same peripheral. [_discoveryLock] only
+  /// serialises the *scanning*; the peripheral itself still only grants one
+  /// central, so without this a reconnect sweep and a session's telemetry
+  /// request reaching for the same RaceBox at launch would have one of them
+  /// come back "not found" and never try again — the lap timer's readiness
+  /// tile stayed on "Acquiring" forever that way, even though the devices
+  /// screen, riding whichever attempt won, showed a live signal the whole
+  /// time.
+  final Map<String, Future<void>> _connecting = <String, Future<void>>{};
+
+  final Map<String, DeviceBattery> _batteries = <String, DeviceBattery>{};
+  final Map<String, StreamSubscription<List<int>>> _batteryWatchers =
+      <String, StreamSubscription<List<int>>>{};
+  final StreamController<Map<String, DeviceBattery>> _batteryStates =
+      StreamController<Map<String, DeviceBattery>>.broadcast();
+
+  final Map<String, DeviceGpsSignal> _gpsSignals = <String, DeviceGpsSignal>{};
+  final StreamController<Map<String, DeviceGpsSignal>> _gpsSignalStates =
+      StreamController<Map<String, DeviceGpsSignal>>.broadcast();
+
+  final Map<String, DeviceInformation> _deviceInformation =
+      <String, DeviceInformation>{};
+  final StreamController<Map<String, DeviceInformation>>
+  _deviceInformationStates =
+      StreamController<Map<String, DeviceInformation>>.broadcast();
+
   @override
-  Future<BluetoothAvailability> availability() async =>
-      _toAvailability(await _backend.availability());
+  Future<BluetoothAvailability> availability() async {
+    // `ble_core`'s reading of `adapterOff` on a cold launch can be iOS's
+    // `CBCentralManager` still settling out of its transient `unknown` state
+    // rather than the radio genuinely being off — see the note on
+    // [_availabilitySettleAttempts]. A radio that really is off keeps
+    // reporting it every time, so the retry costs nothing there beyond a
+    // fraction of a second before this method would have returned anyway.
+    for (int attempt = 0; attempt < _availabilitySettleAttempts; attempt++) {
+      final BleAvailability result = await _backend.availability();
+      if (result != BleAvailability.adapterOff) return _toAvailability(result);
+      if (attempt < _availabilitySettleAttempts - 1) {
+        await Future<void>.delayed(_availabilitySettleDelay);
+      }
+    }
+    return BluetoothAvailability.adapterOff;
+  }
+
+  /// How many times [availability] re-checks a reported `adapterOff` before
+  /// trusting it.
+  ///
+  /// `CBCentralManager` typically leaves `unknown` within milliseconds of
+  /// being created, so four attempts spaced 200ms apart — under a second
+  /// total — comfortably covers that without making a driver whose radio is
+  /// truly off wait long for the honest answer.
+  static const int _availabilitySettleAttempts = 4;
+  static const Duration _availabilitySettleDelay = Duration(milliseconds: 200);
 
   @override
   Future<BluetoothAvailability> request() async =>
@@ -56,16 +162,23 @@ class SpringBluetoothService implements BluetoothService {
   Stream<DiscoveredDevice> scan(ApiDeviceType type) {
     final DeviceProfile? profile = _profileFor(type);
     if (profile == null) return const Stream<DiscoveredDevice>.empty();
-    return _backend
-        .scan(profile: profile)
-        .map(
-          (BleDevice device) => DiscoveredDevice(
-            platformId: device.id,
-            name: device.name,
-            rssi: device.rssi,
-            type: type,
-          ),
-        );
+    debugPrint('Orion: scanning for ${type.name} on ${profile.name} profile');
+    return _backend.scan(profile: profile).map((BleDevice device) {
+      // An adapter that advertises no name is filtered out by
+      // `veepeakProfile`, and a driver staring at an empty picker has no
+      // way to tell that from "nothing is in range". This is where that
+      // shows up.
+      debugPrint(
+        'Orion: discovered "${device.name}" (${device.id}, '
+        '${device.rssi} dBm, services: ${device.serviceUuids})',
+      );
+      return DiscoveredDevice(
+        platformId: device.id,
+        name: device.name,
+        rssi: device.rssi,
+        type: type,
+      );
+    });
   }
 
   @override
@@ -77,6 +190,12 @@ class SpringBluetoothService implements BluetoothService {
       );
     }
 
+    debugPrint(
+      'Orion: verifying ${device.type.name} "${device.name}" '
+      '(${device.platformId}, ${device.rssi} dBm) against ${profile.name} '
+      'profile ${profile.serviceUuid}/${profile.writeCharacteristicUuid}/'
+      '${profile.notifyCharacteristicUuid}',
+    );
     _setLink(device.platformId, DeviceLinkState.connecting);
     try {
       final BleConnection connection = await _backend.connect(
@@ -93,6 +212,8 @@ class SpringBluetoothService implements BluetoothService {
       _links.remove(device.platformId);
       _setLink(hardwareId, DeviceLinkState.connected);
       _watchLink(hardwareId, connection);
+      _watchBattery(hardwareId, connection, device.type);
+      unawaited(_readDeviceInformation(hardwareId, connection, device.type));
 
       return Ok<VerifiedDevice>(
         VerifiedDevice(
@@ -104,11 +225,24 @@ class SpringBluetoothService implements BluetoothService {
         ),
       );
     } on BleException catch (error, stackTrace) {
+      // The message carries the device's actual GATT dump when the profile is
+      // what failed, which is the one thing that says *why* a pairing that
+      // should work did not. It never reaches the screen — the user-facing
+      // copy is deliberately plain — so this is the only place it survives.
+      debugPrint('Orion: verify failed for ${device.platformId}: $error');
       _setLink(device.platformId, DeviceLinkState.disconnected);
       _links.remove(device.platformId);
       _publish();
       return Err<VerifiedDevice>(_toFailure(error, stackTrace: stackTrace));
     } catch (error, stackTrace) {
+      // Not a BleException at all, which is the case that reaches a driver as
+      // the bare "an unexpected error occurred" — so the stack is the only
+      // evidence there will ever be.
+      debugPrint(
+        'Orion: verify threw a non-BLE error for '
+        '${device.platformId}: $error',
+      );
+      debugPrintStack(stackTrace: stackTrace);
       _setLink(device.platformId, DeviceLinkState.disconnected);
       _links.remove(device.platformId);
       _publish();
@@ -124,40 +258,28 @@ class SpringBluetoothService implements BluetoothService {
 
   @override
   Future<Result<void>> connect(String hardwareId, ApiDeviceType type) async {
-    final DeviceProfile? profile = _profileFor(type);
-    if (profile == null) {
+    if (_profileFor(type) == null) {
       return const Err<void>(
         BluetoothFailure(BluetoothFailureReason.unsupported),
       );
     }
-    // Already holding one. Reporting success rather than reconnecting keeps a
-    // launch-time sweep from tearing down a link that is already working.
-    if (_connections.containsKey(hardwareId)) return const Ok<void>(null);
 
-    _setLink(hardwareId, DeviceLinkState.connecting);
     try {
-      final BleDevice? found = await _findPaired(hardwareId, type);
-      if (found == null) {
-        _clearLink(hardwareId);
+      final BleConnection? connection = await _standbyFor(hardwareId, type);
+      if (connection == null) {
         return const Err<void>(
           BluetoothFailure(BluetoothFailureReason.deviceNotFound),
         );
       }
-
-      final BleConnection connection = await _backend.connect(
-        found.id,
-        profile,
-      );
-      _connections[hardwareId] = connection;
-      _platformIds[hardwareId] = found.id;
-      _setLink(hardwareId, DeviceLinkState.connected);
-      _watchLink(hardwareId, connection);
       return const Ok<void>(null);
     } on BleException catch (error, stackTrace) {
-      _clearLink(hardwareId);
+      debugPrint('Orion: connect failed for $hardwareId: $error');
       return Err<void>(_toFailure(error, stackTrace: stackTrace));
     } catch (error, stackTrace) {
-      _clearLink(hardwareId);
+      debugPrint(
+        'Orion: connect threw a non-BLE error for $hardwareId: $error',
+      );
+      debugPrintStack(stackTrace: stackTrace);
       return Err<void>(
         BluetoothFailure(
           BluetoothFailureReason.unknown,
@@ -168,20 +290,272 @@ class SpringBluetoothService implements BluetoothService {
     }
   }
 
-  @override
-  Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
-    // A session owns the device outright. Standby yields rather than trying to
-    // share it: the RaceBox client opens its own link, and two centrals on one
-    // peripheral is how both end up refused.
-    await _releaseStandby(hardwareId);
+  /// The standby link to [hardwareId], opening one if there is none.
+  ///
+  /// **The single way a link is opened**, so everything that reaches for a
+  /// device — the reconnect sweep, a driver's tap, a session's engine data —
+  /// ends up sharing one connection rather than racing for a peripheral that
+  /// only grants one central. Returns null when a scan completed and nothing
+  /// answered to that identifier; throws whatever the radio threw otherwise.
+  ///
+  /// Registers what it opens in [_connections] with the usual watchers, so a
+  /// caller becomes a *user* of the standby link rather than the owner of a
+  /// second one.
+  Future<BleConnection?> _standbyFor(
+    String hardwareId,
+    ApiDeviceType type,
+  ) async {
+    final DeviceProfile? profile = _profileFor(type);
+    if (profile == null) return null;
 
-    // Connecting from the first moment rather than once discovery is done. The
-    // scan window is twelve seconds, and a card reading "not connected" for
-    // twelve seconds while the app is actively looking is simply wrong.
-    _setLink(hardwareId, DeviceLinkState.connecting);
+    // Already holding one. Handing it back rather than reconnecting keeps a
+    // launch-time sweep from tearing down a link that is already working —
+    // but only when it actually still is. A link the radio dropped without
+    // [_watchLink] catching it in time (a real risk across the sign-out/
+    // sign-in transition, since the singleton this class lives on is never
+    // torn down or reset then) must not be reported as live.
+    final BleConnection? existing = _connections[hardwareId];
+    if (existing != null &&
+        existing.currentState == BleConnectionState.connected) {
+      return existing;
+    }
 
-    RaceBoxClient? client;
+    // Someone else is already reaching this device — the reconnect sweep and
+    // a session's telemetry request both ask for the same RaceBox at launch.
+    // Join their attempt rather than starting a second scan+connect: the
+    // discovery lock only serialises the *scanning*, the peripheral still
+    // only grants one central, and the loser of two live connects would come
+    // back "not found" and never try again — which is how the lap timer's
+    // readiness tile stayed on "Acquiring" forever even though the devices
+    // screen, riding the winning attempt, showed a live signal. See
+    // [_openRaceBox] for the other side of this.
+    final Future<void>? inFlight = _connecting[hardwareId];
+    if (inFlight != null) {
+      await inFlight;
+      final BleConnection? standby = _connections[hardwareId];
+      if (standby != null &&
+          standby.currentState == BleConnectionState.connected) {
+        return standby;
+      }
+      // Whoever we waited on did not leave a usable link. _connecting is
+      // clear now, so the registration below claims it rather than joining
+      // an attempt that has already finished.
+    }
+
+    final Completer<void> done = Completer<void>();
+    _connecting[hardwareId] = done.future;
     try {
+      // Dead, but still registered. Letting go of it properly matters: an
+      // entry dropped without a disconnect leaves the platform holding the
+      // peripheral against the connect that is about to follow.
+      if (_connections.containsKey(hardwareId)) {
+        await _linkWatchers.remove(hardwareId)?.cancel();
+        await _batteryWatchers.remove(hardwareId)?.cancel();
+        await _connections.remove(hardwareId)?.disconnect();
+      }
+
+      _setLink(hardwareId, DeviceLinkState.connecting);
+      final BleDevice? found = await _findPaired(hardwareId, type);
+      if (found == null) {
+        debugPrint(
+          'Orion: no ${type.name} answering to $hardwareId after a '
+          '${_scanTimeout.inSeconds}s scan',
+        );
+        _clearLink(hardwareId);
+        return null;
+      }
+
+      final BleConnection connection;
+      try {
+        connection = await _openLink(found.id, profile);
+      } catch (_) {
+        _clearLink(hardwareId);
+        rethrow;
+      }
+      _connections[hardwareId] = connection;
+      _platformIds[hardwareId] = found.id;
+      _setLink(hardwareId, DeviceLinkState.connected);
+      _watchLink(hardwareId, connection);
+      _watchBattery(hardwareId, connection, type);
+      unawaited(_readDeviceInformation(hardwareId, connection, type));
+      return connection;
+    } finally {
+      if (identical(_connecting[hardwareId], done.future)) {
+        _connecting.remove(hardwareId);
+      }
+      done.complete();
+    }
+  }
+
+  /// Opens one link, and **gives up rather than waiting forever.**
+  ///
+  /// `ble_core` bounds only the connection itself. Everything after it —
+  /// the MTU request, service discovery, enabling notifications — is
+  /// unbounded, and any of the three can stall indefinitely on a peripheral
+  /// that accepted the link and then stopped answering. That is not
+  /// theoretical: it is what left a RaceBox reading "Connecting" for the rest
+  /// of the afternoon. The card was the least of it — [_connecting] never
+  /// completed either, so every later attempt joined the hang instead of
+  /// starting a fresh one, and the device could not be reached again without
+  /// restarting the app.
+  Future<BleConnection> _openLink(
+    String platformId,
+    DeviceProfile profile,
+  ) async {
+    final Future<BleConnection> opening = _backend.connect(platformId, profile);
+    try {
+      return await opening.timeout(_connectTimeout);
+    } on TimeoutException {
+      // `timeout` abandons the wait, not the work. A link that lands after we
+      // stopped waiting would sit open with nobody holding it — and hold the
+      // peripheral against the next attempt, which is the one failure this
+      // whole method exists to avoid.
+      unawaited(
+        opening.then(
+          (BleConnection late) => late.disconnect(),
+          onError: (_) {},
+        ),
+      );
+      throw BleTimeoutException(
+        'Timed out opening a link to $platformId after '
+        '${_connectTimeout.inMilliseconds}ms',
+      );
+    }
+  }
+
+  @override
+  Stream<PositionFix> raceBoxFixes(String hardwareId) {
+    final SharedDeviceFeed<PositionFix> feed = _raceBoxFeeds.putIfAbsent(
+      hardwareId,
+      () => SharedDeviceFeed<PositionFix>(
+        open: () => _openRaceBox(hardwareId),
+        onClosed: () {
+          _raceBoxFeeds.remove(hardwareId);
+          // A link this feed borrowed from standby is still standby's link —
+          // closing the feed must not report the device as gone out from
+          // under the watchers that are still running on it.
+          if (_raceBoxOwnedLinks.remove(hardwareId)) {
+            _links.remove(hardwareId);
+            _platformIds.remove(hardwareId);
+            _publish();
+          }
+        },
+      ),
+    );
+    return feed.attach();
+  }
+
+  /// Hands the feed a RaceBox link, reusing standby's connection when one is
+  /// already open rather than dropping it for a fresh scan+connect.
+  ///
+  /// The peripheral only refuses a *second* central, never a second listener
+  /// on the one it already granted — so a live standby link (from [connect]
+  /// or [verify]) is exactly as good a source of position fixes as one this
+  /// method would open itself. Tearing it down anyway was the bug: a driver
+  /// standing on the devices screen watching a connected card would see it
+  /// flicker through disconnected and connecting the instant anything else —
+  /// the lap timer's readiness preview, in particular — asked for fixes.
+  ///
+  /// When there is no standby *yet* — [connect]'s own reconnect sweep is
+  /// still scanning — this waits for it rather than racing a second scan of
+  /// its own. See the note on [_connecting] in [connect].
+  Future<SharedFeedLink<PositionFix>> _openRaceBox(String hardwareId) async {
+    final BleConnection? standby = _connections[hardwareId];
+    if (standby != null &&
+        standby.currentState == BleConnectionState.connected) {
+      return _shareStandbyLink(hardwareId, standby);
+    }
+
+    final Future<void>? inFlight = _connecting[hardwareId];
+    if (inFlight != null) {
+      await inFlight;
+      final BleConnection? standbyAfter = _connections[hardwareId];
+      if (standbyAfter != null &&
+          standbyAfter.currentState == BleConnectionState.connected) {
+        return _shareStandbyLink(hardwareId, standbyAfter);
+      }
+    }
+
+    return _openFreshRaceBoxLink(hardwareId);
+  }
+
+  /// Decodes fixes off a connection [connect]/[verify] already opened,
+  /// without touching it — standby keeps watching the same bytes for link
+  /// state and battery, so this is a second listener, not a second link.
+  SharedFeedLink<PositionFix> _shareStandbyLink(
+    String hardwareId,
+    BleConnection connection,
+  ) {
+    _raceBoxOwnedLinks.remove(hardwareId);
+    return SharedFeedLink<PositionFix>(
+      data: _decodeFixes(hardwareId, connection.input),
+      // Standby owns this connection; the feed closing must not disconnect
+      // it out from under [connect]/[verify]'s own watchers.
+      dispose: () async {},
+    );
+  }
+
+  /// The frame-to-fix decode every RaceBox connection feeds through, shared
+  /// by [_shareStandbyLink] and [_openFreshRaceBoxLink] — both are watching
+  /// raw bytes off a [BleConnection] now, not just one of them.
+  Stream<PositionFix> _decodeFixes(String hardwareId, Stream<List<int>> input) {
+    final UbxFramer framer = UbxFramer();
+    return input
+        .expand(framer.add)
+        .where((UbxFrame frame) => frame.isRaceBoxData)
+        .map((UbxFrame frame) => RaceBoxData.decode(frame.payload))
+        .where((RaceBoxData? reading) => reading != null)
+        .cast<RaceBoxData>()
+        .map((RaceBoxData reading) => _recordReading(hardwareId, reading))
+        .where((PositionFix? fix) => fix != null)
+        .cast<PositionFix>();
+  }
+
+  /// Scans for the device and opens the link outright, for when there is no
+  /// standby connection to ride — cold launch straight into the lap timer, or
+  /// a device this app has never connected to yet.
+  ///
+  /// Registers in [_connections] and starts [_watchLink]/[_watchBattery]
+  /// exactly as [connect] does, so this becomes the standby the instant it
+  /// opens rather than a link only this feed knows about.
+  ///
+  /// **That registration is not optional.** [connect] only recognises a
+  /// RaceBox someone else is *currently* reaching — via [_connecting] — never
+  /// one that finished settling earlier. A driver who opened the lap timer
+  /// before ever visiting the devices screen connected exactly that way, and
+  /// once it did, the next reconnect sweep or a tap on "Connect" found
+  /// nothing in [_connections], saw no in-flight attempt to join, and scanned
+  /// for the same peripheral again — a second, competing connection that won
+  /// the one notification stream a RaceBox hands out and left this one
+  /// hearing nothing further. The readiness tile then held whatever fix had
+  /// already decoded, forever: the exact "±1 m, 16 satellites" a receiver
+  /// reports for a good fix acquired standing still, frozen rather than
+  /// tracking, while the devices screen — on the connection that won —
+  /// looked perfectly live.
+  ///
+  /// Registers itself in [_connecting] for the duration, as the first thing
+  /// it does — see the note on that field in [connect] — so a reconnect
+  /// sweep arriving moments later joins this attempt instead of racing it.
+  Future<SharedFeedLink<PositionFix>> _openFreshRaceBoxLink(
+    String hardwareId,
+  ) async {
+    final Completer<void> done = Completer<void>();
+    _connecting[hardwareId] = done.future;
+    try {
+      // Whatever is in [_connections] here is not a live standby link —
+      // [_openRaceBox] already checked, both before asking and again after
+      // waiting out anyone else already reaching this device — so this can
+      // only be a stale entry the link watcher hasn't caught up on yet. Clear
+      // it rather than leaving it to shadow the connection this method is
+      // about to open.
+      await _releaseStandby(hardwareId);
+
+      // Connecting from the first moment rather than once discovery is done.
+      // The scan window is twelve seconds, and a card reading "not
+      // connected" for twelve seconds while the app is actively looking is
+      // simply wrong.
+      _setLink(hardwareId, DeviceLinkState.connecting);
+
       // Scan rather than reconnect by a remembered handle: the platform id is
       // not stable on iOS, and a scan also proves the device is actually here
       // before a session starts depending on it.
@@ -190,26 +564,60 @@ class SpringBluetoothService implements BluetoothService {
         ApiDeviceType.raceBoxMini,
       );
       if (found == null) {
+        _clearLink(hardwareId);
         throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
       }
 
-      client = RaceBoxClient(backend: _backend, deviceId: found.id);
-      await client.connect();
+      final BleConnection connection;
+      try {
+        connection = await _openLink(found.id, raceBoxProfile);
+      } catch (_) {
+        _clearLink(hardwareId);
+        rethrow;
+      }
+      _connections[hardwareId] = connection;
       _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
+      _raceBoxOwnedLinks.add(hardwareId);
+      _watchLink(hardwareId, connection);
+      _watchBattery(hardwareId, connection, ApiDeviceType.raceBoxMini);
+      unawaited(
+        _readDeviceInformation(
+          hardwareId,
+          connection,
+          ApiDeviceType.raceBoxMini,
+        ),
+      );
 
-      await for (final RaceBoxData reading in client.data) {
-        // The device's own verdict on its solution. Recording a position it
-        // has disowned would put the car somewhere it never was.
-        if (!reading.hasValidPosition) continue;
-        yield _toPositionFix(reading);
-      }
+      return SharedFeedLink<PositionFix>(
+        data: _decodeFixes(hardwareId, connection.input),
+        // The same teardown a standby link gets on disconnect — this
+        // connection now is one, so [connect]'s next caller must see it go
+        // rather than find a dead entry still shadowing a fresh scan.
+        dispose: () => _dropStandby(hardwareId),
+      );
     } finally {
-      _links.remove(hardwareId);
-      _platformIds.remove(hardwareId);
-      _publish();
-      await client?.dispose();
+      if (identical(_connecting[hardwareId], done.future)) {
+        _connecting.remove(hardwareId);
+      }
+      done.complete();
     }
+  }
+
+  /// Folds one packet into battery/GPS-signal state and, if the receiver
+  /// vouches for it, a position fix — the one decode step both the shared
+  /// and the freshly-opened link feed through, so a driver watching the
+  /// devices screen sees the same battery and GPS reading a session does.
+  PositionFix? _recordReading(String hardwareId, RaceBoxData reading) {
+    // Before the fix test, deliberately: charge is a fact about the device
+    // and stays true whether or not the receiver likes its solution. A
+    // driver under a pit awning gets no valid fix and still deserves to know
+    // the battery is at 8%.
+    _setBattery(hardwareId, _toBattery(reading));
+    _setGpsSignal(hardwareId, toGpsSignal(reading));
+    // The device's own verdict on its solution. Recording a position it has
+    // disowned would put the car somewhere it never was.
+    return reading.hasValidPosition ? _toPositionFix(reading) : null;
   }
 
   @override
@@ -225,31 +633,39 @@ class SpringBluetoothService implements BluetoothService {
   ) async* {
     if (channels.isEmpty) return;
 
-    await _releaseStandby(hardwareId);
-    _setLink(hardwareId, DeviceLinkState.connecting);
-
-    Elm327BleClient? client;
+    Elm327Client? obd;
     PidPoller? poller;
     try {
-      final BleDevice? found = await _findPaired(
+      // The standby link, kept rather than replaced.
+      //
+      // This used to drop the link and scan for the adapter all over again,
+      // which is the same mistake [_openRaceBox] documents on the other side
+      // of the class — and worse here, because the connection it opened was
+      // never registered as the standby. So pressing Start disconnected the
+      // adapter on screen, and ending the session disconnected it for good:
+      // nothing was left in [_connections] for a later [connect] to find, and
+      // the reconnect sweep runs once, at launch. The card read "Not
+      // connected" until the app was restarted.
+      //
+      // An ELM327 cannot merely add a listener the way [_shareStandbyLink]
+      // does — it needs its AT init run over the link, where a RaceBox needs
+      // nothing — but the connection underneath is the same one, and the
+      // session borrows it instead of owning it.
+      final BleConnection? connection = await _standbyFor(
         hardwareId,
         ApiDeviceType.veepeak,
       );
-      if (found == null) {
+      if (connection == null) {
         throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
       }
 
-      client = Elm327BleClient(backend: _backend, deviceId: found.id);
-      // Opens the link *and* runs the AT init sequence. A RaceBox needs only
-      // the first; an ELM327 is useless without the second.
-      await client.connect();
-      final Elm327Client? obd = client.client;
-      if (obd == null) {
-        throw const BluetoothFailure(BluetoothFailureReason.connectionFailed);
-      }
-
-      _platformIds[hardwareId] = found.id;
-      _setLink(hardwareId, DeviceLinkState.connected);
+      obd = Elm327Client(BleElm327Transport(connection));
+      // "The radio link is open" and "the adapter session is configured" are
+      // different facts, and only the second is this call. Bounded, because
+      // an adapter that answers the connect and then goes quiet leaves
+      // `sendRaw` waiting on a `>` prompt that is never coming — and the
+      // vehicle tile would read "Connecting" for the rest of the session.
+      await obd.connect().timeout(_obdInitTimeout);
 
       poller = PidPoller(
         client: obd,
@@ -271,10 +687,12 @@ class SpringBluetoothService implements BluetoothService {
       }
     } finally {
       poller?.stop();
-      _links.remove(hardwareId);
-      _platformIds.remove(hardwareId);
-      _publish();
-      await client?.dispose();
+      // Only the OBD conversation is torn down. [Elm327Client.dispose] lets
+      // go of its listener on the link and nothing else, so the link itself
+      // stays up and stays this app's standby — which is the whole point:
+      // the adapter is connected before the session and still connected
+      // after it.
+      await obd?.dispose();
     }
   }
 
@@ -292,11 +710,11 @@ class SpringBluetoothService implements BluetoothService {
       case ApiDeviceType.raceBoxMini:
         return _deviceReportedId(device.name, type) == hardwareId;
       case ApiDeviceType.veepeak:
-        // Matched on the paired id, not the name: `elm327Profile` carries no
-        // name filter because these adapters advertise under everything from
-        // `OBDII` to `V-LINK`, and service fff0 is common enough that a paddock
-        // could hold two. The id the driver paired is the only safe
-        // discriminator.
+        // Matched on the paired id, not the name: `veepeakProfile` narrows the
+        // scan to adapters that say Veepeak, but nothing in that name is
+        // unique — a paddock could hold two, and neither publishes anything
+        // about itself the way a RaceBox publishes its serial. The id the
+        // driver paired is the only safe discriminator.
         return device.id.toUpperCase() == hardwareId.toUpperCase();
       case ApiDeviceType.unknown:
         return false;
@@ -320,10 +738,24 @@ class SpringBluetoothService implements BluetoothService {
   Future<void> _releaseStandby(String hardwareId) async {
     if (!_connections.containsKey(hardwareId)) return;
     await _linkWatchers.remove(hardwareId)?.cancel();
+    await _batteryWatchers.remove(hardwareId)?.cancel();
     await _connections.remove(hardwareId)?.disconnect();
     // The link map is deliberately left alone: every caller sets `connecting`
     // in the next statement, and publishing `disconnected` in between would
     // flicker the card for no reason.
+  }
+
+  /// [_releaseStandby], plus reporting the device as gone.
+  ///
+  /// The difference is whether the caller has something better to say next.
+  /// [_openFreshRaceBoxLink] releases a stale entry and sets `connecting` on
+  /// the following line; a feed letting go of the link it opened has nothing
+  /// further to say, and leaving `connected` behind is a card claiming a link
+  /// nobody holds.
+  Future<void> _dropStandby(String hardwareId) async {
+    await _releaseStandby(hardwareId);
+    _raceBoxOwnedLinks.remove(hardwareId);
+    _clearLink(hardwareId);
   }
 
   void _clearLink(String hardwareId) {
@@ -416,15 +848,24 @@ class SpringBluetoothService implements BluetoothService {
         lateralG: reading.gForceY,
         verticalG: reading.gForceZ,
       ),
+      satellites: reading.satellites,
     );
   }
 
   @override
   Future<void> disconnect(String hardwareId) async {
+    await _raceBoxFeeds.remove(hardwareId)?.close();
     await _linkWatchers.remove(hardwareId)?.cancel();
+    await _batteryWatchers.remove(hardwareId)?.cancel();
     await _connections.remove(hardwareId)?.disconnect();
     _platformIds.remove(hardwareId);
     _links.remove(hardwareId);
+    // The last battery reading deliberately stays. It was true when the link
+    // was up and it is still the most recent thing the device said about
+    // itself; blanking it on disconnect would hide exactly the reading a
+    // driver needs when a RaceBox stops answering because it went flat. The
+    // device information stays for a stronger reason still: it was never a
+    // reading in the first place.
     _publish();
   }
 
@@ -434,6 +875,17 @@ class SpringBluetoothService implements BluetoothService {
     // is keyed by the platform's id, not by ours.
     final String? platformId = _platformIds[hardwareId];
     await disconnect(hardwareId);
+    // Unlike a disconnect, this device is leaving the account. Keeping its
+    // charge would leave a reading with nothing to attach to, and would
+    // reappear against the next device to reuse the identifier.
+    _batteries.remove(hardwareId);
+    _gpsSignals.remove(hardwareId);
+    _deviceInformation.remove(hardwareId);
+    if (!_batteryStates.isClosed) _batteryStates.add(currentBatteryLevels);
+    if (!_gpsSignalStates.isClosed) _gpsSignalStates.add(currentGpsSignals);
+    if (!_deviceInformationStates.isClosed) {
+      _deviceInformationStates.add(currentDeviceInformation);
+    }
 
     // Nothing to bond against if we never learned the platform handle, which
     // is the case for a device paired in an earlier app run and not yet seen
@@ -454,20 +906,66 @@ class SpringBluetoothService implements BluetoothService {
       Map<String, DeviceLinkState>.unmodifiable(_links);
 
   @override
+  Stream<Map<String, DeviceBattery>> batteryLevels() async* {
+    yield currentBatteryLevels;
+    yield* _batteryStates.stream;
+  }
+
+  @override
+  Map<String, DeviceBattery> get currentBatteryLevels =>
+      Map<String, DeviceBattery>.unmodifiable(_batteries);
+
+  @override
+  Stream<Map<String, DeviceGpsSignal>> gpsSignals() async* {
+    yield currentGpsSignals;
+    yield* _gpsSignalStates.stream;
+  }
+
+  @override
+  Map<String, DeviceGpsSignal> get currentGpsSignals =>
+      Map<String, DeviceGpsSignal>.unmodifiable(_gpsSignals);
+
+  @override
+  Stream<Map<String, DeviceInformation>> deviceInformation() async* {
+    yield currentDeviceInformation;
+    yield* _deviceInformationStates.stream;
+  }
+
+  @override
+  Map<String, DeviceInformation> get currentDeviceInformation =>
+      Map<String, DeviceInformation>.unmodifiable(_deviceInformation);
+
+  @override
   Future<void> dispose() async {
+    for (final SharedDeviceFeed<PositionFix> feed
+        in List<SharedDeviceFeed<PositionFix>>.of(_raceBoxFeeds.values)) {
+      await feed.close();
+    }
+    _raceBoxFeeds.clear();
     for (final StreamSubscription<BleConnectionState> watcher
         in _linkWatchers.values) {
       await watcher.cancel();
     }
     _linkWatchers.clear();
+    for (final StreamSubscription<List<int>> watcher
+        in _batteryWatchers.values) {
+      await watcher.cancel();
+    }
+    _batteryWatchers.clear();
     for (final BleConnection connection in _connections.values) {
       await connection.disconnect();
     }
     _connections.clear();
     _platformIds.clear();
     _links.clear();
+    _batteries.clear();
+    _gpsSignals.clear();
+    _deviceInformation.clear();
     await _backend.dispose();
     await _linkStates.close();
+    await _batteryStates.close();
+    await _gpsSignalStates.close();
+    await _deviceInformationStates.close();
   }
 
   /// Follows a link so a mid-drive dropout reaches the card rather than
@@ -478,6 +976,7 @@ class SpringBluetoothService implements BluetoothService {
     ) {
       if (state == BleConnectionState.disconnected) {
         _linkWatchers.remove(hardwareId)?.cancel();
+        _batteryWatchers.remove(hardwareId)?.cancel();
         _connections.remove(hardwareId);
         _links.remove(hardwareId);
         _publish();
@@ -485,6 +984,141 @@ class SpringBluetoothService implements BluetoothService {
       }
       _setLink(hardwareId, _toLinkState(state));
     });
+  }
+
+  /// Reads charge off the standby link, for a device family that reports it.
+  ///
+  /// A RaceBox needs no asking: notifications are on from the moment the link
+  /// opens, and every packet carries the battery byte — so the standby
+  /// connection this app already holds is enough, and no second link, no poll
+  /// and no extra characteristic read is involved. That matters, because a
+  /// second central on one peripheral is how both get refused.
+  ///
+  /// The framer is not optional. A data packet is 88 bytes and a notification
+  /// carries as few as 20, so a packet routinely straddles two of them and
+  /// several can arrive coalesced in one.
+  ///
+  /// Silent for a VEEPEAK: it draws power from the OBD port and has no battery
+  /// to describe, and the frames on that link are ELM327 ASCII anyway.
+  void _watchBattery(
+    String hardwareId,
+    BleConnection connection,
+    ApiDeviceType type,
+  ) {
+    if (type != ApiDeviceType.raceBoxMini) return;
+
+    final UbxFramer framer = UbxFramer();
+    _batteryWatchers[hardwareId] = connection.input.listen((List<int> chunk) {
+      for (final UbxFrame frame in framer.add(chunk)) {
+        if (!frame.isRaceBoxData) continue;
+        final RaceBoxData? reading = RaceBoxData.decode(frame.payload);
+        if (reading == null) continue;
+        _setBattery(hardwareId, _toBattery(reading));
+        _setGpsSignal(hardwareId, toGpsSignal(reading));
+      }
+    });
+  }
+
+  /// Asks the device what it is, once per link.
+  ///
+  /// Off the standby connection that is already open, and off the main thread
+  /// of the connect: five GATT reads take a moment, and nothing about the card
+  /// should wait on a model number. The result arrives on
+  /// [deviceInformation] whenever it arrives.
+  ///
+  /// Skipped entirely once we already hold an answer. It cannot change while
+  /// the link is up — a firmware flash drops the connection — so re-reading on
+  /// every reconnect would spend five round trips to confirm what is already
+  /// on screen.
+  ///
+  /// Skipped for a VEEPEAK too. The generic ELM327 clones sold under that name
+  /// publish no Device Information Service at all, and five reads that each
+  /// return null is five round trips on a link the OBD layer is about to take
+  /// over.
+  ///
+  /// A failure is swallowed rather than reported: nothing depends on this, and
+  /// a link that dropped mid-read is already about to be reported as
+  /// disconnected by the watcher. Leaving the entry unset is right — it means
+  /// "not answered yet", so the next connect asks again.
+  Future<void> _readDeviceInformation(
+    String hardwareId,
+    BleConnection connection,
+    ApiDeviceType type,
+  ) async {
+    if (type != ApiDeviceType.raceBoxMini) return;
+    if (_deviceInformation.containsKey(hardwareId)) return;
+
+    try {
+      final DeviceInformation info = _toDeviceInformation(
+        await spring.readDeviceInformation(connection),
+      );
+      _setDeviceInformation(hardwareId, info);
+    } catch (_) {
+      // Deliberately silent; see above.
+    }
+  }
+
+  /// Spring's reading of the service, in Orion's own type.
+  static DeviceInformation _toDeviceInformation(
+    spring.DeviceInformation info,
+  ) => DeviceInformation(
+    modelNumber: info.modelNumber,
+    serialNumber: info.serialNumber,
+    firmwareRevision: info.firmwareRevision,
+    hardwareRevision: info.hardwareRevision,
+    manufacturer: info.manufacturer,
+  );
+
+  void _setDeviceInformation(String hardwareId, DeviceInformation info) {
+    if (_deviceInformation[hardwareId] == info) return;
+    _deviceInformation[hardwareId] = info;
+    if (_deviceInformationStates.isClosed) return;
+    _deviceInformationStates.add(currentDeviceInformation);
+  }
+
+  /// The Mini's reading of the battery byte.
+  ///
+  /// `racebox_ble` exposes the raw byte because it means two different things:
+  /// a charging bit plus a percentage on a Mini or Mini S, and input voltage
+  /// on a Micro, which has no battery at all. Only the Mini families are
+  /// pairable here, so the percentage reading is the right one — and if a
+  /// Micro is ever added it needs its own branch rather than a voltage
+  /// silently rendered as "121%".
+  static DeviceBattery _toBattery(RaceBoxData reading) => DeviceBattery(
+    percent: reading.batteryPercent.clamp(0, 100),
+    isCharging: reading.isCharging,
+  );
+
+  void _setBattery(String hardwareId, DeviceBattery battery) {
+    if (_batteries[hardwareId] == battery) return;
+    _batteries[hardwareId] = battery;
+    if (_batteryStates.isClosed) return;
+    _batteryStates.add(currentBatteryLevels);
+  }
+
+  /// The Mini's reading of its own GPS solution.
+  ///
+  /// Public and `@visibleForTesting` rather than private: `RaceBoxData`'s
+  /// constructor is public, so a test can build one directly and check this
+  /// mapping without decoding raw UBX bytes.
+  ///
+  /// Accuracy is reported only for a fix the receiver vouches for — the same
+  /// [RaceBoxData.hasValidPosition] test [_toPositionFix] uses to decide
+  /// whether a reading is worth recording — because the error radius on an
+  /// invalid fix is not a real number to hand a driver.
+  @visibleForTesting
+  static DeviceGpsSignal toGpsSignal(RaceBoxData reading) => DeviceGpsSignal(
+    satellites: reading.satellites,
+    accuracyM: reading.hasValidPosition
+        ? reading.horizontalAccuracyM.round()
+        : null,
+  );
+
+  void _setGpsSignal(String hardwareId, DeviceGpsSignal signal) {
+    if (_gpsSignals[hardwareId] == signal) return;
+    _gpsSignals[hardwareId] = signal;
+    if (_gpsSignalStates.isClosed) return;
+    _gpsSignalStates.add(currentGpsSignals);
   }
 
   /// Resolves the identifier this device will be recorded under.
@@ -536,8 +1170,13 @@ class SpringBluetoothService implements BluetoothService {
     return serial == null ? null : 'RACEBOX-$serial';
   }
 
+  /// `veepeakProfile` rather than the generic `elm327Profile`: the account row
+  /// says Veepeak, so the picker should show Veepeaks. They share a GATT shape,
+  /// and `fff0` is the stock HM-10 service that half the modules in a paddock
+  /// answer to, so filtering on the service alone put every nearby peripheral
+  /// in the list. The advertised name is what narrows it.
   DeviceProfile? _profileFor(ApiDeviceType type) => switch (type) {
-    ApiDeviceType.veepeak => elm327Profile,
+    ApiDeviceType.veepeak => veepeakProfile,
     ApiDeviceType.raceBoxMini => raceBoxProfile,
     ApiDeviceType.unknown => null,
   };

@@ -1,0 +1,166 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/services/api/models/api_device.dart';
+import 'package:orion/services/bluetooth/device_link.dart';
+import 'package:orion/services/bluetooth/spring/spring_bluetooth_service.dart';
+import 'package:orion/services/obd/obd_channel.dart';
+import 'package:orion/services/obd/obd_snapshot.dart';
+import 'package:racebox_ble/racebox_ble.dart';
+
+import '../support/fake_ble_backend.dart';
+
+/// The paired adapter, as a scan reports it. A Veepeak is matched on the id
+/// the driver paired rather than on its name — nothing in the name is unique.
+const BleDevice _adapter = BleDevice(
+  id: 'AA:BB:CC:DD:EE:FF',
+  name: 'VEEPEAK',
+  rssi: -55,
+  serviceUuids: <String>['fff0'],
+);
+
+const String _adapterId = 'AA:BB:CC:DD:EE:FF';
+
+/// One channel, so a poller runs to completion in three `NO DATA` replies.
+const List<ObdChannel> _channels = <ObdChannel>[
+  ObdChannel(
+    name: 'Engine RPM',
+    unit: 'rpm',
+    mode: 1,
+    pidHex: '0C',
+    byteCount: 2,
+    scale: 0.25,
+  ),
+];
+
+FakeBleBackend _backendWithAdapter() {
+  final FakeBleBackend backend = FakeBleBackend(devices: <BleDevice>[_adapter]);
+  backend.connections[_adapterId] = FakeBleConnection(deviceId: _adapterId)
+    ..answersAsElm327 = true;
+  return backend;
+}
+
+void main() {
+  group('SpringBluetoothService.obdReadings', () {
+    test('rides the standby link instead of dropping it', () async {
+      // The bug this exists for: pressing Start disconnected the adapter the
+      // devices screen had just shown as connected, because the OBD stream
+      // began by releasing the standby link and scanning for the device all
+      // over again.
+      final FakeBleBackend backend = _backendWithAdapter();
+      final SpringBluetoothService service = SpringBluetoothService(backend);
+      addTearDown(service.dispose);
+
+      await service.connect(_adapterId, ApiDeviceType.veepeak);
+      expect(
+        service.currentLinkStates[_adapterId],
+        DeviceLinkState.connected,
+        reason: 'the standby link is what a session should be riding',
+      );
+
+      final StreamSubscription<ObdSnapshot> session = service
+          .obdReadings(_adapterId, _channels)
+          .listen((_) {});
+      addTearDown(session.cancel);
+      await pumpEventQueue();
+
+      expect(
+        service.currentLinkStates[_adapterId],
+        DeviceLinkState.connected,
+        reason: 'starting a session must not disconnect the adapter',
+      );
+      expect(
+        backend.scanCount,
+        1,
+        reason: 'the standby link was already open; nothing to scan for',
+      );
+      expect(backend.connectCount, 1);
+      expect(
+        backend.connections[_adapterId]!.currentState,
+        BleConnectionState.connected,
+      );
+    });
+
+    test('leaves the adapter connected when the session ends', () async {
+      // The other half, and the one that made it permanent: the stream's
+      // teardown used to disconnect the link and clear the link state, and
+      // nothing re-sweeps afterwards — the reconnect sweep runs once, from
+      // the controller's build.
+      final FakeBleBackend backend = _backendWithAdapter();
+      final SpringBluetoothService service = SpringBluetoothService(backend);
+      addTearDown(service.dispose);
+
+      await service.connect(_adapterId, ApiDeviceType.veepeak);
+
+      final StreamSubscription<ObdSnapshot> session = service
+          .obdReadings(_adapterId, _channels)
+          .listen((_) {});
+      await pumpEventQueue();
+      await session.cancel();
+      await pumpEventQueue();
+
+      expect(
+        service.currentLinkStates[_adapterId],
+        DeviceLinkState.connected,
+        reason: 'ending a session hands the link back to standby',
+      );
+      expect(
+        backend.connections[_adapterId]!.currentState,
+        BleConnectionState.connected,
+      );
+    });
+
+    test('opens a standby link when there is none, and keeps it', () async {
+      // A driver who starts a session without ever visiting the devices
+      // screen. Whatever the stream opens has to *become* the standby link,
+      // or the next connect finds nothing registered and races a second one
+      // at the same peripheral.
+      final FakeBleBackend backend = _backendWithAdapter();
+      final SpringBluetoothService service = SpringBluetoothService(backend);
+      addTearDown(service.dispose);
+
+      final StreamSubscription<ObdSnapshot> session = service
+          .obdReadings(_adapterId, _channels)
+          .listen((_) {});
+      await pumpEventQueue();
+      await session.cancel();
+      await pumpEventQueue();
+
+      expect(service.currentLinkStates[_adapterId], DeviceLinkState.connected);
+      expect(backend.scanCount, 1);
+
+      // The proof that it registered: a later connect reuses it rather than
+      // scanning again.
+      await service.connect(_adapterId, ApiDeviceType.veepeak);
+      expect(backend.scanCount, 1);
+      expect(backend.connectCount, 1);
+    });
+
+    test(
+      'a silent adapter gives up rather than sitting on connecting',
+      () async {
+        // An adapter that answers the connect and then never returns a `>`
+        // prompt leaves the AT init waiting on a response that is not coming.
+        // Unbounded, that is a vehicle tile reading "Connecting" for the rest
+        // of the session.
+        final FakeBleBackend backend = FakeBleBackend(
+          devices: <BleDevice>[_adapter],
+        );
+        // answersAsElm327 left off: the link opens, the adapter says nothing.
+        backend.connections[_adapterId] = FakeBleConnection(
+          deviceId: _adapterId,
+        );
+        final SpringBluetoothService service = SpringBluetoothService(
+          backend,
+          obdInitTimeout: const Duration(milliseconds: 20),
+        );
+        addTearDown(service.dispose);
+
+        await expectLater(
+          service.obdReadings(_adapterId, _channels).toList(),
+          throwsA(isA<TimeoutException>()),
+        );
+      },
+    );
+  });
+}

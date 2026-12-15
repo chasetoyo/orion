@@ -46,6 +46,14 @@ class FakeSessionStore implements SessionStore {
   Future<int> count() async => _sessions.length;
 
   @override
+  Future<void> deleteSession(String id) async {
+    _sessions.removeWhere((StoredSession session) => session.id == id);
+    _laps.remove(id);
+    _samples.remove(id);
+    _controller.add(_sessions);
+  }
+
+  @override
   Future<void> clear() async {
     _sessions.clear();
     _controller.add(_sessions);
@@ -85,10 +93,22 @@ class FakeSessionStore implements SessionStore {
         totalTimeMs: summary.totalTimeMs,
         topSpeedMph: summary.topSpeedMph,
         topAccelG: summary.topAccelG,
-        scoreOverall: summary.scoreOverall,
-        scorePerformance: summary.scorePerformance,
+        totalDistanceM: summary.totalDistanceM,
+        scoreVersion: summary.scoreVersion,
+        scorePace: summary.scorePace,
         scoreConsistency: summary.scoreConsistency,
-        scoreHandling: summary.scoreHandling,
+        scoreControl: summary.scoreControl,
+        scoreImprovement: summary.scoreImprovement,
+        scoreOverall: summary.scoreOverall,
+        scoreConfidence: summary.scoreConfidence,
+        scoreReasons: summary.scoreReasons,
+        paceReferenceMs: summary.paceReferenceMs,
+        paceReferenceSource: summary.paceReferenceSource,
+        theoreticalBestMs: summary.theoreticalBestMs,
+        cleanLapCount: summary.cleanLapCount,
+        segmentCount: summary.segmentCount,
+        segmentSource: summary.segmentSource,
+        cornerCount: summary.cornerCount,
         computedAt: summary.computedAt,
       ),
     );
@@ -103,6 +123,8 @@ class FakeSessionStore implements SessionStore {
           id: lap.id,
           sessionId: sessionId,
           lapNumber: lap.lapNumber,
+          quality: lap.quality,
+          qualityReason: lap.qualityReason,
           startedAt: lap.startedAt,
           endedAt: lap.endedAt,
           durationMs: lap.durationMs,
@@ -175,8 +197,11 @@ StoredSession storedSession({
   required String id,
   String? trackName = 'Summit Point',
   String? configName = 'Club',
+  String? trackConfigId,
   DateTime? startedAt,
+  DateTime? endedAt,
   SessionStatus? status = SessionStatus.closed,
+  SessionType? sessionType,
   StoredSessionSummary? summary,
 }) {
   return StoredSession(
@@ -184,8 +209,11 @@ StoredSession storedSession({
     userId: 'user-1',
     trackName: trackName,
     configName: configName,
+    trackConfigId: trackConfigId,
     startedAt: startedAt,
+    endedAt: endedAt,
     status: status,
+    sessionType: sessionType,
     summary: summary,
   );
 }

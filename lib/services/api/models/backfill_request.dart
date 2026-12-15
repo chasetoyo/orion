@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../database/recorded_session.dart';
+import 'api_session.dart';
 
 /// The body of `POST /api/v1/sessions/backfill`.
 ///
@@ -14,6 +15,7 @@ class BackfillRequest {
   BackfillRequest({
     required this.uploadId,
     required this.trackConfigId,
+    required this.sessionType,
     required this.startedAt,
     required this.endedAt,
     required List<RecordedSample> samples,
@@ -28,6 +30,7 @@ class BackfillRequest {
     return BackfillRequest(
       uploadId: recording.id,
       trackConfigId: recording.trackConfigId,
+      sessionType: recording.sessionType,
       startedAt: recording.startedAt,
       endedAt: recording.endedAt ?? endedAt,
       samples: samples,
@@ -45,6 +48,12 @@ class BackfillRequest {
 
   /// Nullable on the wire: the server accepts a session with no configuration.
   final String? trackConfigId;
+
+  /// **Required by the server, and independent of [trackConfigId].** Perseus
+  /// 400s a backfill that omits it or sends a name it doesn't know, so this is
+  /// non-nullable here rather than an optional key — a request that couldn't
+  /// name its discipline shouldn't be constructible.
+  final SessionType sessionType;
   final DateTime startedAt;
   final DateTime endedAt;
 
@@ -71,6 +80,8 @@ class BackfillRequest {
     return <String, Object?>{
       'upload_id': uploadId,
       if (trackConfigId != null) 'track_config_id': trackConfigId,
+      // Always sent, never conditional: absent is a 400, not a default.
+      'session_type': sessionType.apiValue,
       'started_at': startedAt.toUtc().toIso8601String(),
       'ended_at': endedAt.toUtc().toIso8601String(),
       'samples': <Map<String, Object?>>[

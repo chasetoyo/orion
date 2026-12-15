@@ -1,3 +1,4 @@
+import '../api/models/api_session.dart';
 import 'recorded_session.dart';
 
 /// Local persistence for sessions recorded on this device.
@@ -14,6 +15,7 @@ abstract interface class RecordingStore {
   Future<String> startRecording({
     required String id,
     required String? trackConfigId,
+    required SessionType sessionType,
     required DateTime startedAt,
   });
 
@@ -61,4 +63,17 @@ abstract interface class RecordingStore {
   /// Recordings left open by a crash, so they can be closed and uploaded
   /// rather than growing forever.
   Future<List<RecordedSession>> interruptedRecordings();
+
+  /// Recordings whose row still claims a request is in flight.
+  ///
+  /// No request survives the process, so on a fresh launch this state is
+  /// always a lie — the app was force-stopped, or killed for memory, while a
+  /// backfill was going out. A session's payload is large and a paddock
+  /// connection is slow, so the window is minutes wide and lands exactly when
+  /// a driver is most likely to put the phone away.
+  ///
+  /// They are not [RecordingUploadState.pending], so nothing retries them, and
+  /// not [RecordingUploadState.failed], so the screen offers no way out
+  /// either: the card reads "uploading" forever and the drive never arrives.
+  Future<List<RecordedSession>> stalledUploads();
 }

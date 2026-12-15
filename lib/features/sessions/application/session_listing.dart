@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../services/api/models/api_session.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/stored_session.dart';
 import 'session_filters.dart';
@@ -26,6 +27,16 @@ sealed class SessionListing {
   DateTime? get startedAt;
   String? get trackName;
   String? get configName;
+
+  /// The discipline, where the row knows it. Null only on a synced session
+  /// from a build or a server that predates the field — a local recording
+  /// always has one. A row reads null as "circuit", which is what every
+  /// session written before the field existed was.
+  SessionType? get sessionType;
+
+  /// Whether this drive had laps timed at all, and so whether a row with no
+  /// lap time and no score is a gap or the answer.
+  bool get timesLaps => sessionType?.timesLaps ?? true;
 
   /// Whether this is still on its way to the server, and so pinned to the top
   /// of the list regardless of sort.
@@ -58,6 +69,9 @@ class SyncedSessionListing extends SessionListing {
   String? get configName => session.configName;
 
   @override
+  SessionType? get sessionType => session.sessionType;
+
+  @override
   bool get isPending => false;
 }
 
@@ -87,6 +101,9 @@ class PendingSessionListing extends SessionListing {
 
   @override
   final String? configName;
+
+  @override
+  SessionType? get sessionType => recording.sessionType;
 
   @override
   bool get isPending => true;
@@ -121,6 +138,105 @@ List<SessionListing> applySessionFilters({
     SessionSort.trackName => _byTrackName,
     SessionSort.trackNameDescending => _byTrackNameDescending,
   });
+}
+
+/// One labelled section of the list.
+///
+/// The label itself is deliberately not here: a date has to be formatted for
+/// the current locale and an empty slot needs copy from the ARB, both of which
+/// belong to the widget layer. This carries what the section *is*, and the row
+/// builder decides how to say it.
+@immutable
+class SessionGroup {
+  const SessionGroup({
+    required this.listings,
+    this.date,
+    this.trackName,
+    this.isPending = false,
+  });
+
+  final List<SessionListing> listings;
+
+  /// First of the local calendar month, under [SessionGrouping.date]. Null
+  /// for the trailing
+  /// section holding sessions with no date at all.
+  final DateTime? date;
+
+  /// Under [SessionGrouping.track]. Null for the trailing unknown-track
+  /// section.
+  final String? trackName;
+
+  /// The pinned section of recordings still on their way to the server. It
+  /// exists under every ordering, so it has neither a date nor a track.
+  final bool isPending;
+}
+
+/// Divides an already-sorted list into the sections [grouping] asks for.
+///
+/// Order is preserved exactly — this only inserts boundaries, so whatever
+/// [applySessionFilters] decided about ordering still holds, including the
+/// pending rows it pinned to the top. Those get a section of their own rather
+/// than being folded into the first date: they are pinned regardless of when
+/// they were recorded, so filing a week-old recording under today's heading
+/// would be a lie the heading itself tells.
+List<SessionGroup> groupSessions({
+  required List<SessionListing> listings,
+  required SessionGrouping grouping,
+}) {
+  if (listings.isEmpty) return const <SessionGroup>[];
+  if (grouping == SessionGrouping.none) {
+    return <SessionGroup>[SessionGroup(listings: listings)];
+  }
+
+  final List<SessionListing> pending = <SessionListing>[
+    for (final SessionListing listing in listings)
+      if (listing.isPending) listing,
+  ];
+
+  final List<SessionGroup> groups = <SessionGroup>[
+    if (pending.isNotEmpty) SessionGroup(listings: pending, isPending: true),
+  ];
+
+  DateTime? day;
+  String? track;
+  List<SessionListing> bucket = <SessionListing>[];
+
+  void closeBucket() {
+    if (bucket.isEmpty) return;
+    groups.add(SessionGroup(listings: bucket, date: day, trackName: track));
+    bucket = <SessionListing>[];
+  }
+
+  for (final SessionListing listing in listings) {
+    if (listing.isPending) continue;
+
+    final DateTime? nextDay = grouping == SessionGrouping.date
+        ? _monthOf(listing.startedAt)
+        : null;
+    final String? nextTrack = grouping == SessionGrouping.track
+        ? listing.trackName
+        : null;
+
+    // Closed before the key moves, so the section that just ended is filed
+    // under its own key rather than its successor's.
+    if (nextDay != day || nextTrack != track) closeBucket();
+    day = nextDay;
+    track = nextTrack;
+    bucket.add(listing);
+  }
+  closeBucket();
+
+  return groups;
+}
+
+/// Midnight local, so two sessions driven either side of lunch land in one
+/// section. Deliberately local rather than UTC: a driver's "day at the track"
+/// is the one their phone shows, and a UTC boundary would split an evening
+/// session in the Americas onto the following morning.
+DateTime? _monthOf(DateTime? moment) {
+  if (moment == null) return null;
+  final DateTime local = moment.toLocal();
+  return DateTime(local.year, local.month);
 }
 
 /// Presets are computed relative to [now] rather than stored as concrete

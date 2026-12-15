@@ -135,6 +135,27 @@ class DriftTrackStore implements TrackStore {
     });
   }
 
+  @override
+  Future<void> deleteTrack(String id) async {
+    // Configurations first: TrackConfigRows.trackId references TrackRows.id,
+    // so a leftover child row would violate that reference.
+    await _db.transaction(() async {
+      await (_db.delete(
+        _db.trackConfigRows,
+      )..where(($TrackConfigRowsTable t) => t.trackId.equals(id))).go();
+      await (_db.delete(
+        _db.trackRows,
+      )..where(($TrackRowsTable t) => t.id.equals(id))).go();
+    });
+  }
+
+  @override
+  Future<void> deleteConfig(String configId) async {
+    await (_db.delete(
+      _db.trackConfigRows,
+    )..where(($TrackConfigRowsTable t) => t.id.equals(configId))).go();
+  }
+
   /// Collapses the joined rows back into one [StoredTrack] per track.
   List<StoredTrack> _assembleJoined(List<TypedResult> results) {
     final Map<String, TrackRow> tracks = <String, TrackRow>{};
@@ -185,6 +206,8 @@ class DriftTrackStore implements TrackStore {
                 name: config.name,
                 isDefault: config.isDefault,
                 official: config.official,
+                createdBy: config.createdBy,
+                hasSessions: config.hasSessions,
                 length: config.lengthM == null
                     ? null
                     : Distance.fromMetres(config.lengthM!),
@@ -224,6 +247,8 @@ class DriftTrackStore implements TrackStore {
       name: config.name,
       isDefault: Value<bool>(config.isDefault),
       official: Value<bool>(config.official),
+      createdBy: Value<String?>(config.createdBy),
+      hasSessions: Value<bool>(config.hasSessions),
       lengthM: Value<double?>(config.lengthM),
       startLine: Value<String?>(_encode(config.startLine)),
       finishLine: Value<String?>(_encode(config.finishLine)),

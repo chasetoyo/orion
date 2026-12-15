@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
 import 'package:orion/services/http/http_service.dart';
@@ -9,9 +11,21 @@ import 'package:orion/services/http/http_service.dart';
 /// rather than on Dio, this is all a provider test needs — no adapter, no
 /// serialization, no platform channel.
 class ScriptedHttpService implements HttpService {
-  ScriptedHttpService(this.script);
+  ScriptedHttpService(this.script, {this.routes = const <String, Object?>{}});
 
   final List<Object?> script;
+
+  /// Answers keyed by a path suffix, consulted before [script].
+  ///
+  /// The ordered script is fine for a screen that makes one request, and
+  /// misleading for one that makes several: a summary screen fires at laps,
+  /// opportunities and its own summary without promising an order, so a test
+  /// asserting on the second entry in a list is really asserting on a
+  /// scheduling detail. Registering by route says what a test means.
+  ///
+  /// A value here is reusable — a provider re-read after an invalidation asks
+  /// again — where a scripted entry is consumed once.
+  final Map<String, Object?> routes;
 
   /// Every path requested, in order, for assertions.
   final List<String> paths = <String>[];
@@ -26,13 +40,25 @@ class ScriptedHttpService implements HttpService {
 
   bool closed = false;
 
+  /// Completed by the test to release every in-flight request.
+  ///
+  /// Without it the scripted responses resolve on the next microtask, so a
+  /// widget test can never see the loading frame — which is precisely the
+  /// frame worth asserting on for anything that renders a placeholder.
+  Completer<void>? gate;
+
   @override
   Future<Result<T>> get<T>(
     String path, {
     required ResponseDecoder<T> decode,
     Map<String, Object?>? query,
     bool authenticated = true,
-  }) async => _next<T>('GET', path, null, query, decode);
+    Duration? timeout,
+  }) async {
+    timeouts.add(timeout);
+    await gate?.future;
+    return _next<T>('GET', path, null, query, decode);
+  }
 
   /// Timeouts requested per request, in order, so a test can assert that a
   /// large upload asked for more than the client's default.
@@ -86,6 +112,14 @@ class ScriptedHttpService implements HttpService {
           in (query ?? const <String, Object?>{}).entries)
         if (e.value != null) e.key: e.value,
     });
+
+    for (final MapEntry<String, Object?> route in routes.entries) {
+      if (path.endsWith(route.key)) {
+        final Object? answer = route.value;
+        if (answer is AppFailure) return Err<T>(answer);
+        return Ok<T>(decode(answer));
+      }
+    }
 
     if (script.isEmpty) {
       throw StateError('ScriptedHttpService ran out of responses at $path');

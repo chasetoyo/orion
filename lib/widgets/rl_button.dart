@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_gradients.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
@@ -8,26 +7,33 @@ import 'rl_motion.dart';
 import 'rl_pressable.dart';
 
 enum RlButtonVariant {
-  /// Gradient fill. One per screen, at most.
+  /// Solid accent. One per screen, at most.
   primary,
 
-  /// Hairline outline on the canvas.
+  /// A quiet neutral fill — the second choice beside a primary.
   secondary,
 
   /// Text only, for tertiary actions and inline links.
   ghost,
 
-  /// Outlined, tinted for destructive confirmation inside a sheet.
+  /// Solid red, for the confirming tap of something that can't be undone.
   danger,
+
+  /// Red type in a faint red outline: offers a destructive action without
+  /// shouting it, beside a [secondary] — "Retry" / "Discard".
+  dangerQuiet,
+
+  /// Muted text only — the way out that isn't the point of the screen
+  /// ("Done" under "View summary").
+  quiet,
 }
 
 enum RlButtonSize { regular, compact }
 
 /// The app's only button.
 ///
-/// Material's [ElevatedButton] family is not used anywhere — the squared
-/// corners, gradient fill and scale-on-press are what keep screens from reading
-/// as a default Flutter app.
+/// Material's [ElevatedButton] family is not used anywhere. A button here is a
+/// pill: fully rounded, flat-filled, scaling on press.
 class RlButton extends StatelessWidget {
   const RlButton({
     required this.label,
@@ -59,7 +65,10 @@ class RlButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final bool enabled = onPressed != null && !isBusy;
-    final double height = size == RlButtonSize.regular ? 54 : 40;
+    final bool compact = size == RlButtonSize.compact;
+    // A free-standing button (an empty state's way forward) sits a touch
+    // shorter than one spanning the page, so it doesn't read as a slab.
+    final double height = compact ? 44 : (expand ? 54 : 52);
     final Color foreground = _foreground(palette);
 
     return RlPressable(
@@ -73,16 +82,13 @@ class RlButton extends StatelessWidget {
         height: height,
         width: expand ? double.infinity : null,
         padding: EdgeInsets.symmetric(
-          horizontal: size == RlButtonSize.regular
-              ? AppSpacing.xl
-              : AppSpacing.lg,
+          horizontal: compact ? AppSpacing.lg : AppSpacing.xl + AppSpacing.xxs,
         ),
         decoration: BoxDecoration(
-          gradient: variant == RlButtonVariant.primary
-              ? AppGradients.accent(palette)
-              : null,
-          color: _fill(palette),
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+          color: enabled || isBusy
+              ? _fill(palette)
+              : _fill(palette)?.withValues(alpha: 0.4),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
           border: _border(palette),
         ),
         child: Center(
@@ -118,8 +124,13 @@ class RlButton extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.typography.labelLarge?.copyWith(
-                            color: foreground,
-                            fontSize: size == RlButtonSize.regular ? 15 : 13.5,
+                            color: enabled || isBusy
+                                ? foreground
+                                : foreground.withValues(alpha: 0.6),
+                            fontSize: compact ? 15 : (expand ? 17 : 16),
+                            fontWeight: compact
+                                ? FontWeight.w600
+                                : FontWeight.w700,
                           ),
                         ),
                       ),
@@ -132,24 +143,27 @@ class RlButton extends StatelessWidget {
   }
 
   Color _foreground(AppPalette palette) => switch (variant) {
-    RlButtonVariant.primary =>
-      palette.isDark ? AppColors.asphalt900 : AppColors.white,
+    RlButtonVariant.primary => palette.onAccent,
     RlButtonVariant.secondary => palette.ink,
     RlButtonVariant.ghost => palette.accent,
-    RlButtonVariant.danger => palette.danger,
+    RlButtonVariant.danger => palette.onTimer,
+    RlButtonVariant.dangerQuiet => palette.destructive,
+    RlButtonVariant.quiet => palette.inkMuted,
   };
 
   Color? _fill(AppPalette palette) => switch (variant) {
-    RlButtonVariant.primary || RlButtonVariant.ghost => null,
-    RlButtonVariant.secondary => palette.surfaceRaised,
-    RlButtonVariant.danger => palette.danger.withValues(alpha: 0.08),
+    RlButtonVariant.primary => palette.accent,
+    RlButtonVariant.secondary => palette.quietFill,
+    RlButtonVariant.danger => palette.danger,
+    RlButtonVariant.ghost ||
+    RlButtonVariant.dangerQuiet ||
+    RlButtonVariant.quiet => null,
   };
 
   BoxBorder? _border(AppPalette palette) => switch (variant) {
-    RlButtonVariant.primary || RlButtonVariant.ghost => null,
-    RlButtonVariant.secondary => Border.all(color: palette.hairline),
-    RlButtonVariant.danger => Border.all(
-      color: palette.danger.withValues(alpha: 0.35),
+    RlButtonVariant.dangerQuiet => Border.all(
+      color: palette.destructive.withValues(alpha: 0.35),
     ),
+    _ => null,
   };
 }

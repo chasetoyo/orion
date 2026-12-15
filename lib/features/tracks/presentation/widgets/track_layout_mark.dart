@@ -1,8 +1,35 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../services/database/stored_track.dart';
 import 'track_layout_geometry.dart';
+
+/// [TrackLayoutMark] at a fixed square size, for list rows.
+///
+/// No fill and no border: the outline sits directly on the card. What the
+/// square buys is height — a row puts this against the card's leading edge
+/// with the card's padding taken off that side, so the tile is the tallest
+/// thing in the row and sets how tall the card is.
+class TrackLayoutTile extends StatelessWidget {
+  const TrackLayoutTile({required this.config, required this.size, super.key});
+
+  /// Null renders [TrackLayoutMark]'s not-driven-yet ring — a track with no
+  /// shape yet keeps the row's rhythm.
+  final StoredTrackConfig? config;
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: TrackLayoutMark(config: config, size: size),
+    );
+  }
+}
 
 /// A drawn circuit outline.
 ///
@@ -14,15 +41,38 @@ class TrackLayoutMark extends StatelessWidget {
   const TrackLayoutMark({
     required this.config,
     required this.size,
+    this.height,
     this.color,
+    this.strokeWidth,
+    this.padding,
+    this.halo,
+    this.dot,
     super.key,
   });
 
-  /// Null renders the placeholder — a track with no usable geometry.
+  /// A wide, quiet band drawn under the line — the tarmac the line is the
+  /// racing line on. Only for a hero-sized mark.
+  final Color? halo;
+
+  /// A dot where the outline starts, for a hero-sized mark.
+  final Color? dot;
+
+  /// Null renders the not-driven-yet ring.
   final StoredTrackConfig? config;
 
+  /// The box's width; also its height unless [height] says otherwise.
   final double size;
+
+  /// A box shorter than it is wide — a list row's 56×40 — where the outline
+  /// is fitted with its proportions kept.
+  final double? height;
   final Color? color;
+
+  /// Line weight in logical pixels. Defaults to a fraction of the box.
+  final double? strokeWidth;
+
+  /// Space kept clear inside the box. Defaults to a fraction of it.
+  final double? padding;
 
   @override
   Widget build(BuildContext context) {
@@ -34,12 +84,15 @@ class TrackLayoutMark extends StatelessWidget {
 
     return RepaintBoundary(
       child: CustomPaint(
-        size: Size.square(size),
+        size: Size(size, height ?? size),
         painter: _TrackLayoutPainter(
           geometry: geometry,
           stroke: color ?? palette.ink,
-          accent: palette.accent,
-          faint: palette.inkFaint,
+          pending: palette.inkMuted,
+          strokeWidth: strokeWidth,
+          padding: padding,
+          halo: halo,
+          dot: dot,
         ),
       ),
     );
@@ -77,86 +130,145 @@ class _TrackLayoutPainter extends CustomPainter {
   const _TrackLayoutPainter({
     required this.geometry,
     required this.stroke,
-    required this.accent,
-    required this.faint,
+    required this.pending,
+    this.strokeWidth,
+    this.padding,
+    this.halo,
+    this.dot,
   });
 
+  final Color? halo;
+  final Color? dot;
   final TrackLayoutGeometry? geometry;
   final Color stroke;
-  final Color accent;
-  final Color faint;
+  final double? strokeWidth;
+  final double? padding;
+
+  /// The ring's ink. Muted rather than faint: a track waiting for its first
+  /// lap is a normal state, and a mark that fades out reads as a failure to
+  /// load something.
+  final Color pending;
 
   @override
   void paint(Canvas canvas, Size size) {
     final TrackLayoutGeometry? layout = geometry;
     if (layout == null) {
-      _paintPlaceholder(canvas, size);
+      _paintNotDrivenYet(canvas, size);
       return;
     }
 
     // Padding keeps the stroke inside the box, and absorbs Bézier handles that
     // bow slightly past the vertices.
-    final double inset = size.shortestSide * 0.12;
-    final double extent = size.shortestSide - inset * 2;
-    Offset toCanvas(Offset normalised) =>
-        Offset(inset + normalised.dx * extent, inset + normalised.dy * extent);
+    final double inset = padding ?? size.shortestSide * 0.12;
+    // Fitted to the outline's own bounds rather than to the unit square, so a
+    // long, flat circuit fills a wide row box instead of floating in it.
+    double minX = double.infinity;
+    double minY = double.infinity;
+    double maxX = -double.infinity;
+    double maxY = -double.infinity;
+    for (final Offset p in layout.points) {
+      minX = math.min(minX, p.dx);
+      minY = math.min(minY, p.dy);
+      maxX = math.max(maxX, p.dx);
+      maxY = math.max(maxY, p.dy);
+    }
+    final double spanX = math.max(maxX - minX, 1e-6);
+    final double spanY = math.max(maxY - minY, 1e-6);
+    final double scale = math.min(
+      (size.width - inset * 2) / spanX,
+      (size.height - inset * 2) / spanY,
+    );
+    final Offset origin = Offset(
+      (size.width - spanX * scale) / 2,
+      (size.height - spanY * scale) / 2,
+    );
+    Offset toCanvas(Offset normalised) => Offset(
+      origin.dx + (normalised.dx - minX) * scale,
+      origin.dy + (normalised.dy - minY) * scale,
+    );
 
+    final Path outline = buildLayoutPath(
+      points: <Offset>[
+        for (final Offset point in layout.points) toCanvas(point),
+      ],
+      handles: layout.handles == null
+          ? null
+          : <LayoutHandles>[
+              for (final LayoutHandles handle in layout.handles!)
+                (
+                  incoming: handle.incoming == null
+                      ? null
+                      : toCanvas(handle.incoming!),
+                  outgoing: handle.outgoing == null
+                      ? null
+                      : toCanvas(handle.outgoing!),
+                ),
+            ],
+      closed: layout.closed,
+    );
+    final double line = strokeWidth ?? size.shortestSide * 0.03;
+    if (halo case final Color band) {
+      canvas.drawPath(
+        outline,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = line * 5.6
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round
+          ..color = band,
+      );
+    }
     canvas.drawPath(
-      buildLayoutPath(
-        points: <Offset>[
-          for (final Offset point in layout.points) toCanvas(point),
-        ],
-        handles: layout.handles == null
-            ? null
-            : <LayoutHandles>[
-                for (final LayoutHandles handle in layout.handles!)
-                  (
-                    incoming: handle.incoming == null
-                        ? null
-                        : toCanvas(handle.incoming!),
-                    outgoing: handle.outgoing == null
-                        ? null
-                        : toCanvas(handle.outgoing!),
-                  ),
-              ],
-        closed: layout.closed,
-      ),
+      outline,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = size.shortestSide * 0.075
+        // Thin enough that a hairpin stays a hairpin. At the old weight a
+        // 44pt mark drew a 3.3pt line, and any two corners closer together
+        // than that merged into one blob — the mark went bold at the cost of
+        // the detail that makes one circuit recognisable from another.
+        ..strokeWidth = strokeWidth ?? size.shortestSide * 0.03
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..color = stroke,
     );
-
-    final (Offset, Offset)? start = layout.startLine;
-    if (start != null) {
-      canvas.drawLine(
-        toCanvas(start.$1),
-        toCanvas(start.$2),
-        Paint()
-          ..strokeWidth = size.shortestSide * 0.055
-          ..strokeCap = StrokeCap.square
-          ..color = accent,
+    if (dot case final Color mark when layout.points.isNotEmpty) {
+      canvas.drawCircle(
+        toCanvas(layout.points.first),
+        line * 1.8,
+        Paint()..color = mark,
       );
     }
+
+    // No start line. At this size the tick is a couple of pixels of accent
+    // laid across the outline, which reads as a defect in the shape rather
+    // than as a marker — and the mark's whole job here is to make one circuit
+    // recognisable from another, which the outline alone does.
+    // `TrackLayoutOutline` still carries it, for the map, where there is room
+    // for it to mean something.
   }
 
-  /// Shown when a configuration has no geometry at all: a neutral loop, so the
-  /// row keeps its rhythm instead of leaving a hole.
-  void _paintPlaceholder(Canvas canvas, Size size) {
-    final double inset = size.shortestSide * 0.22;
+  /// A configuration with no shape yet: a plain ring, in the muted ink.
+  ///
+  /// This is the state every track authored in the editor starts in, not an
+  /// edge case — what is placed there is timing lines, and the outline only
+  /// arrives once a lap has been driven and backfilled. So the mark has to
+  /// read as *not driven yet* rather than as missing data. A ring says the
+  /// track has no shape yet without pretending to describe one, and every
+  /// undriven track looks the same on purpose: a dotted generic loop would be
+  /// mistaken for the real outline, which is the one thing this must never
+  /// claim. It fills itself in after the first session.
+  void _paintNotDrivenYet(Canvas canvas, Size size) {
+    final double extent = size.shortestSide;
     canvas.drawOval(
-      Rect.fromLTWH(
-        inset,
-        inset * 1.25,
-        size.width - inset * 2,
-        size.height - inset * 2.5,
+      Rect.fromCenter(
+        center: Offset(size.width / 2, size.height / 2),
+        width: extent * 0.559 * (size.width / size.height).clamp(1.0, 1.6),
+        height: extent * 0.45,
       ),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = size.shortestSide * 0.06
-        ..color = faint,
+        ..strokeWidth = strokeWidth ?? extent * 0.06
+        ..color = pending,
     );
   }
 
@@ -164,6 +276,9 @@ class _TrackLayoutPainter extends CustomPainter {
   bool shouldRepaint(_TrackLayoutPainter oldDelegate) =>
       !identical(oldDelegate.geometry, geometry) ||
       oldDelegate.stroke != stroke ||
-      oldDelegate.accent != accent ||
-      oldDelegate.faint != faint;
+      oldDelegate.pending != pending ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.padding != padding ||
+      oldDelegate.halo != halo ||
+      oldDelegate.dot != dot;
 }

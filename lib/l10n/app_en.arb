@@ -3,6 +3,7 @@
 
   "appName": "Orion",
   "appTagline": "A pocket race engineer",
+  "splashStarting": "Starting up…",
 
   "actionContinue": "Continue",
   "actionCancel": "Cancel",
@@ -15,7 +16,7 @@
   "authSignInTitle": "Welcome back",
   "authSignInSubtitle": "Sign in to pick up where you left off.",
   "authSignUpTitle": "Create your account",
-  "authSignUpSubtitle": "Track days, laps and telemetry — all in one place.",
+  "authSignUpSubtitle": "Track days, laps and telemetry. All in one place.",
   "authResetTitle": "Reset your password",
   "authResetSubtitle": "We'll email you a link to set a new password.",
 
@@ -38,7 +39,7 @@
     "placeholders": { "email": { "type": "String" } }
   },
 
-  "authSignOutSheetTitle": "Sign out of Orion?",
+  "authSignOutSheetTitle": "Sign out?",
   "authSignOutSheetBody": "Your recorded sessions stay on this device. You'll need to sign in again to sync them.",
 
   "authVerifyTitle": "Confirm your email",
@@ -95,7 +96,6 @@
   "menuProfile": "Profile",
   "menuSettings": "Settings",
   "menuLeaderboard": "Leaderboard",
-  "menuDevices": "Devices",
   "menuAbout": "About",
   "menuSignedOutName": "Your profile",
   "menuSignedInAs": "Signed in as {email}",
@@ -113,7 +113,6 @@
   "tracksLoadingBody": "Fetching the track catalog. This happens once.",
   "tracksNoMatchTitle": "No circuits match",
   "tracksNoMatchBody": "Try a different search, or clear the filters you've set.",
-  "tracksSyncFailed": "Couldn't refresh the catalog. Showing what's already on this device.",
   "tracksLocationUnavailable": "Sorted A–Z. Allow location access to sort by distance.",
   "tracksLocationDeniedForever": "Sorted A–Z. Location is turned off for Orion, so nearest-first isn't available.",
   "tracksLocationAllow": "Allow location",
@@ -129,6 +128,9 @@
   "tracksSortDistance": "Distance",
   "tracksSortAlphabetical": "Name (A–Z)",
   "tracksSortAlphabeticalDescending": "Name (Z–A)",
+  "tracksFilterCreatorSection": "Source",
+  "tracksCreatorAll": "All tracks",
+  "tracksCreatorMine": "My tracks",
   "tracksFilterTypeSection": "Track type",
   "tracksFilterClear": "Clear filters",
   "tracksFilterApply": "Show results",
@@ -142,6 +144,97 @@
   "trackConfigsEmptyTitle": "No layouts",
   "trackConfigsEmptyBody": "This track has no configurations yet.",
 
+  "trackEditorAction": "Draw a track",
+  "trackEditorNameLabel": "Track name",
+  "trackEditorNameHint": "Summit Point",
+  "trackEditorLayoutLabel": "Layout name",
+  "trackEditorLayoutHint": "Main",
+  "trackEditorToolStart": "Start line",
+  "trackEditorToolSectors": "Sectors",
+  "trackEditorHintStartFirst": "Tap one edge of the start line.",
+  "trackEditorHintStartSecond": "Now tap the other edge.",
+  "trackEditorHintSectorFirst": "Tap one edge of a sector split.",
+  "trackEditorHintSectorSecond": "Now tap the other edge.",
+  "trackEditorNoLocationTitle": "Where are you?",
+  "trackEditorNoLocationBody": "Drawing a track needs a map of where you are, so Orion needs location access.",
+  "trackEditorToolFinish": "Finish line",
+  "trackEditorHintFinishFirst": "Tap one edge of the finish line.",
+  "trackEditorHintFinishSecond": "Now tap the other edge.",
+  "trackEditorSelectHint": "Tap a mark to select it, then drag to move it.",
+  "trackEditorDeleteMark": "Delete mark",
+  "trackEditorNext": "Next",
+  "trackEditorSave": "Save",
+  "trackEditorUndo": "Undo the last change",
+  "trackEditorZoomIn": "Zoom in",
+  "trackEditorZoomOut": "Zoom out",
+  "trackEditorHintStartPlaced": "Drag either post to adjust.",
+  "trackEditorHintFinishPlaced": "Drag either post to adjust.",
+  "trackEditorDeleteMarkShort": "Delete",
+  "trackEditorMarkStart": "Start line",
+  "trackEditorMarkFinish": "Finish line",
+  "trackEditorMarkSplit": "Split {number}",
+  "@trackEditorMarkSplit": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "trackEditorStepOf": "Step {current} of {total}",
+  "@trackEditorStepOf": {
+    "placeholders": { "current": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "trackEditorStepDetails": "Name your track",
+  "trackEditorStepLayoutDetails": "Name this layout",
+  "trackEditorStepsProgress": "Step {current} of {total} of drawing this track",
+  "@trackEditorStepsProgress": {
+    "placeholders": { "current": { "type": "int" }, "total": { "type": "int" } }
+  },
+  "trackEditorRestart": "Start this step again",
+  "trackEditorHintFinishChoice": "Most circuits finish where they start.",
+  "trackEditorHintSectorsPlaced": "{count, plural, =1{One split placed.} other{{count} splits placed.}}",
+  "@trackEditorHintSectorsPlaced": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "trackEditorSameAsStart": "Same as start",
+  "trackEditorPlaceFinish": "Place a line",
+  "trackEditorSaveTrack": "Save track",
+  "trackEditorSaveLayout": "Save layout",
+  "trackEditorVehicleLabel": "Vehicle type",
+  "trackEditorOutlineNote": "The track outline is drawn from your first lap here. Until then the map shows your lines.",
+  "trackEditorSplitBadge": "S{number}",
+  "@trackEditorSplitBadge": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "trackMapNotDriven": "Not driven",
+  "trackMapLegendStart": "Start — solid line",
+  "trackMapLegendFinish": "Finish — chequered band",
+  "trackMapLegendSector": "Sector — dashed, numbered",
+  "trackMapOutlinePending": "The outline appears after your first lap here.",
+  "trackEditorTypesLabel": "Used for",
+  "trackEditorDetailsTitle": "Track details",
+  "trackEditorLayoutDetailsTitle": "Layout details",
+  "trackEditorSaveFailed": "Couldn't save that.",
+  "trackEditorTrackSavedNoLayout": "The track was created, but its layout wasn't saved. Try again to add it.",
+  "trackEditTrackTitle": "Edit track",
+  "trackAddLayoutTitle": "Add layout",
+  "trackAddLayoutAction": "Add layout",
+  "trackDeleteTrackAction": "Delete track",
+  "trackDeleteTrackTitle": "Delete this track?",
+  "trackDeleteTrackBody": "The track and all of its layouts will be deleted.",
+  "trackDeleteTrackConfirm": "Delete",
+  "trackDeleteTrackFailed": "Couldn't delete that track.",
+  "trackDeleteLayoutTitle": "Delete this layout?",
+  "trackDeleteLayoutBody": "Sessions you recorded on it are kept.",
+  "trackDeleteLayoutFailed": "Couldn't delete that layout.",
+  "trackEditTrackAction": "Edit track",
+  "trackEditorDiscardTitle": "Discard this track?",
+  "trackEditorDiscardBody": "Nothing you've drawn will be kept.",
+  "trackEditorDiscardConfirm": "Discard",
+
+  "trackSessionsSection": "Sessions",
+  "trackSessionsEmpty": "No sessions recorded on this track yet.",
+  "trackSessionsShowAll": "Show all {count}",
+  "@trackSessionsShowAll": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "trackSessionsShowLatest": "Show only the latest",
   "trackMapSelect": "Use this layout",
   "trackMapOpenSemantics": "Preview {name} on the map",
   "@trackMapOpenSemantics": {
@@ -183,13 +276,20 @@
   "sessionsEmptyTitle": "No sessions recorded",
   "sessionsEmptyBody": "Pick a track, connect your adapter and your first session will show up here.",
 
-  "sessionsSearchHint": "Search sessions",
+  "sessionsSearchHint": "Search track or layout",
   "sessionsSearchClear": "Clear search",
   "sessionsLoadingTitle": "Loading sessions",
   "sessionsLoadingBody": "Fetching your session history. This happens once.",
   "sessionsNoMatchTitle": "No sessions match",
   "sessionsNoMatchBody": "Try a different search, or clear the filters you've set.",
-  "sessionsSyncFailed": "Couldn't refresh your sessions. Showing what's already on this device.",
+  "sessionsRemoveSheetTitle": "Delete this session?",
+  "sessionsRemoveSheetBody": "This can't be undone.",
+  "@sessionsRemoveSheetBody": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "sessionsRemoveConfirm": "Delete",
+  "sessionsRemoveFailed": "Couldn't delete that session. It's still there.",
+  "sessionsSwipeHint": "Swipe a session to delete it",
 
   "sessionsSortFilterAction": "Filter",
   "sessionsSortFilterTitle": "Filter",
@@ -216,11 +316,14 @@
   "sessionsUnknownTrack": "Unknown track",
   "sessionsScoring": "Scoring…",
 
+  "sessionsGroupPending": "Not uploaded yet",
+  "sessionsGroupUndated": "No date",
+
   "sessionsPendingWaiting": "Waiting",
   "sessionsPendingUploading": "Uploading",
   "sessionsPendingProcessing": "Processing",
-  "sessionsPendingLaps": "{count, plural, =1{1 lap} other{{count} laps}}",
-  "@sessionsPendingLaps": {
+  "sessionsLapCount": "{count, plural, =1{1 lap} other{{count} laps}}",
+  "@sessionsLapCount": {
     "placeholders": { "count": { "type": "int" } }
   },
   "sessionsPendingSheetTitle": "Not uploaded yet",
@@ -258,6 +361,12 @@
   "sessionSummaryOutLap": "Out lap",
   "sessionSummaryScoringTitle": "Scoring in progress",
   "sessionSummaryScoringBody": "Check back shortly — this can take a minute right after a session closes.",
+  "sessionSummaryUnscoredTitle": "No lap scoring",
+  "sessionSummaryUnscoredBody": "A {discipline} isn't timed against a start line, so there are no laps to score. The whole drive is below.",
+  "@sessionSummaryUnscoredBody": {
+    "description": "Shown instead of the scoring-in-progress state on a session that will never be scored. The placeholder is a lowercase discipline name from sessionTypeLower*.",
+    "placeholders": { "discipline": { "type": "String" } }
+  },
   "sessionSummaryLapNumber": "Lap {number}",
   "@sessionSummaryLapNumber": {
     "placeholders": { "number": { "type": "int" } }
@@ -386,16 +495,24 @@
     }
   },
 
+  "sessionTypeSection": "Discipline",
+  "sessionTypeCircuit": "Circuit",
+  "sessionTypeHillClimb": "Hill climb",
+  "sessionTypeFreeDrive": "Free drive",
+  "sessionTypeDrag": "Drag",
+  "sessionTypeLowerCircuit": "circuit session",
+  "sessionTypeLowerHillClimb": "hill climb",
+  "sessionTypeLowerFreeDrive": "free drive",
+  "sessionTypeLowerDrag": "drag run",
+
+  "timerUntimedBody": "No lap timing, basic data logging only.",
+
   "lapTimerEmptyTitle": "No track selected",
   "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",
   "lapTimerChangeTrack": "Change track",
   "lapTimerNoStartLine": "no start line recorded",
   "lapTimerNoStartLineTitle": "This layout can't be timed",
   "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
-  "lapTimerPermissionTitle": "Location access needed",
-  "lapTimerPermissionBody": "Orion times your laps from your position, and keeps recording if the phone locks or you switch apps.",
-  "lapTimerPermissionAllow": "Allow location access",
-  "lapTimerPermissionSettings": "Open settings",
   "lapTimerStart": "Start session",
   "lapTimerPendingSection": "Not yet uploaded",
   "lapTimerPendingSubtitle": "{count} laps, {samples} points",
@@ -404,6 +521,11 @@
       "count": { "type": "int" },
       "samples": { "type": "int" }
     }
+  },
+  "lapTimerPendingSubtitleUntimed": "{samples} points",
+  "@lapTimerPendingSubtitleUntimed": {
+    "description": "The pending-upload line for a session with no lap timing, where the lap count would always read zero.",
+    "placeholders": { "samples": { "type": "int" } }
   },
   "lapTimerUploading": "Uploading…",
   "lapTimerUploadFailed": "Upload failed — {reason}",
@@ -415,15 +537,87 @@
   "lapTimerDiscardBody": "This recording hasn't been uploaded. Discarding it can't be undone.",
   "lapTimerDiscardConfirm": "Discard",
 
-  "stopwatchWaitingForFix": "Waiting for GPS…",
+  "timerReadyGps": "GPS",
+  "timerReadyVehicle": "Vehicle",
+  "timerReadySection": "Device status",
+  "timerReadyPhoneGps": "Phone GPS",
+  "timerReadyNotPaired": "Not paired",
+  "timerReadyAccuracyMetres": "±{metres} m",
+  "@timerReadyAccuracyMetres": {
+    "placeholders": { "metres": { "type": "int" } }
+  },
+  "timerReadyAccuracyFeet": "±{feet} ft",
+  "@timerReadyAccuracyFeet": {
+    "placeholders": { "feet": { "type": "int" } }
+  },
+  "timerReadySatellites": "{count} sats",
+  "@timerReadySatellites": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "timerReadyCharge": "{percent}%",
+  "@timerReadyCharge": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+
+  "timerTrackSection": "Selected track",
+  "timerTrackPickAnother": "To time laps somewhere else, pick a track from the Tracks tab.",
+  "timerTrackNearbyTitle": "You're at {name}",
+  "@timerTrackNearbyTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "timerTrackSwitch": "Switch",
+  "timerTrackSuggested": "Nearest track",
+  "timerTrackNotAtTrack": "No nearby tracks found",
+  "timerTrackDraw": "Create track?",
+  "timerTrackBestLap": "Best lap",
+
+  "timerFarTitle": "Location warning",
+  "timerFarBody": "It looks like you're not at the circuit yet. Session data may be inaccurate.",
+  "@timerFarBody": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "distance": { "type": "String" }
+    }
+  },
+  "timerFarStart": "Start anyway",
+
+  "timerStartWaitingFix": "Waiting for a GPS fix\u2026",
+
+  "timerPhoneGpsTitle": "Use your phone's GPS?",
+  "timerPhoneGpsBody": "Your {device} isn't sending anything right now. Your phone can time the session instead — it samples slower and less precisely, but it records.",
+  "@timerPhoneGpsBody": {
+    "placeholders": { "device": { "type": "String" } }
+  },
+  "timerPhoneGpsConfirm": "Use phone GPS",
+  "timerPhoneGpsWaitingTitle": "Finding you",
+  "timerPhoneGpsWaitingBody": "Keep the phone where it can see the sky. The session starts as soon as there's a fix.",
+  "timerPhoneGpsBlockedTitle": "Orion needs location",
+  "timerPhoneGpsNeedsPermission": "Orion needs background location access to record with the phone — a session keeps running with the screen off.",
+  "timerPhoneGpsNeedsService": "Location is switched off on this phone, so there's nothing to record from.",
+  "timerPhoneGpsAllow": "Allow location",
+  "timerPhoneGpsSettings": "Open settings",
+
+  "timerWarnTitle": "Start without your adapter?",
+  "timerWarnPhoneGps": "Your RaceBox isn't connected, so your phone's GPS will be used. It samples slower and less precisely.",
+  "timerWarnNoVehicle": "Your vehicle adapter isn't connected, so engine channels won't be recorded. Lap times are unaffected.",
+  "timerWarnStartAnyway": "Start anyway",
+  "timerWarnFix": "Check the adapter",
+
+  "stopwatchGpsAcquiring": "GPS\u2026",
+  "stopwatchGpsLost": "GPS lost",
   "stopwatchOutLap": "Out lap — cross the line to start timing",
   "stopwatchLastLap": "Last lap",
-  "stopwatchBestLap": "Best lap",
-  "stopwatchSessionTotal": "Session",
-  "stopwatchEnd": "End",
+  "stopwatchSessionBest": "Session best",
+  "stopwatchPersonalBest": "Personal best",
+  "stopwatchDelta": "Delta",
+  "stopwatchCurrentLap": "Current lap",
+  "stopwatchLap": "Lap",
+  "stopwatchTotal": "Total",
+  "stopwatchStop": "Stop",
   "stopwatchEndConfirmTitle": "End this session?",
   "stopwatchEndConfirmBody": "Your laps so far will be saved and uploaded when you have a connection.",
   "stopwatchEndConfirmAction": "End session",
+  "stopwatchEndConfirmCancel": "Keep driving",
 
   "profileTitle": "Profile",
   "profileVehicleLabel": "Vehicle",
@@ -501,9 +695,28 @@
 
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
-  "settingsAppearanceSubtitle": "Theme and units",
-  "settingsRecording": "Recording",
-  "settingsRecordingSubtitle": "OBD channels",
+  "gpsSourceTitle": "GPS",
+  "gpsSourceIntro": "Choose which receiver a session records from.",
+  "gpsSourceNoRaceBoxTitle": "No RaceBox paired",
+  "gpsSourceNoRaceBoxBody": "Pair one to improve GPS accuracy.",
+  "gpsSourcePhoneRate": "1 Hz",
+  "gpsSourceRaceBoxRate": "25 Hz",
+  "gpsStatusAcquiring": "Acquiring",
+  "gpsStatusWeakFix": "Weak fix",
+  "gpsStatusNotConnected": "Not connected",
+  "gpsAccuracyLabel": "Accuracy",
+  "gpsSatellitesLabel": "Satellites",
+  "gpsFixLabel": "Fix",
+  "gpsFixThreeD": "3D",
+  "gpsFixTwoD": "2D",
+  "gpsValueUnknown": "—",
+  "gpsSignalSemantics": "Signal {lit} of {total}",
+  "@gpsSignalSemantics": {
+    "placeholders": {
+      "lit": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "settingsTheme": "Theme",
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
@@ -513,7 +726,6 @@
   "settingsUnitsMetric": "Metric · km/h, cm, kg",
 
   "settingsAccount": "Account",
-  "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAccountEmailLabel": "Email",
   "settingsChangePassword": "Change password",
   "settingsChangePasswordSentTitle": "Check your inbox",
@@ -523,11 +735,10 @@
   },
   "settingsDeleteAccount": "Delete account",
   "settingsDeleteAccountSheetTitle": "Delete your account?",
-  "settingsDeleteAccountSheetBody": "This permanently removes your Orion account and everything tied to it. This can't be undone.",
+  "settingsDeleteAccountSheetBody": "This permanently removes your account.",
   "settingsDeleteAccountConfirm": "Delete account",
 
   "settingsAbout": "About",
-  "settingsAboutSubtitle": "Version and legal",
   "settingsAboutLegalNotice": "Legal Notice",
   "settingsAboutTermsOfService": "Terms of Service",
   "settingsAboutPrivacyPolicy": "Privacy Policy",
@@ -555,61 +766,76 @@
   "devicesAddAction": "Add device",
   "devicesStatusConnected": "Connected",
   "devicesStatusConnecting": "Connecting",
-  "devicesStatusDisconnected": "Not connected",
-  "devicesMacLabel": "MAC {address}",
-  "@devicesMacLabel": {
-    "placeholders": { "address": { "type": "String" } }
+  "devicesStatusDisconnected": "Disconnected",
+  "devicesBatteryLabel": "Battery",
+  "devicesBatteryPercent": "{percent}%",
+  "@devicesBatteryPercent": {
+    "placeholders": { "percent": { "type": "int" } }
   },
-  "devicesIdentifierLabel": "ID {identifier}",
-  "@devicesIdentifierLabel": {
-    "description": "Used when the identifier is not a MAC address, which is every iOS device that doesn't publish its own serial. Labelling a CoreBluetooth UUID as a MAC would be wrong.",
-    "placeholders": { "identifier": { "type": "String" } }
-  },
+  "devicesBatteryChargingDetail": "Charging",
+  "devicesBatteryLowHint": "Charge this before your next session.",
   "devicesRemoveSheetTitle": "Remove this device?",
   "devicesRemoveSheetBody": "{name} will be unpaired from your account. You can add it again at any time.",
   "@devicesRemoveSheetBody": {
     "placeholders": { "name": { "type": "String" } }
   },
   "devicesRemoveConfirm": "Remove",
-  "devicesRemoveFailed": "Couldn't remove that device. It's still paired.",
-  "devicesForgetHint": "Also forget this device in your phone's Bluetooth settings to finish removing it.",
+  "devicesRemoveFailed": "Couldn't remove that device.",
+  "devicesPendingSync": "Waiting to sync",
+  "devicesQueueRejected": "A change you made offline was refused: {reason}",
+  "@devicesQueueRejected": {
+    "placeholders": { "reason": { "type": "String" } }
+  },
   "devicesSwipeHint": "Swipe a device to remove it",
   "devicesTypeRaceBoxMini": "RaceBox Mini",
   "devicesTypeVeepeak": "VEEPEAK",
   "devicesTypeUnknown": "Unsupported device",
+  "devicesRoleRaceBoxMini": "GPS lap timer",
+  "devicesRoleVeepeak": "OBD-II adapter",
 
-  "devicesDetailTitle": "Device",
   "devicesConnectAction": "Connect",
-  "devicesConnectingLabel": "Looking for this device…",
-  "devicesConnectedLabel": "Ready to record.",
-  "devicesDisconnectedLabel": "Orion will try to reconnect the next time it starts.",
-  "devicesChannelsAction": "Engine channels",
-  "devicesRepairTitle": "Can't find this device",
-  "devicesRepairBody": "If you removed it from your phone's Bluetooth settings, Orion may no longer recognise it. Pairing it again fixes that.",
-  "devicesRepairAction": "Pair again",
-  "devicesRepairSheetTitle": "Pair this device again?",
-  "devicesRepairSheetBody": "{name} will be unpaired, then Orion will scan for it. Your recorded sessions aren't affected.",
-  "@devicesRepairSheetBody": {
+  "devicesDisconnectAction": "Disconnect",
+  "devicesPairAction": "Pair {name}",
+  "@devicesPairAction": {
+    "description": "Row that starts the pairing flow for a kind of hardware nothing is paired for yet.",
     "placeholders": { "name": { "type": "String" } }
   },
-  "devicesRepairConfirm": "Unpair and scan",
+  "devicesInfoAction": "Device info",
+  "devicesRemoveAction": "Remove device",
+  "devicesInfoTitle": "Device Info",
+  "devicesNameLabel": "Name",
+  "devicesStatusLabel": "Status",
+  "devicesGpsSignalLabel": "GPS signal",
+  "devicesSerialNumberLabel": "Serial number",
+  "devicesModelLabel": "Model",
+  "devicesFirmwareLabel": "Firmware revision",
+  "devicesHardwareLabel": "Hardware revision",
+  "devicesManufacturerLabel": "Manufacturer",
+  "devicesDeviceIdLabel": "Device ID",
+  "devicesValuePlaceholder": "--",
+
+  "bluetoothOffSheetTitle": "Bluetooth is off",
+  "bluetoothOffSheetBody": "Orion needs Bluetooth to reach your timing hardware. Turn it on in Settings, then try again.",
+  "bluetoothAccessSheetTitle": "Bluetooth access is off",
+  "bluetoothAccessSheetBody": "Orion needs Bluetooth access to find your hardware. You can turn it back on in Settings.",
+  "bluetoothUnsupportedSheetTitle": "No Bluetooth here",
+  "bluetoothSettingsAction": "Open Settings",
 
   "pairingTitle": "Add a device",
+  "pairingScanTitle": "Pair device",
   "pairingPickTypeTitle": "What are you pairing?",
+  "pairingPickTypeBody": "Pick the device that you want to pair.",
   "pairingScanningLabel": "Scanning…",
+  "pairingScanDoneLabel": "Scan finished",
   "pairingRescanAction": "Scan again",
-  "pairingNoDevicesTitle": "Nothing found",
-  "pairingNoDevicesBody": "Make sure the device is powered on and within a few metres, then scan again.",
+  "pairingSearchingTitle": "Looking for devices",
+  "pairingSearchingBody": "Keep the device powered on and within a few meters.",
+  "pairingNoDevicesTitle": "No devices found",
+  "pairingNoDevicesBody": "Check if the device is powered on and nearby, then scan again.",
   "pairingConnectingLabel": "Connecting to {name}…",
   "@pairingConnectingLabel": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "pairingPermissionTitle": "Bluetooth access",
-  "pairingPermissionBody": "Orion uses Bluetooth to find and read your timing hardware. It never scans in the background.",
-  "pairingPermissionAllow": "Allow Bluetooth",
-  "pairingPermissionSettings": "Open settings",
-  "pairingAdapterOffTitle": "Bluetooth is off",
-  "pairingAdapterOffBody": "Turn Bluetooth on to pair a device.",
   "pairingAlreadyPaired": "That device is already paired.",
   "pairingTypeAlreadyPaired": "You already have one of these paired. Remove it first.",
   "devicesAlreadyPaired": "Already paired",
@@ -619,8 +845,31 @@
   },
   "pairingComingSoon": "Support for this device is coming soon.",
 
+  "obdTitle": "OBD-II",
   "obdChannelsTitle": "Engine channels",
+  "obdNoAdapterBody": "Pair an OBD-II adapter to log engine data alongside your laps.",
   "obdChannelsIntro": "Channels are read one at a time over the adapter, so fewer of them means each is read more often.",
+  "obdAdapterNotPaired": "No adapter paired",
+  "obdAdapterNotConnected": "Not connected",
+  "obdChannelsOnLabel": "Channels on",
+  "obdChannelsOnValue": "{on}/{total}",
+  "@obdChannelsOnValue": {
+    "placeholders": {
+      "on": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "obdChannelReading": "{value} {unit}",
+  "@obdChannelReading": {
+    "placeholders": {
+      "value": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "obdChannelEdit": "Edit {channel}",
+  "@obdChannelEdit": {
+    "placeholders": { "channel": { "type": "String" } }
+  },
   "obdChannelsStandard": "Standard",
   "obdChannelsCustom": "Custom",
   "obdChannelsAdd": "Add a channel",
@@ -664,9 +913,725 @@
   "obdChannelInvalidNumber": "That is not a number.",
   "obdChannelDuplicateName": "A channel already uses that name.",
 
-  "stopwatchObdLive": "OBD",
-  "stopwatchObdConnecting": "OBD…",
-  "stopwatchObdLost": "OBD lost",
+  "stopwatchDebugDistance": "{metres} m to line",
+  "@stopwatchDebugDistance": {
+    "description": "Crossing-detector scaffolding on the running timer. Debug builds only — not shipped copy, and not worth translating.",
+    "placeholders": { "metres": { "type": "String" } }
+  },
+  "stopwatchDebugCounts": "{crossings} crossings · lap {lap}",
+  "@stopwatchDebugCounts": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": {
+      "crossings": { "type": "int" },
+      "lap": { "type": "int" }
+    }
+  },
+  "stopwatchDebugFix": "{speed} mph · ±{accuracy} m",
+  "@stopwatchDebugFix": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": {
+      "speed": { "type": "String" },
+      "accuracy": { "type": "String" }
+    }
+  },
+  "stopwatchDebugLastCrossing": "last crossing {time}",
+  "@stopwatchDebugLastCrossing": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "stopwatchDebugStride": "{metres} m every {seconds} s",
+  "@stopwatchDebugStride": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": {
+      "metres": { "type": "String" },
+      "seconds": { "type": "String" }
+    }
+  },
+  "stopwatchDebugCrossedAt": "at {latitude}, {longitude}",
+  "@stopwatchDebugCrossedAt": {
+    "description": "Debug scaffolding. See stopwatchDebugDistance.",
+    "placeholders": {
+      "latitude": { "type": "String" },
+      "longitude": { "type": "String" }
+    }
+  },
+  "stopwatchDebugAwaitingFix": "waiting for the first fix",
+  "stopwatchDebugCrossed": "CROSSED",
+  "stopwatchDebugFirstFix": "first fix — no segment yet",
+  "stopwatchDebugOutOfOrder": "fix out of order",
+  "stopwatchDebugInaccurate": "fix too inaccurate to judge",
+  "stopwatchDebugTooSlow": "below the minimum speed",
+  "stopwatchDebugNoIntersection": "not across the line",
+  "stopwatchDebugTooSoon": "too soon after the last crossing",
+  "stopwatchDebugWrongWay": "crossed the wrong way",
 
-  "comingSoonLabel": "Coming soon"
+  "scorePace": "Pace",
+  "scoreConsistency": "Consistency",
+  "scoreControl": "Control",
+  "scoreImprovement": "Improvement",
+  "scoreOverall": "Overall",
+  "scoresSection": "Scores",
+  "scoresBreakdownSection": "Breakdown",
+  "scoreValue": "{score} out of 10",
+  "@scoreValue": {
+    "description": "Screen-reader label for one score bar.",
+    "placeholders": { "score": { "type": "String" } }
+  },
+  "scoreUnavailable": "Not scored",
+  "scoreVersionLegacy": "Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.",
+  "scoresInfoLabel": "Score details",
+  "scoresInfoTitle": "How scores are calculated",
+  "scoresInfoBody": "What each score measures.",
+  "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",
+  "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
+  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.",
+  "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
+
+  "scoreReasonNoLaps": "Not applicable to a free drive",
+  "scoreReasonInsufficientLaps": "Needs at least {count} clean laps",
+  "@scoreReasonInsufficientLaps": {
+    "description": "Consistency needs 3, Improvement 4.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "scoreReasonInsufficientLapsGeneric": "Not enough clean laps",
+  "scoreReasonInsufficientSamples": "Not enough telemetry",
+  "scoreReasonNoReference": "No personal best here yet",
+  "scoreReasonNoGripEnvelope": "Not enough cornering data",
+  "scoreReasonLowConfidence": "Recording quality too low for an overall score",
+  "scoreReasonNoSubscores": "Not enough data to score this session",
+  "scoreReasonUnknown": "Not enough data for this one",
+
+  "summaryTheoreticalTitle": "You had a {theoretical} in you",
+  "@summaryTheoreticalTitle": {
+    "description": "The headline pairing: the lap the segments say was available.",
+    "placeholders": { "theoretical": { "type": "String" } }
+  },
+  "summaryTheoreticalBody": "You drove {actual} — {gap}s away, spread across the lap.",
+  "@summaryTheoreticalBody": {
+    "placeholders": {
+      "actual": { "type": "String" },
+      "gap": { "type": "String" }
+    }
+  },
+  "summaryTheoreticalLabel": "Theoretical best",
+  "summaryActualLabel": "Best lap",
+  "summaryExecution": "{percent}% executed",
+  "@summaryExecution": {
+    "description": "theoretical_best / best_lap: can the driver string it together.",
+    "placeholders": { "percent": { "type": "String" } }
+  },
+
+  "freeDriveTitle": "Free drive",
+  "freeDriveBody": "No laps to time, so there is nothing to score against. Here is the drive.",
+  "freeDriveDistance": "Distance",
+  "freeDriveDuration": "Duration",
+  "freeDrivePeakG": "Peak G",
+
+  "opportunitiesSection": "Where the time is",
+  "opportunitiesEmptyTitle": "Not available at this track",
+  "opportunitiesEmptyBody": "This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.",
+  "opportunitiesSegment": "Segment {number}",
+  "@opportunitiesSegment": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "opportunitiesAvailable": "{seconds}s available",
+  "@opportunitiesAvailable": {
+    "description": "Median minus best through this segment: time the driver has already proved they can find.",
+    "placeholders": { "seconds": { "type": "String" } }
+  },
+  "opportunitiesBacking": "over {count, plural, =1{1 clean lap} other{{count} clean laps}}",
+  "@opportunitiesBacking": {
+    "description": "A ranking built on two laps deserves visibly less trust than one built on twelve.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "opportunitiesBestOnLap": "best on lap {number}",
+  "@opportunitiesBestOnLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "opportunitiesSeeAll": "All segments",
+  "opportunitiesSourceCorners": "Segments are derived from this layout's corners — one corner each — rather than from authored split lines.",
+
+  "lapQualityClean": "Clean",
+  "lapQualityOut": "Out lap",
+  "lapQualityIn": "In lap",
+  "lapQualityTraffic": "Traffic",
+  "lapQualityIncident": "Incident",
+  "lapQualityInvalid": "Invalid",
+  "lapQualityUnclassified": "Unjudged",
+  "lapQualitySheetTitle": "Lap {number}",
+  "@lapQualitySheetTitle": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "lapQualityCleanBody": "A representative flying lap. Everything comparative is measured on these.",
+  "lapQualityOutBody": "Lap 0, or a lap that started from rest.",
+  "lapQualityInBody": "Never closed by a finish-line crossing — whatever happened between the last crossing and the timer stopping.",
+  "lapQualityTrafficBody": "Slow in one or two segments and normal elsewhere: lost to something other than the driving.",
+  "lapQualityIncidentBody": "A segment far slower than the rest, with a speed collapse inside it — a spin or an off.",
+  "lapQualityInvalidBody": "The telemetry on this lap can't be trusted.",
+  "lapQualityUnclassifiedBody": "This lap hasn't been judged. Older sessions were recorded before laps were classified, and an unjudged lap is not the same as a clean one.",
+
+  "deltaTitle": "Lap comparison",
+  "deltaAction": "Compare",
+  "deltaLapLabel": "Lap {number}",
+  "@deltaLapLabel": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "deltaAgainstSessionBest": "vs session best",
+  "deltaAgainstPersonalBest": "vs your personal best",
+  "deltaAgainstLap": "vs lap {number}",
+  "@deltaAgainstLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "deltaReferenceSheetTitle": "Compare against",
+  "deltaReferenceSessionBest": "Session best",
+  "deltaReferenceSessionBestDetail": "The quickest clean lap of this session",
+  "deltaReferencePersonalBest": "Your personal best",
+  "deltaReferencePersonalBestDetail": "Your record at this layout, whichever session set it",
+  "deltaReferenceNamedLap": "Pick a lap",
+  "deltaReferenceNamedLapDetail": "Any other clean lap in this session",
+  "deltaReferenceFromOtherSession": "This reference comes from an earlier session.",
+  "deltaAxisDistance": "Distance",
+  "deltaAxisDelta": "Delta",
+  "deltaAhead": "{delta}s ahead over the shared distance",
+  "@deltaAhead": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "deltaBehind": "{delta}s behind over the shared distance",
+  "@deltaBehind": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "deltaLevel": "Dead level over the shared distance",
+  "deltaSpeedSeries": "Speed",
+  "deltaReferenceSpeedSeries": "Reference",
+  "deltaMapLegendLap": "This lap",
+  "deltaMapLegendReference": "Reference",
+  "deltaReadoutAt": "at {distance}",
+  "@deltaReadoutAt": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "deltaDistanceMetres": "{value} m",
+  "@deltaDistanceMetres": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "deltaDistanceFeet": "{value} ft",
+  "@deltaDistanceFeet": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+
+  "analysisNoRacingLine": "Lap comparison isn't available at this track yet. This layout has no racing line, so two laps can't be lined up against each other.",
+  "analysisInvalidComparison": "Those two laps can't be compared — they don't cover the same stretch of track.",
+  "analysisNoCleanLaps": "Not enough clean laps to compare.",
+  "analysisNotAvailableHere": "This analysis isn't available on the server yet.",
+  "analysisEmptyHere": "Not available at this track",
+
+  "cornersTitle": "Corners",
+  "cornersAction": "Corners",
+  "cornersSection": "Corners",
+  "cornersEmptyTitle": "Not available at this track",
+  "cornersEmptyBody": "This layout has no corners recorded, so there is nothing to measure a corner against.",
+  "cornerLabel": "Corner {number}",
+  "@cornerLabel": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "cornerDeficit": "{speed} down",
+  "@cornerDeficit": {
+    "description": "Corners are ranked in speed, not seconds: '4 mph down in T3' is an instruction, '0.2s down' is only a diagnosis. Never convert this to a time.",
+    "placeholders": { "speed": { "type": "String" } }
+  },
+  "cornerOnPace": "At your best here",
+  "cornerApexBest": "Best apex",
+  "cornerApexMedian": "Typical apex",
+  "cornerBrakePoint": "Brake point",
+  "cornerBrakePointBest": "Best lap",
+  "cornerBrakePointMedian": "Typical",
+  "cornerBrakePointLater": "{distance} later on your best lap",
+  "@cornerBrakePointLater": {
+    "description": "brake_point_m counts metres BEFORE the apex, so fewer metres is a later brake point.",
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "cornerBrakePointEarlier": "{distance} earlier on your best lap",
+  "@cornerBrakePointEarlier": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "cornerBrakePointSame": "Same brake point on both",
+  "cornerBrakePointUnknown": "No braking detected here",
+  "cornerApexEarly": "You reach minimum speed {distance} before the apex — that's turning in early.",
+  "@cornerApexEarly": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "cornerApexLate": "You reach minimum speed {distance} past the apex.",
+  "@cornerApexLate": {
+    "placeholders": { "distance": { "type": "String" } }
+  },
+  "cornerApexOnPoint": "You reach minimum speed right at the apex.",
+  "cornerApexYours": "Your apex",
+  "cornerApexConfig": "The layout's apex",
+  "cornerExitAccel": "Time accelerating out",
+  "cornerExitAccelInferred": "Inferred from acceleration, not read from the throttle. A real throttle trace needs an OBD adapter.",
+  "cornerEntrySpeed": "Entry",
+  "cornerExitSpeed": "Exit",
+  "cornerMinSpeed": "Apex",
+  "cornerMaxLatG": "Peak lateral",
+  "cornerMaxBrakeG": "Peak braking",
+  "cornerGForce": "{value}G",
+  "@cornerGForce": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "cornerLapsMeasured": "{count, plural, =1{1 clean lap} other{{count} clean laps}}",
+  "@cornerLapsMeasured": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "segmentsTitle": "Segments",
+  "segmentsEmptyTitle": "Not available at this track",
+  "segmentsEmptyBody": "This layout has no split lines or corners recorded, so the lap can't be divided.",
+  "segmentsMatrixHint": "Each bar is one lap, split by segment. Your quickest time in each is highlighted.",
+  "segmentsBestBadge": "Best",
+  "segmentsLapLabel": "Lap {number}",
+  "@segmentsLapLabel": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+
+  "historyTitle": "Your bests",
+  "historyAction": "Your bests",
+  "menuHistory": "Your bests",
+  "historyEmptyTitle": "No personal bests yet",
+  "historyEmptyBody": "A clean lap at any layout becomes your record there. Record a session and this fills in.",
+  "historyNoVehicle": "No vehicle recorded",
+  "historyNoVehicleDetail": "Laps recorded without a car are kept apart — a time in an unknown car isn't comparable to one in a known car.",
+  "historyAchieved": "Set {date}",
+  "@historyAchieved": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "historyLapNumber": "Lap {number}",
+  "@historyLapNumber": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "progressTitle": "Progress",
+  "progressEmptyTitle": "Nothing to plot yet",
+  "progressEmptyBody": "Only sessions with at least one clean lap appear here — a session spent in traffic isn't evidence about pace.",
+  "progressPersonalBest": "Personal best",
+  "progressImprovedBy": "{delta}s faster than your first session here",
+  "@progressImprovedBy": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "progressSlowerBy": "{delta}s off your first session here",
+  "@progressSlowerBy": {
+    "placeholders": { "delta": { "type": "String" } }
+  },
+  "progressSingleSession": "One session so far. A second one gives this a direction.",
+  "progressSessionCount": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@progressSessionCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "ggTitle": "Grip",
+  "ggAction": "Grip",
+  "ggEmptyTitle": "No cornering data",
+  "ggEmptyBody": "This session's accelerometer data doesn't describe a usable friction circle.",
+  "ggPeakG": "Peak",
+  "ggRoundness": "Roundness",
+  "ggRoundnessExplainer": "How much of the friction circle the car used. This is the same figure the Control score reads — an X-shaped plot is the low score.",
+  "ggUnalignedTitle": "Axes are the phone's, not the car's",
+  "ggUnalignedBody": "The accelerometer frame couldn't be rotated into the car's, so this plot is turned by however the phone was mounted. Read the shape's size, not its angle.",
+  "ggAlignedConfidence": "Axes aligned to the car ({percent}% fit).",
+  "@ggAlignedConfidence": {
+    "placeholders": { "percent": { "type": "String" } }
+  },
+  "ggAxisBraking": "Braking",
+  "ggAxisAccel": "Power",
+  "ggAxisLeft": "Left",
+  "ggAxisRight": "Right",
+
+  "traceTitle": "Track map",
+  "traceAction": "Track map",
+  "traceChannelSpeed": "Speed",
+  "traceChannelLatG": "Lateral G",
+  "traceEmptyTitle": "No trace to draw",
+  "traceEmptyBody": "This session has no positioned samples for that channel.",
+  "traceLatGNeedsAlignment": "Lateral G is measured in the phone's own axes on this session, so the colours are approximate.",
+  "traceWholeSession": "Whole session",
+  "traceScaleLow": "{value} low",
+  "@traceScaleLow": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "traceScaleHigh": "{value} high",
+  "@traceScaleHigh": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+
+  "analysisMenuTitle": "Analysis",
+  "analysisMenuAction": "Analysis",
+
+  "comingSoonLabel": "Coming soon",
+
+  "sessionsEmptyAction": "Start timing",
+  "sessionsErrorTitle": "Couldn't load sessions",
+  "sessionsErrorBody": "Check your connection and try again. Sessions recorded on this phone are still safe.",
+  "actionTryAgain": "Try again",
+  "sessionsFilterSemantic": "Filter sessions",
+
+  "summaryBestLapLabel": "best lap",
+  "summaryAvgSpeed": "Avg speed",
+  "summaryAvgLap": "Avg lap",
+  "summaryMaxG": "Max G",
+  "summaryGForce": "{g}g",
+  "@summaryGForce": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryDriverScore": "Driver score",
+  "summaryLapTimes": "Lap times",
+  "summaryCoaching": "Coaching",
+  "summaryMoreOptions": "More options",
+  "summaryExport": "Export data",
+  "summaryDelete": "Delete session",
+  "summaryDeleteFailed": "Couldn't delete this session. It's still here.",
+  "summaryContext": "{date} · {layout}",
+  "@summaryContext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "layout": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreOutOfTen": "/ 10",
+  "scoreHeadline": "{strong}, not {weak}",
+  "@scoreHeadline": {
+    "placeholders": {
+      "strong": {
+        "type": "String"
+      },
+      "weak": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreHeadlineEven": "Even across the board",
+  "scoreTraitPace": "quick",
+  "scoreTraitConsistency": "consistent",
+  "scoreTraitControl": "smooth",
+  "scoreTraitImprovement": "improving",
+  "scoreSinceLastVisit": "{delta} since your last visit",
+  "@scoreSinceLastVisit": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreNotePaceOff": "Best lap is {percent} off the track reference.",
+  "@scoreNotePaceOff": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreNotePaceUnder": "Best lap is {percent} under the track reference.",
+  "@scoreNotePaceUnder": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreNoteConsistency": "±{spread}s around {mean}",
+  "@scoreNoteConsistency": {
+    "placeholders": {
+      "spread": {
+        "type": "String"
+      },
+      "mean": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreNoteControl": "Peak {g}g",
+  "@scoreNoteControl": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreNoteImprovementSlower": "{perLap}s slower each lap · {percent} slower by the end",
+  "@scoreNoteImprovementSlower": {
+    "placeholders": {
+      "perLap": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreNoteImprovementFaster": "{perLap}s faster each lap · {percent} faster by the end",
+  "@scoreNoteImprovementFaster": {
+    "placeholders": {
+      "perLap": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreFocusPaceLine": "Best lap {best} · {percent} off the track reference",
+  "@scoreFocusPaceLine": {
+    "placeholders": {
+      "best": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "scorePaceBestLaps": "Best laps",
+  "scorePaceThisSession": "This session",
+  "scorePaceTrackReference": "Track reference",
+  "scoreChartLapTime": "Lap time",
+  "scoreChartLap": "LAP",
+  "scoreChartLapNumber": "Lap {number}",
+  "@scoreChartLapNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "scoreLegendInRange": "In range",
+  "scoreLegendOutlier": "Outlier",
+  "scoreLegendBest": "Best",
+  "scoreLegendLap": "Lap",
+  "scoreChartExcluded": "Out lap and in lap are not included.",
+  "scoreConsistencyChart": "Lap times",
+  "scoreImprovementChart": "Lap trend",
+  "scoreControlChart": "G-G diagram",
+  "scoreLegendSamples": "Samples",
+  "scoreLegendPeak": "Peak {g}g",
+  "@scoreLegendPeak": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreLeastConsistent": "Least consistent",
+  "scoreNoLaps": "Not enough clean laps to chart.",
+  "lapTimesTitle": "Lap times",
+  "lapTimesLaps": "Laps",
+  "lapTimesSectors": "Sectors",
+  "lapTimesGapToBest": "Gap to best",
+  "lapTimesLegendWithin": "Within 0.5%",
+  "lapTimesLegendNear": "0.5–1.5% off",
+  "lapTimesLegendFar": "1.5%+ off",
+  "lapTimesColumnLap": "Lap",
+  "lapTimesColumnTime": "Time",
+  "lapTimesColumnDelta": "Δ best",
+  "coachingTitle": "Coaching",
+  "coachingSubtitle": "Lap {number}, your quickest",
+  "@coachingSubtitle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coachingToFind": "{seconds}s to find across the lap",
+  "@coachingToFind": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "coachingSector": "Sector {number}",
+  "@coachingSector": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coachingLoss": "+{seconds}s",
+  "@coachingLoss": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "coachingBackingLine": "Your best here was on lap {number}, over {count, plural, =1{1 clean lap} other{{count} clean laps}}.",
+  "@coachingBackingLine": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coachingNoLoss": "no time attributed",
+  "coachingFootnote": "Braking is inferred from deceleration, not read from the pedal.",
+  "coachingLoading": "Reading your laps…",
+  "coachingEmptyTitle": "Nothing to analyse yet",
+  "coachingEmptyBody": "This session has no completed racing laps with telemetry, so there's nothing to compare.",
+
+  "summaryLapCount": "{count} laps",
+  "@summaryLapCount": {"placeholders": {"count": {"type": "int"}}},
+  "scoreDetailTitle": "Driver score",
+
+  "tracksConfigCount": "{count, plural, =1{1 config} other{{count} configs}}",
+  "@tracksConfigCount": {"placeholders": {"count": {"type": "int"}}},
+
+  "tracksDistanceAway": "{distance} away",
+  "@tracksDistanceAway": {"placeholders": {"distance": {"type": "String"}}},
+
+  "timerTitle": "Timer",
+  "timerStartHint": "Timing starts when you first cross the line.",
+
+  "lapTimesGapSaturation": "2.0s+",
+  "lapTimesLegendBest": "Best",
+
+  "menuDevices": "Devices",
+
+  "settingsAppearanceSubtitle": "Theme and units",
+  "settingsAccountSubtitle": "Email, password and sign-out",
+  "settingsAboutSubtitle": "Version and legal",
+
+  "settingsUnitsImperialName": "Imperial",
+  "settingsUnitsImperialDetail": "mph, ft, lb",
+  "settingsUnitsMetricName": "Metric",
+  "settingsUnitsMetricDetail": "km/h, cm, kg",
+
+  "stopwatchGapToLast": "Gap to last lap",
+  "stopwatchGapToBest": "Gap to personal best",
+  "stopwatchBestLap": "Best lap",
+  "stopwatchSessionClock": "Session",
+  "stopwatchEndSession": "End session",
+  "stopwatchOutLapTitle": "Out lap",
+  "stopwatchOutLapHint": "Cross the line to start timing",
+  "stopwatchWaitingForGps": "Waiting for GPS…",
+  "stopwatchGpsSignalLost": "GPS signal lost",
+  "stopwatchGpsAcquiringLong": "Acquiring GPS…",
+
+  "trackLockedFailure": "Sessions have been recorded on this layout, so it can't be changed. Copy it and edit the copy instead.",
+  "wizardStepOf": "{step} of {count}",
+  "@wizardStepOf": {"placeholders": {"step": {"type": "int"}, "count": {"type": "int"}}},
+  "wizardBack": "Back",
+  "wizardNext": "Next",
+  "wizardBasicsTitle": "New track",
+  "wizardBasicsSubtitle": "Name it and tell us what runs there.",
+  "wizardLayoutBasicsTitle": "New layout",
+  "wizardLayoutBasicsSubtitle": "Name it and say how a lap runs.",
+  "wizardTrackName": "Track name",
+  "wizardLayoutName": "Layout name",
+  "wizardLayoutNameHint": "Main",
+  "wizardVehicle": "Vehicle",
+  "wizardVehicleBoth": "Car and kart",
+  "wizardVehicleNone": "Choose",
+  "wizardShape": "Shape",
+  "wizardShapeCircuit": "Circuit",
+  "wizardShapeCircuitDetail": "Start and finish at the same line",
+  "wizardShapeRoad": "Point to point",
+  "wizardShapeRoadDetail": "Hill climbs and sprints",
+  "wizardOutlineTitle": "Trace the outline",
+  "wizardOutlineSubtitle": "This is the shape every lap is timed against.",
+  "wizardDriveOption": "Drive a lap",
+  "wizardDriveBadge": "Most accurate",
+  "wizardDriveOptionBody": "Do one steady lap at the track. Your phone traces the outline as you go.",
+  "wizardDrawOption": "Draw on the map",
+  "wizardDrawOptionBody": "Tap along the circuit to trace it. Good for planning before you get there.",
+  "wizardDriveTitle": "Drive a lap",
+  "wizardDriveSubtitle": "Keep a steady pace and stay on your usual line.",
+  "wizardDriveTracing": "Tracing…",
+  "wizardDriveWaiting": "Waiting for GPS…",
+  "wizardDriveHint": "It finishes on its own when you get back to where you started.",
+  "wizardDriveHintRoad": "Drive from the start to the finish, then stop.",
+  "wizardDriveStop": "Stop and use this",
+  "wizardDrawTitle": "Draw on the map",
+  "wizardDrawSubtitle": "Pinch to zoom in on the circuit first.",
+  "wizardDrawUndo": "Undo",
+  "wizardDrawClose": "Close the loop",
+  "wizardDrawHint": "Tap along the middle of the track. The line smooths itself between points.",
+  "wizardStartTitle": "Start/finish line",
+  "wizardStartTitleRoad": "Start and finish",
+  "wizardStartSubtitle": "Tap the outline where the line is. It snaps across the track for you.",
+  "wizardPlaceStart": "Start",
+  "wizardPlaceFinish": "Finish",
+  "wizardDirection": "Direction",
+  "wizardReverse": "Reverse",
+  "wizardClockwise": "CW",
+  "wizardAnticlockwise": "CCW",
+  "wizardSectorsTitle": "Sectors",
+  "wizardSectorsSubtitle": "Splits divide the lap so you can see where time is won and lost.",
+  "wizardSectorLabel": "S{number}",
+  "@wizardSectorLabel": {"placeholders": {"number": {"type": "int"}}},
+  "wizardSectorsClear": "Clear",
+  "wizardSectorsHint": "Tap the outline to add a split. Tap a split to remove it. Optional — skip it and Orion uses equal thirds.",
+  "wizardReviewTitle": "Check it over",
+  "wizardReviewSubtitle": "You can change any of this until you record a session here.",
+  "wizardReviewLength": "Length",
+  "wizardReviewSectors": "Sectors",
+  "wizardReviewDirection": "Direction",
+  "wizardReviewCircuit": "{layout} · circuit",
+  "@wizardReviewCircuit": {"placeholders": {"layout": {"type": "String"}}},
+  "wizardReviewRoad": "{layout} · point to point",
+  "@wizardReviewRoad": {"placeholders": {"layout": {"type": "String"}}},
+  "wizardSaveTrack": "Save track",
+  "wizardSaveLayout": "Save layout",
+  "wizardTapHere": "Tap the map to place the line",
+  "layoutEditTitle": "Edit layout",
+  "layoutCopyTitle": "Copy layout",
+  "layoutEditName": "Name",
+  "layoutEditOutline": "Outline",
+  "layoutOutlineDriven": "Driven · {length}",
+  "@layoutOutlineDriven": {"placeholders": {"length": {"type": "String"}}},
+  "layoutOutlineDrawn": "Drawn · {length}",
+  "@layoutOutlineDrawn": {"placeholders": {"length": {"type": "String"}}},
+  "layoutOutlineNone": "Not traced",
+  "layoutEditStart": "Start/finish",
+  "layoutEditSectors": "Sectors",
+  "layoutEditNeedsOutline": "Trace the outline first",
+  "layoutDelete": "Delete layout",
+  "layoutDeleteTitle": "Delete this layout?",
+  "layoutDeleteBody": "{layout} will be removed from {track}.",
+  "@layoutDeleteBody": {"placeholders": {"layout": {"type": "String"}, "track": {"type": "String"}}},
+  "trackYourTrack": "Your track",
+  "trackCreatedByYou": "{types} · created by you",
+  "@trackCreatedByYou": {"placeholders": {"types": {"type": "String"}}},
+  "trackLayoutLabel": "Layout",
+  "trackLayoutEdit": "Edit",
+  "trackLayoutLocked": "Locked",
+  "trackLayoutCount": "{count, plural, =1{1 configuration} other{{count} configurations}}",
+  "@trackLayoutCount": {"placeholders": {"count": {"type": "int"}}},
+  "trackStatLength": "Length",
+  "trackStatSectors": "Sectors",
+  "trackStatCorners": "Corners",
+  "trackStatDirection": "Direction",
+  "trackNoSessionsTitle": "No sessions yet",
+  "trackNoSessionsBody": "Record one here and this layout locks, so your lap times always mean the same thing.",
+  "trackStartTiming": "Start timing",
+  "trackLockedTitle": "This layout is locked",
+  "trackLockedBody": "You have sessions on {layout}, and their lap times were measured against this outline. To change it, make a copy and edit that instead.",
+  "@trackLockedBody": {"placeholders": {"layout": {"type": "String"}}},
+  "trackLockedCopy": "Copy as a new layout",
+  "trackLockedNotNow": "Not now",
+  "trackMenuSemantics": "More",
+  "trackMenuEditLayout": "Edit layout",
+  "trackMenuAddLayout": "Add a layout",
+  "trackMenuEditTrack": "Track name and vehicle",
+  "trackMenuDeleteTrack": "Delete track",
+  "trackLayoutPickerTitle": "Layouts",
+
+  "trackEditTrackSubtitle": "Rename it, or change the vehicles it is for."
 }

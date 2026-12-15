@@ -6,11 +6,18 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/devices/presentation/device_detail_screen.dart';
+import 'package:orion/features/devices/presentation/device_kind_screen.dart';
 import 'package:orion/features/devices/presentation/devices_screen.dart';
+import 'package:orion/features/devices/presentation/pairing_screen.dart';
+import 'package:orion/features/devices/presentation/widgets/device_battery_readout.dart';
 import 'package:orion/features/devices/presentation/widgets/device_card.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/bluetooth_service.dart';
+import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
+import 'package:orion/services/bluetooth/discovered_device.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_notice.dart';
@@ -64,10 +71,12 @@ final Finder _sheetConfirm = find.descendant(
   matching: find.text('Remove'),
 );
 
-/// Text inside the open sheet. The device cards behind it carry the same type
-/// labels, so an unscoped finder matches twice.
-Finder _inSheet(String text) =>
-    find.descendant(of: find.byType(RlSheet), matching: find.text(text));
+/// Text on the pushed kind screen. The device cards on the list route behind
+/// it carry the same type labels, so an unscoped finder matches twice.
+Finder _onKindScreen(String text) => find.descendant(
+  of: find.byType(DeviceKindScreen),
+  matching: find.text(text),
+);
 
 /// Drags a card far enough left to arm the remove action, then releases.
 Future<void> _swipeToRemove(WidgetTester tester) async {
@@ -83,26 +92,40 @@ Future<void> _swipeToRemove(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('lists paired devices', (WidgetTester tester) async {
+  testWidgets('lists paired devices, named by what they are', (
+    WidgetTester tester,
+  ) async {
+    // The card carries the device type, not the name on the account row. An
+    // account holds one device per type, so the type is what tells two cards
+    // apart — and "My Veepeak" says nothing "VEEPEAK" does not. The name is
+    // still the first row of the detail screen, where there is room for it.
     await tester.pumpWidget(
       _host(
         script: <Object?>[
-          <Object?>[_deviceJson(), _deviceJson(id: 'device-2', name: 'Spare')],
+          <Object?>[
+            _deviceJson(),
+            _deviceJson(
+              id: 'device-2',
+              name: 'Spare',
+              mac: 'RACEBOX-3241059358',
+              type: 1,
+            ),
+          ],
         ],
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.byType(DeviceCard), findsNWidgets(2));
-    expect(find.text('My Veepeak'), findsOneWidget);
-    expect(find.text('Spare'), findsOneWidget);
+    expect(find.text('VEEPEAK'), findsOneWidget);
+    expect(find.text('RaceBox Mini'), findsOneWidget);
   });
 
   testWidgets('an empty list offers one way to add, not two', (
     WidgetTester tester,
   ) async {
-    // The empty state's button is the call to action here, so the app bar's
-    // `+` would sit beside it as a second affordance for the same thing.
+    // The empty state's button is the call to action here, so the floating
+    // `+` would be a second affordance for the same single thing.
     await tester.pumpWidget(_host(script: <Object?>[<Object?>[]]));
     await tester.pumpAndSettle();
 
@@ -110,7 +133,7 @@ void main() {
     expect(find.text('Add device'), findsOneWidget);
   });
 
-  testWidgets('a populated list gets the app bar plus back', (
+  testWidgets('a populated list gets the floating add button back', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -122,7 +145,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // No empty state to carry the action, so the `+` is the only one.
+    // No empty state to carry the action, so the FAB is the only one.
     expect(find.byIcon(Icons.add_rounded), findsOneWidget);
     expect(find.text('Add device'), findsNothing);
   });
@@ -137,9 +160,12 @@ void main() {
     expect(find.byType(DeviceCard), findsNothing);
   });
 
-  testWidgets('labels a MAC as a MAC and an opaque id as an identifier', (
+  testWidgets('never puts the hardware identifier on a card', (
     WidgetTester tester,
   ) async {
+    // A MAC address or a CoreBluetooth UUID is not something a driver can act
+    // on, and it cannot even tell two cards apart — an account holds one
+    // device per type. It used to be the third line on every card.
     await tester.pumpWidget(
       _host(
         script: <Object?>[
@@ -156,13 +182,75 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('MAC AA:BB:CC:DD:EE:FF'), findsOneWidget);
-    // The goldcrust trap, and the reason the label is chosen per device:
-    // calling a CoreBluetooth UUID a MAC address would be wrong.
-    expect(
-      find.text('ID E1F5A2B3-4C6D-4F1E-9A2B-7C3D5E8F1A2B'),
-      findsOneWidget,
+    expect(find.textContaining('AA:BB:CC:DD:EE:FF'), findsNothing);
+    expect(find.textContaining('E1F5A2B3-4C6D'), findsNothing);
+  });
+
+  testWidgets('a card reports charge once the device has sent some', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('AA:BB:CC:DD:EE:FF', DeviceLinkState.connected)
+      ..setBattery(
+        'AA:BB:CC:DD:EE:FF',
+        const DeviceBattery(percent: 64, isCharging: false),
+      );
+
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+        bluetooth: bluetooth,
+      ),
     );
+    await tester.pumpAndSettle();
+
+    expect(find.text('64%'), findsOneWidget);
+  });
+
+  testWidgets('a card with no reading shows no charge at all', (
+    WidgetTester tester,
+  ) async {
+    // Absence means "this device has not said", never "empty". A placeholder
+    // would be a guess about the one number a driver would act on.
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DeviceBatteryReadout), findsNothing);
+  });
+
+  testWidgets('charging outranks low, so a low number is not warned about', (
+    WidgetTester tester,
+  ) async {
+    // Connected, because the card only reports charge off a live link — a
+    // reading from a device that is no longer answering is stale.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..setLink('AA:BB:CC:DD:EE:FF', DeviceLinkState.connected)
+      ..setBattery(
+        'AA:BB:CC:DD:EE:FF',
+        const DeviceBattery(percent: 12, isCharging: true),
+      );
+
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The bolt carries "charging", not a second word beside the figure.
+    expect(find.text('12%'), findsOneWidget);
+    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
   });
 
   testWidgets('shows the live link state on the card', (
@@ -199,7 +287,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Not connected'), findsOneWidget);
+    expect(find.text('Disconnected'), findsOneWidget);
   });
 
   testWidgets('tapping a card opens that device', (WidgetTester tester) async {
@@ -331,8 +419,79 @@ void main() {
     expect(find.byType(RlEmptyState), findsNothing);
   });
 
+  testWidgets('adding a device with the radio off asks for it, once', (
+    WidgetTester tester,
+  ) async {
+    // The gate sits ahead of the kind screen: asking which device is being
+    // paired and only then admitting Bluetooth is off wastes the answer.
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..availabilityResult = BluetoothAvailability.adapterOff;
+    await tester.pumpWidget(
+      _host(
+        script: <Object?>[
+          <Object?>[_deviceJson()],
+        ],
+        bluetooth: bluetooth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bluetooth is off'), findsOneWidget);
+    expect(find.byType(DeviceKindScreen), findsNothing);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Cancelling means cancelling. It must not fall through to the scan.
+    expect(find.byType(RlSheet), findsNothing);
+    expect(find.byType(DeviceKindScreen), findsNothing);
+    expect(bluetooth.scanCount, 0);
+  });
+
+  testWidgets(
+    'picking a type pushes pairing on top of the kind screen, not in its '
+    'place',
+    (WidgetTester tester) async {
+      final FakeBluetoothService bluetooth = FakeBluetoothService(
+        scanResults: <DiscoveredDevice>[
+          const DiscoveredDevice(
+            platformId: 'aa:bb:cc:dd:ee:ff',
+            name: 'OBDII',
+            rssi: -55,
+            type: ApiDeviceType.veepeak,
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        _host(script: <Object?>[<Object?>[]], bluetooth: bluetooth),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Add device'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DeviceKindScreen), findsOneWidget);
+
+      await tester.tap(_onKindScreen('VEEPEAK'));
+      await tester.pumpAndSettle();
+
+      // Pushed on top of the picker, not in its place — a back gesture from
+      // here has somewhere other than the device list to land on. The picker
+      // is offstage (obscured by the opaque pairing route on top of it), so
+      // the finder has to be told not to skip it.
+      expect(find.byType(PairingScreen), findsOneWidget);
+      expect(
+        find.byType(DeviceKindScreen, skipOffstage: false),
+        findsOneWidget,
+      );
+    },
+  );
+
   group('one device per type', () {
-    testWidgets('the kind sheet greys out a type already paired', (
+    testWidgets('the kind screen greys out a type already paired', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -347,11 +506,11 @@ void main() {
       await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.byType(RlSheet), findsOneWidget);
+      expect(find.byType(DeviceKindScreen), findsOneWidget);
       // Disabled, not hidden: a driver who cannot find VEEPEAK in the list is
       // worse off than one who sees it greyed out and reads why.
-      expect(_inSheet('VEEPEAK'), findsOneWidget);
-      expect(_inSheet('Already paired'), findsOneWidget);
+      expect(_onKindScreen('VEEPEAK'), findsOneWidget);
+      expect(_onKindScreen('Already paired'), findsOneWidget);
     });
 
     testWidgets('tapping a paired type does nothing', (
@@ -368,12 +527,12 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
-      await tester.tap(_inSheet('VEEPEAK'));
+      await tester.tap(_onKindScreen('VEEPEAK'));
       await tester.pumpAndSettle();
 
-      // Still on the sheet — the row has no tap handler, so nothing was
+      // Still on the kind screen — the card has no tap handler, so nothing was
       // chosen and no pairing screen was pushed.
-      expect(find.byType(RlSheet), findsOneWidget);
+      expect(find.byType(DeviceKindScreen), findsOneWidget);
     });
 
     testWidgets('the free type is still selectable', (
@@ -391,9 +550,9 @@ void main() {
       await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
 
-      expect(_inSheet('Already paired'), findsOneWidget);
-      // One row disabled, one not — the rule is one of each, not one total.
-      expect(_inSheet('RaceBox Mini'), findsOneWidget);
+      expect(_onKindScreen('Already paired'), findsOneWidget);
+      // One card disabled, one not — the rule is one of each, not one total.
+      expect(_onKindScreen('RaceBox Mini'), findsOneWidget);
     });
 
     testWidgets('with every type paired the add action is disabled', (
@@ -419,9 +578,9 @@ void main() {
       await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
 
-      // Nothing left to pair, so the sheet never opens rather than opening
-      // with every row greyed out.
-      expect(find.byType(RlSheet), findsNothing);
+      // Nothing left to pair, so the kind screen never opens rather than
+      // opening with every card greyed out.
+      expect(find.byType(DeviceKindScreen), findsNothing);
     });
   });
 }

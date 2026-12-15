@@ -11,6 +11,7 @@ import 'package:orion/core/units/measured_acceleration.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
@@ -177,6 +178,36 @@ void main() {
       );
     });
 
+    test('the GPS link goes live on the first fix, and lost when the source '
+        'ends', () async {
+      // A RaceBox that goes flat on the back straight ends its stream and does
+      // not come back. Before this the phase stayed exactly where it was —
+      // running, timing a lap that would never close — and nothing on the
+      // screen said the receiver had stopped talking.
+      final ProviderContainer container = containerWith();
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+
+      expect(
+        container.read(sessionRecorderProvider).gpsLink,
+        GpsLinkState.acquiring,
+      );
+
+      await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1)]);
+      expect(
+        container.read(sessionRecorderProvider).gpsLink,
+        GpsLinkState.live,
+      );
+
+      await fixes.close();
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        container.read(sessionRecorderProvider).gpsLink,
+        GpsLinkState.lost,
+      );
+    });
+
     test('starting twice is a no-op', () async {
       final ProviderContainer container = containerWith();
       final SessionRecorder recorder = container.read(
@@ -211,6 +242,45 @@ void main() {
         expect(state.bestLap, isNull);
       },
     );
+
+    test('an out-lap on a 25 Hz receiver reaches lap 1', () async {
+      // The shape of a real track day: rolling out of the paddock, joining
+      // past the line, and only then coming round to it. Sampled at 25 Hz
+      // rather than the 1 Hz the tests above use, because that is what an
+      // external logger delivers and it is where the timing went wrong in the
+      // field — twenty-five fixes a second only differ from one another below
+      // the second, so a source that rounded them to whole seconds made the
+      // pair straddling the line look like a duplicate and the stopwatch sat
+      // on the out-lap for the whole session.
+      List<PositionFix> sweepAcross({required double from}) {
+        return <PositionFix>[
+          for (int i = 0; i < 25; i++)
+            fixAt(lng: -0.001 + i * 0.00008, seconds: from + i * 0.04),
+        ];
+      }
+
+      final ProviderContainer container = containerWith();
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(setup, now: origin);
+
+      // Out of the paddock, south of the gate and never touching it.
+      await drive(<PositionFix>[
+        fixAt(lng: -0.003, lat: -0.005, seconds: 1),
+        fixAt(lng: 0.003, lat: -0.005, seconds: 5),
+      ]);
+
+      final LapTimerState outLap = container.read(sessionRecorderProvider);
+      expect(outLap.phase, LapTimerPhase.armed);
+      expect(outLap.currentLapNumber, 0);
+
+      await drive(sweepAcross(from: 10));
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      expect(state.phase, LapTimerPhase.running);
+      expect(state.currentLapNumber, 1);
+      expect(state.lastLap, isNull);
+    });
 
     test('a completed lap is timed from crossing to crossing', () async {
       final ProviderContainer container = containerWith();
@@ -249,6 +319,128 @@ void main() {
       final LapTimerState state = container.read(sessionRecorderProvider);
       expect(state.lastLap!.milliseconds, greaterThan(firstBest));
       expect(state.bestLap!.milliseconds, firstBest);
+    });
+
+    test(
+      'the live delta is measured against the best lap, not the last',
+      () async {
+        final ProviderContainer container = containerWith();
+        await container
+            .read(sessionRecorderProvider.notifier)
+            .start(setup, now: origin);
+
+        // A 40 s lap, then a 60 s one. The slow lap is the most recent, and the
+        // quick one is the record.
+        await drive(passAt(10));
+        await drive(passAt(50));
+        await drive(passAt(110));
+
+        // Lap 3, at the record's pace: 39 s to the same point the best lap
+        // reached in 39 s, and the slow lap in 59.
+        await drive(<PositionFix>[fixAt(lng: -0.001, seconds: 149)]);
+
+        final Duration delta = container
+            .read(sessionRecorderProvider)
+            .liveDelta!;
+        expect(
+          delta.inMilliseconds,
+          closeTo(0, 500),
+          reason: 'against the previous lap this would read 20 s ahead',
+        );
+      },
+    );
+
+    test(
+      'projectedDelta moves between fixes, dead-reckoned from the last one',
+      () async {
+        final ProviderContainer container = containerWith();
+        final SessionRecorder recorder = container.read(
+          sessionRecorderProvider.notifier,
+        );
+        await recorder.start(setup, now: origin);
+
+        // A 40 s best lap (closes lap 1 and becomes the reference), then
+        // lap 2 running dead level with it — same shape as the delta test
+        // above, just watched between fixes instead of at one.
+        await drive(passAt(10));
+        await drive(passAt(50));
+        await drive(<PositionFix>[fixAt(lng: -0.001, seconds: 89)]);
+
+        final Duration atTheFix = recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 89)),
+          useAllTimeBest: false,
+        )!;
+        expect(atTheFix.inMilliseconds, closeTo(0, 500));
+
+        // Half a second on with no new fix: the car is assumed to have kept
+        // going at its last known speed, so the projection should have moved
+        // — this is the whole point, a number that isn't stuck between GPS
+        // updates.
+        final Duration halfASecondLater = recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 89, milliseconds: 500)),
+          useAllTimeBest: false,
+        )!;
+        expect(halfASecondLater, isNot(atTheFix));
+      },
+    );
+
+    test(
+      'projectedDelta stops extrapolating once a fix has gone stale',
+      () async {
+        final ProviderContainer container = containerWith();
+        final SessionRecorder recorder = container.read(
+          sessionRecorderProvider.notifier,
+        );
+        await recorder.start(setup, now: origin);
+
+        await drive(passAt(10));
+        await drive(passAt(50));
+        await drive(<PositionFix>[fixAt(lng: -0.001, seconds: 89)]);
+
+        final Duration atThreeSeconds = recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 92)),
+          useAllTimeBest: false,
+        )!;
+        final Duration atTenSeconds = recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 99)),
+          useAllTimeBest: false,
+        )!;
+
+        // Both are clamped to the same cap past the last fix, so a receiver
+        // that has actually gone quiet stops inventing distance rather than
+        // reporting an ever-growing lead.
+        expect(atTenSeconds, atThreeSeconds);
+      },
+    );
+
+    test('projectedDelta is null before any lap has a reference', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.start(setup, now: origin);
+
+      // Still on the out-lap — nothing to chase yet.
+      await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1)]);
+      expect(
+        recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 1, milliseconds: 200)),
+          useAllTimeBest: false,
+        ),
+        isNull,
+      );
+
+      // Lap 1 is running, but it is the only lap driven — the session-best
+      // reference does not exist until a lap has actually closed.
+      await drive(passAt(10));
+      await drive(<PositionFix>[fixAt(lng: -0.001, seconds: 30)]);
+      expect(
+        recorder.projectedDelta(
+          now: origin.add(const Duration(seconds: 30, milliseconds: 200)),
+          useAllTimeBest: false,
+        ),
+        isNull,
+      );
     });
 
     test('a faster lap becomes the session best and stamps when', () async {
@@ -870,6 +1062,115 @@ void main() {
       // Nothing stored, so the defaults are used — pairing an adapter is
       // enough to start logging without a trip to a settings screen.
       expect(bluetooth.obdRequests.single.channels, isNotEmpty);
+    });
+  });
+
+  group('an untimed session', () {
+    const LapTimerSetup freeDrive = LapTimerSetup.untimed(
+      sessionType: SessionType.freeDrive,
+    );
+
+    test(
+      'never leaves the out-lap, however many times it crosses a line',
+      () async {
+        final ProviderContainer container = containerWith();
+        final SessionRecorder recorder = container.read(
+          sessionRecorderProvider.notifier,
+        );
+
+        await recorder.start(freeDrive, now: origin);
+        // The same route that produces three timed laps on a circuit. With no
+        // start line there is no detector to offer it to, so none of it counts.
+        await drive(passAt(10));
+        await drive(passAt(30));
+        await drive(passAt(50));
+        await recorder.stop();
+
+        final LapTimerState state = container.read(sessionRecorderProvider);
+        expect(state.currentLapNumber, 0);
+        expect(state.lastLap, isNull);
+        expect(state.bestLap, isNull);
+
+        final RecordedSession? recording = await store.recordingById(
+          state.recordingId!,
+        );
+        expect(recording, isNotNull);
+        expect(recording!.sessionType, SessionType.freeDrive);
+        // Which is what makes the summary and playback screens work unchanged:
+        // one open "out lap" holding the whole drive.
+        expect(recording.lapCount, 0);
+
+        final List<RecordedSample> samples = await store.samplesFor(
+          state.recordingId!,
+        );
+        expect(samples, isNotEmpty);
+        expect(
+          samples.every((RecordedSample sample) => sample.lapNumber == 0),
+          isTrue,
+        );
+      },
+    );
+
+    test('stays armed rather than reaching the running phase', () async {
+      final ProviderContainer container = containerWith();
+
+      await container
+          .read(sessionRecorderProvider.notifier)
+          .start(freeDrive, now: origin);
+      await drive(passAt(10));
+
+      expect(
+        container.read(sessionRecorderProvider).phase,
+        LapTimerPhase.armed,
+      );
+    });
+
+    test('runs until stopped, however far it drives', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(freeDrive, now: origin);
+      // Well outside `circuit`, and for far longer than `boundsExitGrace`.
+      // A circuit session would have ended itself here; a free drive has no
+      // bounds to be outside of, because it has no track.
+      await drive(<PositionFix>[
+        fixAt(lng: 5, lat: 5, seconds: 10),
+        fixAt(lng: 5.01, lat: 5, seconds: 200),
+        fixAt(lng: 5.02, lat: 5, seconds: 400),
+      ]);
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      expect(state.phase.isRecording, isTrue);
+      expect(state.isOutsideBounds, isFalse);
+    });
+
+    // Not reachable from the UI — the chooser offers circuit and free drive
+    // only — but the wire contract allows it and the recorder must not assume
+    // otherwise, since Perseus keeps track and discipline independent.
+    test('an untimed session can still name a layout', () async {
+      final ProviderContainer container = containerWith();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+
+      await recorder.start(
+        const LapTimerSetup.untimed(
+          sessionType: SessionType.hillClimb,
+          trackConfigId: 'summit-point-club',
+        ),
+        now: origin,
+      );
+      await drive(passAt(10));
+      await recorder.stop();
+
+      final RecordedSession recording = (await store.recordingById(
+        container.read(sessionRecorderProvider).recordingId!,
+      ))!;
+      // Track and discipline are independent on the wire, and here.
+      expect(recording.trackConfigId, 'summit-point-club');
+      expect(recording.sessionType, SessionType.hillClimb);
     });
   });
 

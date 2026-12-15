@@ -70,6 +70,7 @@ class DioHttpService implements HttpService {
     required ResponseDecoder<T> decode,
     Map<String, Object?>? query,
     bool authenticated = true,
+    Duration? timeout,
   }) {
     return _send<T>(
       method: 'GET',
@@ -77,6 +78,7 @@ class DioHttpService implements HttpService {
       query: query,
       decode: decode,
       authenticated: authenticated,
+      timeout: timeout,
     );
   }
 

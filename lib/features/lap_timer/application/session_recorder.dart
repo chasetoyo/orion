@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../../../core/units/geo_bounds.dart';
+import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
+import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/database/database_providers.dart';
@@ -24,22 +26,57 @@ import 'derived_acceleration.dart';
 import 'lap_crossing_detector.dart';
 import 'lap_timer_state.dart';
 import 'live_delta.dart';
+import 'personal_best.dart';
 
-/// Everything the recorder needs to know about where it is.
+/// Everything the recorder needs to know about where it is, and what is being
+/// driven there.
+///
+/// Two shapes, and the discipline decides which. A circuit session has a line
+/// to time against and usually bounds to notice the car leaving through; the
+/// other three have neither, and the difference is not a degenerate case of
+/// the first — a hill climb with no start line is not a circuit session that
+/// is missing one.
 @immutable
 class LapTimerSetup {
+  /// A timed circuit session: a start line to cross, and a layout to file it
+  /// under.
+  ///
+  /// Unnamed because it is the overwhelmingly common one, and because every
+  /// caller that existed before the other disciplines did meant exactly this.
   const LapTimerSetup({
-    required this.trackConfigId,
-    required this.startLine,
+    required String this.trackConfigId,
+    required GeoSegment this.startLine,
     this.bounds,
-  });
+  }) : sessionType = SessionType.circuit;
 
-  final String trackConfigId;
-  final GeoSegment startLine;
+  /// A session with no lap timing: free drive, hill climb or drag.
+  ///
+  /// [trackConfigId] stays optional rather than forbidden. Perseus keeps the
+  /// two independent, and a hill climb run at a venue Orion knows is worth
+  /// filing under it even though nothing will be timed — what makes the
+  /// session untimed is the absence of a start line, not of a track.
+  const LapTimerSetup.untimed({required this.sessionType, this.trackConfigId})
+    : startLine = null,
+      bounds = null;
+
+  /// The discipline, chosen before recording started and sent verbatim to the
+  /// server. Never inferred from the fields below.
+  final SessionType sessionType;
+
+  /// Null on an untimed session that wasn't run at a known layout.
+  final String? trackConfigId;
+
+  /// Null on every untimed session — there is nothing to trigger against, so
+  /// the crossing detector is never armed and every sample stays on lap 0.
+  final GeoSegment? startLine;
 
   /// Null when the track's geometry doesn't locate it well enough to tell
-  /// when the car has left. Sessions then simply run until stopped by hand.
+  /// when the car has left, and always null without a track. Sessions then
+  /// simply run until stopped by hand.
   final GeoBounds? bounds;
+
+  /// Whether this session has laps to time. The recorder's one branch.
+  bool get timesLaps => startLine != null;
 }
 
 /// Records a session and times its laps.
@@ -64,11 +101,23 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// home doesn't record the journey.
   static const Duration boundsExitGrace = Duration(seconds: 90);
 
+  /// How often the crossing detector's verdict is logged while it keeps
+  /// saying the same thing. Debug builds only — see [_logCrossingReport].
+  static const Duration crossingLogInterval = Duration(seconds: 1);
+
   /// The smallest `elapsed_s` the backend will accept. Go's
   /// `binding:"required"` on a float64 rejects an exact `0.0` and fails the
   /// entire upload with an opaque 400, so the first sample of every session
   /// is floored to this.
   static const double minimumElapsedSeconds = 0.001;
+
+  /// How far past the last real fix [projectedDelta] will extrapolate. A
+  /// phone at ~1 Hz leaves under a second of genuine gap to cover; this is
+  /// slack for a slow tick, not licence to dead-reckon through a dropped
+  /// receiver.
+  static const Duration _maxProjection = Duration(milliseconds: 1500);
+
+  static const double metresPerSecondPerMph = 0.44704;
 
   StreamSubscription<PositionFix>? _subscription;
   LapCrossingDetector? _detector;
@@ -82,8 +131,31 @@ class SessionRecorder extends Notifier<LapTimerState> {
   PositionFix? _previousFix;
   DateTime? _lastInsideAt;
 
-  LapTrace? _referenceLap;
+  DateTime? _lastCrossingLogAt;
+  LapCrossingOutcome? _lastLoggedOutcome;
+
+  /// The lap the live delta is measured against: the quickest one driven so
+  /// far this session, not the one just finished.
+  ///
+  /// The previous lap used to hold this job, which made the delta a comment on
+  /// whatever happened last — a scruffy lap reset the bar and the next one read
+  /// green all the way round for matching it. The best lap is the only
+  /// reference a driver is actually chasing, and it is what the tile above the
+  /// readout names.
+  LapTrace? _bestLapTrace;
+
+  /// The fastest lap ever driven on this track configuration, seeded from
+  /// [personalBestReferenceProvider] when the session starts. Fixed for the
+  /// whole session — unlike [_bestLapTrace] it does not move when today beats
+  /// it, because the point of this reference is the record itself.
+  LapTrace? _personalBestTrace;
   LapTrace _currentLap = LapTrace();
+
+  /// The wall-clock instant and speed of the last fix folded into
+  /// [_currentLap], used only to dead-reckon [projectedDelta] between fixes —
+  /// never written into [LapTimerState] itself.
+  DateTime? _lastFixAt;
+  double? _lastFixSpeedMps;
 
   bool _disposed = false;
 
@@ -168,6 +240,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
       await _store.startRecording(
         id: id,
         trackConfigId: setup.trackConfigId,
+        sessionType: setup.sessionType,
         startedAt: startedAt,
       );
     } catch (error, stackTrace) {
@@ -178,13 +251,49 @@ class SessionRecorder extends Notifier<LapTimerState> {
     }
 
     _setup = setup;
-    _detector = LapCrossingDetector(startLine: setup.startLine);
+    // **Left null for an untimed session, and that is the whole mechanism.**
+    // With no detector `_applyCrossing` never fires, the phase never leaves
+    // `armed`, and every sample is written at `lapNumber == 0` — which is
+    // exactly what the summary and playback screens already expect from an
+    // out-lap, so a free drive needs nothing further from either of them.
+    final GeoSegment? startLine = setup.startLine;
+    _detector = startLine == null
+        ? null
+        : LapCrossingDetector(startLine: startLine);
+    if (kDebugMode && startLine != null) {
+      // Where the line actually is, once per session. A start line seeded a
+      // few hundred metres from where the driver expects it looks exactly like
+      // a detector that never fires, and only this tells them apart.
+      debugPrint(
+        'Orion/crossing: armed on ${setup.trackConfigId} · '
+        'start line ${startLine.a} → ${startLine.b}',
+      );
+    }
     _pending.clear();
     _lastFlushAt = startedAt;
     _previousFix = null;
     _lastInsideAt = startedAt;
-    _referenceLap = null;
+    _lastCrossingLogAt = null;
+    _lastLoggedOutcome = null;
+    _bestLapTrace = null;
     _currentLap = LapTrace();
+    _lastFixAt = null;
+    _lastFixSpeedMps = null;
+
+    // Whatever the pre-start screen already warmed sitting in the cache —
+    // never a fetch of its own. `ref.exists` is the guard for that: reading
+    // the provider outright would create and run it right here if nothing
+    // had, which is exactly the fetch this is meant to avoid. A session
+    // whose reference isn't warm yet simply starts with none, same as a
+    // first-ever visit to a track.
+    // …and nothing at all for an untimed session, which has no laps to
+    // compare and may not even name a layout to look one up by.
+    final String? configId = setup.timesLaps ? setup.trackConfigId : null;
+    final AutoDisposeFutureProviderFamily<LapTrace?, String> reference =
+        personalBestReferenceProvider;
+    _personalBestTrace = configId != null && ref.exists(reference(configId))
+        ? ref.read(reference(configId)).valueOrNull
+        : null;
 
     _set(
       LapTimerState(
@@ -203,9 +312,18 @@ class SessionRecorder extends Notifier<LapTimerState> {
         // Bluetooth on" rather than a shrug.
         _set(
           state.copyWith(
+            gpsLink: GpsLinkState.lost,
             failure: error is AppFailure ? error : const UnknownFailure(),
           ),
         );
+      },
+      // **A source that ends is a source that is gone**, and it does not come
+      // back: `raceBoxFixes` closes when the link drops and never reconnects.
+      // Nothing used to say so, so a logger that went flat on the back straight
+      // left a stopwatch counting up against a lap that would never close.
+      onDone: () {
+        if (!state.phase.isRecording) return;
+        _set(state.copyWith(gpsLink: GpsLinkState.lost));
       },
     );
 
@@ -218,14 +336,28 @@ class SessionRecorder extends Notifier<LapTimerState> {
   Future<void> stop({DateTime? now}) async {
     if (!state.phase.isRecording) return;
 
-    await _subscription?.cancel();
+    // Phase first, and the source let go without waiting on it.
+    //
+    // Awaiting the cancel is what made "End session" hang. A RaceBox stream
+    // that has not produced a fix yet is still inside its connect — a scan
+    // window is twelve seconds, and an absent device never finishes at all —
+    // and `cancel()` does not complete until that does. The screen sat there,
+    // the driver pressed End again, and each queued attempt eventually popped
+    // a route that was no longer there.
+    //
+    // Nothing is lost by not waiting: [_onFix] ignores everything once the
+    // phase is no longer recording, so a late fix arriving mid-teardown is
+    // already dropped.
+    final StreamSubscription<PositionFix>? fixes = _subscription;
     _subscription = null;
-    await _recordRetiredObdChannels();
-    await _obd?.stop();
-    _obd = null;
-
     final String? id = state.recordingId;
     _set(state.copyWith(phase: LapTimerPhase.finished));
+    unawaited(fixes?.cancel());
+
+    await _recordRetiredObdChannels();
+    unawaited(_obd?.stop());
+    _obd = null;
+
     if (id == null) return;
 
     await _flush(force: true);
@@ -263,20 +395,30 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (next.phase == LapTimerPhase.awaitingFix) {
       next = next.copyWith(phase: LapTimerPhase.armed, clearFailure: true);
     }
+    // A fix after a drop is the link coming back — which the RaceBox stream
+    // cannot do, but the phone's can, and either way the pill should stop
+    // saying it is gone.
+    if (next.gpsLink != GpsLinkState.live) {
+      next = next.copyWith(gpsLink: GpsLinkState.live);
+    }
 
     final DateTime? crossing = _detector?.offer(fix);
     if (crossing != null) {
       next = _applyCrossing(next, crossing);
     }
+    next = _applyCrossingDebug(next);
 
     next = _applyBounds(next, fix);
     _recordSample(fix, sessionStart, next.currentLapNumber);
 
-    final Duration? delta = _updateTraces(fix, next);
+    final ({Duration? sessionDelta, Duration? allTimeDelta}) deltas =
+        _updateTraces(fix, next);
     next = next.copyWith(
       sampleCount: next.sampleCount + 1,
-      liveDelta: delta,
-      clearLiveDelta: delta == null,
+      liveDelta: deltas.sessionDelta,
+      clearLiveDelta: deltas.sessionDelta == null,
+      liveDeltaAllTime: deltas.allTimeDelta,
+      clearLiveDeltaAllTime: deltas.allTimeDelta == null,
     );
 
     _set(next);
@@ -294,13 +436,14 @@ class SessionRecorder extends Notifier<LapTimerState> {
     // The out-lap has no time worth reporting — it started when the driver
     // pressed go, not at a line — so crossing out of it only starts the clock.
     if (current.phase != LapTimerPhase.running || lapStart == null) {
-      _referenceLap = null;
+      _bestLapTrace = null;
       _currentLap = LapTrace();
       return current.copyWith(
         phase: LapTimerPhase.running,
         currentLapNumber: 1,
         currentLapStartedAt: crossing,
         clearLiveDelta: true,
+        clearLiveDeltaAllTime: true,
       );
     }
 
@@ -310,7 +453,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
     final LapTime? best = current.bestLap;
     final bool isBest = best == null || lap.milliseconds < best.milliseconds;
 
-    _referenceLap = _currentLap;
+    // Only a best lap becomes the reference; anything slower is driven past
+    // and forgotten.
+    if (isBest) _bestLapTrace = _currentLap;
     _currentLap = LapTrace();
 
     return current.copyWith(
@@ -320,7 +465,80 @@ class SessionRecorder extends Notifier<LapTimerState> {
       bestLap: isBest ? lap : best,
       sessionBestSetAt: isBest ? crossing : current.sessionBestSetAt,
       clearLiveDelta: true,
+      clearLiveDeltaAllTime: true,
     );
+  }
+
+  /// Publishes and logs the detector's account of the fix just offered.
+  ///
+  /// Debug builds only, on both counts. In release this returns [current]
+  /// untouched, so the state changes exactly as often as it did before any of
+  /// this existed and a 25 Hz receiver isn't waking the screen with a distance
+  /// that moves every fix.
+  LapTimerState _applyCrossingDebug(LapTimerState current) {
+    if (!kDebugMode) return current;
+
+    final LapCrossingReport? report = _detector?.lastReport;
+    if (report == null) return current;
+
+    _logCrossingReport(report, current);
+    return current.copyWith(
+      crossingReport: report,
+      lastAcceptedCrossing: _detector?.lastAcceptedReport,
+      crossingCount: _detector?.crossingCount,
+    );
+  }
+
+  /// One line a second, plus every line that says something new.
+  ///
+  /// A RaceBox delivers twenty-five fixes a second and `debugPrint` throttles
+  /// its own output, so logging all of them would push the one interesting
+  /// line — the verdict changing, or a crossing landing — off the end of the
+  /// buffer before anyone read it.
+  void _logCrossingReport(LapCrossingReport report, LapTimerState current) {
+    final DateTime? lastLog = _lastCrossingLogAt;
+    final bool notable =
+        report.outcome != _lastLoggedOutcome ||
+        report.outcome == LapCrossingOutcome.crossed;
+    final bool due =
+        lastLog == null || report.at.difference(lastLog) >= crossingLogInterval;
+    if (!notable && !due) return;
+
+    _lastCrossingLogAt = report.at;
+    _lastLoggedOutcome = report.outcome;
+
+    final String? stride = report.stride == null
+        ? null
+        : '${report.stride!.metres.toStringAsFixed(1)} m in '
+              '${(report.interval!.inMilliseconds / 1000).toStringAsFixed(2)} s';
+
+    debugPrint(
+      'Orion/crossing: ${report.outcome.name} · '
+      '${report.distanceToLine.metres.toStringAsFixed(1)} m to line '
+      '(was ${report.previousDistanceToLine?.metres.toStringAsFixed(1) ?? '?'}) · '
+      '${report.speedMph?.toStringAsFixed(0) ?? '?'} mph · '
+      '±${report.accuracyM?.toStringAsFixed(0) ?? '?'} m · '
+      'moved ${stride ?? '?'} · '
+      'lap ${current.currentLapNumber} · '
+      'crossings ${_detector?.crossingCount ?? 0} · '
+      '${report.at.toIso8601String()}',
+    );
+
+    // The crossing point on its own line, so it can be lifted out of the log
+    // and dropped straight into a map. This is where the *stored* line lies on
+    // the ground, which is the only way to check it against where it was meant
+    // to go.
+    if (report.crossingPoint case final GeoPoint point) {
+      debugPrint(
+        'Orion/crossing: crossed at '
+        '${point.latitude.toStringAsFixed(7)},'
+        '${point.longitude.toStringAsFixed(7)} '
+        // The interpolated instant, which is what the lap clock starts from.
+        // `report.at` above is the fix that revealed the crossing, and is
+        // later by up to one sample interval.
+        'at ${report.crossedAt?.toIso8601String() ?? '?'}',
+      );
+    }
   }
 
   LapTimerState _applyBounds(LapTimerState current, PositionFix fix) {
@@ -386,16 +604,75 @@ class SessionRecorder extends Notifier<LapTimerState> {
     );
   }
 
-  /// Extends the current lap's trace and returns the live gap to the previous
-  /// lap, or null while there is nothing honest to compare against.
-  Duration? _updateTraces(PositionFix fix, LapTimerState current) {
+  /// Extends the current lap's trace and returns the live gap to the session's
+  /// best lap, or null while there is nothing honest to compare against.
+  ({Duration? sessionDelta, Duration? allTimeDelta}) _updateTraces(
+    PositionFix fix,
+    LapTimerState current,
+  ) {
+    _lastFixAt = fix.timestamp;
+    _lastFixSpeedMps = fix.speedMph == null
+        ? null
+        : fix.speedMph! * metresPerSecondPerMph;
+
     final DateTime? lapStart = current.currentLapStartedAt;
-    if (lapStart == null) return null;
+    if (lapStart == null) return (sessionDelta: null, allTimeDelta: null);
 
     _currentLap.add(fix.position, fix.timestamp.difference(lapStart));
-    if (current.phase != LapTimerPhase.running) return null;
+    if (current.phase != LapTimerPhase.running) {
+      return (sessionDelta: null, allTimeDelta: null);
+    }
 
-    return liveDelta(reference: _referenceLap, current: _currentLap);
+    return (
+      sessionDelta: liveDelta(reference: _bestLapTrace, current: _currentLap),
+      allTimeDelta: liveDelta(
+        reference: _personalBestTrace,
+        current: _currentLap,
+      ),
+    );
+  }
+
+  /// A dead-reckoned account of the live delta as of [now], projected forward
+  /// from the last GPS fix at its own last known speed.
+  ///
+  /// The GPS updates roughly once a second; the screen ticks every frame. Left
+  /// alone, the delta would visibly step once a second next to a lap clock
+  /// that moves continuously. This is display-only — nothing here is stored,
+  /// and the next real fix always wins outright.
+  ///
+  /// Capped at [_maxProjection]: past that a fix has gone stale rather than
+  /// merely late, and projecting further would invent distance the car may
+  /// never have covered — braking for a corner the last fix didn't see coming.
+  Duration? projectedDelta({
+    required DateTime now,
+    required bool useAllTimeBest,
+  }) {
+    if (state.phase != LapTimerPhase.running) return null;
+    if (!_currentLap.isUsable) return null;
+
+    final LapTrace? reference = useAllTimeBest
+        ? _personalBestTrace
+        : _bestLapTrace;
+    if (reference == null || !reference.isUsable) return null;
+
+    final DateTime? lastFixAt = _lastFixAt;
+    if (lastFixAt == null) return null;
+
+    final Duration sinceLastFix = now.difference(lastFixAt);
+    final Duration projection = sinceLastFix < Duration.zero
+        ? Duration.zero
+        : sinceLastFix > _maxProjection
+        ? _maxProjection
+        : sinceLastFix;
+
+    final double speedMps = _lastFixSpeedMps ?? 0;
+    final double projectedDistance =
+        _currentLap.distanceMetres + speedMps * projection.inMicroseconds / 1e6;
+
+    final Duration? referenceTime = reference.timeAtDistance(projectedDistance);
+    if (referenceTime == null) return null;
+
+    return (_currentLap.elapsed + projection) - referenceTime;
   }
 
   Future<void> _flush({bool force = false}) async {

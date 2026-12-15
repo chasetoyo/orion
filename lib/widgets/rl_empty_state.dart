@@ -3,40 +3,69 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import 'rl_button.dart';
+import 'rl_glyph.dart';
 
-/// What a tab shows before it has any data.
+/// What a screen shows before it has any data, or when it can't get any.
 ///
-/// A faint logo mark, a heading and one sentence — no illustration, no
-/// oversized emoji.
+/// A mark in a soft disc, a heading and one sentence, then at most one way
+/// forward — no illustration, no oversized emoji.
 class RlEmptyState extends StatelessWidget {
   const RlEmptyState({
     required this.title,
     required this.message,
     this.icon,
+    this.glyph,
     this.actionLabel,
     this.onAction,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
     super.key,
   });
 
   final String title;
   final String message;
   final IconData? icon;
+
+  /// A drawn mark; preferred over [icon].
+  final RlGlyphs? glyph;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// A second way out, for the empty states that genuinely have two.
+  ///
+  /// Rendered as a ghost beneath the first, never beside it: two buttons of
+  /// equal weight in the middle of an empty screen is a question, and an empty
+  /// state should be an answer with a footnote.
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+    final bool hasMark = glyph != null || icon != null;
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xxl + AppSpacing.xs,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 30, color: palette.inkFaint),
-              const SizedBox(height: AppSpacing.xl),
+            if (hasMark) ...<Widget>[
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: glyph != null
+                    ? RlGlyph(glyph!, size: 26, color: palette.accent)
+                    : Icon(icon, size: 26, color: palette.accent),
+              ),
+              const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
             ],
             Text(
               title,
@@ -51,12 +80,16 @@ class RlEmptyState extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...<Widget>[
               const SizedBox(height: AppSpacing.xl),
+              RlButton(label: actionLabel!, onPressed: onAction, expand: false),
+            ],
+            if (secondaryActionLabel != null &&
+                onSecondaryAction != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
               RlButton(
-                label: actionLabel!,
-                onPressed: onAction,
-                variant: RlButtonVariant.secondary,
+                label: secondaryActionLabel!,
+                onPressed: onSecondaryAction,
+                variant: RlButtonVariant.quiet,
                 expand: false,
-                size: RlButtonSize.compact,
               ),
             ],
           ],

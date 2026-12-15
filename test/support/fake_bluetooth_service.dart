@@ -5,6 +5,9 @@ import 'package:orion/core/result/result.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
+import 'package:orion/services/bluetooth/device_battery.dart';
+import 'package:orion/services/bluetooth/device_gps_signal.dart';
+import 'package:orion/services/bluetooth/device_information.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/bluetooth/discovered_device.dart';
 import 'package:orion/services/obd/obd_channel.dart';
@@ -39,18 +42,35 @@ class FakeBluetoothService implements BluetoothService {
   final List<String> forgotten = <String>[];
   int scanCount = 0;
   int openSettingsCount = 0;
+  int requestCount = 0;
   bool disposed = false;
 
   final Map<String, DeviceLinkState> _links = <String, DeviceLinkState>{};
   final StreamController<Map<String, DeviceLinkState>> _linkStates =
       StreamController<Map<String, DeviceLinkState>>.broadcast();
 
+  final Map<String, DeviceBattery> _batteries = <String, DeviceBattery>{};
+  final StreamController<Map<String, DeviceBattery>> _batteryStates =
+      StreamController<Map<String, DeviceBattery>>.broadcast();
+
+  final Map<String, DeviceGpsSignal> _gpsSignals = <String, DeviceGpsSignal>{};
+  final StreamController<Map<String, DeviceGpsSignal>> _gpsSignalStates =
+      StreamController<Map<String, DeviceGpsSignal>>.broadcast();
+
+  final Map<String, DeviceInformation> _deviceInformation =
+      <String, DeviceInformation>{};
+  final StreamController<Map<String, DeviceInformation>>
+  _deviceInformationStates =
+      StreamController<Map<String, DeviceInformation>>.broadcast();
+
   @override
   Future<BluetoothAvailability> availability() async => availabilityResult;
 
   @override
-  Future<BluetoothAvailability> request() async =>
-      requestResult ?? availabilityResult;
+  Future<BluetoothAvailability> request() async {
+    requestCount++;
+    return requestResult ?? availabilityResult;
+  }
 
   @override
   Future<void> openAppSettings() async => openSettingsCount++;
@@ -195,6 +215,7 @@ class FakeBluetoothService implements BluetoothService {
   Future<bool> forget(String hardwareId) async {
     forgotten.add(hardwareId);
     _links.remove(hardwareId);
+    _deviceInformation.remove(hardwareId);
     _publish();
     return bondRemovalSupported;
   }
@@ -210,9 +231,58 @@ class FakeBluetoothService implements BluetoothService {
       Map<String, DeviceLinkState>.unmodifiable(_links);
 
   @override
+  Stream<Map<String, DeviceBattery>> batteryLevels() async* {
+    yield currentBatteryLevels;
+    yield* _batteryStates.stream;
+  }
+
+  @override
+  Map<String, DeviceBattery> get currentBatteryLevels =>
+      Map<String, DeviceBattery>.unmodifiable(_batteries);
+
+  @override
+  Stream<Map<String, DeviceGpsSignal>> gpsSignals() async* {
+    yield currentGpsSignals;
+    yield* _gpsSignalStates.stream;
+  }
+
+  @override
+  Map<String, DeviceGpsSignal> get currentGpsSignals =>
+      Map<String, DeviceGpsSignal>.unmodifiable(_gpsSignals);
+
+  @override
+  Stream<Map<String, DeviceInformation>> deviceInformation() async* {
+    yield currentDeviceInformation;
+    yield* _deviceInformationStates.stream;
+  }
+
+  @override
+  Map<String, DeviceInformation> get currentDeviceInformation =>
+      Map<String, DeviceInformation>.unmodifiable(_deviceInformation);
+
+  /// Reports what a device published about itself, as though the standby link
+  /// had read the Device Information Service.
+  void setDeviceInformation(String hardwareId, DeviceInformation info) {
+    _deviceInformation[hardwareId] = info;
+    if (_deviceInformationStates.isClosed) return;
+    _deviceInformationStates.add(currentDeviceInformation);
+  }
+
+  /// Reports a GPS signal reading, as though the device had pushed a data
+  /// packet.
+  void setGpsSignal(String hardwareId, DeviceGpsSignal signal) {
+    _gpsSignals[hardwareId] = signal;
+    if (_gpsSignalStates.isClosed) return;
+    _gpsSignalStates.add(currentGpsSignals);
+  }
+
+  @override
   Future<void> dispose() async {
     disposed = true;
     await _linkStates.close();
+    await _batteryStates.close();
+    await _gpsSignalStates.close();
+    await _deviceInformationStates.close();
     if (!obdController.isClosed) await obdController.close();
   }
 
@@ -220,6 +290,13 @@ class FakeBluetoothService implements BluetoothService {
   void setLink(String hardwareId, DeviceLinkState state) {
     _links[hardwareId] = state;
     _publish();
+  }
+
+  /// Reports a charge level, as though the device had pushed a data packet.
+  void setBattery(String hardwareId, DeviceBattery battery) {
+    _batteries[hardwareId] = battery;
+    if (_batteryStates.isClosed) return;
+    _batteryStates.add(currentBatteryLevels);
   }
 
   void _publish() {

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
-import '../core/theme/app_typography.dart';
 import 'rl_pressable.dart';
 
 /// A circular profile photo.
@@ -49,8 +48,7 @@ class RlAvatar extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: palette.accent.withValues(alpha: 0.12),
-        border: Border.all(color: palette.hairline, width: 1.5),
+        color: palette.accentWash,
       ),
       child: _content(context, palette),
     );
@@ -127,15 +125,34 @@ class RlAvatar extends StatelessWidget {
   }
 
   Widget _initial(BuildContext context, AppPalette palette) {
-    final String label = fallbackLabel?.trim() ?? '';
     return Center(
       child: Text(
-        label.isEmpty ? '—' : label.characters.first.toUpperCase(),
-        style: AppTypography.numeric(
-          size: diameter * 0.38,
+        initials(fallbackLabel),
+        style: TextStyle(
+          fontSize: diameter * 0.34,
+          height: 1,
+          fontWeight: FontWeight.w700,
           color: palette.accent,
         ),
       ),
     );
+  }
+
+  /// First and last initials of a name — "Chase Toyo" is CT — or the first
+  /// letter of a single word or an email address.
+  static String initials(String? label) {
+    final String trimmed = label?.trim() ?? '';
+    if (trimmed.isEmpty) return '—';
+    final String head = trimmed.contains('@')
+        ? trimmed.substring(0, trimmed.indexOf('@'))
+        : trimmed;
+    final List<String> words = head
+        .split(RegExp(r'\s+'))
+        .where((String w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return trimmed.characters.first.toUpperCase();
+    final String first = words.first.characters.first;
+    final String last = words.length > 1 ? words.last.characters.first : '';
+    return (first + last).toUpperCase();
   }
 }

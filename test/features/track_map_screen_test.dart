@@ -21,6 +21,7 @@ import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/maps/map_tile_source.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_map.dart';
 
 import '../support/fake_link_service.dart';
@@ -33,6 +34,7 @@ const GeoPoint _summit = GeoPoint(latitude: 39.2360, longitude: -77.9713);
 StoredTrackConfig _config({
   String name = 'Default',
   String? corners = '[[39.235,-77.971],[39.238,-77.975],[39.233,-77.968]]',
+  String? startLine = '[39.235,-77.971,39.2352,-77.9715]',
 }) {
   return StoredTrackConfig(
     id: 'summit-$name',
@@ -42,7 +44,7 @@ StoredTrackConfig _config({
     official: true,
     length: const Distance.fromMetres(3219),
     corners: corners,
-    startLine: '[39.235,-77.971,39.2352,-77.9715]',
+    startLine: startLine,
   );
 }
 
@@ -95,7 +97,15 @@ Future<void> _openMap(WidgetTester tester, {String layout = 'Default'}) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Summit Point'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(layout).first);
+  final Finder preview = find.bySemanticsLabel('Preview $layout on the map');
+  if (preview.evaluate().isEmpty) {
+    // Not the viewed layout: choose it from the picker first.
+    await tester.tap(find.text('Layout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(layout).last);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.bySemanticsLabel('Preview $layout on the map'));
   await tester.pumpAndSettle();
 }
 
@@ -104,6 +114,16 @@ Future<void> _openMap(WidgetTester tester, {String layout = 'Default'}) async {
 /// there to look up.
 ProviderContainer _container(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+/// Whether the map control holding [icon] can be actioned. It is always in the
+/// column; only its enabled state changes.
+bool _isEnabled(WidgetTester tester, Finder icon) =>
+    tester
+        .widget<RlIconButton>(
+          find.ancestor(of: icon, matching: find.byType(RlIconButton)),
+        )
+        .onPressed !=
+    null;
 
 void main() {
   testWidgets('a layout row opens the map rather than selecting outright', (
@@ -197,20 +217,24 @@ void main() {
     await tester.pumpWidget(_host(tiles: tiles));
     await _openMap(tester);
 
+    // The control keeps its slot and greys out instead of appearing on the
+    // first pan. Adding a button to the stack mid-gesture moved every other
+    // control in it out from under the finger.
     final Finder recentre = find.byIcon(Icons.filter_center_focus_rounded);
+    expect(recentre, findsOneWidget);
     expect(
-      recentre,
-      findsNothing,
+      _isEnabled(tester, recentre),
+      isFalse,
       reason: 'nothing to recentre until the camera has been moved',
     );
 
     await tester.drag(find.byType(RlMap), const Offset(-60, -40));
     await tester.pumpAndSettle();
-    expect(recentre, findsOneWidget);
+    expect(_isEnabled(tester, recentre), isTrue);
 
     await tester.tap(recentre);
     await tester.pumpAndSettle();
-    expect(recentre, findsNothing);
+    expect(_isEnabled(tester, recentre), isFalse);
   });
 
   testWidgets('the dark theme dims the tiles rather than dropping them', (
@@ -227,9 +251,12 @@ void main() {
     expect(tiles.requested, isNotEmpty);
   });
 
-  testWidgets('a layout with no geometry falls back to the venue', (
+  testWidgets('a layout with no shape yet still draws its lines', (
     WidgetTester tester,
   ) async {
+    // Every track authored in the editor lands here: timing lines and no
+    // outline until a lap has been driven and backfilled. Drawing nothing
+    // would be a lie — the lines are the track.
     final FakeMapTileSource tiles = FakeMapTileSource();
     await tester.pumpWidget(
       _host(
@@ -239,8 +266,31 @@ void main() {
     );
     await _openMap(tester);
 
-    // No outline to draw, but the track's own position still puts the map in
-    // the right place.
+    expect(find.byType(RlMap), findsOneWidget);
+    expect(find.byType(TrackMapOverlay), findsOneWidget);
+    expect(
+      find.text('The outline appears after your first lap here.'),
+      findsOneWidget,
+    );
+    expect(find.text('Use this layout'), findsOneWidget);
+  });
+
+  testWidgets('a layout with no geometry at all falls back to the venue', (
+    WidgetTester tester,
+  ) async {
+    final FakeMapTileSource tiles = FakeMapTileSource();
+    await tester.pumpWidget(
+      _host(
+        tiles: tiles,
+        track: _track(
+          configs: <StoredTrackConfig>[_config(corners: null, startLine: null)],
+        ),
+      ),
+    );
+    await _openMap(tester);
+
+    // Nothing to draw, but the track's own position still puts the map in the
+    // right place.
     expect(find.byType(RlMap), findsOneWidget);
     expect(find.byType(TrackMapOverlay), findsNothing);
     expect(find.text('Use this layout'), findsOneWidget);
@@ -255,7 +305,7 @@ void main() {
         tiles: tiles,
         track: _track(
           center: null,
-          configs: <StoredTrackConfig>[_config(corners: null)],
+          configs: <StoredTrackConfig>[_config(corners: null, startLine: null)],
         ),
       ),
     );

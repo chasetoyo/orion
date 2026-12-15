@@ -744,6 +744,32 @@ class $TrackConfigRowsTable extends TrackConfigRows
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _createdByMeta = const VerificationMeta(
+    'createdBy',
+  );
+  @override
+  late final GeneratedColumn<String> createdBy = GeneratedColumn<String>(
+    'created_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hasSessionsMeta = const VerificationMeta(
+    'hasSessions',
+  );
+  @override
+  late final GeneratedColumn<bool> hasSessions = GeneratedColumn<bool>(
+    'has_sessions',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_sessions" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _lengthMMeta = const VerificationMeta(
     'lengthM',
   );
@@ -818,6 +844,8 @@ class $TrackConfigRowsTable extends TrackConfigRows
     name,
     isDefault,
     official,
+    createdBy,
+    hasSessions,
     lengthM,
     startLine,
     finishLine,
@@ -868,6 +896,21 @@ class $TrackConfigRowsTable extends TrackConfigRows
       context.handle(
         _officialMeta,
         official.isAcceptableOrUnknown(data['official']!, _officialMeta),
+      );
+    }
+    if (data.containsKey('created_by')) {
+      context.handle(
+        _createdByMeta,
+        createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    }
+    if (data.containsKey('has_sessions')) {
+      context.handle(
+        _hasSessionsMeta,
+        hasSessions.isAcceptableOrUnknown(
+          data['has_sessions']!,
+          _hasSessionsMeta,
+        ),
       );
     }
     if (data.containsKey('length_m')) {
@@ -938,6 +981,14 @@ class $TrackConfigRowsTable extends TrackConfigRows
         DriftSqlType.bool,
         data['${effectivePrefix}official'],
       )!,
+      createdBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_by'],
+      ),
+      hasSessions: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_sessions'],
+      )!,
       lengthM: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}length_m'],
@@ -977,6 +1028,16 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
   final String name;
   final bool isDefault;
   final bool official;
+
+  /// Who made this layout. Null for every seeded one. The server only ever
+  /// sends this device configs it may see (its list filters to
+  /// `official = true OR created_by = caller`), so a non-null value here means
+  /// the layout is this driver's — which is what gates editing and deleting it.
+  final String? createdBy;
+
+  /// Whether any session has been timed on this layout — see
+  /// `StoredTrackConfig.isLocked`.
+  final bool hasSessions;
   final double? lengthM;
   final String? startLine;
   final String? finishLine;
@@ -989,6 +1050,8 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     required this.name,
     required this.isDefault,
     required this.official,
+    this.createdBy,
+    required this.hasSessions,
     this.lengthM,
     this.startLine,
     this.finishLine,
@@ -1004,6 +1067,10 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     map['name'] = Variable<String>(name);
     map['is_default'] = Variable<bool>(isDefault);
     map['official'] = Variable<bool>(official);
+    if (!nullToAbsent || createdBy != null) {
+      map['created_by'] = Variable<String>(createdBy);
+    }
+    map['has_sessions'] = Variable<bool>(hasSessions);
     if (!nullToAbsent || lengthM != null) {
       map['length_m'] = Variable<double>(lengthM);
     }
@@ -1032,6 +1099,10 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       name: Value(name),
       isDefault: Value(isDefault),
       official: Value(official),
+      createdBy: createdBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdBy),
+      hasSessions: Value(hasSessions),
       lengthM: lengthM == null && nullToAbsent
           ? const Value.absent()
           : Value(lengthM),
@@ -1064,6 +1135,8 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       name: serializer.fromJson<String>(json['name']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
       official: serializer.fromJson<bool>(json['official']),
+      createdBy: serializer.fromJson<String?>(json['createdBy']),
+      hasSessions: serializer.fromJson<bool>(json['hasSessions']),
       lengthM: serializer.fromJson<double?>(json['lengthM']),
       startLine: serializer.fromJson<String?>(json['startLine']),
       finishLine: serializer.fromJson<String?>(json['finishLine']),
@@ -1083,6 +1156,8 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       'name': serializer.toJson<String>(name),
       'isDefault': serializer.toJson<bool>(isDefault),
       'official': serializer.toJson<bool>(official),
+      'createdBy': serializer.toJson<String?>(createdBy),
+      'hasSessions': serializer.toJson<bool>(hasSessions),
       'lengthM': serializer.toJson<double?>(lengthM),
       'startLine': serializer.toJson<String?>(startLine),
       'finishLine': serializer.toJson<String?>(finishLine),
@@ -1098,6 +1173,8 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     String? name,
     bool? isDefault,
     bool? official,
+    Value<String?> createdBy = const Value.absent(),
+    bool? hasSessions,
     Value<double?> lengthM = const Value.absent(),
     Value<String?> startLine = const Value.absent(),
     Value<String?> finishLine = const Value.absent(),
@@ -1110,6 +1187,8 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     name: name ?? this.name,
     isDefault: isDefault ?? this.isDefault,
     official: official ?? this.official,
+    createdBy: createdBy.present ? createdBy.value : this.createdBy,
+    hasSessions: hasSessions ?? this.hasSessions,
     lengthM: lengthM.present ? lengthM.value : this.lengthM,
     startLine: startLine.present ? startLine.value : this.startLine,
     finishLine: finishLine.present ? finishLine.value : this.finishLine,
@@ -1126,6 +1205,10 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       name: data.name.present ? data.name.value : this.name,
       isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
       official: data.official.present ? data.official.value : this.official,
+      createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      hasSessions: data.hasSessions.present
+          ? data.hasSessions.value
+          : this.hasSessions,
       lengthM: data.lengthM.present ? data.lengthM.value : this.lengthM,
       startLine: data.startLine.present ? data.startLine.value : this.startLine,
       finishLine: data.finishLine.present
@@ -1149,6 +1232,8 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           ..write('name: $name, ')
           ..write('isDefault: $isDefault, ')
           ..write('official: $official, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('hasSessions: $hasSessions, ')
           ..write('lengthM: $lengthM, ')
           ..write('startLine: $startLine, ')
           ..write('finishLine: $finishLine, ')
@@ -1166,6 +1251,8 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     name,
     isDefault,
     official,
+    createdBy,
+    hasSessions,
     lengthM,
     startLine,
     finishLine,
@@ -1182,6 +1269,8 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           other.name == this.name &&
           other.isDefault == this.isDefault &&
           other.official == this.official &&
+          other.createdBy == this.createdBy &&
+          other.hasSessions == this.hasSessions &&
           other.lengthM == this.lengthM &&
           other.startLine == this.startLine &&
           other.finishLine == this.finishLine &&
@@ -1196,6 +1285,8 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
   final Value<String> name;
   final Value<bool> isDefault;
   final Value<bool> official;
+  final Value<String?> createdBy;
+  final Value<bool> hasSessions;
   final Value<double?> lengthM;
   final Value<String?> startLine;
   final Value<String?> finishLine;
@@ -1209,6 +1300,8 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     this.name = const Value.absent(),
     this.isDefault = const Value.absent(),
     this.official = const Value.absent(),
+    this.createdBy = const Value.absent(),
+    this.hasSessions = const Value.absent(),
     this.lengthM = const Value.absent(),
     this.startLine = const Value.absent(),
     this.finishLine = const Value.absent(),
@@ -1223,6 +1316,8 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     required String name,
     this.isDefault = const Value.absent(),
     this.official = const Value.absent(),
+    this.createdBy = const Value.absent(),
+    this.hasSessions = const Value.absent(),
     this.lengthM = const Value.absent(),
     this.startLine = const Value.absent(),
     this.finishLine = const Value.absent(),
@@ -1239,6 +1334,8 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     Expression<String>? name,
     Expression<bool>? isDefault,
     Expression<bool>? official,
+    Expression<String>? createdBy,
+    Expression<bool>? hasSessions,
     Expression<double>? lengthM,
     Expression<String>? startLine,
     Expression<String>? finishLine,
@@ -1253,6 +1350,8 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
       if (name != null) 'name': name,
       if (isDefault != null) 'is_default': isDefault,
       if (official != null) 'official': official,
+      if (createdBy != null) 'created_by': createdBy,
+      if (hasSessions != null) 'has_sessions': hasSessions,
       if (lengthM != null) 'length_m': lengthM,
       if (startLine != null) 'start_line': startLine,
       if (finishLine != null) 'finish_line': finishLine,
@@ -1269,6 +1368,8 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     Value<String>? name,
     Value<bool>? isDefault,
     Value<bool>? official,
+    Value<String?>? createdBy,
+    Value<bool>? hasSessions,
     Value<double?>? lengthM,
     Value<String?>? startLine,
     Value<String?>? finishLine,
@@ -1283,6 +1384,8 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
       name: name ?? this.name,
       isDefault: isDefault ?? this.isDefault,
       official: official ?? this.official,
+      createdBy: createdBy ?? this.createdBy,
+      hasSessions: hasSessions ?? this.hasSessions,
       lengthM: lengthM ?? this.lengthM,
       startLine: startLine ?? this.startLine,
       finishLine: finishLine ?? this.finishLine,
@@ -1310,6 +1413,12 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     }
     if (official.present) {
       map['official'] = Variable<bool>(official.value);
+    }
+    if (createdBy.present) {
+      map['created_by'] = Variable<String>(createdBy.value);
+    }
+    if (hasSessions.present) {
+      map['has_sessions'] = Variable<bool>(hasSessions.value);
     }
     if (lengthM.present) {
       map['length_m'] = Variable<double>(lengthM.value);
@@ -1343,6 +1452,8 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
           ..write('name: $name, ')
           ..write('isDefault: $isDefault, ')
           ..write('official: $official, ')
+          ..write('createdBy: $createdBy, ')
+          ..write('hasSessions: $hasSessions, ')
           ..write('lengthM: $lengthM, ')
           ..write('startLine: $startLine, ')
           ..write('finishLine: $finishLine, ')
@@ -1399,6 +1510,17 @@ class $SessionRowsTable extends SessionRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sessionTypeMeta = const VerificationMeta(
+    'sessionType',
+  );
+  @override
+  late final GeneratedColumn<String> sessionType = GeneratedColumn<String>(
+    'session_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startedAtMeta = const VerificationMeta(
     'startedAt',
   );
@@ -1449,6 +1571,7 @@ class $SessionRowsTable extends SessionRows
     userId,
     trackConfigId,
     status,
+    sessionType,
     startedAt,
     endedAt,
     createdAt,
@@ -1492,6 +1615,15 @@ class $SessionRowsTable extends SessionRows
       context.handle(
         _statusMeta,
         status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('session_type')) {
+      context.handle(
+        _sessionTypeMeta,
+        sessionType.isAcceptableOrUnknown(
+          data['session_type']!,
+          _sessionTypeMeta,
+        ),
       );
     }
     if (data.containsKey('started_at')) {
@@ -1543,6 +1675,10 @@ class $SessionRowsTable extends SessionRows
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       ),
+      sessionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_type'],
+      ),
       startedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}started_at'],
@@ -1581,6 +1717,11 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   /// unrecognised future value round-trips through an older build untouched —
   /// same reasoning as [TrackRows.trackType].
   final String? status;
+
+  /// `circuit` / `hill_climb` / `free_drive` / `drag`, denormalised for the
+  /// same reason as [status]. Nullable because this is a cache: a row synced
+  /// before Perseus grew the column has none, and the next full sync fills it.
+  final String? sessionType;
   final DateTime? startedAt;
 
   /// Null while the session is still open.
@@ -1592,6 +1733,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     required this.userId,
     this.trackConfigId,
     this.status,
+    this.sessionType,
     this.startedAt,
     this.endedAt,
     this.createdAt,
@@ -1607,6 +1749,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     }
     if (!nullToAbsent || status != null) {
       map['status'] = Variable<String>(status);
+    }
+    if (!nullToAbsent || sessionType != null) {
+      map['session_type'] = Variable<String>(sessionType);
     }
     if (!nullToAbsent || startedAt != null) {
       map['started_at'] = Variable<DateTime>(startedAt);
@@ -1633,6 +1778,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       status: status == null && nullToAbsent
           ? const Value.absent()
           : Value(status),
+      sessionType: sessionType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionType),
       startedAt: startedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(startedAt),
@@ -1658,6 +1806,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       userId: serializer.fromJson<String>(json['userId']),
       trackConfigId: serializer.fromJson<String?>(json['trackConfigId']),
       status: serializer.fromJson<String?>(json['status']),
+      sessionType: serializer.fromJson<String?>(json['sessionType']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
@@ -1672,6 +1821,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       'userId': serializer.toJson<String>(userId),
       'trackConfigId': serializer.toJson<String?>(trackConfigId),
       'status': serializer.toJson<String?>(status),
+      'sessionType': serializer.toJson<String?>(sessionType),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'createdAt': serializer.toJson<DateTime?>(createdAt),
@@ -1684,6 +1834,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     String? userId,
     Value<String?> trackConfigId = const Value.absent(),
     Value<String?> status = const Value.absent(),
+    Value<String?> sessionType = const Value.absent(),
     Value<DateTime?> startedAt = const Value.absent(),
     Value<DateTime?> endedAt = const Value.absent(),
     Value<DateTime?> createdAt = const Value.absent(),
@@ -1695,6 +1846,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
         ? trackConfigId.value
         : this.trackConfigId,
     status: status.present ? status.value : this.status,
+    sessionType: sessionType.present ? sessionType.value : this.sessionType,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     createdAt: createdAt.present ? createdAt.value : this.createdAt,
@@ -1708,6 +1860,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ? data.trackConfigId.value
           : this.trackConfigId,
       status: data.status.present ? data.status.value : this.status,
+      sessionType: data.sessionType.present
+          ? data.sessionType.value
+          : this.sessionType,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -1722,6 +1877,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ..write('userId: $userId, ')
           ..write('trackConfigId: $trackConfigId, ')
           ..write('status: $status, ')
+          ..write('sessionType: $sessionType, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('createdAt: $createdAt, ')
@@ -1736,6 +1892,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     userId,
     trackConfigId,
     status,
+    sessionType,
     startedAt,
     endedAt,
     createdAt,
@@ -1749,6 +1906,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           other.userId == this.userId &&
           other.trackConfigId == this.trackConfigId &&
           other.status == this.status &&
+          other.sessionType == this.sessionType &&
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.createdAt == this.createdAt &&
@@ -1760,6 +1918,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String> userId;
   final Value<String?> trackConfigId;
   final Value<String?> status;
+  final Value<String?> sessionType;
   final Value<DateTime?> startedAt;
   final Value<DateTime?> endedAt;
   final Value<DateTime?> createdAt;
@@ -1770,6 +1929,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     this.userId = const Value.absent(),
     this.trackConfigId = const Value.absent(),
     this.status = const Value.absent(),
+    this.sessionType = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1781,6 +1941,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     required String userId,
     this.trackConfigId = const Value.absent(),
     this.status = const Value.absent(),
+    this.sessionType = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -1793,6 +1954,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Expression<String>? userId,
     Expression<String>? trackConfigId,
     Expression<String>? status,
+    Expression<String>? sessionType,
     Expression<DateTime>? startedAt,
     Expression<DateTime>? endedAt,
     Expression<DateTime>? createdAt,
@@ -1804,6 +1966,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       if (userId != null) 'user_id': userId,
       if (trackConfigId != null) 'track_config_id': trackConfigId,
       if (status != null) 'status': status,
+      if (sessionType != null) 'session_type': sessionType,
       if (startedAt != null) 'started_at': startedAt,
       if (endedAt != null) 'ended_at': endedAt,
       if (createdAt != null) 'created_at': createdAt,
@@ -1817,6 +1980,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Value<String>? userId,
     Value<String?>? trackConfigId,
     Value<String?>? status,
+    Value<String?>? sessionType,
     Value<DateTime?>? startedAt,
     Value<DateTime?>? endedAt,
     Value<DateTime?>? createdAt,
@@ -1828,6 +1992,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       userId: userId ?? this.userId,
       trackConfigId: trackConfigId ?? this.trackConfigId,
       status: status ?? this.status,
+      sessionType: sessionType ?? this.sessionType,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
       createdAt: createdAt ?? this.createdAt,
@@ -1850,6 +2015,9 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
+    }
+    if (sessionType.present) {
+      map['session_type'] = Variable<String>(sessionType.value);
     }
     if (startedAt.present) {
       map['started_at'] = Variable<DateTime>(startedAt.value);
@@ -1876,6 +2044,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
           ..write('userId: $userId, ')
           ..write('trackConfigId: $trackConfigId, ')
           ..write('status: $status, ')
+          ..write('sessionType: $sessionType, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('createdAt: $createdAt, ')
@@ -1981,23 +2150,34 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _scoreOverallMeta = const VerificationMeta(
-    'scoreOverall',
+  static const VerificationMeta _totalDistanceMMeta = const VerificationMeta(
+    'totalDistanceM',
   );
   @override
-  late final GeneratedColumn<double> scoreOverall = GeneratedColumn<double>(
-    'score_overall',
+  late final GeneratedColumn<double> totalDistanceM = GeneratedColumn<double>(
+    'total_distance_m',
     aliasedName,
     true,
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _scorePerformanceMeta = const VerificationMeta(
-    'scorePerformance',
+  static const VerificationMeta _scoreVersionMeta = const VerificationMeta(
+    'scoreVersion',
   );
   @override
-  late final GeneratedColumn<double> scorePerformance = GeneratedColumn<double>(
-    'score_performance',
+  late final GeneratedColumn<int> scoreVersion = GeneratedColumn<int>(
+    'score_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scorePaceMeta = const VerificationMeta(
+    'scorePace',
+  );
+  @override
+  late final GeneratedColumn<double> scorePace = GeneratedColumn<double>(
+    'score_pace',
     aliasedName,
     true,
     type: DriftSqlType.double,
@@ -2014,15 +2194,136 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _scoreHandlingMeta = const VerificationMeta(
-    'scoreHandling',
+  static const VerificationMeta _scoreControlMeta = const VerificationMeta(
+    'scoreControl',
   );
   @override
-  late final GeneratedColumn<double> scoreHandling = GeneratedColumn<double>(
-    'score_handling',
+  late final GeneratedColumn<double> scoreControl = GeneratedColumn<double>(
+    'score_control',
     aliasedName,
     true,
     type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scoreImprovementMeta = const VerificationMeta(
+    'scoreImprovement',
+  );
+  @override
+  late final GeneratedColumn<double> scoreImprovement = GeneratedColumn<double>(
+    'score_improvement',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scoreOverallMeta = const VerificationMeta(
+    'scoreOverall',
+  );
+  @override
+  late final GeneratedColumn<double> scoreOverall = GeneratedColumn<double>(
+    'score_overall',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scoreConfidenceMeta = const VerificationMeta(
+    'scoreConfidence',
+  );
+  @override
+  late final GeneratedColumn<double> scoreConfidence = GeneratedColumn<double>(
+    'score_confidence',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scoreReasonsMeta = const VerificationMeta(
+    'scoreReasons',
+  );
+  @override
+  late final GeneratedColumn<String> scoreReasons = GeneratedColumn<String>(
+    'score_reasons',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paceReferenceMsMeta = const VerificationMeta(
+    'paceReferenceMs',
+  );
+  @override
+  late final GeneratedColumn<int> paceReferenceMs = GeneratedColumn<int>(
+    'pace_reference_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paceReferenceSourceMeta =
+      const VerificationMeta('paceReferenceSource');
+  @override
+  late final GeneratedColumn<String> paceReferenceSource =
+      GeneratedColumn<String>(
+        'pace_reference_source',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _theoreticalBestMsMeta = const VerificationMeta(
+    'theoreticalBestMs',
+  );
+  @override
+  late final GeneratedColumn<int> theoreticalBestMs = GeneratedColumn<int>(
+    'theoretical_best_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cleanLapCountMeta = const VerificationMeta(
+    'cleanLapCount',
+  );
+  @override
+  late final GeneratedColumn<int> cleanLapCount = GeneratedColumn<int>(
+    'clean_lap_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _segmentCountMeta = const VerificationMeta(
+    'segmentCount',
+  );
+  @override
+  late final GeneratedColumn<int> segmentCount = GeneratedColumn<int>(
+    'segment_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _segmentSourceMeta = const VerificationMeta(
+    'segmentSource',
+  );
+  @override
+  late final GeneratedColumn<String> segmentSource = GeneratedColumn<String>(
+    'segment_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cornerCountMeta = const VerificationMeta(
+    'cornerCount',
+  );
+  @override
+  late final GeneratedColumn<int> cornerCount = GeneratedColumn<int>(
+    'corner_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
   static const VerificationMeta _computedAtMeta = const VerificationMeta(
@@ -2046,10 +2347,22 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     totalTimeMs,
     topSpeedMph,
     topAccelG,
-    scoreOverall,
-    scorePerformance,
+    totalDistanceM,
+    scoreVersion,
+    scorePace,
     scoreConsistency,
-    scoreHandling,
+    scoreControl,
+    scoreImprovement,
+    scoreOverall,
+    scoreConfidence,
+    scoreReasons,
+    paceReferenceMs,
+    paceReferenceSource,
+    theoreticalBestMs,
+    cleanLapCount,
+    segmentCount,
+    segmentSource,
+    cornerCount,
     computedAt,
   ];
   @override
@@ -2119,22 +2432,28 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         topAccelG.isAcceptableOrUnknown(data['top_accel_g']!, _topAccelGMeta),
       );
     }
-    if (data.containsKey('score_overall')) {
+    if (data.containsKey('total_distance_m')) {
       context.handle(
-        _scoreOverallMeta,
-        scoreOverall.isAcceptableOrUnknown(
-          data['score_overall']!,
-          _scoreOverallMeta,
+        _totalDistanceMMeta,
+        totalDistanceM.isAcceptableOrUnknown(
+          data['total_distance_m']!,
+          _totalDistanceMMeta,
         ),
       );
     }
-    if (data.containsKey('score_performance')) {
+    if (data.containsKey('score_version')) {
       context.handle(
-        _scorePerformanceMeta,
-        scorePerformance.isAcceptableOrUnknown(
-          data['score_performance']!,
-          _scorePerformanceMeta,
+        _scoreVersionMeta,
+        scoreVersion.isAcceptableOrUnknown(
+          data['score_version']!,
+          _scoreVersionMeta,
         ),
+      );
+    }
+    if (data.containsKey('score_pace')) {
+      context.handle(
+        _scorePaceMeta,
+        scorePace.isAcceptableOrUnknown(data['score_pace']!, _scorePaceMeta),
       );
     }
     if (data.containsKey('score_consistency')) {
@@ -2146,12 +2465,111 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         ),
       );
     }
-    if (data.containsKey('score_handling')) {
+    if (data.containsKey('score_control')) {
       context.handle(
-        _scoreHandlingMeta,
-        scoreHandling.isAcceptableOrUnknown(
-          data['score_handling']!,
-          _scoreHandlingMeta,
+        _scoreControlMeta,
+        scoreControl.isAcceptableOrUnknown(
+          data['score_control']!,
+          _scoreControlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('score_improvement')) {
+      context.handle(
+        _scoreImprovementMeta,
+        scoreImprovement.isAcceptableOrUnknown(
+          data['score_improvement']!,
+          _scoreImprovementMeta,
+        ),
+      );
+    }
+    if (data.containsKey('score_overall')) {
+      context.handle(
+        _scoreOverallMeta,
+        scoreOverall.isAcceptableOrUnknown(
+          data['score_overall']!,
+          _scoreOverallMeta,
+        ),
+      );
+    }
+    if (data.containsKey('score_confidence')) {
+      context.handle(
+        _scoreConfidenceMeta,
+        scoreConfidence.isAcceptableOrUnknown(
+          data['score_confidence']!,
+          _scoreConfidenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('score_reasons')) {
+      context.handle(
+        _scoreReasonsMeta,
+        scoreReasons.isAcceptableOrUnknown(
+          data['score_reasons']!,
+          _scoreReasonsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pace_reference_ms')) {
+      context.handle(
+        _paceReferenceMsMeta,
+        paceReferenceMs.isAcceptableOrUnknown(
+          data['pace_reference_ms']!,
+          _paceReferenceMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pace_reference_source')) {
+      context.handle(
+        _paceReferenceSourceMeta,
+        paceReferenceSource.isAcceptableOrUnknown(
+          data['pace_reference_source']!,
+          _paceReferenceSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('theoretical_best_ms')) {
+      context.handle(
+        _theoreticalBestMsMeta,
+        theoreticalBestMs.isAcceptableOrUnknown(
+          data['theoretical_best_ms']!,
+          _theoreticalBestMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('clean_lap_count')) {
+      context.handle(
+        _cleanLapCountMeta,
+        cleanLapCount.isAcceptableOrUnknown(
+          data['clean_lap_count']!,
+          _cleanLapCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('segment_count')) {
+      context.handle(
+        _segmentCountMeta,
+        segmentCount.isAcceptableOrUnknown(
+          data['segment_count']!,
+          _segmentCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('segment_source')) {
+      context.handle(
+        _segmentSourceMeta,
+        segmentSource.isAcceptableOrUnknown(
+          data['segment_source']!,
+          _segmentSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('corner_count')) {
+      context.handle(
+        _cornerCountMeta,
+        cornerCount.isAcceptableOrUnknown(
+          data['corner_count']!,
+          _cornerCountMeta,
         ),
       );
     }
@@ -2202,21 +2620,69 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         DriftSqlType.double,
         data['${effectivePrefix}top_accel_g'],
       ),
-      scoreOverall: attachedDatabase.typeMapping.read(
+      totalDistanceM: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}score_overall'],
+        data['${effectivePrefix}total_distance_m'],
       ),
-      scorePerformance: attachedDatabase.typeMapping.read(
+      scoreVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}score_version'],
+      ),
+      scorePace: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}score_performance'],
+        data['${effectivePrefix}score_pace'],
       ),
       scoreConsistency: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}score_consistency'],
       ),
-      scoreHandling: attachedDatabase.typeMapping.read(
+      scoreControl: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
-        data['${effectivePrefix}score_handling'],
+        data['${effectivePrefix}score_control'],
+      ),
+      scoreImprovement: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score_improvement'],
+      ),
+      scoreOverall: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score_overall'],
+      ),
+      scoreConfidence: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score_confidence'],
+      ),
+      scoreReasons: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}score_reasons'],
+      ),
+      paceReferenceMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pace_reference_ms'],
+      ),
+      paceReferenceSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pace_reference_source'],
+      ),
+      theoreticalBestMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}theoretical_best_ms'],
+      ),
+      cleanLapCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}clean_lap_count'],
+      ),
+      segmentCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}segment_count'],
+      ),
+      segmentSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}segment_source'],
+      ),
+      cornerCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}corner_count'],
       ),
       computedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -2248,11 +2714,56 @@ class SessionSummaryRow extends DataClass
   /// 3-axis magnitude including gravity — see `ApiSessionSummary.topAccelG`.
   final double? topAccelG;
 
-  /// All four scores are 0–10.
-  final double? scoreOverall;
-  final double? scorePerformance;
+  /// Ground covered, the headline number for a free drive.
+  final double? totalDistanceM;
+
+  /// Which generation of scorer produced these values — 1 legacy, 2 v1.5,
+  /// 3 v2. Existing server rows were never backfilled, so a synced session
+  /// keeps whatever version scored it.
+  final int? scoreVersion;
+
+  /// The four sub-scores and their headline, 0–10 and **genuinely nullable**.
+  /// A null here is "not computable", never zero: the reason lives in
+  /// [scoreReasons], and defaulting one of these to a number at any layer
+  /// reintroduces the fabricated-5.0 bug scoring v2 exists to remove.
+  ///
+  /// `scorePerformance` and `scoreHandling` are gone. The first never carried
+  /// a value; the second is superseded by [scoreControl] and is not cached
+  /// even while the wire still sends it, so nothing downstream can read the
+  /// deprecated name by habit.
+  final double? scorePace;
   final double? scoreConsistency;
-  final double? scoreHandling;
+  final double? scoreControl;
+  final double? scoreImprovement;
+  final double? scoreOverall;
+
+  /// 0–1. Shown beside the scores, because a 9.4 from two laps of 3 Hz GPS is
+  /// not the same claim as a 9.4 from twelve laps of 10 Hz.
+  final double? scoreConfidence;
+
+  /// `score_reasons` as its JSON object, verbatim.
+  ///
+  /// Text rather than a column per score for the same reason the OBD blob is
+  /// text: the reason vocabulary is the server's to extend, and a column per
+  /// value would mean a migration every time Perseus names a new one — while a
+  /// reason this build doesn't recognise still round-trips and still reads as
+  /// *an explanation exists*.
+  final String? scoreReasons;
+
+  /// What Pace was measured against, and which rung of the ladder produced it.
+  final int? paceReferenceMs;
+  final String? paceReferenceSource;
+
+  /// The lap the segments say was available, and how many clean laps backed
+  /// it. Null at a configuration with no segment geometry — the common case.
+  final int? theoreticalBestMs;
+  final int? cleanLapCount;
+  final int? segmentCount;
+
+  /// `split_lines` or `corners`, denormalised so an unrecognised future source
+  /// round-trips through an older build — same reasoning as [SessionRows.status].
+  final String? segmentSource;
+  final int? cornerCount;
   final DateTime? computedAt;
   const SessionSummaryRow({
     required this.id,
@@ -2263,10 +2774,22 @@ class SessionSummaryRow extends DataClass
     this.totalTimeMs,
     this.topSpeedMph,
     this.topAccelG,
-    this.scoreOverall,
-    this.scorePerformance,
+    this.totalDistanceM,
+    this.scoreVersion,
+    this.scorePace,
     this.scoreConsistency,
-    this.scoreHandling,
+    this.scoreControl,
+    this.scoreImprovement,
+    this.scoreOverall,
+    this.scoreConfidence,
+    this.scoreReasons,
+    this.paceReferenceMs,
+    this.paceReferenceSource,
+    this.theoreticalBestMs,
+    this.cleanLapCount,
+    this.segmentCount,
+    this.segmentSource,
+    this.cornerCount,
     this.computedAt,
   });
   @override
@@ -2292,17 +2815,53 @@ class SessionSummaryRow extends DataClass
     if (!nullToAbsent || topAccelG != null) {
       map['top_accel_g'] = Variable<double>(topAccelG);
     }
-    if (!nullToAbsent || scoreOverall != null) {
-      map['score_overall'] = Variable<double>(scoreOverall);
+    if (!nullToAbsent || totalDistanceM != null) {
+      map['total_distance_m'] = Variable<double>(totalDistanceM);
     }
-    if (!nullToAbsent || scorePerformance != null) {
-      map['score_performance'] = Variable<double>(scorePerformance);
+    if (!nullToAbsent || scoreVersion != null) {
+      map['score_version'] = Variable<int>(scoreVersion);
+    }
+    if (!nullToAbsent || scorePace != null) {
+      map['score_pace'] = Variable<double>(scorePace);
     }
     if (!nullToAbsent || scoreConsistency != null) {
       map['score_consistency'] = Variable<double>(scoreConsistency);
     }
-    if (!nullToAbsent || scoreHandling != null) {
-      map['score_handling'] = Variable<double>(scoreHandling);
+    if (!nullToAbsent || scoreControl != null) {
+      map['score_control'] = Variable<double>(scoreControl);
+    }
+    if (!nullToAbsent || scoreImprovement != null) {
+      map['score_improvement'] = Variable<double>(scoreImprovement);
+    }
+    if (!nullToAbsent || scoreOverall != null) {
+      map['score_overall'] = Variable<double>(scoreOverall);
+    }
+    if (!nullToAbsent || scoreConfidence != null) {
+      map['score_confidence'] = Variable<double>(scoreConfidence);
+    }
+    if (!nullToAbsent || scoreReasons != null) {
+      map['score_reasons'] = Variable<String>(scoreReasons);
+    }
+    if (!nullToAbsent || paceReferenceMs != null) {
+      map['pace_reference_ms'] = Variable<int>(paceReferenceMs);
+    }
+    if (!nullToAbsent || paceReferenceSource != null) {
+      map['pace_reference_source'] = Variable<String>(paceReferenceSource);
+    }
+    if (!nullToAbsent || theoreticalBestMs != null) {
+      map['theoretical_best_ms'] = Variable<int>(theoreticalBestMs);
+    }
+    if (!nullToAbsent || cleanLapCount != null) {
+      map['clean_lap_count'] = Variable<int>(cleanLapCount);
+    }
+    if (!nullToAbsent || segmentCount != null) {
+      map['segment_count'] = Variable<int>(segmentCount);
+    }
+    if (!nullToAbsent || segmentSource != null) {
+      map['segment_source'] = Variable<String>(segmentSource);
+    }
+    if (!nullToAbsent || cornerCount != null) {
+      map['corner_count'] = Variable<int>(cornerCount);
     }
     if (!nullToAbsent || computedAt != null) {
       map['computed_at'] = Variable<DateTime>(computedAt);
@@ -2332,18 +2891,54 @@ class SessionSummaryRow extends DataClass
       topAccelG: topAccelG == null && nullToAbsent
           ? const Value.absent()
           : Value(topAccelG),
-      scoreOverall: scoreOverall == null && nullToAbsent
+      totalDistanceM: totalDistanceM == null && nullToAbsent
           ? const Value.absent()
-          : Value(scoreOverall),
-      scorePerformance: scorePerformance == null && nullToAbsent
+          : Value(totalDistanceM),
+      scoreVersion: scoreVersion == null && nullToAbsent
           ? const Value.absent()
-          : Value(scorePerformance),
+          : Value(scoreVersion),
+      scorePace: scorePace == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scorePace),
       scoreConsistency: scoreConsistency == null && nullToAbsent
           ? const Value.absent()
           : Value(scoreConsistency),
-      scoreHandling: scoreHandling == null && nullToAbsent
+      scoreControl: scoreControl == null && nullToAbsent
           ? const Value.absent()
-          : Value(scoreHandling),
+          : Value(scoreControl),
+      scoreImprovement: scoreImprovement == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreImprovement),
+      scoreOverall: scoreOverall == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreOverall),
+      scoreConfidence: scoreConfidence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreConfidence),
+      scoreReasons: scoreReasons == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreReasons),
+      paceReferenceMs: paceReferenceMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paceReferenceMs),
+      paceReferenceSource: paceReferenceSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paceReferenceSource),
+      theoreticalBestMs: theoreticalBestMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(theoreticalBestMs),
+      cleanLapCount: cleanLapCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cleanLapCount),
+      segmentCount: segmentCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(segmentCount),
+      segmentSource: segmentSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(segmentSource),
+      cornerCount: cornerCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cornerCount),
       computedAt: computedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(computedAt),
@@ -2364,10 +2959,24 @@ class SessionSummaryRow extends DataClass
       totalTimeMs: serializer.fromJson<int?>(json['totalTimeMs']),
       topSpeedMph: serializer.fromJson<double?>(json['topSpeedMph']),
       topAccelG: serializer.fromJson<double?>(json['topAccelG']),
-      scoreOverall: serializer.fromJson<double?>(json['scoreOverall']),
-      scorePerformance: serializer.fromJson<double?>(json['scorePerformance']),
+      totalDistanceM: serializer.fromJson<double?>(json['totalDistanceM']),
+      scoreVersion: serializer.fromJson<int?>(json['scoreVersion']),
+      scorePace: serializer.fromJson<double?>(json['scorePace']),
       scoreConsistency: serializer.fromJson<double?>(json['scoreConsistency']),
-      scoreHandling: serializer.fromJson<double?>(json['scoreHandling']),
+      scoreControl: serializer.fromJson<double?>(json['scoreControl']),
+      scoreImprovement: serializer.fromJson<double?>(json['scoreImprovement']),
+      scoreOverall: serializer.fromJson<double?>(json['scoreOverall']),
+      scoreConfidence: serializer.fromJson<double?>(json['scoreConfidence']),
+      scoreReasons: serializer.fromJson<String?>(json['scoreReasons']),
+      paceReferenceMs: serializer.fromJson<int?>(json['paceReferenceMs']),
+      paceReferenceSource: serializer.fromJson<String?>(
+        json['paceReferenceSource'],
+      ),
+      theoreticalBestMs: serializer.fromJson<int?>(json['theoreticalBestMs']),
+      cleanLapCount: serializer.fromJson<int?>(json['cleanLapCount']),
+      segmentCount: serializer.fromJson<int?>(json['segmentCount']),
+      segmentSource: serializer.fromJson<String?>(json['segmentSource']),
+      cornerCount: serializer.fromJson<int?>(json['cornerCount']),
       computedAt: serializer.fromJson<DateTime?>(json['computedAt']),
     );
   }
@@ -2383,10 +2992,22 @@ class SessionSummaryRow extends DataClass
       'totalTimeMs': serializer.toJson<int?>(totalTimeMs),
       'topSpeedMph': serializer.toJson<double?>(topSpeedMph),
       'topAccelG': serializer.toJson<double?>(topAccelG),
-      'scoreOverall': serializer.toJson<double?>(scoreOverall),
-      'scorePerformance': serializer.toJson<double?>(scorePerformance),
+      'totalDistanceM': serializer.toJson<double?>(totalDistanceM),
+      'scoreVersion': serializer.toJson<int?>(scoreVersion),
+      'scorePace': serializer.toJson<double?>(scorePace),
       'scoreConsistency': serializer.toJson<double?>(scoreConsistency),
-      'scoreHandling': serializer.toJson<double?>(scoreHandling),
+      'scoreControl': serializer.toJson<double?>(scoreControl),
+      'scoreImprovement': serializer.toJson<double?>(scoreImprovement),
+      'scoreOverall': serializer.toJson<double?>(scoreOverall),
+      'scoreConfidence': serializer.toJson<double?>(scoreConfidence),
+      'scoreReasons': serializer.toJson<String?>(scoreReasons),
+      'paceReferenceMs': serializer.toJson<int?>(paceReferenceMs),
+      'paceReferenceSource': serializer.toJson<String?>(paceReferenceSource),
+      'theoreticalBestMs': serializer.toJson<int?>(theoreticalBestMs),
+      'cleanLapCount': serializer.toJson<int?>(cleanLapCount),
+      'segmentCount': serializer.toJson<int?>(segmentCount),
+      'segmentSource': serializer.toJson<String?>(segmentSource),
+      'cornerCount': serializer.toJson<int?>(cornerCount),
       'computedAt': serializer.toJson<DateTime?>(computedAt),
     };
   }
@@ -2400,10 +3021,22 @@ class SessionSummaryRow extends DataClass
     Value<int?> totalTimeMs = const Value.absent(),
     Value<double?> topSpeedMph = const Value.absent(),
     Value<double?> topAccelG = const Value.absent(),
-    Value<double?> scoreOverall = const Value.absent(),
-    Value<double?> scorePerformance = const Value.absent(),
+    Value<double?> totalDistanceM = const Value.absent(),
+    Value<int?> scoreVersion = const Value.absent(),
+    Value<double?> scorePace = const Value.absent(),
     Value<double?> scoreConsistency = const Value.absent(),
-    Value<double?> scoreHandling = const Value.absent(),
+    Value<double?> scoreControl = const Value.absent(),
+    Value<double?> scoreImprovement = const Value.absent(),
+    Value<double?> scoreOverall = const Value.absent(),
+    Value<double?> scoreConfidence = const Value.absent(),
+    Value<String?> scoreReasons = const Value.absent(),
+    Value<int?> paceReferenceMs = const Value.absent(),
+    Value<String?> paceReferenceSource = const Value.absent(),
+    Value<int?> theoreticalBestMs = const Value.absent(),
+    Value<int?> cleanLapCount = const Value.absent(),
+    Value<int?> segmentCount = const Value.absent(),
+    Value<String?> segmentSource = const Value.absent(),
+    Value<int?> cornerCount = const Value.absent(),
     Value<DateTime?> computedAt = const Value.absent(),
   }) => SessionSummaryRow(
     id: id ?? this.id,
@@ -2414,16 +3047,40 @@ class SessionSummaryRow extends DataClass
     totalTimeMs: totalTimeMs.present ? totalTimeMs.value : this.totalTimeMs,
     topSpeedMph: topSpeedMph.present ? topSpeedMph.value : this.topSpeedMph,
     topAccelG: topAccelG.present ? topAccelG.value : this.topAccelG,
-    scoreOverall: scoreOverall.present ? scoreOverall.value : this.scoreOverall,
-    scorePerformance: scorePerformance.present
-        ? scorePerformance.value
-        : this.scorePerformance,
+    totalDistanceM: totalDistanceM.present
+        ? totalDistanceM.value
+        : this.totalDistanceM,
+    scoreVersion: scoreVersion.present ? scoreVersion.value : this.scoreVersion,
+    scorePace: scorePace.present ? scorePace.value : this.scorePace,
     scoreConsistency: scoreConsistency.present
         ? scoreConsistency.value
         : this.scoreConsistency,
-    scoreHandling: scoreHandling.present
-        ? scoreHandling.value
-        : this.scoreHandling,
+    scoreControl: scoreControl.present ? scoreControl.value : this.scoreControl,
+    scoreImprovement: scoreImprovement.present
+        ? scoreImprovement.value
+        : this.scoreImprovement,
+    scoreOverall: scoreOverall.present ? scoreOverall.value : this.scoreOverall,
+    scoreConfidence: scoreConfidence.present
+        ? scoreConfidence.value
+        : this.scoreConfidence,
+    scoreReasons: scoreReasons.present ? scoreReasons.value : this.scoreReasons,
+    paceReferenceMs: paceReferenceMs.present
+        ? paceReferenceMs.value
+        : this.paceReferenceMs,
+    paceReferenceSource: paceReferenceSource.present
+        ? paceReferenceSource.value
+        : this.paceReferenceSource,
+    theoreticalBestMs: theoreticalBestMs.present
+        ? theoreticalBestMs.value
+        : this.theoreticalBestMs,
+    cleanLapCount: cleanLapCount.present
+        ? cleanLapCount.value
+        : this.cleanLapCount,
+    segmentCount: segmentCount.present ? segmentCount.value : this.segmentCount,
+    segmentSource: segmentSource.present
+        ? segmentSource.value
+        : this.segmentSource,
+    cornerCount: cornerCount.present ? cornerCount.value : this.cornerCount,
     computedAt: computedAt.present ? computedAt.value : this.computedAt,
   );
   SessionSummaryRow copyWithCompanion(SessionSummaryRowsCompanion data) {
@@ -2440,18 +3097,52 @@ class SessionSummaryRow extends DataClass
           ? data.topSpeedMph.value
           : this.topSpeedMph,
       topAccelG: data.topAccelG.present ? data.topAccelG.value : this.topAccelG,
-      scoreOverall: data.scoreOverall.present
-          ? data.scoreOverall.value
-          : this.scoreOverall,
-      scorePerformance: data.scorePerformance.present
-          ? data.scorePerformance.value
-          : this.scorePerformance,
+      totalDistanceM: data.totalDistanceM.present
+          ? data.totalDistanceM.value
+          : this.totalDistanceM,
+      scoreVersion: data.scoreVersion.present
+          ? data.scoreVersion.value
+          : this.scoreVersion,
+      scorePace: data.scorePace.present ? data.scorePace.value : this.scorePace,
       scoreConsistency: data.scoreConsistency.present
           ? data.scoreConsistency.value
           : this.scoreConsistency,
-      scoreHandling: data.scoreHandling.present
-          ? data.scoreHandling.value
-          : this.scoreHandling,
+      scoreControl: data.scoreControl.present
+          ? data.scoreControl.value
+          : this.scoreControl,
+      scoreImprovement: data.scoreImprovement.present
+          ? data.scoreImprovement.value
+          : this.scoreImprovement,
+      scoreOverall: data.scoreOverall.present
+          ? data.scoreOverall.value
+          : this.scoreOverall,
+      scoreConfidence: data.scoreConfidence.present
+          ? data.scoreConfidence.value
+          : this.scoreConfidence,
+      scoreReasons: data.scoreReasons.present
+          ? data.scoreReasons.value
+          : this.scoreReasons,
+      paceReferenceMs: data.paceReferenceMs.present
+          ? data.paceReferenceMs.value
+          : this.paceReferenceMs,
+      paceReferenceSource: data.paceReferenceSource.present
+          ? data.paceReferenceSource.value
+          : this.paceReferenceSource,
+      theoreticalBestMs: data.theoreticalBestMs.present
+          ? data.theoreticalBestMs.value
+          : this.theoreticalBestMs,
+      cleanLapCount: data.cleanLapCount.present
+          ? data.cleanLapCount.value
+          : this.cleanLapCount,
+      segmentCount: data.segmentCount.present
+          ? data.segmentCount.value
+          : this.segmentCount,
+      segmentSource: data.segmentSource.present
+          ? data.segmentSource.value
+          : this.segmentSource,
+      cornerCount: data.cornerCount.present
+          ? data.cornerCount.value
+          : this.cornerCount,
       computedAt: data.computedAt.present
           ? data.computedAt.value
           : this.computedAt,
@@ -2469,17 +3160,29 @@ class SessionSummaryRow extends DataClass
           ..write('totalTimeMs: $totalTimeMs, ')
           ..write('topSpeedMph: $topSpeedMph, ')
           ..write('topAccelG: $topAccelG, ')
-          ..write('scoreOverall: $scoreOverall, ')
-          ..write('scorePerformance: $scorePerformance, ')
+          ..write('totalDistanceM: $totalDistanceM, ')
+          ..write('scoreVersion: $scoreVersion, ')
+          ..write('scorePace: $scorePace, ')
           ..write('scoreConsistency: $scoreConsistency, ')
-          ..write('scoreHandling: $scoreHandling, ')
+          ..write('scoreControl: $scoreControl, ')
+          ..write('scoreImprovement: $scoreImprovement, ')
+          ..write('scoreOverall: $scoreOverall, ')
+          ..write('scoreConfidence: $scoreConfidence, ')
+          ..write('scoreReasons: $scoreReasons, ')
+          ..write('paceReferenceMs: $paceReferenceMs, ')
+          ..write('paceReferenceSource: $paceReferenceSource, ')
+          ..write('theoreticalBestMs: $theoreticalBestMs, ')
+          ..write('cleanLapCount: $cleanLapCount, ')
+          ..write('segmentCount: $segmentCount, ')
+          ..write('segmentSource: $segmentSource, ')
+          ..write('cornerCount: $cornerCount, ')
           ..write('computedAt: $computedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     sessionId,
     bestLapMs,
@@ -2488,12 +3191,24 @@ class SessionSummaryRow extends DataClass
     totalTimeMs,
     topSpeedMph,
     topAccelG,
-    scoreOverall,
-    scorePerformance,
+    totalDistanceM,
+    scoreVersion,
+    scorePace,
     scoreConsistency,
-    scoreHandling,
+    scoreControl,
+    scoreImprovement,
+    scoreOverall,
+    scoreConfidence,
+    scoreReasons,
+    paceReferenceMs,
+    paceReferenceSource,
+    theoreticalBestMs,
+    cleanLapCount,
+    segmentCount,
+    segmentSource,
+    cornerCount,
     computedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2506,10 +3221,22 @@ class SessionSummaryRow extends DataClass
           other.totalTimeMs == this.totalTimeMs &&
           other.topSpeedMph == this.topSpeedMph &&
           other.topAccelG == this.topAccelG &&
-          other.scoreOverall == this.scoreOverall &&
-          other.scorePerformance == this.scorePerformance &&
+          other.totalDistanceM == this.totalDistanceM &&
+          other.scoreVersion == this.scoreVersion &&
+          other.scorePace == this.scorePace &&
           other.scoreConsistency == this.scoreConsistency &&
-          other.scoreHandling == this.scoreHandling &&
+          other.scoreControl == this.scoreControl &&
+          other.scoreImprovement == this.scoreImprovement &&
+          other.scoreOverall == this.scoreOverall &&
+          other.scoreConfidence == this.scoreConfidence &&
+          other.scoreReasons == this.scoreReasons &&
+          other.paceReferenceMs == this.paceReferenceMs &&
+          other.paceReferenceSource == this.paceReferenceSource &&
+          other.theoreticalBestMs == this.theoreticalBestMs &&
+          other.cleanLapCount == this.cleanLapCount &&
+          other.segmentCount == this.segmentCount &&
+          other.segmentSource == this.segmentSource &&
+          other.cornerCount == this.cornerCount &&
           other.computedAt == this.computedAt);
 }
 
@@ -2522,10 +3249,22 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
   final Value<int?> totalTimeMs;
   final Value<double?> topSpeedMph;
   final Value<double?> topAccelG;
-  final Value<double?> scoreOverall;
-  final Value<double?> scorePerformance;
+  final Value<double?> totalDistanceM;
+  final Value<int?> scoreVersion;
+  final Value<double?> scorePace;
   final Value<double?> scoreConsistency;
-  final Value<double?> scoreHandling;
+  final Value<double?> scoreControl;
+  final Value<double?> scoreImprovement;
+  final Value<double?> scoreOverall;
+  final Value<double?> scoreConfidence;
+  final Value<String?> scoreReasons;
+  final Value<int?> paceReferenceMs;
+  final Value<String?> paceReferenceSource;
+  final Value<int?> theoreticalBestMs;
+  final Value<int?> cleanLapCount;
+  final Value<int?> segmentCount;
+  final Value<String?> segmentSource;
+  final Value<int?> cornerCount;
   final Value<DateTime?> computedAt;
   final Value<int> rowid;
   const SessionSummaryRowsCompanion({
@@ -2537,10 +3276,22 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.totalTimeMs = const Value.absent(),
     this.topSpeedMph = const Value.absent(),
     this.topAccelG = const Value.absent(),
-    this.scoreOverall = const Value.absent(),
-    this.scorePerformance = const Value.absent(),
+    this.totalDistanceM = const Value.absent(),
+    this.scoreVersion = const Value.absent(),
+    this.scorePace = const Value.absent(),
     this.scoreConsistency = const Value.absent(),
-    this.scoreHandling = const Value.absent(),
+    this.scoreControl = const Value.absent(),
+    this.scoreImprovement = const Value.absent(),
+    this.scoreOverall = const Value.absent(),
+    this.scoreConfidence = const Value.absent(),
+    this.scoreReasons = const Value.absent(),
+    this.paceReferenceMs = const Value.absent(),
+    this.paceReferenceSource = const Value.absent(),
+    this.theoreticalBestMs = const Value.absent(),
+    this.cleanLapCount = const Value.absent(),
+    this.segmentCount = const Value.absent(),
+    this.segmentSource = const Value.absent(),
+    this.cornerCount = const Value.absent(),
     this.computedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2553,10 +3304,22 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.totalTimeMs = const Value.absent(),
     this.topSpeedMph = const Value.absent(),
     this.topAccelG = const Value.absent(),
-    this.scoreOverall = const Value.absent(),
-    this.scorePerformance = const Value.absent(),
+    this.totalDistanceM = const Value.absent(),
+    this.scoreVersion = const Value.absent(),
+    this.scorePace = const Value.absent(),
     this.scoreConsistency = const Value.absent(),
-    this.scoreHandling = const Value.absent(),
+    this.scoreControl = const Value.absent(),
+    this.scoreImprovement = const Value.absent(),
+    this.scoreOverall = const Value.absent(),
+    this.scoreConfidence = const Value.absent(),
+    this.scoreReasons = const Value.absent(),
+    this.paceReferenceMs = const Value.absent(),
+    this.paceReferenceSource = const Value.absent(),
+    this.theoreticalBestMs = const Value.absent(),
+    this.cleanLapCount = const Value.absent(),
+    this.segmentCount = const Value.absent(),
+    this.segmentSource = const Value.absent(),
+    this.cornerCount = const Value.absent(),
     this.computedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2570,10 +3333,22 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Expression<int>? totalTimeMs,
     Expression<double>? topSpeedMph,
     Expression<double>? topAccelG,
-    Expression<double>? scoreOverall,
-    Expression<double>? scorePerformance,
+    Expression<double>? totalDistanceM,
+    Expression<int>? scoreVersion,
+    Expression<double>? scorePace,
     Expression<double>? scoreConsistency,
-    Expression<double>? scoreHandling,
+    Expression<double>? scoreControl,
+    Expression<double>? scoreImprovement,
+    Expression<double>? scoreOverall,
+    Expression<double>? scoreConfidence,
+    Expression<String>? scoreReasons,
+    Expression<int>? paceReferenceMs,
+    Expression<String>? paceReferenceSource,
+    Expression<int>? theoreticalBestMs,
+    Expression<int>? cleanLapCount,
+    Expression<int>? segmentCount,
+    Expression<String>? segmentSource,
+    Expression<int>? cornerCount,
     Expression<DateTime>? computedAt,
     Expression<int>? rowid,
   }) {
@@ -2586,10 +3361,23 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       if (totalTimeMs != null) 'total_time_ms': totalTimeMs,
       if (topSpeedMph != null) 'top_speed_mph': topSpeedMph,
       if (topAccelG != null) 'top_accel_g': topAccelG,
-      if (scoreOverall != null) 'score_overall': scoreOverall,
-      if (scorePerformance != null) 'score_performance': scorePerformance,
+      if (totalDistanceM != null) 'total_distance_m': totalDistanceM,
+      if (scoreVersion != null) 'score_version': scoreVersion,
+      if (scorePace != null) 'score_pace': scorePace,
       if (scoreConsistency != null) 'score_consistency': scoreConsistency,
-      if (scoreHandling != null) 'score_handling': scoreHandling,
+      if (scoreControl != null) 'score_control': scoreControl,
+      if (scoreImprovement != null) 'score_improvement': scoreImprovement,
+      if (scoreOverall != null) 'score_overall': scoreOverall,
+      if (scoreConfidence != null) 'score_confidence': scoreConfidence,
+      if (scoreReasons != null) 'score_reasons': scoreReasons,
+      if (paceReferenceMs != null) 'pace_reference_ms': paceReferenceMs,
+      if (paceReferenceSource != null)
+        'pace_reference_source': paceReferenceSource,
+      if (theoreticalBestMs != null) 'theoretical_best_ms': theoreticalBestMs,
+      if (cleanLapCount != null) 'clean_lap_count': cleanLapCount,
+      if (segmentCount != null) 'segment_count': segmentCount,
+      if (segmentSource != null) 'segment_source': segmentSource,
+      if (cornerCount != null) 'corner_count': cornerCount,
       if (computedAt != null) 'computed_at': computedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2604,10 +3392,22 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Value<int?>? totalTimeMs,
     Value<double?>? topSpeedMph,
     Value<double?>? topAccelG,
-    Value<double?>? scoreOverall,
-    Value<double?>? scorePerformance,
+    Value<double?>? totalDistanceM,
+    Value<int?>? scoreVersion,
+    Value<double?>? scorePace,
     Value<double?>? scoreConsistency,
-    Value<double?>? scoreHandling,
+    Value<double?>? scoreControl,
+    Value<double?>? scoreImprovement,
+    Value<double?>? scoreOverall,
+    Value<double?>? scoreConfidence,
+    Value<String?>? scoreReasons,
+    Value<int?>? paceReferenceMs,
+    Value<String?>? paceReferenceSource,
+    Value<int?>? theoreticalBestMs,
+    Value<int?>? cleanLapCount,
+    Value<int?>? segmentCount,
+    Value<String?>? segmentSource,
+    Value<int?>? cornerCount,
     Value<DateTime?>? computedAt,
     Value<int>? rowid,
   }) {
@@ -2620,10 +3420,22 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       totalTimeMs: totalTimeMs ?? this.totalTimeMs,
       topSpeedMph: topSpeedMph ?? this.topSpeedMph,
       topAccelG: topAccelG ?? this.topAccelG,
-      scoreOverall: scoreOverall ?? this.scoreOverall,
-      scorePerformance: scorePerformance ?? this.scorePerformance,
+      totalDistanceM: totalDistanceM ?? this.totalDistanceM,
+      scoreVersion: scoreVersion ?? this.scoreVersion,
+      scorePace: scorePace ?? this.scorePace,
       scoreConsistency: scoreConsistency ?? this.scoreConsistency,
-      scoreHandling: scoreHandling ?? this.scoreHandling,
+      scoreControl: scoreControl ?? this.scoreControl,
+      scoreImprovement: scoreImprovement ?? this.scoreImprovement,
+      scoreOverall: scoreOverall ?? this.scoreOverall,
+      scoreConfidence: scoreConfidence ?? this.scoreConfidence,
+      scoreReasons: scoreReasons ?? this.scoreReasons,
+      paceReferenceMs: paceReferenceMs ?? this.paceReferenceMs,
+      paceReferenceSource: paceReferenceSource ?? this.paceReferenceSource,
+      theoreticalBestMs: theoreticalBestMs ?? this.theoreticalBestMs,
+      cleanLapCount: cleanLapCount ?? this.cleanLapCount,
+      segmentCount: segmentCount ?? this.segmentCount,
+      segmentSource: segmentSource ?? this.segmentSource,
+      cornerCount: cornerCount ?? this.cornerCount,
       computedAt: computedAt ?? this.computedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -2656,17 +3468,55 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     if (topAccelG.present) {
       map['top_accel_g'] = Variable<double>(topAccelG.value);
     }
-    if (scoreOverall.present) {
-      map['score_overall'] = Variable<double>(scoreOverall.value);
+    if (totalDistanceM.present) {
+      map['total_distance_m'] = Variable<double>(totalDistanceM.value);
     }
-    if (scorePerformance.present) {
-      map['score_performance'] = Variable<double>(scorePerformance.value);
+    if (scoreVersion.present) {
+      map['score_version'] = Variable<int>(scoreVersion.value);
+    }
+    if (scorePace.present) {
+      map['score_pace'] = Variable<double>(scorePace.value);
     }
     if (scoreConsistency.present) {
       map['score_consistency'] = Variable<double>(scoreConsistency.value);
     }
-    if (scoreHandling.present) {
-      map['score_handling'] = Variable<double>(scoreHandling.value);
+    if (scoreControl.present) {
+      map['score_control'] = Variable<double>(scoreControl.value);
+    }
+    if (scoreImprovement.present) {
+      map['score_improvement'] = Variable<double>(scoreImprovement.value);
+    }
+    if (scoreOverall.present) {
+      map['score_overall'] = Variable<double>(scoreOverall.value);
+    }
+    if (scoreConfidence.present) {
+      map['score_confidence'] = Variable<double>(scoreConfidence.value);
+    }
+    if (scoreReasons.present) {
+      map['score_reasons'] = Variable<String>(scoreReasons.value);
+    }
+    if (paceReferenceMs.present) {
+      map['pace_reference_ms'] = Variable<int>(paceReferenceMs.value);
+    }
+    if (paceReferenceSource.present) {
+      map['pace_reference_source'] = Variable<String>(
+        paceReferenceSource.value,
+      );
+    }
+    if (theoreticalBestMs.present) {
+      map['theoretical_best_ms'] = Variable<int>(theoreticalBestMs.value);
+    }
+    if (cleanLapCount.present) {
+      map['clean_lap_count'] = Variable<int>(cleanLapCount.value);
+    }
+    if (segmentCount.present) {
+      map['segment_count'] = Variable<int>(segmentCount.value);
+    }
+    if (segmentSource.present) {
+      map['segment_source'] = Variable<String>(segmentSource.value);
+    }
+    if (cornerCount.present) {
+      map['corner_count'] = Variable<int>(cornerCount.value);
     }
     if (computedAt.present) {
       map['computed_at'] = Variable<DateTime>(computedAt.value);
@@ -2688,10 +3538,22 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
           ..write('totalTimeMs: $totalTimeMs, ')
           ..write('topSpeedMph: $topSpeedMph, ')
           ..write('topAccelG: $topAccelG, ')
-          ..write('scoreOverall: $scoreOverall, ')
-          ..write('scorePerformance: $scorePerformance, ')
+          ..write('totalDistanceM: $totalDistanceM, ')
+          ..write('scoreVersion: $scoreVersion, ')
+          ..write('scorePace: $scorePace, ')
           ..write('scoreConsistency: $scoreConsistency, ')
-          ..write('scoreHandling: $scoreHandling, ')
+          ..write('scoreControl: $scoreControl, ')
+          ..write('scoreImprovement: $scoreImprovement, ')
+          ..write('scoreOverall: $scoreOverall, ')
+          ..write('scoreConfidence: $scoreConfidence, ')
+          ..write('scoreReasons: $scoreReasons, ')
+          ..write('paceReferenceMs: $paceReferenceMs, ')
+          ..write('paceReferenceSource: $paceReferenceSource, ')
+          ..write('theoreticalBestMs: $theoreticalBestMs, ')
+          ..write('cleanLapCount: $cleanLapCount, ')
+          ..write('segmentCount: $segmentCount, ')
+          ..write('segmentSource: $segmentSource, ')
+          ..write('cornerCount: $cornerCount, ')
           ..write('computedAt: $computedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2737,6 +3599,28 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _qualityMeta = const VerificationMeta(
+    'quality',
+  );
+  @override
+  late final GeneratedColumn<String> quality = GeneratedColumn<String>(
+    'quality',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _qualityReasonMeta = const VerificationMeta(
+    'qualityReason',
+  );
+  @override
+  late final GeneratedColumn<String> qualityReason = GeneratedColumn<String>(
+    'quality_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _startedAtMeta = const VerificationMeta(
     'startedAt',
@@ -2787,6 +3671,8 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
     id,
     sessionId,
     lapNumber,
+    quality,
+    qualityReason,
     startedAt,
     endedAt,
     durationMs,
@@ -2824,6 +3710,21 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
       );
     } else if (isInserting) {
       context.missing(_lapNumberMeta);
+    }
+    if (data.containsKey('quality')) {
+      context.handle(
+        _qualityMeta,
+        quality.isAcceptableOrUnknown(data['quality']!, _qualityMeta),
+      );
+    }
+    if (data.containsKey('quality_reason')) {
+      context.handle(
+        _qualityReasonMeta,
+        qualityReason.isAcceptableOrUnknown(
+          data['quality_reason']!,
+          _qualityReasonMeta,
+        ),
+      );
     }
     if (data.containsKey('started_at')) {
       context.handle(
@@ -2870,6 +3771,14 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
         DriftSqlType.int,
         data['${effectivePrefix}lap_number'],
       )!,
+      quality: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quality'],
+      ),
+      qualityReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quality_reason'],
+      ),
       startedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}started_at'],
@@ -2899,6 +3808,17 @@ class LapRow extends DataClass implements Insertable<LapRow> {
   final String id;
   final String sessionId;
   final int lapNumber;
+
+  /// The classifier's verdict — `clean` / `out` / `in` / `traffic` /
+  /// `incident` / `invalid` / `unclassified` — denormalised like every other
+  /// server-owned enum here. Nullable because this is a cache: a row synced
+  /// before Perseus grew the column has none, and it reads back as
+  /// `unclassified`, never as clean.
+  final String? quality;
+
+  /// The server's own sentence explaining that verdict. English, unlocalized,
+  /// and shown as supporting detail rather than as primary copy.
+  final String? qualityReason;
   final DateTime? startedAt;
 
   /// Null until the lap closes.
@@ -2909,6 +3829,8 @@ class LapRow extends DataClass implements Insertable<LapRow> {
     required this.id,
     required this.sessionId,
     required this.lapNumber,
+    this.quality,
+    this.qualityReason,
     this.startedAt,
     this.endedAt,
     this.durationMs,
@@ -2920,6 +3842,12 @@ class LapRow extends DataClass implements Insertable<LapRow> {
     map['id'] = Variable<String>(id);
     map['session_id'] = Variable<String>(sessionId);
     map['lap_number'] = Variable<int>(lapNumber);
+    if (!nullToAbsent || quality != null) {
+      map['quality'] = Variable<String>(quality);
+    }
+    if (!nullToAbsent || qualityReason != null) {
+      map['quality_reason'] = Variable<String>(qualityReason);
+    }
     if (!nullToAbsent || startedAt != null) {
       map['started_at'] = Variable<DateTime>(startedAt);
     }
@@ -2940,6 +3868,12 @@ class LapRow extends DataClass implements Insertable<LapRow> {
       id: Value(id),
       sessionId: Value(sessionId),
       lapNumber: Value(lapNumber),
+      quality: quality == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quality),
+      qualityReason: qualityReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(qualityReason),
       startedAt: startedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(startedAt),
@@ -2964,6 +3898,8 @@ class LapRow extends DataClass implements Insertable<LapRow> {
       id: serializer.fromJson<String>(json['id']),
       sessionId: serializer.fromJson<String>(json['sessionId']),
       lapNumber: serializer.fromJson<int>(json['lapNumber']),
+      quality: serializer.fromJson<String?>(json['quality']),
+      qualityReason: serializer.fromJson<String?>(json['qualityReason']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       durationMs: serializer.fromJson<int?>(json['durationMs']),
@@ -2977,6 +3913,8 @@ class LapRow extends DataClass implements Insertable<LapRow> {
       'id': serializer.toJson<String>(id),
       'sessionId': serializer.toJson<String>(sessionId),
       'lapNumber': serializer.toJson<int>(lapNumber),
+      'quality': serializer.toJson<String?>(quality),
+      'qualityReason': serializer.toJson<String?>(qualityReason),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'durationMs': serializer.toJson<int?>(durationMs),
@@ -2988,6 +3926,8 @@ class LapRow extends DataClass implements Insertable<LapRow> {
     String? id,
     String? sessionId,
     int? lapNumber,
+    Value<String?> quality = const Value.absent(),
+    Value<String?> qualityReason = const Value.absent(),
     Value<DateTime?> startedAt = const Value.absent(),
     Value<DateTime?> endedAt = const Value.absent(),
     Value<int?> durationMs = const Value.absent(),
@@ -2996,6 +3936,10 @@ class LapRow extends DataClass implements Insertable<LapRow> {
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
     lapNumber: lapNumber ?? this.lapNumber,
+    quality: quality.present ? quality.value : this.quality,
+    qualityReason: qualityReason.present
+        ? qualityReason.value
+        : this.qualityReason,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
@@ -3006,6 +3950,10 @@ class LapRow extends DataClass implements Insertable<LapRow> {
       id: data.id.present ? data.id.value : this.id,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
       lapNumber: data.lapNumber.present ? data.lapNumber.value : this.lapNumber,
+      quality: data.quality.present ? data.quality.value : this.quality,
+      qualityReason: data.qualityReason.present
+          ? data.qualityReason.value
+          : this.qualityReason,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       durationMs: data.durationMs.present
@@ -3021,6 +3969,8 @@ class LapRow extends DataClass implements Insertable<LapRow> {
           ..write('id: $id, ')
           ..write('sessionId: $sessionId, ')
           ..write('lapNumber: $lapNumber, ')
+          ..write('quality: $quality, ')
+          ..write('qualityReason: $qualityReason, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('durationMs: $durationMs, ')
@@ -3034,6 +3984,8 @@ class LapRow extends DataClass implements Insertable<LapRow> {
     id,
     sessionId,
     lapNumber,
+    quality,
+    qualityReason,
     startedAt,
     endedAt,
     durationMs,
@@ -3046,6 +3998,8 @@ class LapRow extends DataClass implements Insertable<LapRow> {
           other.id == this.id &&
           other.sessionId == this.sessionId &&
           other.lapNumber == this.lapNumber &&
+          other.quality == this.quality &&
+          other.qualityReason == this.qualityReason &&
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.durationMs == this.durationMs &&
@@ -3056,6 +4010,8 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
   final Value<String> id;
   final Value<String> sessionId;
   final Value<int> lapNumber;
+  final Value<String?> quality;
+  final Value<String?> qualityReason;
   final Value<DateTime?> startedAt;
   final Value<DateTime?> endedAt;
   final Value<int?> durationMs;
@@ -3065,6 +4021,8 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
     this.id = const Value.absent(),
     this.sessionId = const Value.absent(),
     this.lapNumber = const Value.absent(),
+    this.quality = const Value.absent(),
+    this.qualityReason = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.durationMs = const Value.absent(),
@@ -3075,6 +4033,8 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
     required String id,
     required String sessionId,
     required int lapNumber,
+    this.quality = const Value.absent(),
+    this.qualityReason = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.durationMs = const Value.absent(),
@@ -3087,6 +4047,8 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
     Expression<String>? id,
     Expression<String>? sessionId,
     Expression<int>? lapNumber,
+    Expression<String>? quality,
+    Expression<String>? qualityReason,
     Expression<DateTime>? startedAt,
     Expression<DateTime>? endedAt,
     Expression<int>? durationMs,
@@ -3097,6 +4059,8 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
       if (id != null) 'id': id,
       if (sessionId != null) 'session_id': sessionId,
       if (lapNumber != null) 'lap_number': lapNumber,
+      if (quality != null) 'quality': quality,
+      if (qualityReason != null) 'quality_reason': qualityReason,
       if (startedAt != null) 'started_at': startedAt,
       if (endedAt != null) 'ended_at': endedAt,
       if (durationMs != null) 'duration_ms': durationMs,
@@ -3109,6 +4073,8 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
     Value<String>? id,
     Value<String>? sessionId,
     Value<int>? lapNumber,
+    Value<String?>? quality,
+    Value<String?>? qualityReason,
     Value<DateTime?>? startedAt,
     Value<DateTime?>? endedAt,
     Value<int?>? durationMs,
@@ -3119,6 +4085,8 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
       id: id ?? this.id,
       sessionId: sessionId ?? this.sessionId,
       lapNumber: lapNumber ?? this.lapNumber,
+      quality: quality ?? this.quality,
+      qualityReason: qualityReason ?? this.qualityReason,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
       durationMs: durationMs ?? this.durationMs,
@@ -3138,6 +4106,12 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
     }
     if (lapNumber.present) {
       map['lap_number'] = Variable<int>(lapNumber.value);
+    }
+    if (quality.present) {
+      map['quality'] = Variable<String>(quality.value);
+    }
+    if (qualityReason.present) {
+      map['quality_reason'] = Variable<String>(qualityReason.value);
     }
     if (startedAt.present) {
       map['started_at'] = Variable<DateTime>(startedAt.value);
@@ -3163,6 +4137,8 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
           ..write('id: $id, ')
           ..write('sessionId: $sessionId, ')
           ..write('lapNumber: $lapNumber, ')
+          ..write('quality: $quality, ')
+          ..write('qualityReason: $qualityReason, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('durationMs: $durationMs, ')
@@ -4241,6 +5217,18 @@ class $RecordedSessionRowsTable extends RecordedSessionRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sessionTypeMeta = const VerificationMeta(
+    'sessionType',
+  );
+  @override
+  late final GeneratedColumn<String> sessionType = GeneratedColumn<String>(
+    'session_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('circuit'),
+  );
   static const VerificationMeta _startedAtMeta = const VerificationMeta(
     'startedAt',
   );
@@ -4311,6 +5299,7 @@ class $RecordedSessionRowsTable extends RecordedSessionRows
   List<GeneratedColumn> get $columns => [
     id,
     trackConfigId,
+    sessionType,
     startedAt,
     endedAt,
     uploadState,
@@ -4341,6 +5330,15 @@ class $RecordedSessionRowsTable extends RecordedSessionRows
         trackConfigId.isAcceptableOrUnknown(
           data['track_config_id']!,
           _trackConfigIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('session_type')) {
+      context.handle(
+        _sessionTypeMeta,
+        sessionType.isAcceptableOrUnknown(
+          data['session_type']!,
+          _sessionTypeMeta,
         ),
       );
     }
@@ -4412,6 +5410,10 @@ class $RecordedSessionRowsTable extends RecordedSessionRows
         DriftSqlType.string,
         data['${effectivePrefix}track_config_id'],
       ),
+      sessionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_type'],
+      )!,
       startedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}started_at'],
@@ -4455,6 +5457,16 @@ class RecordedSessionRow extends DataClass
   /// same reason as on the wire: the server permits a session with no config,
   /// and a track deleted upstream shouldn't strand a recording locally.
   final String? trackConfigId;
+
+  /// The discipline the driver chose before arming the timer, by its wire
+  /// name. Not nullable: `POST /sessions/backfill` requires it, so a row that
+  /// reached this table without one could never be uploaded.
+  ///
+  /// The default is what backfills rows written before this column existed —
+  /// every one of them was a circuit session, because nothing else could be
+  /// recorded then. Perseus defaulted its own column the same way and for the
+  /// same reason.
+  final String sessionType;
   final DateTime startedAt;
 
   /// Null while recording is still in progress. A row in this state on app
@@ -4477,6 +5489,7 @@ class RecordedSessionRow extends DataClass
   const RecordedSessionRow({
     required this.id,
     this.trackConfigId,
+    required this.sessionType,
     required this.startedAt,
     this.endedAt,
     required this.uploadState,
@@ -4491,6 +5504,7 @@ class RecordedSessionRow extends DataClass
     if (!nullToAbsent || trackConfigId != null) {
       map['track_config_id'] = Variable<String>(trackConfigId);
     }
+    map['session_type'] = Variable<String>(sessionType);
     map['started_at'] = Variable<DateTime>(startedAt);
     if (!nullToAbsent || endedAt != null) {
       map['ended_at'] = Variable<DateTime>(endedAt);
@@ -4512,6 +5526,7 @@ class RecordedSessionRow extends DataClass
       trackConfigId: trackConfigId == null && nullToAbsent
           ? const Value.absent()
           : Value(trackConfigId),
+      sessionType: Value(sessionType),
       startedAt: Value(startedAt),
       endedAt: endedAt == null && nullToAbsent
           ? const Value.absent()
@@ -4535,6 +5550,7 @@ class RecordedSessionRow extends DataClass
     return RecordedSessionRow(
       id: serializer.fromJson<String>(json['id']),
       trackConfigId: serializer.fromJson<String?>(json['trackConfigId']),
+      sessionType: serializer.fromJson<String>(json['sessionType']),
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       uploadState: serializer.fromJson<String>(json['uploadState']),
@@ -4549,6 +5565,7 @@ class RecordedSessionRow extends DataClass
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'trackConfigId': serializer.toJson<String?>(trackConfigId),
+      'sessionType': serializer.toJson<String>(sessionType),
       'startedAt': serializer.toJson<DateTime>(startedAt),
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'uploadState': serializer.toJson<String>(uploadState),
@@ -4561,6 +5578,7 @@ class RecordedSessionRow extends DataClass
   RecordedSessionRow copyWith({
     String? id,
     Value<String?> trackConfigId = const Value.absent(),
+    String? sessionType,
     DateTime? startedAt,
     Value<DateTime?> endedAt = const Value.absent(),
     String? uploadState,
@@ -4572,6 +5590,7 @@ class RecordedSessionRow extends DataClass
     trackConfigId: trackConfigId.present
         ? trackConfigId.value
         : this.trackConfigId,
+    sessionType: sessionType ?? this.sessionType,
     startedAt: startedAt ?? this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     uploadState: uploadState ?? this.uploadState,
@@ -4589,6 +5608,9 @@ class RecordedSessionRow extends DataClass
       trackConfigId: data.trackConfigId.present
           ? data.trackConfigId.value
           : this.trackConfigId,
+      sessionType: data.sessionType.present
+          ? data.sessionType.value
+          : this.sessionType,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
       uploadState: data.uploadState.present
@@ -4609,6 +5631,7 @@ class RecordedSessionRow extends DataClass
     return (StringBuffer('RecordedSessionRow(')
           ..write('id: $id, ')
           ..write('trackConfigId: $trackConfigId, ')
+          ..write('sessionType: $sessionType, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('uploadState: $uploadState, ')
@@ -4623,6 +5646,7 @@ class RecordedSessionRow extends DataClass
   int get hashCode => Object.hash(
     id,
     trackConfigId,
+    sessionType,
     startedAt,
     endedAt,
     uploadState,
@@ -4636,6 +5660,7 @@ class RecordedSessionRow extends DataClass
       (other is RecordedSessionRow &&
           other.id == this.id &&
           other.trackConfigId == this.trackConfigId &&
+          other.sessionType == this.sessionType &&
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.uploadState == this.uploadState &&
@@ -4647,6 +5672,7 @@ class RecordedSessionRow extends DataClass
 class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   final Value<String> id;
   final Value<String?> trackConfigId;
+  final Value<String> sessionType;
   final Value<DateTime> startedAt;
   final Value<DateTime?> endedAt;
   final Value<String> uploadState;
@@ -4657,6 +5683,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   const RecordedSessionRowsCompanion({
     this.id = const Value.absent(),
     this.trackConfigId = const Value.absent(),
+    this.sessionType = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
     this.uploadState = const Value.absent(),
@@ -4668,6 +5695,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   RecordedSessionRowsCompanion.insert({
     required String id,
     this.trackConfigId = const Value.absent(),
+    this.sessionType = const Value.absent(),
     required DateTime startedAt,
     this.endedAt = const Value.absent(),
     required String uploadState,
@@ -4682,6 +5710,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   static Insertable<RecordedSessionRow> custom({
     Expression<String>? id,
     Expression<String>? trackConfigId,
+    Expression<String>? sessionType,
     Expression<DateTime>? startedAt,
     Expression<DateTime>? endedAt,
     Expression<String>? uploadState,
@@ -4693,6 +5722,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (trackConfigId != null) 'track_config_id': trackConfigId,
+      if (sessionType != null) 'session_type': sessionType,
       if (startedAt != null) 'started_at': startedAt,
       if (endedAt != null) 'ended_at': endedAt,
       if (uploadState != null) 'upload_state': uploadState,
@@ -4706,6 +5736,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
   RecordedSessionRowsCompanion copyWith({
     Value<String>? id,
     Value<String?>? trackConfigId,
+    Value<String>? sessionType,
     Value<DateTime>? startedAt,
     Value<DateTime?>? endedAt,
     Value<String>? uploadState,
@@ -4717,6 +5748,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
     return RecordedSessionRowsCompanion(
       id: id ?? this.id,
       trackConfigId: trackConfigId ?? this.trackConfigId,
+      sessionType: sessionType ?? this.sessionType,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
       uploadState: uploadState ?? this.uploadState,
@@ -4735,6 +5767,9 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
     }
     if (trackConfigId.present) {
       map['track_config_id'] = Variable<String>(trackConfigId.value);
+    }
+    if (sessionType.present) {
+      map['session_type'] = Variable<String>(sessionType.value);
     }
     if (startedAt.present) {
       map['started_at'] = Variable<DateTime>(startedAt.value);
@@ -4765,6 +5800,7 @@ class RecordedSessionRowsCompanion extends UpdateCompanion<RecordedSessionRow> {
     return (StringBuffer('RecordedSessionRowsCompanion(')
           ..write('id: $id, ')
           ..write('trackConfigId: $trackConfigId, ')
+          ..write('sessionType: $sessionType, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('uploadState: $uploadState, ')
@@ -5758,10 +6794,7 @@ final class $$TrackRowsTableReferences
   static MultiTypedResultKey<$TrackConfigRowsTable, List<TrackConfigRow>>
   _trackConfigRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.trackConfigRows,
-    aliasName: $_aliasNameGenerator(
-      db.trackRows.id,
-      db.trackConfigRows.trackId,
-    ),
+    aliasName: 'track_rows__id__track_config_rows__track_id',
   );
 
   $$TrackConfigRowsTableProcessedTableManager get trackConfigRowsRefs {
@@ -6149,6 +7182,8 @@ typedef $$TrackConfigRowsTableCreateCompanionBuilder =
       required String name,
       Value<bool> isDefault,
       Value<bool> official,
+      Value<String?> createdBy,
+      Value<bool> hasSessions,
       Value<double?> lengthM,
       Value<String?> startLine,
       Value<String?> finishLine,
@@ -6164,6 +7199,8 @@ typedef $$TrackConfigRowsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<bool> isDefault,
       Value<bool> official,
+      Value<String?> createdBy,
+      Value<bool> hasSessions,
       Value<double?> lengthM,
       Value<String?> startLine,
       Value<String?> finishLine,
@@ -6183,9 +7220,7 @@ final class $$TrackConfigRowsTableReferences
   );
 
   static $TrackRowsTable _trackIdTable(_$AppDatabase db) =>
-      db.trackRows.createAlias(
-        $_aliasNameGenerator(db.trackConfigRows.trackId, db.trackRows.id),
-      );
+      db.trackRows.createAlias('track_config_rows__track_id__track_rows__id');
 
   $$TrackRowsTableProcessedTableManager get trackId {
     final $_column = $_itemColumn<String>('track_id')!;
@@ -6228,6 +7263,16 @@ class $$TrackConfigRowsTableFilterComposer
 
   ColumnFilters<bool> get official => $composableBuilder(
     column: $table.official,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasSessions => $composableBuilder(
+    column: $table.hasSessions,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6314,6 +7359,16 @@ class $$TrackConfigRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get createdBy => $composableBuilder(
+    column: $table.createdBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasSessions => $composableBuilder(
+    column: $table.hasSessions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get lengthM => $composableBuilder(
     column: $table.lengthM,
     builder: (column) => ColumnOrderings(column),
@@ -6388,6 +7443,14 @@ class $$TrackConfigRowsTableAnnotationComposer
 
   GeneratedColumn<bool> get official =>
       $composableBuilder(column: $table.official, builder: (column) => column);
+
+  GeneratedColumn<String> get createdBy =>
+      $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasSessions => $composableBuilder(
+    column: $table.hasSessions,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<double> get lengthM =>
       $composableBuilder(column: $table.lengthM, builder: (column) => column);
@@ -6472,6 +7535,8 @@ class $$TrackConfigRowsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> official = const Value.absent(),
+                Value<String?> createdBy = const Value.absent(),
+                Value<bool> hasSessions = const Value.absent(),
                 Value<double?> lengthM = const Value.absent(),
                 Value<String?> startLine = const Value.absent(),
                 Value<String?> finishLine = const Value.absent(),
@@ -6485,6 +7550,8 @@ class $$TrackConfigRowsTableTableManager
                 name: name,
                 isDefault: isDefault,
                 official: official,
+                createdBy: createdBy,
+                hasSessions: hasSessions,
                 lengthM: lengthM,
                 startLine: startLine,
                 finishLine: finishLine,
@@ -6500,6 +7567,8 @@ class $$TrackConfigRowsTableTableManager
                 required String name,
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> official = const Value.absent(),
+                Value<String?> createdBy = const Value.absent(),
+                Value<bool> hasSessions = const Value.absent(),
                 Value<double?> lengthM = const Value.absent(),
                 Value<String?> startLine = const Value.absent(),
                 Value<String?> finishLine = const Value.absent(),
@@ -6513,6 +7582,8 @@ class $$TrackConfigRowsTableTableManager
                 name: name,
                 isDefault: isDefault,
                 official: official,
+                createdBy: createdBy,
+                hasSessions: hasSessions,
                 lengthM: lengthM,
                 startLine: startLine,
                 finishLine: finishLine,
@@ -6596,6 +7667,7 @@ typedef $$SessionRowsTableCreateCompanionBuilder =
       required String userId,
       Value<String?> trackConfigId,
       Value<String?> status,
+      Value<String?> sessionType,
       Value<DateTime?> startedAt,
       Value<DateTime?> endedAt,
       Value<DateTime?> createdAt,
@@ -6608,6 +7680,7 @@ typedef $$SessionRowsTableUpdateCompanionBuilder =
       Value<String> userId,
       Value<String?> trackConfigId,
       Value<String?> status,
+      Value<String?> sessionType,
       Value<DateTime?> startedAt,
       Value<DateTime?> endedAt,
       Value<DateTime?> createdAt,
@@ -6623,10 +7696,7 @@ final class $$SessionRowsTableReferences
   _sessionSummaryRowsRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.sessionSummaryRows,
-        aliasName: $_aliasNameGenerator(
-          db.sessionRows.id,
-          db.sessionSummaryRows.sessionId,
-        ),
+        aliasName: 'session_rows__id__session_summary_rows__session_id',
       );
 
   $$SessionSummaryRowsTableProcessedTableManager get sessionSummaryRowsRefs {
@@ -6647,7 +7717,7 @@ final class $$SessionRowsTableReferences
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.lapRows,
-    aliasName: $_aliasNameGenerator(db.sessionRows.id, db.lapRows.sessionId),
+    aliasName: 'session_rows__id__lap_rows__session_id',
   );
 
   $$LapRowsTableProcessedTableManager get lapRowsRefs {
@@ -6665,7 +7735,7 @@ final class $$SessionRowsTableReferences
   static MultiTypedResultKey<$SampleRowsTable, List<SampleRow>>
   _sampleRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.sampleRows,
-    aliasName: $_aliasNameGenerator(db.sessionRows.id, db.sampleRows.sessionId),
+    aliasName: 'session_rows__id__sample_rows__session_id',
   );
 
   $$SampleRowsTableProcessedTableManager get sampleRowsRefs {
@@ -6707,6 +7777,11 @@ class $$SessionRowsTableFilterComposer
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6835,6 +7910,11 @@ class $$SessionRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6878,6 +7958,11 @@ class $$SessionRowsTableAnnotationComposer
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get startedAt =>
       $composableBuilder(column: $table.startedAt, builder: (column) => column);
@@ -7004,6 +8089,7 @@ class $$SessionRowsTableTableManager
                 Value<String> userId = const Value.absent(),
                 Value<String?> trackConfigId = const Value.absent(),
                 Value<String?> status = const Value.absent(),
+                Value<String?> sessionType = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
@@ -7014,6 +8100,7 @@ class $$SessionRowsTableTableManager
                 userId: userId,
                 trackConfigId: trackConfigId,
                 status: status,
+                sessionType: sessionType,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 createdAt: createdAt,
@@ -7026,6 +8113,7 @@ class $$SessionRowsTableTableManager
                 required String userId,
                 Value<String?> trackConfigId = const Value.absent(),
                 Value<String?> status = const Value.absent(),
+                Value<String?> sessionType = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<DateTime?> createdAt = const Value.absent(),
@@ -7036,6 +8124,7 @@ class $$SessionRowsTableTableManager
                 userId: userId,
                 trackConfigId: trackConfigId,
                 status: status,
+                sessionType: sessionType,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 createdAt: createdAt,
@@ -7165,10 +8254,22 @@ typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
       Value<int?> totalTimeMs,
       Value<double?> topSpeedMph,
       Value<double?> topAccelG,
-      Value<double?> scoreOverall,
-      Value<double?> scorePerformance,
+      Value<double?> totalDistanceM,
+      Value<int?> scoreVersion,
+      Value<double?> scorePace,
       Value<double?> scoreConsistency,
-      Value<double?> scoreHandling,
+      Value<double?> scoreControl,
+      Value<double?> scoreImprovement,
+      Value<double?> scoreOverall,
+      Value<double?> scoreConfidence,
+      Value<String?> scoreReasons,
+      Value<int?> paceReferenceMs,
+      Value<String?> paceReferenceSource,
+      Value<int?> theoreticalBestMs,
+      Value<int?> cleanLapCount,
+      Value<int?> segmentCount,
+      Value<String?> segmentSource,
+      Value<int?> cornerCount,
       Value<DateTime?> computedAt,
       Value<int> rowid,
     });
@@ -7182,10 +8283,22 @@ typedef $$SessionSummaryRowsTableUpdateCompanionBuilder =
       Value<int?> totalTimeMs,
       Value<double?> topSpeedMph,
       Value<double?> topAccelG,
-      Value<double?> scoreOverall,
-      Value<double?> scorePerformance,
+      Value<double?> totalDistanceM,
+      Value<int?> scoreVersion,
+      Value<double?> scorePace,
       Value<double?> scoreConsistency,
-      Value<double?> scoreHandling,
+      Value<double?> scoreControl,
+      Value<double?> scoreImprovement,
+      Value<double?> scoreOverall,
+      Value<double?> scoreConfidence,
+      Value<String?> scoreReasons,
+      Value<int?> paceReferenceMs,
+      Value<String?> paceReferenceSource,
+      Value<int?> theoreticalBestMs,
+      Value<int?> cleanLapCount,
+      Value<int?> segmentCount,
+      Value<String?> segmentSource,
+      Value<int?> cornerCount,
       Value<DateTime?> computedAt,
       Value<int> rowid,
     });
@@ -7203,13 +8316,8 @@ final class $$SessionSummaryRowsTableReferences
     super.$_typedResult,
   );
 
-  static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
-      db.sessionRows.createAlias(
-        $_aliasNameGenerator(
-          db.sessionSummaryRows.sessionId,
-          db.sessionRows.id,
-        ),
-      );
+  static $SessionRowsTable _sessionIdTable(_$AppDatabase db) => db.sessionRows
+      .createAlias('session_summary_rows__session_id__session_rows__id');
 
   $$SessionRowsTableProcessedTableManager get sessionId {
     final $_column = $_itemColumn<String>('session_id')!;
@@ -7270,13 +8378,18 @@ class $$SessionSummaryRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get scoreOverall => $composableBuilder(
-    column: $table.scoreOverall,
+  ColumnFilters<double> get totalDistanceM => $composableBuilder(
+    column: $table.totalDistanceM,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get scorePerformance => $composableBuilder(
-    column: $table.scorePerformance,
+  ColumnFilters<int> get scoreVersion => $composableBuilder(
+    column: $table.scoreVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scorePace => $composableBuilder(
+    column: $table.scorePace,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7285,8 +8398,63 @@ class $$SessionSummaryRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get scoreHandling => $composableBuilder(
-    column: $table.scoreHandling,
+  ColumnFilters<double> get scoreControl => $composableBuilder(
+    column: $table.scoreControl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scoreImprovement => $composableBuilder(
+    column: $table.scoreImprovement,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scoreOverall => $composableBuilder(
+    column: $table.scoreOverall,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scoreConfidence => $composableBuilder(
+    column: $table.scoreConfidence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scoreReasons => $composableBuilder(
+    column: $table.scoreReasons,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paceReferenceMs => $composableBuilder(
+    column: $table.paceReferenceMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paceReferenceSource => $composableBuilder(
+    column: $table.paceReferenceSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get theoreticalBestMs => $composableBuilder(
+    column: $table.theoreticalBestMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cleanLapCount => $composableBuilder(
+    column: $table.cleanLapCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get segmentCount => $composableBuilder(
+    column: $table.segmentCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get segmentSource => $composableBuilder(
+    column: $table.segmentSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cornerCount => $composableBuilder(
+    column: $table.cornerCount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7363,13 +8531,18 @@ class $$SessionSummaryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get scoreOverall => $composableBuilder(
-    column: $table.scoreOverall,
+  ColumnOrderings<double> get totalDistanceM => $composableBuilder(
+    column: $table.totalDistanceM,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get scorePerformance => $composableBuilder(
-    column: $table.scorePerformance,
+  ColumnOrderings<int> get scoreVersion => $composableBuilder(
+    column: $table.scoreVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scorePace => $composableBuilder(
+    column: $table.scorePace,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7378,8 +8551,63 @@ class $$SessionSummaryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get scoreHandling => $composableBuilder(
-    column: $table.scoreHandling,
+  ColumnOrderings<double> get scoreControl => $composableBuilder(
+    column: $table.scoreControl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scoreImprovement => $composableBuilder(
+    column: $table.scoreImprovement,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scoreOverall => $composableBuilder(
+    column: $table.scoreOverall,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get scoreConfidence => $composableBuilder(
+    column: $table.scoreConfidence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scoreReasons => $composableBuilder(
+    column: $table.scoreReasons,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paceReferenceMs => $composableBuilder(
+    column: $table.paceReferenceMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paceReferenceSource => $composableBuilder(
+    column: $table.paceReferenceSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get theoreticalBestMs => $composableBuilder(
+    column: $table.theoreticalBestMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cleanLapCount => $composableBuilder(
+    column: $table.cleanLapCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get segmentCount => $composableBuilder(
+    column: $table.segmentCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get segmentSource => $composableBuilder(
+    column: $table.segmentSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cornerCount => $composableBuilder(
+    column: $table.cornerCount,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -7446,23 +8674,81 @@ class $$SessionSummaryRowsTableAnnotationComposer
   GeneratedColumn<double> get topAccelG =>
       $composableBuilder(column: $table.topAccelG, builder: (column) => column);
 
-  GeneratedColumn<double> get scoreOverall => $composableBuilder(
-    column: $table.scoreOverall,
+  GeneratedColumn<double> get totalDistanceM => $composableBuilder(
+    column: $table.totalDistanceM,
     builder: (column) => column,
   );
 
-  GeneratedColumn<double> get scorePerformance => $composableBuilder(
-    column: $table.scorePerformance,
+  GeneratedColumn<int> get scoreVersion => $composableBuilder(
+    column: $table.scoreVersion,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get scorePace =>
+      $composableBuilder(column: $table.scorePace, builder: (column) => column);
 
   GeneratedColumn<double> get scoreConsistency => $composableBuilder(
     column: $table.scoreConsistency,
     builder: (column) => column,
   );
 
-  GeneratedColumn<double> get scoreHandling => $composableBuilder(
-    column: $table.scoreHandling,
+  GeneratedColumn<double> get scoreControl => $composableBuilder(
+    column: $table.scoreControl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get scoreImprovement => $composableBuilder(
+    column: $table.scoreImprovement,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get scoreOverall => $composableBuilder(
+    column: $table.scoreOverall,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get scoreConfidence => $composableBuilder(
+    column: $table.scoreConfidence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get scoreReasons => $composableBuilder(
+    column: $table.scoreReasons,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paceReferenceMs => $composableBuilder(
+    column: $table.paceReferenceMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paceReferenceSource => $composableBuilder(
+    column: $table.paceReferenceSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get theoreticalBestMs => $composableBuilder(
+    column: $table.theoreticalBestMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cleanLapCount => $composableBuilder(
+    column: $table.cleanLapCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get segmentCount => $composableBuilder(
+    column: $table.segmentCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get segmentSource => $composableBuilder(
+    column: $table.segmentSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cornerCount => $composableBuilder(
+    column: $table.cornerCount,
     builder: (column) => column,
   );
 
@@ -7536,10 +8822,22 @@ class $$SessionSummaryRowsTableTableManager
                 Value<int?> totalTimeMs = const Value.absent(),
                 Value<double?> topSpeedMph = const Value.absent(),
                 Value<double?> topAccelG = const Value.absent(),
-                Value<double?> scoreOverall = const Value.absent(),
-                Value<double?> scorePerformance = const Value.absent(),
+                Value<double?> totalDistanceM = const Value.absent(),
+                Value<int?> scoreVersion = const Value.absent(),
+                Value<double?> scorePace = const Value.absent(),
                 Value<double?> scoreConsistency = const Value.absent(),
-                Value<double?> scoreHandling = const Value.absent(),
+                Value<double?> scoreControl = const Value.absent(),
+                Value<double?> scoreImprovement = const Value.absent(),
+                Value<double?> scoreOverall = const Value.absent(),
+                Value<double?> scoreConfidence = const Value.absent(),
+                Value<String?> scoreReasons = const Value.absent(),
+                Value<int?> paceReferenceMs = const Value.absent(),
+                Value<String?> paceReferenceSource = const Value.absent(),
+                Value<int?> theoreticalBestMs = const Value.absent(),
+                Value<int?> cleanLapCount = const Value.absent(),
+                Value<int?> segmentCount = const Value.absent(),
+                Value<String?> segmentSource = const Value.absent(),
+                Value<int?> cornerCount = const Value.absent(),
                 Value<DateTime?> computedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionSummaryRowsCompanion(
@@ -7551,10 +8849,22 @@ class $$SessionSummaryRowsTableTableManager
                 totalTimeMs: totalTimeMs,
                 topSpeedMph: topSpeedMph,
                 topAccelG: topAccelG,
-                scoreOverall: scoreOverall,
-                scorePerformance: scorePerformance,
+                totalDistanceM: totalDistanceM,
+                scoreVersion: scoreVersion,
+                scorePace: scorePace,
                 scoreConsistency: scoreConsistency,
-                scoreHandling: scoreHandling,
+                scoreControl: scoreControl,
+                scoreImprovement: scoreImprovement,
+                scoreOverall: scoreOverall,
+                scoreConfidence: scoreConfidence,
+                scoreReasons: scoreReasons,
+                paceReferenceMs: paceReferenceMs,
+                paceReferenceSource: paceReferenceSource,
+                theoreticalBestMs: theoreticalBestMs,
+                cleanLapCount: cleanLapCount,
+                segmentCount: segmentCount,
+                segmentSource: segmentSource,
+                cornerCount: cornerCount,
                 computedAt: computedAt,
                 rowid: rowid,
               ),
@@ -7568,10 +8878,22 @@ class $$SessionSummaryRowsTableTableManager
                 Value<int?> totalTimeMs = const Value.absent(),
                 Value<double?> topSpeedMph = const Value.absent(),
                 Value<double?> topAccelG = const Value.absent(),
-                Value<double?> scoreOverall = const Value.absent(),
-                Value<double?> scorePerformance = const Value.absent(),
+                Value<double?> totalDistanceM = const Value.absent(),
+                Value<int?> scoreVersion = const Value.absent(),
+                Value<double?> scorePace = const Value.absent(),
                 Value<double?> scoreConsistency = const Value.absent(),
-                Value<double?> scoreHandling = const Value.absent(),
+                Value<double?> scoreControl = const Value.absent(),
+                Value<double?> scoreImprovement = const Value.absent(),
+                Value<double?> scoreOverall = const Value.absent(),
+                Value<double?> scoreConfidence = const Value.absent(),
+                Value<String?> scoreReasons = const Value.absent(),
+                Value<int?> paceReferenceMs = const Value.absent(),
+                Value<String?> paceReferenceSource = const Value.absent(),
+                Value<int?> theoreticalBestMs = const Value.absent(),
+                Value<int?> cleanLapCount = const Value.absent(),
+                Value<int?> segmentCount = const Value.absent(),
+                Value<String?> segmentSource = const Value.absent(),
+                Value<int?> cornerCount = const Value.absent(),
                 Value<DateTime?> computedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionSummaryRowsCompanion.insert(
@@ -7583,10 +8905,22 @@ class $$SessionSummaryRowsTableTableManager
                 totalTimeMs: totalTimeMs,
                 topSpeedMph: topSpeedMph,
                 topAccelG: topAccelG,
-                scoreOverall: scoreOverall,
-                scorePerformance: scorePerformance,
+                totalDistanceM: totalDistanceM,
+                scoreVersion: scoreVersion,
+                scorePace: scorePace,
                 scoreConsistency: scoreConsistency,
-                scoreHandling: scoreHandling,
+                scoreControl: scoreControl,
+                scoreImprovement: scoreImprovement,
+                scoreOverall: scoreOverall,
+                scoreConfidence: scoreConfidence,
+                scoreReasons: scoreReasons,
+                paceReferenceMs: paceReferenceMs,
+                paceReferenceSource: paceReferenceSource,
+                theoreticalBestMs: theoreticalBestMs,
+                cleanLapCount: cleanLapCount,
+                segmentCount: segmentCount,
+                segmentSource: segmentSource,
+                cornerCount: cornerCount,
                 computedAt: computedAt,
                 rowid: rowid,
               ),
@@ -7664,6 +8998,8 @@ typedef $$LapRowsTableCreateCompanionBuilder =
       required String id,
       required String sessionId,
       required int lapNumber,
+      Value<String?> quality,
+      Value<String?> qualityReason,
       Value<DateTime?> startedAt,
       Value<DateTime?> endedAt,
       Value<int?> durationMs,
@@ -7675,6 +9011,8 @@ typedef $$LapRowsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> sessionId,
       Value<int> lapNumber,
+      Value<String?> quality,
+      Value<String?> qualityReason,
       Value<DateTime?> startedAt,
       Value<DateTime?> endedAt,
       Value<int?> durationMs,
@@ -7687,9 +9025,7 @@ final class $$LapRowsTableReferences
   $$LapRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
-      db.sessionRows.createAlias(
-        $_aliasNameGenerator(db.lapRows.sessionId, db.sessionRows.id),
-      );
+      db.sessionRows.createAlias('lap_rows__session_id__session_rows__id');
 
   $$SessionRowsTableProcessedTableManager get sessionId {
     final $_column = $_itemColumn<String>('session_id')!;
@@ -7722,6 +9058,16 @@ class $$LapRowsTableFilterComposer
 
   ColumnFilters<int> get lapNumber => $composableBuilder(
     column: $table.lapNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quality => $composableBuilder(
+    column: $table.quality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get qualityReason => $composableBuilder(
+    column: $table.qualityReason,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7788,6 +9134,16 @@ class $$LapRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get quality => $composableBuilder(
+    column: $table.quality,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get qualityReason => $composableBuilder(
+    column: $table.qualityReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
@@ -7846,6 +9202,14 @@ class $$LapRowsTableAnnotationComposer
 
   GeneratedColumn<int> get lapNumber =>
       $composableBuilder(column: $table.lapNumber, builder: (column) => column);
+
+  GeneratedColumn<String> get quality =>
+      $composableBuilder(column: $table.quality, builder: (column) => column);
+
+  GeneratedColumn<String> get qualityReason => $composableBuilder(
+    column: $table.qualityReason,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get startedAt =>
       $composableBuilder(column: $table.startedAt, builder: (column) => column);
@@ -7916,6 +9280,8 @@ class $$LapRowsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> sessionId = const Value.absent(),
                 Value<int> lapNumber = const Value.absent(),
+                Value<String?> quality = const Value.absent(),
+                Value<String?> qualityReason = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
@@ -7925,6 +9291,8 @@ class $$LapRowsTableTableManager
                 id: id,
                 sessionId: sessionId,
                 lapNumber: lapNumber,
+                quality: quality,
+                qualityReason: qualityReason,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 durationMs: durationMs,
@@ -7936,6 +9304,8 @@ class $$LapRowsTableTableManager
                 required String id,
                 required String sessionId,
                 required int lapNumber,
+                Value<String?> quality = const Value.absent(),
+                Value<String?> qualityReason = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
@@ -7945,6 +9315,8 @@ class $$LapRowsTableTableManager
                 id: id,
                 sessionId: sessionId,
                 lapNumber: lapNumber,
+                quality: quality,
+                qualityReason: qualityReason,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 durationMs: durationMs,
@@ -8070,9 +9442,7 @@ final class $$SampleRowsTableReferences
   $$SampleRowsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $SessionRowsTable _sessionIdTable(_$AppDatabase db) =>
-      db.sessionRows.createAlias(
-        $_aliasNameGenerator(db.sampleRows.sessionId, db.sessionRows.id),
-      );
+      db.sessionRows.createAlias('sample_rows__session_id__session_rows__id');
 
   $$SessionRowsTableProcessedTableManager get sessionId {
     final $_column = $_itemColumn<String>('session_id')!;
@@ -8611,6 +9981,7 @@ typedef $$RecordedSessionRowsTableCreateCompanionBuilder =
     RecordedSessionRowsCompanion Function({
       required String id,
       Value<String?> trackConfigId,
+      Value<String> sessionType,
       required DateTime startedAt,
       Value<DateTime?> endedAt,
       required String uploadState,
@@ -8623,6 +9994,7 @@ typedef $$RecordedSessionRowsTableUpdateCompanionBuilder =
     RecordedSessionRowsCompanion Function({
       Value<String> id,
       Value<String?> trackConfigId,
+      Value<String> sessionType,
       Value<DateTime> startedAt,
       Value<DateTime?> endedAt,
       Value<String> uploadState,
@@ -8649,10 +10021,8 @@ final class $$RecordedSessionRowsTableReferences
   _recordedSampleRowsRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.recordedSampleRows,
-        aliasName: $_aliasNameGenerator(
-          db.recordedSessionRows.id,
-          db.recordedSampleRows.recordingId,
-        ),
+        aliasName:
+            'recorded_session_rows__id__recorded_sample_rows__recording_id',
       );
 
   $$RecordedSampleRowsTableProcessedTableManager get recordedSampleRowsRefs {
@@ -8686,6 +10056,11 @@ class $$RecordedSessionRowsTableFilterComposer
 
   ColumnFilters<String> get trackConfigId => $composableBuilder(
     column: $table.trackConfigId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8764,6 +10139,11 @@ class $$RecordedSessionRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
@@ -8809,6 +10189,11 @@ class $$RecordedSessionRowsTableAnnotationComposer
 
   GeneratedColumn<String> get trackConfigId => $composableBuilder(
     column: $table.trackConfigId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
     builder: (column) => column,
   );
 
@@ -8901,6 +10286,7 @@ class $$RecordedSessionRowsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String?> trackConfigId = const Value.absent(),
+                Value<String> sessionType = const Value.absent(),
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<String> uploadState = const Value.absent(),
@@ -8911,6 +10297,7 @@ class $$RecordedSessionRowsTableTableManager
               }) => RecordedSessionRowsCompanion(
                 id: id,
                 trackConfigId: trackConfigId,
+                sessionType: sessionType,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 uploadState: uploadState,
@@ -8923,6 +10310,7 @@ class $$RecordedSessionRowsTableTableManager
               ({
                 required String id,
                 Value<String?> trackConfigId = const Value.absent(),
+                Value<String> sessionType = const Value.absent(),
                 required DateTime startedAt,
                 Value<DateTime?> endedAt = const Value.absent(),
                 required String uploadState,
@@ -8933,6 +10321,7 @@ class $$RecordedSessionRowsTableTableManager
               }) => RecordedSessionRowsCompanion.insert(
                 id: id,
                 trackConfigId: trackConfigId,
+                sessionType: sessionType,
                 startedAt: startedAt,
                 endedAt: endedAt,
                 uploadState: uploadState,
@@ -9055,10 +10444,7 @@ final class $$RecordedSampleRowsTableReferences
 
   static $RecordedSessionRowsTable _recordingIdTable(_$AppDatabase db) =>
       db.recordedSessionRows.createAlias(
-        $_aliasNameGenerator(
-          db.recordedSampleRows.recordingId,
-          db.recordedSessionRows.id,
-        ),
+        'recorded_sample_rows__recording_id__recorded_session_rows__id',
       );
 
   $$RecordedSessionRowsTableProcessedTableManager get recordingId {

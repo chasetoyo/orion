@@ -21,6 +21,12 @@ abstract final class AppColors {
   static const Color azureSky = Color(0xFF3FA3DC);
   static const Color azureDeep = Color(0xFF0A5A8C);
 
+  // Carbon — a rung below the dark canvas, cooler and nearly black. Reserved
+  // for the splash, which is shown in both themes and should read as the
+  // product's own surface rather than as whichever theme happens to be on.
+  static const Color carbon900 = Color(0xFF04070B);
+  static const Color carbon800 = Color(0xFF0C1219);
+
   // Neutrals — the same lightness ladder as ever, pulled off warm grey into a
   // faint blue-slate. Beige surfaces under a cerulean brand read as two
   // separate decisions; at this saturation the neutral doesn't announce a hue
@@ -31,15 +37,49 @@ abstract final class AppColors {
   static const Color asphalt600 = Color(0xFF262E38);
   static const Color asphalt500 = Color(0xFF3A434F);
 
+  /// The dark hairline. A step bluer and darker than [asphalt600]: between
+  /// rows on [asphalt800] a lighter rule read as a stripe, and this one reads
+  /// as the seam between two panels.
+  static const Color asphalt650 = Color(0xFF1F2833);
+
+  /// Dark-theme body ink — off-white with the slate cast, so a screen of type
+  /// on near-black is not a screen of pure white glare.
+  static const Color mist050 = Color(0xFFE8EEF4);
+
+  /// Dark-theme secondary ink. Clears 6:1 on [asphalt900] and 5.5:1 on
+  /// [asphalt800], so a caption inside a card stays readable.
+  static const Color mist400 = Color(0xFF8B97A4);
+
+  /// Type on a [azureBright] fill. White on the pastel blue sits under 2:1;
+  /// this is the same hue taken nearly to black, which clears 9:1.
+  static const Color azureInk = Color(0xFF06202F);
+
   // The faint tier is the one place the ramp splits by theme. A single grey
   // that clears 4.5:1 on near-black is already washed out on near-white and
   // vice versa; the old shared step landed under the line on the dark canvas.
   static const Color asphalt450 = Color(0xFF5F6B79);
   static const Color asphalt400 = Color(0xFF7B8794);
+
+  // The light ramp, twice revised and for two separate reasons.
+  //
+  // **Less blue.** These used to carry a six-point red-to-blue spread, which
+  // on a full screen of near-white does not read as a neutral with a hint of
+  // the brand — it reads as a screen that has been tinted. The cast belongs to
+  // the accent and to the things painted in it, not to the paper. Three points
+  // is enough to keep the neutral from going warm against a cerulean button
+  // and not enough to be seen as a colour.
+  //
+  // **Less distance between the tiers.** [paper050] on [paper100] was a nine
+  // point jump onto an already very light canvas, so every card, sheet and
+  // input read as a white rectangle stuck onto a grey page rather than as a
+  // surface lifted off it — and [white] for the raised tier had nowhere left
+  // to go above that. The ladder is now half as tall and starts lower, which
+  // lets a card separate by its hairline and its shadow, the way it was drawn
+  // to, instead of by sheer brightness.
   static const Color paper100 = Color(0xFFF2F5F8);
   static const Color paper050 = Color(0xFFFBFCFD);
+
   static const Color paper200 = Color(0xFFE3E8ED);
-  static const Color paper300 = Color(0xFFCDD5DC);
   static const Color white = Color(0xFFFFFFFF);
 
   // Delta semantics, fixed by the product spec: green faster, red slower,
@@ -49,6 +89,26 @@ abstract final class AppColors {
   static const Color deltaBest = Color(0xFF8B5CF6);
 
   static const Color warning = Color(0xFFD98324);
+
+  /// A destructive action written as text on the dark canvas — "Delete
+  /// session", "Sign out". [deltaSlower] is calibrated as a fill and sits
+  /// near 3.6:1 as type on near-black; this is the same red lifted to clear
+  /// 6:1. The light theme keeps [deltaSlower], which already reads as type.
+  static const Color destructiveBright = Color(0xFFFF6B6B);
+
+  /// The wash behind an inline error, in both themes. Coral rather than the
+  /// delta red: an error is not a lap that went slower.
+  static const Color errorWash = Color(0x1FE0553D);
+
+  /// Error copy on [errorWash]. Pale on dark, deep on light — the wash is
+  /// the same in both, so only the ink has to change.
+  static const Color errorInkDark = Color(0xFFF0A493);
+  static const Color errorInkLight = Color(0xFFB23B33);
+
+  /// A device with minutes left rather than hours. Off the delta hues for the
+  /// same reason [linkUp] is: a flat RaceBox is a hardware alarm, not a lap
+  /// that went slower, and the two must not share a red.
+  static const Color chargeCritical = Color(0xFFD65A4A);
 
   // Session score band, deliberately shifted off the delta hues above —
   // teal rather than pure green, coral rather than pure red — so a score
@@ -108,6 +168,15 @@ abstract final class AppColors {
   // Neutral fill for the stopwatch before there's anything to compare
   // against — the out-lap, or a first lap with no reference yet.
   static const Color timerNeutral = Color(0xFF262E38);
+
+  /// The session-best purple as *type* on a stopwatch fill.
+  ///
+  /// [deltaBest] is calibrated against a page background and lands near 1.6:1
+  /// on [timerBest] — a best lap written in it would be invisible on the very
+  /// screen that flashes purple to announce it. This is the same hue lifted
+  /// far enough up the ramp to clear 3:1 on all four fills, which is the bar
+  /// for type this large.
+  static const Color timerBestInk = Color(0xFFD4C8FF);
 }
 
 /// Semantic colours resolved per brightness.
@@ -128,6 +197,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.success,
     required this.best,
     required this.warning,
+    required this.chargeCritical,
     required this.scoreHigh,
     required this.scoreMid,
     required this.scoreLow,
@@ -141,7 +211,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.timerBehind,
     required this.timerBest,
     required this.timerNeutral,
+    required this.timerBestInk,
     required this.onTimer,
+    required this.destructive,
+    required this.errorWash,
+    required this.errorInk,
+    required this.glassFill,
+    required this.glassRim,
+    required this.glassHighlight,
+    required this.glassShadow,
+    required this.sheetFill,
+    required this.pressWash,
+    required this.quietFill,
+    required this.selectedWash,
+    required this.accentWash,
+    required this.sectorTones,
   });
 
   factory AppPalette.light() => const AppPalette(
@@ -153,12 +237,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     surfaceRaised: AppColors.white,
     hairline: AppColors.paper200,
     ink: AppColors.asphalt900,
-    inkMuted: AppColors.asphalt500,
+    inkMuted: AppColors.asphalt450,
     inkFaint: AppColors.asphalt450,
     danger: AppColors.deltaSlower,
     success: AppColors.deltaFaster,
     best: AppColors.deltaBest,
     warning: AppColors.warning,
+    chargeCritical: AppColors.chargeCritical,
     scoreHigh: AppColors.scoreHigh,
     scoreMid: AppColors.scoreMid,
     scoreLow: AppColors.scoreLow,
@@ -172,24 +257,46 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
     timerNeutral: AppColors.timerNeutral,
+    timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
+    destructive: AppColors.deltaSlower,
+    errorWash: AppColors.errorWash,
+    errorInk: AppColors.errorInkLight,
+    glassFill: Color(0x9EFFFFFF),
+    glassRim: Color(0x120B0F14),
+    glassHighlight: Color(0x380B0F14),
+    glassShadow: Color(0x1F0B0F14),
+    sheetFill: Color(0xE0FBFCFD),
+    pressWash: Color(0x0F0B0F14),
+    quietFill: Color(0x140B0F14),
+    selectedWash: Color(0x1A0B0F14),
+    accentWash: Color(0x290E74AF),
+    sectorTones: <Color>[
+      Color(0xFF0E74AF),
+      Color(0xFF138A8A),
+      Color(0xFFB8721F),
+      Color(0xFF9C3F84),
+      Color(0xFF55657A),
+      Color(0xFF8A6D4C),
+    ],
   );
 
   factory AppPalette.dark() => const AppPalette(
     brightness: Brightness.dark,
     accent: AppColors.azureBright,
-    onAccent: AppColors.asphalt900,
+    onAccent: AppColors.azureInk,
     canvas: AppColors.asphalt900,
     surface: AppColors.asphalt800,
     surfaceRaised: AppColors.asphalt700,
-    hairline: AppColors.asphalt600,
-    ink: AppColors.paper050,
-    inkMuted: AppColors.paper300,
+    hairline: AppColors.asphalt650,
+    ink: AppColors.mist050,
+    inkMuted: AppColors.mist400,
     inkFaint: AppColors.asphalt400,
     danger: AppColors.deltaSlower,
     success: AppColors.deltaFaster,
     best: AppColors.deltaBest,
     warning: AppColors.warning,
+    chargeCritical: AppColors.chargeCritical,
     scoreHigh: AppColors.scoreHigh,
     scoreMid: AppColors.scoreMid,
     scoreLow: AppColors.scoreLow,
@@ -203,7 +310,39 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
     timerNeutral: AppColors.timerNeutral,
+    timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
+    destructive: AppColors.destructiveBright,
+    errorWash: AppColors.errorWash,
+    errorInk: AppColors.errorInkDark,
+    glassFill: Color(0x7A222D3A),
+    glassRim: Color(0x12FFFFFF),
+    glassHighlight: Color(0x38FFFFFF),
+    glassShadow: Color(0x66000000),
+    sheetFill: Color(0xCC161D27),
+    pressWash: Color(0x0FFFFFFF),
+    quietFill: Color(0x14FFFFFF),
+    selectedWash: Color(0x1AFFFFFF),
+    accentWash: Color(0x296FC3F2),
+    sectorTones: <Color>[
+      Color(0xFF6FC3F2),
+      Color(0xFF1FA2A2),
+      Color(0xFFD98B2B),
+      Color(0xFFB4569B),
+      Color(0xFF6B7A8F),
+      Color(0xFFA88B6A),
+    ],
+  );
+
+  /// The splash surface, in either theme.
+  ///
+  /// Deliberately not a third theme: it is the dark palette with the canvas
+  /// dropped to carbon, so every ink, accent and hairline on it is already
+  /// calibrated for a near-black background.
+  factory AppPalette.carbon() => AppPalette.dark().copyWith(
+    canvas: AppColors.carbon900,
+    surface: AppColors.carbon800,
+    surfaceRaised: AppColors.carbon800,
   );
 
   final Brightness brightness;
@@ -234,6 +373,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color best;
   final Color warning;
 
+  /// Charge that has stopped being a warning and started being a deadline.
+  /// See [AppColors.chargeCritical].
+  final Color chargeCritical;
+
   /// Session score band — `RlScoreChip`, the rating radar. Deliberately
   /// separate from [success]/[danger]/[best]: those are reserved for lap
   /// deltas by the product spec, and a score is a different kind of judgment.
@@ -263,10 +406,59 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color timerBest;
   final Color timerNeutral;
 
+  /// The session-best purple as type on any of those fills — the stopwatch's
+  /// best-lap readout. Lifted off [best] so it survives a purple background;
+  /// see [AppColors.timerBestInk].
+  final Color timerBestInk;
+
   /// Text and icon colour atop any of the four timer fills above. One slot
   /// because all four are dark and saturated enough for the same white to sit
   /// on top of every one of them.
   final Color onTimer;
+
+  /// A destructive action set as type: "Delete session", "Sign out".
+  final Color destructive;
+
+  /// The fill behind an inline error ([RlNotice]).
+  final Color errorWash;
+
+  /// Error copy on [errorWash].
+  final Color errorInk;
+
+  /// Floating chrome — the tab bar, round header buttons, the search pill.
+  /// Translucent so content scrolling beneath shows through the blur.
+  final Color glassFill;
+
+  /// The 1px edge drawn inside glass chrome.
+  final Color glassRim;
+
+  /// The brighter top edge of glass chrome, where light would catch it.
+  final Color glassHighlight;
+
+  /// The drop shadow under floating chrome.
+  final Color glassShadow;
+
+  /// Bottom sheets: glass, but denser, because a sheet holds content.
+  final Color sheetFill;
+
+  /// Laid over a row while it is held.
+  final Color pressWash;
+
+  /// A secondary button or a quiet chip: a fill, not an outline.
+  final Color quietFill;
+
+  /// Behind the selected tab and the selected segment.
+  final Color selectedWash;
+
+  /// The accent at low strength — behind an avatar's initials.
+  final Color accentWash;
+
+  /// One colour per sector when a layout's splits are drawn on its outline,
+  /// cycled past the last. Deliberately no green, red or purple: those are lap
+  /// deltas, and a sector painted in one would read as a verdict on it.
+  final List<Color> sectorTones;
+
+  Color sectorTone(int index) => sectorTones[index % sectorTones.length];
 
   bool get isDark => brightness == Brightness.dark;
 
@@ -286,6 +478,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? success,
     Color? best,
     Color? warning,
+    Color? chargeCritical,
     Color? scoreHigh,
     Color? scoreMid,
     Color? scoreLow,
@@ -299,7 +492,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? timerBehind,
     Color? timerBest,
     Color? timerNeutral,
+    Color? timerBestInk,
     Color? onTimer,
+    Color? destructive,
+    Color? errorWash,
+    Color? errorInk,
+    Color? glassFill,
+    Color? glassRim,
+    Color? glassHighlight,
+    Color? glassShadow,
+    Color? sheetFill,
+    Color? pressWash,
+    Color? quietFill,
+    Color? selectedWash,
+    Color? accentWash,
+    List<Color>? sectorTones,
   }) {
     return AppPalette(
       brightness: brightness ?? this.brightness,
@@ -316,6 +523,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       success: success ?? this.success,
       best: best ?? this.best,
       warning: warning ?? this.warning,
+      chargeCritical: chargeCritical ?? this.chargeCritical,
       scoreHigh: scoreHigh ?? this.scoreHigh,
       scoreMid: scoreMid ?? this.scoreMid,
       scoreLow: scoreLow ?? this.scoreLow,
@@ -329,7 +537,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerBehind: timerBehind ?? this.timerBehind,
       timerBest: timerBest ?? this.timerBest,
       timerNeutral: timerNeutral ?? this.timerNeutral,
+      timerBestInk: timerBestInk ?? this.timerBestInk,
       onTimer: onTimer ?? this.onTimer,
+      destructive: destructive ?? this.destructive,
+      errorWash: errorWash ?? this.errorWash,
+      errorInk: errorInk ?? this.errorInk,
+      glassFill: glassFill ?? this.glassFill,
+      glassRim: glassRim ?? this.glassRim,
+      glassHighlight: glassHighlight ?? this.glassHighlight,
+      glassShadow: glassShadow ?? this.glassShadow,
+      sheetFill: sheetFill ?? this.sheetFill,
+      pressWash: pressWash ?? this.pressWash,
+      quietFill: quietFill ?? this.quietFill,
+      selectedWash: selectedWash ?? this.selectedWash,
+      accentWash: accentWash ?? this.accentWash,
+      sectorTones: sectorTones ?? this.sectorTones,
     );
   }
 
@@ -351,6 +573,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       success: Color.lerp(success, other.success, t)!,
       best: Color.lerp(best, other.best, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      chargeCritical: Color.lerp(chargeCritical, other.chargeCritical, t)!,
       scoreHigh: Color.lerp(scoreHigh, other.scoreHigh, t)!,
       scoreMid: Color.lerp(scoreMid, other.scoreMid, t)!,
       scoreLow: Color.lerp(scoreLow, other.scoreLow, t)!,
@@ -375,7 +598,24 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerBehind: Color.lerp(timerBehind, other.timerBehind, t)!,
       timerBest: Color.lerp(timerBest, other.timerBest, t)!,
       timerNeutral: Color.lerp(timerNeutral, other.timerNeutral, t)!,
+      timerBestInk: Color.lerp(timerBestInk, other.timerBestInk, t)!,
       onTimer: Color.lerp(onTimer, other.onTimer, t)!,
+      destructive: Color.lerp(destructive, other.destructive, t)!,
+      errorWash: Color.lerp(errorWash, other.errorWash, t)!,
+      errorInk: Color.lerp(errorInk, other.errorInk, t)!,
+      glassFill: Color.lerp(glassFill, other.glassFill, t)!,
+      glassRim: Color.lerp(glassRim, other.glassRim, t)!,
+      glassHighlight: Color.lerp(glassHighlight, other.glassHighlight, t)!,
+      glassShadow: Color.lerp(glassShadow, other.glassShadow, t)!,
+      sheetFill: Color.lerp(sheetFill, other.sheetFill, t)!,
+      pressWash: Color.lerp(pressWash, other.pressWash, t)!,
+      quietFill: Color.lerp(quietFill, other.quietFill, t)!,
+      selectedWash: Color.lerp(selectedWash, other.selectedWash, t)!,
+      accentWash: Color.lerp(accentWash, other.accentWash, t)!,
+      sectorTones: <Color>[
+        for (int i = 0; i < sectorTones.length; i++)
+          Color.lerp(sectorTones[i], other.sectorTone(i), t)!,
+      ],
     );
   }
 }

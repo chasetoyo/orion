@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/services/api/models/api_session.dart';
+import 'package:orion/services/api/models/session_scoring.dart';
 
 import '../support/session_fixtures.dart';
 
@@ -53,10 +54,33 @@ void main() {
 
       expect(value.bestLapMs, 88412);
       expect(value.lapCount, 8);
+      expect(value.scoreVersion, 3);
       expect(value.scoreOverall, 7.6);
-      expect(value.scorePerformance, 8.1);
+      expect(value.scorePace, 6.4);
       expect(value.scoreConsistency, 7.9);
-      expect(value.scoreHandling, 6.8);
+      expect(value.scoreControl, 7.1);
+      expect(value.scoreImprovement, 5.9);
+      expect(value.scoreConfidence, 0.71);
+      expect(value.paceReferenceMs, 86300);
+      expect(
+        value.paceReferenceSource,
+        PaceReferenceSource.personalBestVehicle,
+      );
+      expect(value.theoreticalBestMs, 86940);
+      expect(value.cleanLapCount, 6);
+      expect(value.segmentSource, SegmentSource.splitLines);
+      expect(value.cornerCount, 11);
+      expect(value.totalDistanceM, 24310.5);
+    });
+
+    test('does not throw when score_performance is absent', () {
+      // The field is gone from the response entirely. It held a literal null
+      // on every session since Phase 0, so there was nothing to migrate off —
+      // but a parser that still reached for it would break on a live payload.
+      expect(summaryJson().containsKey('score_performance'), isFalse);
+
+      final ApiSessionSummary value = ApiSessionSummary.fromJson(summaryJson());
+      expect(value.scorePace, 6.4);
     });
 
     test('tolerates every score being absent', () {
@@ -65,8 +89,102 @@ void main() {
       );
 
       expect(value.scoreOverall, isNull);
+      expect(value.scorePace, isNull);
+      expect(value.scoreConfidence, isNull);
       expect(value.bestLapMs, isNull);
       expect(value.lapCount, isNull);
+      expect(value.scoreReasons.isEmpty, isTrue);
+    });
+
+    test('a null score is null, never zero and never a middle value', () {
+      final ApiSessionSummary value = ApiSessionSummary.fromJson(
+        summaryJson(
+          scoreReasons: <String, String>{'score_pace': 'no_reference'},
+          overrides: <String, Object?>{'score_pace': null},
+        ),
+      );
+
+      expect(value.scorePace, isNull);
+      expect(value.scorePace, isNot(0.0));
+      expect(value.scorePace, isNot(5.0));
+      expect(
+        value.scoreReasons.reasonFor(SessionScore.pace),
+        ScoreReason.noReference,
+      );
+    });
+
+    test('an unrecognised reason still counts as an explanation', () {
+      final ApiSessionSummary value = ApiSessionSummary.fromJson(
+        summaryJson(
+          scoreReasons: <String, String>{'score_control': 'a_new_reason'},
+        ),
+      );
+
+      // The word is unknown to this build; the fact that the server explained
+      // itself is not, and a UI that only checked `reasonFor` would silently
+      // fall back to a bare dash the day Perseus names a new one.
+      expect(value.scoreReasons.reasonFor(SessionScore.control), isNull);
+      expect(value.scoreReasons.hasReasonFor(SessionScore.control), isTrue);
+    });
+
+    test('no_laps identifies a free drive, apart from a short session', () {
+      final ApiSessionSummary free = ApiSessionSummary.fromJson(
+        freeDriveSummaryJson(),
+      );
+      final ApiSessionSummary short = ApiSessionSummary.fromJson(
+        summaryJson(
+          scoreReasons: <String, String>{'score_pace': 'insufficient_laps'},
+          overrides: <String, Object?>{'score_pace': null},
+        ),
+      );
+
+      expect(free.isFreeDrive, isTrue);
+      expect(short.isFreeDrive, isFalse);
+    });
+
+    test('execution and the gap are derived, not asked for', () {
+      final ApiSessionSummary value = ApiSessionSummary.fromJson(summaryJson());
+
+      expect(value.timeLeftOnTableMs, 88412 - 86940);
+      expect(value.execution, closeTo(86940 / 88412, 1e-9));
+    });
+
+    test('no theoretical best means no derived figures at all', () {
+      final ApiSessionSummary value = ApiSessionSummary.fromJson(
+        summaryJson(overrides: <String, Object?>{'theoretical_best_ms': null}),
+      );
+
+      expect(value.theoreticalBestMs, isNull);
+      expect(value.timeLeftOnTableMs, isNull);
+      expect(value.execution, isNull);
+    });
+  });
+
+  group('SessionScore ranges', () {
+    test('Control is scaled against its own compressed range', () {
+      // p95 within each 22.5 degree sector biases every sector upward, so
+      // Control never approaches zero. Drawing it on a shared 0-10 axis puts
+      // it on a shorter ruler than the other three.
+      expect(SessionScore.pace.fractionOf(6.4), closeTo(0.64, 1e-9));
+      expect(SessionScore.control.floor, 4.6);
+      expect(SessionScore.control.ceiling, 9.7);
+      expect(
+        SessionScore.control.fractionOf(7.1),
+        closeTo((7.1 - 4.6) / (9.7 - 4.6), 1e-9),
+      );
+    });
+
+    test('the overall is never one of the four sub-scores', () {
+      expect(SessionScore.subScores, hasLength(4));
+      expect(SessionScore.subScores, isNot(contains(SessionScore.overall)));
+    });
+
+    test('each score names its own clean-lap threshold', () {
+      // Consistency went from 2 to 3 in v2; Improvement needs 4 to fit a
+      // trend. Quoting one number at both would be wrong for one of them.
+      expect(SessionScore.consistency.minimumCleanLaps, 3);
+      expect(SessionScore.improvement.minimumCleanLaps, 4);
+      expect(SessionScore.pace.minimumCleanLaps, isNull);
     });
   });
 

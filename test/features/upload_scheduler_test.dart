@@ -4,6 +4,7 @@ import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/shell/application/upload_scheduler.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/connectivity/connectivity_providers.dart';
@@ -15,6 +16,7 @@ import '../support/fake_auth_service.dart';
 import '../support/fake_connectivity_service.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
 DateTime at(int second) => DateTime.utc(2026, 7, 28, 10, 0, second);
@@ -68,6 +70,9 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         recordingStoreProvider.overrideWithValue(recordings),
+        // An accepted upload now looks the track up, to see whether its
+        // layout is still waiting for its first driving line.
+        trackStoreProvider.overrideWithValue(FakeTrackStore()),
         sessionStoreProvider.overrideWithValue(
           FakeSessionStore(const <Never>[]),
         ),
@@ -86,7 +91,10 @@ void main() {
     // scheduler is auto-disposing, so with no lasting listener it would be
     // torn down — connectivity subscription and all — the moment the read
     // returned.
-    container.listen<void>(uploadSchedulerProvider, (void _, void __) {});
+    container.listen<void>(
+      uploadSchedulerProvider,
+      (void previous, void next) {},
+    );
     return container;
   }
 
@@ -94,6 +102,7 @@ void main() {
     await recordings.startRecording(
       id: id,
       trackConfigId: 'summit-point-club',
+      sessionType: SessionType.circuit,
       startedAt: at(0),
     );
     await recordings.appendSamples(id, <RecordedSample>[sample(1)]);

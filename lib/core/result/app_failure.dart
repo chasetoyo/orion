@@ -204,6 +204,22 @@ class DeviceConflictFailure extends AppFailure {
   String toString() => 'DeviceConflictFailure(${reason.name})';
 }
 
+/// Perseus refused an edit because sessions have been timed on the track or
+/// layout.
+///
+/// Its own type for the same reason as [DeviceConflictFailure]: a 409 here
+/// means something a driver can act on — copy the layout and edit that — and
+/// the copy has to say so rather than "something went wrong".
+class LayoutLockedFailure extends AppFailure {
+  const LayoutLockedFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.trackLockedFailure;
+
+  @override
+  String toString() => 'LayoutLockedFailure';
+}
+
 /// Which of the two uniqueness rules on `devices` was broken.
 enum DeviceConflictReason {
   /// The hardware is paired to some account — possibly this one, possibly
@@ -224,6 +240,61 @@ class DuplicateChannelNameFailure extends AppFailure {
 
   @override
   String describe(AppStrings strings) => strings.obdChannelDuplicateName;
+}
+
+/// An analysis endpoint declined, for a reason that is about the data rather
+/// than about the network.
+///
+/// Its own type rather than a [ServerFailure] with a status code in it, for the
+/// same reason as [DeviceConflictFailure]: these four outcomes need four
+/// different sentences, and a widget must never switch on a status code to pick
+/// which. The failure describes itself.
+class AnalysisFailure extends AppFailure {
+  const AnalysisFailure(this.reason, {super.cause, super.stackTrace});
+
+  final AnalysisFailureReason reason;
+
+  @override
+  String describe(AppStrings strings) => switch (reason) {
+    AnalysisFailureReason.noRacingLine => strings.analysisNoRacingLine,
+    AnalysisFailureReason.invalidComparison =>
+      strings.analysisInvalidComparison,
+    AnalysisFailureReason.noCleanLaps => strings.analysisNoCleanLaps,
+    AnalysisFailureReason.notAvailable => strings.analysisNotAvailableHere,
+  };
+
+  @override
+  String toString() => 'AnalysisFailure(${reason.name}, cause: $cause)';
+}
+
+/// Why an analysis could not be produced. Each is a state of the recording or
+/// the track, not a fault.
+enum AnalysisFailureReason {
+  /// The track configuration carries no racing line, so the samples have no
+  /// distance and two laps cannot be aligned. **The delta trace is the only
+  /// feature in this group that fails rather than degrading** — everything
+  /// else returns an empty collection — because a trace built on sample index
+  /// would look plausible and mean nothing.
+  ///
+  /// Perseus flattens every `ErrBadRequest` on these routes to one opaque
+  /// `{"error":"invalid request"}`, so the transport cannot tell this apart
+  /// from [invalidComparison] on its own. The caller resolves it from the
+  /// configuration's geometry, which this app already holds locally — see
+  /// `SessionDeltaController`.
+  noRacingLine,
+
+  /// The two laps share no common distance range, the reference wasn't
+  /// recognised, or the named lap was never completed.
+  invalidComparison,
+
+  /// There is no clean lap to examine or to compare against — or no personal
+  /// best at this configuration yet.
+  noCleanLaps,
+
+  /// The server has the route but not the machinery behind it (`501`). A
+  /// deployment state, not a track state, and the copy says so without
+  /// blaming the recording.
+  notAvailable,
 }
 
 /// The local database refused a write.

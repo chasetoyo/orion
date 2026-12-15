@@ -52,6 +52,11 @@ class TrackFiltersController extends Notifier<TrackFilters> {
 
   void toggleType(TrackType type) => state = state.toggleType(type);
 
+  void setCreator(TrackCreator creator) {
+    if (creator == state.creator) return;
+    state = state.copyWith(creator: creator);
+  }
+
   void clear() {
     final TrackFilters cleared = state.cleared();
     if (cleared == state) return;

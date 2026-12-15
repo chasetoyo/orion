@@ -204,9 +204,14 @@ class ProfileEditorController extends AutoDisposeNotifier<ProfileFormState> {
     // that, so the photo call is separate and its failure is not fatal.
     await _syncPhotoUrl();
 
-    ref
-      ..invalidate(profileProvider)
-      ..invalidate(localProfilePhotoProvider);
+    // Adopted rather than invalidated: the server just handed back the saved
+    // record, so refetching it would be a round trip to be told what we
+    // already know — and one that fails on the connection this whole change is
+    // about, leaving the driver looking at the profile they just edited.
+    if (result case Ok<ApiProfile>(:final ApiProfile value)) {
+      await ref.read(profileProvider.notifier).adopt(value);
+    }
+    ref.invalidate(localProfilePhotoProvider);
     state = state.copyWith(isSaving: false, saved: true);
   }
 

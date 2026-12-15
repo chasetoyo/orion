@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurement_labels.dart';
@@ -9,24 +10,40 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_track.dart';
 import '../../../services/api/models/track_geometry.dart';
+import '../../../services/database/stored_session.dart';
 import '../../../services/database/stored_track.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_chip.dart';
+import '../../../widgets/rl_button.dart';
+import '../../../widgets/rl_choice_row.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_glyph.dart';
+import '../../../widgets/rl_icon_button.dart';
+import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_sheet.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../settings/application/units_controller.dart';
+import '../../shell/shell_tab.dart';
+import '../application/outline_trace.dart';
 import '../application/track_filters.dart';
+import '../application/track_removal_controller.dart';
+import '../application/track_sessions.dart';
+import '../application/track_wizard_controller.dart';
 import '../application/tracks_providers.dart';
+import 'track_layout_edit_screen.dart';
 import 'track_map_screen.dart';
+import 'track_wizard_screen.dart';
 import 'widgets/track_layout_mark.dart';
+import 'widgets/track_sessions_section.dart';
 
-/// A track's layouts.
+/// A track: its outline, which layout is showing, the numbers that describe
+/// it, and the sessions driven on it.
 ///
-/// Same row structure as the list it came from — drawn layout on the left —
-/// but the trailing detail is the layout's length rather than how far away it
-/// is, since every layout here is at the same place.
+/// A driver's own layout carries "Edit" until a session is timed on it, then
+/// "Locked": its lines are what those laps were measured against, so the way
+/// to change it is to copy it. The server enforces the same rule.
 class TrackDetailScreen extends ConsumerWidget {
   const TrackDetailScreen({required this.trackId, super.key});
 
@@ -41,36 +58,28 @@ class TrackDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final UnitSystem units = ref.watch(unitsProvider);
     final AsyncValue<StoredTrack?> track = ref.watch(
       trackByIdProvider(trackId),
     );
     final StoredTrack? value = track.valueOrNull;
 
-    return RlScaffold(
-      appBar: RlAppBar(
-        title: value?.name ?? strings.tracksTitle,
-        eyebrow: value == null ? null : _eyebrow(value, strings),
-        showBackButton: true,
+    return switch (track) {
+      AsyncLoading<StoredTrack?>() => const RlScaffold(body: SizedBox.shrink()),
+      _ when value == null => RlScaffold(
+        appBar: const RlAppBar(title: '', showTitle: false),
+        body: RlEmptyState(
+          glyph: RlGlyphs.track,
+          title: track.hasError ? strings.errorTitle : strings.errorNotFound,
+          message: track.hasError
+              ? strings.errorUnknown
+              : strings.tracksEmptyBody,
+        ),
       ),
-      body: switch (track) {
-        AsyncLoading<StoredTrack?>() => const SizedBox.shrink(),
-        AsyncError<StoredTrack?>() => RlEmptyState(
-          icon: Icons.map_outlined,
-          title: strings.errorTitle,
-          message: strings.errorUnknown,
-        ),
-        _ when value == null => RlEmptyState(
-          icon: Icons.map_outlined,
-          title: strings.errorNotFound,
-          message: strings.tracksEmptyBody,
-        ),
-        _ => _Layouts(track: value, units: units),
-      },
-    );
+      _ => _TrackDetail(track: value),
+    };
   }
 
-  String _eyebrow(StoredTrack track, AppStrings strings) {
+  static String eyebrowOf(StoredTrack track, AppStrings strings) {
     return <String>[
       if (track.country != null) track.country!,
       for (final TrackType type in track.allTypes) type.label(strings),
@@ -78,59 +87,95 @@ class TrackDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Layouts extends StatelessWidget {
-  const _Layouts({required this.track, required this.units});
+/// Whether [config] has sessions on it, as the server last said or as this
+/// device already knows from its own synced sessions.
+bool _isLocked(StoredTrackConfig config, List<StoredSession> sessions) =>
+    config.hasSessions ||
+    sessions.any((StoredSession s) => s.trackConfigId == config.id);
+
+class _TrackDetail extends ConsumerStatefulWidget {
+  const _TrackDetail({required this.track});
 
   final StoredTrack track;
-  final UnitSystem units;
 
   @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    if (track.configs.isEmpty) {
-      return RlEmptyState(
-        icon: Icons.route_outlined,
-        title: strings.trackConfigsEmptyTitle,
-        message: strings.trackConfigsEmptyBody,
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      itemCount: track.configs.length,
-      separatorBuilder: (BuildContext context, int _) => Divider(
-        height: 1,
-        indent: AppSpacing.gutter,
-        endIndent: AppSpacing.gutter,
-        color: palette.hairline,
-      ),
-      itemBuilder: (BuildContext context, int index) =>
-          _ConfigRow(track: track, config: track.configs[index], units: units),
-    );
-  }
+  ConsumerState<_TrackDetail> createState() => _TrackDetailState();
 }
 
-class _ConfigRow extends ConsumerWidget {
-  const _ConfigRow({
-    required this.track,
-    required this.config,
-    required this.units,
-  });
+class _TrackDetailState extends ConsumerState<_TrackDetail> {
+  /// Which layout is showing. Starts on the one the timer has selected, if it
+  /// is on this track, else the track's default.
+  String? _configId;
 
-  final StoredTrack track;
-  final StoredTrackConfig config;
-  final UnitSystem units;
+  StoredTrackConfig? _viewed(StoredTrack track) {
+    final String? selected =
+        _configId ?? ref.read(selectedTrackConfigIdProvider);
+    return track.configs
+            .where((StoredTrackConfig c) => c.id == selected)
+            .firstOrNull ??
+        track.defaultConfig;
+  }
 
-  /// Opens the layout on the map, which is where it gets picked.
-  ///
-  /// Selecting straight from this row was one tap and no information: the
-  /// drawn outline says what shape a circuit is, never where it is or which
-  /// way round it runs. The map answers both, and carries the decision.
-  void _preview(BuildContext context) {
+  Future<void> _pickLayout(StoredTrack track) async {
+    final AppStrings strings = context.strings;
+    final StoredTrackConfig? current = _viewed(track);
+    final String? picked = await showRlSheet<String>(
+      context: context,
+      builder: (BuildContext sheet) => RlSheet(
+        title: strings.trackLayoutPickerTitle,
+        children: <Widget>[
+          RlGroup(
+            children: <Widget>[
+              for (final StoredTrackConfig config in track.configs)
+                RlChoiceRow(
+                  label: config.name,
+                  selected: config.id == current?.id,
+                  onTap: () => Navigator.of(sheet).pop(config.id),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (picked != null && mounted) setState(() => _configId = picked);
+  }
+
+  Future<void> _showLocked(StoredTrackConfig config) async {
+    final AppStrings strings = context.strings;
+    final NavigatorState navigator = Navigator.of(context);
+    final bool? copy = await showRlSheet<bool>(
+      context: context,
+      builder: (BuildContext sheet) => RlSheet(
+        title: strings.trackLockedTitle,
+        message: strings.trackLockedBody(config.name),
+        children: <Widget>[
+          RlButton(
+            label: strings.trackLockedCopy,
+            onPressed: () => Navigator.of(sheet).pop(true),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          RlButton(
+            label: strings.trackLockedNotNow,
+            variant: RlButtonVariant.quiet,
+            onPressed: () => Navigator.of(sheet).pop(),
+          ),
+        ],
+      ),
+    );
+    if (copy != true) return;
+    await navigator.push(
+      TrackLayoutEditScreen.route(CopyLayoutWizard(config.trackId, config.id)),
+    );
+  }
+
+  void _edit(StoredTrackConfig config) => Navigator.of(context).push(
+    TrackLayoutEditScreen.route(EditLayoutWizard(config.trackId, config.id)),
+  );
+
+  void _openMap(StoredTrack track, StoredTrackConfig config) {
     Navigator.of(context).push(
       TrackMapScreen.route(
+        trackId: track.id,
         config: config,
         trackName: track.name,
         centre: track.center,
@@ -138,86 +183,564 @@ class _ConfigRow extends ConsumerWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Future<void> _startTiming(StoredTrackConfig config) async {
+    final NavigatorState navigator = Navigator.of(context);
+    await ref.read(selectedTrackConfigIdProvider.notifier).select(config.id);
+    ref.read(shellTabProvider.notifier).select(ShellTab.lapTimer);
+    navigator.popUntil((Route<dynamic> route) => route.isFirst);
+  }
+
+  Future<void> _menu(
+    StoredTrack track,
+    StoredTrackConfig? config,
+    bool locked,
+  ) async {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final bool isSelected =
-        ref.watch(selectedTrackConfigIdProvider) == config.id;
+    final _MenuChoice? choice = await showRlSheet<_MenuChoice>(
+      context: context,
+      builder: (BuildContext sheet) => RlSheet(
+        title: track.name,
+        children: <Widget>[
+          RlGroup(
+            children: <Widget>[
+              if (config != null && config.isMine && !locked)
+                RlListRow(
+                  label: strings.trackMenuEditLayout,
+                  glyph: RlGlyphs.pencil,
+                  onTap: () => Navigator.of(sheet).pop(_MenuChoice.editLayout),
+                ),
+              RlListRow(
+                label: strings.trackMenuAddLayout,
+                glyph: RlGlyphs.plus,
+                onTap: () => Navigator.of(sheet).pop(_MenuChoice.addLayout),
+              ),
+              if (track.isMine)
+                RlListRow(
+                  label: strings.trackMenuEditTrack,
+                  glyph: RlGlyphs.sliders,
+                  onTap: () => Navigator.of(sheet).pop(_MenuChoice.editTrack),
+                ),
+            ],
+          ),
+          if (track.isMine) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            RlGroup(
+              children: <Widget>[
+                RlListRow(
+                  label: strings.trackMenuDeleteTrack,
+                  glyph: RlGlyphs.trash,
+                  tone: palette.destructive,
+                  showChevron: false,
+                  onTap: () => Navigator.of(sheet).pop(_MenuChoice.delete),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case _MenuChoice.editLayout:
+        _edit(config!);
+      case _MenuChoice.addLayout:
+        final String? created = await Navigator.of(
+          context,
+        ).push<String?>(TrackWizardScreen.route(NewLayoutWizard(track.id)));
+        if (created != null && mounted) setState(() => _configId = null);
+      case _MenuChoice.editTrack:
+        await Navigator.of(context).push(
+          TrackWizardStepScreen.route(
+            EditTrackWizard(track.id),
+            TrackWizardStep.basics,
+          ),
+        );
+      case _MenuChoice.delete:
+        await _deleteTrack(track);
+    }
+  }
 
-    return RlPressable(
-      onPressed: () => _preview(context),
-      scale: 0.99,
-      semanticLabel: strings.trackMapOpenSemantics(config.name),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          children: <Widget>[
-            TrackLayoutMark(config: config, size: 44),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          config.name,
-                          style: context.typography.titleMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (config.isDefault) ...<Widget>[
-                        const SizedBox(width: AppSpacing.sm),
-                        RlChip.static(label: strings.trackConfigDefault),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    _subtitle(strings),
-                    style: context.typography.bodySmall?.copyWith(
-                      color: palette.inkFaint,
-                    ),
-                  ),
-                ],
+  Future<void> _deleteTrack(StoredTrack track) async {
+    final AppStrings strings = context.strings;
+    final NavigatorState navigator = Navigator.of(context);
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.trackDeleteTrackTitle,
+      message: strings.trackDeleteTrackBody,
+      confirmLabel: strings.trackDeleteTrackConfirm,
+      cancelLabel: strings.actionCancel,
+      isDestructive: true,
+    );
+    if (confirmed != true) return;
+    final bool removed = await ref
+        .read(trackRemovalControllerProvider.notifier)
+        .removeTrack(track.id);
+    if (removed) navigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final UnitSystem units = ref.watch(unitsProvider);
+    final StoredTrack track = widget.track;
+    final StoredTrackConfig? config = _viewed(track);
+    final List<StoredSession> sessions = ref.watch(
+      sessionsForTrackProvider(track.id),
+    );
+    final bool locked = config != null && _isLocked(config, sessions);
+    final AppFailure? removal = ref.watch(trackRemovalControllerProvider);
+
+    return RlScaffold(
+      appBar: RlAppBar(
+        title: '',
+        showTitle: false,
+        showBackButton: true,
+        actions: <Widget>[
+          RlIconButton(
+            icon: RlGlyph(RlGlyphs.more, color: palette.ink),
+            semanticLabel: strings.trackMenuSemantics,
+            onPressed: () => _menu(track, config, locked),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl + 64),
+        children: <Widget>[
+          RlPressable(
+            onPressed: config == null ? null : () => _openMap(track, config),
+            scale: 0.99,
+            semanticLabel: config == null
+                ? track.name
+                : strings.trackMapOpenSemantics(config.name),
+            child: Center(
+              child: TrackLayoutMark(
+                config: config,
+                size: 300,
+                height: 132,
+                strokeWidth: 3,
+                padding: AppSpacing.lg,
+                color: palette.accent,
+                halo: palette.accentWash,
+                dot: palette.ink,
               ),
             ),
-            if (isSelected) ...<Widget>[
-              const SizedBox(width: AppSpacing.md),
-              Icon(Icons.check_rounded, size: 18, color: palette.accent),
-            ],
-            const SizedBox(width: AppSpacing.sm),
-            // The row leads somewhere now rather than committing on the spot,
-            // and it has to say so before it is tapped.
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: palette.inkFaint,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.lg,
+              AppSpacing.page,
+              AppSpacing.lg,
             ),
+            child: _Title(track: track),
+          ),
+          if (removal != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                0,
+                AppSpacing.page,
+                AppSpacing.md,
+              ),
+              child: RlNotice(message: strings.trackDeleteTrackFailed),
+            ),
+          if (config == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+              child: RlEmptyState(
+                glyph: RlGlyphs.track,
+                title: strings.trackConfigsEmptyTitle,
+                message: strings.trackConfigsEmptyBody,
+              ),
+            )
+          else ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+              child: _LayoutCard(
+                config: config,
+                layoutCount: track.configs.length,
+                locked: locked,
+                onPick: track.configs.length > 1
+                    ? () => _pickLayout(track)
+                    : null,
+                onEdit: () => _edit(config),
+                onLocked: () => _showLocked(config),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+              child: _Stats(config: config, units: units),
+            ),
+            if (config.isMine && !locked)
+              _NoSessions(onStart: () => _startTiming(config))
+            else
+              TrackSessionsSection(trackId: track.id),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+enum _MenuChoice { editLayout, addLayout, editTrack, delete }
+
+class _Title extends StatelessWidget {
+  const _Title({required this.track});
+
+  final StoredTrack track;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final TextStyle? muted = context.typography.bodyMedium?.copyWith(
+      color: palette.inkMuted,
+    );
+    final String types = <String>[
+      for (final TrackType type in track.allTypes) type.label(strings),
+    ].join(' · ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(track.name, style: context.typography.headlineLarge),
+        const SizedBox(height: AppSpacing.xs),
+        if (track.isMine)
+          Row(
+            children: <Widget>[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.accentWash,
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(AppRadii.sm),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xxs,
+                  ),
+                  child: Text(
+                    strings.trackYourTrack,
+                    style: context.typography.labelSmall?.copyWith(
+                      color: palette.accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(
+                  strings.trackCreatedByYou(types),
+                  style: muted,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          )
+        else
+          Text(TrackDetailScreen.eyebrowOf(track, strings), style: muted),
+      ],
+    );
+  }
+}
+
+/// Which layout is showing, and what can be done to it.
+class _LayoutCard extends StatelessWidget {
+  const _LayoutCard({
+    required this.config,
+    required this.layoutCount,
+    required this.locked,
+    required this.onPick,
+    required this.onEdit,
+    required this.onLocked,
+  });
+
+  final StoredTrackConfig config;
+  final int layoutCount;
+  final bool locked;
+  final VoidCallback? onPick;
+  final VoidCallback onEdit;
+  final VoidCallback onLocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+
+    final Widget trailing;
+    if (config.isMine && !locked) {
+      trailing = RlPressable(
+        onPressed: onEdit,
+        semanticLabel: strings.trackMenuEditLayout,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Text(
+            strings.trackLayoutEdit,
+            style: context.typography.titleMedium?.copyWith(
+              color: palette.accent,
+            ),
+          ),
+        ),
+      );
+    } else if (config.isMine) {
+      trailing = RlPressable(
+        onPressed: onLocked,
+        semanticLabel: strings.trackLockedTitle,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              RlGlyph(RlGlyphs.lock, size: 15, color: palette.inkMuted),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                strings.trackLayoutLocked,
+                style: context.typography.bodyMedium?.copyWith(
+                  color: palette.inkMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (onPick != null) {
+      trailing = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            strings.trackLayoutCount(layoutCount),
+            style: context.typography.bodyMedium?.copyWith(
+              color: palette.inkMuted,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          RlGlyph(RlGlyphs.chevronDown, size: 16, color: palette.inkMuted),
+        ],
+      );
+    } else {
+      trailing = const SizedBox.shrink();
+    }
+
+    final Widget card = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.gutter,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  strings.trackLayoutLabel,
+                  style: context.typography.bodySmall?.copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        config.name,
+                        style: context.typography.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (config.isMine && onPick != null) ...<Widget>[
+                      const SizedBox(width: AppSpacing.xs),
+                      RlGlyph(
+                        RlGlyphs.chevronDown,
+                        size: 14,
+                        color: palette.inkMuted,
+                      ),
+                    ],
+                  ],
+                ),
+                // A layout with no recorded line has nothing to time against.
+                if (config.startLine == null)
+                  Text(
+                    strings.lapTimerNoStartLineTitle,
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.inkMuted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          trailing,
+        ],
+      ),
+    );
+    // Not wrapped when there is nothing to pick: a disabled pressable dims its
+    // child, and the Edit inside it is very much live.
+    final VoidCallback? pick = onPick;
+    if (pick == null) return card;
+    return RlPressable(
+      onPressed: pick,
+      scale: 0.99,
+      semanticLabel: config.name,
+      child: card,
+    );
+  }
+}
+
+/// Length, sectors (or corners) and direction, side by side.
+class _Stats extends StatelessWidget {
+  const _Stats({required this.config, required this.units});
+
+  final StoredTrackConfig config;
+  final UnitSystem units;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final Distance? length = config.length;
+    final int splits = TrackGeometry.parseSegments(config.splitLines).length;
+    final int corners = TrackGeometry.parsePoints(config.corners).length;
+    final TrackPath? path = TrackGeometry.parsePath(config.sampleDrivingLine);
+    final OutlineTrace? outline = path == null || !path.closed
+        ? null
+        : OutlineTrace.fromPath(path);
+
+    final List<({RlGlyphs glyph, String value, String label})> cells =
+        <({RlGlyphs glyph, String value, String label})>[
+          (
+            glyph: RlGlyphs.ruler,
+            value: length == null ? '—' : length.lengthLabel(units, strings),
+            label: strings.trackStatLength,
+          ),
+          if (splits > 0 || corners == 0)
+            (
+              glyph: RlGlyphs.corner,
+              value: splits > 0 ? '${splits + 1}' : '—',
+              label: strings.trackStatSectors,
+            )
+          else
+            (
+              glyph: RlGlyphs.corner,
+              value: '$corners',
+              label: strings.trackStatCorners,
+            ),
+          (
+            glyph: RlGlyphs.clockwise,
+            value: outline == null
+                ? '—'
+                : outline.isClockwise
+                ? strings.wizardClockwise
+                : strings.wizardAnticlockwise,
+            label: strings.trackStatDirection,
+          ),
+        ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: <Widget>[
+            for (int i = 0; i < cells.length; i++) ...<Widget>[
+              if (i > 0)
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: palette.hairline,
+                ),
+              Expanded(
+                child: Column(
+                  children: <Widget>[
+                    RlGlyph(cells[i].glyph, size: 18, color: palette.accent),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      cells[i].value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.typography.titleMedium,
+                    ),
+                    Text(
+                      cells[i].label,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: palette.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
+}
 
-  /// Length, plus a warning when this layout has no start line — picking it
-  /// is allowed, but nothing will ever trigger the timer, and saying so here
-  /// beats letting the driver find out on the grid.
-  String _subtitle(AppStrings strings) {
-    final Distance? length = config.length;
-    final bool timeable =
-        TrackGeometry.parseSegment(config.startLine ?? config.finishLine) !=
-        null;
+/// A driver's own layout that nobody has driven: what happens next, and the
+/// button that does it.
+class _NoSessions extends StatelessWidget {
+  const _NoSessions({required this.onStart});
 
-    return <String>[
-      if (length != null) length.lengthLabel(units, strings),
-      if (!timeable) strings.lapTimerNoStartLine,
-    ].join(' · ');
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xxl,
+        AppSpacing.xl,
+        AppSpacing.xxl,
+        0,
+      ),
+      child: Column(
+        children: <Widget>[
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: palette.surface,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: RlGlyph(RlGlyphs.stopwatch, size: 24, color: palette.accent),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            strings.trackNoSessionsTitle,
+            style: context.typography.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            strings.trackNoSessionsBody,
+            textAlign: TextAlign.center,
+            style: context.typography.bodyMedium?.copyWith(
+              color: palette.inkMuted,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          RlButton(
+            label: strings.trackStartTiming,
+            expand: false,
+            onPressed: onStart,
+          ),
+        ],
+      ),
+    );
   }
 }

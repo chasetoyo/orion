@@ -10,9 +10,9 @@ import '../../../services/app_info/app_info_providers.dart';
 import '../../../services/app_info/app_info_service.dart';
 import '../../../services/links/link_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import 'widgets/settings_link_row.dart';
+import 'widgets/settings_list.dart';
 import 'widgets/settings_outcome_sheet.dart';
 
 /// What the app is: the documents it's governed by, and the build in hand.
@@ -43,47 +43,35 @@ class AboutSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final AsyncValue<AppInfo> appInfo = ref.watch(appInfoProvider);
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsAbout, showBackButton: true),
-      body: RlPageWidth(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutter,
-            vertical: AppSpacing.sm,
+      body: SettingsList(
+        footer: _AboutFooter(appInfo: appInfo),
+        children: <Widget>[
+          SettingsLinkRow(
+            label: strings.settingsAboutLegalNotice,
+            icon: Icons.description_outlined,
+            onTap: () => _openLink(context, ref, LegalLinks.legalNotice),
           ),
-          children: <Widget>[
-            SettingsLinkRow(
-              label: strings.settingsAboutLegalNotice,
-              icon: Icons.description_outlined,
-              onTap: () => _openLink(context, ref, LegalLinks.legalNotice),
-            ),
-            Divider(color: palette.hairline),
-            SettingsLinkRow(
-              label: strings.settingsAboutTermsOfService,
-              icon: Icons.gavel_rounded,
-              onTap: () => _openLink(context, ref, LegalLinks.termsOfService),
-            ),
-            Divider(color: palette.hairline),
-            SettingsLinkRow(
-              label: strings.settingsAboutPrivacyPolicy,
-              icon: Icons.privacy_tip_outlined,
-              onTap: () => _openLink(context, ref, LegalLinks.privacyPolicy),
-            ),
-            Divider(color: palette.hairline),
-            SettingsLinkRow(
-              label: strings.settingsAboutCaliforniaPrivacyNotice,
-              icon: Icons.shield_outlined,
-              onTap: () =>
-                  _openLink(context, ref, LegalLinks.californiaPrivacyNotice),
-            ),
-
-            const SizedBox(height: AppSpacing.xl),
-            _AboutFooter(appInfo: appInfo),
-          ],
-        ),
+          SettingsLinkRow(
+            label: strings.settingsAboutTermsOfService,
+            icon: Icons.gavel_rounded,
+            onTap: () => _openLink(context, ref, LegalLinks.termsOfService),
+          ),
+          SettingsLinkRow(
+            label: strings.settingsAboutPrivacyPolicy,
+            icon: Icons.privacy_tip_outlined,
+            onTap: () => _openLink(context, ref, LegalLinks.privacyPolicy),
+          ),
+          SettingsLinkRow(
+            label: strings.settingsAboutCaliforniaPrivacyNotice,
+            icon: Icons.shield_outlined,
+            onTap: () =>
+                _openLink(context, ref, LegalLinks.californiaPrivacyNotice),
+          ),
+        ],
       ),
     );
   }

@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../l10n/generated/app_strings.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/obd/obd_channel.dart';
+import '../../../services/obd/obd_providers.dart';
+import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_status_dot.dart';
+import '../../lap_timer/application/session_readiness.dart';
+import '../../lap_timer/presentation/widgets/ready_tile.dart';
+import '../../obd/presentation/obd_screen.dart';
+import '../application/units_controller.dart';
+import 'gps_source_settings_screen.dart';
+import 'widgets/settings_list.dart';
+
+/// What a session records from: a receiver, and an engine.
+///
+/// Two doors, and between them they are the whole of what used to be a devices
+/// tab plus a recording page. A driver does not think "which of my paired
+/// Bluetooth devices is this" — they think "GPS" or "OBD-II", and the hardware
+/// is a detail of the answer. So each door owns its input end to end: the
+/// choice, the live readings, and the device itself.
+///
+/// Each carries the state of what is behind it — which receiver, which adapter,
+/// and a dot in its link tone — so someone who opened this page to check
+/// something can usually close it again without going any further.
+class DevicesSettingsScreen extends ConsumerWidget {
+  const DevicesSettingsScreen({super.key});
+
+  static Route<void> route() =>
+      MaterialPageRoute<void>(builder: (_) => const DevicesSettingsScreen());
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return RlScaffold(
+      appBar: RlAppBar(
+        title: context.strings.devicesTitle,
+        showBackButton: true,
+      ),
+      body: const SettingsList(children: <Widget>[_GpsRow(), _ObdRow()]),
+    );
+  }
+}
+
+/// The way into [GpsSourceSettingsScreen], reading the same slot that screen
+/// resolves in full.
+class _GpsRow extends ConsumerWidget {
+  const _GpsRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final ReadySlot gps = ref.watch(sessionReadinessProvider).gps;
+
+    return RlListRow(
+      label: strings.timerReadyGps,
+      icon: Icons.satellite_alt_rounded,
+      subtitle: readySlotTitle(strings, gps),
+      value: gpsQualityLine(strings, ref.watch(unitsProvider), gps),
+      trailing: _LinkTrailing(
+        tone: readySlotTone(context.palette, gps),
+        working: gps.isWorking,
+      ),
+      onTap: () => Navigator.of(context).push(GpsSourceSettingsScreen.route()),
+    );
+  }
+}
+
+/// The way into [ObdScreen], with the count that decides how often each of the
+/// channels behind it actually gets read.
+class _ObdRow extends ConsumerWidget {
+  const _ObdRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final ReadySlot vehicle = ref.watch(sessionReadinessProvider).vehicle;
+
+    final List<ObdChannel> selected = ref.watch(obdChannelsProvider);
+    final List<ObdChannel> catalogue = ref
+        .watch(bluetoothServiceProvider)
+        .standardObdChannels;
+    final int total =
+        catalogue.length +
+        selected.where((ObdChannel c) => !c.isStandard).length;
+
+    return RlListRow(
+      label: strings.obdTitle,
+      icon: Icons.data_object_rounded,
+      subtitle: vehicle.isPaired
+          ? readySlotTitle(strings, vehicle)
+          : strings.obdAdapterNotPaired,
+      value: strings.obdChannelsOnValue(selected.length, total),
+      trailing: _LinkTrailing(
+        tone: readySlotTone(context.palette, vehicle),
+        working: vehicle.isWorking,
+      ),
+      onTap: () => Navigator.of(context).push(ObdScreen.route()),
+    );
+  }
+}
+
+/// A link dot in front of the chevron the row would have drawn anyway.
+///
+/// Supplying a trailing widget replaces [RlListRow]'s own affordance, so the
+/// chevron is put back by hand — without it the row stops looking like
+/// something that opens.
+class _LinkTrailing extends StatelessWidget {
+  const _LinkTrailing({required this.tone, required this.working});
+
+  final Color tone;
+  final bool working;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        RlStatusDot(color: tone, pulsing: working),
+        const SizedBox(width: AppSpacing.sm),
+        Icon(
+          Icons.chevron_right_rounded,
+          size: 20,
+          color: context.palette.inkFaint,
+        ),
+      ],
+    );
+  }
+}

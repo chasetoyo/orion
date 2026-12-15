@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import 'rl_button.dart';
+import 'rl_glass.dart';
 import 'rl_list_row.dart';
 
 /// Presents a bottom sheet.
@@ -25,7 +26,7 @@ Future<T?> showRlSheet<T>({
     enableDrag: isDismissible,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.45),
+    barrierColor: Colors.black.withValues(alpha: 0.5),
     builder: builder,
   );
 }
@@ -72,6 +73,7 @@ class RlSheet extends StatelessWidget {
     required this.children,
     this.actions = const <Widget>[],
     this.message,
+    this.icon,
     super.key,
   });
 
@@ -85,12 +87,14 @@ class RlSheet extends StatelessWidget {
     required String confirmLabel,
     required String cancelLabel,
     bool isDestructive = false,
+    IconData? icon,
   }) {
     return showRlSheet<bool>(
       context: context,
       builder: (BuildContext sheetContext) => RlSheet(
         title: title,
         message: message,
+        icon: icon,
         children: <Widget>[
           RlButton(
             label: confirmLabel,
@@ -99,10 +103,10 @@ class RlSheet extends StatelessWidget {
                 : RlButtonVariant.primary,
             onPressed: () => Navigator.of(sheetContext).pop(true),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           RlButton(
             label: cancelLabel,
-            variant: RlButtonVariant.ghost,
+            variant: RlButtonVariant.quiet,
             onPressed: () => Navigator.of(sheetContext).pop(),
           ),
         ],
@@ -112,6 +116,10 @@ class RlSheet extends StatelessWidget {
 
   final String title;
   final String? message;
+
+  /// Shown above the title, centered. Marks what the sheet is about before
+  /// the title names it — a destructive confirm, a device, a status.
+  final IconData? icon;
 
   /// Sheet body. Usually actions, sometimes a form or a list.
   final List<Widget> children;
@@ -156,71 +164,82 @@ class RlSheet extends StatelessWidget {
     final List<Widget> body = <Widget>[];
     for (final Widget child in children) {
       if (child is RlSheetSection && body.isNotEmpty) {
-        body.add(Divider(color: palette.hairline, height: AppSpacing.xxl));
+        body.add(const SizedBox(height: AppSpacing.xl));
       }
       body.add(child);
     }
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadii.sheet),
+    return RlGlass(
+      sheet: true,
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(AppRadii.sheet),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: AppSpacing.page,
+          right: AppSpacing.page,
+          top: AppSpacing.sm + AppSpacing.xxs,
+          bottom: math.max(bottomPadding, AppSpacing.xxl - AppSpacing.xxs),
         ),
-        border: Border.all(color: palette.hairline),
-      ),
-      padding: EdgeInsets.only(
-        left: AppSpacing.gutter,
-        right: AppSpacing.gutter,
-        top: AppSpacing.md,
-        bottom: bottomPadding,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: palette.hairline,
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(AppRadii.sm),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Center(
+              child: Container(
+                width: 36,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: palette.ink.withValues(alpha: 0.25),
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(AppRadii.xs + 1),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(title, style: context.typography.titleLarge),
-          if (message != null) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
-            Text(message!, style: context.typography.bodyMedium),
-          ],
-          if (!startsWithHeader) const SizedBox(height: AppSpacing.lg),
-          // Flexible, not a bare spread: a sheet with more rows than fit — a
-          // channel picker, a long filter list — used to overflow its column
-          // and paint the debug stripes rather than scroll. The outer column
-          // still sizes to its content, so a two-button confirmation stays
-          // exactly as short as it was.
-          Flexible(
-            child: SingleChildScrollView(
-              child: RlRowDensity(
-                dense: true,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: body,
+            if (icon != null) ...<Widget>[
+              Icon(icon, size: 28, color: palette.ink),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: context.typography.titleLarge?.copyWith(
+                  fontSize: 22,
+                  letterSpacing: -0.4,
                 ),
               ),
             ),
-          ),
-          if (actions.isNotEmpty) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
-            ...actions,
+            if (message != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm - AppSpacing.xxs),
+              Text(message!, style: context.typography.bodyMedium),
+            ],
+            if (!startsWithHeader) const SizedBox(height: AppSpacing.lg),
+            // Flexible, not a bare spread: a sheet with more rows than fit — a
+            // channel picker, a long filter list — used to overflow its column
+            // and paint the debug stripes rather than scroll. The outer column
+            // still sizes to its content, so a two-button confirmation stays
+            // exactly as short as it was.
+            Flexible(
+              child: SingleChildScrollView(
+                child: RlRowDensity(
+                  dense: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: body,
+                  ),
+                ),
+              ),
+            ),
+            if (actions.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              ...actions,
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

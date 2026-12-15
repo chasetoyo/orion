@@ -1,24 +1,29 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_haptics.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import 'rl_glass.dart';
+import 'rl_glyph.dart';
 
 /// One entry in [RlTabBar].
 @immutable
 class RlTabItem {
-  const RlTabItem({required this.label, required this.icon});
+  const RlTabItem({required this.label, required this.glyph});
 
   final String label;
-  final IconData icon;
+  final RlGlyphs glyph;
 }
 
 /// The bottom tab bar.
 ///
-/// Not [NavigationBar] or [BottomNavigationBar]: no pill indicator, no ripple,
-/// no elevation. The active tab is marked by a short accent bar above it —
-/// closer to a timing tower than to stock Material.
+/// A floating glass capsule inset from the screen edges, not a
+/// [NavigationBar] or [BottomNavigationBar] docked to the bottom edge.
+/// Content scrolls underneath it. The active tab is marked by a soft pill of
+/// accent wash behind its icon and label, not an indicator bar.
 class RlTabBar extends StatelessWidget {
   const RlTabBar({
     required this.items,
@@ -31,30 +36,50 @@ class RlTabBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onSelected;
 
+  /// Height of the floating capsule itself, before the bottom safe-area
+  /// inset it pads itself by below.
+  static const double height = 64;
+
+  /// Total space the bar occupies at the foot of the screen, safe-area
+  /// inset included. The shell floats this bar over the body rather than
+  /// docking it, so a scrolling screen must add this much clearance itself
+  /// or its last row ends up hidden beneath the capsule.
+  static double reservedHeight(BuildContext context) =>
+      height + _bottomGap(context);
+
+  /// Clear of the home indicator where there is one, and never flush with
+  /// the screen edge where there isn't.
+  static double _bottomGap(BuildContext context) =>
+      math.max(AppSpacing.page, MediaQuery.paddingOf(context).bottom);
+
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(top: BorderSide(color: palette.hairline)),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        0,
+        AppSpacing.xl,
+        _bottomGap(context),
       ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 62,
-          child: Row(
-            children: <Widget>[
-              for (int i = 0; i < items.length; i++)
-                Expanded(
-                  child: _Tab(
-                    item: items[i],
-                    selected: i == currentIndex,
-                    onTap: () => onSelected(i),
+      child: SizedBox(
+        height: height,
+        child: RlGlass(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            child: Row(
+              children: <Widget>[
+                for (int i = 0; i < items.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: _Tab(
+                      item: items[i],
+                      selected: i == currentIndex,
+                      onTap: () => onSelected(i),
+                    ),
                   ),
-                ),
-            ],
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -72,7 +97,7 @@ class _Tab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color tint = selected ? palette.accent : palette.inkFaint;
+    final Color tint = selected ? palette.accent : palette.inkMuted;
 
     return Semantics(
       button: true,
@@ -86,50 +111,36 @@ class _Tab extends StatelessWidget {
           if (!selected) AppHaptics.selection();
           onTap();
         },
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            // Indicator sits above the icon and occupies space whether or not
-            // it is visible, so nothing shifts on selection.
-            AnimatedContainer(
-              duration: AppDurations.quick,
-              curve: AppCurves.standard,
-              height: 2,
-              width: selected ? 20 : 0,
-              color: palette.accent,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            // The icon lifts and grows very slightly when its tab takes over.
-            // Small enough to feel rather than watch.
-            AnimatedScale(
-              scale: selected ? 1.08 : 1,
-              duration: AppDurations.quick,
-              curve: AppCurves.settle,
-              child: AnimatedSlide(
-                offset: selected ? const Offset(0, -0.05) : Offset.zero,
+        child: AnimatedContainer(
+          duration: AppDurations.quick,
+          curve: AppCurves.standard,
+          decoration: BoxDecoration(
+            color: selected ? palette.selectedWash : null,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              RlGlyph(item.glyph, size: 22, color: tint),
+              const SizedBox(height: AppSpacing.xxs + 1),
+              AnimatedDefaultTextStyle(
                 duration: AppDurations.quick,
                 curve: AppCurves.standard,
-                child: Icon(item.icon, size: 21, color: tint),
+                style:
+                    context.typography.labelMedium?.copyWith(
+                      color: tint,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ) ??
+                    const TextStyle(),
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            AnimatedDefaultTextStyle(
-              duration: AppDurations.quick,
-              curve: AppCurves.standard,
-              style:
-                  context.typography.labelMedium?.copyWith(
-                    color: tint,
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ) ??
-                  const TextStyle(),
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

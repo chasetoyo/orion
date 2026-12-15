@@ -10,6 +10,7 @@ import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/telemetry_source.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/scripted_http_service.dart';
@@ -313,6 +314,54 @@ void main() {
       );
 
       expect(prefs.getString(pairedRaceBoxKey), 'RB-123456');
+    });
+
+    test('a fresh pairing switches the GPS source preference to it', () async {
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
+        ..setString(gpsSourcePreferenceKey, GpsSourcePreference.phone.name);
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[<Object?>[]],
+        prefs: prefs,
+      );
+      final DevicesController controller = container.read(
+        devicesControllerProvider.notifier,
+      );
+      await controller.load();
+
+      await controller.addPaired(
+        ApiDevice.fromJson(
+          deviceJson(id: 'rb', type: 1, name: 'RaceBox', mac: 'RB-123456'),
+        ),
+      );
+
+      expect(
+        container.read(gpsSourcePreferenceProvider),
+        GpsSourcePreference.raceBox,
+      );
+    });
+
+    test('a list refresh confirming an already-paired RaceBox leaves the '
+        'preference alone', () async {
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
+        ..setString(pairedRaceBoxKey, 'RB-123456')
+        ..setString(gpsSourcePreferenceKey, GpsSourcePreference.phone.name);
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[
+          <Object?>[
+            deviceJson(id: 'rb', type: 1, name: 'RaceBox', mac: 'RB-123456'),
+          ],
+        ],
+        prefs: prefs,
+      );
+
+      await container.read(devicesControllerProvider.notifier).load();
+
+      // A driver who chose the phone in between should not be silently
+      // switched back just because the list reloaded.
+      expect(
+        container.read(gpsSourcePreferenceProvider),
+        GpsSourcePreference.phone,
+      );
     });
   });
 

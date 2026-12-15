@@ -15,6 +15,14 @@ abstract interface class KeyValueStore {
   Future<void> setBool(String key, {required bool value});
 
   Future<void> remove(String key);
+
+  /// Every key currently held.
+  ///
+  /// Sign-out is the only caller, and it is why this exists: what has to go on
+  /// the way out is *everything except* a named few, and only an enumeration
+  /// keeps that true when a feature adds a key next month. A clear-list would
+  /// be one more place to forget.
+  Set<String> keys();
 }
 
 /// [SharedPreferences]-backed implementation.
@@ -44,6 +52,9 @@ class SharedPreferencesStore implements KeyValueStore {
 
   @override
   Future<void> remove(String key) => _prefs.remove(key);
+
+  @override
+  Set<String> keys() => _prefs.getKeys();
 }
 
 /// In-memory implementation for tests and previews.
@@ -66,4 +77,7 @@ class InMemoryKeyValueStore implements KeyValueStore {
 
   @override
   Future<void> remove(String key) async => _values.remove(key);
+
+  @override
+  Set<String> keys() => _values.keys.toSet();
 }

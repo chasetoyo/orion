@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/profile/application/gender.dart';
 import 'package:orion/features/profile/application/profile_providers.dart';
 import 'package:orion/services/api/models/api_profile.dart';
@@ -37,6 +39,7 @@ Map<String, Object?> _profileJson() => <String, Object?>{
 ProviderContainer _container(ScriptedHttpService http) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
+      keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       authServiceProvider.overrideWithValue(
         FakeAuthService(initialUser: _user),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/features/lap_timer/application/recording_upload_controller.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/backfill_request.dart';
 import 'package:orion/services/api/sessions_api.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -11,6 +12,7 @@ import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
 import 'package:orion/services/http/http_providers.dart';
 
+import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
 DateTime at(int second) => DateTime.utc(2026, 7, 26, 10, 0, second);
@@ -58,6 +60,9 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         recordingStoreProvider.overrideWithValue(store),
+        // An accepted upload now looks the track up, to see whether its
+        // layout is still waiting for its first driving line.
+        trackStoreProvider.overrideWithValue(FakeTrackStore()),
         httpServiceProvider.overrideWithValue(http),
       ],
     );
@@ -72,6 +77,7 @@ void main() {
     await store.startRecording(
       id: id,
       trackConfigId: 'summit-point-club',
+      sessionType: SessionType.circuit,
       startedAt: at(0),
     );
     await store.appendSamples(
@@ -86,10 +92,46 @@ void main() {
   }
 
   group('BackfillRequest', () {
+    test('always names the discipline, even for a trackless session', () {
+      final BackfillRequest request = BackfillRequest(
+        uploadId: 'rec-1',
+        trackConfigId: null,
+        sessionType: SessionType.freeDrive,
+        startedAt: at(0),
+        endedAt: at(600),
+        samples: <RecordedSample>[sample(lapNumber: 0, second: 10)],
+      );
+
+      final Map<String, Object?> json = request.toJson();
+
+      // Unconditional, unlike track_config_id beside it: Perseus 400s a
+      // backfill with no session_type, and a 400 on upload is a drive the
+      // driver cannot rescue.
+      expect(json['session_type'], 'free_drive');
+      expect(json.containsKey('track_config_id'), isFalse);
+    });
+
+    test('carries the recording\'s own type through fromRecording', () {
+      final BackfillRequest request = BackfillRequest.fromRecording(
+        recording: RecordedSession(
+          id: 'rec-1',
+          sessionType: SessionType.hillClimb,
+          startedAt: at(0),
+          uploadState: RecordingUploadState.pending,
+          createdAt: at(0),
+        ),
+        samples: <RecordedSample>[sample(lapNumber: 0, second: 10)],
+        endedAt: at(600),
+      );
+
+      expect(request.toJson()['session_type'], 'hill_climb');
+    });
+
     test('sorts samples ascending by recorded time', () {
       final BackfillRequest request = BackfillRequest(
         uploadId: 'rec-1',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
         endedAt: at(600),
         samples: <RecordedSample>[
@@ -121,6 +163,7 @@ void main() {
       final BackfillRequest request = BackfillRequest(
         uploadId: 'rec-1',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
         endedAt: at(600),
         samples: <RecordedSample>[sample(lapNumber: 0, second: 1, elapsedS: 0)],
@@ -141,6 +184,7 @@ void main() {
       final BackfillRequest request = BackfillRequest(
         uploadId: 'rec-1',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
         endedAt: at(600),
         samples: <RecordedSample>[
@@ -163,6 +207,7 @@ void main() {
       final BackfillRequest request = BackfillRequest(
         uploadId: 'rec-1',
         trackConfigId: null,
+        sessionType: SessionType.circuit,
         startedAt: at(0),
         endedAt: at(600),
         samples: <RecordedSample>[sample(lapNumber: 0, second: 1)],
@@ -192,6 +237,72 @@ void main() {
       expect(recording.uploadState, RecordingUploadState.uploaded);
       expect(recording.remoteSessionId, 'server-session-1');
       expect(await store.nextPendingUpload(), isNull);
+    });
+
+    test('a session with no completed lap is dropped, not uploaded', () async {
+      // Every number this app produces is a lap time, so a drive that never
+      // crossed the line has nothing to score and nothing a summary could
+      // show. Sending it would put a permanently empty row in the history.
+      await seedFinishedRecording(
+        samples: <RecordedSample>[
+          sample(lapNumber: 0, second: 1),
+          sample(lapNumber: 0, second: 2, elapsedS: 2),
+        ],
+      );
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
+      final ProviderContainer container = containerWith(http);
+
+      final int uploaded = await container
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+
+      // No request at all — the check is local, so this works with no signal,
+      // which is where a session ends.
+      expect(http.paths, isEmpty);
+      expect(await store.recordingById('rec-1'), isNull);
+      // Not counted: nothing reached the server, so there is no reason for the
+      // scheduler to follow this with a session sync.
+      expect(uploaded, 0);
+    });
+
+    test('a lapless recording does not block the ones behind it', () async {
+      await seedFinishedRecording(
+        samples: <RecordedSample>[sample(lapNumber: 0, second: 1)],
+      );
+      await seedFinishedRecording(id: 'rec-2');
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+
+      final int uploaded = await container
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+
+      expect(uploaded, 1);
+      expect(await store.recordingById('rec-1'), isNull);
+      expect(
+        (await store.recordingById('rec-2'))!.uploadState,
+        RecordingUploadState.uploaded,
+      );
+    });
+
+    test('retrying a lapless recording drops it instead', () async {
+      // The retry path is reached from the pending sheet, so it has to reach
+      // the same answer as the automatic one rather than sending what the
+      // sweep refused.
+      await seedFinishedRecording(
+        samples: <RecordedSample>[sample(lapNumber: 0, second: 1)],
+      );
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
+      final ProviderContainer container = containerWith(http);
+
+      await container
+          .read(recordingUploadControllerProvider.notifier)
+          .retry('rec-1');
+
+      expect(http.paths, isEmpty);
+      expect(await store.recordingById('rec-1'), isNull);
     });
 
     test('reaping clears recordings the server already has', () async {
@@ -267,6 +378,7 @@ void main() {
       await store.startRecording(
         id: 'empty',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
       );
       await store.finishRecording('empty', at(10));
@@ -460,6 +572,7 @@ void main() {
       await store.startRecording(
         id: 'crashed',
         trackConfigId: 'config',
+        sessionType: SessionType.circuit,
         startedAt: at(0),
       );
       await store.appendSamples('crashed', <RecordedSample>[
@@ -479,6 +592,94 @@ void main() {
       expect(recording.uploadState, RecordingUploadState.pending);
       expect(recording.endedAt, at(600));
       expect(await store.nextPendingUpload(), isNotNull);
+    });
+
+    test(
+      'an upload the app was killed inside is sent on the next launch',
+      () async {
+        // A session's payload is large and a paddock connection is slow, so the
+        // in-flight window is minutes wide — and it lands exactly when a driver
+        // puts the phone in a pocket. The row is left claiming a request that
+        // died with the process: nothing retries `uploading`, and the sheet
+        // offers no way out of it either, so this drive used to sit at
+        // "uploading" until the app was reinstalled.
+        await seedFinishedRecording(id: 'rec-killed');
+        await store.setUploadState(
+          'rec-killed',
+          RecordingUploadState.uploading,
+        );
+        expect(await store.nextPendingUpload(), isNull, reason: 'stranded');
+
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          sessionJson(),
+        ]);
+        final ProviderContainer container = containerWith(http);
+        final RecordingUploadController controller = container.read(
+          recordingUploadControllerProvider.notifier,
+        );
+
+        await controller.recoverInterrupted(now: at(600));
+        expect(await controller.uploadPending(), 1);
+
+        final RecordedSession recording = (await store.recordingById(
+          'rec-killed',
+        ))!;
+        expect(recording.uploadState, RecordingUploadState.uploaded);
+        expect(recording.remoteSessionId, 'server-session-1');
+        // The end time the drive actually had. Reclaiming an upload must not
+        // re-close a recording that was closed properly before it started.
+        expect(recording.endedAt, at(600));
+      },
+    );
+
+    test('a reclaimed upload cannot become a second session', () async {
+      // What makes the reclaim safe rather than lucky: the payload carries the
+      // recording's own id, so a body the server already accepted before the
+      // process died comes back as the session it already made.
+      await seedFinishedRecording(id: 'rec-killed');
+      await store.setUploadState('rec-killed', RecordingUploadState.uploading);
+
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+      final RecordingUploadController controller = container.read(
+        recordingUploadControllerProvider.notifier,
+      );
+
+      await controller.recoverInterrupted(now: at(600));
+      await controller.uploadPending();
+
+      final Map<String, Object?> body =
+          http.writes.single.body! as Map<String, Object?>;
+      expect(body['upload_id'], 'rec-killed');
+    });
+
+    test('a recording the server refused is left for a human', () async {
+      // The reclaim is for a state no process outlived, not for one the server
+      // put the row in. A 400 means re-sending fails identically forever, and
+      // quietly retrying it on every launch would spend a paddock connection
+      // on a request that cannot succeed.
+      await seedFinishedRecording(id: 'rec-refused');
+      final ProviderContainer container = containerWith(
+        ScriptedHttpService(<Object?>[const ServerFailure(statusCode: 400)]),
+      );
+      final RecordingUploadController controller = container.read(
+        recordingUploadControllerProvider.notifier,
+      );
+
+      await controller.uploadPending();
+      expect(
+        (await store.recordingById('rec-refused'))!.uploadState,
+        RecordingUploadState.failed,
+      );
+
+      await controller.recoverInterrupted(now: at(700));
+
+      expect(
+        (await store.recordingById('rec-refused'))!.uploadState,
+        RecordingUploadState.failed,
+      );
     });
   });
 }

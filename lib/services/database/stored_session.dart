@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/units/geo_point.dart';
 import '../../core/units/lap_time.dart';
 import '../api/models/api_session.dart';
+import '../api/models/session_scoring.dart';
 
 /// A session as the app holds it — read from the local database, not the
 /// wire, with [trackName]/[configName] already resolved through the local
@@ -17,6 +18,7 @@ class StoredSession {
     required this.userId,
     this.trackConfigId,
     this.status,
+    this.sessionType,
     this.startedAt,
     this.endedAt,
     this.createdAt,
@@ -30,6 +32,18 @@ class StoredSession {
   final String userId;
   final String? trackConfigId;
   final SessionStatus? status;
+
+  /// Nullable here where it is required on a local recording: this side is a
+  /// cache of a server row, and a session synced down by a build that predates
+  /// the column — or from a Perseus that omitted it — has nothing to say. A
+  /// screen reading this treats null as "assume laps", which is how every
+  /// session behaved before the field existed.
+  final SessionType? sessionType;
+
+  /// Whether this session was driven with lap timing at all. Null reads as
+  /// yes — see [sessionType].
+  bool get timesLaps => sessionType?.timesLaps ?? true;
+
   final DateTime? startedAt;
 
   /// Null while the session is still open.
@@ -61,6 +75,12 @@ class StoredSession {
 /// The locally cached view of `ApiSessionSummary`. Every field nullable, same
 /// reasoning as the API model: a summary that's half-missing should degrade a
 /// stat tile, not the row.
+///
+/// **A null score stays null all the way through this layer.** There is no
+/// `?? 0` and no `?? 5.0` anywhere between the wire and the widget, because
+/// the cache is exactly where a fabricated default would become invisible —
+/// the screen would read a real number out of the database and have no way
+/// left to know it was invented.
 @immutable
 class StoredSessionSummary {
   const StoredSessionSummary({
@@ -70,10 +90,22 @@ class StoredSessionSummary {
     this.totalTimeMs,
     this.topSpeedMph,
     this.topAccelG,
-    this.scoreOverall,
-    this.scorePerformance,
+    this.totalDistanceM,
+    this.scoreVersion,
+    this.scorePace,
     this.scoreConsistency,
-    this.scoreHandling,
+    this.scoreControl,
+    this.scoreImprovement,
+    this.scoreOverall,
+    this.scoreConfidence,
+    this.scoreReasons = const ScoreReasons.empty(),
+    this.paceReferenceMs,
+    this.paceReferenceSource,
+    this.theoreticalBestMs,
+    this.cleanLapCount,
+    this.segmentCount,
+    this.segmentSource,
+    this.cornerCount,
     this.computedAt,
   });
 
@@ -83,10 +115,32 @@ class StoredSessionSummary {
   final int? totalTimeMs;
   final double? topSpeedMph;
   final double? topAccelG;
-  final double? scoreOverall;
-  final double? scorePerformance;
+
+  /// Ground covered. The headline a free drive has instead of a lap time.
+  final double? totalDistanceM;
+
+  /// 1 legacy · 2 v1.5 · 3 v2. Older rows keep their generation — they were
+  /// never backfilled — so this is how a screen tells a v2 null-with-a-reason
+  /// from a v1 fabricated 5.0.
+  final int? scoreVersion;
+
+  final double? scorePace;
   final double? scoreConsistency;
-  final double? scoreHandling;
+  final double? scoreControl;
+  final double? scoreImprovement;
+  final double? scoreOverall;
+  final double? scoreConfidence;
+  final ScoreReasons scoreReasons;
+
+  final int? paceReferenceMs;
+  final PaceReferenceSource? paceReferenceSource;
+
+  final int? theoreticalBestMs;
+  final int? cleanLapCount;
+  final int? segmentCount;
+  final SegmentSource? segmentSource;
+  final int? cornerCount;
+
   final DateTime? computedAt;
 
   LapTime? get bestLap =>
@@ -97,6 +151,52 @@ class StoredSessionSummary {
 
   LapTime? get totalTime =>
       totalTimeMs == null ? null : LapTime.fromMilliseconds(totalTimeMs!);
+
+  /// The lap the segments say was there. Only rendered when non-null — a
+  /// configuration without segment geometry has no theoretical best, and
+  /// inventing one from the best lap would just restate it.
+  LapTime? get theoreticalBest => theoreticalBestMs == null
+      ? null
+      : LapTime.fromMilliseconds(theoreticalBestMs!);
+
+  /// The benchmark Pace was scored against.
+  LapTime? get paceReference => paceReferenceMs == null
+      ? null
+      : LapTime.fromMilliseconds(paceReferenceMs!);
+
+  /// One of the four sub-scores, or the overall, by name.
+  double? score(SessionScore score) => switch (score) {
+    SessionScore.pace => scorePace,
+    SessionScore.consistency => scoreConsistency,
+    SessionScore.control => scoreControl,
+    SessionScore.improvement => scoreImprovement,
+    SessionScore.overall => scoreOverall,
+  };
+
+  /// A session with no laps at all — a free drive, which gets its own card
+  /// rather than a scorecard with three empty slots.
+  bool get isFreeDrive => scoreReasons.isFreeDrive;
+
+  /// Whether anything in the score block is worth drawing. False for a summary
+  /// computed before there was anything to score, where the four slots and a
+  /// confidence figure would be five ways of saying nothing.
+  bool get hasAnyScore =>
+      SessionScore.values.any((SessionScore s) => score(s) != null);
+
+  /// The gap between the lap driven and the lap available, in milliseconds.
+  /// Null unless both halves exist.
+  int? get timeLeftOnTableMs {
+    final int? theoretical = theoreticalBestMs;
+    final int? best = bestLapMs;
+    if (theoretical == null || best == null) return null;
+    return best - theoretical;
+  }
+
+  /// [timeLeftOnTableMs] as a duration, for the summary's headline pairing.
+  LapTime? get timeLeftOnTable {
+    final int? gap = timeLeftOnTableMs;
+    return gap == null ? null : LapTime.fromMilliseconds(gap);
+  }
 }
 
 /// One lap, as held locally.
@@ -106,6 +206,8 @@ class StoredLap {
     required this.id,
     required this.sessionId,
     required this.lapNumber,
+    this.quality = LapQuality.unclassified,
+    this.qualityReason,
     this.startedAt,
     this.endedAt,
     this.durationMs,
@@ -115,6 +217,15 @@ class StoredLap {
   final String id;
   final String sessionId;
   final int lapNumber;
+
+  /// What the classifier made of this lap. Defaults to
+  /// [LapQuality.unclassified] — never to clean — so a lap synced before the
+  /// column existed reads as *not yet judged*, which is what it is.
+  final LapQuality quality;
+
+  /// The server's English sentence behind [quality], shown on tap.
+  final String? qualityReason;
+
   final DateTime? startedAt;
 
   /// Null until the lap closes.
@@ -122,8 +233,9 @@ class StoredLap {
   final int? durationMs;
   final DateTime? createdAt;
 
-  /// The out-lap: excluded from best/worst/optimal, matching how the backend
-  /// scores a session.
+  /// The `lapNumber == 0` convention, kept for sessions that predate
+  /// [quality]. Anything comparative should ask [quality] instead: an out-lap
+  /// is only one of six ways a lap fails to be clean.
   bool get isOutLap => lapNumber == 0;
 
   bool get isClosed => durationMs != null;

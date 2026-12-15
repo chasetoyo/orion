@@ -75,7 +75,7 @@ void main() {
                 )
                 .delegate
             as RlFloatingHeaderDelegate;
-    expect(delegate.maxExtent, 46 + 8 + 12);
+    expect(delegate.maxExtent, 46 + 8 + 14);
     // A floating header that could shrink would let the child be squeezed
     // again on the way out.
     expect(delegate.minExtent, delegate.maxExtent);

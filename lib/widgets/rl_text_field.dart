@@ -70,7 +70,7 @@ class _RlTextFieldState extends State<RlTextField> {
     final AppPalette palette = context.palette;
     final bool hasError = widget.errorText != null;
     final Color borderColor = hasError
-        ? palette.danger
+        ? palette.destructive
         : _focused
         ? palette.accent
         : palette.hairline;
@@ -78,18 +78,19 @@ class _RlTextFieldState extends State<RlTextField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          widget.label.toUpperCase(),
-          style: context.typography.labelSmall?.copyWith(
-            color: hasError ? palette.danger : palette.inkMuted,
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          child: Text(widget.label, style: context.typography.labelMedium),
         ),
         const SizedBox(height: AppSpacing.sm),
         AnimatedContainer(
           duration: AppDurations.instant,
+          constraints: const BoxConstraints(minHeight: 54),
           decoration: BoxDecoration(
-            color: palette.surfaceRaised,
-            borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+            color: palette.surface,
+            borderRadius: const BorderRadius.all(
+              Radius.circular(AppRadii.lg + 2),
+            ),
             border: Border.all(color: borderColor, width: _focused ? 1.5 : 1),
           ),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -126,7 +127,7 @@ class _RlTextFieldState extends State<RlTextField> {
                     contentPadding: const EdgeInsets.symmetric(vertical: 17),
                     hintText: widget.hint,
                     hintStyle: context.typography.bodyLarge?.copyWith(
-                      color: palette.inkFaint,
+                      color: palette.inkMuted,
                     ),
                   ),
                 ),
@@ -144,11 +145,16 @@ class _RlTextFieldState extends State<RlTextField> {
           alignment: Alignment.topLeft,
           child: hasError
               ? Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xs,
+                    AppSpacing.sm,
+                    AppSpacing.xs,
+                    0,
+                  ),
                   child: Text(
                     widget.errorText!,
                     style: context.typography.bodySmall?.copyWith(
-                      color: palette.danger,
+                      color: palette.destructive,
                     ),
                   ),
                 )

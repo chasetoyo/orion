@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/devices/application/pairing_controller.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
-import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/discovered_device.dart';
 import 'package:orion/services/http/http_providers.dart';
 
@@ -31,6 +32,7 @@ Map<String, Object?> createdDeviceJson() => <String, Object?>{
   required List<Object?> script,
   required FakeBluetoothService bluetooth,
   ApiDeviceType keepAlive = ApiDeviceType.veepeak,
+  KeyValueStore? prefs,
 }) {
   final ScriptedHttpService http = ScriptedHttpService(script);
   final ProviderContainer container =
@@ -38,6 +40,11 @@ Map<String, Object?> createdDeviceJson() => <String, Object?>{
           overrides: <Override>[
             httpServiceProvider.overrideWithValue(http),
             bluetoothServiceProvider.overrideWithValue(bluetooth),
+            // Registering is `DevicesController`'s job now, and it writes the
+            // device down before the screen is told it is paired.
+            keyValueStoreProvider.overrideWithValue(
+              prefs ?? InMemoryKeyValueStore(),
+            ),
           ],
         )
         // The controller is auto-dispose, so a bare `read` lets it be torn down
@@ -82,31 +89,6 @@ void main() {
       'Closer',
       'OBDII',
     ]);
-  });
-
-  test('parks in blocked when Bluetooth permission is refused', () async {
-    final FakeBluetoothService bluetooth = FakeBluetoothService(
-      availabilityResult: BluetoothAvailability.denied,
-    );
-    final container = makeContainer(
-      script: <Object?>[],
-      bluetooth: bluetooth,
-    ).container;
-
-    await container
-        .read(pairingControllerProvider(ApiDeviceType.veepeak).notifier)
-        .start();
-
-    final PairingState state = container.read(
-      pairingControllerProvider(ApiDeviceType.veepeak),
-    );
-    expect(state.stage, PairingStage.blocked);
-    expect(state.availability, BluetoothAvailability.denied);
-    expect(
-      bluetooth.scanCount,
-      isZero,
-      reason: 'must not scan without permission',
-    );
   });
 
   // The invariant the pairing flow exists to hold.
@@ -212,35 +194,6 @@ void main() {
       DeviceConflictReason.typeAlreadyPaired,
     );
     expect(bluetooth.disconnected, <String>['AA:BB:CC:DD:EE:FF']);
-  });
-
-  test('requestPermission scans once the prompt is granted', () async {
-    final FakeBluetoothService bluetooth = FakeBluetoothService(
-      availabilityResult: BluetoothAvailability.denied,
-      scanResults: <DiscoveredDevice>[adapter],
-    )..requestResult = BluetoothAvailability.ready;
-    final container = makeContainer(
-      script: <Object?>[],
-      bluetooth: bluetooth,
-    ).container;
-    final PairingController controller = container.read(
-      pairingControllerProvider(ApiDeviceType.veepeak).notifier,
-    );
-
-    await controller.start();
-    expect(
-      container.read(pairingControllerProvider(ApiDeviceType.veepeak)).stage,
-      PairingStage.blocked,
-    );
-
-    await controller.requestPermission();
-    await _settle();
-
-    final PairingState state = container.read(
-      pairingControllerProvider(ApiDeviceType.veepeak),
-    );
-    expect(state.found, hasLength(1));
-    expect(bluetooth.scanCount, 1);
   });
 
   test('a scan for one family ignores devices of another', () async {

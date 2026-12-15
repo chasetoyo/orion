@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../api/models/api_session.dart';
 import '../recorded_session.dart';
 import '../recording_store.dart';
 import 'app_database.dart';
@@ -19,6 +20,7 @@ class DriftRecordingStore implements RecordingStore {
   Future<String> startRecording({
     required String id,
     required String? trackConfigId,
+    required SessionType sessionType,
     required DateTime startedAt,
   }) async {
     await _db
@@ -27,6 +29,7 @@ class DriftRecordingStore implements RecordingStore {
           RecordedSessionRowsCompanion.insert(
             id: id,
             trackConfigId: Value<String?>(trackConfigId),
+            sessionType: Value<String>(sessionType.apiValue),
             startedAt: startedAt,
             uploadState: RecordingUploadState.recording.name,
             createdAt: DateTime.now().toUtc(),
@@ -197,11 +200,17 @@ class DriftRecordingStore implements RecordingStore {
   }
 
   @override
-  Future<List<RecordedSession>> interruptedRecordings() async {
+  Future<List<RecordedSession>> interruptedRecordings() =>
+      _inState(RecordingUploadState.recording);
+
+  @override
+  Future<List<RecordedSession>> stalledUploads() =>
+      _inState(RecordingUploadState.uploading);
+
+  Future<List<RecordedSession>> _inState(RecordingUploadState state) async {
     final List<RecordedSessionRow> rows =
         await (_db.select(_db.recordedSessionRows)..where(
-              ($RecordedSessionRowsTable t) =>
-                  t.uploadState.equals(RecordingUploadState.recording.name),
+              ($RecordedSessionRowsTable t) => t.uploadState.equals(state.name),
             ))
             .get();
     return <RecordedSession>[
@@ -230,6 +239,7 @@ class DriftRecordingStore implements RecordingStore {
     return RecordedSession(
       id: row.id,
       trackConfigId: row.trackConfigId,
+      sessionType: SessionType.fromStored(row.sessionType),
       startedAt: row.startedAt.toUtc(),
       endedAt: row.endedAt?.toUtc(),
       uploadState: RecordingUploadState.fromName(row.uploadState),

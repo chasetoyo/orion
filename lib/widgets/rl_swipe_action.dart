@@ -135,20 +135,35 @@ class _RlSwipeActionState extends State<RlSwipeAction>
         behavior: HitTestBehavior.opaque,
         child: Stack(
           children: <Widget>[
-            Positioned.fill(
-              child: _ActionPanel(
-                icon: widget.icon,
-                label: widget.actionLabel,
-                progress: progress,
-                armed: _armed,
-                palette: palette,
+            // Confined to the strip the row has actually uncovered, rather
+            // than filling behind it. A full-width panel would need the row
+            // painted opaque on top of it, and a flat rectangle of `canvas`
+            // per row is visibly not the page's gradient backdrop — which is
+            // exactly what made this list read differently from every other
+            // one in the app.
+            Positioned(
+              top: 0,
+              bottom: 0,
+              right: 0,
+              width: _offset.abs(),
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.centerRight,
+                  minWidth: _maxDrag,
+                  maxWidth: _maxDrag,
+                  child: _ActionPanel(
+                    icon: widget.icon,
+                    label: widget.actionLabel,
+                    progress: progress,
+                    armed: _armed,
+                    palette: palette,
+                  ),
+                ),
               ),
             ),
             Transform.translate(
               offset: Offset(_offset, 0),
-              // The row keeps its own opaque background so the panel behind it
-              // is revealed rather than showing through.
-              child: ColoredBox(color: palette.canvas, child: widget.child),
+              child: widget.child,
             ),
           ],
         ),

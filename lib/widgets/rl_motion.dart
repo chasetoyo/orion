@@ -102,7 +102,7 @@ class RlSwap extends StatelessWidget {
       switchOutCurve: AppCurves.exit,
       layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
         alignment: alignment,
-        children: <Widget>[...previous, if (current != null) current],
+        children: <Widget>[...previous, ?current],
       ),
       transitionBuilder: (Widget child, Animation<double> animation) {
         return FadeTransition(

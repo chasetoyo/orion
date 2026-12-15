@@ -7,21 +7,46 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/auth/presentation/sign_in_screen.dart';
 import 'package:orion/features/auth/presentation/sign_up_screen.dart';
 import 'package:orion/features/auth/presentation/verify_email_screen.dart';
+import 'package:orion/features/settings/presentation/account_settings_screen.dart';
+import 'package:orion/features/settings/presentation/settings_screen.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/widgets/rl_avatar.dart';
 import 'package:orion/widgets/rl_button.dart';
-import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 import 'package:orion/widgets/rl_tab_bar.dart';
 
 import '../support/fake_auth_service.dart';
+import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 
+const AuthUser _driver = AuthUser(
+  id: 'uid-1',
+  email: 'driver@example.com',
+  isEmailVerified: true,
+);
+
+/// The signed-in tree, with just enough of the outside world stubbed to reach
+/// a resting frame.
+///
+/// The shell opens on the lap timer, and the timer waits — it shows activity
+/// until it knows both where the phone is and what is in the catalogue, which
+/// is right, and which means an un-stubbed `pumpAndSettle` here never returns.
+/// A location service that answers and an empty track store are what let these
+/// tests ask their actual question, which is only ever which screen the gate
+/// chose. Sign-out clears both stores, so they are also what keeps it off the
+/// real database.
 Widget _app(FakeAuthService auth) {
   return ProviderScope(
     overrides: <Override>[
       authServiceProvider.overrideWithValue(auth),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+      trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore()),
+      locationServiceProvider.overrideWithValue(FakeLocationService()),
     ],
     child: const OrionApp(),
   );
@@ -41,17 +66,7 @@ void main() {
   testWidgets('shows the home shell when a user is signed in', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      _app(
-        FakeAuthService(
-          initialUser: const AuthUser(
-            id: 'uid-1',
-            email: 'driver@example.com',
-            isEmailVerified: true,
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_app(FakeAuthService(initialUser: _driver)));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeShell), findsOneWidget);
@@ -61,13 +76,7 @@ void main() {
   testWidgets('swaps back to sign-in when the user signs out', (
     WidgetTester tester,
   ) async {
-    final FakeAuthService auth = FakeAuthService(
-      initialUser: const AuthUser(
-        id: 'uid-1',
-        email: 'driver@example.com',
-        isEmailVerified: true,
-      ),
-    );
+    final FakeAuthService auth = FakeAuthService(initialUser: _driver);
     await tester.pumpWidget(_app(auth));
     await tester.pumpAndSettle();
     expect(find.byType(HomeShell), findsOneWidget);
@@ -97,38 +106,69 @@ void main() {
       await tester.enterText(fields.at(2), 'password123');
 
       await tester.tap(find.widgetWithText(RlButton, 'Create account'));
-      await tester.pumpAndSettle();
+      // Not `pumpAndSettle`: the confirmation screen's waiting dots breathe
+      // for as long as it is open, so the tree never goes quiet once it lands.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
       expect(find.byType(SignUpScreen), findsNothing);
       expect(find.byType(VerifyEmailScreen), findsOneWidget);
     },
   );
 
-  testWidgets('sign-out confirmation is a sheet, not a dialog', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        FakeAuthService(
-          initialUser: const AuthUser(
-            id: 'uid-1',
-            email: 'driver@example.com',
-            isEmailVerified: true,
-          ),
+  group('signing out from a pushed screen', () {
+    /// Walks the route a driver actually takes: the tab header's settings
+    /// avatar, the menu's Settings row, the Account row, and the sign-out row two screens deep.
+    Future<void> openAccountSettings(WidgetTester tester) async {
+      await tester.tap(find.byType(RlAvatar).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the confirmation is a sheet, not a dialog', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_app(FakeAuthService(initialUser: _driver)));
+      await tester.pumpAndSettle();
+
+      await openAccountSettings(tester);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RlSheet), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
+    });
+
+    testWidgets('confirming lands on sign-in, not on the screen behind it', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_app(FakeAuthService(initialUser: _driver)));
+      await tester.pumpAndSettle();
+
+      await openAccountSettings(tester);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+
+      // The sheet's confirm button, not the row still sitting behind it.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RlSheet),
+          matching: find.text('Sign out'),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // Open the drawer from the title bar's hamburger.
-    await tester.tap(find.byType(RlMenuIcon));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Sign out'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(RlSheet), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(find.byType(Dialog), findsNothing);
+      // The gate swapping the tree is not enough on its own: Account settings
+      // and Settings were both pushed on top of it, and until the gate unwound
+      // them the swap happened underneath a screen the driver was still
+      // looking at.
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.byType(AccountSettingsScreen), findsNothing);
+      expect(find.byType(SettingsScreen), findsNothing);
+    });
   });
 }

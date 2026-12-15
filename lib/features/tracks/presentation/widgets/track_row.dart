@@ -8,6 +8,7 @@ import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_track.dart';
 import '../../../../services/database/stored_track.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../application/track_filters.dart';
 import '../../application/track_listing.dart';
@@ -37,55 +38,77 @@ class TrackRow extends StatelessWidget {
       scale: 0.99,
       semanticLabel: track.name,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.md,
-        ),
-        child: Row(
-          children: <Widget>[
-            TrackLayoutMark(config: track.defaultConfig, size: 44),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    track.name,
-                    style: context.typography.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    // Country and type stand in for city, which the backend
-                    // does not store.
-                    _subtitle(track, strings),
-                    style: context.typography.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+        padding: const EdgeInsets.only(left: AppSpacing.page),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: palette.hairline)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              0,
+              AppSpacing.md,
+              AppSpacing.page,
+              AppSpacing.md,
             ),
-            if (listing.distance case final Distance distance) ...<Widget>[
-              const SizedBox(width: AppSpacing.md),
-              Text(
-                distance.awayLabel(units, strings),
-                style: context.typography.labelMedium?.copyWith(
-                  color: palette.inkFaint,
+            child: Row(
+              children: <Widget>[
+                TrackLayoutMark(
+                  config: track.defaultConfig,
+                  size: 64,
+                  height: 44,
+                  strokeWidth: 2.2,
+                  padding: AppSpacing.xs,
+                  color: palette.inkMuted,
                 ),
-              ),
-            ],
-          ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        track.name,
+                        style: context.typography.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        _subtitle(track, strings),
+                        style: context.typography.bodySmall?.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                RlGlyph(
+                  RlGlyphs.chevronRight,
+                  size: 16,
+                  color: palette.inkMuted,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
   String _subtitle(StoredTrack track, AppStrings strings) {
+    final Distance? distance = listing.distance;
+    return _join(track, strings, distance);
+  }
+
+  String _join(StoredTrack track, AppStrings strings, Distance? distance) {
     final List<String> parts = <String>[
-      if (track.country != null) track.country!,
       for (final TrackType type in track.allTypes) type.label(strings),
+      if (track.configs.isNotEmpty)
+        strings.tracksConfigCount(track.configs.length),
+      if (distance != null)
+        strings.tracksDistanceAway(distance.awayLabel(units, strings)),
     ];
     return parts.join(' · ');
   }

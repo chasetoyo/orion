@@ -5,24 +5,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
+import '../../../widgets/rl_tab_bar.dart';
 import '../../settings/application/units_controller.dart';
+import '../../shell/presentation/widgets/tab_header.dart';
 import '../application/location_access_controller.dart';
 import '../application/track_filters.dart';
 import '../application/track_listing.dart';
 import '../application/track_sync_controller.dart';
+import '../application/track_wizard_controller.dart';
 import '../application/tracks_providers.dart';
 import 'track_detail_screen.dart';
+import 'track_wizard_screen.dart';
 import 'widgets/track_filter_sheet.dart';
 import 'widgets/track_row.dart';
 
@@ -68,65 +72,115 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
       visibleTracksProvider,
     );
 
-    return CustomScrollView(
-      // RlRefreshControl needs genuine overscroll to trigger, which the
-      // default ClampingScrollPhysics on Android never produces — see the
-      // warning on RlRefreshControl itself.
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
+    return RlFabLayer(
+      // Not in the shell's app bar, which is shared by all three tabs, and not
+      // beside the filter chip, where it competed with search for a strip of
+      // header that is already full. Drawing a track is this tab's one primary
+      // action, so it gets the corner to itself.
+      fab: RlFab(
+        icon: Icons.add_rounded,
+        semanticLabel: strings.trackEditorAction,
+        onPressed: () => _draw(context),
       ),
-      slivers: <Widget>[
-        RlRefreshControl(
-          onRefresh: () =>
-              ref.read(trackSyncControllerProvider.notifier).refreshManually(),
+      child: CustomScrollView(
+        // RlRefreshControl needs genuine overscroll to trigger, which the
+        // default ClampingScrollPhysics on Android never produces — see the
+        // warning on RlRefreshControl itself.
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
-
-        SliverPersistentHeader(
-          floating: true,
-          delegate: RlFloatingHeaderDelegate(
-            height: 46,
-            vsync: this,
-            child: _SearchBar(filters: filters),
+        slivers: <Widget>[
+          RlRefreshControl(
+            onRefresh: () => ref
+                .read(trackSyncControllerProvider.notifier)
+                .refreshManually(),
           ),
-        ),
 
-        if (sync.failure != null)
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
-                AppSpacing.sm,
-                AppSpacing.gutter,
-                0,
+            child: TabHeader(
+              title: strings.tracksTitle,
+              trailing: TabFilterButton(
+                semanticLabel: strings.tracksSortFilterAction,
+                active: filters.activeCount > 0,
+                onPressed: () => showTrackFilterSheet(context),
               ),
-              child: RlNotice(message: strings.tracksSyncFailed),
             ),
           ),
 
-        ...listings.when(
-          loading: () => <Widget>[const SliverFillRemaining(child: SizedBox())],
-          error: (Object error, StackTrace _) => <Widget>[
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: RlEmptyState(
-                icon: Icons.map_outlined,
-                title: strings.errorTitle,
-                message: strings.errorUnknown,
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: RlFloatingHeaderDelegate(
+              height: 48,
+              vsync: this,
+              child: RlSearchField(
+                hint: strings.tracksSearchHint,
+                value: filters.query,
+                clearSemanticLabel: strings.tracksSearchClear,
+                onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
               ),
             ),
-          ],
-          data: (List<TrackListing> tracks) => _slivers(
-            tracks: tracks,
-            filters: filters,
-            sync: sync,
-            units: units,
-            strings: strings,
           ),
-        ),
 
-        const SliverPadding(padding: EdgeInsets.only(bottom: AppSpacing.xl)),
-      ],
+          if (sync.failure != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.gutter,
+                  right: AppSpacing.gutter,
+                  bottom: AppSpacing.gutter,
+                ),
+                child: RlNotice(message: strings.errorNetwork),
+              ),
+            ),
+
+          ...listings.when(
+            loading: () => <Widget>[
+              const SliverFillRemaining(child: SizedBox()),
+            ],
+            error: (Object error, StackTrace _) => <Widget>[
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: RlEmptyState(
+                  glyph: RlGlyphs.track,
+                  title: strings.errorTitle,
+                  message: strings.errorUnknown,
+                ),
+              ),
+            ],
+            data: (List<TrackListing> tracks) => _slivers(
+              tracks: tracks,
+              filters: filters,
+              sync: sync,
+              units: units,
+              strings: strings,
+            ),
+          ),
+
+          // Clears the floating action button and the floating tab bar below
+          // it — both sit over the body rather than docking to it — so the
+          // last row in the list is still readable and tappable.
+          SliverPadding(
+            padding: EdgeInsets.only(
+              bottom: RlTabBar.reservedHeight(context) + RlFab.diameter,
+            ),
+          ),
+        ],
+      ),
     );
+  }
+
+  /// Opens the editor, then goes straight to whatever was published.
+  ///
+  /// Published tracks land in the catalog through the sync the editor runs, so
+  /// there is nothing to add here — but jumping to what was just made saves
+  /// hunting for it in a list of hundreds.
+  Future<void> _draw(BuildContext context) async {
+    final NavigatorState navigator = Navigator.of(context);
+    final String? created = await navigator.push<String?>(
+      TrackWizardScreen.route(const NewTrackWizard()),
+    );
+    if (created == null || !mounted) return;
+    await navigator.push(TrackDetailScreen.route(created));
   }
 
   List<Widget> _slivers({
@@ -139,14 +193,8 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
     if (tracks.isNotEmpty) {
       return <Widget>[
         RlSliverPageWidth(
-          sliver: SliverList.separated(
+          sliver: SliverList.builder(
             itemCount: tracks.length,
-            separatorBuilder: (BuildContext context, int _) => Divider(
-              height: 1,
-              indent: AppSpacing.gutter,
-              endIndent: AppSpacing.gutter,
-              color: context.palette.hairline,
-            ),
             itemBuilder: (BuildContext context, int index) {
               final TrackListing listing = tracks[index];
               return RlEntrance(
@@ -174,7 +222,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
         hasScrollBody: false,
         child: isFiltered
             ? RlEmptyState(
-                icon: Icons.search_off_rounded,
+                glyph: RlGlyphs.search,
                 title: strings.tracksNoMatchTitle,
                 message: strings.tracksNoMatchBody,
                 actionLabel: strings.tracksFilterClear,
@@ -185,7 +233,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
                 },
               )
             : RlEmptyState(
-                icon: Icons.map_outlined,
+                glyph: RlGlyphs.track,
                 title: sync.isSyncing
                     ? strings.tracksLoadingTitle
                     : strings.tracksEmptyTitle,
@@ -195,39 +243,5 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
               ),
       ),
     ];
-  }
-}
-
-/// The floating header's content: search plus the sort/filter trigger.
-class _SearchBar extends ConsumerWidget {
-  const _SearchBar({required this.filters});
-
-  final TrackFilters filters;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: RlSearchField(
-            hint: strings.tracksSearchHint,
-            value: filters.query,
-            clearSemanticLabel: strings.tracksSearchClear,
-            onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        RlChip(
-          label: filters.activeCount == 0
-              ? strings.tracksSortFilterAction
-              : strings.tracksFilterActiveCount(filters.activeCount),
-          icon: Icons.tune_rounded,
-          selected: filters.activeCount > 0,
-          onTap: () => showTrackFilterSheet(context),
-        ),
-      ],
-    );
   }
 }

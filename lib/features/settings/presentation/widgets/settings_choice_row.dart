@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
 
 /// A selectable row inside a settings picker sheet.
@@ -9,10 +10,12 @@ class SettingsChoiceRow extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.subtitle,
     super.key,
   });
 
   final String label;
+  final String? subtitle;
   final bool selected;
   final VoidCallback onTap;
 
@@ -21,13 +24,14 @@ class SettingsChoiceRow extends StatelessWidget {
     final AppPalette palette = context.palette;
     return RlListRow(
       label: label,
+      subtitle: subtitle,
       onTap: onTap,
-      tone: selected ? palette.accent : null,
-      trailing: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-        size: 20,
-        color: selected ? palette.accent : palette.inkFaint,
-      ),
+      // A tick on the chosen row and nothing on the others — a choice, not a
+      // set of switches.
+      trailing: selected
+          ? RlGlyph(RlGlyphs.check, size: 18, color: palette.accent)
+          : null,
+      showChevron: false,
     );
   }
 }

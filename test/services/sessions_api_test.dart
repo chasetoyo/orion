@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
+import 'package:orion/services/api/api_timeouts.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/sessions_api.dart';
 
@@ -29,6 +30,9 @@ void main() {
       // There is no updated_after for sessions — the server doesn't support
       // one — so nothing should ever be sent.
       expect(http.queries.single.containsKey('updated_after'), isFalse);
+      // A hundred sessions is more than the five seconds an ordinary call
+      // gets, so the list asks for its own ceiling.
+      expect(http.timeouts.single, ApiTimeouts.bulk);
     });
 
     test('a null sessions array (Go nil-slice) reads as empty', () async {

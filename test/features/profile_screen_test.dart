@@ -68,7 +68,7 @@ Widget _host(ScriptedHttpService http, {UnitSystem? units}) {
 /// Opens the editor and scrolls [row] into view — the measurement rows sit
 /// below the fold at the default test viewport size.
 Future<void> _openEditorAt(WidgetTester tester, String row) async {
-  await tester.tap(find.byIcon(Icons.chevron_right_rounded).first);
+  await tester.tap(find.byType(RlAvatar).first);
   await tester.pumpAndSettle();
 
   await tester.dragUntilVisible(

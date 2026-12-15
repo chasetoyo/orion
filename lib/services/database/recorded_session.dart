@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/units/geo_point.dart';
+import '../api/models/api_session.dart';
 
 /// Where a recording is on its way to the server.
 ///
@@ -58,6 +59,7 @@ class RecordedSession {
     required this.startedAt,
     required this.uploadState,
     required this.createdAt,
+    required this.sessionType,
     this.trackConfigId,
     this.endedAt,
     this.remoteSessionId,
@@ -68,6 +70,16 @@ class RecordedSession {
 
   final String id;
   final String? trackConfigId;
+
+  /// The discipline the driver chose before arming the timer.
+  ///
+  /// Not nullable, unlike [trackConfigId]. A missing track is a real state —
+  /// the driver never picked one — but a session always had a type, because
+  /// nothing can start recording without one being chosen first. Rows written
+  /// before the column existed read back as [SessionType.circuit], which is
+  /// what they were.
+  final SessionType sessionType;
+
   final DateTime startedAt;
 
   /// Null while recording, or if the app died mid-session.

@@ -55,7 +55,7 @@ class _PendingSessionSheet extends ConsumerWidget {
                 strings.localeName,
               ),
             ),
-            strings.sessionsPendingLaps(recording.lapCount),
+            strings.sessionsLapCount(recording.lapCount),
             strings.sessionsPendingPoints(recording.sampleCount),
           ].join(' · '),
           style: context.typography.bodySmall?.copyWith(

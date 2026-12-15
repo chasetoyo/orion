@@ -26,6 +26,7 @@ class PositionFix {
     this.speedMph,
     this.heading,
     this.acceleration,
+    this.satellites,
   });
 
   final GeoPoint position;
@@ -56,6 +57,15 @@ class PositionFix {
   /// from a 1 Hz position, so it catches a kerb strike or a lock-up that
   /// differentiation smooths away entirely.
   final MeasuredAcceleration? acceleration;
+
+  /// How many satellites the receiver used for this solution.
+  ///
+  /// Null from the phone, and that is a platform limit rather than an
+  /// oversight: neither Core Location nor Android's fused provider hands an
+  /// app a space-vehicle count through geolocator. An external logger reports
+  /// it, so the readout appears for a RaceBox and is simply absent otherwise —
+  /// never zero, which would read as "no satellites" rather than "not said".
+  final int? satellites;
 
   double get latitude => position.latitude;
 

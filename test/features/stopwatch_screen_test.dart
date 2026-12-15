@@ -12,14 +12,17 @@ import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_recording_store.dart';
 import '../support/fake_screen_wake_service.dart';
+import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
 
 /// The gate the synthetic car drives through, on the prime meridian — same
@@ -63,10 +66,25 @@ List<PositionFix> _passAt(DateTime origin, double crossesAt) {
   ];
 }
 
-Widget _host(StreamController<PositionFix> fixes) {
+/// A closed session on this configuration, so the screen has an all-time best
+/// to offer.
+StoredSession _past(int bestLapMs) => StoredSession(
+  id: 'past-$bestLapMs',
+  userId: 'user-1',
+  trackConfigId: setup.trackConfigId,
+  summary: StoredSessionSummary(bestLapMs: bestLapMs),
+);
+
+Widget _host(
+  StreamController<PositionFix> fixes, {
+  bool pushed = false,
+  List<StoredSession> history = const <StoredSession>[],
+  LapTimerSetup running = setup,
+}) {
   return ProviderScope(
     overrides: <Override>[
       recordingStoreProvider.overrideWithValue(FakeRecordingStore()),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore(history)),
       // No RaceBox remembered, so the recorder chooses the phone.
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       locationServiceProvider.overrideWithValue(
@@ -78,7 +96,25 @@ Widget _host(StreamController<PositionFix> fixes) {
       theme: AppTheme.light(),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
-      home: const StopwatchScreen(setup: setup),
+      // Pushed rather than `home` when a test needs the pop to have somewhere
+      // to land — `home` alone cannot be popped, which is the whole point of
+      // the `canPop` guard.
+      home: pushed
+          ? Scaffold(
+              body: Builder(
+                builder: (BuildContext context) => Center(
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => StopwatchScreen(setup: running),
+                      ),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            )
+          : StopwatchScreen(setup: running),
     ),
   );
 }
@@ -108,6 +144,15 @@ Future<void> _stopRecorder(
   await _settle(tester);
 }
 
+/// The fill of the whole screen — the verdict, read by what is behind the
+/// number rather than the number itself.
+Color _fill(WidgetTester tester) {
+  final AnimatedContainer container = tester.widget<AnimatedContainer>(
+    find.byType(AnimatedContainer).first,
+  );
+  return (container.decoration! as BoxDecoration).color!;
+}
+
 void main() {
   late StreamController<PositionFix> fixes;
 
@@ -119,13 +164,14 @@ void main() {
     await fixes.close();
   });
 
-  testWidgets('shows the waiting caption before any fix arrives', (
+  testWidgets('says it is waiting for GPS until the first fix lands', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
     expect(find.text('Waiting for GPS…'), findsOneWidget);
+    expect(_fill(tester), AppPalette.carbon().timerNeutral);
 
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(StopwatchScreen)),
@@ -155,7 +201,7 @@ void main() {
     final LapTimerState state = container.read(sessionRecorderProvider);
     expect(state.phase, LapTimerPhase.running);
     expect(state.currentLapNumber, 1);
-    expect(find.text('Lap 1'), findsOneWidget);
+    expect(find.text('Out lap'), findsNothing);
 
     await _stopRecorder(tester, container);
   });
@@ -175,15 +221,194 @@ void main() {
 
     // Before any completed lap the delta is unset, so the readout, the last
     // lap and the best lap all show the placeholder — three dashes.
+    expect(find.text('Gap to last lap'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(3));
 
-    final Size screen = tester.getSize(find.byType(MaterialApp));
-    await tester.tapAt(Offset(screen.width / 2, screen.height * 0.3));
+    // Tapped on the label rather than at a coordinate: the readout's own
+    // caption is inside its hit area, and a fraction of the screen height
+    // moves the moment anything above it appears.
+    await tester.tap(find.text('Gap to last lap'));
     await _settle(tester);
 
     // Switched to the lap's own elapsed time, which is never a dash — only
     // the other two stat tiles are now.
+    expect(find.text('Current lap'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(2));
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
+  testWidgets('the lap clock is read to hundredths, not thousandths', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    final DateTime origin = DateTime.now().toUtc();
+    for (final PositionFix fix in _passAt(origin, 3)) {
+      fixes.add(fix);
+      await _settle(tester, 1);
+    }
+    await _settle(tester);
+
+    // Off the delta and onto the lap's own clock, which is the readout that
+    // counts.
+    await tester.tap(find.text('Gap to last lap'));
+    await _settle(tester);
+
+    expect(
+      find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is Text &&
+            widget.data != null &&
+            RegExp(r'^\d+(:\d\d)?\.\d\d$').hasMatch(widget.data!),
+      ),
+      findsWidgets,
+    );
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
+  testWidgets('the readout keeps its verdict colour on the lap clock', (
+    WidgetTester tester,
+  ) async {
+    // The colour and the digits answer different questions, so swapping the
+    // digits must not silence the colour — a driver reads the tone without
+    // looking, whichever readout they left on screen.
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    final DateTime origin = DateTime.now().toUtc();
+    for (final double crossing in <double>[3, 43]) {
+      for (final PositionFix fix in _passAt(origin, crossing)) {
+        fixes.add(fix);
+        await _settle(tester, 1);
+      }
+    }
+    await _settle(tester);
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(StopwatchScreen)),
+    );
+    final LapTimerState state = container.read(sessionRecorderProvider);
+    expect(state.bestLap, isNotNull);
+    expect(state.lastLap, state.bestLap);
+
+    final Color before = _fill(tester);
+    await tester.tap(find.text('Gap to last lap'));
+    // Past the end of the crossfade, so nothing read here is a point on the
+    // way to somewhere else.
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Current lap'), findsOneWidget);
+    expect(_fill(tester), before);
+
+    await _stopRecorder(tester, container);
+  });
+
+  testWidgets('lays out without overflow in portrait and in landscape', (
+    WidgetTester tester,
+  ) async {
+    for (final Size size in <Size>[
+      const Size(390, 844),
+      const Size(844, 390),
+      // A small phone, where the readout has least to work with.
+      const Size(320, 568),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_host(fixes));
+      await _settle(tester);
+
+      final DateTime origin = DateTime.now().toUtc();
+      for (final PositionFix fix in _passAt(origin, 3)) {
+        fixes.add(fix);
+        await _settle(tester, 1);
+      }
+      await _settle(tester);
+
+      expect(tester.takeException(), isNull, reason: 'at $size');
+
+      await _stopRecorder(
+        tester,
+        ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a new session best flashes purple', (WidgetTester tester) async {
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    final DateTime origin = DateTime.now().toUtc();
+    for (final double crossing in <double>[3, 43]) {
+      for (final PositionFix fix in _passAt(origin, crossing)) {
+        fixes.add(fix);
+        await _settle(tester, 1);
+      }
+    }
+    // Past the crossfade, so the tone is the tone rather than a point on the
+    // way to it.
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // The lap just completed is the session's first, and therefore its best.
+    expect(_fill(tester), AppPalette.carbon().timerBest);
+    expect(find.text('Session best'), findsOneWidget);
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
+  testWidgets('the best tile swaps the session best for the all-time best', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(fixes, history: <StoredSession>[_past(94_120), _past(92_480)]),
+    );
+    await _settle(tester);
+
+    // Nothing set this session yet, so the tile is showing a dash for it.
+    expect(find.text('Best lap'), findsOneWidget);
+
+    await tester.tap(find.text('Best lap'));
+    await _settle(tester);
+
+    // The quickest of the two stored sessions, not the most recent.
+    expect(find.text('Personal best'), findsOneWidget);
+    expect(find.text('1:32.48'), findsOneWidget);
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
+  testWidgets('a landscape cutout is kept clear, but the fill still reaches '
+      'the glass', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(left: 44, right: 44);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    // The controls stay out of the cutout...
+    expect(tester.getTopLeft(find.text('Last lap')).dx, greaterThan(44));
+    // ...but the colour that says "you are up" has to be the screen rather
+    // than a panel on it.
+    expect(tester.getSize(find.byType(AnimatedContainer).first).width, 844);
 
     await _stopRecorder(
       tester,
@@ -197,13 +422,13 @@ void main() {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
-    await tester.tap(find.text('End'));
+    await tester.tap(find.text('End session').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(RlSheet), findsOneWidget);
 
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Keep driving'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -220,15 +445,77 @@ void main() {
     await _stopRecorder(tester, container);
   });
 
-  // Confirming End isn't exercised end-to-end here: `_confirmEnd` awaits
-  // `stop()` inside its own tap callback, which cancels a subscription to
-  // this test's live `StreamController` — and under `testWidgets` that
-  // specific combination never resolves no matter how many frames follow,
-  // since there's no way to `runAsync` a callback the widget itself invokes.
-  // The pieces are covered separately: the sheet opens and its confirm
-  // button really does resolve to `true` (proven while diagnosing this),
-  // cancelling it is covered above, and `stop()`'s own correctness is
-  // `session_recorder_test.dart`'s job.
+  // Confirming End used to be untestable end-to-end: `_confirmEnd` awaits
+  // `stop()` from inside its own tap callback, and `stop()` awaited the
+  // cancellation of a subscription to this test's live `StreamController`,
+  // which under `testWidgets` never resolved. That was not a testing quirk —
+  // it was the bug. On a phone the same await hung on a RaceBox still inside
+  // its connect, so End did nothing, and pressing it again queued a second
+  // teardown whose pop found no route left. `stop()` now releases the source
+  // without waiting on it, and the flow can be driven the way a driver drives
+  // it.
+
+  testWidgets('End closes the screen even with no fix ever received', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(fixes, pushed: true));
+    await _settle(tester);
+
+    await tester.tap(find.text('Open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+
+    expect(find.byType(StopwatchScreen), findsOneWidget);
+    // No fix has arrived and none ever will — the state the hang happened in.
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(StopwatchScreen)),
+    );
+    expect(
+      container.read(sessionRecorderProvider).phase,
+      LapTimerPhase.awaitingFix,
+    );
+
+    await tester.tap(find.text('End session').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('End session').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+
+    expect(find.byType(StopwatchScreen), findsNothing);
+  });
+
+  testWidgets('a second End while the first is finishing is ignored', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(fixes, pushed: true));
+    await _settle(tester);
+
+    await tester.tap(find.text('Open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+
+    await tester.tap(find.text('End session').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('End session').last);
+    // Deliberately no settle: press End again while the teardown is still in
+    // flight, which is what a driver does when the first press looks ignored.
+    await tester.pump();
+    if (find.text('End session').evaluate().isNotEmpty) {
+      await tester.tap(find.text('End session').first, warnIfMissed: false);
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settle(tester);
+
+    // One pop, not two. A second would have taken the host route with it.
+    expect(find.byType(StopwatchScreen), findsNothing);
+    expect(find.text('Open'), findsOneWidget);
+  });
 
   testWidgets('holds the screen awake while the stopwatch is mounted', (
     WidgetTester tester,
@@ -244,5 +531,61 @@ void main() {
     expect(wake.isHeld, isTrue);
 
     await _stopRecorder(tester, container);
+  });
+
+  group('an untimed session', () {
+    const LapTimerSetup freeDrive = LapTimerSetup.untimed(
+      sessionType: SessionType.freeDrive,
+    );
+
+    testWidgets('names the discipline and drops the lap tiles', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(fixes, running: freeDrive));
+      await _settle(tester);
+
+      final AppStrings strings = AppStrings.of(
+        tester.element(find.byType(StopwatchScreen)),
+      );
+
+      // The readout names what is being driven, where a circuit session shows
+      // a gap or the current lap.
+      expect(find.text(strings.sessionTypeFreeDrive), findsOneWidget);
+      // And the stat strip is gone rather than dashed out: there is no last
+      // lap and no best lap to be missing.
+      expect(find.text(strings.stopwatchLastLap), findsNothing);
+      expect(find.text(strings.stopwatchBestLap), findsNothing);
+      expect(find.text(strings.stopwatchSessionClock), findsNothing);
+
+      await _stopRecorder(
+        tester,
+        ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+      );
+    });
+
+    testWidgets('crossing a line changes nothing on screen', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(fixes, running: freeDrive));
+      await _settle(tester);
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(StopwatchScreen)),
+      );
+      final DateTime origin = container
+          .read(sessionRecorderProvider)
+          .sessionStartedAt!;
+
+      for (final PositionFix fix in _passAt(origin, 5)) {
+        fixes.add(fix);
+        await _settle(tester);
+      }
+
+      final LapTimerState state = container.read(sessionRecorderProvider);
+      expect(state.phase, LapTimerPhase.armed);
+      expect(state.currentLapNumber, 0);
+
+      await _stopRecorder(tester, container);
+    });
   });
 }

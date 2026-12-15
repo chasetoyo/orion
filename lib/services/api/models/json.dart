@@ -1,3 +1,5 @@
+import '../../../core/units/geo_point.dart';
+
 /// Null-tolerant JSON readers.
 ///
 /// Go's `encoding/json` omits zero values, so almost every field can be absent.
@@ -67,6 +69,61 @@ extension JsonReader on Map<String, Object?> {
     if (parsed == null) return null;
     final DateTime utc = parsed.isUtc ? parsed : parsed.toUtc();
     return DateTime(utc.year, utc.month, utc.day);
+  }
+
+  /// A list of nested objects, each parsed by [fromJson]. Absent, null or
+  /// wrong-typed reads as empty — Go omits an empty slice entirely, so "no
+  /// segments" and "this configuration has no segmentation" arrive identically
+  /// and both mean the same thing to a caller.
+  List<T> objectList<T>(
+    String key,
+    T Function(Map<String, Object?> json) fromJson,
+  ) {
+    final Object? value = this[key];
+    if (value is! List<Object?>) return <T>[];
+    return <T>[
+      for (final Object? entry in value)
+        if (_asObject(entry) case final Map<String, Object?> object)
+          fromJson(object),
+    ];
+  }
+
+  /// A flat array of numbers — the delta trace's parallel grids. Entries that
+  /// aren't numbers are dropped rather than defaulted to zero: a zero in a
+  /// delta array is "dead level with the reference", which is a reading, not
+  /// an absence.
+  List<double> doubleList(String key) {
+    final Object? value = this[key];
+    if (value is! List<Object?>) return const <double>[];
+    return <double>[
+      for (final Object? entry in value)
+        if (entry is num) entry.toDouble(),
+    ];
+  }
+
+  /// `[[lat, lng], …]` — the shape both driving lines arrive in. Malformed
+  /// pairs are skipped individually, so one bad point costs one point rather
+  /// than the whole line.
+  List<GeoPoint> geoPointList(String key) {
+    final Object? value = this[key];
+    if (value is! List<Object?>) return const <GeoPoint>[];
+    return <GeoPoint>[
+      for (final Object? entry in value)
+        if (entry is List<Object?> && entry.length >= 2)
+          if (entry[0] case final num lat)
+            if (entry[1] case final num lng)
+              GeoPoint(latitude: lat.toDouble(), longitude: lng.toDouble()),
+    ];
+  }
+
+  static Map<String, Object?>? _asObject(Object? value) {
+    if (value is Map<String, Object?>) return value;
+    if (value is Map<Object?, Object?>) {
+      return value.map(
+        (Object? k, Object? v) => MapEntry<String, Object?>('$k', v),
+      );
+    }
+    return null;
   }
 
   Map<String, Object?>? objectOrNull(String key) {
