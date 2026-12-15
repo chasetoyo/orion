@@ -5812,7 +5812,7 @@ abstract class AppStrings {
   /// No description provided for @trackCreatedByYou.
   ///
   /// In en, this message translates to:
-  /// **'{types} · created by you'**
+  /// **'Created by you'**
   String get trackCreatedByYou;
 
   /// No description provided for @trackLayoutLabel.
@@ -5926,7 +5926,7 @@ abstract class AppStrings {
   /// No description provided for @trackMenuEditTrack.
   ///
   /// In en, this message translates to:
-  /// **'Track name and vehicle'**
+  /// **'Track name'**
   String get trackMenuEditTrack;
 
   /// No description provided for @trackMenuDeleteTrack.

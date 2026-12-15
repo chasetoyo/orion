@@ -5,7 +5,9 @@ import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_haptics.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../widgets/rl_tab_bar.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
@@ -83,11 +85,29 @@ class LapTimerScreen extends ConsumerWidget {
                 // Only the body travels. The chooser holds still because it
                 // is the thing being operated, and the footer holds still
                 // because Start must not move under a gloved thumb.
-                _DisciplineSwap(
-                  index: circuit ? 0 : 1,
-                  child: circuit
-                      ? const _CircuitBody(key: ValueKey<int>(0))
-                      : const _UntimedBody(key: ValueKey<int>(1)),
+                // A swipe left or right moves to the neighbouring discipline,
+                // the same as pressing it on the chooser.
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: (DragEndDetails details) {
+                    final double velocity = details.primaryVelocity ?? 0;
+                    if (velocity.abs() < 300) return;
+                    final List<SessionType> types = SessionType.selectable;
+                    final int current = types.indexOf(sessionType);
+                    final int next = (current + (velocity < 0 ? 1 : -1)).clamp(
+                      0,
+                      types.length - 1,
+                    );
+                    if (next == current) return;
+                    AppHaptics.selection();
+                    ref.read(sessionTypeProvider.notifier).select(types[next]);
+                  },
+                  child: _DisciplineSwap(
+                    index: circuit ? 0 : 1,
+                    child: circuit
+                        ? const _CircuitBody(key: ValueKey<int>(0))
+                        : const _UntimedBody(key: ValueKey<int>(1)),
+                  ),
                 ),
               ],
             ),
@@ -601,11 +621,13 @@ class _StartBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
+          // Clears the floating tab bar, which the body runs beneath, and then
+          // leaves a little more room than the list above it.
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.page,
             AppSpacing.sm,
             AppSpacing.page,
-            AppSpacing.md,
+            RlTabBar.reservedHeight(context) + AppSpacing.sm,
           ),
           child: RlPageWidth(
             child: Column(

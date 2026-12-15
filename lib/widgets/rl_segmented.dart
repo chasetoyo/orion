@@ -4,6 +4,7 @@ import '../core/theme/app_haptics.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import 'rl_glass.dart';
 
 /// One position of an [RlSegmented].
 @immutable
@@ -51,11 +52,7 @@ class RlSegmented extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticLabel,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: palette.quietFill,
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
-        ),
+      child: RlGlass(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xs),
           child: Stack(
@@ -70,17 +67,9 @@ class RlSegmented extends StatelessWidget {
                   child: FractionallySizedBox(
                     widthFactor: 1 / count,
                     heightFactor: 1,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        // Ink rather than the accent: the selected segment is the
-                        // control's own state, not a status, so it stays out of
-                        // the colour language the rest of the app uses.
-                        color: palette.ink,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(AppRadii.pill),
-                        ),
-                      ),
-                    ),
+                    // The thumb is glass too, so it reads as a lens sliding
+                    // over the track rather than a solid chip.
+                    child: const RlGlass(child: SizedBox.expand()),
                   ),
                 ),
               ),
@@ -120,7 +109,9 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color tint = selected ? palette.canvas : palette.inkMuted;
+    // Ink on the glass thumb, muted off it. The thumb is light enough that the
+    // canvas colour used on the old solid thumb would vanish.
+    final Color tint = selected ? palette.ink : palette.inkMuted;
 
     return Semantics(
       button: true,

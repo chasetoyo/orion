@@ -76,13 +76,11 @@ class _TrackFilterSheet extends ConsumerWidget {
       actions: <Widget>[
         RlButton(
           label: strings.tracksFilterApply,
-          labelSize: 16,
           onPressed: () => Navigator.of(context).pop(),
         ),
         const SizedBox(height: AppSpacing.md),
         RlButton(
           label: strings.tracksFilterClear,
-          labelSize: 16,
           variant: RlButtonVariant.ghost,
           // Nothing to clear is a disabled button, not a no-op tap.
           onPressed: filters.isDefault ? null : controller.clear,
