@@ -1,0 +1,5 @@
+# Firebase client API keys in firebase_options.dart. These ship inside every
+# app build by design and are not secrets, but they must be restricted in the
+# Google Cloud console (API restrictions + Android/iOS app restrictions).
+1f2161ffd9d3e58332f7522427996581c90fe534:lib/core/config/firebase_options.dart:gcp-api-key:21
+1f2161ffd9d3e58332f7522427996581c90fe534:lib/core/config/firebase_options.dart:gcp-api-key:28
