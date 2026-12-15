@@ -84,48 +84,128 @@ class SessionRow extends ConsumerWidget {
               : BoxDecoration(
                   border: Border(bottom: BorderSide(color: palette.hairline)),
                 ),
-          child: Row(
-            children: <Widget>[
-              if (pending)
-                const _PendingMark()
-              else if (showLayout)
-                TrackLayoutMark(
-                  config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 96,
-                  height: 72,
-                  strokeWidth: 2.2,
-                  padding: AppSpacing.xs,
-                  color: palette.inkMuted,
-                ),
-              if (pending || showLayout)
-                const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+          child: filled
+              ? _filledBody(context, ref, strings, palette, trackName)
+              : Row(
                   children: <Widget>[
-                    Text(
-                      trackName,
-                      style: context.typography.titleLarge,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    if (pending)
+                      const _PendingMark()
+                    else if (showLayout)
+                      TrackLayoutMark(
+                        config: ref.watch(
+                          trackConfigsByIdProvider,
+                        )[_trackConfigId],
+                        size: 96,
+                        height: 72,
+                        strokeWidth: 2.2,
+                        padding: AppSpacing.xs,
+                        color: palette.inkMuted,
+                      ),
+                    if (pending || showLayout)
+                      const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            trackName,
+                            style: context.typography.titleLarge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            _subtitle(strings),
+                            style: context.typography.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      _subtitle(strings),
-                      style: context.typography.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    _Trailing(listing: listing, bestLap: _bestLap),
                   ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              _Trailing(listing: listing, bestLap: _bestLap),
-            ],
-          ),
         ),
       ),
+    );
+  }
+
+  /// The card: the layout large at the left edge, the name in full, then the
+  /// details, with best lap and score on one bottom line. It is the Sessions
+  /// tab's card, so it gives the drive room to read as an achievement.
+  Widget _filledBody(
+    BuildContext context,
+    WidgetRef ref,
+    AppStrings strings,
+    AppPalette palette,
+    String trackName,
+  ) {
+    final LapTime? lap = _bestLap;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (listing is PendingSessionListing)
+          const _PendingMark()
+        else if (showLayout)
+          TrackLayoutMark(
+            config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
+            size: 200,
+            height: 120,
+            strokeWidth: 2.4,
+            padding: AppSpacing.xs,
+            color: palette.inkMuted,
+          ),
+        if (listing is PendingSessionListing || showLayout)
+          const SizedBox(height: AppSpacing.lg),
+        Text(
+          trackName,
+          style: context.typography.headlineLarge,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          _subtitle(strings),
+          style: context.typography.bodyMedium?.copyWith(
+            color: palette.inkMuted,
+          ),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (lap != null)
+                    Text(
+                      lap.label,
+                      style: AppTypography.numeric(
+                        size: 20,
+                        color: palette.ink,
+                        weight: FontWeight.w600,
+                      ).copyWith(letterSpacing: 0),
+                    ),
+                  if (lap != null)
+                    Text(
+                      strings.summaryBestLapLabel,
+                      style: context.typography.labelSmall?.copyWith(
+                        color: palette.inkMuted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            _Status(listing: listing),
+          ],
+        ),
+      ],
     );
   }
 
