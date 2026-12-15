@@ -6,7 +6,7 @@ import '../core/theme/app_theme.dart';
 /// it, such as a tab's title.
 ///
 /// It is painted with the canvas, because the rows pass beneath it. Unlike
-/// [RlFloatingHeaderDelegate] it never leaves, so only the controls below it
+/// the reveal header it never leaves, so only the controls below it
 /// have to come and go.
 class RlPinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
   const RlPinnedHeaderDelegate({required this.child, required this.height});

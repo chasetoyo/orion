@@ -11,7 +11,6 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
-import '../../../widgets/rl_floating_header.dart';
 import '../../../widgets/rl_pinned_header.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_list_row.dart';
@@ -19,6 +18,7 @@ import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_refresh_control.dart';
+import '../../../widgets/rl_reveal_header.dart';
 import '../../../widgets/rl_search_field.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../../widgets/rl_swipe_action.dart';
@@ -96,115 +96,113 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
       visibleSessionsProvider,
     );
 
-    return CustomScrollView(
-      // RlRefreshControl needs genuine overscroll to trigger, which the
-      // default ClampingScrollPhysics on Android never produces — see the
-      // warning on RlRefreshControl itself.
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
+    return RlRevealHeader(
+      top: 72,
+      height: 48,
+      controls: Row(
+        children: <Widget>[
+          Expanded(
+            child: RlSearchField(
+              hint: strings.sessionsSearchHint,
+              value: filters.query,
+              clearSemanticLabel: strings.sessionsSearchClear,
+              onChanged: ref.read(sessionFiltersProvider.notifier).setQuery,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          TabFilterButton(
+            semanticLabel: strings.sessionsFilterSemantic,
+            active: filters.activeCount > 0,
+            onPressed: () => showSessionFilterSheet(context),
+          ),
+        ],
       ),
-      slivers: <Widget>[
-        RlRefreshControl(
-          // A pull means "get me up to date", which includes anything still
-          // waiting to go up — so it flushes the upload queue first, and
-          // bypasses the scheduler's cooldown because the user asked.
-          onRefresh: () async {
-            await ref.read(uploadSchedulerProvider.notifier).uploadNow();
-            await ref
-                .read(sessionSyncControllerProvider.notifier)
-                .refreshManually();
-          },
+      child: CustomScrollView(
+        // RlRefreshControl needs genuine overscroll to trigger, which the
+        // default ClampingScrollPhysics on Android never produces — see the
+        // warning on RlRefreshControl itself.
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
-
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: RlPinnedHeaderDelegate(
-            height: 72,
-            child: TabHeader(title: strings.sessionsTitle),
+        slivers: <Widget>[
+          RlRefreshControl(
+            // A pull means "get me up to date", which includes anything still
+            // waiting to go up — so it flushes the upload queue first, and
+            // bypasses the scheduler's cooldown because the user asked.
+            onRefresh: () async {
+              await ref.read(uploadSchedulerProvider.notifier).uploadNow();
+              await ref
+                  .read(sessionSyncControllerProvider.notifier)
+                  .refreshManually();
+            },
           ),
-        ),
 
-        SliverPersistentHeader(
-          floating: true,
-          delegate: RlFloatingHeaderDelegate(
-            height: 48,
-            vsync: this,
-            // The filter sits beside the search so it stays pinned with it.
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: RlSearchField(
-                    hint: strings.sessionsSearchHint,
-                    value: filters.query,
-                    clearSemanticLabel: strings.sessionsSearchClear,
-                    onChanged: ref
-                        .read(sessionFiltersProvider.notifier)
-                        .setQuery,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                TabFilterButton(
-                  semanticLabel: strings.sessionsFilterSemantic,
-                  active: filters.activeCount > 0,
-                  onPressed: () => showSessionFilterSheet(context),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        if (sync.failure != null && (listings.valueOrNull?.isNotEmpty ?? false))
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
-                AppSpacing.sm,
-                AppSpacing.gutter,
-                0,
-              ),
-              child: RlNotice(message: strings.errorNetwork),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: RlPinnedHeaderDelegate(
+              height: 72,
+              child: TabHeader(title: strings.sessionsTitle),
             ),
           ),
 
-        if (removalFailure != null)
-          SliverToBoxAdapter(
-            child: RlPageWidth(
+          RlRevealHeader.spacer(48),
+
+          if (sync.failure != null &&
+              (listings.valueOrNull?.isNotEmpty ?? false))
+            SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.gutter,
-                  right: AppSpacing.gutter,
-                  bottom: AppSpacing.gutter,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.sm,
+                  AppSpacing.gutter,
+                  0,
                 ),
-                child: RlNotice(message: strings.sessionsRemoveFailed),
+                child: RlNotice(message: strings.errorNetwork),
               ),
+            ),
+
+          if (removalFailure != null)
+            SliverToBoxAdapter(
+              child: RlPageWidth(
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: AppSpacing.gutter,
+                    right: AppSpacing.gutter,
+                    bottom: AppSpacing.gutter,
+                  ),
+                  child: RlNotice(message: strings.sessionsRemoveFailed),
+                ),
+              ),
+            ),
+
+          ...listings.when(
+            loading: () => <Widget>[
+              const SliverFillRemaining(child: SizedBox()),
+            ],
+            error: (Object error, StackTrace _) => <Widget>[
+              RlSliverEmptyState(
+                child: RlEmptyState(
+                  glyph: RlGlyphs.cloudOff,
+                  title: strings.sessionsErrorTitle,
+                  message: strings.sessionsErrorBody,
+                ),
+              ),
+            ],
+            data: (List<SessionListing> sessions) => _slivers(
+              sessions: sessions,
+              filters: filters,
+              sync: sync,
+              strings: strings,
             ),
           ),
 
-        ...listings.when(
-          loading: () => <Widget>[const SliverFillRemaining(child: SizedBox())],
-          error: (Object error, StackTrace _) => <Widget>[
-            RlSliverEmptyState(
-              child: RlEmptyState(
-                glyph: RlGlyphs.cloudOff,
-                title: strings.sessionsErrorTitle,
-                message: strings.sessionsErrorBody,
-              ),
-            ),
-          ],
-          data: (List<SessionListing> sessions) => _slivers(
-            sessions: sessions,
-            filters: filters,
-            sync: sync,
-            strings: strings,
+          SliverPadding(
+            // The tab bar floats over the body rather than docking to it, so
+            // the list has to clear the capsule itself.
+            padding: EdgeInsets.only(bottom: RlTabBar.reservedHeight(context)),
           ),
-        ),
-
-        SliverPadding(
-          // The tab bar floats over the body rather than docking to it, so
-          // the list has to clear the capsule itself.
-          padding: EdgeInsets.only(bottom: RlTabBar.reservedHeight(context)),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
