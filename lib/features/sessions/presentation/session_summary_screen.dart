@@ -177,11 +177,15 @@ class _SummaryBody extends ConsumerWidget {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(
-                      session.trackName ?? strings.sessionsUnknownTrack,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.typography.headlineLarge,
+                    // Shrinks a long name to fit rather than cutting it off.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        session.trackName ?? strings.sessionsUnknownTrack,
+                        maxLines: 1,
+                        style: context.typography.headlineLarge,
+                      ),
                     ),
                   ),
                 ),
