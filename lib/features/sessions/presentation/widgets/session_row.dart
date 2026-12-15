@@ -299,7 +299,9 @@ class _Status extends StatelessWidget {
           return RlScoreChip(score: score);
         }
         return Text(
-          strings.sessionsScoring,
+          session.analysisStalled
+              ? strings.sessionsScoringStalled
+              : strings.sessionsScoring,
           style: context.typography.bodySmall,
         );
     }

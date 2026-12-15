@@ -210,6 +210,32 @@ void main() {
       },
     );
 
+    test('a session the server gave up on is asked about once, not polled', () {
+      fakeAsync((FakeAsync async) {
+        // Nothing is working on it, so a minute of requests cannot change the
+        // answer.
+        fake = FakeSessionStore(<StoredSession>[
+          storedSession(
+            id: sessionId,
+            summaryStatus: SummaryStatus.failed,
+            summaryAttempts: SummaryStatus.maxAttempts,
+          ),
+        ]);
+        final ScriptedHttpService http = ScriptedHttpService(
+          <Object?>[],
+          routes: <String, Object?>{'/summary': summaryComputingJson()},
+        );
+        listening(http);
+
+        async
+          ..flushMicrotasks()
+          ..elapse(const Duration(minutes: 2))
+          ..flushMicrotasks();
+
+        expect(http.paths, hasLength(1));
+      });
+    });
+
     test('a deleted session is reported once, never polled', () {
       fakeAsync((FakeAsync async) {
         // Perseus soft-deletes, so this 404s for good. Asking twelve more

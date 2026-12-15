@@ -310,6 +310,10 @@
 
   "sessionsUnknownTrack": "Unknown track",
   "sessionsScoring": "Scoring…",
+  "sessionsScoringStalled": "Not scored",
+  "@sessionsScoringStalled": {
+    "description": "The sessions list's stand-in for a score when the server has given up scoring that session. The summary screen carries the explanation."
+  },
 
   "sessionsGroupPending": "Not uploaded yet",
   "sessionsGroupUndated": "No date",

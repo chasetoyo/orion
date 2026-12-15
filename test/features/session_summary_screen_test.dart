@@ -242,6 +242,41 @@ void main() {
     expect(find.byType(RlScoreBar), findsNothing);
   });
 
+  testWidgets('a session the server gave up on stops saying to check back', (
+    WidgetTester tester,
+  ) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        summaryStatus: SummaryStatus.failed,
+        summaryAttempts: SummaryStatus.maxAttempts,
+      ),
+    ]);
+
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Scoring in progress'), findsNothing);
+    expect(find.text('Scoring didn\'t finish'), findsOneWidget);
+  });
+
+  testWidgets('a failure with attempts left is still worth waiting for', (
+    WidgetTester tester,
+  ) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        summaryStatus: SummaryStatus.failed,
+        summaryAttempts: 1,
+      ),
+    ]);
+
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Scoring in progress'), findsOneWidget);
+  });
+
   testWidgets('an untimed session says it will never be scored', (
     WidgetTester tester,
   ) async {

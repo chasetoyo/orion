@@ -321,7 +321,9 @@ class SessionSummaryFetchController
       case Ok<ApiSessionSummary?>():
         // 202: scoring is under way. Nothing to store, and nothing to
         // apologise for — ask again shortly.
-        _scheduleRetry();
+        // Unless the server has already given up: polling a session nothing is
+        // working on only burns requests for a minute.
+        if (!(cached?.analysisStalled ?? false)) _scheduleRetry();
         return const SessionSummaryFetch(isComputing: true);
 
       case Err<ApiSessionSummary?>(failure: final NotFoundFailure failure):
