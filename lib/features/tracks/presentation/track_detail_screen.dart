@@ -515,11 +515,10 @@ class _LayoutCard extends StatelessWidget {
       trailing = const SizedBox.shrink();
     }
 
+    // No horizontal padding: the page already insets it, so the text lines up
+    // with the title above.
     final Widget card = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.gutter,
-        vertical: AppSpacing.md,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -642,23 +641,29 @@ class _Stats extends StatelessWidget {
                   color: palette.hairline,
                 ),
               Expanded(
-                child: Column(
-                  children: <Widget>[
-                    RlGlyph(cells[i].glyph, size: 18, color: palette.accent),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      cells[i].value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.typography.titleMedium,
-                    ),
-                    Text(
-                      cells[i].label,
-                      style: context.typography.bodySmall?.copyWith(
-                        color: palette.inkMuted,
+                child: Padding(
+                  // The first cell starts on the page edge, like the title, and
+                  // each later one clears its divider.
+                  padding: EdgeInsets.only(left: i == 0 ? 0 : AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      RlGlyph(cells[i].glyph, size: 18, color: palette.accent),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        cells[i].value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typography.titleMedium,
                       ),
-                    ),
-                  ],
+                      Text(
+                        cells[i].label,
+                        style: context.typography.bodySmall?.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

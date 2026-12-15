@@ -44,16 +44,16 @@ class TrackRow extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               0,
-              AppSpacing.lg,
+              AppSpacing.sm,
               AppSpacing.page,
-              AppSpacing.lg,
+              AppSpacing.sm,
             ),
             child: Row(
               children: <Widget>[
                 TrackLayoutMark(
                   config: track.defaultConfig,
-                  size: 88,
-                  height: 72,
+                  size: 112,
+                  height: 92,
                   strokeWidth: 2.2,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,

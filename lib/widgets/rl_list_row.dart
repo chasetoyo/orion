@@ -87,10 +87,14 @@ class RlListRow extends StatelessWidget {
     this.onTap,
     this.tone,
     this.showChevron = true,
+    this.labelColor,
     super.key,
   });
 
   final String label;
+
+  /// Overrides the label's colour, such as the accent on the current choice.
+  final Color? labelColor;
   final IconData? icon;
 
   /// A drawn leading mark; preferred over [icon].
@@ -153,7 +157,7 @@ class RlListRow extends StatelessWidget {
                   Text(
                     label,
                     style: context.typography.bodyLarge?.copyWith(
-                      color: foreground,
+                      color: labelColor ?? foreground,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
