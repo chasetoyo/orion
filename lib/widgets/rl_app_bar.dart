@@ -123,7 +123,7 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
                 children: <Widget>[
                   if (showBackButton) ...<Widget>[
                     backButton,
-                    const SizedBox(width: AppSpacing.xs),
+                    const SizedBox(width: AppSpacing.md),
                   ],
                   Expanded(
                     child: Column(
