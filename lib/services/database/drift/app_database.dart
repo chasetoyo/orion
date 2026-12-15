@@ -49,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   static const String _databaseName = 'orion';
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

@@ -318,6 +318,8 @@ class ApiSessionSummary {
     this.scorePace,
     this.scoreConsistency,
     this.scoreControl,
+    this.controlGripScore,
+    this.controlSmoothScore,
     this.scoreImprovement,
     this.scoreOverall,
     this.scoreConfidence,
@@ -347,6 +349,8 @@ class ApiSessionSummary {
       scorePace: json.doubleOrNull('score_pace'),
       scoreConsistency: json.doubleOrNull('score_consistency'),
       scoreControl: json.doubleOrNull('score_control'),
+      controlGripScore: json.doubleOrNull('control_grip_score'),
+      controlSmoothScore: json.doubleOrNull('control_smooth_score'),
       scoreImprovement: json.doubleOrNull('score_improvement'),
       scoreOverall: json.doubleOrNull('score_overall'),
       scoreConfidence: json.doubleOrNull('score_confidence'),
@@ -407,6 +411,13 @@ class ApiSessionSummary {
   final double? scoreControl;
   final double? scoreImprovement;
   final double? scoreOverall;
+
+  /// The two halves of [scoreControl], 0–10: grip used and smoothness.
+  /// Computed by the scorer so the app never carries a copy of its weights;
+  /// null whenever [scoreControl] is, and on sessions scored before Perseus
+  /// sent them.
+  final double? controlGripScore;
+  final double? controlSmoothScore;
 
   /// 0–1: the geometric mean of clean-lap count, GPS accuracy and sample
   /// rate. Any one bad input drags it down, which is the point — a 9.4 built

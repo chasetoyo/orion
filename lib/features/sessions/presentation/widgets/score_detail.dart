@@ -7,15 +7,18 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/units/lap_time.dart';
-import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
+import '../../../../widgets/rl_glyph.dart';
+import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
 import '../../application/score_display.dart';
 import '../../application/score_facts.dart';
+import '../../application/score_notes.dart';
 import '../../application/sessions_providers.dart';
+import '../score_drilldown_screen.dart';
+import '../score_drilldowns/drilldown_parts.dart';
 
 /// The overall score in a ring with its one-line verdict, then the four scores
 /// that make it up — each a figure, a bar and one sentence of why.
@@ -40,13 +43,19 @@ class ScoreDetail extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        _Overall(summary: summary),
-        const SizedBox(height: AppSpacing.md),
+        _Overall(
+          summary: summary,
+          previous: ref.watch(previousOverallProvider(sessionId)),
+        ),
+        const SizedBox(height: AppSpacing.sm + AppSpacing.xxs),
         for (final SessionScore score in SessionScore.subScores)
           _ScoreRow(
             label: ScoreDisplay.label(score, strings),
             value: summary.score(score),
-            note: _note(strings, score, facts),
+            note: ScoreNotes.of(strings, score, summary, facts),
+            onTap: () => Navigator.of(
+              context,
+            ).push(ScoreDrilldownScreen.route(sessionId, score)),
             unavailable: ScoreDisplay.explainOrDefault(
               score,
               summary.scoreReasons,
@@ -56,54 +65,15 @@ class ScoreDetail extends ConsumerWidget {
       ],
     );
   }
-
-  String? _note(AppStrings strings, SessionScore score, ScoreFacts facts) {
-    switch (score) {
-      case SessionScore.pace:
-        final double? off = ScoreFacts.offReference(
-          summary.bestLapMs,
-          summary.paceReferenceMs,
-        );
-        if (off == null) return null;
-        final String percent = _percent(off.abs());
-        return off >= 0
-            ? strings.scoreNotePaceOff(percent)
-            : strings.scoreNotePaceUnder(percent);
-      case SessionScore.consistency:
-        final double? spread = facts.spreadMs;
-        final double? mean = facts.meanMs;
-        if (spread == null || mean == null) return null;
-        return strings.scoreNoteConsistency(
-          (spread / 1000).toStringAsFixed(2),
-          LapTime.fromMilliseconds(mean.round()).shortLabel,
-        );
-      case SessionScore.control:
-        final double? g = summary.topAccelG;
-        return g == null
-            ? null
-            : strings.scoreNoteControl(g.toStringAsFixed(2));
-      case SessionScore.improvement:
-        final double? slope = facts.slopeMsPerLap;
-        final double? end = facts.endChangeFraction;
-        if (slope == null || end == null) return null;
-        final String perLap = (slope.abs() / 1000).toStringAsFixed(2);
-        final String percent = _percent(end.abs());
-        return slope > 0
-            ? strings.scoreNoteImprovementSlower(perLap, percent)
-            : strings.scoreNoteImprovementFaster(perLap, percent);
-      case SessionScore.overall:
-        return null;
-    }
-  }
-
-  static String _percent(double fraction) =>
-      '${(fraction * 100).toStringAsFixed(1)}%';
 }
 
 class _Overall extends StatelessWidget {
-  const _Overall({required this.summary});
+  const _Overall({required this.summary, required this.previous});
 
   final StoredSessionSummary summary;
+
+  /// The overall from the last visit to this layout, when there was one.
+  final double? previous;
 
   @override
   Widget build(BuildContext context) {
@@ -131,10 +101,10 @@ class _Overall extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl + 2)),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.lg + AppSpacing.xxs),
         child: Row(
           children: <Widget>[
             _Ring(value: overall),
@@ -151,7 +121,20 @@ class _Overall extends StatelessWidget {
                         color: palette.inkMuted,
                       ),
                     )
-                  : Text(headline, style: context.typography.titleMedium),
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          headline,
+                          style: context.typography.titleMedium?.copyWith(
+                            fontSize: 18,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        if (previous case final double before)
+                          _SinceLastVisit(delta: overall - before),
+                      ],
+                    ),
             ),
           ],
         ),
@@ -161,6 +144,49 @@ class _Overall extends StatelessWidget {
 
   static String _capitalise(String text) =>
       text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+}
+
+/// "↗ 0.6 since your last visit": which way the overall moved, and by how
+/// much, against the previous scored session at this layout.
+class _SinceLastVisit extends StatelessWidget {
+  const _SinceLastVisit({required this.delta});
+
+  final double delta;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final bool up = delta >= 0;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Row(
+        children: <Widget>[
+          // The straight arrow turned a quarter, so the direction reads as a
+          // trend rather than a sort order.
+          Transform.rotate(
+            angle: up ? math.pi / 4 : -math.pi / 4,
+            child: RlGlyph(
+              up ? RlGlyphs.arrowUp : RlGlyphs.arrowDown,
+              size: 14,
+              color: up ? palette.scoreHigh : palette.scoreLow,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Flexible(
+            child: Text(
+              context.strings.scoreSinceLastVisit(
+                delta.abs().toStringAsFixed(1),
+              ),
+              style: context.typography.bodyMedium?.copyWith(
+                fontSize: 14,
+                color: palette.inkMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Ring extends StatelessWidget {
@@ -235,82 +261,77 @@ class _ScoreRow extends StatelessWidget {
     required this.value,
     required this.note,
     required this.unavailable,
+    required this.onTap,
   });
 
   final String label;
   final double? value;
   final String? note;
   final String unavailable;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final double? v = value;
-    final Color tone = v == null
-        ? palette.hairline
-        : RlScoreChip.tone(palette, v);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: palette.hairline)),
+    // Tappable even when unscored: the drilldown explains, at more length
+    // than this row has room for, what would make the figure appear.
+    return RlPressable(
+      onPressed: onTap,
+      highlight: palette.pressWash,
+      highlightRadius: AppRadii.md,
+      semanticLabel: context.strings.scoreDrilldownOpen(
+        label,
+        v == null ? unavailable : v.toStringAsFixed(1),
       ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(label, style: context.typography.titleMedium),
-                    ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: palette.hairline)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: DrilldownText.rowLabel(context),
+                        ),
+                      ),
+                      Text(
+                        v == null ? '—' : v.toStringAsFixed(1),
+                        style: AppTypography.numeric(
+                          size: 17,
+                          color: palette.ink,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+                  DrilldownBar(value: v),
+                  if (v == null || note != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
                     Text(
-                      v == null ? '—' : v.toStringAsFixed(1),
-                      style: AppTypography.numeric(
-                        size: 17,
-                        color: palette.ink,
+                      v == null ? unavailable : note!,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: palette.inkMuted,
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                ClipRRect(
-                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                  child: SizedBox(
-                    height: 4,
-                    child: Stack(
-                      children: <Widget>[
-                        Positioned.fill(
-                          child: ColoredBox(color: palette.hairline),
-                        ),
-                        Positioned.fill(
-                          child: FractionallySizedBox(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: v == null
-                                ? 0
-                                : (v / 10).clamp(0.0, 1.0),
-                            child: ColoredBox(color: tone),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (v == null || note != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    v == null ? unavailable : note!,
-                    style: context.typography.bodySmall?.copyWith(
-                      color: palette.inkMuted,
-                    ),
-                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.md),
+            RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
+          ],
+        ),
       ),
     );
   }

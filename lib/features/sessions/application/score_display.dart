@@ -19,6 +19,17 @@ abstract final class ScoreDisplay {
         SessionScore.overall => strings.scoreOverall,
       };
 
+  /// What [score] measures, in a paragraph — the close of its drilldown and
+  /// a section of the info sheet.
+  static String infoBody(SessionScore score, AppStrings strings) =>
+      switch (score) {
+        SessionScore.pace => strings.scoresInfoPaceBody,
+        SessionScore.consistency => strings.scoresInfoConsistencyBody,
+        SessionScore.control => strings.scoresInfoControlBody,
+        SessionScore.improvement => strings.scoresInfoImprovementBody,
+        SessionScore.overall => strings.scoresInfoBody,
+      };
+
   /// Why [score] is null, in words a driver can act on.
   ///
   /// [reasons] is asked twice on purpose. An unrecognised reason string still

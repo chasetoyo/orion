@@ -21,7 +21,6 @@ import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
 import 'package:orion/services/maps/map_providers.dart';
-import 'package:orion/widgets/rl_chip.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_search_field.dart';
 

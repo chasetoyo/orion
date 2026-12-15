@@ -159,8 +159,8 @@ class _SummaryBody extends ConsumerWidget {
 
     return Column(
       children: <Widget>[
-        // One line, as on the other pushed screens: back, the large title,
-        // and the menu at the far edge.
+        // As on the other pushed screens: back, the large title, and the menu
+        // at the far edge.
         SafeArea(
           bottom: false,
           child: Padding(
@@ -170,16 +170,31 @@ class _SummaryBody extends ConsumerWidget {
               AppSpacing.md,
               0,
             ),
+            // Top-aligned so a long track name wraps downward and the two
+            // buttons stay level with its first line, rather than drifting to
+            // the middle of a two-line title.
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 const _BackButton(),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      session.trackName ?? strings.sessionsUnknownTrack,
-                      style: context.typography.headlineLarge,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: RlIconButton.extent,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Semantics(
+                        header: true,
+                        // Wraps rather than shrinking or cutting off: the
+                        // track name is the one thing this page is about.
+                        child: Text(
+                          session.trackName ?? strings.sessionsUnknownTrack,
+                          softWrap: true,
+                          style: context.typography.headlineLarge,
+                        ),
+                      ),
                     ),
                   ),
                 ),

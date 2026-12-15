@@ -16,6 +16,7 @@ class ScoreFacts {
     required this.meanMs,
     required this.spreadMs,
     required this.slopeMsPerLap,
+    required this.interceptMs,
     required this.endChangeFraction,
   });
 
@@ -30,6 +31,7 @@ class ScoreFacts {
         meanMs: null,
         spreadMs: null,
         slopeMsPerLap: null,
+        interceptMs: null,
         endChangeFraction: null,
       );
     }
@@ -47,6 +49,7 @@ class ScoreFacts {
               (times.length - 1);
 
     double? slope;
+    double? intercept;
     double? endChange;
     if (racing.length >= 3) {
       // Least squares over lap index, so one wild lap moves the line rather
@@ -65,7 +68,7 @@ class ScoreFacts {
       final double denominator = n * sumXX - sumX * sumX;
       if (denominator != 0) {
         slope = (n * sumXY - sumX * sumY) / denominator;
-        final double intercept = (sumY - slope * sumX) / n;
+        intercept = (sumY - slope * sumX) / n;
         final double first = intercept;
         final double last = intercept + slope * (n - 1);
         if (first > 0) endChange = (last - first) / first;
@@ -77,6 +80,7 @@ class ScoreFacts {
       meanMs: mean,
       spreadMs: math.sqrt(variance),
       slopeMsPerLap: slope,
+      interceptMs: intercept,
       endChangeFraction: endChange,
     );
   }
@@ -93,9 +97,23 @@ class ScoreFacts {
   /// Fitted change per lap: negative is getting faster. Needs three laps.
   final double? slopeMsPerLap;
 
+  /// The fitted line at the first racing lap, so [slopeMsPerLap] can be drawn
+  /// over the same laps it was fitted to. Null whenever the slope is.
+  final double? interceptMs;
+
   /// The fitted line's last lap against its first, as a fraction: negative
   /// is faster by the end.
   final double? endChangeFraction;
+
+  /// Whether [durationMs] falls outside one standard deviation of the mean —
+  /// the band the Consistency chart shades. False when there is no spread to
+  /// measure against.
+  bool isOutlier(int durationMs) {
+    final double? mean = meanMs;
+    final double? spread = spreadMs;
+    if (mean == null || spread == null || spread == 0) return false;
+    return (durationMs - mean).abs() > spread;
+  }
 
   /// How far [best] sits off [reference], as a fraction: 0.013 is 1.3% off.
   static double? offReference(int? bestMs, int? referenceMs) {

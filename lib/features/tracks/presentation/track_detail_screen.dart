@@ -8,7 +8,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../services/api/models/api_track.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/database/stored_track.dart';
