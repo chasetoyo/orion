@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 // FloatingHeaderSnapConfiguration lives in rendering and isn't re-exported by
 // material — it is normally reached only through SliverAppBar.
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_spacing.dart';
 

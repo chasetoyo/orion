@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The smallest possible statement about a link: a filled dot in the tone of
 /// whatever it describes.
