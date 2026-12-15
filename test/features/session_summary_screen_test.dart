@@ -384,6 +384,35 @@ void main() {
     expect(find.textContaining('free drive isn\'t timed'), findsOneWidget);
   });
 
+  testWidgets('a long track name wraps instead of shrinking or clipping', (
+    WidgetTester tester,
+  ) async {
+    const String name = 'Thunderhill Raceway Park East Bypass Clockwise';
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(id: sessionId, trackName: name),
+    ]);
+
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    final Finder title = find.text(name);
+    final Text text = tester.widget(title);
+    expect(text.maxLines, isNull);
+    expect(
+      find.ancestor(of: title, matching: find.byType(FittedBox)),
+      findsNothing,
+    );
+    // Taller than one line of the title style, so it really did wrap; and the
+    // menu stays level with the first line rather than the middle.
+    final double lineHeight = text.style!.fontSize! * text.style!.height!;
+    expect(tester.getSize(title).height, greaterThan(lineHeight * 1.5));
+    expect(
+      tester.getTopLeft(find.bySemanticsLabel('More options')).dy,
+      lessThanOrEqualTo(tester.getTopLeft(title).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the fastest lap is green and the slowest is red', (
     WidgetTester tester,
   ) async {

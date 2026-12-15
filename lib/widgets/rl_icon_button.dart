@@ -26,6 +26,10 @@ class RlIconButton extends StatelessWidget {
     super.key,
   }) : bordered = false;
 
+  /// The button's side. Headers that put text beside it size their first line
+  /// against this, so the two stay centred on each other.
+  static const double extent = 44;
+
   final Widget icon;
   final VoidCallback? onPressed;
   final String semanticLabel;
@@ -42,7 +46,7 @@ class RlIconButton extends StatelessWidget {
       // Apple's 44pt minimum target. Below it, a header control is genuinely
       // harder to hit one-handed in a moving car.
       child: SizedBox.square(
-        dimension: 44,
+        dimension: extent,
         child: bordered
             ? RlGlass(
                 child: Center(
