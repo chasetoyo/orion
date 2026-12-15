@@ -73,12 +73,7 @@ class SessionRow extends ConsumerWidget {
         highlightRadius: AppRadii.xl + 2,
         semanticLabel: trackName,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md + AppSpacing.xxs,
-            AppSpacing.md + AppSpacing.xxs,
-            AppSpacing.lg,
-            AppSpacing.md + AppSpacing.xxs,
-          ),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: filled
               ? BoxDecoration(
                   color: palette.surface,
@@ -96,8 +91,8 @@ class SessionRow extends ConsumerWidget {
               else if (showLayout)
                 TrackLayoutMark(
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 56,
-                  height: 40,
+                  size: 96,
+                  height: 72,
                   strokeWidth: 2.2,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,
@@ -111,11 +106,11 @@ class SessionRow extends ConsumerWidget {
                   children: <Widget>[
                     Text(
                       trackName,
-                      style: context.typography.titleMedium,
+                      style: context.typography.titleLarge,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
+                    const SizedBox(height: AppSpacing.sm),
                     Text(
                       _subtitle(strings),
                       style: context.typography.bodySmall,
@@ -232,7 +227,7 @@ class _Trailing extends StatelessWidget {
             // The full thousandths: this is the figure the row is about.
             lap.label,
             style: AppTypography.numeric(
-              size: 16,
+              size: 24,
               color: palette.ink,
               weight: FontWeight.w600,
             ).copyWith(letterSpacing: 0),

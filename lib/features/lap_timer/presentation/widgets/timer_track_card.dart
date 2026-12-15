@@ -98,10 +98,10 @@ class _Identity extends ConsumerWidget {
       children: <Widget>[
         TrackLayoutMark(
           config: track.config,
-          size: 64,
-          height: 44,
-          strokeWidth: 2.4,
-          padding: AppSpacing.xs,
+          size: 112,
+          height: 84,
+          strokeWidth: 2.6,
+          padding: AppSpacing.sm,
           color: palette.accent,
         ),
         const SizedBox(width: AppSpacing.md),
