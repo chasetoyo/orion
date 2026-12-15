@@ -261,25 +261,33 @@ class _SummaryBody extends ConsumerWidget {
     final _MenuChoice? choice = await showRlSheet<_MenuChoice>(
       context: context,
       builder: (BuildContext sheetContext) => RlSheet(
-        // Named for the session it acts on, so "Delete" is never ambiguous.
-        title: session.trackName ?? sheetContext.strings.sessionsUnknownTrack,
+        title: sheetContext.strings.summaryMoreOptions,
         children: <Widget>[
-          RlGroup(
-            children: <Widget>[
-              RlListRow(
-                label: sheetContext.strings.summaryExport,
-                glyph: RlGlyphs.external,
-                showChevron: false,
-                onTap: () => Navigator.of(sheetContext).pop(_MenuChoice.export),
-              ),
-              RlListRow(
-                label: sheetContext.strings.summaryDelete,
-                glyph: RlGlyphs.trash,
-                tone: sheetContext.palette.destructive,
-                showChevron: false,
-                onTap: () => Navigator.of(sheetContext).pop(_MenuChoice.delete),
-              ),
-            ],
+          // Plain rows rather than a card: a filled card on the sheet's own
+          // surface read as shading around each button. Undense, so the
+          // targets are as big as the page's own rows.
+          RlRowDensity(
+            dense: false,
+            child: Column(
+              children: <Widget>[
+                RlListRow(
+                  label: sheetContext.strings.summaryExport,
+                  glyph: RlGlyphs.external,
+                  showChevron: false,
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_MenuChoice.export),
+                ),
+                Divider(height: 1, color: sheetContext.palette.hairline),
+                RlListRow(
+                  label: sheetContext.strings.summaryDelete,
+                  glyph: RlGlyphs.trash,
+                  tone: sheetContext.palette.destructive,
+                  showChevron: false,
+                  onTap: () =>
+                      Navigator.of(sheetContext).pop(_MenuChoice.delete),
+                ),
+              ],
+            ),
           ),
         ],
       ),
