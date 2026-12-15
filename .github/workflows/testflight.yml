@@ -1,0 +1,41 @@
+name: iOS TestFlight
+
+# Runs on a self-hosted macOS runner (your Mac), so builds cost no GitHub
+# macOS minutes. Only runs for pushes to main and manual dispatch, never for
+# pull requests, so code from outside the repo never reaches the runner.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Build and upload to TestFlight
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+      MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Flutter and fastlane are installed on the Mac itself, not downloaded
+      # per run. Fail early with a clear message if one is missing.
+      - name: Check toolchain
+        run: |
+          flutter --version
+          fastlane --version
+
+      - name: Fetch Dart packages
+        run: flutter pub get
+
+      - name: Build and upload
+        working-directory: ios
+        run: fastlane beta
