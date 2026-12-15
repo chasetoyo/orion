@@ -168,6 +168,7 @@ class ApiSessionSummaryBrief {
     this.topSpeedMph,
     this.scoreOverall,
     this.scoreConfidence,
+    this.computedAt,
   });
 
   factory ApiSessionSummaryBrief.fromJson(Map<String, Object?> json) {
@@ -178,6 +179,7 @@ class ApiSessionSummaryBrief {
       topSpeedMph: json.doubleOrNull('top_speed_mph'),
       scoreOverall: json.doubleOrNull('score_overall'),
       scoreConfidence: json.doubleOrNull('score_confidence'),
+      computedAt: json.dateTimeOrNull('computed_at'),
     );
   }
 
@@ -187,6 +189,11 @@ class ApiSessionSummaryBrief {
   final double? topSpeedMph;
   final double? scoreOverall;
   final double? scoreConfidence;
+
+  /// When the figures behind this brief were last computed. A cached summary
+  /// stamped differently is stale — the session was re-scored on the server,
+  /// typically because an earlier session at the layout was deleted.
+  final DateTime? computedAt;
 }
 
 /// `model.Session`.
@@ -648,4 +655,51 @@ class ApiTelemetrySample {
   final DateTime? recordedAt;
 
   GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);
+}
+
+/// One page of `GET /api/v1/sessions/changes`.
+///
+/// [sessions] were created or changed since the last sync — a re-score counts —
+/// and [deletedIds] were removed, from this device or any other, as ids and
+/// nothing else; they come with the first page. [serverTime] is the server's
+/// clock, the same on every page of one walk; once the walk ends it is what the
+/// next sync sends as `since`, never the phone's time.
+///
+/// While [nextCursor] is set there is more: ask again with the same `since` and
+/// that cursor.
+///
+/// [resyncRequired] means the server cannot vouch for a delta — nothing was
+/// sent, it is older than deletions are kept, or too many were deleted — and
+/// the other lists are empty: rebuild from the full list.
+@immutable
+class ApiSessionChanges {
+  const ApiSessionChanges({
+    required this.sessions,
+    required this.deletedIds,
+    required this.resyncRequired,
+    this.serverTime,
+    this.nextCursor,
+  });
+
+  factory ApiSessionChanges.fromJson(Map<String, Object?> json) {
+    final Object? deleted = json['deleted_ids'];
+    final String? cursor = json.stringOrNull('next_cursor');
+    return ApiSessionChanges(
+      sessions: json.objectList('sessions', ApiSession.fromJson),
+      deletedIds: <String>[
+        if (deleted is List<Object?>)
+          for (final Object? id in deleted)
+            if (id is String && id.isNotEmpty) id,
+      ],
+      resyncRequired: json.boolean('resync_required'),
+      serverTime: json.dateTimeOrNull('server_time'),
+      nextCursor: cursor == null || cursor.isEmpty ? null : cursor,
+    );
+  }
+
+  final List<ApiSession> sessions;
+  final List<String> deletedIds;
+  final bool resyncRequired;
+  final DateTime? serverTime;
+  final String? nextCursor;
 }

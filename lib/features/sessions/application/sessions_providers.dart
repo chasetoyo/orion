@@ -285,6 +285,17 @@ class SessionSummaryFetchController
   @override
   Future<SessionSummaryFetch> build(String arg) async {
     ref.onDispose(() => _timer?.cancel());
+    // A sync that finds the session re-scored on the server demotes the
+    // cached analysis. If a screen is showing it at that moment, fetch the
+    // new one now rather than the next time it is opened.
+    ref.listen<bool?>(
+      sessionByIdProvider(arg).select(
+        (AsyncValue<StoredSession?> s) => s.valueOrNull?.summary?.isDetailed,
+      ),
+      (bool? before, bool? after) {
+        if (before == true && after == false) ref.invalidateSelf();
+      },
+    );
     return _fetch();
   }
 

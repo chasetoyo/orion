@@ -32,59 +32,64 @@ class SessionSyncState {
   int get hashCode => Object.hash(isSyncing, failure);
 }
 
+/// Moves on every sync that changed the local catalog.
+///
+/// Views fetched live rather than cached — personal bests, progress at a
+/// layout — watch it, so a session deleted or re-scored on another device
+/// refetches them instead of leaving last visit's figures on screen.
+final StateProvider<int> sessionDataVersionProvider = StateProvider<int>(
+  (Ref ref) => 0,
+  name: 'sessionDataVersion',
+);
+
 /// Keeps the local session catalog current.
 ///
-/// Runs when the Sessions tab first builds, not during `bootstrap` — same
-/// reasoning as `TrackSyncController`: the endpoints are authenticated and
-/// there is no token yet at bootstrap.
+/// Runs when the app starts and returns to the foreground (see
+/// `UploadScheduler`), when the Sessions tab first builds, and on pull to
+/// refresh. Not during `bootstrap`: the endpoints are authenticated and there
+/// is no token yet.
 ///
-/// **There is no summary backfill here.** Each listed session arrives with the
-/// card projection a row renders, so a page of twenty sessions is one request
-/// rather than twenty-one — each of the twenty having re-verified a token over
-/// a mobile round trip for a best lap and a score. The full analysis is still
-/// one call per session, made once, when a driver actually opens one.
+/// **One request, from the last sync.** `GET /sessions/changes?since=` returns
+/// what was created, changed or deleted since — deletions as ids, re-scored
+/// sessions as changes — so a session removed or recalculated on another device
+/// reaches this one without re-listing anything. `since` is the `server_time`
+/// the previous response carried, saved as given: the phone's clock is never
+/// involved, so a wrong one cannot make the sync skip a change.
 ///
-/// **And there is no delta.** Every sync is a complete listing written with
-/// [SessionStore.replaceAll], which is what makes a deletion visible. The list
-/// endpoint hard-filters `deleted = false` and never sends a tombstone, so a
-/// session removed on another device is simply *absent* from an `updated_after`
-/// response — indistinguishable from one that hasn't changed. Tracks can live
-/// with that, because a shared catalog of thousands of rows is worth an
-/// incremental sync and nobody deletes a track from under you. Sessions are the
-/// driver's own, they are few, and the driver deletes them from this very list:
-/// a pull-to-refresh that leaves a deleted row sitting there reads as the
-/// delete having failed. Correctness on that is worth re-listing a page.
+/// **When the server cannot vouch for a delta** — nothing saved yet (first run,
+/// fresh sign-in), too long since the last sync for deletions to still be
+/// kept, or too many were deleted — it says `resync_required` and the catalog is
+/// rebuilt from the full listing. There is no schedule for that: a rebuild
+/// happens when the server says the delta is unsafe, not on a timer. A delta
+/// of any size is paged by a cursor and applied page by page.
+///
+/// **There is no summary backfill here.** Each session arrives with the brief a
+/// row renders. The full analysis is one call per session, made when a driver
+/// opens one. When a brief arrives stamped later than the cached analysis, the
+/// store demotes the cached copy so that call is made again.
 class SessionSyncController extends Notifier<SessionSyncState> {
-  static const String _lastSyncedKey = 'sessions.lastSyncedAt';
+  static const String _sinceKey = 'sessions.changeSince';
 
   bool _running = false;
   final ManualRefreshThrottle _manualRefreshThrottle = ManualRefreshThrottle();
 
   SessionStore get _store => ref.read(sessionStoreProvider);
-
   SessionsApi get _api => ref.read(sessionsApiProvider);
-
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
   @override
   SessionSyncState build() => const SessionSyncState();
 
-  /// Brings the catalog up to date. Safe to call repeatedly; overlapping calls
-  /// are ignored rather than queued.
-  Future<void> sync({DateTime? now}) async {
+  Future<void> sync() async {
     if (_running) return;
     _running = true;
     state = const SessionSyncState(isSyncing: true);
-
-    final DateTime moment = now ?? DateTime.now().toUtc();
     try {
-      switch (await _fetchAll()) {
-        case Err<List<ApiSession>>(:final AppFailure failure):
+      switch (await _run()) {
+        case Err<bool>(:final AppFailure failure):
           state = SessionSyncState(failure: failure);
-
-        case Ok<List<ApiSession>>(value: final List<ApiSession> sessions):
-          await _store.replaceAll(sessions);
-          await _prefs.setString(_lastSyncedKey, moment.toIso8601String());
+        case Ok<bool>(value: final bool changed):
+          if (changed) ref.read(sessionDataVersionProvider.notifier).state++;
           state = const SessionSyncState();
       }
     } finally {
@@ -92,49 +97,106 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     }
   }
 
-  /// Pull-to-refresh's entry point. Same as [sync], but throttled: a pull
-  /// inside the cooldown still gives the gesture its usual feedback — it just
-  /// never touches the network the user hit moments ago.
   Future<void> refreshManually({DateTime? now}) async {
     final DateTime moment = now ?? DateTime.now().toUtc();
     if (!_manualRefreshThrottle.admit(moment)) {
       await Future<void>.delayed(const Duration(milliseconds: 700));
       return;
     }
-    await sync(now: moment);
+    await sync();
   }
 
-  /// Walks the paginated endpoint to the end. There is no total count to page
-  /// against — same as tracks — so a short page is the only signal that it
-  /// was the last one.
-  Future<Result<List<ApiSession>>> _fetchAll() async {
+  Future<Result<bool>> _run() async {
+    // A saved time over an empty catalog is a cache that was wiped — a schema
+    // upgrade rebuilds the database — and a delta onto nothing would leave the
+    // driver with only what changed lately. An account that truly has no
+    // sessions pays for one empty list.
+    final DateTime? since = await _store.count() == 0 ? null : _readSince();
+
+    // Each page is applied as it arrives and the time is saved only after the
+    // last: applying a row twice does nothing, so a walk that is interrupted
+    // simply starts again from the saved time.
+    String? cursor;
+    bool changed = false;
+    while (true) {
+      switch (await _api.sessionChanges(since: since, cursor: cursor)) {
+        case Err<ApiSessionChanges>(:final AppFailure failure):
+          return Err<bool>(failure);
+        case Ok<ApiSessionChanges>(value: final ApiSessionChanges page):
+          if (page.resyncRequired) return _rebuild(page.serverTime);
+          await _store.applyChanges(page.sessions, page.deletedIds);
+          changed |= page.sessions.isNotEmpty || page.deletedIds.isNotEmpty;
+          cursor = page.nextCursor;
+          if (cursor == null) {
+            await _writeSince(page.serverTime);
+            return Ok<bool>(changed);
+          }
+      }
+    }
+  }
+
+  /// How many times a rebuild reads the whole listing before settling for a
+  /// result it could not confirm.
+  static const int _rebuildAttempts = 3;
+
+  /// Replaces the catalog with what is live.
+  ///
+  /// [serverTime] came with the request that asked for the rebuild, so it is
+  /// from before the listing began: anything that changes while the pages are
+  /// being read is inside the next delta. Nothing is written until every page
+  /// is in — a half-walked listing written with `replaceAll` would delete every
+  /// session it hadn't reached.
+  ///
+  /// The listing pages by offset, so a session created or deleted mid-walk
+  /// shifts the rows behind it and one can be read twice or not at all. The
+  /// total the server reports is the check: when what was collected disagrees
+  /// with it, the walk is run again. If it never agrees, the catalog is still
+  /// replaced — what it holds is nearly right and better than stale — but no
+  /// time is saved, so the next sync rebuilds again instead of trusting it.
+  Future<Result<bool>> _rebuild(DateTime? serverTime) async {
+    List<ApiSession> sessions = const <ApiSession>[];
+    bool confirmed = false;
+    for (int attempt = 0; attempt < _rebuildAttempts && !confirmed; attempt++) {
+      switch (await _fetchAll()) {
+        case Err<_Listing>(:final AppFailure failure):
+          return Err<bool>(failure);
+        case Ok<_Listing>(:final _Listing value):
+          sessions = value.sessions;
+          confirmed = value.confirmed;
+      }
+    }
+    await _store.replaceAll(sessions);
+    await _writeSince(confirmed ? serverTime : null);
+    return const Ok<bool>(true);
+  }
+
+  Future<Result<_Listing>> _fetchAll() async {
     final List<ApiSession> collected = <ApiSession>[];
     int offset = 0;
-
     while (true) {
       final Result<ApiSessionPage> page = await _api.listSessions(
         offset: offset,
       );
-
       switch (page) {
         case Err<ApiSessionPage>(:final AppFailure failure):
-          // Partial results are discarded, and here that matters more than it
-          // used to: a half-walked listing written with `replaceAll` would
-          // delete every session the walk hadn't reached yet.
-          return Err<List<ApiSession>>(failure);
-
+          return Err<_Listing>(failure);
         case Ok<ApiSessionPage>(value: final ApiSessionPage value):
           collected.addAll(value.sessions);
           if (value.sessions.length < SessionsApi.pageSize) {
-            return Ok<List<ApiSession>>(_deduplicate(collected));
+            final List<ApiSession> unique = _deduplicate(collected);
+            final int? total = value.totalCount;
+            return Ok<_Listing>(
+              _Listing(
+                unique,
+                confirmed: total == null || total == unique.length,
+              ),
+            );
           }
           offset += SessionsApi.pageSize;
       }
     }
   }
 
-  /// Offset pagination can return the same session on two pages if rows shift
-  /// between requests. Later wins — same reasoning as tracks.
   static List<ApiSession> _deduplicate(List<ApiSession> sessions) {
     final Map<String, ApiSession> byId = <String, ApiSession>{};
     for (final ApiSession entry in sessions) {
@@ -142,6 +204,28 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     }
     return byId.values.toList();
   }
+
+  DateTime? _readSince() =>
+      DateTime.tryParse(_prefs.getString(_sinceKey) ?? '');
+
+  /// A response without a `server_time` leaves nothing to resume from, so the
+  /// next sync asks for a rebuild rather than guessing a time.
+  Future<void> _writeSince(DateTime? serverTime) async {
+    if (serverTime == null) {
+      await _prefs.remove(_sinceKey);
+      return;
+    }
+    await _prefs.setString(_sinceKey, serverTime.toUtc().toIso8601String());
+  }
+}
+
+/// A full read of the listing, and whether it matched the server's own count.
+@immutable
+class _Listing {
+  const _Listing(this.sessions, {required this.confirmed});
+
+  final List<ApiSession> sessions;
+  final bool confirmed;
 }
 
 final NotifierProvider<SessionSyncController, SessionSyncState>

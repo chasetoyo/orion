@@ -7,6 +7,7 @@ import '../../../services/database/database_providers.dart';
 import '../../../services/database/session_store.dart';
 import '../../lap_timer/application/recording_upload_controller.dart';
 import 'session_listing.dart';
+import 'session_sync_controller.dart';
 
 /// Deletes a session, whichever half of the list it came from.
 ///
@@ -51,6 +52,12 @@ class SessionRemovalController extends AutoDisposeNotifier<AppFailure?> {
             return false;
           case Ok<void>():
             await _store.deleteSession(listing.session.id);
+            // Perseus has already recomputed the personal bests inside the
+            // delete, but the views that fetch them live only refetch when
+            // this moves. Without it this device is the one that keeps showing
+            // the deleted drive's best until some later sync happens to change
+            // something.
+            ref.read(sessionDataVersionProvider.notifier).state++;
             return true;
         }
     }

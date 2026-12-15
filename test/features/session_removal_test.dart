@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/features/sessions/application/session_listing.dart';
 import 'package:orion/features/sessions/application/session_removal_controller.dart';
+import 'package:orion/features/sessions/application/session_sync_controller.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
@@ -65,6 +66,38 @@ void main() {
     expect(removed, isTrue);
     expect(http.paths, <String>['/api/v1/sessions/session-1']);
     expect(await sessions.sessionById('session-1'), isNull);
+  });
+
+  test('a delete moves the data version so live views refetch', () async {
+    // Personal bests and progress are fetched, not cached; this is the only
+    // thing that tells them the deleted drive's figures are gone.
+    final StoredSession session = storedSession(id: 'session-1');
+    final ProviderContainer container = _container(
+      script: <Object?>[null],
+      sessions: FakeSessionStore(<StoredSession>[session]),
+    );
+    final int before = container.read(sessionDataVersionProvider);
+
+    await container
+        .read(sessionRemovalControllerProvider.notifier)
+        .remove(SyncedSessionListing(session: session));
+
+    expect(container.read(sessionDataVersionProvider), before + 1);
+  });
+
+  test('a refused delete does not move the data version', () async {
+    final StoredSession session = storedSession(id: 'session-1');
+    final ProviderContainer container = _container(
+      script: <Object?>[const ServerFailure(statusCode: 500)],
+      sessions: FakeSessionStore(<StoredSession>[session]),
+    );
+    final int before = container.read(sessionDataVersionProvider);
+
+    await container
+        .read(sessionRemovalControllerProvider.notifier)
+        .remove(SyncedSessionListing(session: session));
+
+    expect(container.read(sessionDataVersionProvider), before);
   });
 
   test('a refused delete leaves the session exactly where it was', () async {

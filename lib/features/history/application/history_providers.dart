@@ -4,6 +4,7 @@ import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
 import '../../../services/api/models/driver_history.dart';
 import '../../../services/api/sessions_api.dart';
+import '../../sessions/application/session_sync_controller.dart';
 
 /// The driver's personal bests, newest first.
 ///
@@ -16,6 +17,9 @@ import '../../../services/api/sessions_api.dart';
 /// first time a lap was reclassified upstream.
 final AutoDisposeFutureProvider<List<ApiPersonalBest>> personalBestsProvider =
     FutureProvider.autoDispose<List<ApiPersonalBest>>((Ref ref) async {
+      // Refetched whenever a sync changed the sessions they are built from —
+      // one deleted or re-scored on this device or another.
+      ref.watch(sessionDataVersionProvider);
       final Result<List<ApiPersonalBest>> result = await ref
           .watch(sessionsApiProvider)
           .personalBests();
@@ -40,6 +44,7 @@ progressProvider = FutureProvider.autoDispose.family<ApiProgress, ProgressKey>((
   Ref ref,
   ProgressKey key,
 ) async {
+  ref.watch(sessionDataVersionProvider);
   final Result<ApiProgress> result = await ref
       .watch(sessionsApiProvider)
       .progress(trackConfigId: key.trackConfigId, vehicleId: key.vehicleId);
