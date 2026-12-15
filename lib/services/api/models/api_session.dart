@@ -657,16 +657,20 @@ class ApiTelemetrySample {
   GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);
 }
 
-/// `GET /api/v1/sessions/changes`: one response, never pages.
+/// One page of `GET /api/v1/sessions/changes`.
 ///
 /// [sessions] were created or changed since the last sync — a re-score counts —
 /// and [deletedIds] were removed, from this device or any other, as ids and
-/// nothing else. [serverTime] is the server's clock; it is what the next
-/// request sends back, never the phone's.
+/// nothing else; they come with the first page. [serverTime] is the server's
+/// clock, the same on every page of one walk; once the walk ends it is what the
+/// next sync sends as `since`, never the phone's time.
+///
+/// While [nextCursor] is set there is more: ask again with the same `since` and
+/// that cursor.
 ///
 /// [resyncRequired] means the server cannot vouch for a delta — nothing was
-/// sent, it is older than deletions are kept, or too much changed — and the
-/// other lists are empty: rebuild from the full list.
+/// sent, it is older than deletions are kept, or too many were deleted — and
+/// the other lists are empty: rebuild from the full list.
 @immutable
 class ApiSessionChanges {
   const ApiSessionChanges({
@@ -674,10 +678,12 @@ class ApiSessionChanges {
     required this.deletedIds,
     required this.resyncRequired,
     this.serverTime,
+    this.nextCursor,
   });
 
   factory ApiSessionChanges.fromJson(Map<String, Object?> json) {
     final Object? deleted = json['deleted_ids'];
+    final String? cursor = json.stringOrNull('next_cursor');
     return ApiSessionChanges(
       sessions: json.objectList('sessions', ApiSession.fromJson),
       deletedIds: <String>[
@@ -687,6 +693,7 @@ class ApiSessionChanges {
       ],
       resyncRequired: json.boolean('resync_required'),
       serverTime: json.dateTimeOrNull('server_time'),
+      nextCursor: cursor == null || cursor.isEmpty ? null : cursor,
     );
   }
 
@@ -694,4 +701,5 @@ class ApiSessionChanges {
   final List<String> deletedIds;
   final bool resyncRequired;
   final DateTime? serverTime;
+  final String? nextCursor;
 }

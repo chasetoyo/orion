@@ -63,10 +63,19 @@ class SessionsApi {
   /// came. Null asks for a delta the server cannot give, which is how a device
   /// with nothing stored learns it must rebuild and gets the time to resume
   /// from.
-  Future<Result<ApiSessionChanges>> sessionChanges({DateTime? since}) {
+  ///
+  /// A walk may take several pages: while a response carries a `next_cursor`,
+  /// ask again with the same [since] and that [cursor].
+  Future<Result<ApiSessionChanges>> sessionChanges({
+    DateTime? since,
+    String? cursor,
+  }) {
     return _http.get<ApiSessionChanges>(
       ApiEndpoints.sessionChanges,
-      query: <String, Object?>{'since': since?.toUtc().toIso8601String()},
+      query: <String, Object?>{
+        'since': since?.toUtc().toIso8601String(),
+        'cursor': cursor,
+      },
       decode: Decode.object<ApiSessionChanges>(ApiSessionChanges.fromJson),
     );
   }
@@ -412,15 +421,21 @@ class SessionsApi {
 /// sends one. See [SessionsApi.listSessions].
 @immutable
 class ApiSessionPage {
-  const ApiSessionPage({required this.sessions});
+  const ApiSessionPage({required this.sessions, this.totalCount});
 
   factory ApiSessionPage.fromJson(Map<String, Object?> json) {
     return ApiSessionPage(
       sessions: json.objectList('sessions', ApiSession.fromJson),
+      totalCount: json.integerOrNull('total_count'),
     );
   }
 
   final List<ApiSession> sessions;
+
+  /// How many live sessions the account had when this page was read. A walk
+  /// by offset compares it with what it collected to notice that rows moved
+  /// underneath it.
+  final int? totalCount;
 }
 
 final Provider<SessionsApi> sessionsApiProvider = Provider<SessionsApi>(

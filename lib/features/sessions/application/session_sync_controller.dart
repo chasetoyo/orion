@@ -58,9 +58,10 @@ final StateProvider<int> sessionDataVersionProvider = StateProvider<int>(
 ///
 /// **When the server cannot vouch for a delta** — nothing saved yet (first run,
 /// fresh sign-in), too long since the last sync for deletions to still be
-/// kept, or too much changed — it says `resync_required` and the catalog is
+/// kept, or too many were deleted — it says `resync_required` and the catalog is
 /// rebuilt from the full listing. There is no schedule for that: a rebuild
-/// happens when the server says the delta is unsafe, not on a timer.
+/// happens when the server says the delta is unsafe, not on a timer. A delta
+/// of any size is paged by a cursor and applied page by page.
 ///
 /// **There is no summary backfill here.** Each session arrives with the brief a
 /// row renders. The full analysis is one call per session, made when a driver
@@ -111,18 +112,32 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     // driver with only what changed lately. An account that truly has no
     // sessions pays for one empty list.
     final DateTime? since = await _store.count() == 0 ? null : _readSince();
-    switch (await _api.sessionChanges(since: since)) {
-      case Err<ApiSessionChanges>(:final AppFailure failure):
-        return Err<bool>(failure);
-      case Ok<ApiSessionChanges>(:final ApiSessionChanges value):
-        if (value.resyncRequired) return _rebuild(value.serverTime);
-        await _store.applyChanges(value.sessions, value.deletedIds);
-        await _writeSince(value.serverTime);
-        return Ok<bool>(
-          value.sessions.isNotEmpty || value.deletedIds.isNotEmpty,
-        );
+
+    // Each page is applied as it arrives and the time is saved only after the
+    // last: applying a row twice does nothing, so a walk that is interrupted
+    // simply starts again from the saved time.
+    String? cursor;
+    bool changed = false;
+    while (true) {
+      switch (await _api.sessionChanges(since: since, cursor: cursor)) {
+        case Err<ApiSessionChanges>(:final AppFailure failure):
+          return Err<bool>(failure);
+        case Ok<ApiSessionChanges>(value: final ApiSessionChanges page):
+          if (page.resyncRequired) return _rebuild(page.serverTime);
+          await _store.applyChanges(page.sessions, page.deletedIds);
+          changed |= page.sessions.isNotEmpty || page.deletedIds.isNotEmpty;
+          cursor = page.nextCursor;
+          if (cursor == null) {
+            await _writeSince(page.serverTime);
+            return Ok<bool>(changed);
+          }
+      }
     }
   }
+
+  /// How many times a rebuild reads the whole listing before settling for a
+  /// result it could not confirm.
+  static const int _rebuildAttempts = 3;
 
   /// Replaces the catalog with what is live.
   ///
@@ -131,18 +146,31 @@ class SessionSyncController extends Notifier<SessionSyncState> {
   /// being read is inside the next delta. Nothing is written until every page
   /// is in — a half-walked listing written with `replaceAll` would delete every
   /// session it hadn't reached.
+  ///
+  /// The listing pages by offset, so a session created or deleted mid-walk
+  /// shifts the rows behind it and one can be read twice or not at all. The
+  /// total the server reports is the check: when what was collected disagrees
+  /// with it, the walk is run again. If it never agrees, the catalog is still
+  /// replaced — what it holds is nearly right and better than stale — but no
+  /// time is saved, so the next sync rebuilds again instead of trusting it.
   Future<Result<bool>> _rebuild(DateTime? serverTime) async {
-    switch (await _fetchAll()) {
-      case Err<List<ApiSession>>(:final AppFailure failure):
-        return Err<bool>(failure);
-      case Ok<List<ApiSession>>(value: final List<ApiSession> sessions):
-        await _store.replaceAll(sessions);
-        await _writeSince(serverTime);
-        return const Ok<bool>(true);
+    List<ApiSession> sessions = const <ApiSession>[];
+    bool confirmed = false;
+    for (int attempt = 0; attempt < _rebuildAttempts && !confirmed; attempt++) {
+      switch (await _fetchAll()) {
+        case Err<_Listing>(:final AppFailure failure):
+          return Err<bool>(failure);
+        case Ok<_Listing>(:final _Listing value):
+          sessions = value.sessions;
+          confirmed = value.confirmed;
+      }
     }
+    await _store.replaceAll(sessions);
+    await _writeSince(confirmed ? serverTime : null);
+    return const Ok<bool>(true);
   }
 
-  Future<Result<List<ApiSession>>> _fetchAll() async {
+  Future<Result<_Listing>> _fetchAll() async {
     final List<ApiSession> collected = <ApiSession>[];
     int offset = 0;
     while (true) {
@@ -151,11 +179,18 @@ class SessionSyncController extends Notifier<SessionSyncState> {
       );
       switch (page) {
         case Err<ApiSessionPage>(:final AppFailure failure):
-          return Err<List<ApiSession>>(failure);
+          return Err<_Listing>(failure);
         case Ok<ApiSessionPage>(value: final ApiSessionPage value):
           collected.addAll(value.sessions);
           if (value.sessions.length < SessionsApi.pageSize) {
-            return Ok<List<ApiSession>>(_deduplicate(collected));
+            final List<ApiSession> unique = _deduplicate(collected);
+            final int? total = value.totalCount;
+            return Ok<_Listing>(
+              _Listing(
+                unique,
+                confirmed: total == null || total == unique.length,
+              ),
+            );
           }
           offset += SessionsApi.pageSize;
       }
@@ -182,6 +217,15 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     }
     await _prefs.setString(_sinceKey, serverTime.toUtc().toIso8601String());
   }
+}
+
+/// A full read of the listing, and whether it matched the server's own count.
+@immutable
+class _Listing {
+  const _Listing(this.sessions, {required this.confirmed});
+
+  final List<ApiSession> sessions;
+  final bool confirmed;
 }
 
 final NotifierProvider<SessionSyncController, SessionSyncState>

@@ -17,12 +17,12 @@ import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
 /// One page of `GET /api/v1/sessions`.
-Map<String, Object?> _page(List<Map<String, Object?>> sessions) {
+Map<String, Object?> _page(List<Map<String, Object?>> sessions, {int? total}) {
   return <String, Object?>{
     'sessions': sessions,
     'limit': SessionsApi.pageSize,
     'offset': 0,
-    'total_count': sessions.length,
+    'total_count': total ?? sessions.length,
   };
 }
 
@@ -116,7 +116,7 @@ void main() {
       _page(_fullPage()),
       _page(<Map<String, Object?>>[
         sessionJson(id: 'last-session', status: 'active'),
-      ]),
+      ], total: SessionsApi.pageSize + 1),
     ]);
 
     await syncWith(http);
@@ -139,7 +139,7 @@ void main() {
       _page(<Map<String, Object?>>[
         sessionJson(id: 'repeat-session', status: 'active'),
         sessionJson(id: 'final-session', status: 'active'),
-      ]),
+      ], total: SessionsApi.pageSize + 1),
     ]);
     final ProviderContainer container = containerFor(http);
 
@@ -148,6 +148,59 @@ void main() {
     expect(container.read(sessionSyncControllerProvider).failure, isNull);
     // The repeat is collapsed, not stored twice.
     expect(await store.count(), SessionsApi.pageSize + 1);
+  });
+
+  group('a rebuild confirms the listing against the server total', () {
+    const String sinceKey = 'sessions.changeSince';
+    final DateTime serverTime = DateTime.utc(2026, 10, 2, 9);
+
+    List<Map<String, Object?>> rows(int n) => <Map<String, Object?>>[
+      for (int i = 0; i < n; i++)
+        sessionJson(id: 'row-$i', trackConfigId: null, status: 'active'),
+    ];
+
+    test(
+      'a walk that disagrees is read again, and the second one is kept',
+      () async {
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          sessionChangesJson(resyncRequired: true, serverTime: serverTime),
+          // A row slipped past an offset boundary: 2 collected, 3 reported.
+          _page(rows(2), total: 3),
+          _page(rows(3)),
+        ]);
+
+        await syncWith(http);
+
+        expect(await store.count(), 3);
+        expect(http.paths, <String>[
+          '/api/v1/sessions/changes',
+          '/api/v1/sessions',
+          '/api/v1/sessions',
+        ]);
+        expect(prefs.getString(sinceKey), serverTime.toIso8601String());
+      },
+    );
+
+    test(
+      'a walk that never agrees keeps what it read but saves no time',
+      () async {
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          sessionChangesJson(resyncRequired: true, serverTime: serverTime),
+          _page(rows(2), total: 3),
+          _page(rows(2), total: 3),
+          _page(rows(2), total: 3),
+        ]);
+
+        await syncWith(http);
+
+        expect(await store.count(), 2);
+        expect(
+          prefs.getString(sinceKey),
+          isNull,
+          reason: 'the next sync rebuilds again rather than trusting this one',
+        );
+      },
+    );
   });
 
   test('a failure leaves stored data untouched and reports itself', () async {
@@ -505,6 +558,73 @@ void main() {
         expect(await store.sessionById('gone'), isNull);
         expect(await store.sessionById('new'), isNotNull);
         expect(prefs.getString(sinceKey), serverTime.toIso8601String());
+      },
+    );
+
+    test(
+      'a delta of several pages is followed to the end, then the time is saved',
+      () async {
+        await haveSynced(<String>['gone']);
+        final DateTime serverTime = DateTime.utc(2026, 10, 2, 9);
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          sessionChangesJson(
+            sessions: <Map<String, Object?>>[sessionJson(id: 'a')],
+            deleted: <String>['gone'],
+            serverTime: serverTime,
+            nextCursor: 'page-2',
+          ),
+          sessionChangesJson(
+            sessions: <Map<String, Object?>>[sessionJson(id: 'b')],
+            serverTime: serverTime,
+            nextCursor: 'page-3',
+          ),
+          sessionChangesJson(
+            sessions: <Map<String, Object?>>[sessionJson(id: 'c')],
+            serverTime: serverTime,
+          ),
+        ]);
+
+        await syncWith(http);
+
+        expect(http.paths, everyElement('/api/v1/sessions/changes'));
+        expect(
+          http.queries.map((Map<String, Object?> q) => q['cursor']),
+          <Object?>[null, 'page-2', 'page-3'],
+        );
+        expect(
+          http.queries.map((Map<String, Object?> q) => q['since']).toSet(),
+          <Object?>{saved.toIso8601String()},
+          reason: 'every page asks from the same time',
+        );
+        for (final String id in <String>['a', 'b', 'c']) {
+          expect(await store.sessionById(id), isNotNull);
+        }
+        expect(await store.sessionById('gone'), isNull);
+        expect(prefs.getString(sinceKey), serverTime.toIso8601String());
+      },
+    );
+
+    test(
+      'a walk that fails partway keeps the old time and what it applied',
+      () async {
+        await haveSynced(<String>['kept']);
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          sessionChangesJson(
+            sessions: <Map<String, Object?>>[sessionJson(id: 'a')],
+            serverTime: DateTime.utc(2026, 10, 2, 9),
+            nextCursor: 'page-2',
+          ),
+          const NetworkFailure(),
+        ]);
+
+        await syncWith(http);
+
+        expect(
+          prefs.getString(sinceKey),
+          saved.toIso8601String(),
+          reason: 'the next sync repeats the walk from the same time',
+        );
+        expect(await store.sessionById('a'), isNotNull);
       },
     );
 

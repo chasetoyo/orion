@@ -557,9 +557,11 @@ Map<String, Object?> sessionChangesJson({
   List<String> deleted = const <String>[],
   DateTime? serverTime,
   bool resyncRequired = false,
+  String? nextCursor,
 }) {
   return <String, Object?>{
     'resync_required': resyncRequired,
+    'next_cursor': ?nextCursor,
     'server_time': (serverTime ?? DateTime.utc(2026, 10)).toIso8601String(),
     'sessions': sessions,
     'deleted_ids': deleted,
