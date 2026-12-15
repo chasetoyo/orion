@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/pre_start_sheet.dart';
