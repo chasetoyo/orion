@@ -35,8 +35,13 @@ class SessionRow extends ConsumerWidget {
     required this.onTap,
     this.showLayout = true,
     this.grouping = SessionGrouping.none,
+    this.filled = true,
     super.key,
   });
+
+  /// Sits on a filled card. Off, the row is flat with a hairline beneath it,
+  /// for a list that already lives on the page.
+  final bool filled;
 
   final SessionListing listing;
   final VoidCallback onTap;
@@ -58,10 +63,10 @@ class SessionRow extends ConsumerWidget {
     final bool pending = listing is PendingSessionListing;
 
     return Padding(
-      padding: const EdgeInsets.only(
+      padding: EdgeInsets.only(
         left: AppSpacing.gutter,
         right: AppSpacing.gutter,
-        bottom: AppSpacing.sm,
+        bottom: filled ? AppSpacing.sm : 0,
       ),
       child: RlPressable(
         onPressed: onTap,
@@ -74,12 +79,16 @@ class SessionRow extends ConsumerWidget {
             AppSpacing.lg,
             AppSpacing.md + AppSpacing.xxs,
           ),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: const BorderRadius.all(
-              Radius.circular(AppRadii.xl + 2),
-            ),
-          ),
+          decoration: filled
+              ? BoxDecoration(
+                  color: palette.surface,
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(AppRadii.xl + 2),
+                  ),
+                )
+              : BoxDecoration(
+                  border: Border(bottom: BorderSide(color: palette.hairline)),
+                ),
           child: Row(
             children: <Widget>[
               if (pending)

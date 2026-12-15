@@ -52,8 +52,8 @@ class TrackRow extends StatelessWidget {
               children: <Widget>[
                 TrackLayoutMark(
                   config: track.defaultConfig,
-                  size: 64,
-                  height: 56,
+                  size: 88,
+                  height: 72,
                   strokeWidth: 2.2,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,

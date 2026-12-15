@@ -120,16 +120,12 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
       builder: (BuildContext sheet) => RlSheet(
         title: strings.trackLayoutPickerTitle,
         children: <Widget>[
-          RlGroup(
-            children: <Widget>[
-              for (final StoredTrackConfig config in track.configs)
-                RlChoiceRow(
-                  label: config.name,
-                  selected: config.id == current?.id,
-                  onTap: () => Navigator.of(sheet).pop(config.id),
-                ),
-            ],
-          ),
+          for (final StoredTrackConfig config in track.configs)
+            RlChoiceRow(
+              label: config.name,
+              selected: config.id == current?.id,
+              onTap: () => Navigator.of(sheet).pop(config.id),
+            ),
         ],
       ),
     );
@@ -318,7 +314,6 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
                 strokeWidth: 3,
                 padding: AppSpacing.lg,
                 color: palette.accent,
-                halo: palette.accentWash,
                 dot: palette.ink,
               ),
             ),
@@ -525,10 +520,6 @@ class _LayoutCard extends StatelessWidget {
         horizontal: AppSpacing.gutter,
         vertical: AppSpacing.md,
       ),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-      ),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -640,10 +631,6 @@ class _Stats extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-      ),
       child: IntrinsicHeight(
         child: Row(
           children: <Widget>[

@@ -84,6 +84,8 @@ class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
               index: i,
               child: SessionRow(
                 listing: SyncedSessionListing(session: shown[i]),
+                // Flat rows: the list sits on the page, not in cards.
+                filled: false,
                 // The circuit is drawn full-width at the top of this very
                 // screen; repeating it once per row would be the same shape
                 // three times over.
