@@ -160,15 +160,22 @@ class _SummaryBody extends ConsumerWidget {
     return Stack(
       children: <Widget>[
         ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+          // Starts below the floating back and menu row, which sits on the
+          // status bar's inset.
+          padding: EdgeInsets.only(
+            top:
+                MediaQuery.paddingOf(context).top +
+                AppSpacing.md +
+                44 +
+                AppSpacing.lg,
+            bottom: AppSpacing.xxl,
+          ),
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  // Clears the floating back and menu buttons.
-                  const SizedBox(height: AppSpacing.xxl),
                   _Heading(session: session),
                   if (export.failure != null) ...<Widget>[
                     const SizedBox(height: AppSpacing.md),
@@ -393,8 +400,8 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// Three figures in a flat row, hairline-divided. Best lap is already in the
-/// heading, and the rest of the session lives behind the lap times button.
+/// The session's six figures, as a flat grid of two columns, hairline-divided.
+/// No fill: the figures sit on the page the way the track list's rows do.
 class _KeyFigures extends StatelessWidget {
   const _KeyFigures({required this.summary, required this.units});
 
@@ -406,11 +413,28 @@ class _KeyFigures extends StatelessWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? mph = summary.topSpeedMph;
+    final double? g = summary.topAccelG;
+    final double? avgMph = _avgSpeedMph(summary);
     final List<_Stat> stats = <_Stat>[
+      _Stat(
+        RlGlyphs.stopwatch,
+        summary.totalTime?.label ?? '—',
+        strings.sessionSummaryTotalTime,
+      ),
       _Stat(
         RlGlyphs.laps,
         '${summary.lapCount ?? '—'}',
         strings.sessionSummaryLapCount,
+      ),
+      _Stat(
+        RlGlyphs.gauge,
+        mph == null ? '—' : Speed.fromMph(mph).label(units, strings),
+        strings.sessionSummaryTopSpeed,
+      ),
+      _Stat(
+        RlGlyphs.average,
+        avgMph == null ? '—' : Speed.fromMph(avgMph).label(units, strings),
+        strings.summaryAvgSpeed,
       ),
       _Stat(
         RlGlyphs.target,
@@ -418,21 +442,27 @@ class _KeyFigures extends StatelessWidget {
         strings.summaryAvgLap,
       ),
       _Stat(
-        RlGlyphs.gauge,
-        mph == null ? '—' : Speed.fromMph(mph).label(units, strings),
-        strings.sessionSummaryTopSpeed,
+        RlGlyphs.crosshair,
+        g == null ? '—' : strings.summaryGForce(g.toStringAsFixed(1)),
+        strings.summaryMaxG,
       ),
     ];
 
-    return IntrinsicHeight(
-      child: Row(
-        children: <Widget>[
-          for (int i = 0; i < stats.length; i++) ...<Widget>[
-            if (i > 0) VerticalDivider(width: 1, color: palette.hairline),
-            Expanded(child: _StatCell(stat: stats[i])),
-          ],
+    return Column(
+      children: <Widget>[
+        for (int row = 0; row < 3; row++) ...<Widget>[
+          if (row > 0) Divider(height: 1, color: palette.hairline),
+          IntrinsicHeight(
+            child: Row(
+              children: <Widget>[
+                Expanded(child: _StatCell(stat: stats[row * 2])),
+                VerticalDivider(width: 1, color: palette.hairline),
+                Expanded(child: _StatCell(stat: stats[row * 2 + 1])),
+              ],
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Improvement'), findsOneWidget);
   });
 
-  testWidgets('a scored session leads with its best lap and three figures', (
+  testWidgets('a scored session leads with its best lap and six figures', (
     WidgetTester tester,
   ) async {
     await store.upsertSummary(sessionId, summary());
@@ -98,10 +98,13 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // The heading's best lap, then three flat figures.
+    // The heading's best lap, then the six flat figures.
     expect(find.text('1:28.412'), findsOneWidget);
     expect(find.text('best lap'), findsOneWidget);
+    expect(find.text('12:01.840'), findsOneWidget); // total time
     expect(find.text('118 mph'), findsOneWidget); // top speed
+    expect(find.text('Avg speed'), findsOneWidget);
+    expect(find.text('Max G'), findsOneWidget);
 
     // The way in to everything else.
     expect(find.text('Driver score'), findsOneWidget);
@@ -117,12 +120,16 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Driver score'));
     await tester.pumpAndSettle();
     expect(find.byType(SessionScoresScreen), findsOneWidget);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Lap times').first);
     await tester.pumpAndSettle();
     expect(find.byType(LapTimesScreen), findsOneWidget);
