@@ -703,12 +703,6 @@ abstract class AppStrings {
   /// **'My tracks'**
   String get tracksCreatorMine;
 
-  /// No description provided for @tracksFilterTypeSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Track type'**
-  String get tracksFilterTypeSection;
-
   /// No description provided for @tracksFilterClear.
   ///
   /// In en, this message translates to:
@@ -5455,24 +5449,6 @@ abstract class AppStrings {
   /// **'Main'**
   String get wizardLayoutNameHint;
 
-  /// No description provided for @wizardVehicle.
-  ///
-  /// In en, this message translates to:
-  /// **'Vehicle'**
-  String get wizardVehicle;
-
-  /// No description provided for @wizardVehicleBoth.
-  ///
-  /// In en, this message translates to:
-  /// **'Car and kart'**
-  String get wizardVehicleBoth;
-
-  /// No description provided for @wizardVehicleNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose'**
-  String get wizardVehicleNone;
-
   /// No description provided for @wizardShape.
   ///
   /// In en, this message translates to:
@@ -5849,7 +5825,7 @@ abstract class AppStrings {
   ///
   /// In en, this message translates to:
   /// **'{types} · created by you'**
-  String trackCreatedByYou(String types);
+  String get trackCreatedByYou;
 
   /// No description provided for @trackLayoutLabel.
   ///

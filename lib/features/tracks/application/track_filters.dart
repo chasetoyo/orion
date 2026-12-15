@@ -74,14 +74,9 @@ enum TrackCreator {
 
 /// The types a driver may put on a track they authored.
 ///
-/// RC is a real type in the catalog and a real filter, but nobody stands
-/// beside an RC circuit placing a start line on a phone, and a third option is
-/// a third thing to read at a track day. A seeded RC track keeps the type it
-/// already has — the editor only ever toggles what it shows.
-const List<TrackType> authorableTrackTypes = <TrackType>[
-  TrackType.car,
-  TrackType.kart,
-];
+/// Car only, for now: kart and RC stay in the catalog so seeded tracks keep the
+/// type they already have, but the editor never offers them.
+const List<TrackType> authorableTrackTypes = <TrackType>[TrackType.car];
 
 extension TrackTypeLabels on TrackType {
   String label(AppStrings strings) => switch (this) {

@@ -43,6 +43,7 @@ class RlButton extends StatelessWidget {
     this.icon,
     this.isBusy = false,
     this.expand = true,
+    this.labelSize,
     super.key,
   });
 
@@ -60,6 +61,10 @@ class RlButton extends StatelessWidget {
 
   /// Stretch to the available width. Off for inline actions.
   final bool expand;
+
+  /// Overrides the label's size where the default reads too large beside its
+  /// neighbours, such as the actions on a filter sheet.
+  final double? labelSize;
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +132,9 @@ class RlButton extends StatelessWidget {
                             color: enabled || isBusy
                                 ? foreground
                                 : foreground.withValues(alpha: 0.6),
-                            fontSize: compact ? 15 : (expand ? 17 : 16),
+                            fontSize:
+                                labelSize ??
+                                (compact ? 15 : (expand ? 17 : 16)),
                             fontWeight: compact
                                 ? FontWeight.w600
                                 : FontWeight.w700,

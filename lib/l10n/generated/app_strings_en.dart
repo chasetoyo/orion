@@ -352,8 +352,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get tracksCreatorMine => 'My tracks';
 
-  @override
-  String get tracksFilterTypeSection => 'Track type';
 
   @override
   String get tracksFilterClear => 'Clear filters';
@@ -3129,14 +3127,8 @@ class AppStringsEn extends AppStrings {
   @override
   String get wizardLayoutNameHint => 'Main';
 
-  @override
-  String get wizardVehicle => 'Vehicle';
 
-  @override
-  String get wizardVehicleBoth => 'Car and kart';
 
-  @override
-  String get wizardVehicleNone => 'Choose';
 
   @override
   String get wizardShape => 'Shape';
@@ -3348,9 +3340,7 @@ class AppStringsEn extends AppStrings {
   String get trackYourTrack => 'Your track';
 
   @override
-  String trackCreatedByYou(String types) {
-    return '$types · created by you';
-  }
+  String get trackCreatedByYou => 'Created by you';
 
   @override
   String get trackLayoutLabel => 'Layout';
@@ -3418,7 +3408,7 @@ class AppStringsEn extends AppStrings {
   String get trackMenuAddLayout => 'Add a layout';
 
   @override
-  String get trackMenuEditTrack => 'Track name and vehicle';
+  String get trackMenuEditTrack => 'Track name';
 
   @override
   String get trackMenuDeleteTrack => 'Delete track';

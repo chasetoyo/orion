@@ -27,7 +27,6 @@ import '../../lap_timer/application/selected_track_controller.dart';
 import '../../settings/application/units_controller.dart';
 import '../../shell/shell_tab.dart';
 import '../application/outline_trace.dart';
-import '../application/track_filters.dart';
 import '../application/track_removal_controller.dart';
 import '../application/track_sessions.dart';
 import '../application/track_wizard_controller.dart';
@@ -80,10 +79,7 @@ class TrackDetailScreen extends ConsumerWidget {
   }
 
   static String eyebrowOf(StoredTrack track, AppStrings strings) {
-    return <String>[
-      if (track.country != null) track.country!,
-      for (final TrackType type in track.allTypes) type.label(strings),
-    ].join(' · ');
+    return <String>[if (track.country != null) track.country!].join(' · ');
   }
 }
 
@@ -399,9 +395,6 @@ class _Title extends StatelessWidget {
     final TextStyle? muted = context.typography.bodyMedium?.copyWith(
       color: palette.inkMuted,
     );
-    final String types = <String>[
-      for (final TrackType type in track.allTypes) type.label(strings),
-    ].join(' · ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,7 +428,7 @@ class _Title extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Flexible(
                 child: Text(
-                  strings.trackCreatedByYou(types),
+                  strings.trackCreatedByYou,
                   style: muted,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

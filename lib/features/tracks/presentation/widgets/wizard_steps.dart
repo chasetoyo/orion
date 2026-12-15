@@ -7,7 +7,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../services/api/models/api_track.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_choice_row.dart';
 import '../../../../widgets/rl_glyph.dart';
@@ -18,7 +17,6 @@ import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_text_field.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/outline_trace.dart';
-import '../../application/track_filters.dart';
 import '../../application/track_wizard_controller.dart';
 import 'wizard_map.dart';
 
@@ -81,14 +79,6 @@ String? directionLabel(TrackWizardState state, AppStrings strings) {
       : strings.wizardAnticlockwise;
 }
 
-String vehicleLabel(List<TrackType> types, AppStrings strings) {
-  if (types.contains(TrackType.car) && types.contains(TrackType.kart)) {
-    return strings.wizardVehicleBoth;
-  }
-  if (types.isEmpty) return strings.wizardVehicleNone;
-  return types.first.label(strings);
-}
-
 /// The body of whichever step [state] is on.
 class WizardStepBody extends StatelessWidget {
   const WizardStepBody({
@@ -140,36 +130,6 @@ class _Basics extends StatelessWidget {
   final TrackWizardController controller;
   final TextEditingController trackName;
   final TextEditingController? layoutName;
-
-  Future<void> _pickVehicle(BuildContext context) async {
-    final AppStrings strings = context.strings;
-    final List<List<TrackType>> options = <List<TrackType>>[
-      const <TrackType>[TrackType.car],
-      const <TrackType>[TrackType.kart],
-      const <TrackType>[TrackType.car, TrackType.kart],
-    ];
-    final List<TrackType>? picked = await showRlSheet<List<TrackType>>(
-      context: context,
-      builder: (BuildContext sheet) => RlSheet(
-        title: strings.wizardVehicle,
-        children: <Widget>[
-          RlGroup(
-            children: <Widget>[
-              for (final List<TrackType> option in options)
-                RlChoiceRow(
-                  label: vehicleLabel(option, strings),
-                  selected:
-                      vehicleLabel(state.types, strings) ==
-                      vehicleLabel(option, strings),
-                  onTap: () => Navigator.of(sheet).pop(option),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-    if (picked != null) controller.setTypes(picked);
-  }
 
   Future<void> _pickShape(BuildContext context) async {
     final AppStrings strings = context.strings;
@@ -227,12 +187,6 @@ class _Basics extends StatelessWidget {
         ],
         RlGroup(
           children: <Widget>[
-            if (state.target.asksForTrack)
-              RlListRow(
-                label: strings.wizardVehicle,
-                value: vehicleLabel(state.types, strings),
-                onTap: () => _pickVehicle(context),
-              ),
             if (state.target.asksForLayout)
               RlListRow(
                 label: strings.wizardShape,
@@ -828,12 +782,6 @@ class _Review extends ConsumerWidget {
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  Text(
-                    vehicleLabel(state.types, strings),
-                    style: context.typography.bodyMedium?.copyWith(
-                      color: palette.inkMuted,
                     ),
                   ),
                 ],
