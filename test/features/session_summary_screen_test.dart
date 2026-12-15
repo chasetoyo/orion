@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Improvement'), findsOneWidget);
   });
 
-  testWidgets('a scored session leads with its best lap and six figures', (
+  testWidgets('a scored session leads with its best lap and three figures', (
     WidgetTester tester,
   ) async {
     await store.upsertSummary(sessionId, summary());
@@ -98,13 +98,10 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // The hero line, then the stats card.
+    // The heading's best lap, then three flat figures.
     expect(find.text('1:28.412'), findsOneWidget);
     expect(find.text('best lap'), findsOneWidget);
-    expect(find.text('12:01.840'), findsOneWidget); // total time
     expect(find.text('118 mph'), findsOneWidget); // top speed
-    expect(find.text('Avg speed'), findsOneWidget);
-    expect(find.text('Max G'), findsOneWidget);
 
     // The way in to everything else.
     expect(find.text('Driver score'), findsOneWidget);
@@ -141,7 +138,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(RlIconButton).last);
+    // The action button sits on the top row, ahead of the back button.
+    await tester.tap(find.byType(RlIconButton).first);
     await tester.pumpAndSettle();
 
     expect(find.text('How scores are calculated'), findsOneWidget);

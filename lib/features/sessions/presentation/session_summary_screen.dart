@@ -13,6 +13,7 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/database/stored_session.dart';
+import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
@@ -161,17 +162,20 @@ class _SummaryBody extends ConsumerWidget {
         ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
           children: <Widget>[
-            _Hero(session: session),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  // Clears the floating back and menu buttons.
+                  const SizedBox(height: AppSpacing.xxl),
                   _Heading(session: session),
                   if (export.failure != null) ...<Widget>[
                     const SizedBox(height: AppSpacing.md),
                     RlNotice(message: strings.sessionExportFailed),
                   ],
+                  const SizedBox(height: AppSpacing.lg),
+                  _Hero(session: session),
                   const SizedBox(height: AppSpacing.lg),
                   switch (summary) {
                     null => _Unscored(session: session),
@@ -185,7 +189,7 @@ class _SummaryBody extends ConsumerWidget {
                         units: units,
                         wallClock: _wallClockOf(session),
                       ),
-                    final StoredSessionSummary s => _StatsCard(
+                    final StoredSessionSummary s => _KeyFigures(
                       summary: s,
                       units: units,
                     ),
@@ -201,11 +205,7 @@ class _SummaryBody extends ConsumerWidget {
                   AppSpacing.page,
                   0,
                 ),
-                child: _NavRows(
-                  sessionId: sessionId,
-                  summary: summary,
-                  lapCount: summary.lapCount,
-                ),
+                child: _NavRows(sessionId: sessionId, summary: summary),
               ),
           ],
         ),
@@ -309,7 +309,8 @@ class _SummaryBody extends ConsumerWidget {
 
 enum _MenuChoice { export, delete }
 
-/// The layout's outline, large, with the start point marked.
+/// The layout's outline, large, with the start point marked. The track list
+/// draws its layouts the same way, so the page reads as one family.
 class _Hero extends ConsumerWidget {
   const _Hero({required this.session});
 
@@ -318,19 +319,15 @@ class _Hero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxl + AppSpacing.lg),
-      child: Center(
-        child: TrackLayoutMark(
-          config: ref.watch(trackConfigsByIdProvider)[session.trackConfigId],
-          size: 300,
-          height: 132,
-          strokeWidth: 3,
-          padding: AppSpacing.lg,
-          color: palette.accent,
-          halo: palette.accentWash,
-          dot: palette.ink,
-        ),
+    return Center(
+      child: TrackLayoutMark(
+        config: ref.watch(trackConfigsByIdProvider)[session.trackConfigId],
+        size: 320,
+        height: 200,
+        strokeWidth: 3,
+        padding: AppSpacing.md,
+        color: palette.accent,
+        dot: palette.ink,
       ),
     );
   }
@@ -356,7 +353,6 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const SizedBox(height: AppSpacing.lg),
         Text(
           session.trackName ?? strings.sessionsUnknownTrack,
           style: context.typography.headlineLarge,
@@ -397,9 +393,10 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// Six figures in a two-column card, hairline-separated.
-class _StatsCard extends StatelessWidget {
-  const _StatsCard({required this.summary, required this.units});
+/// Three figures in a flat row, hairline-divided. Best lap is already in the
+/// heading, and the rest of the session lives behind the lap times button.
+class _KeyFigures extends StatelessWidget {
+  const _KeyFigures({required this.summary, required this.units});
 
   final StoredSessionSummary summary;
   final UnitSystem units;
@@ -409,29 +406,11 @@ class _StatsCard extends StatelessWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? mph = summary.topSpeedMph;
-    final double? g = summary.topAccelG;
     final List<_Stat> stats = <_Stat>[
-      _Stat(
-        RlGlyphs.stopwatch,
-        summary.totalTime?.label ?? '—',
-        strings.sessionSummaryTotalTime,
-      ),
       _Stat(
         RlGlyphs.laps,
         '${summary.lapCount ?? '—'}',
         strings.sessionSummaryLapCount,
-      ),
-      _Stat(
-        RlGlyphs.gauge,
-        mph == null ? '—' : Speed.fromMph(mph).label(units, strings),
-        strings.sessionSummaryTopSpeed,
-      ),
-      _Stat(
-        RlGlyphs.average,
-        _avgSpeedMph(summary) == null
-            ? '—'
-            : Speed.fromMph(_avgSpeedMph(summary)!).label(units, strings),
-        strings.summaryAvgSpeed,
       ),
       _Stat(
         RlGlyphs.target,
@@ -439,32 +418,20 @@ class _StatsCard extends StatelessWidget {
         strings.summaryAvgLap,
       ),
       _Stat(
-        RlGlyphs.crosshair,
-        g == null ? '—' : strings.summaryGForce(g.toStringAsFixed(1)),
-        strings.summaryMaxG,
+        RlGlyphs.gauge,
+        mph == null ? '—' : Speed.fromMph(mph).label(units, strings),
+        strings.sessionSummaryTopSpeed,
       ),
     ];
 
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-      child: ColoredBox(
-        color: palette.surface,
-        child: Column(
-          children: <Widget>[
-            for (int row = 0; row < 3; row++) ...<Widget>[
-              if (row > 0) Divider(height: 1, color: palette.hairline),
-              IntrinsicHeight(
-                child: Row(
-                  children: <Widget>[
-                    Expanded(child: _StatCell(stat: stats[row * 2])),
-                    VerticalDivider(width: 1, color: palette.hairline),
-                    Expanded(child: _StatCell(stat: stats[row * 2 + 1])),
-                  ],
-                ),
-              ),
-            ],
+    return IntrinsicHeight(
+      child: Row(
+        children: <Widget>[
+          for (int i = 0; i < stats.length; i++) ...<Widget>[
+            if (i > 0) VerticalDivider(width: 1, color: palette.hairline),
+            Expanded(child: _StatCell(stat: stats[i])),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -496,7 +463,10 @@ class _StatCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.md,
+        horizontal: AppSpacing.sm,
+      ),
       child: Row(
         children: <Widget>[
           RlGlyph(stat.glyph, size: 18, color: palette.accent),
@@ -526,17 +496,13 @@ class _StatCell extends StatelessWidget {
   }
 }
 
-/// Driver score, lap times and coaching — plain rows on the canvas.
+/// The next thing to do with a session: lap times as the one primary action,
+/// then the score and coaching as plain rows beneath it.
 class _NavRows extends StatelessWidget {
-  const _NavRows({
-    required this.sessionId,
-    required this.summary,
-    required this.lapCount,
-  });
+  const _NavRows({required this.sessionId, required this.summary});
 
   final String sessionId;
   final StoredSessionSummary summary;
-  final int? lapCount;
 
   @override
   Widget build(BuildContext context) {
@@ -544,19 +510,18 @@ class _NavRows extends StatelessWidget {
     final double? score = summary.scoreOverall;
     return Column(
       children: <Widget>[
+        RlButton(
+          label: strings.summaryLapTimes,
+          onPressed: () =>
+              Navigator.of(context).push(LapTimesScreen.route(sessionId)),
+        ),
+        const SizedBox(height: AppSpacing.md),
         RlListRow(
           label: strings.summaryDriverScore,
           glyph: RlGlyphs.gauge,
           value: score?.toStringAsFixed(1),
           onTap: () =>
               Navigator.of(context).push(SessionScoresScreen.route(sessionId)),
-        ),
-        RlListRow(
-          label: strings.summaryLapTimes,
-          glyph: RlGlyphs.laps,
-          value: lapCount == null ? null : strings.summaryLapCount(lapCount!),
-          onTap: () =>
-              Navigator.of(context).push(LapTimesScreen.route(sessionId)),
         ),
         RlListRow(
           label: strings.summaryCoaching,
