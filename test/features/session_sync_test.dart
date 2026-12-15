@@ -55,10 +55,10 @@ void main() {
     return container;
   }
 
-  Future<void> syncWith(ScriptedHttpService http, {DateTime? now}) {
+  Future<void> syncWith(ScriptedHttpService http) {
     return containerFor(
       http,
-    ).read(sessionSyncControllerProvider.notifier).sync(now: now);
+    ).read(sessionSyncControllerProvider.notifier).sync();
   }
 
   setUp(() {
@@ -70,7 +70,7 @@ void main() {
 
   test('a cold start fetches everything and stores it', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
     ]);
 
@@ -86,7 +86,7 @@ void main() {
 
   test('never sends updated_after, on any sync', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
     ]);
     final ProviderContainer container = containerFor(http);
@@ -94,15 +94,15 @@ void main() {
       sessionSyncControllerProvider.notifier,
     );
 
-    await controller.sync(now: DateTime.utc(2026, 9, 7, 18));
+    await controller.sync();
 
     final ScriptedHttpService second = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
     ]);
-    await containerFor(second)
-        .read(sessionSyncControllerProvider.notifier)
-        .sync(now: DateTime.utc(2026, 9, 7, 18, 1));
+    await containerFor(
+      second,
+    ).read(sessionSyncControllerProvider.notifier).sync();
 
     // A delta hard-filters deleted rows, so it can only ever add or change
     // one. Asking for it at all would make a deletion invisible.
@@ -112,7 +112,7 @@ void main() {
 
   test('pages until a short page comes back', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       _page(_fullPage()),
       _page(<Map<String, Object?>>[
         sessionJson(id: 'last-session', status: 'active'),
@@ -128,7 +128,7 @@ void main() {
 
   test('survives the same session appearing on two pages', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       _page(<Map<String, Object?>>[
         ...List<Map<String, Object?>>.generate(
           SessionsApi.pageSize - 1,
@@ -156,7 +156,7 @@ void main() {
     ]);
 
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       const NetworkFailure(),
     ]);
     final ProviderContainer container = containerFor(http);
@@ -172,7 +172,7 @@ void main() {
 
   test('a failure midway through paging discards the partial result', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       _page(_fullPage()),
       const ServerFailure(statusCode: 500),
     ]);
@@ -184,7 +184,7 @@ void main() {
 
   test('a session with a null track_config_id still syncs', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       _page(<Map<String, Object?>>[
         sessionJson(trackConfigId: null, status: 'active'),
       ]),
@@ -199,7 +199,7 @@ void main() {
 
   test('overlapping calls do not double-fetch', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const NotFoundFailure(),
+      sessionChangesJson(resyncRequired: true),
       _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
     ]);
     final ProviderContainer container = containerFor(http);
@@ -219,7 +219,7 @@ void main() {
   group('the embedded card projection', () {
     test('is stored without a second request per row', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const NotFoundFailure(),
+        sessionChangesJson(resyncRequired: true),
         _page(<Map<String, Object?>>[sessionJson(summary: summaryBriefJson())]),
       ]);
 
@@ -236,7 +236,7 @@ void main() {
 
     test('does not claim to be the full analysis', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const NotFoundFailure(),
+        sessionChangesJson(resyncRequired: true),
         _page(<Map<String, Object?>>[sessionJson(summary: summaryBriefJson())]),
       ]);
 
@@ -260,7 +260,7 @@ void main() {
       );
 
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const NotFoundFailure(),
+        sessionChangesJson(resyncRequired: true),
         _page(<Map<String, Object?>>[sessionJson(summary: summaryBriefJson())]),
       ]);
       await syncWith(http);
@@ -275,7 +275,7 @@ void main() {
 
     test('a session still being analysed carries no summary at all', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const NotFoundFailure(),
+        sessionChangesJson(resyncRequired: true),
         _page(<Map<String, Object?>>[sessionJson(summaryStatus: 'processing')]),
       ]);
 
@@ -289,7 +289,7 @@ void main() {
 
     test('a withheld overall score is analysed, not still running', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const NotFoundFailure(),
+        sessionChangesJson(resyncRequired: true),
         _page(<Map<String, Object?>>[
           sessionJson(
             summary: summaryBriefJson(
@@ -309,7 +309,7 @@ void main() {
 
     test('a re-score keeps the previous numbers on screen', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const NotFoundFailure(),
+        sessionChangesJson(resyncRequired: true),
         _page(<Map<String, Object?>>[
           sessionJson(summaryStatus: 'processing', summary: summaryBriefJson()),
         ]),
@@ -328,7 +328,7 @@ void main() {
 
     test('an exhausted failure is stalled, and a first one is not', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const NotFoundFailure(),
+        sessionChangesJson(resyncRequired: true),
         _page(<Map<String, Object?>>[
           sessionJson(
             id: 'retrying',
@@ -352,16 +352,14 @@ void main() {
 
   group('deletion reconciliation', () {
     test('a session deleted upstream goes on the very next sync', () async {
-      final DateTime firstRun = DateTime.utc(2026, 9, 7, 18, 30);
       await syncWith(
         ScriptedHttpService(<Object?>[
-          const NotFoundFailure(),
+          sessionChangesJson(resyncRequired: true),
           _page(<Map<String, Object?>>[
             sessionJson(id: 'stays'),
             sessionJson(id: 'vanishes'),
           ]),
         ]),
-        now: firstRun,
       );
       expect(await store.count(), 2);
 
@@ -369,10 +367,9 @@ void main() {
       // more, because there is nothing else the sync could have been doing.
       await syncWith(
         ScriptedHttpService(<Object?>[
-          const NotFoundFailure(),
+          sessionChangesJson(resyncRequired: true),
           _page(<Map<String, Object?>>[sessionJson(id: 'stays')]),
         ]),
-        now: firstRun.add(const Duration(minutes: 1)),
       );
 
       expect(await store.count(), 1);
@@ -382,10 +379,9 @@ void main() {
     test('a sync keeps the detailed summaries it already has', () async {
       await syncWith(
         ScriptedHttpService(<Object?>[
-          const NotFoundFailure(),
+          sessionChangesJson(resyncRequired: true),
           _page(<Map<String, Object?>>[sessionJson()]),
         ]),
-        now: DateTime.utc(2026, 9, 7, 18, 30),
       );
       await store.upsertSummary(
         sessionId,
@@ -394,10 +390,9 @@ void main() {
 
       await syncWith(
         ScriptedHttpService(<Object?>[
-          const NotFoundFailure(),
+          sessionChangesJson(resyncRequired: true),
           _page(<Map<String, Object?>>[sessionJson()]),
         ]),
-        now: DateTime.utc(2026, 9, 8, 18, 30),
       );
 
       final StoredSession? stored = await store.sessionById(sessionId);
@@ -409,7 +404,7 @@ void main() {
   group('refreshManually', () {
     test('issues a real request on the first call', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        const NotFoundFailure(),
+        sessionChangesJson(resyncRequired: true),
         _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
       ]);
       final ProviderContainer container = containerFor(http);
@@ -430,7 +425,7 @@ void main() {
       'a second call inside the cooldown issues no request, but still completes',
       () async {
         final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          const NotFoundFailure(),
+          sessionChangesJson(resyncRequired: true),
           _page(<Map<String, Object?>>[sessionJson(status: 'active')]),
         ]);
         final ProviderContainer container = containerFor(http);
@@ -450,123 +445,143 @@ void main() {
   });
 
   group('change feed', () {
-    const String cursorSince = 'sessions.changeCursor.since';
-    const String cursorAfter = 'sessions.changeCursor.afterId';
-    const String lastFull = 'sessions.lastFullSyncAt';
-    final DateTime now = DateTime.utc(2026, 10, 2, 9);
-
-    Future<void> haveCursor() async {
-      await prefs.setString(cursorSince, '2026-10-01T00:00:00.000Z');
-      await prefs.setString(cursorAfter, 'session-z');
-      await prefs.setString(
-        lastFull,
-        now.subtract(const Duration(days: 1)).toIso8601String(),
-      );
-    }
+    const String sinceKey = 'sessions.changeSince';
+    final DateTime saved = DateTime.utc(2026, 10, 1, 12);
 
     Future<void> haveSessions(List<String> ids) =>
         store.upsertSessions(<ApiSession>[
           for (final String id in ids) ApiSession.fromJson(sessionJson(id: id)),
         ]);
 
+    Future<void> haveSynced(List<String> ids) async {
+      await haveSessions(ids);
+      await prefs.setString(sinceKey, saved.toIso8601String());
+    }
+
     test(
-      'a cold start walks the feed, keeps what is live, and keeps the cursor',
+      'a first sync asks without a time, rebuilds from the list and keeps the '
+      'server time from before the list',
       () async {
+        final DateTime serverTime = DateTime.utc(2026, 10, 2, 9);
         final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-          sessionChangesJson(
-            sessions: <Map<String, Object?>>[
-              sessionJson(id: 'a'),
-              sessionJson(id: 'b'),
-            ],
-            nextSince: DateTime.utc(2026, 9),
-            nextAfterId: 'b',
-            hasMore: true,
-          ),
-          sessionChangesJson(
-            sessions: <Map<String, Object?>>[sessionJson(id: 'c')],
-            deleted: <String>['b'],
-            nextSince: DateTime.utc(2026, 9, 30),
-            nextAfterId: 'c',
-          ),
+          sessionChangesJson(resyncRequired: true, serverTime: serverTime),
+          _page(<Map<String, Object?>>[sessionJson(id: 'a')]),
         ]);
 
-        await syncWith(http, now: now);
+        await syncWith(http);
 
-        expect(http.paths, everyElement('/api/v1/sessions/changes'));
+        expect(http.paths, <String>[
+          '/api/v1/sessions/changes',
+          '/api/v1/sessions',
+        ]);
         expect(http.queries.first.containsKey('since'), isFalse);
-        expect(http.queries[1]['since'], '2026-09-01T00:00:00.000Z');
-        expect(http.queries[1]['after_id'], 'b');
         expect(await store.sessionById('a'), isNotNull);
-        expect(
-          await store.sessionById('b'),
-          isNull,
-          reason: 'deleted on another device',
-        );
-        expect(await store.sessionById('c'), isNotNull);
-        expect(prefs.getString(cursorSince), '2026-09-30T00:00:00.000Z');
-        expect(prefs.getString(cursorAfter), 'c');
+        expect(prefs.getString(sinceKey), serverTime.toIso8601String());
       },
     );
 
-    test('with a cursor, only what changed is applied', () async {
-      await haveCursor();
-      await haveSessions(<String>['kept', 'gone']);
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        sessionChangesJson(
-          sessions: <Map<String, Object?>>[sessionJson(id: 'new')],
-          deleted: <String>['gone'],
-          nextSince: DateTime.utc(2026, 10, 2),
-          nextAfterId: 'new',
-        ),
-      ]);
-
-      await syncWith(http, now: now);
-
-      expect(http.queries.single['since'], '2026-10-01T00:00:00.000Z');
-      expect(http.queries.single['after_id'], 'session-z');
-      expect(
-        await store.sessionById('kept'),
-        isNotNull,
-        reason: 'untouched, not re-listed',
-      );
-      expect(await store.sessionById('gone'), isNull);
-      expect(await store.sessionById('new'), isNotNull);
-      expect(prefs.getString(cursorAfter), 'new');
-    });
-
     test(
-      'a week after the last rebuild, the cache is rebuilt from the start',
+      'with a saved time, one request applies the changes and the deletions',
       () async {
-        await haveCursor();
-        await prefs.setString(
-          lastFull,
-          now.subtract(const Duration(days: 8)).toIso8601String(),
-        );
-        await haveSessions(<String>['stale']);
+        await haveSynced(<String>['kept', 'gone']);
+        final DateTime serverTime = DateTime.utc(2026, 10, 2, 9);
         final ScriptedHttpService http = ScriptedHttpService(<Object?>[
           sessionChangesJson(
-            sessions: <Map<String, Object?>>[sessionJson(id: 'fresh')],
+            sessions: <Map<String, Object?>>[sessionJson(id: 'new')],
+            deleted: <String>['gone'],
+            serverTime: serverTime,
           ),
         ]);
 
-        await syncWith(http, now: now);
+        await syncWith(http);
 
-        expect(http.queries.single.containsKey('since'), isFalse);
+        expect(http.paths, <String>['/api/v1/sessions/changes']);
+        expect(http.queries.single['since'], saved.toIso8601String());
         expect(
-          await store.sessionById('stale'),
-          isNull,
-          reason: 'drift is bounded to a week',
+          await store.sessionById('kept'),
+          isNotNull,
+          reason: 'untouched, not re-listed',
         );
+        expect(await store.sessionById('gone'), isNull);
+        expect(await store.sessionById('new'), isNotNull);
+        expect(prefs.getString(sinceKey), serverTime.toIso8601String());
+      },
+    );
+
+    test('the next since is the server time, not the phone clock', () async {
+      await haveSynced(<String>['kept']);
+      final DateTime serverTime = DateTime.utc(2026, 10, 1, 12, 5);
+
+      await syncWith(
+        ScriptedHttpService(<Object?>[
+          sessionChangesJson(serverTime: serverTime),
+        ]),
+      );
+
+      expect(prefs.getString(sinceKey), serverTime.toIso8601String());
+    });
+
+    test(
+      'a server that says to resync replaces the catalog, even with a saved time',
+      () async {
+        await haveSynced(<String>['stale']);
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          sessionChangesJson(resyncRequired: true),
+          _page(<Map<String, Object?>>[sessionJson(id: 'fresh')]),
+        ]);
+
+        await syncWith(http);
+
+        expect(http.queries.first['since'], saved.toIso8601String());
+        expect(await store.sessionById('stale'), isNull);
         expect(await store.sessionById('fresh'), isNotNull);
       },
     );
 
+    test('a saved time over an empty catalog is not trusted', () async {
+      // A schema upgrade rebuilds the database but leaves preferences alone.
+      await prefs.setString(sinceKey, saved.toIso8601String());
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionChangesJson(resyncRequired: true),
+        _page(<Map<String, Object?>>[sessionJson(id: 'a')]),
+      ]);
+
+      await syncWith(http);
+
+      expect(http.queries.first.containsKey('since'), isFalse);
+      expect(await store.sessionById('a'), isNotNull);
+    });
+
+    test('a failed sync keeps the saved time', () async {
+      await haveSynced(<String>['kept']);
+
+      await syncWith(
+        ScriptedHttpService(<Object?>[const ServerFailure(statusCode: 500)]),
+      );
+
+      expect(prefs.getString(sinceKey), saved.toIso8601String());
+      expect(await store.sessionById('kept'), isNotNull);
+    });
+
+    test('a failure while listing leaves the catalog and time alone', () async {
+      await haveSynced(<String>['kept']);
+
+      await syncWith(
+        ScriptedHttpService(<Object?>[
+          sessionChangesJson(resyncRequired: true),
+          const NetworkFailure(),
+        ]),
+      );
+
+      expect(await store.sessionById('kept'), isNotNull);
+      expect(prefs.getString(sinceKey), saved.toIso8601String());
+    });
+
     test(
       'a session re-scored on the server demotes the cached analysis',
       () async {
-        await haveCursor();
+        await haveSynced(<String>[sessionId]);
         final DateTime scored = DateTime.utc(2026, 9, 20, 14, 30);
-        await haveSessions(<String>[sessionId]);
         await store.upsertSummary(
           sessionId,
           ApiSessionSummary.fromJson(
@@ -596,10 +611,10 @@ void main() {
               ],
             ),
           ]),
-          now: now,
         );
 
-        // The same stamp: nothing was recomputed, so the analysis is kept.
+        // The same stamp, as the one-minute overlap resends it: nothing was
+        // recomputed, so the analysis is kept.
         await deliver(scored);
         expect(
           (await store.sessionById(sessionId))!.summary!.isDetailed,
@@ -620,7 +635,7 @@ void main() {
     );
 
     test('live views refetch only when something changed', () async {
-      await haveCursor();
+      await haveSynced(<String>['kept']);
       final ProviderContainer container = containerFor(
         ScriptedHttpService(<Object?>[
           sessionChangesJson(),
@@ -631,9 +646,9 @@ void main() {
         sessionSyncControllerProvider.notifier,
       );
 
-      await controller.sync(now: now);
+      await controller.sync();
       expect(container.read(sessionDataVersionProvider), 0);
-      await controller.sync(now: now);
+      await controller.sync();
       expect(container.read(sessionDataVersionProvider), 1);
     });
   });

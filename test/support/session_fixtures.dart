@@ -551,21 +551,17 @@ ApiSession session({
 ApiSessionSummary summary({String id = sessionId}) =>
     ApiSessionSummary.fromJson(summaryJson(id: id));
 
-/// One page of `GET /api/v1/sessions/changes`.
+/// `GET /api/v1/sessions/changes`.
 Map<String, Object?> sessionChangesJson({
   List<Map<String, Object?>> sessions = const <Map<String, Object?>>[],
   List<String> deleted = const <String>[],
-  DateTime? nextSince,
-  String? nextAfterId,
-  bool hasMore = false,
+  DateTime? serverTime,
+  bool resyncRequired = false,
 }) {
   return <String, Object?>{
+    'resync_required': resyncRequired,
+    'server_time': (serverTime ?? DateTime.utc(2026, 10)).toIso8601String(),
     'sessions': sessions,
-    'deleted': <Map<String, Object?>>[
-      for (final String id in deleted) <String, Object?>{'id': id},
-    ],
-    'next_since': (nextSince ?? DateTime.utc(2026, 10)).toIso8601String(),
-    'next_after_id': ?nextAfterId,
-    'has_more': hasMore,
+    'deleted_ids': deleted,
   };
 }

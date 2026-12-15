@@ -49,29 +49,25 @@ final StateProvider<int> sessionDataVersionProvider = StateProvider<int>(
 /// refresh. Not during `bootstrap`: the endpoints are authenticated and there
 /// is no token yet.
 ///
-/// **Incremental, from the change feed.** `GET /sessions/changes` returns what
-/// was created, changed or deleted since a cursor — deletions as tombstones,
-/// re-scored sessions as changes — so a session removed or recalculated on
-/// another device reaches this one without re-listing everything. A device
-/// with no cursor walks the feed from the beginning, which both fills the
-/// cache and yields the cursor; so does a weekly rebuild, which bounds how long
-/// any drift between cache and server can survive.
+/// **One request, from the last sync.** `GET /sessions/changes?since=` returns
+/// what was created, changed or deleted since — deletions as ids, re-scored
+/// sessions as changes — so a session removed or recalculated on another device
+/// reaches this one without re-listing anything. `since` is the `server_time`
+/// the previous response carried, saved as given: the phone's clock is never
+/// involved, so a wrong one cannot make the sync skip a change.
+///
+/// **When the server cannot vouch for a delta** — nothing saved yet (first run,
+/// fresh sign-in), too long since the last sync for deletions to still be
+/// kept, or too much changed — it says `resync_required` and the catalog is
+/// rebuilt from the full listing. There is no schedule for that: a rebuild
+/// happens when the server says the delta is unsafe, not on a timer.
 ///
 /// **There is no summary backfill here.** Each session arrives with the brief a
 /// row renders. The full analysis is one call per session, made when a driver
 /// opens one. When a brief arrives stamped later than the cached analysis, the
 /// store demotes the cached copy so that call is made again.
-///
-/// A Perseus without the change feed answers 404, and the sync falls back to
-/// the full listing it always did.
 class SessionSyncController extends Notifier<SessionSyncState> {
-  static const String _lastSyncedKey = 'sessions.lastSyncedAt';
-  static const String _cursorSinceKey = 'sessions.changeCursor.since';
-  static const String _cursorAfterKey = 'sessions.changeCursor.afterId';
-  static const String _lastFullKey = 'sessions.lastFullSyncAt';
-
-  /// How often the cache is rebuilt from scratch even with a good cursor.
-  static const Duration fullRebuildInterval = Duration(days: 7);
+  static const String _sinceKey = 'sessions.changeSince';
 
   bool _running = false;
   final ManualRefreshThrottle _manualRefreshThrottle = ManualRefreshThrottle();
@@ -83,29 +79,15 @@ class SessionSyncController extends Notifier<SessionSyncState> {
   @override
   SessionSyncState build() => const SessionSyncState();
 
-  Future<void> sync({DateTime? now}) async {
+  Future<void> sync() async {
     if (_running) return;
     _running = true;
     state = const SessionSyncState(isSyncing: true);
-    final DateTime moment = now ?? DateTime.now().toUtc();
     try {
-      final _Cursor? cursor = _readCursor();
-      final DateTime? lastFull = DateTime.tryParse(
-        _prefs.getString(_lastFullKey) ?? '',
-      );
-      final bool rebuild =
-          cursor == null ||
-          lastFull == null ||
-          moment.difference(lastFull) >= fullRebuildInterval;
-
-      final Result<bool> result = rebuild
-          ? await _rebuild(moment)
-          : await _catchUp(cursor);
-      switch (result) {
+      switch (await _run()) {
         case Err<bool>(:final AppFailure failure):
           state = SessionSyncState(failure: failure);
         case Ok<bool>(value: final bool changed):
-          await _prefs.setString(_lastSyncedKey, moment.toIso8601String());
           if (changed) ref.read(sessionDataVersionProvider.notifier).state++;
           state = const SessionSyncState();
       }
@@ -120,75 +102,42 @@ class SessionSyncController extends Notifier<SessionSyncState> {
       await Future<void>.delayed(const Duration(milliseconds: 700));
       return;
     }
-    await sync(now: moment);
+    await sync();
   }
 
-  /// Applies every page after [cursor], saving the cursor after each one so an
-  /// interrupted catch-up resumes where it stopped rather than from the start.
-  Future<Result<bool>> _catchUp(_Cursor cursor) async {
-    _Cursor at = cursor;
-    bool changed = false;
-    while (true) {
-      final Result<ApiSessionChanges> page = await _api.sessionChanges(
-        since: at.since,
-        afterId: at.afterId,
-      );
-      switch (page) {
-        case Err<ApiSessionChanges>(failure: final NotFoundFailure _):
-          return _legacyRebuild();
-        case Err<ApiSessionChanges>(:final AppFailure failure):
-          return Err<bool>(failure);
-        case Ok<ApiSessionChanges>(:final ApiSessionChanges value):
-          await _store.applyChanges(value.sessions, value.deletedIds);
-          changed |= value.sessions.isNotEmpty || value.deletedIds.isNotEmpty;
-          at = _Cursor.after(value) ?? at;
-          await _writeCursor(at);
-          if (!value.hasMore) return Ok<bool>(changed);
-      }
+  Future<Result<bool>> _run() async {
+    // A saved time over an empty catalog is a cache that was wiped — a schema
+    // upgrade rebuilds the database — and a delta onto nothing would leave the
+    // driver with only what changed lately. An account that truly has no
+    // sessions pays for one empty list.
+    final DateTime? since = await _store.count() == 0 ? null : _readSince();
+    switch (await _api.sessionChanges(since: since)) {
+      case Err<ApiSessionChanges>(:final AppFailure failure):
+        return Err<bool>(failure);
+      case Ok<ApiSessionChanges>(:final ApiSessionChanges value):
+        if (value.resyncRequired) return _rebuild(value.serverTime);
+        await _store.applyChanges(value.sessions, value.deletedIds);
+        await _writeSince(value.serverTime);
+        return Ok<bool>(
+          value.sessions.isNotEmpty || value.deletedIds.isNotEmpty,
+        );
     }
   }
 
-  /// Walks the feed from the beginning and replaces the cache with what is
-  /// live. Nothing is written until the walk completes: a half-walked listing
-  /// written with `replaceAll` would delete every session it hadn't reached.
-  Future<Result<bool>> _rebuild(DateTime moment) async {
-    final Map<String, ApiSession> live = <String, ApiSession>{};
-    _Cursor? at;
-    while (true) {
-      final Result<ApiSessionChanges> page = await _api.sessionChanges(
-        since: at?.since,
-        afterId: at?.afterId,
-      );
-      switch (page) {
-        case Err<ApiSessionChanges>(failure: final NotFoundFailure _):
-          return _legacyRebuild();
-        case Err<ApiSessionChanges>(:final AppFailure failure):
-          return Err<bool>(failure);
-        case Ok<ApiSessionChanges>(:final ApiSessionChanges value):
-          for (final ApiSession session in value.sessions) {
-            live[session.id] = session;
-          }
-          value.deletedIds.forEach(live.remove);
-          at = _Cursor.after(value) ?? at;
-          if (value.hasMore) continue;
-      }
-      break;
-    }
-    await _store.replaceAll(live.values.toList());
-    if (at != null) await _writeCursor(at);
-    await _prefs.setString(_lastFullKey, moment.toIso8601String());
-    return const Ok<bool>(true);
-  }
-
-  /// The full listing, for a Perseus that predates the change feed. It gives
-  /// no cursor, so the next sync tries the feed again.
-  Future<Result<bool>> _legacyRebuild() async {
+  /// Replaces the catalog with what is live.
+  ///
+  /// [serverTime] came with the request that asked for the rebuild, so it is
+  /// from before the listing began: anything that changes while the pages are
+  /// being read is inside the next delta. Nothing is written until every page
+  /// is in — a half-walked listing written with `replaceAll` would delete every
+  /// session it hadn't reached.
+  Future<Result<bool>> _rebuild(DateTime? serverTime) async {
     switch (await _fetchAll()) {
       case Err<List<ApiSession>>(:final AppFailure failure):
         return Err<bool>(failure);
       case Ok<List<ApiSession>>(value: final List<ApiSession> sessions):
         await _store.replaceAll(sessions);
-        await _clearCursor();
+        await _writeSince(serverTime);
         return const Ok<bool>(true);
     }
   }
@@ -202,8 +151,6 @@ class SessionSyncController extends Notifier<SessionSyncState> {
       );
       switch (page) {
         case Err<ApiSessionPage>(:final AppFailure failure):
-          // Partial results are discarded: a half-walked listing written with
-          // `replaceAll` would delete every session the walk hadn't reached.
           return Err<List<ApiSession>>(failure);
         case Ok<ApiSessionPage>(value: final ApiSessionPage value):
           collected.addAll(value.sessions);
@@ -223,42 +170,18 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     return byId.values.toList();
   }
 
-  _Cursor? _readCursor() {
-    final DateTime? since = DateTime.tryParse(
-      _prefs.getString(_cursorSinceKey) ?? '',
-    );
-    if (since == null) return null;
-    final String? afterId = _prefs.getString(_cursorAfterKey);
-    return _Cursor(since, afterId == null || afterId.isEmpty ? null : afterId);
+  DateTime? _readSince() =>
+      DateTime.tryParse(_prefs.getString(_sinceKey) ?? '');
+
+  /// A response without a `server_time` leaves nothing to resume from, so the
+  /// next sync asks for a rebuild rather than guessing a time.
+  Future<void> _writeSince(DateTime? serverTime) async {
+    if (serverTime == null) {
+      await _prefs.remove(_sinceKey);
+      return;
+    }
+    await _prefs.setString(_sinceKey, serverTime.toUtc().toIso8601String());
   }
-
-  Future<void> _writeCursor(_Cursor cursor) async {
-    await _prefs.setString(
-      _cursorSinceKey,
-      cursor.since.toUtc().toIso8601String(),
-    );
-    await _prefs.setString(_cursorAfterKey, cursor.afterId ?? '');
-  }
-
-  Future<void> _clearCursor() async {
-    await _prefs.remove(_cursorSinceKey);
-    await _prefs.remove(_cursorAfterKey);
-  }
-}
-
-/// Where the change feed resumes: past this moment, or past this session at
-/// exactly this moment.
-@immutable
-class _Cursor {
-  const _Cursor(this.since, this.afterId);
-
-  final DateTime since;
-  final String? afterId;
-
-  static _Cursor? after(ApiSessionChanges page) => switch (page.nextSince) {
-    final DateTime since => _Cursor(since, page.nextAfterId),
-    null => null,
-  };
 }
 
 final NotifierProvider<SessionSyncController, SessionSyncState>

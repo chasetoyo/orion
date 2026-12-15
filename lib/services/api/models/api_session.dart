@@ -657,41 +657,41 @@ class ApiTelemetrySample {
   GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);
 }
 
-/// One page of `GET /api/v1/sessions/changes`.
+/// `GET /api/v1/sessions/changes`: one response, never pages.
 ///
-/// [sessions] were created or changed since the cursor — a re-score counts —
-/// and [deletedIds] were removed, from this device or any other. Apply both,
-/// keep ([nextSince], [nextAfterId]) as the cursor, and ask again while
-/// [hasMore].
+/// [sessions] were created or changed since the last sync — a re-score counts —
+/// and [deletedIds] were removed, from this device or any other, as ids and
+/// nothing else. [serverTime] is the server's clock; it is what the next
+/// request sends back, never the phone's.
+///
+/// [resyncRequired] means the server cannot vouch for a delta — nothing was
+/// sent, it is older than deletions are kept, or too much changed — and the
+/// other lists are empty: rebuild from the full list.
 @immutable
 class ApiSessionChanges {
   const ApiSessionChanges({
     required this.sessions,
     required this.deletedIds,
-    required this.nextSince,
-    required this.hasMore,
-    this.nextAfterId,
+    required this.resyncRequired,
+    this.serverTime,
   });
 
   factory ApiSessionChanges.fromJson(Map<String, Object?> json) {
+    final Object? deleted = json['deleted_ids'];
     return ApiSessionChanges(
       sessions: json.objectList('sessions', ApiSession.fromJson),
       deletedIds: <String>[
-        for (final String id in json.objectList(
-          'deleted',
-          (Map<String, Object?> tombstone) => tombstone.string('id'),
-        ))
-          if (id.isNotEmpty) id,
+        if (deleted is List<Object?>)
+          for (final Object? id in deleted)
+            if (id is String && id.isNotEmpty) id,
       ],
-      nextSince: json.dateTimeOrNull('next_since'),
-      nextAfterId: json.stringOrNull('next_after_id'),
-      hasMore: json.boolean('has_more'),
+      resyncRequired: json.boolean('resync_required'),
+      serverTime: json.dateTimeOrNull('server_time'),
     );
   }
 
   final List<ApiSession> sessions;
   final List<String> deletedIds;
-  final DateTime? nextSince;
-  final String? nextAfterId;
-  final bool hasMore;
+  final bool resyncRequired;
+  final DateTime? serverTime;
 }
