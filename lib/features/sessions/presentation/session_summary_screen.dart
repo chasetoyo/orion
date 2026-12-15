@@ -168,7 +168,7 @@ class _SummaryBody extends ConsumerWidget {
                 AppSpacing.md +
                 44 +
                 AppSpacing.lg,
-            bottom: AppSpacing.xxl,
+            bottom: scored ? _ctaClearance(context) : AppSpacing.xxl,
           ),
           children: <Widget>[
             Padding(
@@ -216,6 +216,13 @@ class _SummaryBody extends ConsumerWidget {
               ),
           ],
         ),
+        if (scored)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _LapTimesBar(sessionId: sessionId),
+          ),
         Positioned(
           top: 0,
           left: 0,
@@ -247,6 +254,9 @@ class _SummaryBody extends ConsumerWidget {
     );
   }
 
+  static double _ctaClearance(BuildContext context) =>
+      _LapTimesBar.height + MediaQuery.paddingOf(context).bottom;
+
   Future<void> _showMenu(BuildContext context, WidgetRef ref) async {
     final _MenuChoice? choice = await showRlSheet<_MenuChoice>(
       context: context,
@@ -258,8 +268,16 @@ class _SummaryBody extends ConsumerWidget {
               RlListRow(
                 label: sheetContext.strings.summaryExport,
                 glyph: RlGlyphs.external,
+                showChevron: false,
                 onTap: () => Navigator.of(sheetContext).pop(_MenuChoice.export),
               ),
+            ],
+          ),
+          // Apart from the safe action so a thumb aiming at one can't land
+          // on the other.
+          const SizedBox(height: AppSpacing.md),
+          RlGroup(
+            children: <Widget>[
               RlListRow(
                 label: sheetContext.strings.summaryDelete,
                 glyph: RlGlyphs.trash,
@@ -330,7 +348,7 @@ class _Hero extends ConsumerWidget {
       child: TrackLayoutMark(
         config: ref.watch(trackConfigsByIdProvider)[session.trackConfigId],
         size: 320,
-        height: 200,
+        height: 176,
         strokeWidth: 3,
         padding: AppSpacing.md,
         color: palette.accent,
@@ -526,8 +544,8 @@ class _StatCell extends StatelessWidget {
   }
 }
 
-/// The next thing to do with a session: lap times as the one primary action,
-/// then the score and coaching as plain rows beneath it.
+/// The score and coaching, as one card. The primary action, lap times, is
+/// pinned to the bottom of the screen where a thumb rests.
 class _NavRows extends StatelessWidget {
   const _NavRows({required this.sessionId, required this.summary});
 
@@ -538,14 +556,8 @@ class _NavRows extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final double? score = summary.scoreOverall;
-    return Column(
+    return RlGroup(
       children: <Widget>[
-        RlButton(
-          label: strings.summaryLapTimes,
-          onPressed: () =>
-              Navigator.of(context).push(LapTimesScreen.route(sessionId)),
-        ),
-        const SizedBox(height: AppSpacing.md),
         RlListRow(
           label: strings.summaryDriverScore,
           glyph: RlGlyphs.gauge,
@@ -561,6 +573,48 @@ class _NavRows extends StatelessWidget {
           ).push(SessionSegmentsScreen.route(sessionId)),
         ),
       ],
+    );
+  }
+}
+
+/// Lap times, pinned over the bottom of the page. Content fades out beneath it
+/// rather than being cut by a hard edge.
+class _LapTimesBar extends StatelessWidget {
+  const _LapTimesBar({required this.sessionId});
+
+  static const double height = 54 + AppSpacing.md + AppSpacing.lg;
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[palette.canvas.withValues(alpha: 0), palette.canvas],
+          stops: const <double>[0, 0.35],
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: AppSpacing.md),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.lg,
+            AppSpacing.page,
+            0,
+          ),
+          child: RlButton(
+            label: context.strings.summaryLapTimes,
+            onPressed: () =>
+                Navigator.of(context).push(LapTimesScreen.route(sessionId)),
+          ),
+        ),
+      ),
     );
   }
 }

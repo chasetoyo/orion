@@ -75,7 +75,7 @@ class SessionRow extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
-            vertical: AppSpacing.lg,
+            vertical: AppSpacing.md + AppSpacing.xs,
           ),
           decoration: filled
               ? BoxDecoration(
@@ -94,14 +94,13 @@ class SessionRow extends ConsumerWidget {
               else if (showLayout)
                 TrackLayoutMark(
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 120,
-                  height: 96,
+                  size: 88,
+                  height: 72,
                   strokeWidth: 2.2,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,
                 ),
-              if (pending || showLayout)
-                const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
+              if (pending || showLayout) const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,11 +112,11 @@ class SessionRow extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       _subtitle(strings),
                       style: context.typography.bodySmall,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -230,7 +229,7 @@ class _Trailing extends StatelessWidget {
             // The full thousandths: this is the figure the row is about.
             lap.label,
             style: AppTypography.numeric(
-              size: 24,
+              size: 20,
               color: palette.ink,
               weight: FontWeight.w600,
             ).copyWith(letterSpacing: 0),
