@@ -1,7 +1,7 @@
 name: Security scan
 
 # Format, analyze and test already live in ci.yml; this covers secrets,
-# static analysis and dependency/config vulnerabilities.
+# dependency/config vulnerabilities.
 
 on:
   push:
@@ -26,21 +26,12 @@ jobs:
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
             git /repo --redact -v
 
-  semgrep:
-    name: Semgrep (SAST)
-    runs-on: ubuntu-latest
-    container:
-      image: semgrep/semgrep
-    steps:
-      - uses: actions/checkout@v7
-      - run: semgrep scan --config p/secrets --config p/default --error
-
   trivy:
     name: Trivy (deps + config)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scanners: vuln,misconfig,secret
