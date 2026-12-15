@@ -115,27 +115,33 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
           },
         ),
 
-        SliverToBoxAdapter(
-          child: TabHeader(
-            title: strings.sessionsTitle,
-            trailing: TabFilterButton(
-              semanticLabel: strings.sessionsFilterSemantic,
-              active: filters.activeCount > 0,
-              onPressed: () => showSessionFilterSheet(context),
-            ),
-          ),
-        ),
+        SliverToBoxAdapter(child: TabHeader(title: strings.sessionsTitle)),
 
         SliverPersistentHeader(
           pinned: true,
           delegate: RlFloatingHeaderDelegate(
             height: 48,
             vsync: this,
-            child: RlSearchField(
-              hint: strings.sessionsSearchHint,
-              value: filters.query,
-              clearSemanticLabel: strings.sessionsSearchClear,
-              onChanged: ref.read(sessionFiltersProvider.notifier).setQuery,
+            // The filter sits beside the search so it stays pinned with it.
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: RlSearchField(
+                    hint: strings.sessionsSearchHint,
+                    value: filters.query,
+                    clearSemanticLabel: strings.sessionsSearchClear,
+                    onChanged: ref
+                        .read(sessionFiltersProvider.notifier)
+                        .setQuery,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                TabFilterButton(
+                  semanticLabel: strings.sessionsFilterSemantic,
+                  active: filters.activeCount > 0,
+                  onPressed: () => showSessionFilterSheet(context),
+                ),
+              ],
             ),
           ),
         ),

@@ -96,27 +96,33 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
                 .refreshManually(),
           ),
 
-          SliverToBoxAdapter(
-            child: TabHeader(
-              title: strings.tracksTitle,
-              trailing: TabFilterButton(
-                semanticLabel: strings.tracksSortFilterAction,
-                active: filters.activeCount > 0,
-                onPressed: () => showTrackFilterSheet(context),
-              ),
-            ),
-          ),
+          SliverToBoxAdapter(child: TabHeader(title: strings.tracksTitle)),
 
           SliverPersistentHeader(
             pinned: true,
             delegate: RlFloatingHeaderDelegate(
               height: 48,
               vsync: this,
-              child: RlSearchField(
-                hint: strings.tracksSearchHint,
-                value: filters.query,
-                clearSemanticLabel: strings.tracksSearchClear,
-                onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
+              // The filter sits beside the search so it stays pinned with it.
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: RlSearchField(
+                      hint: strings.tracksSearchHint,
+                      value: filters.query,
+                      clearSemanticLabel: strings.tracksSearchClear,
+                      onChanged: ref
+                          .read(trackFiltersProvider.notifier)
+                          .setQuery,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  TabFilterButton(
+                    semanticLabel: strings.tracksSortFilterAction,
+                    active: filters.activeCount > 0,
+                    onPressed: () => showTrackFilterSheet(context),
+                  ),
+                ],
               ),
             ),
           ),
