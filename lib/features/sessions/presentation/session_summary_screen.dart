@@ -13,7 +13,6 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/database/stored_session.dart';
-import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
@@ -160,16 +159,41 @@ class _SummaryBody extends ConsumerWidget {
 
     return Column(
       children: <Widget>[
-        RlAppBar(
-          title: session.trackName ?? strings.sessionsUnknownTrack,
-          showBackButton: true,
-          actions: <Widget>[
-            RlIconButton(
-              icon: const RlGlyph(RlGlyphs.more),
-              semanticLabel: strings.summaryMoreOptions,
-              onPressed: () => _showMenu(context, ref),
+        // One line, as on the other pushed screens: back, the large title,
+        // and the menu at the far edge.
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              0,
             ),
-          ],
+            child: Row(
+              children: <Widget>[
+                const _BackButton(),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      session.trackName ?? strings.sessionsUnknownTrack,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.typography.headlineLarge,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                RlIconButton(
+                  icon: const RlGlyph(RlGlyphs.more),
+                  semanticLabel: strings.summaryMoreOptions,
+                  onPressed: () => _showMenu(context, ref),
+                ),
+              ],
+            ),
+          ),
         ),
         Expanded(
           child: Stack(
