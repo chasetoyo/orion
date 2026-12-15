@@ -656,10 +656,17 @@ class _Unscored extends StatelessWidget {
     final SessionType? type = session.sessionType;
 
     if (type == null || type.timesLaps) {
+      // Stalled is told apart because "check back shortly" is wrong once the
+      // server has stopped retrying: nothing is working on it any more.
+      final bool stalled = session.analysisStalled;
       return RlEmptyState(
         glyph: RlGlyphs.stopwatch,
-        title: strings.sessionSummaryScoringTitle,
-        message: strings.sessionSummaryScoringBody,
+        title: stalled
+            ? strings.sessionSummaryScoringStalledTitle
+            : strings.sessionSummaryScoringTitle,
+        message: stalled
+            ? strings.sessionSummaryScoringStalledBody
+            : strings.sessionSummaryScoringBody,
       );
     }
 

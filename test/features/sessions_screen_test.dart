@@ -59,6 +59,9 @@ final List<StoredSession> _catalog = <StoredSession>[
     trackName: null,
     configName: null,
     startedAt: DateTime.utc(2026, 3),
+    // Past the server's retry cap: nothing is working on this one any more.
+    summaryStatus: SummaryStatus.failed,
+    summaryAttempts: SummaryStatus.maxAttempts,
   ),
 ];
 
@@ -188,8 +191,9 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      // "unscored-session" and "unknown-track-session" both have no summary.
-      expect(find.text('Scoring…'), findsNWidgets(2));
+      // Both have no summary; only the one the server gave up on says so.
+      expect(find.text('Scoring…'), findsOneWidget);
+      expect(find.text('Not scored'), findsOneWidget);
     });
 
     testWidgets('the score chip colour crosses at 7.0 and 4.0', (

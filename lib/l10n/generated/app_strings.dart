@@ -1465,6 +1465,12 @@ abstract class AppStrings {
   /// **'Scoring…'**
   String get sessionsScoring;
 
+  /// The sessions list's stand-in for a score when the server has given up scoring that session. The summary screen carries the explanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scored'**
+  String get sessionsScoringStalled;
+
   /// No description provided for @sessionsGroupPending.
   ///
   /// In en, this message translates to:
