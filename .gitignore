@@ -59,3 +59,14 @@ app.*.map.json
 
 # Superpowers
 docs/superpowers/
+# Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+*-service-account*.json
+firebase-adminsdk*.json

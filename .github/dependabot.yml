@@ -1,0 +1,16 @@
+version: 2
+updates:
+  # Note: Spring is a private git dependency fetched over SSH, which
+  # Dependabot can't reach, so expect it to skip that one package.
+  - package-ecosystem: pub
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: gradle
+    directory: "/android"
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
