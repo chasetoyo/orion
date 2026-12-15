@@ -56,7 +56,7 @@ class TrackRow extends StatelessWidget {
                   height: 72,
                   strokeWidth: 2.2,
                   padding: AppSpacing.xs,
-                  color: palette.inkMuted,
+                  color: palette.accent,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(

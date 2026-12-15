@@ -87,44 +87,49 @@ class SessionRow extends ConsumerWidget {
               : BoxDecoration(
                   border: Border(bottom: BorderSide(color: palette.hairline)),
                 ),
-          child: Row(
-            children: <Widget>[
-              if (pending)
-                const _PendingMark()
-              else if (showLayout)
-                TrackLayoutMark(
-                  config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 88,
-                  height: 72,
-                  strokeWidth: 2.2,
-                  padding: AppSpacing.xs,
-                  color: palette.inkMuted,
+          // Stretched so the date line and the score settle on the card's
+          // bottom edge, with the title and lap time on its top.
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (pending)
+                  const Center(child: _PendingMark())
+                else if (showLayout)
+                  TrackLayoutMark(
+                    config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
+                    size: 88,
+                    height: 72,
+                    strokeWidth: 2.2,
+                    padding: AppSpacing.xs,
+                    color: palette.accent,
+                  ),
+                if (pending || showLayout) const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        trackName,
+                        style: context.typography.titleMedium,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        _subtitle(strings),
+                        style: context.typography.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              if (pending || showLayout) const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      trackName,
-                      style: context.typography.titleMedium,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      _subtitle(strings),
-                      style: context.typography.bodySmall,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              _Trailing(listing: listing, bestLap: _bestLap),
-            ],
+                const SizedBox(width: AppSpacing.sm),
+                _Trailing(listing: listing, bestLap: _bestLap),
+              ],
+            ),
           ),
         ),
       ),
@@ -221,7 +226,9 @@ class _Trailing extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: bestLap == null
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
         if (bestLap case final LapTime lap) ...<Widget>[
