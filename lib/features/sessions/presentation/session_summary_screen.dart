@@ -261,7 +261,8 @@ class _SummaryBody extends ConsumerWidget {
     final _MenuChoice? choice = await showRlSheet<_MenuChoice>(
       context: context,
       builder: (BuildContext sheetContext) => RlSheet(
-        title: sheetContext.strings.summaryMoreOptions,
+        // Named for the session it acts on, so "Delete" is never ambiguous.
+        title: session.trackName ?? sheetContext.strings.sessionsUnknownTrack,
         children: <Widget>[
           RlGroup(
             children: <Widget>[
@@ -271,13 +272,6 @@ class _SummaryBody extends ConsumerWidget {
                 showChevron: false,
                 onTap: () => Navigator.of(sheetContext).pop(_MenuChoice.export),
               ),
-            ],
-          ),
-          // Apart from the safe action so a thumb aiming at one can't land
-          // on the other.
-          const SizedBox(height: AppSpacing.md),
-          RlGroup(
-            children: <Widget>[
               RlListRow(
                 label: sheetContext.strings.summaryDelete,
                 glyph: RlGlyphs.trash,
