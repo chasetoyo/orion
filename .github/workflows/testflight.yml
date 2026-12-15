@@ -24,7 +24,7 @@ jobs:
       MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Flutter and fastlane are installed on the Mac itself, not downloaded
       # per run. Fail early with a clear message if one is missing.
