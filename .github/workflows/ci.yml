@@ -19,6 +19,12 @@ jobs:
           channel: stable
           cache: true
 
+      # Spring is private; pubspec fetches it over SSH, so give the runner a
+      # read-only deploy key for that one repo.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SPRING_DEPLOY_KEY }}
+
       - run: flutter pub get
 
       # Enforced house rule: `dart format .` before every analyze/test, over
@@ -44,6 +50,12 @@ jobs:
         with:
           channel: stable
           cache: true
+
+      # Spring is private; pubspec fetches it over SSH, so give the runner a
+      # read-only deploy key for that one repo.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SPRING_DEPLOY_KEY }}
 
       - run: flutter pub get
 
@@ -72,6 +84,12 @@ jobs:
         with:
           channel: stable
           cache: true
+
+      # Spring is private; pubspec fetches it over SSH, so give the runner a
+      # read-only deploy key for that one repo.
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SPRING_DEPLOY_KEY }}
 
       - run: flutter pub get
 
