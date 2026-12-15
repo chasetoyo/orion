@@ -2915,6 +2915,84 @@ class AppStringsEn extends AppStrings {
   String get scoreNoLaps => 'Not enough clean laps to chart.';
 
   @override
+  String get scorePaceChart => 'Best lap by session';
+
+  @override
+  String get scorePaceChartHeader => 'Best lap';
+
+  @override
+  String get scorePaceAllTimeBest => 'All-time best';
+
+  @override
+  String get scoreLegendSession => 'Session';
+
+  @override
+  String get scoreLegendAllTimeBest => 'All-time best';
+
+  @override
+  String get scorePaceChartFootnote =>
+      'Fastest lap of each session. Out lap and in lap are not included.';
+
+  @override
+  String scorePaceReferenceLine(String time) {
+    return 'Track reference $time';
+  }
+
+  @override
+  String get scorePaceFirstVisit =>
+      'Your first session at this layout. Come back for another and the trend starts here.';
+
+  @override
+  String scoreSignedSeconds(String delta) {
+    return '${delta}s';
+  }
+
+  @override
+  String scoreLeastConsistentRow(int number) {
+    return 'Sector $number';
+  }
+
+  @override
+  String scoreLeastConsistentSpread(String spread) {
+    return '±${spread}s';
+  }
+
+  @override
+  String scoreLeastConsistentRange(String best, String worst) {
+    return '$best to $worst';
+  }
+
+  @override
+  String get scoreLeastConsistentNoSplits =>
+      'This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.';
+
+  @override
+  String get scoreLeastConsistentTooFew =>
+      'Needs a few clean laps with sector times before any one sector stands out.';
+
+  @override
+  String get scoreControlBreakdown => 'Breakdown';
+
+  @override
+  String get scoreControlUsingCar => 'Using the car';
+
+  @override
+  String get scoreControlUsingCarNote =>
+      'How much of the available grip you reached.';
+
+  @override
+  String get scoreControlSmoothness => 'Smoothness';
+
+  @override
+  String get scoreControlSmoothnessNote =>
+      'How gently load goes on. Low values can mean extra tire wear.';
+
+  @override
+  String scoreDrilldownOpen(String score, String value) {
+    return '$score, $value. Open details';
+  }
+
+  @override
   String get lapTimesTitle => 'Lap times';
 
   @override

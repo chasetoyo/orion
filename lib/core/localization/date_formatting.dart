@@ -20,6 +20,11 @@ abstract final class DateFormatting {
   static String dayOfWeekDate(DateTime date, String localeName) =>
       DateFormat('EEE d MMM', localeName).format(date);
 
+  /// Month and day — "Aug 17". A point on a chart whose axis is already
+  /// a run of sessions.
+  static String monthDay(DateTime date, String localeName) =>
+      DateFormat.MMMd(localeName).format(date);
+
   /// Month and year — "September 2026". A section heading over a month of
   /// sessions.
   static String monthYear(DateTime date, String localeName) =>

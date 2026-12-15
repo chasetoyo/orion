@@ -1426,6 +1426,58 @@
   },
   "scoreLeastConsistent": "Least consistent",
   "scoreNoLaps": "Not enough clean laps to chart.",
+  "scorePaceChart": "Best lap by session",
+  "scorePaceChartHeader": "Best lap",
+  "scorePaceAllTimeBest": "All-time best",
+  "scoreLegendSession": "Session",
+  "scoreLegendAllTimeBest": "All-time best",
+  "scorePaceChartFootnote": "Fastest lap of each session. Out lap and in lap are not included.",
+  "scorePaceReferenceLine": "Track reference {time}",
+  "@scorePaceReferenceLine": {
+    "placeholders": {
+      "time": { "type": "String", "example": "1:40.88" }
+    }
+  },
+  "scorePaceFirstVisit": "Your first session at this layout. Come back for another and the trend starts here.",
+  "scoreSignedSeconds": "{delta}s",
+  "@scoreSignedSeconds": {
+    "placeholders": {
+      "delta": { "type": "String", "example": "+0.35" }
+    }
+  },
+  "scoreLeastConsistentRow": "Sector {number}",
+  "@scoreLeastConsistentRow": {
+    "placeholders": {
+      "number": { "type": "int", "example": "3" }
+    }
+  },
+  "scoreLeastConsistentSpread": "±{spread}s",
+  "@scoreLeastConsistentSpread": {
+    "placeholders": {
+      "spread": { "type": "String", "example": "0.42" }
+    }
+  },
+  "scoreLeastConsistentRange": "{best} to {worst}",
+  "@scoreLeastConsistentRange": {
+    "placeholders": {
+      "best": { "type": "String", "example": "21.40" },
+      "worst": { "type": "String", "example": "22.36" }
+    }
+  },
+  "scoreLeastConsistentNoSplits": "This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.",
+  "scoreLeastConsistentTooFew": "Needs a few clean laps with sector times before any one sector stands out.",
+  "scoreControlBreakdown": "Breakdown",
+  "scoreControlUsingCar": "Using the car",
+  "scoreControlUsingCarNote": "How much of the available grip you reached.",
+  "scoreControlSmoothness": "Smoothness",
+  "scoreControlSmoothnessNote": "How gently load goes on. Low values can mean extra tire wear.",
+  "scoreDrilldownOpen": "{score}, {value}. Open details",
+  "@scoreDrilldownOpen": {
+    "placeholders": {
+      "score": { "type": "String", "example": "Pace" },
+      "value": { "type": "String", "example": "8.4" }
+    }
+  },
   "lapTimesTitle": "Lap times",
   "lapTimesLaps": "Laps",
   "lapTimesSectors": "Sectors",

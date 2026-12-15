@@ -5095,6 +5095,126 @@ abstract class AppStrings {
   /// **'Not enough clean laps to chart.'**
   String get scoreNoLaps;
 
+  /// No description provided for @scorePaceChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap by session'**
+  String get scorePaceChart;
+
+  /// No description provided for @scorePaceChartHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get scorePaceChartHeader;
+
+  /// No description provided for @scorePaceAllTimeBest.
+  ///
+  /// In en, this message translates to:
+  /// **'All-time best'**
+  String get scorePaceAllTimeBest;
+
+  /// No description provided for @scoreLegendSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get scoreLegendSession;
+
+  /// No description provided for @scoreLegendAllTimeBest.
+  ///
+  /// In en, this message translates to:
+  /// **'All-time best'**
+  String get scoreLegendAllTimeBest;
+
+  /// No description provided for @scorePaceChartFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest lap of each session. Out lap and in lap are not included.'**
+  String get scorePaceChartFootnote;
+
+  /// No description provided for @scorePaceReferenceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Track reference {time}'**
+  String scorePaceReferenceLine(String time);
+
+  /// No description provided for @scorePaceFirstVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first session at this layout. Come back for another and the trend starts here.'**
+  String get scorePaceFirstVisit;
+
+  /// No description provided for @scoreSignedSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta}s'**
+  String scoreSignedSeconds(String delta);
+
+  /// No description provided for @scoreLeastConsistentRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sector {number}'**
+  String scoreLeastConsistentRow(int number);
+
+  /// No description provided for @scoreLeastConsistentSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'±{spread}s'**
+  String scoreLeastConsistentSpread(String spread);
+
+  /// No description provided for @scoreLeastConsistentRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{best} to {worst}'**
+  String scoreLeastConsistentRange(String best, String worst);
+
+  /// No description provided for @scoreLeastConsistentNoSplits.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.'**
+  String get scoreLeastConsistentNoSplits;
+
+  /// No description provided for @scoreLeastConsistentTooFew.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a few clean laps with sector times before any one sector stands out.'**
+  String get scoreLeastConsistentTooFew;
+
+  /// No description provided for @scoreControlBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Breakdown'**
+  String get scoreControlBreakdown;
+
+  /// No description provided for @scoreControlUsingCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Using the car'**
+  String get scoreControlUsingCar;
+
+  /// No description provided for @scoreControlUsingCarNote.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of the available grip you reached.'**
+  String get scoreControlUsingCarNote;
+
+  /// No description provided for @scoreControlSmoothness.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoothness'**
+  String get scoreControlSmoothness;
+
+  /// No description provided for @scoreControlSmoothnessNote.
+  ///
+  /// In en, this message translates to:
+  /// **'How gently load goes on. Low values can mean extra tire wear.'**
+  String get scoreControlSmoothnessNote;
+
+  /// No description provided for @scoreDrilldownOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{score}, {value}. Open details'**
+  String scoreDrilldownOpen(String score, String value);
+
   /// No description provided for @lapTimesTitle.
   ///
   /// In en, this message translates to:
