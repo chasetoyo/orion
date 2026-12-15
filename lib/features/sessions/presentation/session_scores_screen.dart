@@ -6,19 +6,14 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_glyph.dart';
-import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../application/sessions_providers.dart';
-import 'session_segments_screen.dart';
-import 'widgets/opportunities_section.dart';
 import 'widgets/score_detail.dart';
-import 'widgets/session_scores.dart';
-import 'widgets/theoretical_best_card.dart';
 
-/// The overall score and the four sub-scores behind it, with the theoretical
-/// best and the biggest time losses that explain them.
+/// The overall score and the four sub-scores behind it. Each row opens its
+/// own drilldown; the time-loss ranking and theoretical best live on the
+/// coaching screen.
 class SessionScoresScreen extends ConsumerWidget {
   const SessionScoresScreen({required this.sessionId, super.key});
 
@@ -49,20 +44,13 @@ class SessionScoresScreen extends ConsumerWidget {
         title: context.strings.scoreDetailTitle,
         eyebrow: eyebrow,
         showBackButton: true,
-        actions: <Widget>[
-          RlIconButton(
-            icon: const RlGlyph(RlGlyphs.info),
-            semanticLabel: context.strings.scoresInfoLabel,
-            onPressed: () => showScoreInfoSheet(context),
-          ),
-        ],
       ),
       body: summary == null
           ? const SizedBox.shrink()
           : ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
-                AppSpacing.sm,
+                AppSpacing.page,
                 AppSpacing.page,
                 AppSpacing.xxl,
               ),
@@ -78,17 +66,6 @@ class SessionScoresScreen extends ConsumerWidget {
                     tone: RlNoticeTone.info,
                   ),
                 ],
-                const SizedBox(height: AppSpacing.lg),
-                if (TheoreticalBestCard.canRender(summary)) ...<Widget>[
-                  TheoreticalBestCard(summary: summary),
-                  const SizedBox(height: AppSpacing.lg),
-                ],
-                OpportunitiesSection(
-                  sessionId: sessionId,
-                  onSeeAll: () => Navigator.of(
-                    context,
-                  ).push(SessionSegmentsScreen.route(sessionId)),
-                ),
               ],
             ),
     );

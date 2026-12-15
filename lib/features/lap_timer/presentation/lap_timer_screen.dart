@@ -3,11 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_haptics.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_haptics.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../widgets/rl_tab_bar.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';

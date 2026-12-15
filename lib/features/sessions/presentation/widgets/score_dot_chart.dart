@@ -152,6 +152,11 @@ class _ScoreDotChartState extends State<ScoreDotChart> {
                     selected: _selected,
                     palette: palette,
                     labelStyle: context.typography.labelSmall!.copyWith(
+                      fontSize: 12,
+                      color: palette.inkMuted,
+                    ),
+                    overlayStyle: context.typography.labelSmall!.copyWith(
+                      fontSize: 11,
                       color: palette.inkMuted,
                     ),
                     textDirection: Directionality.of(context),
@@ -168,6 +173,7 @@ class _ScoreDotChartState extends State<ScoreDotChart> {
           Text(
             footnote,
             style: context.typography.bodySmall?.copyWith(
+              fontSize: 12,
               color: palette.inkMuted,
             ),
           ),
@@ -194,6 +200,7 @@ class _Readout extends StatelessWidget {
           child: Text(
             header,
             style: context.typography.bodyMedium?.copyWith(
+              fontSize: 14,
               color: palette.inkMuted,
             ),
           ),
@@ -201,13 +208,18 @@ class _Readout extends StatelessWidget {
         Text(
           point.label,
           style: context.typography.labelSmall?.copyWith(
+            fontSize: 12,
             color: palette.inkMuted,
           ),
         ),
-        const SizedBox(width: AppSpacing.sm),
+        const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
         Text(
           LapTime.fromMilliseconds(point.milliseconds).shortLabel,
-          style: AppTypography.numeric(size: 20, color: palette.ink),
+          style: AppTypography.numeric(
+            size: 20,
+            color: palette.ink,
+            weight: FontWeight.w600,
+          ),
         ),
       ],
     );
@@ -239,7 +251,7 @@ class _Legend extends StatelessWidget {
                 ),
                 child: const SizedBox.square(dimension: 10),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
               Text(entry.label, style: style),
             ],
           ),
@@ -264,15 +276,14 @@ class _Geometry {
         t.endMs,
       ],
     ];
-    double low = values.reduce((double a, double b) => a < b ? a : b);
-    double high = values.reduce((double a, double b) => a > b ? a : b);
-    // A pad either side so the extreme dots aren't cut by the plot's edge,
-    // and a floor on the span so one lap doesn't fill the chart.
-    final double pad = ((high - low) * 0.08).clamp(150, double.infinity);
-    low -= pad;
-    high += pad;
-    fastestMs = low;
-    slowestMs = high;
+    final double low = values.reduce((double a, double b) => a < b ? a : b);
+    final double high = values.reduce((double a, double b) => a > b ? a : b);
+    // A pad either side so the extreme dots aren't cut by the plot's edge, a
+    // floor on it so one lap doesn't fill the chart, and the result rounded
+    // out to the tenth because the axis labels read in tenths.
+    final double pad = ((high - low) * 0.05).clamp(150, double.infinity);
+    fastestMs = ((low - pad) / 100).floorToDouble() * 100;
+    slowestMs = ((high + pad) / 100).ceilToDouble() * 100;
     count = chart.points.length;
   }
 
@@ -290,13 +301,9 @@ class _Geometry {
   double get plotRight => width - right;
   double get bottom => ScoreDotChart.plotHeight;
 
-  /// Dots stay clear of the time labels on the left and the plot's edge on
-  /// the right, so the selection ring is never cut.
-  static const double inset = 14;
-
   double x(int index) => count <= 1
       ? (left + plotRight) / 2
-      : left + inset + index * (plotRight - left - 2 * inset) / (count - 1);
+      : left + index * (plotRight - left) / (count - 1);
 
   /// Quicker is higher: the fastest time sits at the top of the plot.
   double y(double ms) =>
@@ -323,6 +330,7 @@ class _DotPainter extends CustomPainter {
     required this.selected,
     required this.palette,
     required this.labelStyle,
+    required this.overlayStyle,
     required this.textDirection,
   });
 
@@ -330,10 +338,25 @@ class _DotPainter extends CustomPainter {
   final _Geometry geometry;
   final int selected;
   final AppPalette palette;
+
+  /// Axis times and the column labels under the plot.
   final TextStyle labelStyle;
+
+  /// The smaller type laid over the plot: band edges, the reference, LAP.
+  final TextStyle overlayStyle;
   final TextDirection textDirection;
 
   static const double _dot = 6;
+
+  /// An axis extent to the tenth — "1:44.8". The axis is a scale, not a lap,
+  /// so it reads coarser than the times plotted on it.
+  static String _tenths(double ms) {
+    final int tenths = (ms / 100).round();
+    final int minutes = tenths ~/ 600;
+    final int rest = tenths % 600;
+    final String seconds = (rest ~/ 10).toString().padLeft(2, '0');
+    return '$minutes:$seconds.${rest % 10}';
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -351,9 +374,30 @@ class _DotPainter extends CustomPainter {
         Rect.fromLTRB(_Geometry.left, top, g.plotRight, bottom),
         Paint()..color = overlay.withValues(alpha: 0.22),
       );
-      _dashed(canvas, top, line..strokeWidth = 1);
-      _dashed(canvas, bottom, line);
-      line.strokeWidth = 1.2;
+      final Paint edge = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = overlay.withValues(alpha: 0.7);
+      _dashed(canvas, top, edge);
+      _dashed(canvas, bottom, edge);
+      // The band's own edges, named inside it so a driver can read "laps
+      // between these two times" without the axis.
+      final TextStyle bandStyle = overlayStyle.copyWith(color: overlay);
+      _text(
+        canvas,
+        LapTime.fromMilliseconds(low.round()).shortLabel,
+        Offset(g.plotRight - 4, top + 2),
+        bandStyle,
+        alignEnd: true,
+      );
+      _text(
+        canvas,
+        LapTime.fromMilliseconds(high.round()).shortLabel,
+        Offset(g.plotRight - 4, bottom - 4),
+        bandStyle,
+        alignEnd: true,
+        above: true,
+      );
     }
 
     if (chart.meanMs case final double mean) {
@@ -368,8 +412,8 @@ class _DotPainter extends CustomPainter {
         _text(
           canvas,
           label,
-          Offset(g.plotRight, y - 4),
-          labelStyle.copyWith(color: overlay),
+          Offset(g.plotRight - 4, y - 4),
+          overlayStyle.copyWith(color: overlay),
           alignEnd: true,
           above: true,
         );
@@ -430,39 +474,42 @@ class _DotPainter extends CustomPainter {
 
     _text(
       canvas,
-      LapTime.fromMilliseconds(g.fastestMs.round()).shortLabel,
-      const Offset(0, _Geometry.top),
+      _tenths(g.fastestMs),
+      const Offset(4, _Geometry.top - 4),
       labelStyle,
     );
     _text(
       canvas,
-      LapTime.fromMilliseconds(g.slowestMs.round()).shortLabel,
-      Offset(0, g.bottom - 12),
+      _tenths(g.slowestMs),
+      Offset(4, g.bottom - 6),
       labelStyle,
       above: true,
     );
 
-    final double axisY = g.bottom + 4;
+    final double axisY = g.bottom + 2;
+    // Lap numbers centre under their column; dates are wider than a column
+    // and anchor to the plot's edges instead.
     _text(
       canvas,
       chart.startLabel,
       Offset(g.x(0), axisY),
       labelStyle,
-      center: true,
+      center: chart.axisLabel != null,
     );
     _text(
       canvas,
       chart.endLabel,
       Offset(g.x(g.count - 1), axisY),
       labelStyle,
-      center: true,
+      center: chart.axisLabel != null,
+      alignEnd: chart.axisLabel == null,
     );
     if (chart.axisLabel case final String axis) {
       _text(
         canvas,
         axis,
         Offset((_Geometry.left + g.plotRight) / 2, axisY),
-        labelStyle.copyWith(letterSpacing: 1.6),
+        overlayStyle.copyWith(letterSpacing: 1.6),
         center: true,
       );
     }
@@ -521,5 +568,6 @@ class _DotPainter extends CustomPainter {
       old.selected != selected ||
       old.palette != palette ||
       old.geometry.width != geometry.width ||
-      old.labelStyle != labelStyle;
+      old.labelStyle != labelStyle ||
+      old.overlayStyle != overlayStyle;
 }

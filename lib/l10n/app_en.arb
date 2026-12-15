@@ -1467,10 +1467,33 @@
   "scoreLeastConsistentNoSplits": "This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.",
   "scoreLeastConsistentTooFew": "Needs a few clean laps with sector times before any one sector stands out.",
   "scoreControlBreakdown": "Breakdown",
+  "scoreNoteControlCircle": "Peak {g}g · {percent}% of the circle",
+  "@scoreNoteControlCircle": {
+    "placeholders": {
+      "g": { "type": "String", "example": "1.24" },
+      "percent": { "type": "String", "example": "28" }
+    }
+  },
+  "scoreGgRing": "{g}g",
+  "@scoreGgRing": {
+    "placeholders": {
+      "g": { "type": "String", "example": "0.5" }
+    }
+  },
+  "scoreGgAccel": "ACCEL",
+  "scoreGgBrake": "BRAKE",
+  "scoreGgLeft": "L",
+  "scoreGgRight": "R",
+  "scoreGgDiagramLabel": "Lateral against braking and acceleration, peak {g}g",
+  "@scoreGgDiagramLabel": {
+    "placeholders": {
+      "g": { "type": "String", "example": "1.24" }
+    }
+  },
   "scoreControlUsingCar": "Using the car",
   "scoreControlUsingCarNote": "How much of the available grip you reached.",
   "scoreControlSmoothness": "Smoothness",
-  "scoreControlSmoothnessNote": "How gently load goes on. Low values can mean extra tire wear.",
+  "scoreControlSmoothnessNote": "How gently load goes on. Low values can contribute to increased tire wear.",
   "scoreDrilldownOpen": "{score}, {value}. Open details",
   "@scoreDrilldownOpen": {
     "placeholders": {

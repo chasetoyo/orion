@@ -41,7 +41,6 @@ class RlSegmented extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
     final int count = segments.length;
 
     // The thumb is aligned rather than positioned so it never needs the track's

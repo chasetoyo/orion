@@ -38,9 +38,17 @@ abstract final class ScoreNotes {
         );
       case SessionScore.control:
         final double? g = summary.topAccelG;
-        return g == null
-            ? null
-            : strings.scoreNoteControl(g.toStringAsFixed(2));
+        if (g == null) return null;
+        final String peak = g.toStringAsFixed(2);
+        // The grip half is 10 × the friction circle's roundness, so "% of the
+        // circle" is read straight off the server's figure, not re-derived.
+        return switch (summary.controlGripScore) {
+          final double grip => strings.scoreNoteControlCircle(
+            peak,
+            (grip * 10).round().toString(),
+          ),
+          null => strings.scoreNoteControl(peak),
+        };
       case SessionScore.improvement:
         final double? slope = facts.slopeMsPerLap;
         final double? end = facts.endChangeFraction;
@@ -64,41 +72,4 @@ abstract final class ScoreNotes {
 
   static String _percent(double fraction) =>
       '${(fraction * 100).toStringAsFixed(1)}%';
-}
-
-/// The two halves of the Control score.
-///
-/// Perseus scores Control as `0.6 × (10 × roundness) + 0.4 × smoothness`
-/// (`scoring/control.go`) but sends only the total, plus roundness on the g-g
-/// endpoint. Smoothness is therefore solved for here. The weights are copied
-/// rather than fetched: if the scorer moves them, the two bars stop summing to
-/// the figure above them — a visible drift, where guessing would hide it.
-class ControlBreakdown {
-  const ControlBreakdown._({
-    required this.usingTheCar,
-    required this.smoothness,
-  });
-
-  /// Null when either input is missing — there is nothing honest to split.
-  static ControlBreakdown? of({
-    required double? control,
-    required double? roundness,
-  }) {
-    if (control == null || roundness == null) return null;
-    final double grip = (10 * roundness).clamp(0.0, 10.0);
-    final double smooth = ((control - gripWeight * grip) / smoothWeight).clamp(
-      0.0,
-      10.0,
-    );
-    return ControlBreakdown._(usingTheCar: grip, smoothness: smooth);
-  }
-
-  static const double gripWeight = 0.60;
-  static const double smoothWeight = 0.40;
-
-  /// How round the friction circle was, 0–10.
-  final double usingTheCar;
-
-  /// How gently load went on, 0–10.
-  final double smoothness;
 }

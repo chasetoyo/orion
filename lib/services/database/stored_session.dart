@@ -158,6 +158,8 @@ class StoredSessionSummary {
     this.scorePace,
     this.scoreConsistency,
     this.scoreControl,
+    this.controlGripScore,
+    this.controlSmoothScore,
     this.scoreImprovement,
     this.scoreOverall,
     this.scoreConfidence,
@@ -198,6 +200,11 @@ class StoredSessionSummary {
   final double? scorePace;
   final double? scoreConsistency;
   final double? scoreControl;
+
+  /// The halves of [scoreControl] as Perseus computed them. See
+  /// [ApiSessionSummary.controlGripScore].
+  final double? controlGripScore;
+  final double? controlSmoothScore;
   final double? scoreImprovement;
   final double? scoreOverall;
   final double? scoreConfidence;

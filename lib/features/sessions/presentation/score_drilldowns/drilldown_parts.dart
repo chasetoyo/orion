@@ -31,7 +31,10 @@ class DrilldownHeadline extends StatelessWidget {
           children: <Widget>[
             Text(
               v == null ? '—' : v.toStringAsFixed(1),
-              style: AppTypography.numeric(size: 30, color: palette.ink),
+              style: AppTypography.numeric(
+                size: 30,
+                color: palette.ink,
+              ).copyWith(letterSpacing: -0.8),
             ),
             const SizedBox(width: AppSpacing.sm),
             Text(
@@ -42,10 +45,10 @@ class DrilldownHeadline extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: DrilldownText.headlineGap),
         DrilldownBar(value: v, thickness: 4),
         if (caption case final String caption) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: DrilldownText.headlineGap),
           Text(caption, style: context.typography.bodyLarge),
         ],
       ],
@@ -105,7 +108,12 @@ class DrilldownSection extends StatelessWidget {
         children: <Widget>[
           Semantics(
             header: true,
-            child: Text(title, style: context.typography.titleLarge),
+            child: Text(
+              title,
+              style: context.typography.titleLarge?.copyWith(
+                letterSpacing: -0.3,
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           child,
@@ -133,7 +141,7 @@ class DrilldownFigureRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(vertical: DrilldownText.rowPad),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: palette.hairline)),
       ),
@@ -145,13 +153,21 @@ class DrilldownFigureRow extends StatelessWidget {
           if (aside case final String aside) ...<Widget>[
             Text(
               aside,
-              style: AppTypography.numeric(size: 14, color: palette.inkMuted),
+              style: AppTypography.numeric(
+                size: 14,
+                color: palette.inkMuted,
+                weight: FontWeight.w400,
+              ),
             ),
-            const SizedBox(width: AppSpacing.lg),
+            const SizedBox(width: DrilldownText.rowPad),
           ],
           Text(
             value,
-            style: AppTypography.numeric(size: 18, color: palette.ink),
+            style: AppTypography.numeric(
+              size: 18,
+              color: palette.ink,
+              weight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -177,10 +193,28 @@ class DrilldownNote extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
-          vertical: AppSpacing.lg,
+          vertical: DrilldownText.rowPad,
         ),
-        child: Text(message, style: context.typography.bodyMedium),
+        child: Text(
+          message,
+          style: context.typography.bodyMedium?.copyWith(color: palette.ink),
+        ),
       ),
     );
   }
+}
+
+/// The measurements the drilldowns share, named once so the four screens
+/// keep one rhythm.
+abstract final class DrilldownText {
+  /// Between the score, its bar and its caption.
+  static const double headlineGap = AppSpacing.sm + AppSpacing.xxs;
+
+  /// Above and below a figure row, and inside a note.
+  static const double rowPad = AppSpacing.md + AppSpacing.xxs;
+
+  /// A score or component name in a list: a touch larger than a figure row's
+  /// label, because it heads a bar and a sentence rather than a single number.
+  static TextStyle? rowLabel(BuildContext context) =>
+      context.typography.titleMedium?.copyWith(fontSize: 17);
 }

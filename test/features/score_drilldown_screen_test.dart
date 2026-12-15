@@ -6,8 +6,8 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/score_notes.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
+import 'package:orion/features/sessions/presentation/score_drilldowns/control_gg_diagram.dart';
 import 'package:orion/features/sessions/presentation/session_scores_screen.dart';
-import 'package:orion/features/sessions/presentation/widgets/gg_plot.dart';
 import 'package:orion/features/sessions/presentation/widgets/score_dot_chart.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -28,6 +28,8 @@ void main() {
     scorePace: 6.4,
     scoreConsistency: 7.9,
     scoreControl: 7.0,
+    controlGripScore: 6.2,
+    controlSmoothScore: 8.2,
     scoreOverall: 7.6,
     // Improvement withheld, with the scorer's reason.
     scoreReasons: ScoreReasons(<String, String>{
@@ -48,13 +50,18 @@ void main() {
     null,
   ];
 
-  Future<FakeSessionStore> seededStore() async {
+  Future<FakeSessionStore> seededStore({
+    StoredSessionSummary current = summary,
+    List<StoredSession> others = const <StoredSession>[],
+  }) async {
     final FakeSessionStore store = FakeSessionStore(<StoredSession>[
       storedSession(
         id: sessionId,
         trackConfigId: trackConfigId,
-        summary: summary,
+        startedAt: DateTime.utc(2026, 7, 20, 14),
+        summary: current,
       ),
+      ...others,
     ]);
     await store.upsertLaps(sessionId, <ApiLap>[
       for (int i = 0; i < durations.length; i++)
@@ -77,8 +84,13 @@ void main() {
     WidgetTester tester,
     Widget home, {
     Map<String, Object?> routes = const <String, Object?>{},
+    StoredSessionSummary current = summary,
+    List<StoredSession> others = const <StoredSession>[],
   }) async {
-    final FakeSessionStore store = await seededStore();
+    final FakeSessionStore store = await seededStore(
+      current: current,
+      others: others,
+    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
@@ -180,9 +192,11 @@ void main() {
       routes: <String, Object?>{'/analysis/gg': ggJson()},
     );
 
-    expect(find.byType(GgPlot), findsOneWidget);
+    expect(find.byType(ControlGgDiagram), findsOneWidget);
+    // The caption reads the grip half straight off the summary.
+    expect(find.text('Peak 1.32g · 62% of the circle'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Smoothness'), 200);
-    // 10 × 0.62 roundness, and the remainder of 7.0 at the 0.4 weight.
+    // Both halves as Perseus sent them — nothing here re-derives them.
     expect(find.text('6.2'), findsOneWidget);
     expect(find.text('8.2'), findsOneWidget);
   });
@@ -206,19 +220,64 @@ void main() {
     expect(find.text('Lap times'), findsOneWidget);
   });
 
+  testWidgets('a session scored before the halves existed shows no split', (
+    WidgetTester tester,
+  ) async {
+    await pump(
+      tester,
+      const ScoreDrilldownScreen(
+        sessionId: sessionId,
+        score: SessionScore.control,
+      ),
+      routes: <String, Object?>{'/analysis/gg': ggJson()},
+      current: const StoredSessionSummary(
+        isDetailed: true,
+        topAccelG: 1.32,
+        scoreControl: 7.0,
+      ),
+    );
+
+    // Only the total arrived, and nothing here splits it.
+    expect(find.text('Breakdown'), findsNothing);
+    // The caption falls back to the peak alone; the legend repeats it.
+    expect(find.text('Peak 1.32g'), findsNWidgets(2));
+  });
+
+  testWidgets('the driver score says how far it moved since the last visit', (
+    WidgetTester tester,
+  ) async {
+    await pump(
+      tester,
+      const SessionScoresScreen(sessionId: sessionId),
+      others: <StoredSession>[
+        storedSession(
+          id: 'earlier',
+          trackConfigId: trackConfigId,
+          startedAt: DateTime.utc(2026, 7, 2, 14),
+          summary: const StoredSessionSummary(scoreOverall: 7.0),
+        ),
+        // Later, and at another layout: neither is "the last visit".
+        storedSession(
+          id: 'later',
+          trackConfigId: trackConfigId,
+          startedAt: DateTime.utc(2026, 8, 2, 14),
+          summary: const StoredSessionSummary(scoreOverall: 2.0),
+        ),
+        storedSession(
+          id: 'elsewhere',
+          trackConfigId: 'other-layout',
+          startedAt: DateTime.utc(2026, 7, 10, 14),
+          summary: const StoredSessionSummary(scoreOverall: 9.0),
+        ),
+      ],
+    );
+
+    expect(find.text('0.6 since your last visit'), findsOneWidget);
+  });
+
   test('signed seconds keep a true minus and the sign on a tie', () {
     expect(ScoreNotes.signedSeconds(-960), '−0.96');
     expect(ScoreNotes.signedSeconds(350), '+0.35');
     expect(ScoreNotes.signedSeconds(0), '+0.00');
-  });
-
-  test('the control breakdown recombines to the score it splits', () {
-    final ControlBreakdown parts = ControlBreakdown.of(
-      control: 5.7,
-      roundness: 0.28,
-    )!;
-    expect(parts.usingTheCar, closeTo(2.8, 1e-9));
-    expect(parts.smoothness, closeTo(10.0, 0.05));
-    expect(ControlBreakdown.of(control: null, roundness: 0.5), isNull);
   });
 }

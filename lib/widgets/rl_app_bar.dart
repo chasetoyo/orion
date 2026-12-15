@@ -119,7 +119,6 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
                 0,
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
                   if (showBackButton) ...<Widget>[
                     backButton,

@@ -2974,6 +2974,33 @@ class AppStringsEn extends AppStrings {
   String get scoreControlBreakdown => 'Breakdown';
 
   @override
+  String scoreNoteControlCircle(String g, String percent) {
+    return 'Peak ${g}g · $percent% of the circle';
+  }
+
+  @override
+  String scoreGgRing(String g) {
+    return '${g}g';
+  }
+
+  @override
+  String get scoreGgAccel => 'ACCEL';
+
+  @override
+  String get scoreGgBrake => 'BRAKE';
+
+  @override
+  String get scoreGgLeft => 'L';
+
+  @override
+  String get scoreGgRight => 'R';
+
+  @override
+  String scoreGgDiagramLabel(String g) {
+    return 'Lateral against braking and acceleration, peak ${g}g';
+  }
+
+  @override
   String get scoreControlUsingCar => 'Using the car';
 
   @override
@@ -2985,7 +3012,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreControlSmoothnessNote =>
-      'How gently load goes on. Low values can mean extra tire wear.';
+      'How gently load goes on. Low values can contribute to increased tire wear.';
 
   @override
   String scoreDrilldownOpen(String score, String value) {

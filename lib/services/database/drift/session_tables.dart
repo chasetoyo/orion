@@ -122,6 +122,11 @@ class SessionSummaryRows extends Table {
 
   RealColumn get scoreControl => real().nullable()();
 
+  /// The two halves of [scoreControl], as the scorer sent them.
+  RealColumn get controlGripScore => real().nullable()();
+
+  RealColumn get controlSmoothScore => real().nullable()();
+
   RealColumn get scoreImprovement => real().nullable()();
 
   RealColumn get scoreOverall => real().nullable()();

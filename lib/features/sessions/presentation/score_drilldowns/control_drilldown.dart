@@ -7,23 +7,23 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
+import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_notice.dart';
-import '../../application/score_notes.dart';
 import '../../application/session_insights_providers.dart';
-import '../widgets/gg_plot.dart';
+import 'control_gg_diagram.dart';
 import 'drilldown_parts.dart';
 
-/// The friction circle the score was read from, and the score split into the
-/// two things it rewards.
+/// The friction circle the score was read from, then the score's two halves
+/// as the scorer computed them.
 class ControlDrilldown extends ConsumerWidget {
   const ControlDrilldown({
     required this.sessionId,
-    required this.control,
+    required this.summary,
     super.key,
   });
 
   final String sessionId;
-  final double control;
+  final StoredSessionSummary summary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,63 +31,54 @@ class ControlDrilldown extends ConsumerWidget {
     final ApiSessionGg? gg = ref
         .watch(sessionGgProvider(sessionId))
         .valueOrNull;
-    // Still loading or failed: the headline above already says the score,
-    // and the full g-g screen has the error path.
-    if (gg == null || gg.isEmpty) return const SizedBox.shrink();
-
-    final ControlBreakdown? parts = ControlBreakdown.of(
-      control: control,
-      roundness: gg.roundness,
-    );
+    final double? grip = summary.controlGripScore;
+    final double? smooth = summary.controlSmoothScore;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        DrilldownSection(
-          title: strings.scoreControlChart,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              // Said before the picture, as on the g-g screen: a mounting
-              // angle read as a driving flaw is worse than no picture.
-              if (!gg.aligned) ...<Widget>[
-                RlNotice(
-                  message:
-                      '${strings.ggUnalignedTitle}. ${strings.ggUnalignedBody}',
-                  tone: RlNoticeTone.info,
+        // Still loading or failed: the headline above already carries the
+        // score, and the full g-g screen has the error path.
+        if (gg != null && gg.points.isNotEmpty)
+          DrilldownSection(
+            title: strings.scoreControlChart,
+            // Stretched so the diagram centres in the page, as the design
+            // has it, rather than hugging the section's leading edge.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // Said before the picture, as on the g-g screen: a mounting
+                // angle read as a driving flaw is worse than no picture.
+                if (!gg.aligned) ...<Widget>[
+                  RlNotice(
+                    message:
+                        '${strings.ggUnalignedTitle}. ${strings.ggUnalignedBody}',
+                    tone: RlNoticeTone.info,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                ControlGgDiagram(
+                  points: gg.points,
+                  peakG: summary.topAccelG ?? gg.peakG,
                 ),
-                const SizedBox(height: AppSpacing.md),
               ],
-              GgPlot(
-                gg: gg,
-                brakingLabel: strings.ggAxisBraking,
-                powerLabel: strings.ggAxisAccel,
-                leftLabel: strings.ggAxisLeft,
-                rightLabel: strings.ggAxisRight,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                strings.scoreLegendPeak(gg.peakG.toStringAsFixed(2)),
-                style: context.typography.bodySmall?.copyWith(
-                  color: context.palette.inkMuted,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-        if (parts != null)
+        // Sessions scored before Perseus sent the halves have only the total;
+        // nothing here splits it.
+        if (grip != null && smooth != null)
           DrilldownSection(
             title: strings.scoreControlBreakdown,
             child: Column(
               children: <Widget>[
                 _Part(
                   label: strings.scoreControlUsingCar,
-                  value: parts.usingTheCar,
+                  value: grip,
                   note: strings.scoreControlUsingCarNote,
                 ),
                 _Part(
                   label: strings.scoreControlSmoothness,
-                  value: parts.smoothness,
+                  value: smooth,
                   note: strings.scoreControlSmoothnessNote,
                 ),
               ],
@@ -121,11 +112,15 @@ class _Part extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
               Expanded(
-                child: Text(label, style: context.typography.titleMedium),
+                child: Text(label, style: DrilldownText.rowLabel(context)),
               ),
               Text(
                 value.toStringAsFixed(1),
-                style: AppTypography.numeric(size: 20, color: palette.ink),
+                style: AppTypography.numeric(
+                  size: 20,
+                  color: palette.ink,
+                  weight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -134,7 +129,8 @@ class _Part extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             note,
-            style: context.typography.bodySmall?.copyWith(
+            style: context.typography.labelMedium?.copyWith(
+              fontWeight: FontWeight.w400,
               color: palette.inkMuted,
             ),
           ),

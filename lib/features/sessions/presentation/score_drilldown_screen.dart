@@ -134,7 +134,7 @@ class _Body extends ConsumerWidget {
             SessionScore.improvement => ImprovementDrilldown(facts: facts),
             SessionScore.control => ControlDrilldown(
               sessionId: sessionId,
-              control: value,
+              summary: summary,
             ),
             SessionScore.overall => const SizedBox.shrink(),
           },

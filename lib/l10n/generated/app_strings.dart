@@ -5185,6 +5185,48 @@ abstract class AppStrings {
   /// **'Breakdown'**
   String get scoreControlBreakdown;
 
+  /// No description provided for @scoreNoteControlCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak {g}g · {percent}% of the circle'**
+  String scoreNoteControlCircle(String g, String percent);
+
+  /// No description provided for @scoreGgRing.
+  ///
+  /// In en, this message translates to:
+  /// **'{g}g'**
+  String scoreGgRing(String g);
+
+  /// No description provided for @scoreGgAccel.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCEL'**
+  String get scoreGgAccel;
+
+  /// No description provided for @scoreGgBrake.
+  ///
+  /// In en, this message translates to:
+  /// **'BRAKE'**
+  String get scoreGgBrake;
+
+  /// No description provided for @scoreGgLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'L'**
+  String get scoreGgLeft;
+
+  /// No description provided for @scoreGgRight.
+  ///
+  /// In en, this message translates to:
+  /// **'R'**
+  String get scoreGgRight;
+
+  /// No description provided for @scoreGgDiagramLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lateral against braking and acceleration, peak {g}g'**
+  String scoreGgDiagramLabel(String g);
+
   /// No description provided for @scoreControlUsingCar.
   ///
   /// In en, this message translates to:
@@ -5206,7 +5248,7 @@ abstract class AppStrings {
   /// No description provided for @scoreControlSmoothnessNote.
   ///
   /// In en, this message translates to:
-  /// **'How gently load goes on. Low values can mean extra tire wear.'**
+  /// **'How gently load goes on. Low values can contribute to increased tire wear.'**
   String get scoreControlSmoothnessNote;
 
   /// No description provided for @scoreDrilldownOpen.

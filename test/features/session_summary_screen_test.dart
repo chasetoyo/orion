@@ -13,20 +13,11 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
-import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
-
-/// A phone-sized view, tall enough that a lazy list builds everything.
-void _tall(WidgetTester tester) {
-  tester.view
-    ..physicalSize = const Size(800, 2400)
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-}
 
 void main() {
   late FakeSessionStore store;
@@ -135,31 +126,6 @@ void main() {
     expect(find.byType(LapTimesScreen), findsOneWidget);
   });
 
-  testWidgets('the info icon opens the score breakdown sheet', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(
-      host(home: SessionScoresScreen(sessionId: sessionId)),
-    );
-    await tester.pumpAndSettle();
-
-    // The action button sits on the top row, ahead of the back button.
-    await tester.tap(find.byType(RlIconButton).first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('How scores are calculated'), findsOneWidget);
-    // One section per sub-score, each with its own copy. Overall isn't
-    // one of them: it's a weighting of the other four, not its own thing
-    // to explain.
-    expect(find.text('Pace'), findsWidgets);
-    expect(
-      find.textContaining('compared to your own best clean lap'),
-      findsOneWidget,
-    );
-  });
-
   testWidgets(
     'a null score draws its bar unavailable and still names its reason',
     (WidgetTester tester) async {
@@ -246,49 +212,6 @@ void main() {
     expect(find.text('Error'), findsNothing);
   });
 
-  testWidgets('theoretical best and actual best appear together', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(
-      host(home: SessionScoresScreen(sessionId: sessionId)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('You had a 1:26.940 in you'), findsOneWidget);
-    expect(find.textContaining('You drove 1:28.412'), findsOneWidget);
-    expect(find.textContaining('1.47s away'), findsOneWidget);
-  });
-
-  testWidgets('no theoretical best means no card, not an invented one', (
-    WidgetTester tester,
-  ) async {
-    // The common case: a layout with no split lines and no corners.
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(
-          overrides: <String, Object?>{
-            'theoretical_best_ms': null,
-            'segment_count': null,
-            'segment_source': null,
-          },
-        ),
-      ),
-    );
-
-    await tester.pumpWidget(
-      host(home: SessionScoresScreen(sessionId: sessionId)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('in you'), findsNothing);
-    // The scores still render — they never depended on geometry.
-    expect(find.text('7.6'), findsOneWidget);
-    expect(find.text('Pace'), findsOneWidget);
-  });
-
   testWidgets('a free drive gets its own card, not a scorecard with blanks', (
     WidgetTester tester,
   ) async {
@@ -307,49 +230,6 @@ void main() {
     expect(find.text('Distance'), findsOneWidget);
     expect(find.text('Peak G'), findsOneWidget);
     expect(find.text('Not applicable to a free drive'), findsNothing);
-  });
-
-  testWidgets('an empty opportunities list reads as a property of the track', (
-    WidgetTester tester,
-  ) async {
-    _tall(tester);
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(
-      host(home: SessionScoresScreen(sessionId: sessionId)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('no split lines or corners recorded'),
-      findsOneWidget,
-    );
-    expect(find.text('Error'), findsNothing);
-  });
-
-  testWidgets('the top opportunities appear with the laps backing them', (
-    WidgetTester tester,
-  ) async {
-    _tall(tester);
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(
-      host(
-        home: SessionScoresScreen(sessionId: sessionId),
-        http: ScriptedHttpService(
-          <Object?>[],
-          routes: <String, Object?>{'/opportunities': opportunitiesJson()},
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Segment indices are zero-based on the wire; a driver counts from one.
-    expect(find.text('Segment 5'), findsOneWidget);
-    expect(find.text('0.42s available'), findsOneWidget);
-    // A ranking built on nine laps says so — one built on two deserves less
-    // trust, and hiding the count would make them look alike.
-    expect(find.textContaining('over 9 clean laps'), findsWidgets);
   });
 
   testWidgets('an unscored session shows the scoring-in-progress state', (
