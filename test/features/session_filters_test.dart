@@ -439,20 +439,25 @@ void main() {
       ),
     );
 
-    test('two sessions from one track day share a section', () {
+    test('sessions from one month share a section', () {
       final List<SessionGroup> groups = groupSessions(
         listings: <SessionListing>[
           driven('morning', DateTime(2026, 7, 25, 9)),
           driven('afternoon', DateTime(2026, 7, 25, 15)),
           driven('week-before', DateTime(2026, 7, 18, 10)),
+          driven('june', DateTime(2026, 6, 30, 10)),
         ],
         grouping: SessionGrouping.date,
       );
 
       expect(groups, hasLength(2));
-      expect(_ids(groups.first.listings), <String>['morning', 'afternoon']);
-      expect(groups.first.date, DateTime(2026, 7, 25));
-      expect(_ids(groups.last.listings), <String>['week-before']);
+      expect(_ids(groups.first.listings), <String>[
+        'morning',
+        'afternoon',
+        'week-before',
+      ]);
+      expect(groups.first.date, DateTime(2026, 7));
+      expect(_ids(groups.last.listings), <String>['june']);
     });
 
     test('the same day at two circuits is still two sections by track', () {

@@ -97,7 +97,15 @@ Future<void> _openMap(WidgetTester tester, {String layout = 'Default'}) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Summit Point'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(layout).first);
+  final Finder preview = find.bySemanticsLabel('Preview $layout on the map');
+  if (preview.evaluate().isEmpty) {
+    // Not the viewed layout: choose it from the picker first.
+    await tester.tap(find.text('Layout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(layout).last);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.bySemanticsLabel('Preview $layout on the map'));
   await tester.pumpAndSettle();
 }
 

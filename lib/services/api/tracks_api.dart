@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/result/app_failure.dart';
 import '../../core/result/result.dart';
 import '../http/http_providers.dart';
 import '../http/http_service.dart';
@@ -63,14 +64,19 @@ class TracksApi {
   }
 
   /// `PUT /api/v1/tracks/{trackID}` — 200, body is a bare [ApiTrack].
+  ///
+  /// 409 `locked` when a session has been timed on any of its layouts — see
+  /// [LayoutLockedFailure].
   Future<Result<ApiTrack>> updateTrack(
     String trackId,
     UpdateTrackRequest request,
-  ) {
-    return _http.put<ApiTrack>(
-      ApiEndpoints.track(trackId),
-      body: request.toJson(),
-      decode: Decode.object<ApiTrack>(ApiTrack.fromJson),
+  ) async {
+    return _lockedAware(
+      await _http.put<ApiTrack>(
+        ApiEndpoints.track(trackId),
+        body: request.toJson(),
+        decode: Decode.object<ApiTrack>(ApiTrack.fromJson),
+      ),
     );
   }
 
@@ -97,16 +103,35 @@ class TracksApi {
 
   /// `PUT /api/v1/tracks/{trackID}/configs/{configID}` — 200, body is a bare
   /// [ApiTrackConfig].
+  ///
+  /// 409 `locked` when a session has been timed on the layout, unless the
+  /// request carries only `sample_driving_line` and/or `deleted`.
   Future<Result<ApiTrackConfig>> updateTrackConfig(
     String trackId,
     String configId,
     UpdateTrackConfigRequest request,
-  ) {
-    return _http.put<ApiTrackConfig>(
-      ApiEndpoints.trackConfig(trackId, configId),
-      body: request.toJson(),
-      decode: Decode.object<ApiTrackConfig>(ApiTrackConfig.fromJson),
+  ) async {
+    return _lockedAware(
+      await _http.put<ApiTrackConfig>(
+        ApiEndpoints.trackConfig(trackId, configId),
+        body: request.toJson(),
+        decode: Decode.object<ApiTrackConfig>(ApiTrackConfig.fromJson),
+      ),
     );
+  }
+
+  /// The body Perseus sends with a 409 from the lock, as opposed to any other
+  /// conflict. A contract with `track_handler.go`'s `respondTrackError`.
+  static const String lockedMessage = 'locked';
+
+  static Result<T> _lockedAware<T>(Result<T> result) {
+    if (result case Err<T>(:final AppFailure failure)
+        when failure is ServerFailure &&
+            failure.statusCode == 409 &&
+            failure.serverMessage == lockedMessage) {
+      return Err<T>(LayoutLockedFailure(cause: failure));
+    }
+    return result;
   }
 
   /// `DELETE /api/v1/tracks/{trackID}/configs/{configID}` — 204, empty body.

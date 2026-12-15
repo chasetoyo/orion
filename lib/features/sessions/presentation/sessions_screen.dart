@@ -10,9 +10,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/stored_session.dart';
-import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
@@ -23,6 +23,8 @@ import '../../../widgets/rl_sheet.dart';
 import '../../../widgets/rl_swipe_action.dart';
 import '../../../widgets/rl_tab_bar.dart';
 import '../../shell/application/upload_scheduler.dart';
+import '../../shell/presentation/widgets/tab_header.dart';
+import '../../shell/shell_tab.dart';
 import '../application/session_filters.dart';
 import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
@@ -113,16 +115,32 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
           },
         ),
 
-        SliverPersistentHeader(
-          floating: true,
-          delegate: RlFloatingHeaderDelegate(
-            height: 46,
-            vsync: this,
-            child: _SearchBar(filters: filters),
+        SliverToBoxAdapter(
+          child: TabHeader(
+            title: strings.sessionsTitle,
+            trailing: TabFilterButton(
+              semanticLabel: strings.sessionsFilterSemantic,
+              active: filters.activeCount > 0,
+              onPressed: () => showSessionFilterSheet(context),
+            ),
           ),
         ),
 
-        if (sync.failure != null)
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: RlFloatingHeaderDelegate(
+            height: 48,
+            vsync: this,
+            child: RlSearchField(
+              hint: strings.sessionsSearchHint,
+              value: filters.query,
+              clearSemanticLabel: strings.sessionsSearchClear,
+              onChanged: ref.read(sessionFiltersProvider.notifier).setQuery,
+            ),
+          ),
+        ),
+
+        if (sync.failure != null && (listings.valueOrNull?.isNotEmpty ?? false))
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -155,9 +173,9 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
             SliverFillRemaining(
               hasScrollBody: false,
               child: RlEmptyState(
-                icon: Icons.timer_outlined,
-                title: strings.errorTitle,
-                message: strings.errorUnknown,
+                glyph: RlGlyphs.cloudOff,
+                title: strings.sessionsErrorTitle,
+                message: strings.sessionsErrorBody,
               ),
             ),
           ],
@@ -204,15 +222,15 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                   _HeadingEntry(:final String label) => RlEntrance(
                     index: index,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.gutter,
-                        AppSpacing.lg,
-                        AppSpacing.gutter,
-                        0,
+                      padding: EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        AppSpacing.page,
+                        AppSpacing.page,
+                        AppSpacing.sm,
                       ),
                       child: RlSectionHeader(
                         label: label,
-                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        padding: EdgeInsets.zero,
                       ),
                     ),
                   ),
@@ -267,7 +285,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
         hasScrollBody: false,
         child: isFiltered
             ? RlEmptyState(
-                icon: Icons.search_off_rounded,
+                glyph: RlGlyphs.search,
                 title: strings.sessionsNoMatchTitle,
                 message: strings.sessionsNoMatchBody,
                 actionLabel: strings.sessionsFilterClear,
@@ -277,14 +295,30 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                     ..clear();
                 },
               )
+            : sync.failure != null
+            ? RlEmptyState(
+                glyph: RlGlyphs.cloudOff,
+                title: strings.sessionsErrorTitle,
+                message: strings.sessionsErrorBody,
+                actionLabel: strings.actionTryAgain,
+                onAction: () => ref
+                    .read(sessionSyncControllerProvider.notifier)
+                    .refreshManually(),
+              )
             : RlEmptyState(
-                icon: Icons.timer_outlined,
+                glyph: RlGlyphs.flag,
                 title: sync.isSyncing
                     ? strings.sessionsLoadingTitle
                     : strings.sessionsEmptyTitle,
                 message: sync.isSyncing
                     ? strings.sessionsLoadingBody
                     : strings.sessionsEmptyBody,
+                actionLabel: sync.isSyncing
+                    ? null
+                    : strings.sessionsEmptyAction,
+                onAction: () => ref
+                    .read(shellTabProvider.notifier)
+                    .select(ShellTab.lapTimer),
               ),
       ),
     ];
@@ -342,7 +376,7 @@ String _label(
 ) {
   if (group.isPending) return strings.sessionsGroupPending;
   if (group.date case final DateTime date) {
-    return DateFormatting.mediumDate(date, strings.localeName);
+    return DateFormatting.monthYear(date, strings.localeName);
   }
   if (group.trackName case final String name) return name;
   // Neither means the trailing catch-all, and what is missing from it depends
@@ -350,38 +384,4 @@ String _label(
   return grouping == SessionGrouping.date
       ? strings.sessionsGroupUndated
       : strings.sessionsUnknownTrack;
-}
-
-/// The floating header's content: search plus the sort/filter trigger.
-class _SearchBar extends ConsumerWidget {
-  const _SearchBar({required this.filters});
-
-  final SessionFilters filters;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: RlSearchField(
-            hint: strings.sessionsSearchHint,
-            value: filters.query,
-            clearSemanticLabel: strings.sessionsSearchClear,
-            onChanged: ref.read(sessionFiltersProvider.notifier).setQuery,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        RlChip(
-          label: filters.activeCount == 0
-              ? strings.sessionsSortFilterAction
-              : strings.sessionsFilterActiveCount(filters.activeCount),
-          icon: Icons.tune_rounded,
-          selected: filters.activeCount > 0,
-          onTap: () => showSessionFilterSheet(context),
-        ),
-      ],
-    );
-  }
 }

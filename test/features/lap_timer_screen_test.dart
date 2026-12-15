@@ -17,8 +17,9 @@ import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
 import 'package:orion/features/shell/shell_tab.dart';
+import 'package:orion/features/tracks/application/track_wizard_controller.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
-import 'package:orion/features/tracks/presentation/track_editor_screen.dart';
+import 'package:orion/features/tracks/presentation/track_wizard_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
@@ -500,7 +501,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The section header is rendered upper-cased by RlSectionHeader.
-    expect(find.text('NOT YET UPLOADED'), findsOneWidget);
+    expect(find.text('Not yet uploaded'), findsOneWidget);
   });
 
   testWidgets('a failed upload offers retry and discard', (
@@ -614,27 +615,56 @@ void main() {
       await tester.tap(find.text('Draw a track'));
       await tester.pumpAndSettle();
 
-      final Offset centre = tester.getCenter(find.byType(RlMap));
-      await tester.tapAt(centre);
-      await tester.pumpAndSettle();
-      await tester.tapAt(centre + const Offset(40, 0));
-      await tester.pumpAndSettle();
-
-      // Start line, then straight through the finish and sector steps.
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Same as start'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-
+      // 1 · Basics.
       await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
       await tester.pump();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // 2 · Outline, drawn rather than driven.
+      await tester.tap(find.text('Draw on the map'));
+      await tester.pump();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      final Offset centre = tester.getCenter(find.byType(RlMap));
+      for (final Offset at in <Offset>[
+        centre + const Offset(-60, -40),
+        centre + const Offset(60, -40),
+        centre + const Offset(60, 40),
+        centre + const Offset(-60, 40),
+      ]) {
+        await tester.tapAt(at);
+        await tester.pump();
+      }
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // 3 · Start line, tapped onto the outline; then 4 and 5.
+      // Where on screen the outline lands depends on the map's framing, so
+      // the tap is made on the outline itself.
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(TrackWizardScreen)),
+      );
+      final GeoPoint onOutline = container
+          .read(trackWizardProvider(const NewTrackWizard()))
+          .outline!
+          .points
+          .first;
+      container
+          .read(trackWizardProvider(const NewTrackWizard()).notifier)
+          .tapOutline(onOutline, toleranceMetres: 10);
+      await tester.pump();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Save track'));
       await tester.pumpAndSettle();
 
       expect(find.byType(TrackDetailScreen), findsNothing);
-      expect(find.byType(TrackEditorScreen), findsNothing);
+      expect(find.byType(TrackWizardScreen), findsNothing);
       expect(find.text('Airfield Sprint'), findsOneWidget);
       expect(find.text('Start session'), findsOneWidget);
     },

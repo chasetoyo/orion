@@ -10,7 +10,7 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 void main() {
-  testWidgets('draws a filled, bordered, rounded box around its child', (
+  testWidgets('draws a filled, borderless, rounded box around its child', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -27,10 +27,11 @@ void main() {
     );
     final BoxDecoration decoration = container.decoration! as BoxDecoration;
     expect(decoration.color, isNotNull);
-    expect(decoration.border, isNotNull);
+    // The design's cards are flat: the surface step is the separation.
+    expect(decoration.border, isNull);
     expect(
       decoration.borderRadius,
-      const BorderRadius.all(Radius.circular(AppRadii.lg)),
+      const BorderRadius.all(Radius.circular(AppRadii.xl + 2)),
     );
   });
 

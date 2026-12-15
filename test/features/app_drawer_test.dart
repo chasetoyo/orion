@@ -58,7 +58,7 @@ Widget _host(List<Object?> script, {ScriptedHttpService? http}) {
 }
 
 void main() {
-  testWidgets('the header is the driver, not their login', (
+  testWidgets('the header names the driver and the account', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(<Object?>[_userJson(), _profileJson()]));
@@ -66,11 +66,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dale Fisher'), findsOneWidget);
-    expect(find.text('apexhunter'), findsOneWidget);
     expect(find.byType(RlAvatar), findsOneWidget);
-    // An email is an account credential, not an identity, and it made the menu
-    // read like a settings page rather than the driver's own.
-    expect(find.text('Signed in as driver@example.com'), findsNothing);
+    // The design names the account under the driver's name.
+    expect(find.text('Signed in as driver@example.com'), findsOneWidget);
   });
 
   testWidgets('falls back to the email before the profile arrives', (
@@ -83,7 +81,7 @@ void main() {
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
     await tester.pumpAndSettle();
 
-    expect(find.text('driver@example.com'), findsOneWidget);
+    expect(find.text('Signed in as driver@example.com'), findsOneWidget);
     expect(find.text('Your profile'), findsOneWidget);
     expect(find.byType(RlAvatar), findsOneWidget);
   });
@@ -107,7 +105,7 @@ void main() {
 
     expect(find.byType(RlSkeleton), findsNWidgets(3));
     expect(find.text('Your profile'), findsNothing);
-    expect(find.text('driver@example.com'), findsNothing);
+    expect(find.text('Signed in as driver@example.com'), findsNothing);
     expect(find.byType(RlAvatar), findsNothing);
 
     http.gate!.complete();
@@ -130,6 +128,6 @@ void main() {
 
     expect(find.byType(RlSkeleton), findsNothing);
     expect(find.text('Your profile'), findsOneWidget);
-    expect(find.text('driver@example.com'), findsOneWidget);
+    expect(find.text('Signed in as driver@example.com'), findsOneWidget);
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_typography.dart';
+import 'rl_score_chip.dart';
 
 /// One score in a stack of them: its name, its value, and how far along its
 /// own range that value sits.
@@ -87,7 +88,9 @@ class RlScoreBar extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           _Track(
             fraction: isUnavailable ? 0 : fraction.clamp(0.0, 1.0),
-            tone: isUnavailable ? palette.hairline : _tone(palette, score),
+            tone: isUnavailable
+                ? palette.hairline
+                : RlScoreChip.tone(palette, score),
             trackColor: palette.hairline,
           ),
           if (isUnavailable && unavailableReason != null) ...<Widget>[
@@ -111,14 +114,6 @@ class RlScoreBar extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// The same three bands `RlScoreChip` uses, so one score reads the same
-  /// colour wherever it appears.
-  static Color _tone(AppPalette palette, double score) {
-    if (score >= 8) return palette.scoreHigh;
-    if (score >= 5) return palette.scoreMid;
-    return palette.scoreLow;
   }
 }
 

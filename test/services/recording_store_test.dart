@@ -20,7 +20,7 @@ class _NextSchemaDatabase extends AppDatabase {
   _NextSchemaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 11;
 }
 
 DateTime _at(int second) => DateTime.utc(2026, 7, 26, 10, 0, second);

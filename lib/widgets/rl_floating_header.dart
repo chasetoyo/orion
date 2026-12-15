@@ -33,9 +33,9 @@ class RlFloatingHeaderDelegate extends SliverPersistentHeaderDelegate {
   /// included, and the child gets whatever is left.
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(
     AppSpacing.gutter,
-    AppSpacing.sm,
+    AppSpacing.md + AppSpacing.xxs,
     AppSpacing.gutter,
-    AppSpacing.md,
+    AppSpacing.sm,
   );
 
   /// Drives the snap animation. A floating header with a [snapConfiguration]

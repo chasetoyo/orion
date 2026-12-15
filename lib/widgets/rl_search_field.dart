@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import 'rl_glass.dart';
+import 'rl_glyph.dart';
 
 /// A compact search input.
 ///
@@ -65,72 +67,71 @@ class _RlSearchFieldState extends State<RlSearchField> {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
 
-    return AnimatedContainer(
-      duration: AppDurations.instant,
-      height: 46,
-      // A pill needs more side padding than a box did: at 12 the search icon
-      // sat in the curve rather than clear of it.
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: palette.surfaceRaised,
-        // Fully rounded, like the filter chip beside it: with no band behind
-        // them the two have to read as a pair of floating controls, and a
-        // softly-cornered box next to a pill reads as two unrelated things.
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
-        border: Border.all(
-          color: _focused ? palette.accent : palette.hairline,
-          width: _focused ? 1.5 : 1,
-        ),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(Icons.search_rounded, size: 18, color: palette.inkFaint),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              focusNode: _focusNode,
-              onChanged: widget.onChanged,
-              textInputAction: TextInputAction.search,
-              cursorWidth: 1.5,
-              cursorRadius: Radius.zero,
-              style: context.typography.bodyMedium?.copyWith(
-                color: palette.ink,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                hintText: widget.hint,
-                hintStyle: context.typography.bodyMedium?.copyWith(
-                  color: palette.inkFaint,
-                ),
-              ),
+    // A glass pill: it floats over the list as the list scrolls under it.
+    return SizedBox(
+      height: 48,
+      child: RlGlass(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.all(
+              Radius.circular(AppRadii.pill),
             ),
+            border: _focused
+                ? Border.all(color: palette.accent, width: 1.5)
+                : null,
           ),
-          if (widget.value.isNotEmpty)
-            Semantics(
-              button: true,
-              label: widget.clearSemanticLabel,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  _controller.clear();
-                  widget.onChanged('');
-                },
-                child: Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.sm),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 18,
-                    color: palette.inkMuted,
+          child: Row(
+            children: <Widget>[
+              RlGlyph(RlGlyphs.search, size: 18, color: palette.inkMuted),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  onChanged: widget.onChanged,
+                  textInputAction: TextInputAction.search,
+                  cursorWidth: 1.5,
+                  cursorRadius: Radius.zero,
+                  style: context.typography.bodyLarge?.copyWith(
+                    color: palette.ink,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    hintText: widget.hint,
+                    hintStyle: context.typography.bodyLarge?.copyWith(
+                      color: palette.inkMuted,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+              if (widget.value.isNotEmpty)
+                Semantics(
+                  button: true,
+                  label: widget.clearSemanticLabel,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      _controller.clear();
+                      widget.onChanged('');
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: AppSpacing.sm),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: palette.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -79,10 +79,9 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
 
-    // A row's name is the whole row. The blurb under each one described the
-    // page it led to, which is what the page itself is for.
-    expect(find.text('Theme and units'), findsNothing);
-    expect(find.text('Version and legal'), findsNothing);
+    // The design gives each row a one-line blurb under its name.
+    expect(find.text('Theme and units'), findsOneWidget);
+    expect(find.text('Version and legal'), findsOneWidget);
 
     // The settings themselves live a level down — none of them are reachable
     // from the index.

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/bluetooth/device_battery.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../devices/presentation/widgets/device_card.dart';
 import '../../../settings/application/units_controller.dart';
@@ -114,72 +115,85 @@ class _Body extends ConsumerWidget {
       slot,
     );
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-        border: Border.all(color: tone.withValues(alpha: 0.45)),
+    final String detail = <String?>[
+      charge,
+      quality,
+    ].whereType<String>().join(' · ');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(_icon(slot), size: 20, color: tone),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  switch (slot.kind) {
-                    ReadySlotKind.gps => strings.timerReadyGps,
-                    ReadySlotKind.vehicle => strings.timerReadyVehicle,
-                  },
-                  style: context.typography.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          RlGlyph(_glyph(slot), color: palette.inkMuted),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              switch (slot.kind) {
+                ReadySlotKind.gps => strings.timerReadyGps,
+                ReadySlotKind.vehicle => strings.timerReadyVehicle,
+              },
+              style: context.typography.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 190),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    // A dot rather than a coloured border: the state is the
+                    // only thing here that changes, so it is the only thing
+                    // that carries colour.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tone,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const SizedBox.square(dimension: 7),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Text(
+                        readySlotTitle(strings, slot),
+                        style: context.typography.bodyMedium?.copyWith(
+                          color: tone,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              if (slot.isReady)
-                Icon(Icons.check_circle_rounded, size: 16, color: tone),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            readySlotTitle(strings, slot),
-            style: context.typography.bodySmall?.copyWith(color: tone),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (charge != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              charge,
-              style: context.typography.labelSmall?.copyWith(
-                color: palette.inkFaint,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+                if (detail.isNotEmpty)
+                  Text(
+                    detail,
+                    style: context.typography.labelSmall?.copyWith(
+                      color: palette.inkMuted,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
             ),
-          ],
-          if (quality != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              quality,
-              style: context.typography.labelSmall?.copyWith(
-                color: palette.inkFaint,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+          ),
         ],
       ),
     );
   }
 
-  static IconData _icon(ReadySlot slot) => switch (slot.kind) {
-    ReadySlotKind.gps => Icons.satellite_alt_rounded,
-    ReadySlotKind.vehicle => Icons.directions_car_rounded,
+  static RlGlyphs _glyph(ReadySlot slot) => switch (slot.kind) {
+    ReadySlotKind.gps => RlGlyphs.pin,
+    ReadySlotKind.vehicle => RlGlyphs.plug,
   };
 }
 

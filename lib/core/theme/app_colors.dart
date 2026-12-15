@@ -37,6 +37,23 @@ abstract final class AppColors {
   static const Color asphalt600 = Color(0xFF262E38);
   static const Color asphalt500 = Color(0xFF3A434F);
 
+  /// The dark hairline. A step bluer and darker than [asphalt600]: between
+  /// rows on [asphalt800] a lighter rule read as a stripe, and this one reads
+  /// as the seam between two panels.
+  static const Color asphalt650 = Color(0xFF1F2833);
+
+  /// Dark-theme body ink — off-white with the slate cast, so a screen of type
+  /// on near-black is not a screen of pure white glare.
+  static const Color mist050 = Color(0xFFE8EEF4);
+
+  /// Dark-theme secondary ink. Clears 6:1 on [asphalt900] and 5.5:1 on
+  /// [asphalt800], so a caption inside a card stays readable.
+  static const Color mist400 = Color(0xFF8B97A4);
+
+  /// Type on a [azureBright] fill. White on the pastel blue sits under 2:1;
+  /// this is the same hue taken nearly to black, which clears 9:1.
+  static const Color azureInk = Color(0xFF06202F);
+
   // The faint tier is the one place the ramp splits by theme. A single grey
   // that clears 4.5:1 on near-black is already washed out on near-white and
   // vice versa; the old shared step landed under the line on the dark canvas.
@@ -59,16 +76,10 @@ abstract final class AppColors {
   // to go above that. The ladder is now half as tall and starts lower, which
   // lets a card separate by its hairline and its shadow, the way it was drawn
   // to, instead of by sheer brightness.
-  static const Color paper100 = Color(0xFFF1F2F4);
-  static const Color paper050 = Color(0xFFF8F9FA);
+  static const Color paper100 = Color(0xFFF2F5F8);
+  static const Color paper050 = Color(0xFFFBFCFD);
 
-  /// The top of the light ramp. Deliberately *not* [white]: pure white against
-  /// [paper100] is the contrast step this palette was asked to lose, and white
-  /// still has a job as the foreground on an accent fill.
-  static const Color paper025 = Color(0xFFFCFCFD);
-
-  static const Color paper200 = Color(0xFFE4E6EA);
-  static const Color paper300 = Color(0xFFCDD1D7);
+  static const Color paper200 = Color(0xFFE3E8ED);
   static const Color white = Color(0xFFFFFFFF);
 
   // Delta semantics, fixed by the product spec: green faster, red slower,
@@ -78,6 +89,21 @@ abstract final class AppColors {
   static const Color deltaBest = Color(0xFF8B5CF6);
 
   static const Color warning = Color(0xFFD98324);
+
+  /// A destructive action written as text on the dark canvas — "Delete
+  /// session", "Sign out". [deltaSlower] is calibrated as a fill and sits
+  /// near 3.6:1 as type on near-black; this is the same red lifted to clear
+  /// 6:1. The light theme keeps [deltaSlower], which already reads as type.
+  static const Color destructiveBright = Color(0xFFFF6B6B);
+
+  /// The wash behind an inline error, in both themes. Coral rather than the
+  /// delta red: an error is not a lap that went slower.
+  static const Color errorWash = Color(0x1FE0553D);
+
+  /// Error copy on [errorWash]. Pale on dark, deep on light — the wash is
+  /// the same in both, so only the ink has to change.
+  static const Color errorInkDark = Color(0xFFF0A493);
+  static const Color errorInkLight = Color(0xFFB23B33);
 
   /// A device with minutes left rather than hours. Off the delta hues for the
   /// same reason [linkUp] is: a flat RaceBox is a hardware alarm, not a lap
@@ -187,6 +213,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.timerNeutral,
     required this.timerBestInk,
     required this.onTimer,
+    required this.destructive,
+    required this.errorWash,
+    required this.errorInk,
+    required this.glassFill,
+    required this.glassRim,
+    required this.glassHighlight,
+    required this.glassShadow,
+    required this.sheetFill,
+    required this.pressWash,
+    required this.quietFill,
+    required this.selectedWash,
+    required this.accentWash,
+    required this.sectorTones,
   });
 
   factory AppPalette.light() => const AppPalette(
@@ -195,10 +234,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onAccent: AppColors.white,
     canvas: AppColors.paper100,
     surface: AppColors.paper050,
-    surfaceRaised: AppColors.paper025,
+    surfaceRaised: AppColors.white,
     hairline: AppColors.paper200,
     ink: AppColors.asphalt900,
-    inkMuted: AppColors.asphalt500,
+    inkMuted: AppColors.asphalt450,
     inkFaint: AppColors.asphalt450,
     danger: AppColors.deltaSlower,
     success: AppColors.deltaFaster,
@@ -220,18 +259,38 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerNeutral: AppColors.timerNeutral,
     timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
+    destructive: AppColors.deltaSlower,
+    errorWash: AppColors.errorWash,
+    errorInk: AppColors.errorInkLight,
+    glassFill: Color(0x9EFFFFFF),
+    glassRim: Color(0x120B0F14),
+    glassHighlight: Color(0x380B0F14),
+    glassShadow: Color(0x1F0B0F14),
+    sheetFill: Color(0xE0FBFCFD),
+    pressWash: Color(0x0F0B0F14),
+    quietFill: Color(0x140B0F14),
+    selectedWash: Color(0x1A0B0F14),
+    accentWash: Color(0x290E74AF),
+    sectorTones: <Color>[
+      Color(0xFF0E74AF),
+      Color(0xFF138A8A),
+      Color(0xFFB8721F),
+      Color(0xFF9C3F84),
+      Color(0xFF55657A),
+      Color(0xFF8A6D4C),
+    ],
   );
 
   factory AppPalette.dark() => const AppPalette(
     brightness: Brightness.dark,
     accent: AppColors.azureBright,
-    onAccent: AppColors.asphalt900,
+    onAccent: AppColors.azureInk,
     canvas: AppColors.asphalt900,
     surface: AppColors.asphalt800,
     surfaceRaised: AppColors.asphalt700,
-    hairline: AppColors.asphalt600,
-    ink: AppColors.paper050,
-    inkMuted: AppColors.paper300,
+    hairline: AppColors.asphalt650,
+    ink: AppColors.mist050,
+    inkMuted: AppColors.mist400,
     inkFaint: AppColors.asphalt400,
     danger: AppColors.deltaSlower,
     success: AppColors.deltaFaster,
@@ -253,6 +312,26 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerNeutral: AppColors.timerNeutral,
     timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
+    destructive: AppColors.destructiveBright,
+    errorWash: AppColors.errorWash,
+    errorInk: AppColors.errorInkDark,
+    glassFill: Color(0x7A222D3A),
+    glassRim: Color(0x12FFFFFF),
+    glassHighlight: Color(0x38FFFFFF),
+    glassShadow: Color(0x66000000),
+    sheetFill: Color(0xCC161D27),
+    pressWash: Color(0x0FFFFFFF),
+    quietFill: Color(0x14FFFFFF),
+    selectedWash: Color(0x1AFFFFFF),
+    accentWash: Color(0x296FC3F2),
+    sectorTones: <Color>[
+      Color(0xFF6FC3F2),
+      Color(0xFF1FA2A2),
+      Color(0xFFD98B2B),
+      Color(0xFFB4569B),
+      Color(0xFF6B7A8F),
+      Color(0xFFA88B6A),
+    ],
   );
 
   /// The splash surface, in either theme.
@@ -337,6 +416,50 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// on top of every one of them.
   final Color onTimer;
 
+  /// A destructive action set as type: "Delete session", "Sign out".
+  final Color destructive;
+
+  /// The fill behind an inline error ([RlNotice]).
+  final Color errorWash;
+
+  /// Error copy on [errorWash].
+  final Color errorInk;
+
+  /// Floating chrome — the tab bar, round header buttons, the search pill.
+  /// Translucent so content scrolling beneath shows through the blur.
+  final Color glassFill;
+
+  /// The 1px edge drawn inside glass chrome.
+  final Color glassRim;
+
+  /// The brighter top edge of glass chrome, where light would catch it.
+  final Color glassHighlight;
+
+  /// The drop shadow under floating chrome.
+  final Color glassShadow;
+
+  /// Bottom sheets: glass, but denser, because a sheet holds content.
+  final Color sheetFill;
+
+  /// Laid over a row while it is held.
+  final Color pressWash;
+
+  /// A secondary button or a quiet chip: a fill, not an outline.
+  final Color quietFill;
+
+  /// Behind the selected tab and the selected segment.
+  final Color selectedWash;
+
+  /// The accent at low strength — behind an avatar's initials.
+  final Color accentWash;
+
+  /// One colour per sector when a layout's splits are drawn on its outline,
+  /// cycled past the last. Deliberately no green, red or purple: those are lap
+  /// deltas, and a sector painted in one would read as a verdict on it.
+  final List<Color> sectorTones;
+
+  Color sectorTone(int index) => sectorTones[index % sectorTones.length];
+
   bool get isDark => brightness == Brightness.dark;
 
   @override
@@ -371,6 +494,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? timerNeutral,
     Color? timerBestInk,
     Color? onTimer,
+    Color? destructive,
+    Color? errorWash,
+    Color? errorInk,
+    Color? glassFill,
+    Color? glassRim,
+    Color? glassHighlight,
+    Color? glassShadow,
+    Color? sheetFill,
+    Color? pressWash,
+    Color? quietFill,
+    Color? selectedWash,
+    Color? accentWash,
+    List<Color>? sectorTones,
   }) {
     return AppPalette(
       brightness: brightness ?? this.brightness,
@@ -403,6 +539,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerNeutral: timerNeutral ?? this.timerNeutral,
       timerBestInk: timerBestInk ?? this.timerBestInk,
       onTimer: onTimer ?? this.onTimer,
+      destructive: destructive ?? this.destructive,
+      errorWash: errorWash ?? this.errorWash,
+      errorInk: errorInk ?? this.errorInk,
+      glassFill: glassFill ?? this.glassFill,
+      glassRim: glassRim ?? this.glassRim,
+      glassHighlight: glassHighlight ?? this.glassHighlight,
+      glassShadow: glassShadow ?? this.glassShadow,
+      sheetFill: sheetFill ?? this.sheetFill,
+      pressWash: pressWash ?? this.pressWash,
+      quietFill: quietFill ?? this.quietFill,
+      selectedWash: selectedWash ?? this.selectedWash,
+      accentWash: accentWash ?? this.accentWash,
+      sectorTones: sectorTones ?? this.sectorTones,
     );
   }
 
@@ -451,6 +600,22 @@ class AppPalette extends ThemeExtension<AppPalette> {
       timerNeutral: Color.lerp(timerNeutral, other.timerNeutral, t)!,
       timerBestInk: Color.lerp(timerBestInk, other.timerBestInk, t)!,
       onTimer: Color.lerp(onTimer, other.onTimer, t)!,
+      destructive: Color.lerp(destructive, other.destructive, t)!,
+      errorWash: Color.lerp(errorWash, other.errorWash, t)!,
+      errorInk: Color.lerp(errorInk, other.errorInk, t)!,
+      glassFill: Color.lerp(glassFill, other.glassFill, t)!,
+      glassRim: Color.lerp(glassRim, other.glassRim, t)!,
+      glassHighlight: Color.lerp(glassHighlight, other.glassHighlight, t)!,
+      glassShadow: Color.lerp(glassShadow, other.glassShadow, t)!,
+      sheetFill: Color.lerp(sheetFill, other.sheetFill, t)!,
+      pressWash: Color.lerp(pressWash, other.pressWash, t)!,
+      quietFill: Color.lerp(quietFill, other.quietFill, t)!,
+      selectedWash: Color.lerp(selectedWash, other.selectedWash, t)!,
+      accentWash: Color.lerp(accentWash, other.accentWash, t)!,
+      sectorTones: <Color>[
+        for (int i = 0; i < sectorTones.length; i++)
+          Color.lerp(sectorTones[i], other.sectorTone(i), t)!,
+      ],
     );
   }
 }

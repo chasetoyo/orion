@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_theme.dart';
+import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_page_width.dart';
 
 /// The body every settings page shares: a readable column of ruled rows.
@@ -29,27 +29,18 @@ class SettingsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-
     return RlPageWidth(
       child: ListView(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.lg,
+          horizontal: AppSpacing.page,
+          vertical: AppSpacing.sm,
         ),
         children: <Widget>[
           if (header != null) ...<Widget>[
             header!,
             const SizedBox(height: AppSpacing.xl),
           ],
-          for (final (int index, Widget row) in children.indexed) ...<Widget>[
-            // The divider carries the spacing instead of the rows: a taller row
-            // would push its label off the vertical centre of its own icon,
-            // where the gap between rows belongs between them.
-            if (index > 0)
-              Divider(color: palette.hairline, height: AppSpacing.lg),
-            row,
-          ],
+          RlGroup(children: children),
           if (footer != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xxl),
             footer!,

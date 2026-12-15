@@ -160,13 +160,11 @@ void main() {
 
     test('a crossing below the minimum speed is rejected', () {
       // A car pushed across the line in the paddock.
-      final List<DateTime> crossings = feed(
-        LapCrossingDetector(startLine: equatorGate),
-        <PositionFix>[
-          fixAt(lng: -0.001, seconds: 0, speedMph: 3),
-          fixAt(lng: 0.001, seconds: 1, speedMph: 3),
-        ],
-      );
+      final List<DateTime> crossings =
+          feed(LapCrossingDetector(startLine: equatorGate), <PositionFix>[
+            fixAt(lng: -0.001, seconds: 0, speedMph: 3),
+            fixAt(lng: 0.001, seconds: 1, speedMph: 3),
+          ]);
 
       expect(crossings, isEmpty);
     });

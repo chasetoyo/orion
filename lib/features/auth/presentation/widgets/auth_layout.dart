@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../widgets/rl_glyph.dart';
+import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_logo.dart';
 import '../../../../widgets/rl_motion.dart';
 import '../../../../widgets/rl_pressable.dart';
@@ -35,15 +36,12 @@ class AuthLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RlScaffold(
-      showBackdropLines: true,
       body: SafeArea(
         child: Column(
           children: <Widget>[
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.gutter,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -56,19 +54,22 @@ class AuthLayout extends StatelessWidget {
                       _BackLink(onTap: onBack!),
                     ] else ...<Widget>[
                       const SizedBox(height: AppSpacing.xl),
-                      Center(
-                        child: RlEntrance(
-                          child: RlWordmark(
-                            label: context.strings.appName,
-                            markSize: 40,
-                          ),
-                        ),
-                      ),
+                      const RlEntrance(child: RlLogoMark(size: 40)),
                     ],
-                    const SizedBox(height: AppSpacing.xxxl),
-                    Text(title, style: context.typography.headlineLarge),
+                    const SizedBox(height: AppSpacing.xl + AppSpacing.md),
+                    Text(
+                      title,
+                      style: context.typography.headlineLarge?.copyWith(
+                        fontSize: 32,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.sm),
-                    Text(subtitle, style: context.typography.bodyMedium),
+                    Text(
+                      subtitle,
+                      style: context.typography.bodyLarge?.copyWith(
+                        color: context.palette.inkMuted,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xxl),
                     ...children,
                     const SizedBox(height: AppSpacing.xl),
@@ -79,9 +80,9 @@ class AuthLayout extends StatelessWidget {
             if (footer != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.gutter,
+                  AppSpacing.xl,
                   0,
-                  AppSpacing.gutter,
+                  AppSpacing.xl,
                   AppSpacing.lg,
                 ),
                 child: footer,
@@ -100,32 +101,17 @@ class _BackLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Semantics(
-        button: true,
-        label: MaterialLocalizations.of(context).backButtonTooltip,
-        // Apple's 44pt minimum, with the arrow itself flush to the page
-        // gutter so it lines up with the headline below rather than sitting
-        // centred in an invisible square.
-        child: SizedBox(
-          height: 44,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Icon(
-              Icons.arrow_back_rounded,
-              size: 22,
-              color: context.palette.inkMuted,
-            ),
-          ),
-        ),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: RlIconButton(
+        icon: const RlGlyph(RlGlyphs.chevronLeft),
+        semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: onTap,
       ),
     );
   }
 }
 
-/// "No account yet? Create one" — a sentence with one tappable clause.
 class AuthSwitchPrompt extends StatelessWidget {
   const AuthSwitchPrompt({
     required this.prompt,
@@ -143,7 +129,12 @@ class AuthSwitchPrompt extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        Text(prompt, style: context.typography.bodySmall),
+        Text(
+          prompt,
+          style: context.typography.bodyMedium?.copyWith(
+            color: context.palette.inkMuted,
+          ),
+        ),
         const SizedBox(width: AppSpacing.xs),
         RlPressable(
           onPressed: onTap,
@@ -151,7 +142,7 @@ class AuthSwitchPrompt extends StatelessWidget {
           semanticLabel: actionLabel,
           child: Text(
             actionLabel,
-            style: context.typography.bodySmall?.copyWith(
+            style: context.typography.bodyMedium?.copyWith(
               color: context.palette.accent,
               fontWeight: FontWeight.w700,
             ),

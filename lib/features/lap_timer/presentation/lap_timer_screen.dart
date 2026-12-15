@@ -17,12 +17,12 @@ import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
-import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../devices/application/device_connection_controller.dart';
 import '../../obd/presentation/obd_screen.dart';
 import '../../settings/application/units_controller.dart';
 import '../../settings/presentation/gps_source_settings_screen.dart';
+import '../../shell/presentation/widgets/tab_header.dart';
 import '../../shell/shell_tab.dart';
 import '../application/nearest_track.dart';
 import '../application/personal_best.dart';
@@ -53,41 +53,48 @@ class LapTimerScreen extends ConsumerWidget {
     final SessionType sessionType = ref.watch(sessionTypeProvider);
     final bool circuit = sessionType.timesLaps;
 
-    return RlScaffold(
-      body: Column(
-        children: <Widget>[
-          Expanded(
-            child: RlPageWidth(
-              // One scroll view for the whole page, the chooser included. It
-              // used to be pinned above its own `Expanded`, which made it a
-              // fixture the content slid under; it is a control on the page
-              // like everything else, and it scrolls away like everything else.
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.gutter,
-                  AppSpacing.gutter,
-                  AppSpacing.gutter,
-                  AppSpacing.lg,
-                ),
-                children: <Widget>[
-                  const SessionTypeToggle(),
-                  const SizedBox(height: AppSpacing.xl),
-                  // Only the body travels. The chooser holds still because it
-                  // is the thing being operated, and the footer holds still
-                  // because Start must not move under a gloved thumb.
-                  _DisciplineSwap(
-                    index: circuit ? 0 : 1,
-                    child: circuit
-                        ? const _CircuitBody(key: ValueKey<int>(0))
-                        : const _UntimedBody(key: ValueKey<int>(1)),
-                  ),
-                ],
+    // No Scaffold of its own: the shell's owns the drawer the header opens, and
+    // a nested one would swallow the request.
+    return Column(
+      children: <Widget>[
+        Expanded(
+          child: RlPageWidth(
+            // One scroll view for the whole page, the chooser included. It
+            // used to be pinned above its own `Expanded`, which made it a
+            // fixture the content slid under; it is a control on the page
+            // like everything else, and it scrolls away like everything else.
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                0,
+                AppSpacing.page,
+                AppSpacing.lg,
               ),
+              children: <Widget>[
+                TabHeader(
+                  title: context.strings.timerTitle,
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.md,
+                    bottom: AppSpacing.md,
+                  ),
+                ),
+                const SessionTypeToggle(),
+                const SizedBox(height: AppSpacing.xl),
+                // Only the body travels. The chooser holds still because it
+                // is the thing being operated, and the footer holds still
+                // because Start must not move under a gloved thumb.
+                _DisciplineSwap(
+                  index: circuit ? 0 : 1,
+                  child: circuit
+                      ? const _CircuitBody(key: ValueKey<int>(0))
+                      : const _UntimedBody(key: ValueKey<int>(1)),
+                ),
+              ],
             ),
           ),
-          const _Footer(),
-        ],
-      ),
+        ),
+        const _Footer(),
+      ],
     );
   }
 }
@@ -464,27 +471,17 @@ class _ReadyRow extends ConsumerWidget {
     // itself.
     ref.watch(deviceConnectionControllerProvider);
 
-    // Intrinsic height so a one-line tile matches a two-line one. Without it
-    // the pair sit at different heights and the row reads as a mistake.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(
-            child: ReadyTile(
-              slot: readiness.gps,
-              onTap: () => _openSlot(context, readiness.gps),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: ReadyTile(
-              slot: readiness.vehicle,
-              onTap: () => _openSlot(context, readiness.vehicle),
-            ),
-          ),
-        ],
-      ),
+    return RlGroup(
+      children: <Widget>[
+        ReadyTile(
+          slot: readiness.gps,
+          onTap: () => _openSlot(context, readiness.gps),
+        ),
+        ReadyTile(
+          slot: readiness.vehicle,
+          onTap: () => _openSlot(context, readiness.vehicle),
+        ),
+      ],
     );
   }
 }
@@ -600,14 +597,16 @@ class _StartBar extends StatelessWidget {
     final AppPalette palette = context.palette;
 
     return Container(
-      decoration: BoxDecoration(
-        color: palette.canvas,
-        border: Border(top: BorderSide(color: palette.hairline)),
-      ),
+      color: palette.canvas,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.gutter),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.md,
+          ),
           child: RlPageWidth(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -622,6 +621,15 @@ class _StartBar extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                 ],
                 RlButton(label: strings.lapTimerStart, onPressed: onPressed),
+                if (!showWaitingNote) ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    strings.timerStartHint,
+                    style: context.typography.labelSmall?.copyWith(
+                      color: palette.inkMuted,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

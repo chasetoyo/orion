@@ -9,11 +9,13 @@ import '../../../../services/api/models/api_profile.dart';
 import '../../../../services/auth/auth_providers.dart';
 import '../../../../services/auth/auth_user.dart';
 import '../../../../widgets/rl_avatar.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_skeleton.dart';
 import '../../../auth/application/sign_out_controller.dart';
+import '../../../devices/presentation/devices_screen.dart';
 import '../../../history/presentation/history_screen.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
@@ -63,56 +65,94 @@ class AppDrawer extends ConsumerWidget {
     final AuthUser? user = ref.watch(currentUserProvider);
 
     return Drawer(
-      width: MediaQuery.sizeOf(context).width * 0.82,
+      width: MediaQuery.sizeOf(context).width * 0.86,
+      backgroundColor: palette.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(
+          right: Radius.circular(AppRadii.xl + 8),
+        ),
+      ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.lg),
               _DrawerIdentity(
                 fallbackEmail: user?.email,
                 onTap: () => _openProfile(context),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Divider(color: palette.hairline),
-              RlListRow(
-                label: strings.menuProfile,
-                icon: Icons.person_outline_rounded,
-                onTap: () => _openProfile(context),
-              ),
-              RlListRow(
-                label: strings.menuHistory,
-                icon: Icons.emoji_events_outlined,
-                onTap: () {
-                  Navigator.of(context)
-                    ..pop()
-                    ..push(HistoryScreen.route());
-                },
-              ),
-              RlListRow(
-                label: strings.menuSettings,
-                icon: Icons.tune_rounded,
-                onTap: () {
-                  Navigator.of(context)
-                    ..pop()
-                    ..push(SettingsScreen.route());
-                },
+              _MenuCard(
+                children: <Widget>[
+                  RlListRow(
+                    label: strings.menuProfile,
+                    glyph: RlGlyphs.person,
+                    onTap: () => _openProfile(context),
+                  ),
+                  RlListRow(
+                    label: strings.menuDevices,
+                    glyph: RlGlyphs.phone,
+                    onTap: () {
+                      Navigator.of(context)
+                        ..pop()
+                        ..push(DevicesScreen.route());
+                    },
+                  ),
+                  RlListRow(
+                    label: strings.menuHistory,
+                    glyph: RlGlyphs.trophy,
+                    onTap: () {
+                      Navigator.of(context)
+                        ..pop()
+                        ..push(HistoryScreen.route());
+                    },
+                  ),
+                  RlListRow(
+                    label: strings.menuSettings,
+                    glyph: RlGlyphs.sliders,
+                    onTap: () {
+                      Navigator.of(context)
+                        ..pop()
+                        ..push(SettingsScreen.route());
+                    },
+                  ),
+                ],
               ),
               const Spacer(),
-              Divider(color: palette.hairline),
-              RlListRow(
-                label: strings.authSignOutAction,
-                icon: Icons.logout_rounded,
-                tone: palette.danger,
-                onTap: () => _confirmSignOut(context, ref),
+              _MenuCard(
+                children: <Widget>[
+                  RlListRow(
+                    label: strings.authSignOutAction,
+                    glyph: RlGlyphs.signOut,
+                    tone: palette.destructive,
+                    showChevron: false,
+                    onTap: () => _confirmSignOut(context, ref),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.md),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A group on the drawer's own surface, so it steps up to the raised tone
+/// rather than disappearing into the panel.
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return RlGroup(
+      color: context.palette.canvas.withValues(alpha: 0.45),
+      children: children,
     );
   }
 }
@@ -165,10 +205,10 @@ class _DrawerIdentity extends ConsumerWidget {
         child: Row(
           children: <Widget>[
             if (unknown)
-              const RlSkeleton.circle(diameter: 48)
+              const RlSkeleton.circle(diameter: 56)
             else
               RlAvatar(
-                diameter: 48,
+                diameter: 56,
                 localPath: photoPath,
                 imageUrl: profile?.profilePhotoUrl,
                 fallbackLabel: name ?? fallbackEmail,
@@ -190,16 +230,16 @@ class _DrawerIdentity extends ConsumerWidget {
                     : <Widget>[
                         Text(
                           name ?? strings.menuSignedOutName,
-                          style: context.typography.titleMedium,
+                          style: context.typography.titleLarge,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         // The username is what other drivers will see on a
                         // leaderboard, so it is worth a line. Without one, the
                         // email at least says which account this is.
-                        if (profile?.username != null || fallbackEmail != null)
+                        if (fallbackEmail != null)
                           Text(
-                            profile?.username ?? fallbackEmail!,
+                            strings.menuSignedInAs(fallbackEmail!),
                             style: context.typography.bodySmall?.copyWith(
                               color: context.palette.inkMuted,
                             ),

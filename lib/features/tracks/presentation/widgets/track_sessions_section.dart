@@ -52,12 +52,11 @@ class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Divider(height: 1, color: palette.hairline),
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.gutter,
+            AppSpacing.page,
             AppSpacing.xl,
-            AppSpacing.gutter,
+            AppSpacing.page,
             AppSpacing.sm,
           ),
           child: RlSectionHeader(label: strings.trackSessionsSection),
@@ -66,9 +65,9 @@ class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
         if (sessions.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.gutter,
+              AppSpacing.page,
               0,
-              AppSpacing.gutter,
+              AppSpacing.page,
               AppSpacing.xl,
             ),
             child: Text(
@@ -101,9 +100,9 @@ class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
           if (sessions.length > 1)
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
+                AppSpacing.page,
                 AppSpacing.sm,
-                AppSpacing.gutter,
+                AppSpacing.page,
                 AppSpacing.xl,
               ),
               child: RlButton(

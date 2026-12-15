@@ -5,19 +5,28 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
+import 'package:orion/features/sessions/presentation/lap_times_screen.dart';
+import 'package:orion/features/sessions/presentation/session_scores_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
-import 'package:orion/widgets/rl_ring_gauge.dart';
+import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
-import 'package:orion/widgets/rl_stat_tile.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
+
+/// A phone-sized view, tall enough that a lazy list builds everything.
+void _tall(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(800, 2400)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
 
 void main() {
   late FakeSessionStore store;
@@ -26,7 +35,7 @@ void main() {
     store = FakeSessionStore(<StoredSession>[storedSession(id: sessionId)]);
   });
 
-  Widget host({ScriptedHttpService? http}) {
+  Widget host({ScriptedHttpService? http, Widget? home}) {
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
@@ -53,12 +62,35 @@ void main() {
         theme: AppTheme.light(),
         localizationsDelegates: AppStrings.localizationsDelegates,
         supportedLocales: AppStrings.supportedLocales,
-        home: SessionSummaryScreen(sessionId: sessionId),
+        home: home ?? SessionSummaryScreen(sessionId: sessionId),
       ),
     );
   }
 
-  testWidgets('a scored session shows four scores and the stat tiles', (
+  testWidgets('a scored session shows four scores on the score screen', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(sessionId, summary());
+
+    await tester.pumpWidget(
+      host(home: SessionScoresScreen(sessionId: sessionId)),
+    );
+    await tester.pumpAndSettle();
+
+    // Everything reads on the wire's own 0-10 scale: the overall in the ring,
+    // then the four sub-scores in the order the design lists them.
+    expect(find.text('7.6'), findsOneWidget);
+    expect(find.text('6.4'), findsOneWidget); // Pace
+    expect(find.text('7.9'), findsOneWidget); // Consistency
+    expect(find.text('7.1'), findsOneWidget); // Control
+    expect(find.text('5.9'), findsOneWidget); // Improvement
+    expect(find.text('Pace'), findsOneWidget);
+    expect(find.text('Consistency'), findsOneWidget);
+    expect(find.text('Control'), findsOneWidget);
+    expect(find.text('Improvement'), findsOneWidget);
+  });
+
+  testWidgets('a scored session leads with its best lap and six figures', (
     WidgetTester tester,
   ) async {
     await store.upsertSummary(sessionId, summary());
@@ -66,48 +98,37 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // The overall reads out of 100 (76); the sub-score bars keep the wire's
-    // own 0-10 scale (6.4, 7.9, 7.1, 5.9).
-    expect(find.text('76'), findsOneWidget); // overall score
-    expect(find.text('7.6'), findsNothing);
-    expect(find.text('6.4'), findsOneWidget);
-    expect(find.text('7.9'), findsOneWidget);
-    expect(find.text('7.1'), findsOneWidget); // Control, same plain scale
-    expect(find.text('5.9'), findsOneWidget);
+    // The hero line, then the stats card.
+    expect(find.text('1:28.412'), findsOneWidget);
+    expect(find.text('best lap'), findsOneWidget);
+    expect(find.text('12:01.840'), findsOneWidget); // total time
+    expect(find.text('118 mph'), findsOneWidget); // top speed
+    expect(find.text('Avg speed'), findsOneWidget);
+    expect(find.text('Max G'), findsOneWidget);
 
-    // The overall gauge: a dome, so the figure sits inside the arch and the
-    // scale it reads against flanks the two feet.
-    final List<RlRingGauge> rings = tester
-        .widgetList<RlRingGauge>(find.byType(RlRingGauge))
-        .toList();
-    expect(rings, hasLength(1));
-    expect(rings.single.value, closeTo(0.76, 0.001));
-    expect(rings.single.flipped, isTrue);
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('100'), findsOneWidget);
+    // The way in to everything else.
+    expect(find.text('Driver score'), findsOneWidget);
+    expect(find.text('Lap times'), findsOneWidget);
+    expect(find.text('Coaching'), findsOneWidget);
+  });
 
-    // The four sub-scores, each a bar in the breakdown.
-    final List<RlScoreBar> bars = tester
-        .widgetList<RlScoreBar>(find.byType(RlScoreBar))
-        .toList();
-    expect(bars, hasLength(4));
-    for (final (int i, double expected) in const <double>[
-      6.4,
-      7.9,
-      7.1,
-      5.9,
-    ].indexed) {
-      expect(bars[i].value, closeTo(expected, 0.001));
-    }
+  testWidgets('the rows open the score, lap and coaching screens', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(sessionId, summary());
 
-    final List<RlStatTile> tiles = tester
-        .widgetList<RlStatTile>(find.byType(RlStatTile))
-        .toList();
-    expect(tiles, hasLength(4));
-    expect(tiles[0].value, '1:28.412'); // best lap
-    expect(tiles[1].value, '8'); // lap count
-    expect(tiles[2].value, '12:01.840'); // total time
-    expect(tiles[3].value, '118 mph'); // top speed
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Driver score'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SessionScoresScreen), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Lap times').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(LapTimesScreen), findsOneWidget);
   });
 
   testWidgets('the info icon opens the score breakdown sheet', (
@@ -115,10 +136,12 @@ void main() {
   ) async {
     await store.upsertSummary(sessionId, summary());
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(
+      host(home: SessionScoresScreen(sessionId: sessionId)),
+    );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.info_outline_rounded));
+    await tester.tap(find.byType(RlIconButton).last);
     await tester.pumpAndSettle();
 
     expect(find.text('How scores are calculated'), findsOneWidget);
@@ -151,7 +174,9 @@ void main() {
         ),
       );
 
-      await tester.pumpWidget(host());
+      await tester.pumpWidget(
+        host(home: SessionScoresScreen(sessionId: sessionId)),
+      );
       await tester.pumpAndSettle();
 
       // A null score draws its bar unavailable — no number, the reason in
@@ -161,12 +186,8 @@ void main() {
       // rather than quoting Consistency's three.
       expect(find.text('Needs at least 4 clean laps'), findsOneWidget);
 
-      final List<RlScoreBar> bars = tester
-          .widgetList<RlScoreBar>(find.byType(RlScoreBar))
-          .toList();
-      expect(bars, hasLength(4));
-      expect(bars[0].value, null); // Pace
-      expect(bars[3].value, null); // Improvement
+      // The two present scores still read; the two missing ones show a dash.
+      expect(find.text('—'), findsNWidgets(2));
     },
   );
 
@@ -183,7 +204,9 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(
+      host(home: SessionScoresScreen(sessionId: sessionId)),
+    );
     await tester.pumpAndSettle();
 
     // The server explained itself in a word this build predates. That is
@@ -199,7 +222,9 @@ void main() {
       ApiSessionSummary.fromJson(lowConfidenceSummaryJson()),
     );
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(
+      host(home: SessionScoresScreen(sessionId: sessionId)),
+    );
     await tester.pumpAndSettle();
 
     // Not an error state: a confidence floor withheld the headline, and the
@@ -208,10 +233,10 @@ void main() {
       find.text('Recording quality too low for an overall score'),
       findsOneWidget,
     );
-    // The overall gauge reads zero (the null-score simplification), but the
-    // four sub-score bars above it are unaffected.
-    expect(find.byType(RlRingGauge), findsOneWidget);
-    expect(find.byType(RlScoreBar), findsNWidgets(4));
+    // The ring shows a dash, but the four sub-scores are unaffected.
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('6.4'), findsOneWidget);
+    expect(find.text('5.9'), findsOneWidget);
     expect(find.text('6.4'), findsOneWidget);
     expect(find.text('Error'), findsNothing);
   });
@@ -221,7 +246,9 @@ void main() {
   ) async {
     await store.upsertSummary(sessionId, summary());
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(
+      host(home: SessionScoresScreen(sessionId: sessionId)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('You had a 1:26.940 in you'), findsOneWidget);
@@ -246,13 +273,15 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(
+      host(home: SessionScoresScreen(sessionId: sessionId)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('in you'), findsNothing);
     // The scores still render — they never depended on geometry.
-    expect(find.byType(RlRingGauge), findsOneWidget);
-    expect(find.byType(RlScoreBar), findsNWidgets(4));
+    expect(find.text('7.6'), findsOneWidget);
+    expect(find.text('Pace'), findsOneWidget);
   });
 
   testWidgets('a free drive gets its own card, not a scorecard with blanks', (
@@ -278,9 +307,12 @@ void main() {
   testWidgets('an empty opportunities list reads as a property of the track', (
     WidgetTester tester,
   ) async {
+    _tall(tester);
     await store.upsertSummary(sessionId, summary());
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(
+      host(home: SessionScoresScreen(sessionId: sessionId)),
+    );
     await tester.pumpAndSettle();
 
     expect(
@@ -293,10 +325,12 @@ void main() {
   testWidgets('the top opportunities appear with the laps backing them', (
     WidgetTester tester,
   ) async {
+    _tall(tester);
     await store.upsertSummary(sessionId, summary());
 
     await tester.pumpWidget(
       host(
+        home: SessionScoresScreen(sessionId: sessionId),
         http: ScriptedHttpService(
           <Object?>[],
           routes: <String, Object?>{'/opportunities': opportunitiesJson()},
@@ -357,22 +391,23 @@ void main() {
       ),
     ]);
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    final AppPalette palette = tester.element(find.text('Lap 1')).palette;
+    final AppPalette palette = tester.element(find.text('1:28.412')).palette;
     // Green, not the purple the mini-sector strip uses: this row is the time
     // to beat, not a delta against one.
     expect(
-      tester.widget<Text>(find.text('Lap 1')).style?.color,
+      tester.widget<Text>(find.text('1:28.412')).style?.color,
       palette.success,
     );
     expect(
-      tester.widget<Text>(find.text('Lap 1')).style?.color,
+      tester.widget<Text>(find.text('1:28.412')).style?.color,
       isNot(palette.best),
     );
+    // The slow lap is flagged on its gap, which is past the 1.5% line.
     expect(
-      tester.widget<Text>(find.text('Lap 2')).style?.color,
+      tester.widget<Text>(find.text('+6.588')).style?.color,
       palette.danger,
     );
   });
@@ -399,7 +434,7 @@ void main() {
       ]);
     }
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
     expect(find.text('Optimal lap'), findsOneWidget);
@@ -419,7 +454,7 @@ void main() {
         ),
       ]);
 
-      await tester.pumpWidget(host());
+      await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
       await tester.pumpAndSettle();
 
       expect(find.text('Optimal lap'), findsNothing);
@@ -435,10 +470,10 @@ void main() {
       ),
     ]);
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Lap 1'));
+    await tester.tap(find.text('1').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsOneWidget);
@@ -453,10 +488,10 @@ void main() {
       ), // no duration
     ]);
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Lap 1'));
+    await tester.tap(find.text('1').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsNothing);
@@ -480,12 +515,12 @@ void main() {
       ),
     ]);
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
     expect(find.text('Traffic'), findsOneWidget);
 
-    await tester.tap(find.text('Lap 2'));
+    await tester.tap(find.text('2').last);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('lost to something other than'), findsOneWidget);
@@ -506,12 +541,12 @@ void main() {
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
     ]);
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
     expect(find.text('Unjudged'), findsOneWidget);
 
-    await tester.tap(find.text('Lap 1'));
+    await tester.tap(find.text('1').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsNothing);

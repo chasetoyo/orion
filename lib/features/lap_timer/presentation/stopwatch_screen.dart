@@ -20,9 +20,8 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/screen/screen_providers.dart';
 import '../../../services/screen/screen_wake_service.dart';
-import '../../../widgets/rl_backdrop.dart';
 import '../../../widgets/rl_button.dart';
-import '../../../widgets/rl_chip.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_sheet.dart';
@@ -36,9 +35,9 @@ import 'widgets/session_type_display.dart';
 /// The running session, full screen.
 ///
 /// No app bar, no tab bar, no back gesture — the only way out is Stop,
-/// confirmed. Carbon in either theme, because this screen is read through a
-/// windscreen at speed and a light page is a mirror; the only colour on it is
-/// the verdict behind the number.
+/// confirmed. The whole screen is the verdict — green ahead, red behind,
+/// purple on a new session best — because a colour is read in peripheral
+/// vision at speed and a number is not.
 class StopwatchScreen extends ConsumerStatefulWidget {
   const StopwatchScreen({required this.setup, super.key});
 
@@ -196,7 +195,6 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
         ? null
         : ref.watch(personalBestLapProvider(configId));
     final DateTime now = DateTime.now().toUtc();
-    final EdgeInsets systemInsets = MediaQuery.paddingOf(context);
 
     // Dead-reckoned every frame from the last GPS fix — see
     // `SessionRecorder.projectedDelta`. A read, not a watch: it depends on
@@ -219,63 +217,25 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
           value: SystemUiOverlayStyle.light.copyWith(
             statusBarBrightness: Brightness.dark,
           ),
-          child: RlBackdrop(
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              // Near edge to edge: the page margin every other screen keeps
-              // was costing the number the width it is read at, so all that is
-              // left is a hair's breadth all round — enough that a rounded
-              // corner takes it off the border rather than off a digit.
-              //
-              // The status bar is dodged in full. The sides are not: a
-              // landscape phone reports the whole notch there, forty-odd
-              // points of it, and surrendering that much of the width on both
-              // edges is what a driver reads as a fat border. It is capped
-              // instead — see [_sideInset]. The bottom stays unpadded, because
-              // the home indicator is a thin strip over the Stop button's own
-              // padding and it swallows swipes rather than taps.
-              body: SafeArea(
-                left: false,
-                right: false,
-                bottom: false,
-                child: Padding(
-                  // Bottom heavier than top: the foot row is lifted clear
-                  // of the home indicator's strip so the four supporting
-                  // numbers sit as a group around the readout rather than one
-                  // pair of them being pushed onto the screen's edge.
-                  padding: const EdgeInsets.only(
-                    top: AppSpacing.sm,
-                    bottom: AppSpacing.lg,
-                  ),
-                  child: _TimerLayout(
-                    setup: widget.setup,
-                    // Carried down rather than applied here, because the
-                    // readout's wash is the one thing on this screen that must
-                    // reach the glass: a colour that says "you are up" stops
-                    // reading as the screen's state the moment it is a panel
-                    // with a border. Everything else on the column takes the
-                    // inset; the wash takes none and pads its own text back in.
-                    sides: EdgeInsets.only(
-                      left: _sideInset(systemInsets.left),
-                      right: _sideInset(systemInsets.right),
-                    ),
-                    state: state,
-                    now: now,
-                    liveDelta: liveDelta,
-                    personalBest: personalBest,
-                    showDelta: _showDelta,
-                    showPersonalBest: _showPersonalBest && personalBest != null,
-                    onToggleView: () =>
-                        setState(() => _showDelta = !_showDelta),
-                    onToggleBest: personalBest == null
-                        ? null
-                        : () => setState(
-                            () => _showPersonalBest = !_showPersonalBest,
-                          ),
-                    onEnd: _confirmEnd,
-                  ),
-                ),
-              ),
+          // A Scaffold for the Material ancestor the digits' text style comes
+          // from; the fill is the layout's own, so it paints nothing itself.
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            resizeToAvoidBottomInset: false,
+            body: _TimerLayout(
+              setup: widget.setup,
+              state: state,
+              now: now,
+              liveDelta: liveDelta,
+              personalBest: personalBest,
+              showDelta: _showDelta,
+              showPersonalBest: _showPersonalBest && personalBest != null,
+              onToggleView: () => setState(() => _showDelta = !_showDelta),
+              onToggleBest: personalBest == null
+                  ? null
+                  : () =>
+                        setState(() => _showPersonalBest = !_showPersonalBest),
+              onEnd: _confirmEnd,
             ),
           ),
         ),
@@ -284,24 +244,11 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
   }
 }
 
-/// Which way the lap is going, and with it the colour of the readout.
+/// Which way the lap is going, and with it the colour of the screen.
 ///
-/// Deliberately independent of which readout the driver has chosen. The
-/// colour answers "am I up or down", the digits answer "by how much" or "how
-/// long has this lap taken" — swapping the second question must not silence
-/// the first, which is the one they can read without looking.
-/// How far in from a side edge the layout starts.
-///
-/// The hairline border, widened toward the system's own inset but capped well
-/// short of it. A landscape cutout is reported as the full forty-odd points,
-/// which is more width than this screen can afford to lose — and it does not
-/// need to: the notch sits against the middle of that edge, where the only
-/// thing beside it is the readout, which is centred and nowhere near it. The
-/// cap clears the rounded corners, which is what actually clips the tiles
-/// above and below.
-double _sideInset(double system) =>
-    math.max(AppSpacing.sm, math.min(system, AppSpacing.lg));
-
+/// Independent of which readout the driver has chosen: the colour answers
+/// "am I up or down", the digits answer "by how much" — swapping the second
+/// question must not silence the first.
 enum _TimerTone {
   ahead,
   behind,
@@ -351,36 +298,24 @@ enum _TimerTone {
     return delta.isNegative ? ahead : behind;
   }
 
-  Color ink(AppPalette palette) => switch (this) {
-    ahead => palette.success,
-    behind => palette.danger,
-    // The mini-sector purple, used here for the one thing it means: nothing
-    // has been quicker.
-    best => palette.best,
-    neutral => palette.inkFaint,
+  /// The fill of the whole screen. Deeper than the delta hues, which are
+  /// calibrated as type on a surface rather than as a ground for white digits.
+  Color fill(AppPalette palette) => switch (this) {
+    ahead => palette.timerAhead,
+    behind => palette.timerBehind,
+    best => palette.timerBest,
+    neutral => palette.timerNeutral,
   };
-
-  /// The wash behind the readout. The same hue as the digits, at the strength
-  /// where it registers in peripheral vision without competing with them.
-  Color wash(AppPalette palette) => ink(palette).withValues(
-    // The flash is the one tone that should arrive rather than tint.
-    alpha: switch (this) {
-      neutral => 0.08,
-      best => 0.26,
-      ahead || behind => 0.14,
-    },
-  );
 }
 
 /// The whole screen, in whichever direction the phone is being held.
 ///
-/// One layout for both: every size on it is a fraction of the viewport height
-/// with a floor and a ceiling, so a cradled phone turned on its side gives the
-/// number the extra width and takes it off nothing.
+/// One layout for both orientations: the readout is sized from the space it is
+/// given, and the bottom strip is a fixed-height band, so a phone turned on its
+/// side hands the number the extra width and takes it off nothing.
 class _TimerLayout extends StatelessWidget {
   const _TimerLayout({
     required this.setup,
-    required this.sides,
     required this.state,
     required this.now,
     required this.liveDelta,
@@ -395,15 +330,11 @@ class _TimerLayout extends StatelessWidget {
   /// What is being driven, which decides how much of this screen there is.
   final LapTimerSetup setup;
 
-  /// The screen's side border — see [_sideInset]. Applied per row, so the
-  /// readout between them can run edge to edge.
-  final EdgeInsets sides;
-
   final LapTimerState state;
   final DateTime now;
 
   /// The delta against whichever reference [showPersonalBest] names,
-  /// projected forward from the last fix — see `_ReadoutArea.liveDelta`.
+  /// projected forward from the last fix — see `SessionRecorder.projectedDelta`.
   final Duration? liveDelta;
   final LapTime? personalBest;
   final bool showDelta;
@@ -418,175 +349,106 @@ class _TimerLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final _Metrics metrics = _Metrics.of(context);
+    final EdgeInsets insets = MediaQuery.paddingOf(context);
+    final double height = MediaQuery.sizeOf(context).height;
 
-    final Widget? notice = state.failure == null
-        ? null
-        : RlNotice(message: state.failure!.describe(strings));
-
-    // The last lap turns green when it is the one to beat. That is the whole
-    // celebration — a screen that flashed at the driver mid-corner is a screen
-    // they look at instead of the corner.
-    final bool lastIsBest =
-        state.lastLap != null && state.lastLap == state.bestLap;
+    final _TimerTone tone = _TimerTone.of(
+      state,
+      now,
+      liveDelta,
+      useAllTimeBest: showPersonalBest,
+    );
 
     final LapTime? best = showPersonalBest ? personalBest : state.bestLap;
-    final Color bestTone = showPersonalBest ? palette.best : palette.success;
-
     final DateTime? sessionStart = state.sessionStartedAt;
     final bool timesLaps = setup.timesLaps;
 
-    final Widget column = Column(
-      children: <Widget>[
-        // Both of these are exception traffic: in a session where the hardware
-        // behaves, neither is on screen and the layout is exactly the three
-        // rows it was designed as.
-        if (notice != null) ...<Widget>[
-          // The page has no gutter of its own any more, so anything that isn't
-          // a tile brings its own.
-          Padding(
-            padding:
-                sides + const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: notice,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        Padding(
-          padding: sides,
-          child: _GpsRow(state: state),
-        ),
-        // **Gone entirely on an untimed session, not filled with dashes.**
-        // A hill climb has no last lap and no best lap, and two tiles saying
-        // so would be a screen apologising for a discipline the driver chose
-        // on purpose. The readout takes the height instead.
-        if (timesLaps)
-          Padding(
-            padding: sides,
-            child: SizedBox(
-              height: metrics.rowHeight,
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _StatTile(
-                      label: strings.stopwatchLastLap,
-                      value: state.lastLap?.shortLabel ?? _dash,
-                      valueSize: metrics.statSize,
-                      tone: lastIsBest ? palette.success : palette.ink,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: _StatTile(
-                      label: showPersonalBest
-                          ? strings.stopwatchPersonalBest
-                          : strings.stopwatchSessionBest,
-                      value: best?.shortLabel ?? _dash,
-                      // Against the right edge, like the total below it. The four
-                      // supporting numbers then sit on two margins rather than
-                      // four, and the eye running down the screen finds the pair
-                      // on each side without hunting across the middle.
-                      alignEnd: true,
-                      valueSize: metrics.statSize,
-                      tone: bestTone,
-                      labelTone: bestTone,
-                      onTap: onToggleBest,
-                    ),
-                  ),
-                ],
-              ),
+    final Widget column = Padding(
+      padding: EdgeInsets.fromLTRB(
+        math.max(AppSpacing.lg, insets.left),
+        insets.top,
+        math.max(AppSpacing.lg, insets.right),
+        math.max(AppSpacing.lg, insets.bottom),
+      ),
+      child: Column(
+        children: <Widget>[
+          if (state.failure != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            RlNotice(message: state.failure!.describe(strings)),
+          ],
+          Expanded(
+            child: _ReadoutArea(
+              setup: setup,
+              state: state,
+              now: now,
+              liveDelta: liveDelta,
+              tone: tone,
+              showDelta: showDelta,
+              showPersonalBest: showPersonalBest,
+              maxSize: math.min(math.max(56, height * 0.17), 148),
+              onTap: onToggleView,
             ),
           ),
-        const SizedBox(height: AppSpacing.xs),
-        Expanded(
-          child: _ReadoutArea(
-            setup: setup,
-            sides: sides,
-            state: state,
-            now: now,
-            liveDelta: liveDelta,
-            useAllTimeBest: showPersonalBest,
-            showDelta: showDelta,
-            metrics: metrics,
-            onTap: onToggleView,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Padding(
-          padding: sides,
-          child: SizedBox(
-            height: metrics.rowHeight,
-            child: Row(
-              children: <Widget>[
-                // **Nothing flanks Stop on an untimed session.** A lap counter
-                // reads 0 all afternoon, and the elapsed clock is already the
-                // readout above, so both tiles would be saying something the
-                // driver either knows or doesn't need. The space is held
-                // rather than reclaimed: Stop stays in the middle of the row,
-                // where a hand already knows to find it.
-                if (!timesLaps) ...<Widget>[
-                  const Expanded(child: SizedBox.shrink()),
-                  _StopButton(
-                    label: strings.stopwatchStop,
-                    width: metrics.stopWidth,
-                    onPressed: onEnd,
-                  ),
-                  const Expanded(child: SizedBox.shrink()),
-                ] else ...<Widget>[
-                  Expanded(
-                    child: _StatTile(
-                      label: strings.stopwatchLap,
-                      value: state.currentLapNumber.toString(),
-                      valueSize: metrics.footSize,
-                      labelSize: _Metrics.footLabelSize,
-                      tone: palette.ink,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  _StopButton(
-                    label: strings.stopwatchStop,
-                    width: metrics.stopWidth,
-                    onPressed: onEnd,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: _StatTile(
-                      label: strings.stopwatchTotal,
-                      // Anchored to the right edge, so the pair of numbers
-                      // either side of Stop reads as a pair rather than as two
-                      // things that happen to be on the same row.
-                      alignEnd: true,
-                      value: sessionStart == null
-                          ? _dash
-                          : LapTime.fromMilliseconds(
-                              now.difference(sessionStart).inMilliseconds,
-                            ).runningClockLabel,
-                      valueSize: metrics.footSize,
-                      labelSize: _Metrics.footLabelSize,
-                      tone: palette.ink,
-                    ),
-                  ),
-                ],
+          // **Gone entirely on an untimed session, not filled with dashes.**
+          // A hill climb has no last lap and no best lap, and three cells
+          // saying so would be a screen apologising for a discipline the
+          // driver chose on purpose.
+          if (timesLaps) ...<Widget>[
+            _StatStrip(
+              cells: <_StripCell>[
+                _StripCell(
+                  label: strings.stopwatchLastLap,
+                  value: state.lastLap?.shortLabel ?? _dash,
+                ),
+                _StripCell(
+                  label: showPersonalBest
+                      ? strings.stopwatchPersonalBest
+                      : strings.stopwatchBestLap,
+                  value: best?.shortLabel ?? _dash,
+                  onTap: onToggleBest,
+                ),
+                _StripCell(
+                  label: strings.stopwatchSessionClock,
+                  value: sessionStart == null
+                      ? _dash
+                      : LapTime.fromMilliseconds(
+                          now.difference(sessionStart).inMilliseconds,
+                        ).runningClockLabel,
+                ),
               ],
             ),
-          ),
-        ),
-      ],
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          _EndButton(label: strings.stopwatchEndSession, onPressed: onEnd),
+        ],
+      ),
     );
 
-    if (!kDebugMode) return column;
-    // Laid over the screen rather than above it: the panel is scaffolding for
-    // whoever is debugging the crossing detector, and it must not move the
-    // layout it is being used to judge.
-    return Stack(
-      children: <Widget>[
-        column,
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          child: IgnorePointer(child: _CrossingDebugPanel(state: state)),
-        ),
-      ],
+    return AnimatedContainer(
+      // Ahead-to-behind is a change of judgment, not a strobe. Crossfading the
+      // fill over a beat keeps a delta hovering around zero from flickering
+      // red/green at the edge of the driver's vision.
+      duration: AppDurations.standard,
+      curve: AppCurves.standard,
+      color: tone.fill(palette),
+      child: !kDebugMode
+          ? column
+          // Laid over the screen rather than above it: the panel is
+          // scaffolding for whoever is debugging the crossing detector, and it
+          // must not move the layout it is being used to judge.
+          : Stack(
+              children: <Widget>[
+                column,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: IgnorePointer(
+                    child: _CrossingDebugPanel(state: state),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -595,332 +457,121 @@ class _TimerLayout extends StatelessWidget {
 /// because "no lap yet" and "a lap of nothing" are different facts.
 const String _dash = '—';
 
-/// The sizes the screen is built from, resolved once against the viewport.
-///
-/// The design is specified in viewport-height fractions with a floor and a
-/// ceiling on each — the same number reads as a heading on a small phone and
-/// as a caption on a tablet otherwise.
-@immutable
-class _Metrics {
-  const _Metrics({
-    required this.rowHeight,
-    required this.statSize,
-    required this.footSize,
-    required this.readoutLabelSize,
-    required this.readoutMax,
-    required this.stopWidth,
-  });
-
-  factory _Metrics.of(BuildContext context) {
-    final double height = MediaQuery.sizeOf(context).height;
-    double band(double min, double fraction, double max) =>
-        math.min(math.max(min, height * fraction), max);
-
-    return _Metrics(
-      rowHeight: band(62, 0.095, 88),
-      statSize: band(27, 0.056, 40),
-      footSize: band(25, 0.047, 34),
-      readoutLabelSize: band(12, 0.022, 15),
-      readoutMax: band(56, 0.17, 148),
-      stopWidth: band(80, 0.13, 110),
-    );
-  }
-
-  /// The two bottom tiles sit a point under the top ones — they are read in
-  /// the pits, not at speed.
-  static const double footLabelSize = 11;
-
-  final double rowHeight;
-  final double statSize;
-  final double footSize;
-  final double readoutLabelSize;
-  final double readoutMax;
-  final double stopWidth;
-}
-
-/// Says the receiver has gone quiet, and only then.
-///
-/// Silent while fixes are arriving — which is nearly always, because the
-/// pre-flight check would not have let the session start otherwise. A driver
-/// glancing at this screen at 90 mph should never have to read a label that
-/// says everything is fine, so a healthy link collapses this to nothing and
-/// the design's top row is the top row.
-///
-/// The OBD adapter deliberately gets no pill of its own here. Engine data
-/// rides along with a lap timer and never affects one; an adapter that has
-/// dropped is worth knowing about in the pits, not worth a chip on the screen
-/// the driver is reading at speed. The session records the gap either way.
-class _GpsRow extends StatelessWidget {
-  const _GpsRow({required this.state});
-
-  final LapTimerState state;
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.gpsLink == GpsLinkState.live) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        0,
-        AppSpacing.md,
-        AppSpacing.sm,
-      ),
-      child: Row(children: <Widget>[_GpsPill(state: state.gpsLink)]),
-    );
-  }
-}
-
-/// One supporting number: its name above it, small, and the value under it.
-///
-/// The label leads because these are read cold — a driver back in the pits
-/// scanning for the best lap finds it by its name, not by its magnitude.
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.label,
-    required this.value,
-    required this.valueSize,
+/// The big number, with what it is above and below it.
+class _ReadoutArea extends StatelessWidget {
+  const _ReadoutArea({
+    required this.setup,
+    required this.state,
+    required this.now,
+    required this.liveDelta,
     required this.tone,
-    this.labelSize,
-    this.labelTone,
-    this.alignEnd = false,
-    this.onTap,
+    required this.showDelta,
+    required this.showPersonalBest,
+    required this.maxSize,
+    required this.onTap,
   });
 
-  final String label;
-  final String value;
-  final double valueSize;
-
-  /// The value's colour. Always passed: on this screen it is a verdict, never
-  /// a default.
-  final Color tone;
-
-  final double? labelSize;
-
-  /// Tints the label too, where the pair is one statement — the best lap,
-  /// green for the session's or purple for the driver's own.
-  final Color? labelTone;
-
-  /// Sets the tile against the right edge instead of the left.
-  final bool alignEnd;
-
-  final VoidCallback? onTap;
+  final LapTimerSetup setup;
+  final LapTimerState state;
+  final DateTime now;
+  final Duration? liveDelta;
+  final _TimerTone tone;
+  final bool showDelta;
+  final bool showPersonalBest;
+  final double maxSize;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final Widget content = Padding(
-      // Wider than the rhythm elsewhere: the page itself is down to a
-      // hairline so the readout can have the width, which leaves this padding
-      // as the only thing between a supporting number and the glass.
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: alignEnd
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start,
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final TextStyle? title = context.typography.headlineMedium;
+
+    if (!setup.timesLaps) return _untimed(context);
+
+    final LapTimerPhase phase = state.phase;
+    if (phase != LapTimerPhase.running) {
+      final bool waiting =
+          phase == LapTimerPhase.idle ||
+          (phase == LapTimerPhase.awaitingFix &&
+              state.gpsLink != GpsLinkState.live);
+      // The out-lap is what the driver is genuinely doing once fixes arrive;
+      // before that the honest thing to say is that the receiver is not there.
+      return _Centred(
         children: <Widget>[
           Text(
-            label.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.typography.labelSmall?.copyWith(
-              fontSize: labelSize,
-              color: labelTone,
-            ),
+            waiting
+                ? strings.stopwatchWaitingForGps
+                : strings.stopwatchOutLapTitle,
+            textAlign: TextAlign.center,
+            style: title?.copyWith(color: palette.ink),
           ),
-          const SizedBox(height: AppSpacing.xxs),
-          // Scales down rather than ellipsing: a lap time with its last digit
-          // cut off is worse than one set a point or two smaller. Flexible as
-          // well as fitted, so a short row on a small phone takes the size off
-          // the number instead of overflowing the tile.
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: alignEnd
-                  ? Alignment.centerRight
-                  : Alignment.centerLeft,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: AppTypography.numeric(
-                  size: valueSize,
-                  color: tone,
-                  weight: FontWeight.w800,
-                ),
+          if (!waiting) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              strings.stopwatchOutLapHint,
+              textAlign: TextAlign.center,
+              style: context.typography.bodyLarge?.copyWith(
+                color: palette.ink.withValues(alpha: 0.7),
               ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    final GpsLinkState link = state.gpsLink;
+    final String? status = link == GpsLinkState.lost
+        ? strings.stopwatchGpsSignalLost
+        : link == GpsLinkState.acquiring
+        ? strings.stopwatchGpsAcquiringLong
+        : null;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: _Centred(
+        children: <Widget>[
+          // One slot above the number, for whichever single fact needs
+          // saying: the receiver is down, or a lap has just been the best.
+          if (status != null)
+            _StatusLine(text: status)
+          else if (tone == _TimerTone.best)
+            _BestBadge(label: strings.stopwatchSessionBest),
+          const SizedBox(height: AppSpacing.md),
+          _GiantNumber(
+            // A receiver that has gone quiet leaves a delta projected from a
+            // stale fix, which would be a number with nothing behind it.
+            readout: _readout(suppress: link == GpsLinkState.lost),
+            color: palette.ink,
+            maxSize: maxSize,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            showDelta
+                ? (showPersonalBest
+                      ? strings.stopwatchGapToBest
+                      : strings.stopwatchGapToLast)
+                : strings.stopwatchCurrentLap,
+            style: context.typography.bodyMedium?.copyWith(
+              color: palette.ink.withValues(alpha: 0.75),
             ),
           ),
         ],
       ),
     );
-
-    final VoidCallback? tap = onTap;
-    if (tap == null) return content;
-    return RlPressable(
-      onPressed: tap,
-      semanticLabel: '$label $value',
-      child: content,
-    );
-  }
-}
-
-/// The one way out, and sized to be found without looking for it.
-///
-/// A neutral fill with red type rather than a red button: solid red at the
-/// bottom of the screen competes with the readout for exactly the glance the
-/// readout exists to catch, and the driver is not looking for this control
-/// until they have already decided to use it.
-class _StopButton extends StatelessWidget {
-  const _StopButton({
-    required this.label,
-    required this.width,
-    required this.onPressed,
-  });
-
-  final String label;
-  final double width;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return RlPressable(
-      onPressed: onPressed,
-      feedback: RlPressFeedback.action,
-      semanticLabel: label,
-      child: Container(
-        width: width,
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Icon(Icons.stop_rounded, size: 64, color: palette.danger),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One enormous number, on the wash that says which way it is going.
-class _ReadoutArea extends StatelessWidget {
-  const _ReadoutArea({
-    required this.setup,
-    required this.sides,
-    required this.state,
-    required this.now,
-    required this.liveDelta,
-    required this.useAllTimeBest,
-    required this.showDelta,
-    required this.metrics,
-    required this.onTap,
-  });
-
-  final LapTimerSetup setup;
-
-  /// The border the rest of the column keeps. The wash ignores it and reaches
-  /// the glass; the digits inside take it, so the number is no closer to the
-  /// edge than the numbers above and below it.
-  final EdgeInsets sides;
-
-  final LapTimerState state;
-  final DateTime now;
-
-  /// The delta against whichever reference [useAllTimeBest] names, projected
-  /// forward from the last fix by [SessionRecorder.projectedDelta] so it
-  /// moves every frame rather than once a second.
-  final Duration? liveDelta;
-  final bool useAllTimeBest;
-  final bool showDelta;
-  final _Metrics metrics;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!setup.timesLaps) return _untimed(context);
-
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final _TimerTone tone = _TimerTone.of(
-      state,
-      now,
-      liveDelta,
-      useAllTimeBest: useAllTimeBest,
-    );
-    final Color ink = tone.ink(palette);
-
-    final bool running = state.phase == LapTimerPhase.running;
-
-    final Widget content = switch (state.phase) {
-      LapTimerPhase.idle || LapTimerPhase.finished => const SizedBox.shrink(),
-      // No "waiting for GPS" here any more. The pre-flight check will not
-      // release the start button until fixes are actually arriving, so a
-      // session that has just opened is a session on a live receiver — and the
-      // out-lap is what the driver is genuinely doing. If the source does drop,
-      // the pill above says so, which is a fact about the hardware rather than
-      // a screen that refuses to show the driver anything.
-      LapTimerPhase.awaitingFix ||
-      LapTimerPhase.armed => _Caption(text: strings.stopwatchOutLap),
-      LapTimerPhase.running => _GiantNumber(
-        readout: _readout(),
-        color: ink,
-        maxSize: metrics.readoutMax,
-      ),
-    };
-
-    return GestureDetector(
-      onTap: running ? onTap : null,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        // Ahead-to-behind is a change of judgment, not a strobe. Crossfading
-        // the wash over a beat keeps a delta hovering around zero from
-        // flickering red/green at the edge of the driver's vision.
-        duration: AppDurations.standard,
-        curve: AppCurves.standard,
-        color: tone.wash(palette),
-        alignment: Alignment.center,
-        padding: sides,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            if (running) ...<Widget>[
-              Text(
-                (showDelta
-                        ? strings.stopwatchDelta
-                        : strings.stopwatchCurrentLap)
-                    .toUpperCase(),
-                style: context.typography.labelSmall?.copyWith(
-                  fontSize: metrics.readoutLabelSize,
-                  // Most of the way to the tone, but not all: the label is not
-                  // the verdict, it names which verdict is being shown.
-                  color: Color.lerp(palette.inkFaint, ink, 0.8),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            Flexible(child: content),
-          ],
-        ),
-      ),
-    );
   }
 
-  /// The same area, with the one number an untimed session actually has.
+  /// With the one number an untimed session actually has.
   ///
   /// **Not a stopwatch with the interesting parts missing.** There is no
-  /// delta, no reference and no verdict here, so there is no wash and nothing
-  /// to tap through — the tone would be claiming a judgment nothing made. What
-  /// is left is the discipline the driver chose and how long they have been
-  /// driving it, at the size the delta would have had, because on this screen
-  /// the big number is the whole point and a free drive still has one.
+  /// delta, no reference and no verdict here, so there is no tone and nothing
+  /// to tap through. What is left is the discipline the driver chose and how
+  /// long they have been driving it, at the size the delta would have had.
   Widget _untimed(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final DateTime? start = state.sessionStartedAt;
-
     final int elapsedMs = start == null
         ? 0
         : now.difference(start).inMilliseconds;
@@ -928,53 +579,45 @@ class _ReadoutArea extends StatelessWidget {
       elapsedMs < 0 ? 0 : elapsedMs,
     );
 
-    return Container(
-      alignment: Alignment.center,
-      padding: sides,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Text(
-            setup.sessionType.label(strings).toUpperCase(),
-            style: context.typography.labelSmall?.copyWith(
-              fontSize: metrics.readoutLabelSize,
-              color: palette.inkFaint,
-            ),
+    return _Centred(
+      children: <Widget>[
+        Text(
+          setup.sessionType.label(strings),
+          style: context.typography.titleMedium?.copyWith(
+            color: palette.ink.withValues(alpha: 0.75),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Flexible(
-            child: _GiantNumber(
-              readout: _Readout(
-                value: start == null ? _dash : elapsed.runningClockLabel,
-                // The clock only grows, so the template is the widest it will
-                // plausibly reach in a session rather than what it reads now —
-                // otherwise the digits would shrink a step on every hour.
-                template: '0:00:00',
-              ),
-              color: palette.ink,
-              maxSize: metrics.readoutMax,
-            ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _GiantNumber(
+          readout: _Readout(
+            value: start == null ? _dash : elapsed.runningClockLabel,
+            // The clock only grows, so the template is the widest it will
+            // plausibly reach in a session rather than what it reads now —
+            // otherwise the digits would shrink a step on every hour.
+            template: '0:00:00',
           ),
-        ],
-      ),
+          color: palette.ink,
+          maxSize: maxSize,
+        ),
+      ],
     );
   }
 
-  _Readout _readout() {
+  _Readout _readout({required bool suppress}) {
     final DateTime? lapStart = state.currentLapStartedAt;
 
     if (showDelta) {
-      final Duration? delta = lapStart == null ? null : liveDelta;
-      // The template is what the *widest* delta of this magnitude would be, so
-      // the digits keep one size as the gap breathes either side of zero.
+      final Duration? delta = (lapStart == null || suppress) ? null : liveDelta;
+      // The template is the widest delta of this magnitude, so the digits
+      // keep one size as the gap breathes either side of zero.
       if (delta == null) {
-        return const _Readout(value: _dash, template: '+00.00');
+        return const _Readout(value: _dash, template: '+0.000');
       }
+      final int ms = delta.inMilliseconds;
+      final String sign = ms < 0 ? '−' : '+';
       return _Readout(
-        value: LapTime.fromMilliseconds(
-          delta.inMilliseconds,
-        ).deltaLabel(const LapTime.zero()),
-        template: '+00.00',
+        value: '$sign${(ms.abs() / 1000).toStringAsFixed(3)}',
+        template: '+0.000',
       );
     }
 
@@ -991,6 +634,196 @@ class _ReadoutArea extends StatelessWidget {
     return _Readout(
       value: elapsed.shortLabel,
       template: elapsed.isUnderMinute ? '00.00' : '0:00.00',
+    );
+  }
+}
+
+class _Centred extends StatelessWidget {
+  const _Centred({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    // Sits above the middle: the thumb-reach strip below is heavy, and a number
+    // centred on the free space reads as sagging toward it.
+    return Align(
+      alignment: const Alignment(0, -0.2),
+      child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+}
+
+/// A warning in the one slot above the number.
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        RlGlyph(RlGlyphs.warning, size: 18, color: palette.ink),
+        const SizedBox(width: AppSpacing.sm),
+        Text(
+          text,
+          style: context.typography.titleMedium?.copyWith(color: palette.ink),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Session best", for the few seconds that is news.
+class _BestBadge extends StatelessWidget {
+  const _BestBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        // The lifted purple from the palette — a best written in the fill's own
+        // hue would vanish on the very screen that flashes it.
+        color: palette.timerBestInk.withValues(alpha: 0.9),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: Text(
+          label,
+          style: context.typography.labelMedium?.copyWith(
+            color: palette.timerBest,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+@immutable
+class _StripCell {
+  const _StripCell({required this.label, required this.value, this.onTap});
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+}
+
+/// Last lap, best lap, session clock: three numbers read in the pits, on a
+/// band darker than the fill so they sit on it rather than compete with it.
+class _StatStrip extends StatelessWidget {
+  const _StatStrip({required this.cells});
+
+  final List<_StripCell> cells;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final List<Widget> row = <Widget>[];
+    for (int i = 0; i < cells.length; i++) {
+      if (i > 0) {
+        row.add(
+          ColoredBox(
+            color: palette.ink.withValues(alpha: 0.12),
+            child: const SizedBox(width: 1, height: double.infinity),
+          ),
+        );
+      }
+      row.add(Expanded(child: _StripTile(cell: cells[i])));
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.canvas.withValues(alpha: 0.2),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xxl)),
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xxl)),
+        child: SizedBox(height: 76, child: Row(children: row)),
+      ),
+    );
+  }
+}
+
+class _StripTile extends StatelessWidget {
+  const _StripTile({required this.cell});
+
+  final _StripCell cell;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final Widget content = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        // Scales down rather than ellipsing: a lap time with its last digit cut
+        // off is worse than one set a point smaller.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            cell.value,
+            maxLines: 1,
+            style: AppTypography.numeric(size: 22, color: palette.ink),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          cell.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.typography.bodySmall?.copyWith(
+            color: palette.ink.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    );
+    final VoidCallback? tap = cell.onTap;
+    if (tap == null) return content;
+    return RlPressable(
+      onPressed: tap,
+      semanticLabel: '${cell.label} ${cell.value}',
+      child: content,
+    );
+  }
+}
+
+/// The one way out. A pale pill rather than a red button: solid red at the
+/// bottom of the screen competes with the readout for the glance it exists to
+/// catch, and the driver is not looking for this until they have decided.
+class _EndButton extends StatelessWidget {
+  const _EndButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return RlPressable(
+      onPressed: onPressed,
+      feedback: RlPressFeedback.action,
+      semanticLabel: label,
+      child: Container(
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: palette.ink.withValues(alpha: 0.2),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
+        ),
+        child: Text(
+          label,
+          style: context.typography.titleMedium?.copyWith(color: palette.ink),
+        ),
+      ),
     );
   }
 }
@@ -1038,11 +871,17 @@ class _GiantNumber extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double size = _sizeFor(
+          context,
           template: readout.template,
           maxWidth: constraints.maxWidth,
           maxHeight: constraints.maxHeight,
         );
-        return Text(readout.value, maxLines: 1, style: _style(size, color));
+        // Scaled down as a backstop: the template is the widest expected
+        // value, and a +12.345 gap is still a number worth showing whole.
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(readout.value, maxLines: 1, style: _style(size, color)),
+        );
       },
     );
   }
@@ -1050,7 +889,8 @@ class _GiantNumber extends StatelessWidget {
   static TextStyle _style(double size, Color color) =>
       AppTypography.numeric(size: size, color: color, weight: FontWeight.w800);
 
-  double _sizeFor({
+  double _sizeFor(
+    BuildContext context, {
     required String template,
     required double maxWidth,
     required double maxHeight,
@@ -1059,64 +899,20 @@ class _GiantNumber extends StatelessWidget {
     final TextPainter painter = TextPainter(
       text: TextSpan(
         text: template,
-        style: _style(probe, const Color(0xFF000000)),
+        // Merged onto the ambient style so the probe is set in the font the
+        // Text will be, not the platform default's — whose advance widths are
+        // not the theme font's, and the whole point is to measure the real one.
+        style: DefaultTextStyle.of(
+          context,
+        ).style.merge(_style(probe, const Color(0xFF000000))),
       ),
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
     final double byWidth = painter.width <= 0
         ? maxSize
-        : probe * maxWidth / painter.width;
+        : probe * maxWidth * 0.92 / painter.width;
     return math.min(math.min(byWidth, maxHeight * _heightAllowance), maxSize);
-  }
-}
-
-class _Caption extends StatelessWidget {
-  const _Caption({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: context.typography.titleLarge?.copyWith(
-          color: context.palette.inkMuted,
-        ),
-      ),
-    );
-  }
-}
-
-/// Says the receiver has gone quiet, and only then.
-class _GpsPill extends StatelessWidget {
-  const _GpsPill({required this.state});
-
-  final GpsLinkState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    final (String label, Color tone, IconData icon) = switch (state) {
-      GpsLinkState.acquiring => (
-        strings.stopwatchGpsAcquiring,
-        palette.linkPending,
-        Icons.satellite_alt_rounded,
-      ),
-      // Never rendered — the caller hides the pill when the link is live.
-      GpsLinkState.live || GpsLinkState.lost => (
-        strings.stopwatchGpsLost,
-        palette.linkDown,
-        Icons.satellite_alt_outlined,
-      ),
-    };
-
-    return RlChip.status(label: label, tone: tone, icon: icon);
   }
 }
 

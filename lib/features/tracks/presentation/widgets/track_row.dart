@@ -8,7 +8,7 @@ import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_track.dart';
 import '../../../../services/database/stored_track.dart';
-import '../../../../widgets/rl_card.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../application/track_filters.dart';
 import '../../application/track_listing.dart';
@@ -23,9 +23,6 @@ class TrackRow extends StatelessWidget {
     super.key,
   });
 
-  /// The card's height as well as the layout's, since the layout fills it.
-  static const double _tileSize = 88;
-
   final TrackListing listing;
   final UnitSystem units;
   final VoidCallback onTap;
@@ -36,37 +33,35 @@ class TrackRow extends StatelessWidget {
     final AppPalette palette = context.palette;
     final StoredTrack track = listing.track;
 
-    return Padding(
-      // The gap between cards, and the page gutter. Owned by the row rather
-      // than by the list so the three places that show these — the tab, the
-      // search results, a track page — all keep the same rhythm.
-      padding: const EdgeInsets.only(
-        left: AppSpacing.gutter,
-        right: AppSpacing.gutter,
-        bottom: AppSpacing.sm,
-      ),
-      child: RlPressable(
-        onPressed: onTap,
-        scale: 0.99,
-        highlightRadius: AppRadii.lg,
-        semanticLabel: track.name,
-        child: RlCard(
-          // No padding of its own: the layout fills the leading edge corner to
-          // corner, and the padding that would have inset it belongs to the
-          // text beside it instead.
-          padding: EdgeInsets.zero,
-          child: Row(
-            children: <Widget>[
-              // Square, and the tallest thing in the row, so it sets the card's
-              // height and there is nothing left over to show above or below
-              // it. The text is a name and a line of subtitle — always shorter.
-              TrackLayoutTile(config: track.defaultConfig, size: _tileSize),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.99,
+      semanticLabel: track.name,
+      child: Padding(
+        padding: const EdgeInsets.only(left: AppSpacing.page),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: palette.hairline)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              0,
+              AppSpacing.md,
+              AppSpacing.page,
+              AppSpacing.md,
+            ),
+            child: Row(
+              children: <Widget>[
+                TrackLayoutMark(
+                  config: track.defaultConfig,
+                  size: 64,
+                  height: 44,
+                  strokeWidth: 2.2,
+                  padding: AppSpacing.xs,
+                  color: palette.inkMuted,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -78,29 +73,24 @@ class TrackRow extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
-                        // Country and type stand in for city, which the
-                        // backend does not store.
                         _subtitle(track, strings),
-                        style: context.typography.bodySmall,
+                        style: context.typography.bodySmall?.copyWith(
+                          color: palette.inkMuted,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
-              ),
-              if (listing.distance case final Distance distance) ...<Widget>[
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.md),
-                  child: Text(
-                    distance.awayLabel(units, strings),
-                    style: context.typography.labelMedium?.copyWith(
-                      color: palette.inkFaint,
-                    ),
-                  ),
+                const SizedBox(width: AppSpacing.sm),
+                RlGlyph(
+                  RlGlyphs.chevronRight,
+                  size: 16,
+                  color: palette.inkMuted,
                 ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -108,9 +98,17 @@ class TrackRow extends StatelessWidget {
   }
 
   String _subtitle(StoredTrack track, AppStrings strings) {
+    final Distance? distance = listing.distance;
+    return _join(track, strings, distance);
+  }
+
+  String _join(StoredTrack track, AppStrings strings, Distance? distance) {
     final List<String> parts = <String>[
-      if (track.country != null) track.country!,
       for (final TrackType type in track.allTypes) type.label(strings),
+      if (track.configs.isNotEmpty)
+        strings.tracksConfigCount(track.configs.length),
+      if (distance != null)
+        strings.tracksDistanceAway(distance.awayLabel(units, strings)),
     ];
     return parts.join(' · ');
   }

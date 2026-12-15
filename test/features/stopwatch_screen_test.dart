@@ -7,7 +7,6 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
-import 'package:orion/core/units/measurement_labels.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
@@ -145,20 +144,14 @@ Future<void> _stopRecorder(
   await _settle(tester);
 }
 
-/// The colour of the giant readout, found by its size rather than its text —
-/// the digits change every frame and the tone is the thing under test.
-Color _readoutColour(WidgetTester tester) {
-  final Text text = tester
-      .widgetList<Text>(find.byType(Text))
-      .firstWhere((Text candidate) => (candidate.style?.fontSize ?? 0) > 50);
-  return text.style!.color!;
+/// The fill of the whole screen — the verdict, read by what is behind the
+/// number rather than the number itself.
+Color _fill(WidgetTester tester) {
+  final AnimatedContainer container = tester.widget<AnimatedContainer>(
+    find.byType(AnimatedContainer).first,
+  );
+  return (container.decoration! as BoxDecoration).color!;
 }
-
-/// The colour of the first stat tile showing [value]. First, not only: a lap
-/// that is the session's best appears twice on this row, once as the last lap
-/// and once as the best, and it is the last-lap tile on the left.
-Color _valueColour(WidgetTester tester, String value) =>
-    tester.widgetList<Text>(find.text(value)).first.style!.color!;
 
 void main() {
   late StreamController<PositionFix> fixes;
@@ -171,17 +164,14 @@ void main() {
     await fixes.close();
   });
 
-  testWidgets('opens on the out lap, with a pill for the fix that has not '
-      'landed yet', (WidgetTester tester) async {
-    // The screen no longer opens on "Waiting for GPS…". The pre-flight check
-    // will not release the start button until fixes are arriving, so a session
-    // that has just opened is a session on a live receiver — and the out lap is
-    // what the driver is genuinely doing. The pill carries the caveat.
+  testWidgets('says it is waiting for GPS until the first fix lands', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
-    expect(find.textContaining('Out lap'), findsOneWidget);
-    expect(find.text('GPS…'), findsOneWidget);
+    expect(find.text('Waiting for GPS…'), findsOneWidget);
+    expect(_fill(tester), AppPalette.carbon().timerNeutral);
 
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(StopwatchScreen)),
@@ -211,7 +201,7 @@ void main() {
     final LapTimerState state = container.read(sessionRecorderProvider);
     expect(state.phase, LapTimerPhase.running);
     expect(state.currentLapNumber, 1);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Out lap'), findsNothing);
 
     await _stopRecorder(tester, container);
   });
@@ -231,18 +221,18 @@ void main() {
 
     // Before any completed lap the delta is unset, so the readout, the last
     // lap and the best lap all show the placeholder — three dashes.
-    expect(find.text('DELTA'), findsOneWidget);
+    expect(find.text('Gap to last lap'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(3));
 
     // Tapped on the label rather than at a coordinate: the readout's own
     // caption is inside its hit area, and a fraction of the screen height
     // moves the moment anything above it appears.
-    await tester.tap(find.text('DELTA'));
+    await tester.tap(find.text('Gap to last lap'));
     await _settle(tester);
 
     // Switched to the lap's own elapsed time, which is never a dash — only
     // the other two stat tiles are now.
-    expect(find.text('CURRENT LAP'), findsOneWidget);
+    expect(find.text('Current lap'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(2));
 
     await _stopRecorder(
@@ -266,7 +256,7 @@ void main() {
 
     // Off the delta and onto the lap's own clock, which is the readout that
     // counts.
-    await tester.tap(find.text('DELTA'));
+    await tester.tap(find.text('Gap to last lap'));
     await _settle(tester);
 
     expect(
@@ -306,24 +296,18 @@ void main() {
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(StopwatchScreen)),
     );
-    // A first completed lap is a session best, and the last-lap tile says so
-    // by turning green — the only celebration this screen allows itself.
     final LapTimerState state = container.read(sessionRecorderProvider);
     expect(state.bestLap, isNotNull);
     expect(state.lastLap, state.bestLap);
-    expect(
-      _valueColour(tester, state.lastLap!.shortLabel),
-      AppPalette.carbon().success,
-    );
 
-    final Color before = _readoutColour(tester);
-    await tester.tap(find.text('DELTA'));
+    final Color before = _fill(tester);
+    await tester.tap(find.text('Gap to last lap'));
     // Past the end of the crossfade, so nothing read here is a point on the
     // way to somewhere else.
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('CURRENT LAP'), findsOneWidget);
-    expect(_readoutColour(tester), before);
+    expect(find.text('Current lap'), findsOneWidget);
+    expect(_fill(tester), before);
 
     await _stopRecorder(tester, container);
   });
@@ -377,7 +361,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     // The lap just completed is the session's first, and therefore its best.
-    expect(_readoutColour(tester), AppPalette.carbon().best);
+    expect(_fill(tester), AppPalette.carbon().timerBest);
+    expect(find.text('Session best'), findsOneWidget);
 
     await _stopRecorder(
       tester,
@@ -394,19 +379,14 @@ void main() {
     await _settle(tester);
 
     // Nothing set this session yet, so the tile is showing a dash for it.
-    expect(find.text('SESSION BEST'), findsOneWidget);
+    expect(find.text('Best lap'), findsOneWidget);
 
-    await tester.tap(find.text('SESSION BEST'));
+    await tester.tap(find.text('Best lap'));
     await _settle(tester);
 
     // The quickest of the two stored sessions, not the most recent.
-    expect(find.text('PERSONAL BEST'), findsOneWidget);
+    expect(find.text('Personal best'), findsOneWidget);
     expect(find.text('1:32.48'), findsOneWidget);
-    expect(
-      _valueColour(tester, '1:32.48'),
-      AppPalette.carbon().best,
-      reason: 'a personal best is purple, never the session green',
-    );
 
     await _stopRecorder(
       tester,
@@ -414,12 +394,8 @@ void main() {
     );
   });
 
-  testWidgets('a landscape cutout never costs the layout more than a hair', (
-    WidgetTester tester,
-  ) async {
-    // A notched phone on its side reports forty-odd points of inset against
-    // the cutout edge. Surrendering that on both sides is most of a centimetre
-    // of screen the readout wants, so it is capped.
+  testWidgets('a landscape cutout is kept clear, but the fill still reaches '
+      'the glass', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(844, 390);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(left: 44, right: 44);
@@ -428,27 +404,11 @@ void main() {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
-    // The border plus the tile's own padding, and nothing for the notch —
-    // which on its own would be forty-four points before the tile started.
-    expect(tester.getTopLeft(find.text('LAST LAP')).dx, lessThan(36));
-    expect(tester.getTopRight(find.text('TOTAL')).dx, greaterThan(844 - 36));
-
-    // The wash is the exception: it takes no border at all, notch included. A
-    // colour that says "you are up" has to be the screen rather than a panel
-    // on it.
-    expect(
-      tester
-          .getSize(
-            find
-                .ancestor(
-                  of: find.text('Out lap — cross the line to start timing'),
-                  matching: find.byType(AnimatedContainer),
-                )
-                .first,
-          )
-          .width,
-      844,
-    );
+    // The controls stay out of the cutout...
+    expect(tester.getTopLeft(find.text('Last lap')).dx, greaterThan(44));
+    // ...but the colour that says "you are up" has to be the screen rather
+    // than a panel on it.
+    expect(tester.getSize(find.byType(AnimatedContainer).first).width, 844);
 
     await _stopRecorder(
       tester,
@@ -462,7 +422,7 @@ void main() {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
 
-    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await tester.tap(find.text('End session').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -516,10 +476,10 @@ void main() {
       LapTimerPhase.awaitingFix,
     );
 
-    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await tester.tap(find.text('End session').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('End session'));
+    await tester.tap(find.text('End session').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await _settle(tester);
@@ -538,15 +498,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await _settle(tester);
 
-    await tester.tap(find.byIcon(Icons.stop_rounded));
+    await tester.tap(find.text('End session').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('End session'));
+    await tester.tap(find.text('End session').last);
     // Deliberately no settle: press End again while the teardown is still in
     // flight, which is what a driver does when the first press looks ignored.
     await tester.pump();
-    if (find.byIcon(Icons.stop_rounded).evaluate().isNotEmpty) {
-      await tester.tap(find.byIcon(Icons.stop_rounded), warnIfMissed: false);
+    if (find.text('End session').evaluate().isNotEmpty) {
+      await tester.tap(find.text('End session').first, warnIfMissed: false);
       await tester.pump();
     }
     await tester.pump(const Duration(milliseconds: 400));
@@ -589,22 +549,13 @@ void main() {
       );
 
       // The readout names what is being driven, where a circuit session shows
-      // DELTA or CURRENT LAP.
-      expect(
-        find.text(strings.sessionTypeFreeDrive.toUpperCase()),
-        findsOneWidget,
-      );
-      // And the two lap tiles are gone rather than dashed out: there is no
-      // last lap and no best lap to be missing.
-      expect(find.text(strings.stopwatchLastLap.toUpperCase()), findsNothing);
-      expect(
-        find.text(strings.stopwatchSessionBest.toUpperCase()),
-        findsNothing,
-      );
-      // Nothing flanks Stop: no lap counter, and no second copy of the clock
-      // that is already the readout.
-      expect(find.text(strings.stopwatchLap.toUpperCase()), findsNothing);
-      expect(find.text(strings.stopwatchTotal.toUpperCase()), findsNothing);
+      // a gap or the current lap.
+      expect(find.text(strings.sessionTypeFreeDrive), findsOneWidget);
+      // And the stat strip is gone rather than dashed out: there is no last
+      // lap and no best lap to be missing.
+      expect(find.text(strings.stopwatchLastLap), findsNothing);
+      expect(find.text(strings.stopwatchBestLap), findsNothing);
+      expect(find.text(strings.stopwatchSessionClock), findsNothing);
 
       await _stopRecorder(
         tester,

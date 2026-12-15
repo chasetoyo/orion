@@ -157,7 +157,8 @@ class SessionGroup {
 
   final List<SessionListing> listings;
 
-  /// Local calendar day, under [SessionGrouping.date]. Null for the trailing
+  /// First of the local calendar month, under [SessionGrouping.date]. Null
+  /// for the trailing
   /// section holding sessions with no date at all.
   final DateTime? date;
 
@@ -210,7 +211,7 @@ List<SessionGroup> groupSessions({
     if (listing.isPending) continue;
 
     final DateTime? nextDay = grouping == SessionGrouping.date
-        ? _dayOf(listing.startedAt)
+        ? _monthOf(listing.startedAt)
         : null;
     final String? nextTrack = grouping == SessionGrouping.track
         ? listing.trackName
@@ -232,10 +233,10 @@ List<SessionGroup> groupSessions({
 /// section. Deliberately local rather than UTC: a driver's "day at the track"
 /// is the one their phone shows, and a UTC boundary would split an evening
 /// session in the Americas onto the following morning.
-DateTime? _dayOf(DateTime? moment) {
+DateTime? _monthOf(DateTime? moment) {
   if (moment == null) return null;
   final DateTime local = moment.toLocal();
-  return DateTime(local.year, local.month, local.day);
+  return DateTime(local.year, local.month);
 }
 
 /// Presets are computed relative to [now] rather than stored as concrete

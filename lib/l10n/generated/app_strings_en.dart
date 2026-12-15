@@ -42,7 +42,7 @@ class AppStringsEn extends AppStrings {
   String get authSignInTitle => 'Welcome back';
 
   @override
-  String get authSignInSubtitle => 'Sign in to start tracking your laps.';
+  String get authSignInSubtitle => 'Sign in to pick up where you left off.';
 
   @override
   String get authSignUpTitle => 'Create your account';
@@ -688,7 +688,7 @@ class AppStringsEn extends AppStrings {
       'Pick a track, connect your adapter and your first session will show up here.';
 
   @override
-  String get sessionsSearchHint => 'Search sessions';
+  String get sessionsSearchHint => 'Search track or layout';
 
   @override
   String get sessionsSearchClear => 'Clear search';
@@ -794,7 +794,7 @@ class AppStringsEn extends AppStrings {
   String get sessionsScoring => 'Scoring…';
 
   @override
-  String get sessionsGroupPending => 'Not uploaded';
+  String get sessionsGroupPending => 'Not uploaded yet';
 
   @override
   String get sessionsGroupUndated => 'No date';
@@ -2733,4 +2733,689 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get comingSoonLabel => 'Coming soon';
+
+  @override
+  String get sessionsEmptyAction => 'Start timing';
+
+  @override
+  String get sessionsErrorTitle => 'Couldn\'t load sessions';
+
+  @override
+  String get sessionsErrorBody =>
+      'Check your connection and try again. Sessions recorded on this phone are still safe.';
+
+  @override
+  String get actionTryAgain => 'Try again';
+
+  @override
+  String get sessionsFilterSemantic => 'Filter sessions';
+
+  @override
+  String get summaryBestLapLabel => 'best lap';
+
+  @override
+  String get summaryAvgSpeed => 'Avg speed';
+
+  @override
+  String get summaryAvgLap => 'Avg lap';
+
+  @override
+  String get summaryMaxG => 'Max G';
+
+  @override
+  String summaryGForce(String g) {
+    return '${g}g';
+  }
+
+  @override
+  String get summaryDriverScore => 'Driver score';
+
+  @override
+  String get summaryLapTimes => 'Lap times';
+
+  @override
+  String get summaryCoaching => 'Coaching';
+
+  @override
+  String get summaryMoreOptions => 'More options';
+
+  @override
+  String get summaryExport => 'Export data';
+
+  @override
+  String get summaryDelete => 'Delete session';
+
+  @override
+  String get summaryDeleteFailed =>
+      'Couldn\'t delete this session. It\'s still here.';
+
+  @override
+  String summaryContext(String date, String layout) {
+    return '$date · $layout';
+  }
+
+  @override
+  String get scoreOutOfTen => '/ 10';
+
+  @override
+  String scoreHeadline(String strong, String weak) {
+    return '$strong, not $weak';
+  }
+
+  @override
+  String get scoreHeadlineEven => 'Even across the board';
+
+  @override
+  String get scoreTraitPace => 'quick';
+
+  @override
+  String get scoreTraitConsistency => 'consistent';
+
+  @override
+  String get scoreTraitControl => 'smooth';
+
+  @override
+  String get scoreTraitImprovement => 'improving';
+
+  @override
+  String scoreSinceLastVisit(String delta) {
+    return '$delta since your last visit';
+  }
+
+  @override
+  String scoreNotePaceOff(String percent) {
+    return 'Best lap is $percent off the track reference.';
+  }
+
+  @override
+  String scoreNotePaceUnder(String percent) {
+    return 'Best lap is $percent under the track reference.';
+  }
+
+  @override
+  String scoreNoteConsistency(String spread, String mean) {
+    return '±${spread}s around $mean';
+  }
+
+  @override
+  String scoreNoteControl(String g) {
+    return 'Peak ${g}g';
+  }
+
+  @override
+  String scoreNoteImprovementSlower(String perLap, String percent) {
+    return '${perLap}s slower each lap · $percent slower by the end';
+  }
+
+  @override
+  String scoreNoteImprovementFaster(String perLap, String percent) {
+    return '${perLap}s faster each lap · $percent faster by the end';
+  }
+
+  @override
+  String scoreFocusPaceLine(String best, String percent) {
+    return 'Best lap $best · $percent off the track reference';
+  }
+
+  @override
+  String get scorePaceBestLaps => 'Best laps';
+
+  @override
+  String get scorePaceThisSession => 'This session';
+
+  @override
+  String get scorePaceTrackReference => 'Track reference';
+
+  @override
+  String get scoreChartLapTime => 'Lap time';
+
+  @override
+  String get scoreChartLap => 'LAP';
+
+  @override
+  String scoreChartLapNumber(int number) {
+    return 'Lap $number';
+  }
+
+  @override
+  String get scoreLegendInRange => 'In range';
+
+  @override
+  String get scoreLegendOutlier => 'Outlier';
+
+  @override
+  String get scoreLegendBest => 'Best';
+
+  @override
+  String get scoreLegendLap => 'Lap';
+
+  @override
+  String get scoreChartExcluded => 'Out lap and in lap are not included.';
+
+  @override
+  String get scoreConsistencyChart => 'Lap times';
+
+  @override
+  String get scoreImprovementChart => 'Lap trend';
+
+  @override
+  String get scoreControlChart => 'G-G diagram';
+
+  @override
+  String get scoreLegendSamples => 'Samples';
+
+  @override
+  String scoreLegendPeak(String g) {
+    return 'Peak ${g}g';
+  }
+
+  @override
+  String get scoreLeastConsistent => 'Least consistent';
+
+  @override
+  String get scoreNoLaps => 'Not enough clean laps to chart.';
+
+  @override
+  String get lapTimesTitle => 'Lap times';
+
+  @override
+  String get lapTimesLaps => 'Laps';
+
+  @override
+  String get lapTimesSectors => 'Sectors';
+
+  @override
+  String get lapTimesGapToBest => 'Gap to best';
+
+  @override
+  String get lapTimesLegendWithin => 'Within 0.5%';
+
+  @override
+  String get lapTimesLegendNear => '0.5–1.5% off';
+
+  @override
+  String get lapTimesLegendFar => '1.5%+ off';
+
+  @override
+  String get lapTimesColumnLap => 'Lap';
+
+  @override
+  String get lapTimesColumnTime => 'Time';
+
+  @override
+  String get lapTimesColumnDelta => 'Δ best';
+
+  @override
+  String get coachingTitle => 'Coaching';
+
+  @override
+  String coachingSubtitle(int number) {
+    return 'Lap $number, your quickest';
+  }
+
+  @override
+  String coachingToFind(String seconds) {
+    return '${seconds}s to find across the lap';
+  }
+
+  @override
+  String coachingSector(int number) {
+    return 'Sector $number';
+  }
+
+  @override
+  String coachingLoss(String seconds) {
+    return '+${seconds}s';
+  }
+
+  @override
+  String coachingBackingLine(int number, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return 'Your best here was on lap $number, over $_temp0.';
+  }
+
+  @override
+  String get coachingNoLoss => 'no time attributed';
+
+  @override
+  String get coachingFootnote =>
+      'Braking is inferred from deceleration, not read from the pedal.';
+
+  @override
+  String get coachingLoading => 'Reading your laps…';
+
+  @override
+  String get coachingEmptyTitle => 'Nothing to analyse yet';
+
+  @override
+  String get coachingEmptyBody =>
+      'This session has no completed racing laps with telemetry, so there\'s nothing to compare.';
+
+  @override
+  String summaryLapCount(int count) {
+    return '$count laps';
+  }
+
+  @override
+  String get scoreDetailTitle => 'Driver score';
+
+  @override
+  String tracksConfigCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count configs',
+      one: '1 config',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tracksDistanceAway(String distance) {
+    return '$distance away';
+  }
+
+  @override
+  String get timerTitle => 'Timer';
+
+  @override
+  String get timerStartHint => 'Timing starts when you first cross the line.';
+
+  @override
+  String get lapTimesGapSaturation => '2.0s+';
+
+  @override
+  String get lapTimesLegendBest => 'Best';
+
+  @override
+  String get menuDevices => 'Devices';
+
+  @override
+  String get settingsAppearanceSubtitle => 'Theme and units';
+
+  @override
+  String get settingsAccountSubtitle => 'Email, password and sign-out';
+
+  @override
+  String get settingsAboutSubtitle => 'Version and legal';
+
+  @override
+  String get settingsUnitsImperialName => 'Imperial';
+
+  @override
+  String get settingsUnitsImperialDetail => 'mph, ft, lb';
+
+  @override
+  String get settingsUnitsMetricName => 'Metric';
+
+  @override
+  String get settingsUnitsMetricDetail => 'km/h, cm, kg';
+
+  @override
+  String get stopwatchGapToLast => 'Gap to last lap';
+
+  @override
+  String get stopwatchGapToBest => 'Gap to personal best';
+
+  @override
+  String get stopwatchBestLap => 'Best lap';
+
+  @override
+  String get stopwatchSessionClock => 'Session';
+
+  @override
+  String get stopwatchEndSession => 'End session';
+
+  @override
+  String get stopwatchOutLapTitle => 'Out lap';
+
+  @override
+  String get stopwatchOutLapHint => 'Cross the line to start timing';
+
+  @override
+  String get stopwatchWaitingForGps => 'Waiting for GPS…';
+
+  @override
+  String get stopwatchGpsSignalLost => 'GPS signal lost';
+
+  @override
+  String get stopwatchGpsAcquiringLong => 'Acquiring GPS…';
+
+  @override
+  String get trackLockedFailure =>
+      'Sessions have been recorded on this layout, so it can\'t be changed. Copy it and edit the copy instead.';
+
+  @override
+  String wizardStepOf(int step, int count) {
+    return '$step of $count';
+  }
+
+  @override
+  String get wizardBack => 'Back';
+
+  @override
+  String get wizardNext => 'Next';
+
+  @override
+  String get wizardBasicsTitle => 'New track';
+
+  @override
+  String get wizardBasicsSubtitle => 'Name it and tell us what runs there.';
+
+  @override
+  String get wizardLayoutBasicsTitle => 'New layout';
+
+  @override
+  String get wizardLayoutBasicsSubtitle => 'Name it and say how a lap runs.';
+
+  @override
+  String get wizardTrackName => 'Track name';
+
+  @override
+  String get wizardLayoutName => 'Layout name';
+
+  @override
+  String get wizardLayoutNameHint => 'Main';
+
+  @override
+  String get wizardVehicle => 'Vehicle';
+
+  @override
+  String get wizardVehicleBoth => 'Car and kart';
+
+  @override
+  String get wizardVehicleNone => 'Choose';
+
+  @override
+  String get wizardShape => 'Shape';
+
+  @override
+  String get wizardShapeCircuit => 'Circuit';
+
+  @override
+  String get wizardShapeCircuitDetail => 'Start and finish at the same line';
+
+  @override
+  String get wizardShapeRoad => 'Point to point';
+
+  @override
+  String get wizardShapeRoadDetail => 'Hill climbs and sprints';
+
+  @override
+  String get wizardOutlineTitle => 'Trace the outline';
+
+  @override
+  String get wizardOutlineSubtitle =>
+      'This is the shape every lap is timed against.';
+
+  @override
+  String get wizardDriveOption => 'Drive a lap';
+
+  @override
+  String get wizardDriveBadge => 'Most accurate';
+
+  @override
+  String get wizardDriveOptionBody =>
+      'Do one steady lap at the track. Your phone traces the outline as you go.';
+
+  @override
+  String get wizardDrawOption => 'Draw on the map';
+
+  @override
+  String get wizardDrawOptionBody =>
+      'Tap along the circuit to trace it. Good for planning before you get there.';
+
+  @override
+  String get wizardDriveTitle => 'Drive a lap';
+
+  @override
+  String get wizardDriveSubtitle =>
+      'Keep a steady pace and stay on your usual line.';
+
+  @override
+  String get wizardDriveTracing => 'Tracing…';
+
+  @override
+  String get wizardDriveWaiting => 'Waiting for GPS…';
+
+  @override
+  String get wizardDriveHint =>
+      'It finishes on its own when you get back to where you started.';
+
+  @override
+  String get wizardDriveHintRoad =>
+      'Drive from the start to the finish, then stop.';
+
+  @override
+  String get wizardDriveStop => 'Stop and use this';
+
+  @override
+  String get wizardDrawTitle => 'Draw on the map';
+
+  @override
+  String get wizardDrawSubtitle => 'Pinch to zoom in on the circuit first.';
+
+  @override
+  String get wizardDrawUndo => 'Undo';
+
+  @override
+  String get wizardDrawClose => 'Close the loop';
+
+  @override
+  String get wizardDrawHint =>
+      'Tap along the middle of the track. The line smooths itself between points.';
+
+  @override
+  String get wizardStartTitle => 'Start/finish line';
+
+  @override
+  String get wizardStartTitleRoad => 'Start and finish';
+
+  @override
+  String get wizardStartSubtitle =>
+      'Tap the outline where the line is. It snaps across the track for you.';
+
+  @override
+  String get wizardPlaceStart => 'Start';
+
+  @override
+  String get wizardPlaceFinish => 'Finish';
+
+  @override
+  String get wizardDirection => 'Direction';
+
+  @override
+  String get wizardReverse => 'Reverse';
+
+  @override
+  String get wizardClockwise => 'CW';
+
+  @override
+  String get wizardAnticlockwise => 'CCW';
+
+  @override
+  String get wizardSectorsTitle => 'Sectors';
+
+  @override
+  String get wizardSectorsSubtitle =>
+      'Splits divide the lap so you can see where time is won and lost.';
+
+  @override
+  String wizardSectorLabel(int number) {
+    return 'S$number';
+  }
+
+  @override
+  String get wizardSectorsClear => 'Clear';
+
+  @override
+  String get wizardSectorsHint =>
+      'Tap the outline to add a split. Tap a split to remove it. Optional — skip it and Orion uses equal thirds.';
+
+  @override
+  String get wizardReviewTitle => 'Check it over';
+
+  @override
+  String get wizardReviewSubtitle =>
+      'You can change any of this until you record a session here.';
+
+  @override
+  String get wizardReviewLength => 'Length';
+
+  @override
+  String get wizardReviewSectors => 'Sectors';
+
+  @override
+  String get wizardReviewDirection => 'Direction';
+
+  @override
+  String wizardReviewCircuit(String layout) {
+    return '$layout · circuit';
+  }
+
+  @override
+  String wizardReviewRoad(String layout) {
+    return '$layout · point to point';
+  }
+
+  @override
+  String get wizardSaveTrack => 'Save track';
+
+  @override
+  String get wizardSaveLayout => 'Save layout';
+
+  @override
+  String get wizardTapHere => 'Tap the map to place the line';
+
+  @override
+  String get layoutEditTitle => 'Edit layout';
+
+  @override
+  String get layoutCopyTitle => 'Copy layout';
+
+  @override
+  String get layoutEditName => 'Name';
+
+  @override
+  String get layoutEditOutline => 'Outline';
+
+  @override
+  String layoutOutlineDriven(String length) {
+    return 'Driven · $length';
+  }
+
+  @override
+  String layoutOutlineDrawn(String length) {
+    return 'Drawn · $length';
+  }
+
+  @override
+  String get layoutOutlineNone => 'Not traced';
+
+  @override
+  String get layoutEditStart => 'Start/finish';
+
+  @override
+  String get layoutEditSectors => 'Sectors';
+
+  @override
+  String get layoutEditNeedsOutline => 'Trace the outline first';
+
+  @override
+  String get layoutDelete => 'Delete layout';
+
+  @override
+  String get layoutDeleteTitle => 'Delete this layout?';
+
+  @override
+  String layoutDeleteBody(String layout, String track) {
+    return '$layout will be removed from $track.';
+  }
+
+  @override
+  String get trackYourTrack => 'Your track';
+
+  @override
+  String trackCreatedByYou(String types) {
+    return '$types · created by you';
+  }
+
+  @override
+  String get trackLayoutLabel => 'Layout';
+
+  @override
+  String get trackLayoutEdit => 'Edit';
+
+  @override
+  String get trackLayoutLocked => 'Locked';
+
+  @override
+  String trackLayoutCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count configurations',
+      one: '1 configuration',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trackStatLength => 'Length';
+
+  @override
+  String get trackStatSectors => 'Sectors';
+
+  @override
+  String get trackStatCorners => 'Corners';
+
+  @override
+  String get trackStatDirection => 'Direction';
+
+  @override
+  String get trackNoSessionsTitle => 'No sessions yet';
+
+  @override
+  String get trackNoSessionsBody =>
+      'Record one here and this layout locks, so your lap times always mean the same thing.';
+
+  @override
+  String get trackStartTiming => 'Start timing';
+
+  @override
+  String get trackLockedTitle => 'This layout is locked';
+
+  @override
+  String trackLockedBody(String layout) {
+    return 'You have sessions on $layout, and their lap times were measured against this outline. To change it, make a copy and edit that instead.';
+  }
+
+  @override
+  String get trackLockedCopy => 'Copy as a new layout';
+
+  @override
+  String get trackLockedNotNow => 'Not now';
+
+  @override
+  String get trackMenuSemantics => 'More';
+
+  @override
+  String get trackMenuEditLayout => 'Edit layout';
+
+  @override
+  String get trackMenuAddLayout => 'Add a layout';
+
+  @override
+  String get trackMenuEditTrack => 'Track name and vehicle';
+
+  @override
+  String get trackMenuDeleteTrack => 'Delete track';
+
+  @override
+  String get trackLayoutPickerTitle => 'Layouts';
 }

@@ -755,6 +755,21 @@ class $TrackConfigRowsTable extends TrackConfigRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _hasSessionsMeta = const VerificationMeta(
+    'hasSessions',
+  );
+  @override
+  late final GeneratedColumn<bool> hasSessions = GeneratedColumn<bool>(
+    'has_sessions',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_sessions" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _lengthMMeta = const VerificationMeta(
     'lengthM',
   );
@@ -830,6 +845,7 @@ class $TrackConfigRowsTable extends TrackConfigRows
     isDefault,
     official,
     createdBy,
+    hasSessions,
     lengthM,
     startLine,
     finishLine,
@@ -886,6 +902,15 @@ class $TrackConfigRowsTable extends TrackConfigRows
       context.handle(
         _createdByMeta,
         createdBy.isAcceptableOrUnknown(data['created_by']!, _createdByMeta),
+      );
+    }
+    if (data.containsKey('has_sessions')) {
+      context.handle(
+        _hasSessionsMeta,
+        hasSessions.isAcceptableOrUnknown(
+          data['has_sessions']!,
+          _hasSessionsMeta,
+        ),
       );
     }
     if (data.containsKey('length_m')) {
@@ -960,6 +985,10 @@ class $TrackConfigRowsTable extends TrackConfigRows
         DriftSqlType.string,
         data['${effectivePrefix}created_by'],
       ),
+      hasSessions: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_sessions'],
+      )!,
       lengthM: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}length_m'],
@@ -1005,6 +1034,10 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
   /// `official = true OR created_by = caller`), so a non-null value here means
   /// the layout is this driver's — which is what gates editing and deleting it.
   final String? createdBy;
+
+  /// Whether any session has been timed on this layout — see
+  /// `StoredTrackConfig.isLocked`.
+  final bool hasSessions;
   final double? lengthM;
   final String? startLine;
   final String? finishLine;
@@ -1018,6 +1051,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     required this.isDefault,
     required this.official,
     this.createdBy,
+    required this.hasSessions,
     this.lengthM,
     this.startLine,
     this.finishLine,
@@ -1036,6 +1070,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     if (!nullToAbsent || createdBy != null) {
       map['created_by'] = Variable<String>(createdBy);
     }
+    map['has_sessions'] = Variable<bool>(hasSessions);
     if (!nullToAbsent || lengthM != null) {
       map['length_m'] = Variable<double>(lengthM);
     }
@@ -1067,6 +1102,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       createdBy: createdBy == null && nullToAbsent
           ? const Value.absent()
           : Value(createdBy),
+      hasSessions: Value(hasSessions),
       lengthM: lengthM == null && nullToAbsent
           ? const Value.absent()
           : Value(lengthM),
@@ -1100,6 +1136,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       isDefault: serializer.fromJson<bool>(json['isDefault']),
       official: serializer.fromJson<bool>(json['official']),
       createdBy: serializer.fromJson<String?>(json['createdBy']),
+      hasSessions: serializer.fromJson<bool>(json['hasSessions']),
       lengthM: serializer.fromJson<double?>(json['lengthM']),
       startLine: serializer.fromJson<String?>(json['startLine']),
       finishLine: serializer.fromJson<String?>(json['finishLine']),
@@ -1120,6 +1157,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       'isDefault': serializer.toJson<bool>(isDefault),
       'official': serializer.toJson<bool>(official),
       'createdBy': serializer.toJson<String?>(createdBy),
+      'hasSessions': serializer.toJson<bool>(hasSessions),
       'lengthM': serializer.toJson<double?>(lengthM),
       'startLine': serializer.toJson<String?>(startLine),
       'finishLine': serializer.toJson<String?>(finishLine),
@@ -1136,6 +1174,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     bool? isDefault,
     bool? official,
     Value<String?> createdBy = const Value.absent(),
+    bool? hasSessions,
     Value<double?> lengthM = const Value.absent(),
     Value<String?> startLine = const Value.absent(),
     Value<String?> finishLine = const Value.absent(),
@@ -1149,6 +1188,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     isDefault: isDefault ?? this.isDefault,
     official: official ?? this.official,
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
+    hasSessions: hasSessions ?? this.hasSessions,
     lengthM: lengthM.present ? lengthM.value : this.lengthM,
     startLine: startLine.present ? startLine.value : this.startLine,
     finishLine: finishLine.present ? finishLine.value : this.finishLine,
@@ -1166,6 +1206,9 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
       official: data.official.present ? data.official.value : this.official,
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
+      hasSessions: data.hasSessions.present
+          ? data.hasSessions.value
+          : this.hasSessions,
       lengthM: data.lengthM.present ? data.lengthM.value : this.lengthM,
       startLine: data.startLine.present ? data.startLine.value : this.startLine,
       finishLine: data.finishLine.present
@@ -1190,6 +1233,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           ..write('isDefault: $isDefault, ')
           ..write('official: $official, ')
           ..write('createdBy: $createdBy, ')
+          ..write('hasSessions: $hasSessions, ')
           ..write('lengthM: $lengthM, ')
           ..write('startLine: $startLine, ')
           ..write('finishLine: $finishLine, ')
@@ -1208,6 +1252,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     isDefault,
     official,
     createdBy,
+    hasSessions,
     lengthM,
     startLine,
     finishLine,
@@ -1225,6 +1270,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           other.isDefault == this.isDefault &&
           other.official == this.official &&
           other.createdBy == this.createdBy &&
+          other.hasSessions == this.hasSessions &&
           other.lengthM == this.lengthM &&
           other.startLine == this.startLine &&
           other.finishLine == this.finishLine &&
@@ -1240,6 +1286,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
   final Value<bool> isDefault;
   final Value<bool> official;
   final Value<String?> createdBy;
+  final Value<bool> hasSessions;
   final Value<double?> lengthM;
   final Value<String?> startLine;
   final Value<String?> finishLine;
@@ -1254,6 +1301,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     this.isDefault = const Value.absent(),
     this.official = const Value.absent(),
     this.createdBy = const Value.absent(),
+    this.hasSessions = const Value.absent(),
     this.lengthM = const Value.absent(),
     this.startLine = const Value.absent(),
     this.finishLine = const Value.absent(),
@@ -1269,6 +1317,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     this.isDefault = const Value.absent(),
     this.official = const Value.absent(),
     this.createdBy = const Value.absent(),
+    this.hasSessions = const Value.absent(),
     this.lengthM = const Value.absent(),
     this.startLine = const Value.absent(),
     this.finishLine = const Value.absent(),
@@ -1286,6 +1335,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     Expression<bool>? isDefault,
     Expression<bool>? official,
     Expression<String>? createdBy,
+    Expression<bool>? hasSessions,
     Expression<double>? lengthM,
     Expression<String>? startLine,
     Expression<String>? finishLine,
@@ -1301,6 +1351,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
       if (isDefault != null) 'is_default': isDefault,
       if (official != null) 'official': official,
       if (createdBy != null) 'created_by': createdBy,
+      if (hasSessions != null) 'has_sessions': hasSessions,
       if (lengthM != null) 'length_m': lengthM,
       if (startLine != null) 'start_line': startLine,
       if (finishLine != null) 'finish_line': finishLine,
@@ -1318,6 +1369,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     Value<bool>? isDefault,
     Value<bool>? official,
     Value<String?>? createdBy,
+    Value<bool>? hasSessions,
     Value<double?>? lengthM,
     Value<String?>? startLine,
     Value<String?>? finishLine,
@@ -1333,6 +1385,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
       isDefault: isDefault ?? this.isDefault,
       official: official ?? this.official,
       createdBy: createdBy ?? this.createdBy,
+      hasSessions: hasSessions ?? this.hasSessions,
       lengthM: lengthM ?? this.lengthM,
       startLine: startLine ?? this.startLine,
       finishLine: finishLine ?? this.finishLine,
@@ -1363,6 +1416,9 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     }
     if (createdBy.present) {
       map['created_by'] = Variable<String>(createdBy.value);
+    }
+    if (hasSessions.present) {
+      map['has_sessions'] = Variable<bool>(hasSessions.value);
     }
     if (lengthM.present) {
       map['length_m'] = Variable<double>(lengthM.value);
@@ -1397,6 +1453,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
           ..write('isDefault: $isDefault, ')
           ..write('official: $official, ')
           ..write('createdBy: $createdBy, ')
+          ..write('hasSessions: $hasSessions, ')
           ..write('lengthM: $lengthM, ')
           ..write('startLine: $startLine, ')
           ..write('finishLine: $finishLine, ')
@@ -7126,6 +7183,7 @@ typedef $$TrackConfigRowsTableCreateCompanionBuilder =
       Value<bool> isDefault,
       Value<bool> official,
       Value<String?> createdBy,
+      Value<bool> hasSessions,
       Value<double?> lengthM,
       Value<String?> startLine,
       Value<String?> finishLine,
@@ -7142,6 +7200,7 @@ typedef $$TrackConfigRowsTableUpdateCompanionBuilder =
       Value<bool> isDefault,
       Value<bool> official,
       Value<String?> createdBy,
+      Value<bool> hasSessions,
       Value<double?> lengthM,
       Value<String?> startLine,
       Value<String?> finishLine,
@@ -7209,6 +7268,11 @@ class $$TrackConfigRowsTableFilterComposer
 
   ColumnFilters<String> get createdBy => $composableBuilder(
     column: $table.createdBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasSessions => $composableBuilder(
+    column: $table.hasSessions,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7300,6 +7364,11 @@ class $$TrackConfigRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get hasSessions => $composableBuilder(
+    column: $table.hasSessions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get lengthM => $composableBuilder(
     column: $table.lengthM,
     builder: (column) => ColumnOrderings(column),
@@ -7377,6 +7446,11 @@ class $$TrackConfigRowsTableAnnotationComposer
 
   GeneratedColumn<String> get createdBy =>
       $composableBuilder(column: $table.createdBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasSessions => $composableBuilder(
+    column: $table.hasSessions,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<double> get lengthM =>
       $composableBuilder(column: $table.lengthM, builder: (column) => column);
@@ -7462,6 +7536,7 @@ class $$TrackConfigRowsTableTableManager
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> official = const Value.absent(),
                 Value<String?> createdBy = const Value.absent(),
+                Value<bool> hasSessions = const Value.absent(),
                 Value<double?> lengthM = const Value.absent(),
                 Value<String?> startLine = const Value.absent(),
                 Value<String?> finishLine = const Value.absent(),
@@ -7476,6 +7551,7 @@ class $$TrackConfigRowsTableTableManager
                 isDefault: isDefault,
                 official: official,
                 createdBy: createdBy,
+                hasSessions: hasSessions,
                 lengthM: lengthM,
                 startLine: startLine,
                 finishLine: finishLine,
@@ -7492,6 +7568,7 @@ class $$TrackConfigRowsTableTableManager
                 Value<bool> isDefault = const Value.absent(),
                 Value<bool> official = const Value.absent(),
                 Value<String?> createdBy = const Value.absent(),
+                Value<bool> hasSessions = const Value.absent(),
                 Value<double?> lengthM = const Value.absent(),
                 Value<String?> startLine = const Value.absent(),
                 Value<String?> finishLine = const Value.absent(),
@@ -7506,6 +7583,7 @@ class $$TrackConfigRowsTableTableManager
                 isDefault: isDefault,
                 official: official,
                 createdBy: createdBy,
+                hasSessions: hasSessions,
                 lengthM: lengthM,
                 startLine: startLine,
                 finishLine: finishLine,

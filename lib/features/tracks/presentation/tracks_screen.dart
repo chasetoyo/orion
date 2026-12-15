@@ -7,10 +7,10 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_floating_header.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
@@ -18,14 +18,15 @@ import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_search_field.dart';
 import '../../../widgets/rl_tab_bar.dart';
 import '../../settings/application/units_controller.dart';
+import '../../shell/presentation/widgets/tab_header.dart';
 import '../application/location_access_controller.dart';
-import '../application/track_editor_target.dart';
 import '../application/track_filters.dart';
 import '../application/track_listing.dart';
 import '../application/track_sync_controller.dart';
+import '../application/track_wizard_controller.dart';
 import '../application/tracks_providers.dart';
 import 'track_detail_screen.dart';
-import 'track_editor_screen.dart';
+import 'track_wizard_screen.dart';
 import 'widgets/track_filter_sheet.dart';
 import 'widgets/track_row.dart';
 
@@ -77,7 +78,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
       // header that is already full. Drawing a track is this tab's one primary
       // action, so it gets the corner to itself.
       fab: RlFab(
-        icon: Icons.add_location_alt_outlined,
+        icon: Icons.add_rounded,
         semanticLabel: strings.trackEditorAction,
         onPressed: () => _draw(context),
       ),
@@ -95,12 +96,28 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
                 .refreshManually(),
           ),
 
+          SliverToBoxAdapter(
+            child: TabHeader(
+              title: strings.tracksTitle,
+              trailing: TabFilterButton(
+                semanticLabel: strings.tracksSortFilterAction,
+                active: filters.activeCount > 0,
+                onPressed: () => showTrackFilterSheet(context),
+              ),
+            ),
+          ),
+
           SliverPersistentHeader(
-            floating: true,
+            pinned: true,
             delegate: RlFloatingHeaderDelegate(
-              height: 46,
+              height: 48,
               vsync: this,
-              child: _SearchBar(filters: filters),
+              child: RlSearchField(
+                hint: strings.tracksSearchHint,
+                value: filters.query,
+                clearSemanticLabel: strings.tracksSearchClear,
+                onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
+              ),
             ),
           ),
 
@@ -124,7 +141,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: RlEmptyState(
-                  icon: Icons.map_outlined,
+                  glyph: RlGlyphs.track,
                   title: strings.errorTitle,
                   message: strings.errorUnknown,
                 ),
@@ -160,7 +177,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
   Future<void> _draw(BuildContext context) async {
     final NavigatorState navigator = Navigator.of(context);
     final String? created = await navigator.push<String?>(
-      TrackEditorScreen.route(const NewTrack()),
+      TrackWizardScreen.route(const NewTrackWizard()),
     );
     if (created == null || !mounted) return;
     await navigator.push(TrackDetailScreen.route(created));
@@ -176,8 +193,6 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
     if (tracks.isNotEmpty) {
       return <Widget>[
         RlSliverPageWidth(
-          // No separators: each row is its own surface now, and a rule between
-          // two cards divides nothing that isn't already divided.
           sliver: SliverList.builder(
             itemCount: tracks.length,
             itemBuilder: (BuildContext context, int index) {
@@ -207,7 +222,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
         hasScrollBody: false,
         child: isFiltered
             ? RlEmptyState(
-                icon: Icons.search_off_rounded,
+                glyph: RlGlyphs.search,
                 title: strings.tracksNoMatchTitle,
                 message: strings.tracksNoMatchBody,
                 actionLabel: strings.tracksFilterClear,
@@ -218,7 +233,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
                 },
               )
             : RlEmptyState(
-                icon: Icons.map_outlined,
+                glyph: RlGlyphs.track,
                 title: sync.isSyncing
                     ? strings.tracksLoadingTitle
                     : strings.tracksEmptyTitle,
@@ -228,39 +243,5 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
               ),
       ),
     ];
-  }
-}
-
-/// The floating header's content: search plus the sort/filter trigger.
-class _SearchBar extends ConsumerWidget {
-  const _SearchBar({required this.filters});
-
-  final TrackFilters filters;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: RlSearchField(
-            hint: strings.tracksSearchHint,
-            value: filters.query,
-            clearSemanticLabel: strings.tracksSearchClear,
-            onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        RlChip(
-          label: filters.activeCount == 0
-              ? strings.tracksSortFilterAction
-              : strings.tracksFilterActiveCount(filters.activeCount),
-          icon: Icons.tune_rounded,
-          selected: filters.activeCount > 0,
-          onTap: () => showTrackFilterSheet(context),
-        ),
-      ],
-    );
   }
 }

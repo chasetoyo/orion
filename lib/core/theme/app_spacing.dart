@@ -10,8 +10,18 @@ abstract final class AppSpacing {
   static const double xxl = 32;
   static const double xxxl = 48;
 
-  /// Horizontal page inset used by every screen body.
-  static const double gutter = 15;
+  /// Above a section label that opens a new group of rows: enough air that
+  /// the label reads as belonging to the group below, not the one above.
+  static const double section = 26;
+
+  /// Horizontal inset for cards and rows — anything with a surface of its
+  /// own.
+  static const double gutter = 16;
+
+  /// Horizontal inset for bare type on the canvas — headings, captions. Four
+  /// points deeper than [gutter] so a heading lines up with the *text* inside
+  /// the cards beneath it rather than with their edges.
+  static const double page = 20;
 
   /// The widest a column of reading content is allowed to get, regardless of
   /// how much width the device offers. A tablet or an unfolded phone that lets

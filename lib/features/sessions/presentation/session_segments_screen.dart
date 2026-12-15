@@ -13,6 +13,7 @@ import '../../../services/api/models/session_analysis.dart';
 import '../../../services/api/models/session_scoring.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../application/session_insights_providers.dart';
@@ -53,7 +54,7 @@ class SessionSegmentsScreen extends ConsumerWidget {
       body: opportunities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace _) => RlEmptyState(
-          icon: Icons.cloud_off_rounded,
+          glyph: RlGlyphs.cloudOff,
           title: strings.errorTitle,
           message: error is AppFailure
               ? error.describe(strings)
@@ -61,7 +62,7 @@ class SessionSegmentsScreen extends ConsumerWidget {
         ),
         data: (ApiSessionOpportunities value) => value.isEmpty
             ? RlEmptyState(
-                icon: Icons.timeline_rounded,
+                glyph: RlGlyphs.trend,
                 title: strings.segmentsEmptyTitle,
                 message: strings.segmentsEmptyBody,
               )
@@ -84,9 +85,9 @@ class _Body extends StatelessWidget {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.gutter,
-        AppSpacing.md,
-        AppSpacing.gutter,
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.page,
         AppSpacing.xxxl,
       ),
       children: <Widget>[
@@ -98,7 +99,7 @@ class _Body extends StatelessWidget {
         Text(
           strings.opportunitiesBacking(opportunities.cleanLapCount),
           style: context.typography.bodySmall?.copyWith(
-            color: palette.inkFaint,
+            color: palette.inkMuted,
           ),
         ),
         RlSectionHeader(label: strings.opportunitiesSection),
@@ -110,7 +111,7 @@ class _Body extends StatelessWidget {
           Text(
             strings.opportunitiesSourceCorners,
             style: context.typography.bodySmall?.copyWith(
-              color: palette.inkFaint,
+              color: palette.inkMuted,
             ),
           ),
         ],
@@ -123,7 +124,7 @@ class _Body extends StatelessWidget {
             Text(
               strings.segmentsMatrixHint,
               style: context.typography.bodySmall?.copyWith(
-                color: palette.inkFaint,
+                color: palette.inkMuted,
               ),
             ),
             const SizedBox(height: AppSpacing.md),

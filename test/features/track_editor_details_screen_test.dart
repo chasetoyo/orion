@@ -57,8 +57,8 @@ void main() {
     await tester.pumpWidget(_host(const NewTrack()));
     await tester.pumpAndSettle();
 
-    expect(find.text('TRACK NAME'), findsOneWidget);
-    expect(find.text('LAYOUT NAME'), findsOneWidget);
+    expect(find.text('Track name'), findsOneWidget);
+    expect(find.text('Layout name'), findsOneWidget);
   });
 
   testWidgets('a new layout asks only for the layout name', (
@@ -68,8 +68,8 @@ void main() {
     await tester.pumpWidget(_host(const NewConfig('track-1')));
     await tester.pumpAndSettle();
 
-    expect(find.text('TRACK NAME'), findsNothing);
-    expect(find.text('LAYOUT NAME'), findsOneWidget);
+    expect(find.text('Track name'), findsNothing);
+    expect(find.text('Layout name'), findsOneWidget);
   });
 
   testWidgets('editing a track asks for its name and types, not a layout', (
@@ -78,9 +78,9 @@ void main() {
     await tester.pumpWidget(_host(const EditTrack('track-1')));
     await tester.pumpAndSettle();
 
-    expect(find.text('TRACK NAME'), findsOneWidget);
+    expect(find.text('Track name'), findsOneWidget);
     expect(find.text('Used for'), findsOneWidget);
-    expect(find.text('LAYOUT NAME'), findsNothing);
+    expect(find.text('Layout name'), findsNothing);
   });
 
   testWidgets('editing a track opens on the name it already has', (

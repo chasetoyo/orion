@@ -1,12 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/generated/app_strings.dart';
+import '../../widgets/rl_glyph.dart';
 
 /// The three top-level destinations, in tab-bar order.
 ///
 /// Titles resolve through [AppStrings] rather than being stored on the enum, so
 /// they stay in the translation file.
+///
+/// Sessions, then the timer, then tracks: what you've driven, driving, and
+/// where to drive. The app still *opens* on the timer — see
+/// [ShellTabController.build] — the order is only where each sits.
 ///
 /// Declaration order is load-bearing twice over: it is the tab-bar order, and
 /// [index] positions each screen in the shell's `IndexedStack`. Adding a case
@@ -19,13 +23,13 @@ import '../../l10n/generated/app_strings.dart';
 /// timer are where they check on it every session. It lives under Settings,
 /// split by what it records rather than by which box does the recording.
 enum ShellTab {
-  lapTimer(Icons.timer_outlined),
-  sessions(Icons.flag_outlined),
-  tracks(Icons.map_outlined);
+  sessions(RlGlyphs.flag),
+  lapTimer(RlGlyphs.stopwatch),
+  tracks(RlGlyphs.track);
 
-  const ShellTab(this.icon);
+  const ShellTab(this.glyph);
 
-  final IconData icon;
+  final RlGlyphs glyph;
 
   String title(AppStrings strings) => switch (this) {
     ShellTab.lapTimer => strings.tabTimer,

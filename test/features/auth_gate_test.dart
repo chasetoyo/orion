@@ -14,6 +14,7 @@ import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/widgets/rl_avatar.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 import 'package:orion/widgets/rl_tab_bar.dart';
@@ -116,10 +117,12 @@ void main() {
   );
 
   group('signing out from a pushed screen', () {
-    /// Walks the route a driver actually takes: the title bar's settings
-    /// button, the Account row, and the sign-out row two screens deep.
+    /// Walks the route a driver actually takes: the tab header's settings
+    /// avatar, the menu's Settings row, the Account row, and the sign-out row two screens deep.
     Future<void> openAccountSettings(WidgetTester tester) async {
-      await tester.tap(find.bySemanticsLabel('Settings'));
+      await tester.tap(find.byType(RlAvatar).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();

@@ -101,7 +101,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Model'), findsOneWidget);
-    expect(find.text('RaceBox Mini'), findsOneWidget);
+    // Once as the header's device type, once as this row's model.
+    expect(find.text('RaceBox Mini'), findsNWidgets(2));
     expect(find.text('Serial number'), findsOneWidget);
     expect(find.text('3241059358'), findsOneWidget);
     expect(find.text('Firmware revision'), findsOneWidget);

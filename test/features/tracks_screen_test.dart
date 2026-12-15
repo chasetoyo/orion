@@ -7,6 +7,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
+import 'package:orion/features/shell/presentation/widgets/tab_header.dart';
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
 import 'package:orion/features/tracks/presentation/track_map_screen.dart';
@@ -161,7 +162,7 @@ void main() {
       ..requestCount = 0
       ..state = LocationAvailability.denied;
 
-    await tester.tap(find.widgetWithText(RlChip, 'Filter'));
+    await tester.tap(find.byType(TabFilterButton));
     await tester.pumpAndSettle();
     expect(find.text('Allow location'), findsOneWidget);
 
@@ -179,7 +180,7 @@ void main() {
     await tester.pumpWidget(_host(location: location, position: null));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(RlChip, 'Filter'));
+    await tester.tap(find.byType(TabFilterButton));
     await tester.pumpAndSettle();
 
     // The OS will not show a prompt again, so "Allow" would be a button that
@@ -252,14 +253,16 @@ void main() {
       expect(find.textContaining('km'), findsWidgets);
     });
 
-    testWidgets('shows country and type in place of the missing city', (
+    testWidgets('shows type and layout count under the name', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      expect(find.text('United States · Car'), findsWidgets);
-      expect(find.text('United States · Kart'), findsOneWidget);
+      // The backend stores no city; the line is type, layouts, then distance.
+      expect(find.textContaining('Car · '), findsWidgets);
+      expect(find.textContaining('config'), findsWidgets);
+      expect(find.textContaining('Kart · '), findsOneWidget);
     });
 
     testWidgets('omits distance entirely when there is no position', (
@@ -310,8 +313,8 @@ void main() {
     });
   });
 
-  group('the floating header', () {
-    testWidgets('hides on scroll down and returns on scroll up', (
+  group('the pinned search', () {
+    testWidgets('stays on screen while the list scrolls', (
       WidgetTester tester,
     ) async {
       // Enough rows to scroll.
@@ -330,16 +333,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.byType(RlSearchField),
-        findsNothing,
-        reason: 'scrolling down gets the header out of the way',
-      );
-
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, 120));
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(RlSearchField),
         findsOneWidget,
-        reason: 'scrolling back up brings it straight back',
+        reason: 'the design keeps search within reach of a long list',
       );
     });
   });
@@ -387,7 +382,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(RlChip, 'Kart'));
@@ -405,15 +400,18 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Name (A–Z)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();
 
-      // The badge replaces the button label once a filter is active.
-      expect(find.text('1 filter'), findsOneWidget);
+      // The button wears a dot once a filter is active.
+      expect(
+        tester.widget<TabFilterButton>(find.byType(TabFilterButton)).active,
+        isTrue,
+      );
     });
 
     testWidgets('tapping the chosen sort again reverses it', (
@@ -422,7 +420,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Name (A–Z)'));
       await tester.pumpAndSettle();
@@ -451,7 +449,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
       // Distance is the default, so this is the second tap on it. Reversing it
       // would mean "furthest away first", which is not an offer worth making.
@@ -466,7 +464,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(RlChip, 'Kart'));
       await tester.pumpAndSettle();
@@ -475,7 +473,7 @@ void main() {
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Filter'), findsOneWidget);
+      expect(find.byType(TabFilterButton), findsOneWidget);
       expect(find.text('Summit Point'), findsOneWidget);
     });
 
@@ -485,7 +483,7 @@ void main() {
       await tester.pumpWidget(_host(position: null));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Allow location access'), findsOneWidget);
@@ -504,6 +502,10 @@ void main() {
 
       expect(find.byType(TrackDetailScreen), findsOneWidget);
       expect(find.text('Default'), findsWidgets);
+
+      // The card shows the viewed layout; the others are a tap away.
+      await tester.tap(find.text('Layout'));
+      await tester.pumpAndSettle();
       expect(find.text('Short'), findsOneWidget);
     });
 
@@ -520,16 +522,15 @@ void main() {
       expect(find.text('2.00 mi'), findsWidgets);
     });
 
-    testWidgets('draws a layout for each configuration', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('draws the viewed layout', (WidgetTester tester) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Summit Point'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(TrackLayoutMark), findsNWidgets(2));
+      // The hero outline; other layouts are drawn on their own map.
+      expect(find.byType(TrackLayoutMark), findsOneWidget);
     });
 
     testWidgets('a layout is picked from its map, not from the row', (
@@ -542,7 +543,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // The row previews rather than commits — see TrackMapScreen.
-      await tester.tap(find.text('Default').first);
+      await tester.tap(find.bySemanticsLabel('Preview Default on the map'));
       await tester.pumpAndSettle();
       expect(find.byType(TrackMapScreen), findsOneWidget);
 
@@ -580,7 +581,7 @@ void main() {
       await tester.tap(find.text('Allsports Grand Prix'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('no start line recorded'), findsOneWidget);
+      expect(find.textContaining("can't be timed"), findsOneWidget);
     });
   });
 }

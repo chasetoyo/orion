@@ -53,9 +53,8 @@ class RlSegmented extends StatelessWidget {
       label: semanticLabel,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: palette.surfaceRaised,
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-          border: Border.all(color: palette.hairline),
+          color: palette.quietFill,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xs),
@@ -73,14 +72,13 @@ class RlSegmented extends StatelessWidget {
                     heightFactor: 1,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: palette.accent.withValues(alpha: 0.12),
-                        // One step below the track's, so the thumb's corners
-                        // stay concentric inside the 4pt inset rather than
-                        // cutting across it.
+                        // Ink rather than the accent: the selected segment is the
+                        // control's own state, not a status, so it stays out of
+                        // the colour language the rest of the app uses.
+                        color: palette.ink,
                         borderRadius: const BorderRadius.all(
-                          Radius.circular(AppRadii.lg),
+                          Radius.circular(AppRadii.pill),
                         ),
-                        border: Border.all(color: palette.accent),
                       ),
                     ),
                   ),
@@ -122,7 +120,7 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color tint = selected ? palette.accent : palette.inkMuted;
+    final Color tint = selected ? palette.canvas : palette.inkMuted;
 
     return Semantics(
       button: true,

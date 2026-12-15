@@ -6,6 +6,7 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/sessions_screen.dart';
+import 'package:orion/features/shell/presentation/widgets/tab_header.dart';
 import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -113,12 +114,20 @@ Future<void> _pullToRefresh(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The band colour, read from the figure itself: the chip's own fill is only
+/// a wash of it.
 Color _scoreChipColor(WidgetTester tester, Finder chip) {
-  final Container container = tester.widget<Container>(
-    find.descendant(of: chip, matching: find.byType(Container)),
+  final Text text = tester.widget<Text>(
+    find.descendant(of: chip, matching: find.byType(Text)),
   );
-  final BoxDecoration decoration = container.decoration! as BoxDecoration;
-  return decoration.border!.top.color;
+  return text.style!.color!;
+}
+
+void _tall(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(800, 2400)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 }
 
 void main() {
@@ -126,29 +135,34 @@ void main() {
     testWidgets('shows track, config, date and best lap', (
       WidgetTester tester,
     ) async {
+      _tall(tester);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
       expect(find.text('Summit Point'), findsOneWidget);
       expect(find.textContaining('Club'), findsOneWidget);
-      // Hundredths in the list; the thousandth is on the summary screen.
-      expect(find.text('1:28.41'), findsOneWidget);
+      // Full thousandths, as the design lists them.
+      expect(find.text('1:28.412'), findsOneWidget);
     });
 
-    testWidgets('divides itself into a section per day', (
+    testWidgets('divides itself into a section per month', (
       WidgetTester tester,
     ) async {
+      _tall(tester);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
       // Five sessions, five different days — the point of the heading is that
       // a track day with three sessions on it would collapse to one.
+      // Sessions share a section by calendar month; these five fall in
+      // five different ones.
       expect(find.byType(RlSectionHeader), findsNWidgets(5));
     });
 
     testWidgets('each row carries its circuit outline', (
       WidgetTester tester,
     ) async {
+      _tall(tester);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
@@ -160,6 +174,7 @@ void main() {
     testWidgets('an unknown-track session reads as such, not blank', (
       WidgetTester tester,
     ) async {
+      _tall(tester);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
@@ -169,6 +184,7 @@ void main() {
     testWidgets('a session with no summary shows a scoring state', (
       WidgetTester tester,
     ) async {
+      _tall(tester);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
@@ -176,9 +192,10 @@ void main() {
       expect(find.text('Scoring…'), findsNWidgets(2));
     });
 
-    testWidgets('the score chip colour crosses at 8.0 and 5.0', (
+    testWidgets('the score chip colour crosses at 7.0 and 4.0', (
       WidgetTester tester,
     ) async {
+      _tall(tester);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
@@ -241,15 +258,18 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Track name (A–Z)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();
 
-      // The badge replaces the button label once a filter is active.
-      expect(find.text('1 filter'), findsOneWidget);
+      // The button wears a dot once a filter is active.
+      expect(
+        tester.widget<TabFilterButton>(find.byType(TabFilterButton)).active,
+        isTrue,
+      );
     });
 
     testWidgets('tapping the date sort again flips it to oldest first', (
@@ -258,7 +278,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
 
       // Newest first is the default, so the first tap is already a re-tap of
@@ -278,7 +298,7 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last 30 days'));
       await tester.pumpAndSettle();
@@ -289,14 +309,17 @@ void main() {
       // deterministic date-boundary behaviour is covered directly in
       // session_filters_test.dart via an injected `now`. Here the only claim
       // is that picking a preset actually activates a filter.
-      expect(find.text('1 filter'), findsOneWidget);
+      expect(
+        tester.widget<TabFilterButton>(find.byType(TabFilterButton)).active,
+        isTrue,
+      );
     });
 
     testWidgets('clearing restores the defaults', (WidgetTester tester) async {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Filter'));
+      await tester.tap(find.byType(TabFilterButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last 7 days'));
       await tester.pumpAndSettle();
@@ -313,7 +336,10 @@ void main() {
       await tester.tap(find.text('Show results'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Filter'), findsOneWidget);
+      expect(
+        tester.widget<TabFilterButton>(find.byType(TabFilterButton)).active,
+        isFalse,
+      );
       expect(find.text('Summit Point'), findsOneWidget);
     });
   });
@@ -445,7 +471,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(RlSheet), findsOneWidget);
-      expect(find.text('Not uploaded yet'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RlSheet),
+          matching: find.text('Not uploaded yet'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(SessionSummaryScreen), findsNothing);
     });
 

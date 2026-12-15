@@ -132,6 +132,7 @@ class ApiTrackConfig {
     required this.isDefault,
     required this.official,
     this.createdBy,
+    this.hasSessions = false,
     this.lengthM,
     this.startLine,
     this.finishLine,
@@ -148,6 +149,7 @@ class ApiTrackConfig {
       isDefault: json.boolean('is_default'),
       official: json.boolean('official'),
       createdBy: json.stringOrNull('created_by'),
+      hasSessions: json.boolean('has_sessions'),
       lengthM: json.doubleOrNull('length_m'),
       startLine: json['start_line'],
       finishLine: json['finish_line'],
@@ -165,6 +167,11 @@ class ApiTrackConfig {
 
   /// Who made this layout. Null for every seeded one.
   final String? createdBy;
+
+  /// Whether a session has been timed on this layout, by anyone. A layout with
+  /// sessions is locked against editing server-side. Absent on a server that
+  /// predates the lock, which reads as false — the server re-checks on edit.
+  final bool hasSessions;
 
   final double? lengthM;
 

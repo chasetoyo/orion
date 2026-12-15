@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_profile.dart';
-import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_tab_bar.dart';
 import '../../devices/application/device_connection_controller.dart';
@@ -14,8 +13,10 @@ import '../../sessions/presentation/sessions_screen.dart';
 import '../../tracks/presentation/tracks_screen.dart';
 import '../application/upload_scheduler.dart';
 import '../shell_tab.dart';
+import 'widgets/app_drawer.dart';
 
-/// The signed-in frame: title bar with hamburger, tab content, tab bar.
+/// The signed-in frame: tab content, the floating tab bar, and the menu the
+/// driver's initials open from the top of each tab.
 ///
 /// Tab bodies are kept alive across switches by [IndexedStack] so scroll
 /// position, in-flight requests and an active session survive navigation.
@@ -56,15 +57,15 @@ class HomeShell extends ConsumerWidget {
       );
 
     return RlScaffold(
-      // One door out of the shell, not two: the driver's profile is reached
-      // through Settings now, from the chip at the top of it.
-      appBar: RlAppBar(title: current.title(strings), showSettingsButton: true),
+      // No title bar: each tab sets its own large heading, with the initials
+      // that open this drawer beside it.
+      drawer: const AppDrawer(),
       floatBottomBar: true,
       bottomBar: RlTabBar(
         currentIndex: current.index,
         items: <RlTabItem>[
           for (final ShellTab tab in ShellTab.values)
-            RlTabItem(label: tab.title(strings), icon: tab.icon),
+            RlTabItem(label: tab.title(strings), glyph: tab.glyph),
         ],
         onSelected: (int index) =>
             ref.read(shellTabProvider.notifier).select(ShellTab.values[index]),
@@ -74,8 +75,8 @@ class HomeShell extends ConsumerWidget {
       body: IndexedStack(
         index: current.index,
         children: const <Widget>[
-          LapTimerScreen(),
           SessionsScreen(),
+          LapTimerScreen(),
           TracksScreen(),
         ],
       ),

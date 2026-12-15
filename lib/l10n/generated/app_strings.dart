@@ -163,7 +163,7 @@ abstract class AppStrings {
   /// No description provided for @authSignInSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to start tracking your laps.'**
+  /// **'Sign in to pick up where you left off.'**
   String get authSignInSubtitle;
 
   /// No description provided for @authSignUpTitle.
@@ -1297,7 +1297,7 @@ abstract class AppStrings {
   /// No description provided for @sessionsSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search sessions'**
+  /// **'Search track or layout'**
   String get sessionsSearchHint;
 
   /// No description provided for @sessionsSearchClear.
@@ -1483,7 +1483,7 @@ abstract class AppStrings {
   /// No description provided for @sessionsGroupPending.
   ///
   /// In en, this message translates to:
-  /// **'Not uploaded'**
+  /// **'Not uploaded yet'**
   String get sessionsGroupPending;
 
   /// No description provided for @sessionsGroupUndated.
@@ -4791,6 +4791,1182 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Coming soon'**
   String get comingSoonLabel;
+
+  /// No description provided for @sessionsEmptyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start timing'**
+  String get sessionsEmptyAction;
+
+  /// No description provided for @sessionsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load sessions'**
+  String get sessionsErrorTitle;
+
+  /// No description provided for @sessionsErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again. Sessions recorded on this phone are still safe.'**
+  String get sessionsErrorBody;
+
+  /// No description provided for @actionTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get actionTryAgain;
+
+  /// No description provided for @sessionsFilterSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter sessions'**
+  String get sessionsFilterSemantic;
+
+  /// No description provided for @summaryBestLapLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'best lap'**
+  String get summaryBestLapLabel;
+
+  /// No description provided for @summaryAvgSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg speed'**
+  String get summaryAvgSpeed;
+
+  /// No description provided for @summaryAvgLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg lap'**
+  String get summaryAvgLap;
+
+  /// No description provided for @summaryMaxG.
+  ///
+  /// In en, this message translates to:
+  /// **'Max G'**
+  String get summaryMaxG;
+
+  /// No description provided for @summaryGForce.
+  ///
+  /// In en, this message translates to:
+  /// **'{g}g'**
+  String summaryGForce(String g);
+
+  /// No description provided for @summaryDriverScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver score'**
+  String get summaryDriverScore;
+
+  /// No description provided for @summaryLapTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap times'**
+  String get summaryLapTimes;
+
+  /// No description provided for @summaryCoaching.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching'**
+  String get summaryCoaching;
+
+  /// No description provided for @summaryMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get summaryMoreOptions;
+
+  /// No description provided for @summaryExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get summaryExport;
+
+  /// No description provided for @summaryDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete session'**
+  String get summaryDelete;
+
+  /// No description provided for @summaryDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete this session. It\'s still here.'**
+  String get summaryDeleteFailed;
+
+  /// No description provided for @summaryContext.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {layout}'**
+  String summaryContext(String date, String layout);
+
+  /// No description provided for @scoreOutOfTen.
+  ///
+  /// In en, this message translates to:
+  /// **'/ 10'**
+  String get scoreOutOfTen;
+
+  /// No description provided for @scoreHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'{strong}, not {weak}'**
+  String scoreHeadline(String strong, String weak);
+
+  /// No description provided for @scoreHeadlineEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Even across the board'**
+  String get scoreHeadlineEven;
+
+  /// No description provided for @scoreTraitPace.
+  ///
+  /// In en, this message translates to:
+  /// **'quick'**
+  String get scoreTraitPace;
+
+  /// No description provided for @scoreTraitConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'consistent'**
+  String get scoreTraitConsistency;
+
+  /// No description provided for @scoreTraitControl.
+  ///
+  /// In en, this message translates to:
+  /// **'smooth'**
+  String get scoreTraitControl;
+
+  /// No description provided for @scoreTraitImprovement.
+  ///
+  /// In en, this message translates to:
+  /// **'improving'**
+  String get scoreTraitImprovement;
+
+  /// No description provided for @scoreSinceLastVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} since your last visit'**
+  String scoreSinceLastVisit(String delta);
+
+  /// No description provided for @scoreNotePaceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap is {percent} off the track reference.'**
+  String scoreNotePaceOff(String percent);
+
+  /// No description provided for @scoreNotePaceUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap is {percent} under the track reference.'**
+  String scoreNotePaceUnder(String percent);
+
+  /// No description provided for @scoreNoteConsistency.
+  ///
+  /// In en, this message translates to:
+  /// **'±{spread}s around {mean}'**
+  String scoreNoteConsistency(String spread, String mean);
+
+  /// No description provided for @scoreNoteControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak {g}g'**
+  String scoreNoteControl(String g);
+
+  /// No description provided for @scoreNoteImprovementSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'{perLap}s slower each lap · {percent} slower by the end'**
+  String scoreNoteImprovementSlower(String perLap, String percent);
+
+  /// No description provided for @scoreNoteImprovementFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'{perLap}s faster each lap · {percent} faster by the end'**
+  String scoreNoteImprovementFaster(String perLap, String percent);
+
+  /// No description provided for @scoreFocusPaceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap {best} · {percent} off the track reference'**
+  String scoreFocusPaceLine(String best, String percent);
+
+  /// No description provided for @scorePaceBestLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Best laps'**
+  String get scorePaceBestLaps;
+
+  /// No description provided for @scorePaceThisSession.
+  ///
+  /// In en, this message translates to:
+  /// **'This session'**
+  String get scorePaceThisSession;
+
+  /// No description provided for @scorePaceTrackReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Track reference'**
+  String get scorePaceTrackReference;
+
+  /// No description provided for @scoreChartLapTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap time'**
+  String get scoreChartLapTime;
+
+  /// No description provided for @scoreChartLap.
+  ///
+  /// In en, this message translates to:
+  /// **'LAP'**
+  String get scoreChartLap;
+
+  /// No description provided for @scoreChartLapNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number}'**
+  String scoreChartLapNumber(int number);
+
+  /// No description provided for @scoreLegendInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'In range'**
+  String get scoreLegendInRange;
+
+  /// No description provided for @scoreLegendOutlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Outlier'**
+  String get scoreLegendOutlier;
+
+  /// No description provided for @scoreLegendBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get scoreLegendBest;
+
+  /// No description provided for @scoreLegendLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap'**
+  String get scoreLegendLap;
+
+  /// No description provided for @scoreChartExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Out lap and in lap are not included.'**
+  String get scoreChartExcluded;
+
+  /// No description provided for @scoreConsistencyChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap times'**
+  String get scoreConsistencyChart;
+
+  /// No description provided for @scoreImprovementChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap trend'**
+  String get scoreImprovementChart;
+
+  /// No description provided for @scoreControlChart.
+  ///
+  /// In en, this message translates to:
+  /// **'G-G diagram'**
+  String get scoreControlChart;
+
+  /// No description provided for @scoreLegendSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples'**
+  String get scoreLegendSamples;
+
+  /// No description provided for @scoreLegendPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak {g}g'**
+  String scoreLegendPeak(String g);
+
+  /// No description provided for @scoreLeastConsistent.
+  ///
+  /// In en, this message translates to:
+  /// **'Least consistent'**
+  String get scoreLeastConsistent;
+
+  /// No description provided for @scoreNoLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough clean laps to chart.'**
+  String get scoreNoLaps;
+
+  /// No description provided for @lapTimesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap times'**
+  String get lapTimesTitle;
+
+  /// No description provided for @lapTimesLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Laps'**
+  String get lapTimesLaps;
+
+  /// No description provided for @lapTimesSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sectors'**
+  String get lapTimesSectors;
+
+  /// No description provided for @lapTimesGapToBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap to best'**
+  String get lapTimesGapToBest;
+
+  /// No description provided for @lapTimesLegendWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'Within 0.5%'**
+  String get lapTimesLegendWithin;
+
+  /// No description provided for @lapTimesLegendNear.
+  ///
+  /// In en, this message translates to:
+  /// **'0.5–1.5% off'**
+  String get lapTimesLegendNear;
+
+  /// No description provided for @lapTimesLegendFar.
+  ///
+  /// In en, this message translates to:
+  /// **'1.5%+ off'**
+  String get lapTimesLegendFar;
+
+  /// No description provided for @lapTimesColumnLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap'**
+  String get lapTimesColumnLap;
+
+  /// No description provided for @lapTimesColumnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get lapTimesColumnTime;
+
+  /// No description provided for @lapTimesColumnDelta.
+  ///
+  /// In en, this message translates to:
+  /// **'Δ best'**
+  String get lapTimesColumnDelta;
+
+  /// No description provided for @coachingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coaching'**
+  String get coachingTitle;
+
+  /// No description provided for @coachingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number}, your quickest'**
+  String coachingSubtitle(int number);
+
+  /// No description provided for @coachingToFind.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s to find across the lap'**
+  String coachingToFind(String seconds);
+
+  /// No description provided for @coachingSector.
+  ///
+  /// In en, this message translates to:
+  /// **'Sector {number}'**
+  String coachingSector(int number);
+
+  /// No description provided for @coachingLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'+{seconds}s'**
+  String coachingLoss(String seconds);
+
+  /// No description provided for @coachingBackingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best here was on lap {number}, over {count, plural, =1{1 clean lap} other{{count} clean laps}}.'**
+  String coachingBackingLine(int number, int count);
+
+  /// No description provided for @coachingNoLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'no time attributed'**
+  String get coachingNoLoss;
+
+  /// No description provided for @coachingFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking is inferred from deceleration, not read from the pedal.'**
+  String get coachingFootnote;
+
+  /// No description provided for @coachingLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your laps…'**
+  String get coachingLoading;
+
+  /// No description provided for @coachingEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to analyse yet'**
+  String get coachingEmptyTitle;
+
+  /// No description provided for @coachingEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This session has no completed racing laps with telemetry, so there\'s nothing to compare.'**
+  String get coachingEmptyBody;
+
+  /// No description provided for @summaryLapCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} laps'**
+  String summaryLapCount(int count);
+
+  /// No description provided for @scoreDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver score'**
+  String get scoreDetailTitle;
+
+  /// No description provided for @tracksConfigCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 config} other{{count} configs}}'**
+  String tracksConfigCount(int count);
+
+  /// No description provided for @tracksDistanceAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} away'**
+  String tracksDistanceAway(String distance);
+
+  /// No description provided for @timerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get timerTitle;
+
+  /// No description provided for @timerStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Timing starts when you first cross the line.'**
+  String get timerStartHint;
+
+  /// No description provided for @lapTimesGapSaturation.
+  ///
+  /// In en, this message translates to:
+  /// **'2.0s+'**
+  String get lapTimesGapSaturation;
+
+  /// No description provided for @lapTimesLegendBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get lapTimesLegendBest;
+
+  /// No description provided for @menuDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get menuDevices;
+
+  /// No description provided for @settingsAppearanceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme and units'**
+  String get settingsAppearanceSubtitle;
+
+  /// No description provided for @settingsAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email, password and sign-out'**
+  String get settingsAccountSubtitle;
+
+  /// No description provided for @settingsAboutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version and legal'**
+  String get settingsAboutSubtitle;
+
+  /// No description provided for @settingsUnitsImperialName.
+  ///
+  /// In en, this message translates to:
+  /// **'Imperial'**
+  String get settingsUnitsImperialName;
+
+  /// No description provided for @settingsUnitsImperialDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'mph, ft, lb'**
+  String get settingsUnitsImperialDetail;
+
+  /// No description provided for @settingsUnitsMetricName.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric'**
+  String get settingsUnitsMetricName;
+
+  /// No description provided for @settingsUnitsMetricDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'km/h, cm, kg'**
+  String get settingsUnitsMetricDetail;
+
+  /// No description provided for @stopwatchGapToLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap to last lap'**
+  String get stopwatchGapToLast;
+
+  /// No description provided for @stopwatchGapToBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap to personal best'**
+  String get stopwatchGapToBest;
+
+  /// No description provided for @stopwatchBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get stopwatchBestLap;
+
+  /// No description provided for @stopwatchSessionClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get stopwatchSessionClock;
+
+  /// No description provided for @stopwatchEndSession.
+  ///
+  /// In en, this message translates to:
+  /// **'End session'**
+  String get stopwatchEndSession;
+
+  /// No description provided for @stopwatchOutLapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Out lap'**
+  String get stopwatchOutLapTitle;
+
+  /// No description provided for @stopwatchOutLapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross the line to start timing'**
+  String get stopwatchOutLapHint;
+
+  /// No description provided for @stopwatchWaitingForGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for GPS…'**
+  String get stopwatchWaitingForGps;
+
+  /// No description provided for @stopwatchGpsSignalLost.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS signal lost'**
+  String get stopwatchGpsSignalLost;
+
+  /// No description provided for @stopwatchGpsAcquiringLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Acquiring GPS…'**
+  String get stopwatchGpsAcquiringLong;
+
+  /// No description provided for @trackLockedFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions have been recorded on this layout, so it can\'t be changed. Copy it and edit the copy instead.'**
+  String get trackLockedFailure;
+
+  /// No description provided for @wizardStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} of {count}'**
+  String wizardStepOf(int step, int count);
+
+  /// No description provided for @wizardBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get wizardBack;
+
+  /// No description provided for @wizardNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get wizardNext;
+
+  /// No description provided for @wizardBasicsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New track'**
+  String get wizardBasicsTitle;
+
+  /// No description provided for @wizardBasicsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it and tell us what runs there.'**
+  String get wizardBasicsSubtitle;
+
+  /// No description provided for @wizardLayoutBasicsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New layout'**
+  String get wizardLayoutBasicsTitle;
+
+  /// No description provided for @wizardLayoutBasicsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it and say how a lap runs.'**
+  String get wizardLayoutBasicsSubtitle;
+
+  /// No description provided for @wizardTrackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name'**
+  String get wizardTrackName;
+
+  /// No description provided for @wizardLayoutName.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout name'**
+  String get wizardLayoutName;
+
+  /// No description provided for @wizardLayoutNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get wizardLayoutNameHint;
+
+  /// No description provided for @wizardVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get wizardVehicle;
+
+  /// No description provided for @wizardVehicleBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Car and kart'**
+  String get wizardVehicleBoth;
+
+  /// No description provided for @wizardVehicleNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get wizardVehicleNone;
+
+  /// No description provided for @wizardShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get wizardShape;
+
+  /// No description provided for @wizardShapeCircuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Circuit'**
+  String get wizardShapeCircuit;
+
+  /// No description provided for @wizardShapeCircuitDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Start and finish at the same line'**
+  String get wizardShapeCircuitDetail;
+
+  /// No description provided for @wizardShapeRoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Point to point'**
+  String get wizardShapeRoad;
+
+  /// No description provided for @wizardShapeRoadDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Hill climbs and sprints'**
+  String get wizardShapeRoadDetail;
+
+  /// No description provided for @wizardOutlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace the outline'**
+  String get wizardOutlineTitle;
+
+  /// No description provided for @wizardOutlineSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the shape every lap is timed against.'**
+  String get wizardOutlineSubtitle;
+
+  /// No description provided for @wizardDriveOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive a lap'**
+  String get wizardDriveOption;
+
+  /// No description provided for @wizardDriveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Most accurate'**
+  String get wizardDriveBadge;
+
+  /// No description provided for @wizardDriveOptionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Do one steady lap at the track. Your phone traces the outline as you go.'**
+  String get wizardDriveOptionBody;
+
+  /// No description provided for @wizardDrawOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw on the map'**
+  String get wizardDrawOption;
+
+  /// No description provided for @wizardDrawOptionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap along the circuit to trace it. Good for planning before you get there.'**
+  String get wizardDrawOptionBody;
+
+  /// No description provided for @wizardDriveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive a lap'**
+  String get wizardDriveTitle;
+
+  /// No description provided for @wizardDriveSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a steady pace and stay on your usual line.'**
+  String get wizardDriveSubtitle;
+
+  /// No description provided for @wizardDriveTracing.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracing…'**
+  String get wizardDriveTracing;
+
+  /// No description provided for @wizardDriveWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for GPS…'**
+  String get wizardDriveWaiting;
+
+  /// No description provided for @wizardDriveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It finishes on its own when you get back to where you started.'**
+  String get wizardDriveHint;
+
+  /// No description provided for @wizardDriveHintRoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive from the start to the finish, then stop.'**
+  String get wizardDriveHintRoad;
+
+  /// No description provided for @wizardDriveStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and use this'**
+  String get wizardDriveStop;
+
+  /// No description provided for @wizardDrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw on the map'**
+  String get wizardDrawTitle;
+
+  /// No description provided for @wizardDrawSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch to zoom in on the circuit first.'**
+  String get wizardDrawSubtitle;
+
+  /// No description provided for @wizardDrawUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get wizardDrawUndo;
+
+  /// No description provided for @wizardDrawClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the loop'**
+  String get wizardDrawClose;
+
+  /// No description provided for @wizardDrawHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap along the middle of the track. The line smooths itself between points.'**
+  String get wizardDrawHint;
+
+  /// No description provided for @wizardStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start/finish line'**
+  String get wizardStartTitle;
+
+  /// No description provided for @wizardStartTitleRoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Start and finish'**
+  String get wizardStartTitleRoad;
+
+  /// No description provided for @wizardStartSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the outline where the line is. It snaps across the track for you.'**
+  String get wizardStartSubtitle;
+
+  /// No description provided for @wizardPlaceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get wizardPlaceStart;
+
+  /// No description provided for @wizardPlaceFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get wizardPlaceFinish;
+
+  /// No description provided for @wizardDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get wizardDirection;
+
+  /// No description provided for @wizardReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get wizardReverse;
+
+  /// No description provided for @wizardClockwise.
+  ///
+  /// In en, this message translates to:
+  /// **'CW'**
+  String get wizardClockwise;
+
+  /// No description provided for @wizardAnticlockwise.
+  ///
+  /// In en, this message translates to:
+  /// **'CCW'**
+  String get wizardAnticlockwise;
+
+  /// No description provided for @wizardSectorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sectors'**
+  String get wizardSectorsTitle;
+
+  /// No description provided for @wizardSectorsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits divide the lap so you can see where time is won and lost.'**
+  String get wizardSectorsSubtitle;
+
+  /// No description provided for @wizardSectorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'S{number}'**
+  String wizardSectorLabel(int number);
+
+  /// No description provided for @wizardSectorsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get wizardSectorsClear;
+
+  /// No description provided for @wizardSectorsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the outline to add a split. Tap a split to remove it. Optional — skip it and Orion uses equal thirds.'**
+  String get wizardSectorsHint;
+
+  /// No description provided for @wizardReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check it over'**
+  String get wizardReviewTitle;
+
+  /// No description provided for @wizardReviewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change any of this until you record a session here.'**
+  String get wizardReviewSubtitle;
+
+  /// No description provided for @wizardReviewLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get wizardReviewLength;
+
+  /// No description provided for @wizardReviewSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sectors'**
+  String get wizardReviewSectors;
+
+  /// No description provided for @wizardReviewDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get wizardReviewDirection;
+
+  /// No description provided for @wizardReviewCircuit.
+  ///
+  /// In en, this message translates to:
+  /// **'{layout} · circuit'**
+  String wizardReviewCircuit(String layout);
+
+  /// No description provided for @wizardReviewRoad.
+  ///
+  /// In en, this message translates to:
+  /// **'{layout} · point to point'**
+  String wizardReviewRoad(String layout);
+
+  /// No description provided for @wizardSaveTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Save track'**
+  String get wizardSaveTrack;
+
+  /// No description provided for @wizardSaveLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Save layout'**
+  String get wizardSaveLayout;
+
+  /// No description provided for @wizardTapHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map to place the line'**
+  String get wizardTapHere;
+
+  /// No description provided for @layoutEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit layout'**
+  String get layoutEditTitle;
+
+  /// No description provided for @layoutCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy layout'**
+  String get layoutCopyTitle;
+
+  /// No description provided for @layoutEditName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get layoutEditName;
+
+  /// No description provided for @layoutEditOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get layoutEditOutline;
+
+  /// No description provided for @layoutOutlineDriven.
+  ///
+  /// In en, this message translates to:
+  /// **'Driven · {length}'**
+  String layoutOutlineDriven(String length);
+
+  /// No description provided for @layoutOutlineDrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawn · {length}'**
+  String layoutOutlineDrawn(String length);
+
+  /// No description provided for @layoutOutlineNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not traced'**
+  String get layoutOutlineNone;
+
+  /// No description provided for @layoutEditStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start/finish'**
+  String get layoutEditStart;
+
+  /// No description provided for @layoutEditSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sectors'**
+  String get layoutEditSectors;
+
+  /// No description provided for @layoutEditNeedsOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace the outline first'**
+  String get layoutEditNeedsOutline;
+
+  /// No description provided for @layoutDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete layout'**
+  String get layoutDelete;
+
+  /// No description provided for @layoutDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this layout?'**
+  String get layoutDeleteTitle;
+
+  /// No description provided for @layoutDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{layout} will be removed from {track}.'**
+  String layoutDeleteBody(String layout, String track);
+
+  /// No description provided for @trackYourTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Your track'**
+  String get trackYourTrack;
+
+  /// No description provided for @trackCreatedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{types} · created by you'**
+  String trackCreatedByYou(String types);
+
+  /// No description provided for @trackLayoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get trackLayoutLabel;
+
+  /// No description provided for @trackLayoutEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get trackLayoutEdit;
+
+  /// No description provided for @trackLayoutLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get trackLayoutLocked;
+
+  /// No description provided for @trackLayoutCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 configuration} other{{count} configurations}}'**
+  String trackLayoutCount(int count);
+
+  /// No description provided for @trackStatLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get trackStatLength;
+
+  /// No description provided for @trackStatSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sectors'**
+  String get trackStatSectors;
+
+  /// No description provided for @trackStatCorners.
+  ///
+  /// In en, this message translates to:
+  /// **'Corners'**
+  String get trackStatCorners;
+
+  /// No description provided for @trackStatDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get trackStatDirection;
+
+  /// No description provided for @trackNoSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions yet'**
+  String get trackNoSessionsTitle;
+
+  /// No description provided for @trackNoSessionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Record one here and this layout locks, so your lap times always mean the same thing.'**
+  String get trackNoSessionsBody;
+
+  /// No description provided for @trackStartTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Start timing'**
+  String get trackStartTiming;
+
+  /// No description provided for @trackLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout is locked'**
+  String get trackLockedTitle;
+
+  /// No description provided for @trackLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have sessions on {layout}, and their lap times were measured against this outline. To change it, make a copy and edit that instead.'**
+  String trackLockedBody(String layout);
+
+  /// No description provided for @trackLockedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as a new layout'**
+  String get trackLockedCopy;
+
+  /// No description provided for @trackLockedNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get trackLockedNotNow;
+
+  /// No description provided for @trackMenuSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get trackMenuSemantics;
+
+  /// No description provided for @trackMenuEditLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit layout'**
+  String get trackMenuEditLayout;
+
+  /// No description provided for @trackMenuAddLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a layout'**
+  String get trackMenuAddLayout;
+
+  /// No description provided for @trackMenuEditTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name and vehicle'**
+  String get trackMenuEditTrack;
+
+  /// No description provided for @trackMenuDeleteTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete track'**
+  String get trackMenuDeleteTrack;
+
+  /// No description provided for @trackLayoutPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Layouts'**
+  String get trackLayoutPickerTitle;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

@@ -75,15 +75,22 @@ Widget _host(StoredTrack track) {
   );
 }
 
+Future<void> _openMenu(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('More'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('a track I made offers edit and delete', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(_ownedTrack()));
     await tester.pumpAndSettle();
+    await _openMenu(tester);
 
-    expect(find.bySemanticsLabel('Edit track'), findsOneWidget);
-    expect(find.bySemanticsLabel('Delete track'), findsOneWidget);
+    expect(find.text('Edit layout'), findsOneWidget);
+    expect(find.text('Track name and vehicle'), findsOneWidget);
+    expect(find.text('Delete track'), findsOneWidget);
   });
 
   testWidgets('a seeded circuit offers neither', (WidgetTester tester) async {
@@ -91,18 +98,21 @@ void main() {
     // than no action.
     await tester.pumpWidget(_host(_seededTrack()));
     await tester.pumpAndSettle();
+    await _openMenu(tester);
 
-    expect(find.bySemanticsLabel('Edit track'), findsNothing);
-    expect(find.bySemanticsLabel('Delete track'), findsNothing);
+    expect(find.text('Edit layout'), findsNothing);
+    expect(find.text('Track name and vehicle'), findsNothing);
+    expect(find.text('Delete track'), findsNothing);
   });
 
-  testWidgets('every track offers Add layout', (WidgetTester tester) async {
+  testWidgets('every track offers Add a layout', (WidgetTester tester) async {
     // The whole point: a driver at a seeded circuit running a layout the
     // catalog does not carry can add it.
     await tester.pumpWidget(_host(_seededTrack()));
     await tester.pumpAndSettle();
+    await _openMenu(tester);
 
-    expect(find.text('Add layout'), findsOneWidget);
+    expect(find.text('Add a layout'), findsOneWidget);
   });
 
   testWidgets('deleting a track confirms in a sheet first', (
@@ -110,10 +120,41 @@ void main() {
   ) async {
     await tester.pumpWidget(_host(_ownedTrack()));
     await tester.pumpAndSettle();
+    await _openMenu(tester);
 
-    await tester.tap(find.bySemanticsLabel('Delete track'));
+    await tester.tap(find.text('Delete track'));
     await tester.pumpAndSettle();
 
     expect(find.text('Delete this track?'), findsOneWidget);
+  });
+
+  testWidgets('a layout with sessions is locked and offers a copy', (
+    WidgetTester tester,
+  ) async {
+    final StoredTrack track = storedTrack(
+      id: 'track-1',
+      name: 'Airfield Sprint',
+      center: _summit,
+      userId: 'user-1',
+      configs: <StoredTrackConfig>[
+        StoredTrackConfig(
+          id: 'config-1',
+          trackId: 'track-1',
+          name: 'Club',
+          isDefault: true,
+          official: false,
+          createdBy: 'user-1',
+          hasSessions: true,
+          startLine: '[39.235,-77.971,39.2352,-77.9715]',
+        ),
+      ],
+    );
+    await tester.pumpWidget(_host(track));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Locked'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Copy as a new layout'), findsOneWidget);
   });
 }

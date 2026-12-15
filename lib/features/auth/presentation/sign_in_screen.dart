@@ -93,6 +93,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         const SizedBox(height: AppSpacing.lg),
         RlTextField(
           label: strings.authPasswordLabel,
+          hint: strings.authPasswordHint,
           controller: _password,
           errorText: _passwordError,
           obscurable: true,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_gradients.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
@@ -59,7 +58,7 @@ class RlFab extends StatelessWidget {
           height: diameter,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            gradient: AppGradients.accent(palette),
+            color: palette.accent,
             shape: BoxShape.circle,
             // A single soft shadow in the accent's own hue rather than black.
             // Neutral drop shadows on a near-white canvas read as grubby; this

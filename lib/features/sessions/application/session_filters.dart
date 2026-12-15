@@ -69,7 +69,8 @@ enum SessionGrouping {
   /// point — the track page's own session history.
   none,
 
-  /// One section per calendar day.
+  /// One section per calendar month. A driver has a handful of track days
+  /// a month at most, so a day per heading was a heading per row.
   date,
 
   /// One section per track.

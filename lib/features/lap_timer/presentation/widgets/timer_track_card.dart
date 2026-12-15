@@ -12,12 +12,13 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../services/database/stored_track.dart';
 import '../../../../widgets/rl_chip.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
 import '../../../settings/application/units_controller.dart';
-import '../../../tracks/application/track_editor_target.dart';
+import '../../../tracks/application/track_wizard_controller.dart';
 import '../../../tracks/presentation/track_detail_screen.dart';
-import '../../../tracks/presentation/track_editor_screen.dart';
+import '../../../tracks/presentation/track_wizard_screen.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/nearest_track.dart';
 import '../../application/personal_best.dart';
@@ -61,7 +62,6 @@ class TimerTrackCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: palette.surface,
           borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-          border: Border.all(color: palette.hairline),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -96,8 +96,15 @@ class _Identity extends ConsumerWidget {
 
     return Row(
       children: <Widget>[
-        TrackLayoutMark(config: track.config, size: 48),
-        const SizedBox(width: AppSpacing.lg),
+        TrackLayoutMark(
+          config: track.config,
+          size: 64,
+          height: 44,
+          strokeWidth: 2.4,
+          padding: AppSpacing.xs,
+          color: palette.accent,
+        ),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +114,7 @@ class _Identity extends ConsumerWidget {
                   Flexible(
                     child: Text(
                       track.track.name,
-                      style: context.typography.titleLarge,
+                      style: context.typography.titleMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -125,7 +132,7 @@ class _Identity extends ConsumerWidget {
                   if (length != null) length.lengthLabel(units, strings),
                 ].join(' · '),
                 style: context.typography.bodySmall?.copyWith(
-                  color: palette.inkFaint,
+                  color: palette.inkMuted,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -134,7 +141,7 @@ class _Identity extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Icon(Icons.chevron_right_rounded, size: 18, color: palette.inkFaint),
+        RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
       ],
     );
   }
@@ -265,7 +272,7 @@ class TrackCreateNudge extends ConsumerWidget {
 Future<void> createTrackForTimer(BuildContext context, WidgetRef ref) async {
   final String? created = await Navigator.of(
     context,
-  ).push<String?>(TrackEditorScreen.route(const NewTrack()));
+  ).push<String?>(TrackWizardScreen.route(const NewTrackWizard()));
   if (created == null) return;
   await ref.read(selectedTrackConfigIdProvider.notifier).selectTrack(created);
 }

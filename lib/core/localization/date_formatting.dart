@@ -14,4 +14,14 @@ abstract final class DateFormatting {
   /// A whole date, in the locale's medium form.
   static String mediumDate(DateTime date, String localeName) =>
       DateFormat.yMMMd(localeName).format(date);
+
+  /// Weekday, day and month — "Sat 12 Sep". How a list names a session it
+  /// has already put under its month.
+  static String dayOfWeekDate(DateTime date, String localeName) =>
+      DateFormat('EEE d MMM', localeName).format(date);
+
+  /// Month and year — "September 2026". A section heading over a month of
+  /// sessions.
+  static String monthYear(DateTime date, String localeName) =>
+      DateFormat.yMMMM(localeName).format(date);
 }

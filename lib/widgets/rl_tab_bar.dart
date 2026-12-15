@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -6,14 +6,16 @@ import '../core/theme/app_haptics.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
+import 'rl_glass.dart';
+import 'rl_glyph.dart';
 
 /// One entry in [RlTabBar].
 @immutable
 class RlTabItem {
-  const RlTabItem({required this.label, required this.icon});
+  const RlTabItem({required this.label, required this.glyph});
 
   final String label;
-  final IconData icon;
+  final RlGlyphs glyph;
 }
 
 /// The bottom tab bar.
@@ -43,44 +45,31 @@ class RlTabBar extends StatelessWidget {
   /// docking it, so a scrolling screen must add this much clearance itself
   /// or its last row ends up hidden beneath the capsule.
   static double reservedHeight(BuildContext context) =>
-      height + MediaQuery.paddingOf(context).bottom;
+      height + _bottomGap(context);
+
+  /// Clear of the home indicator where there is one, and never flush with
+  /// the screen edge where there isn't.
+  static double _bottomGap(BuildContext context) =>
+      math.max(AppSpacing.page, MediaQuery.paddingOf(context).bottom);
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final double bottomInset = MediaQuery.paddingOf(context).bottom;
-
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
+        AppSpacing.xl,
         0,
-        AppSpacing.lg,
-        bottomInset,
+        AppSpacing.xl,
+        _bottomGap(context),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            height: height,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: palette.surface.withValues(alpha: 0.86),
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-              border: Border.all(color: palette.hairline),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: palette.isDark ? 0.35 : 0.12,
-                  ),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
+      child: SizedBox(
+        height: height,
+        child: RlGlass(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xs),
             child: Row(
               children: <Widget>[
-                for (int i = 0; i < items.length; i++)
+                for (int i = 0; i < items.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: _Tab(
                       item: items[i],
@@ -88,6 +77,7 @@ class RlTabBar extends StatelessWidget {
                       onTap: () => onSelected(i),
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -107,7 +97,7 @@ class _Tab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color tint = selected ? palette.accent : palette.inkFaint;
+    final Color tint = selected ? palette.accent : palette.inkMuted;
 
     return Semantics(
       button: true,
@@ -121,40 +111,35 @@ class _Tab extends StatelessWidget {
           if (!selected) AppHaptics.selection();
           onTap();
         },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: AnimatedContainer(
-            duration: AppDurations.quick,
-            curve: AppCurves.standard,
-            decoration: BoxDecoration(
-              color: selected ? palette.accent.withValues(alpha: 0.14) : null,
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Icon(item.icon, size: 22, color: tint),
-                const SizedBox(height: AppSpacing.xxs),
-                AnimatedDefaultTextStyle(
-                  duration: AppDurations.quick,
-                  curve: AppCurves.standard,
-                  style:
-                      context.typography.labelMedium?.copyWith(
-                        color: tint,
-                        fontSize: 11,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ) ??
-                      const TextStyle(),
-                  child: Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+        child: AnimatedContainer(
+          duration: AppDurations.quick,
+          curve: AppCurves.standard,
+          decoration: BoxDecoration(
+            color: selected ? palette.selectedWash : null,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              RlGlyph(item.glyph, size: 22, color: tint),
+              const SizedBox(height: AppSpacing.xxs + 1),
+              AnimatedDefaultTextStyle(
+                duration: AppDurations.quick,
+                curve: AppCurves.standard,
+                style:
+                    context.typography.labelMedium?.copyWith(
+                      color: tint,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ) ??
+                    const TextStyle(),
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

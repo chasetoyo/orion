@@ -34,62 +34,62 @@ abstract final class AppTypography {
 
       // Headlines — screen titles.
       headlineLarge: TextStyle(
-        fontSize: 30,
-        height: 1.15,
+        fontSize: 28,
+        height: 1.1,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.8,
+        letterSpacing: -0.7,
         color: ink,
       ),
+      // A hero name — the track or session a whole screen is about.
       headlineMedium: TextStyle(
         fontSize: 24,
-        height: 1.2,
+        height: 1.15,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.5,
+        letterSpacing: -0.6,
         color: ink,
       ),
 
-      // Titles — section headers, card headings.
+      // Titles — section headings, empty-state headings, card headings.
       titleLarge: TextStyle(
-        fontSize: 19,
+        fontSize: 20,
+        height: 1.2,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        color: ink,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 16,
         height: 1.25,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
         color: ink,
       ),
-      titleMedium: TextStyle(
-        fontSize: 16,
-        height: 1.3,
-        fontWeight: FontWeight.w600,
-        color: ink,
-      ),
 
       // Body.
-      bodyLarge: TextStyle(fontSize: 16, height: 1.45, color: ink),
-      bodyMedium: TextStyle(fontSize: 14.5, height: 1.45, color: muted),
-      bodySmall: TextStyle(fontSize: 13, height: 1.4, color: muted),
+      bodyLarge: TextStyle(fontSize: 16, height: 1.4, color: ink),
+      bodyMedium: TextStyle(fontSize: 15, height: 1.45, color: muted),
+      bodySmall: TextStyle(fontSize: 13, height: 1.35, color: muted),
 
       // Labels — buttons, tabs, chips.
       labelLarge: TextStyle(
-        fontSize: 15,
-        height: 1.2,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.1,
-        color: ink,
-      ),
-      labelMedium: TextStyle(
-        fontSize: 12,
-        height: 1.2,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.3,
-        color: muted,
-      ),
-      // Overline-style eyebrow text.
-      labelSmall: TextStyle(
-        fontSize: 11,
+        fontSize: 17,
         height: 1.2,
         fontWeight: FontWeight.w700,
-        letterSpacing: 1.2,
-        color: palette.inkFaint,
+        color: ink,
+      ),
+      // Section labels over a group — "September 2026", "Demographics".
+      labelMedium: TextStyle(
+        fontSize: 14,
+        height: 1.25,
+        fontWeight: FontWeight.w600,
+        color: muted,
+      ),
+      // Small print under a chart or a field.
+      labelSmall: TextStyle(
+        fontSize: 13,
+        height: 1.3,
+        fontWeight: FontWeight.w400,
+        color: palette.inkMuted,
       ),
     );
   }

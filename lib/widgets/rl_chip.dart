@@ -54,6 +54,29 @@ class RlChip extends StatelessWidget {
     // metadata on a row look pressable.
     final bool isControl = onTap != null;
 
+    // A status is a small pill on a quiet fill, its word in the tone — it
+    // has to sit beside a lap time without competing with it.
+    if (tone case final Color statusTone when !isControl) {
+      return Container(
+        height: 22,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm + 1),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: palette.quietFill,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
+        ),
+        child: Text(
+          label,
+          style: context.typography.bodySmall?.copyWith(
+            fontSize: 12,
+            height: 1,
+            fontWeight: FontWeight.w700,
+            color: statusTone,
+          ),
+        ),
+      );
+    }
+
     final Widget body = AnimatedContainer(
       duration: AppDurations.instant,
       padding: EdgeInsets.symmetric(

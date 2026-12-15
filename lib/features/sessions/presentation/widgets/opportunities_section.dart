@@ -123,8 +123,13 @@ class OpportunityRow extends StatelessWidget {
     final AppPalette palette = context.palette;
     final String seconds = (opportunity.lossMs / 1000).toStringAsFixed(2);
 
-    final Widget content = Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+    final Widget content = Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl + 2)),
+      ),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -146,7 +151,7 @@ class OpportunityRow extends StatelessWidget {
                       : '${strings.opportunitiesBestOnLap(opportunity.bestLapNumber!)} · '
                             '${strings.opportunitiesBacking(opportunity.lapCount)}',
                   style: context.typography.bodySmall?.copyWith(
-                    color: palette.inkFaint,
+                    color: palette.inkMuted,
                   ),
                 ),
               ],
@@ -154,7 +159,7 @@ class OpportunityRow extends StatelessWidget {
           ),
           Text(
             strings.opportunitiesAvailable(seconds),
-            style: AppTypography.numeric(size: 16, color: palette.danger),
+            style: AppTypography.numeric(size: 17, color: palette.danger),
           ),
         ],
       ),

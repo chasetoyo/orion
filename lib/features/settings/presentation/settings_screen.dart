@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../profile/presentation/widgets/profile_chip.dart';
@@ -39,22 +40,25 @@ class SettingsScreen extends ConsumerWidget {
         children: <Widget>[
           RlListRow(
             label: strings.settingsAppearance,
-            icon: Icons.contrast_rounded,
+            glyph: RlGlyphs.appearance,
+            subtitle: strings.settingsAppearanceSubtitle,
             onTap: () => navigator.push(AppearanceSettingsScreen.route()),
           ),
           RlListRow(
             label: strings.devicesTitle,
-            icon: Icons.settings_input_component_outlined,
+            glyph: RlGlyphs.plug,
             onTap: () => navigator.push(DevicesSettingsScreen.route()),
           ),
           RlListRow(
             label: strings.settingsAccount,
-            icon: Icons.person_outline_rounded,
+            glyph: RlGlyphs.key,
+            subtitle: strings.settingsAccountSubtitle,
             onTap: () => navigator.push(AccountSettingsScreen.route()),
           ),
           RlListRow(
             label: strings.settingsAbout,
-            icon: Icons.info_outline_rounded,
+            glyph: RlGlyphs.info,
+            subtitle: strings.settingsAboutSubtitle,
             onTap: () => navigator.push(AboutSettingsScreen.route()),
           ),
         ],

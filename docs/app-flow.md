@@ -251,7 +251,7 @@ backend user record already exists by the time the app asks for it.
 ### Where those two calls come from
 
 `ProfileScreen` watches `profileProvider`, which awaits `backendUserProvider`.
-`HomeShell` uses an `IndexedStack` so all four tabs build immediately — the
+`HomeShell` uses an `IndexedStack` so all three tabs (Sessions, Timer, Tracks) build immediately — the
 calls fire on entering the shell, not on tapping the Profile tab.
 `GET /users/me` resolves the bearer token to the internal user UUID, and
 `GET /profiles/{user_id}` needs that UUID, so the two are strictly sequential.
@@ -361,9 +361,9 @@ lib/
 │   │       ├── verify_email_screen.dart
 │   │       └── widgets/auth_layout.dart
 │   ├── shell/
-│   │   ├── shell_tab.dart          the four destinations
+│   │   ├── shell_tab.dart          the three destinations: Sessions, Timer, Tracks
 │   │   └── presentation/
-│   │       ├── home_shell.dart     title bar + IndexedStack + tab bar
+│   │       ├── home_shell.dart     menu drawer + IndexedStack + floating glass tab bar
 │   │       └── widgets/app_drawer.dart
 │   ├── tracks/ · sessions/ · live/     placeholder tabs with empty states
 │   ├── profile/

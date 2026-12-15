@@ -204,6 +204,22 @@ class DeviceConflictFailure extends AppFailure {
   String toString() => 'DeviceConflictFailure(${reason.name})';
 }
 
+/// Perseus refused an edit because sessions have been timed on the track or
+/// layout.
+///
+/// Its own type for the same reason as [DeviceConflictFailure]: a 409 here
+/// means something a driver can act on — copy the layout and edit that — and
+/// the copy has to say so rather than "something went wrong".
+class LayoutLockedFailure extends AppFailure {
+  const LayoutLockedFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.trackLockedFailure;
+
+  @override
+  String toString() => 'LayoutLockedFailure';
+}
+
 /// Which of the two uniqueness rules on `devices` was broken.
 enum DeviceConflictReason {
   /// The hardware is paired to some account — possibly this one, possibly

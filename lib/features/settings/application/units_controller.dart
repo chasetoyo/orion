@@ -45,4 +45,16 @@ extension UnitSystemLabels on UnitSystem {
     UnitSystem.imperial => strings.settingsUnitsImperial,
     UnitSystem.metric => strings.settingsUnitsMetric,
   };
+
+  /// Just the system's name, for a row that carries its units beneath it.
+  String title(AppStrings strings) => switch (this) {
+    UnitSystem.imperial => strings.settingsUnitsImperialName,
+    UnitSystem.metric => strings.settingsUnitsMetricName,
+  };
+
+  /// The units the choice governs.
+  String detail(AppStrings strings) => switch (this) {
+    UnitSystem.imperial => strings.settingsUnitsImperialDetail,
+    UnitSystem.metric => strings.settingsUnitsMetricDetail,
+  };
 }
