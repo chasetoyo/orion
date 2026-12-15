@@ -13,6 +13,7 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/database/stored_session.dart';
+import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
@@ -157,97 +158,83 @@ class _SummaryBody extends ConsumerWidget {
     final StoredSessionSummary? summary = session.summary;
     final bool scored = summary != null && !summary.isFreeDrive;
 
-    return Stack(
+    return Column(
       children: <Widget>[
-        ListView(
-          // Starts below the floating back and menu row, which sits on the
-          // status bar's inset.
-          padding: EdgeInsets.only(
-            top:
-                MediaQuery.paddingOf(context).top +
-                AppSpacing.md +
-                44 +
-                AppSpacing.lg,
-            bottom: scored ? _ctaClearance(context) : AppSpacing.xxl,
-          ),
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  _Heading(session: session),
-                  if (export.failure != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.md),
-                    RlNotice(message: strings.sessionExportFailed),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  _Hero(session: session),
-                  const SizedBox(height: AppSpacing.lg),
-                  switch (summary) {
-                    null => _Unscored(session: session),
-                    // Decided by the server's own `no_laps` reason rather than
-                    // the session type: the reason is what the scorer actually
-                    // concluded, and a session recorded before the type column
-                    // existed still has one.
-                    final StoredSessionSummary s when s.isFreeDrive =>
-                      FreeDriveCard(
-                        summary: s,
-                        units: units,
-                        wallClock: _wallClockOf(session),
-                      ),
-                    final StoredSessionSummary s => _KeyFigures(
-                      summary: s,
-                      units: units,
-                    ),
-                  },
-                ],
-              ),
+        RlAppBar(
+          title: session.trackName ?? strings.sessionsUnknownTrack,
+          showBackButton: true,
+          actions: <Widget>[
+            RlIconButton(
+              icon: const RlGlyph(RlGlyphs.more),
+              semanticLabel: strings.summaryMoreOptions,
+              onPressed: () => _showMenu(context, ref),
             ),
-            if (scored)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.md,
-                  AppSpacing.page,
-                  0,
-                ),
-                child: _NavRows(sessionId: sessionId, summary: summary),
-              ),
           ],
         ),
-        if (scored)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _LapTimesBar(sessionId: sessionId),
-          ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Expanded(
+          child: Stack(
+            children: <Widget>[
+              ListView(
+                padding: EdgeInsets.only(
+                  top: AppSpacing.lg,
+                  bottom: scored ? _ctaClearance(context) : AppSpacing.xxl,
+                ),
                 children: <Widget>[
-                  const _BackButton(),
-                  RlIconButton(
-                    icon: const RlGlyph(RlGlyphs.more),
-                    semanticLabel: strings.summaryMoreOptions,
-                    onPressed: () => _showMenu(context, ref),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        _Heading(session: session),
+                        if (export.failure != null) ...<Widget>[
+                          const SizedBox(height: AppSpacing.md),
+                          RlNotice(message: strings.sessionExportFailed),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+                        _Hero(session: session),
+                        const SizedBox(height: AppSpacing.lg),
+                        switch (summary) {
+                          null => _Unscored(session: session),
+                          // Decided by the server's own `no_laps` reason rather than
+                          // the session type: the reason is what the scorer actually
+                          // concluded, and a session recorded before the type column
+                          // existed still has one.
+                          final StoredSessionSummary s when s.isFreeDrive =>
+                            FreeDriveCard(
+                              summary: s,
+                              units: units,
+                              wallClock: _wallClockOf(session),
+                            ),
+                          final StoredSessionSummary s => _KeyFigures(
+                            summary: s,
+                            units: units,
+                          ),
+                        },
+                      ],
+                    ),
                   ),
+                  if (scored)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        AppSpacing.md,
+                        AppSpacing.page,
+                        0,
+                      ),
+                      child: _NavRows(sessionId: sessionId, summary: summary),
+                    ),
                 ],
               ),
-            ),
+              if (scored)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _LapTimesBar(sessionId: sessionId),
+                ),
+            ],
           ),
         ),
       ],
@@ -380,19 +367,13 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          session.trackName ?? strings.sessionsUnknownTrack,
-          style: context.typography.headlineLarge,
-        ),
-        if (context_.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxs),
+        if (context_.isNotEmpty)
           Text(
             context_,
             style: context.typography.bodyMedium?.copyWith(
               color: palette.inkMuted,
             ),
           ),
-        ],
         if (best != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           Row(
