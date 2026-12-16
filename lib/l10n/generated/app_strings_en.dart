@@ -68,7 +68,7 @@ class AppStringsEn extends AppStrings {
   String get authPasswordLabel => 'Password';
 
   @override
-  String get authPasswordHint => 'At least 8 characters';
+  String get authPasswordHint => 'Enter password';
 
   @override
   String get authConfirmPasswordLabel => 'Confirm password';
@@ -87,6 +87,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get authForgotPasswordAction => 'Forgot password?';
+
+  @override
+  String get authBackToSignInAction => 'Back to sign in';
 
   @override
   String get authNoAccountPrompt => 'No account yet?';
@@ -1429,6 +1432,9 @@ class AppStringsEn extends AppStrings {
   String get profileMeasurementsSection => 'Demographics';
 
   @override
+  String get profileDrivingSection => 'Driving';
+
+  @override
   String get profileUsernameLabel => 'Username';
 
   @override
@@ -1720,7 +1726,7 @@ class AppStringsEn extends AppStrings {
   String get devicesStatusConnecting => 'Connecting';
 
   @override
-  String get devicesStatusDisconnected => 'Disconnected';
+  String get devicesStatusDisconnected => 'Not connected';
 
   @override
   String get devicesBatteryLabel => 'Battery';
@@ -1759,13 +1765,13 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get devicesSwipeHint => 'Swipe a device to remove it';
-
-  @override
   String get devicesTypeRaceBoxMini => 'RaceBox Mini';
 
   @override
   String get devicesTypeVeepeak => 'VEEPEAK';
+
+  @override
+  String get devicesTypeRaceBoxMicro => 'RaceBox Micro';
 
   @override
   String get devicesTypeUnknown => 'Unsupported device';
@@ -1844,7 +1850,7 @@ class AppStringsEn extends AppStrings {
   String get bluetoothUnsupportedSheetTitle => 'No Bluetooth here';
 
   @override
-  String get bluetoothSettingsAction => 'Open Settings';
+  String get bluetoothSettingsAction => 'Open settings';
 
   @override
   String get pairingTitle => 'Add a device';
@@ -1854,9 +1860,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get pairingPickTypeTitle => 'What are you pairing?';
-
-  @override
-  String get pairingPickTypeBody => 'Pick the device that you want to pair.';
 
   @override
   String get pairingScanningLabel => 'Scanning…';
@@ -3147,6 +3150,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAboutSubtitle => 'Version and legal';
+
+  @override
+  String get settingsRecording => 'Recording';
+
+  @override
+  String get settingsRecordingSubtitle => 'GPS and OBD-II';
 
   @override
   String get settingsUnitsImperialName => 'Imperial';

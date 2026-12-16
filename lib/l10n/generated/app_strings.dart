@@ -208,7 +208,7 @@ abstract class AppStrings {
   /// No description provided for @authPasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'At least 8 characters'**
+  /// **'Enter password'**
   String get authPasswordHint;
 
   /// No description provided for @authConfirmPasswordLabel.
@@ -246,6 +246,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Forgot password?'**
   String get authForgotPasswordAction;
+
+  /// No description provided for @authBackToSignInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get authBackToSignInAction;
 
   /// No description provided for @authNoAccountPrompt.
   ///
@@ -2557,6 +2563,12 @@ abstract class AppStrings {
   /// **'Demographics'**
   String get profileMeasurementsSection;
 
+  /// No description provided for @profileDrivingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving'**
+  String get profileDrivingSection;
+
   /// No description provided for @profileUsernameLabel.
   ///
   /// In en, this message translates to:
@@ -3100,7 +3112,7 @@ abstract class AppStrings {
   /// No description provided for @devicesStatusDisconnected.
   ///
   /// In en, this message translates to:
-  /// **'Disconnected'**
+  /// **'Not connected'**
   String get devicesStatusDisconnected;
 
   /// No description provided for @devicesBatteryLabel.
@@ -3163,12 +3175,6 @@ abstract class AppStrings {
   /// **'A change you made offline was refused: {reason}'**
   String devicesQueueRejected(String reason);
 
-  /// No description provided for @devicesSwipeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Swipe a device to remove it'**
-  String get devicesSwipeHint;
-
   /// No description provided for @devicesTypeRaceBoxMini.
   ///
   /// In en, this message translates to:
@@ -3180,6 +3186,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'VEEPEAK'**
   String get devicesTypeVeepeak;
+
+  /// No description provided for @devicesTypeRaceBoxMicro.
+  ///
+  /// In en, this message translates to:
+  /// **'RaceBox Micro'**
+  String get devicesTypeRaceBoxMicro;
 
   /// No description provided for @devicesTypeUnknown.
   ///
@@ -3328,7 +3340,7 @@ abstract class AppStrings {
   /// No description provided for @bluetoothSettingsAction.
   ///
   /// In en, this message translates to:
-  /// **'Open Settings'**
+  /// **'Open settings'**
   String get bluetoothSettingsAction;
 
   /// No description provided for @pairingTitle.
@@ -3348,12 +3360,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'What are you pairing?'**
   String get pairingPickTypeTitle;
-
-  /// No description provided for @pairingPickTypeBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick the device that you want to pair.'**
-  String get pairingPickTypeBody;
 
   /// No description provided for @pairingScanningLabel.
   ///
@@ -5454,6 +5460,18 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Version and legal'**
   String get settingsAboutSubtitle;
+
+  /// No description provided for @settingsRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get settingsRecording;
+
+  /// No description provided for @settingsRecordingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS and OBD-II'**
+  String get settingsRecordingSubtitle;
 
   /// No description provided for @settingsUnitsImperialName.
   ///

@@ -23,7 +23,7 @@
   "authEmailLabel": "Email",
   "authEmailHint": "you@example.com",
   "authPasswordLabel": "Password",
-  "authPasswordHint": "At least 8 characters",
+  "authPasswordHint": "Enter password",
   "authConfirmPasswordLabel": "Confirm password",
 
   "authSignInAction": "Sign in",
@@ -31,6 +31,7 @@
   "authResetAction": "Send reset link",
   "authSignOutAction": "Sign out",
   "authForgotPasswordAction": "Forgot password?",
+  "authBackToSignInAction": "Back to sign in",
   "authNoAccountPrompt": "No account yet?",
   "authHasAccountPrompt": "Already have an account?",
   "authResetSentTitle": "Check your inbox",
@@ -635,6 +636,7 @@
   "profileEditTitle": "Edit profile",
   "profileDetailsSection": "Details",
   "profileMeasurementsSection": "Demographics",
+  "profileDrivingSection": "Driving",
 
   "profileUsernameLabel": "Username",
   "profileUsernameHint": "How other drivers see you",
@@ -770,7 +772,7 @@
   "devicesAddAction": "Add device",
   "devicesStatusConnected": "Connected",
   "devicesStatusConnecting": "Connecting",
-  "devicesStatusDisconnected": "Disconnected",
+  "devicesStatusDisconnected": "Not connected",
   "devicesBatteryLabel": "Battery",
   "devicesBatteryPercent": "{percent}%",
   "@devicesBatteryPercent": {
@@ -790,9 +792,9 @@
   "@devicesQueueRejected": {
     "placeholders": { "reason": { "type": "String" } }
   },
-  "devicesSwipeHint": "Swipe a device to remove it",
   "devicesTypeRaceBoxMini": "RaceBox Mini",
   "devicesTypeVeepeak": "VEEPEAK",
+  "devicesTypeRaceBoxMicro": "RaceBox Micro",
   "devicesTypeUnknown": "Unsupported device",
   "devicesRoleRaceBoxMini": "GPS lap timer",
   "devicesRoleVeepeak": "OBD-II adapter",
@@ -823,13 +825,12 @@
   "bluetoothAccessSheetTitle": "Bluetooth access is off",
   "bluetoothAccessSheetBody": "Orion needs Bluetooth access to find your hardware. You can turn it back on in Settings.",
   "bluetoothUnsupportedSheetTitle": "No Bluetooth here",
-  "bluetoothSettingsAction": "Open Settings",
+  "bluetoothSettingsAction": "Open settings",
 
   "pairingTitle": "Add a device",
   "pairingScanTitle": "Pair device",
   "pairingPickTypeTitle": "What are you pairing?",
-  "pairingPickTypeBody": "Pick the device that you want to pair.",
-  "pairingScanningLabel": "Scanning…",
+    "pairingScanningLabel": "Scanning…",
   "pairingScanDoneLabel": "Scan finished",
   "pairingRescanAction": "Scan again",
   "pairingSearchingTitle": "Looking for devices",
@@ -1585,6 +1586,8 @@
   "settingsAppearanceSubtitle": "Theme and units",
   "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAboutSubtitle": "Version and legal",
+  "settingsRecording": "Recording",
+  "settingsRecordingSubtitle": "GPS and OBD-II",
 
   "settingsUnitsImperialName": "Imperial",
   "settingsUnitsImperialDetail": "mph, ft, lb",

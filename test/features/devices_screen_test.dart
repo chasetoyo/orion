@@ -133,7 +133,7 @@ void main() {
     expect(find.text('Add device'), findsOneWidget);
   });
 
-  testWidgets('a populated list gets the floating add button back', (
+  testWidgets('a populated list pins the one Add device button', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -145,9 +145,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // No empty state to carry the action, so the FAB is the only one.
-    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
-    expect(find.text('Add device'), findsNothing);
+    // No empty state to carry the action, so the pinned button is the only one.
+    expect(find.text('Add device'), findsOneWidget);
   });
 
   testWidgets('shows the empty state when nothing is paired', (
@@ -287,7 +286,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Disconnected'), findsOneWidget);
+    expect(find.text('Not connected'), findsOneWidget);
   });
 
   testWidgets('tapping a card opens that device', (WidgetTester tester) async {
@@ -436,7 +435,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.tap(find.text('Add device'));
     await tester.pumpAndSettle();
 
     expect(find.text('Bluetooth is off'), findsOneWidget);
@@ -503,7 +502,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.tap(find.text('Add device'));
       await tester.pumpAndSettle();
 
       expect(find.byType(DeviceKindScreen), findsOneWidget);
@@ -525,7 +524,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.tap(find.text('Add device'));
       await tester.pumpAndSettle();
       await tester.tap(_onKindScreen('VEEPEAK'));
       await tester.pumpAndSettle();
@@ -547,7 +546,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.tap(find.text('Add device'));
       await tester.pumpAndSettle();
 
       expect(_onKindScreen('Already paired'), findsOneWidget);
@@ -575,7 +574,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.tap(find.text('Add device'));
       await tester.pumpAndSettle();
 
       // Nothing left to pair, so the kind screen never opens rather than

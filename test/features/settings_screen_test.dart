@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
-import 'package:orion/features/profile/presentation/profile_screen.dart';
-import 'package:orion/features/profile/presentation/widgets/profile_chip.dart';
 import 'package:orion/features/settings/presentation/about_settings_screen.dart';
 import 'package:orion/features/settings/presentation/account_settings_screen.dart';
 import 'package:orion/features/settings/presentation/appearance_settings_screen.dart';
@@ -72,7 +70,7 @@ void main() {
 
     for (final String label in <String>[
       'Appearance',
-      'Devices',
+      'Recording',
       'Account',
       'About',
     ]) {
@@ -90,19 +88,13 @@ void main() {
     expect(find.text('Legal Notice'), findsNothing);
   });
 
-  testWidgets('the driver sits above the settings and leads to their profile', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the driver is not repeated here', (WidgetTester tester) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    expect(find.text('Dale Fisher'), findsOneWidget);
-    expect(find.text('@apexhunter'), findsOneWidget);
-
-    await tester.tap(find.byType(ProfileChip));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ProfileScreen), findsOneWidget);
+    // Who is driving is the menu's Profile; settings is only configuration.
+    expect(find.text('Dale Fisher'), findsNothing);
+    expect(find.text('@apexhunter'), findsNothing);
   });
 
   testWidgets('appearance opens its own page', (WidgetTester tester) async {

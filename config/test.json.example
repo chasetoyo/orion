@@ -1,0 +1,10 @@
+{
+  "ENVIRONMENT": "dev",
+  "API_BASE_URL": "http://<your-mac-ip>:8080",
+  "MQTT_HOST": "",
+  "MQTT_PORT": 8883,
+  "FIREBASE_AUTH_EMULATOR_HOST": "<your-mac-ip>:9099",
+  "LIVE_SERVER": true,
+  "TEST_EMAIL": "testuser@example.com",
+  "TEST_PASSWORD": "<test user password>"
+}

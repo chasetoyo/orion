@@ -27,6 +27,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
 
+  final GlobalKey _emailKey = GlobalKey();
+  final GlobalKey _passwordKey = GlobalKey();
+
   String? _emailError;
   String? _passwordError;
 
@@ -48,7 +51,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       _emailError = emailError;
       _passwordError = passwordError;
     });
-    if (emailError != null || passwordError != null) return;
+    if (emailError != null || passwordError != null) {
+      revealFieldError(emailError != null ? _emailKey : _passwordKey);
+      return;
+    }
 
     FocusScope.of(context).unfocus();
     await ref
@@ -79,7 +85,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         onTap: () => Navigator.of(context).push(SignUpScreen.route()),
       ),
       children: <Widget>[
+        // Leads the form, where the answer to "did that work" is read first.
+        if (formState.failure != null) ...<Widget>[
+          RlNotice(message: formState.failure!.describe(strings)),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         RlTextField(
+          key: _emailKey,
           label: strings.authEmailLabel,
           hint: strings.authEmailHint,
           controller: _email,
@@ -92,6 +104,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ),
         const SizedBox(height: AppSpacing.lg),
         RlTextField(
+          key: _passwordKey,
           label: strings.authPasswordLabel,
           hint: strings.authPasswordHint,
           controller: _password,
@@ -118,10 +131,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
           ),
         ),
-        if (formState.failure != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          RlNotice(message: formState.failure!.describe(strings)),
-        ],
         const SizedBox(height: AppSpacing.xl),
         RlButton(
           label: strings.authSignInAction,

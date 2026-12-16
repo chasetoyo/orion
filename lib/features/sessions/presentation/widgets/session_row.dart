@@ -74,8 +74,8 @@ class SessionRow extends ConsumerWidget {
         semanticLabel: trackName,
         child: Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md + AppSpacing.xs,
+            horizontal: AppSpacing.gutter,
+            vertical: AppSpacing.md + AppSpacing.xxs,
           ),
           decoration: filled
               ? BoxDecoration(
@@ -87,49 +87,47 @@ class SessionRow extends ConsumerWidget {
               : BoxDecoration(
                   border: Border(bottom: BorderSide(color: palette.hairline)),
                 ),
-          // Stretched so the date line and the score settle on the card's
-          // bottom edge, with the title and lap time on its top.
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (pending)
-                  const Center(child: _PendingMark())
-                else if (showLayout)
-                  TrackLayoutMark(
-                    config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                    size: 88,
-                    height: 72,
-                    strokeWidth: 2.2,
-                    padding: AppSpacing.xs,
-                    color: palette.accent,
-                  ),
-                if (pending || showLayout) const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Text(
-                        trackName,
-                        style: context.typography.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        _subtitle(strings),
-                        style: context.typography.bodySmall,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+          child: Row(
+            children: <Widget>[
+              if (pending)
+                const _PendingMark()
+              else if (showLayout)
+                // Quiet on purpose: the outline says which circuit at a glance,
+                // and the accent is kept for the things that can be tapped.
+                TrackLayoutMark(
+                  config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
+                  size: 56,
+                  height: 40,
+                  strokeWidth: 2.2,
+                  padding: AppSpacing.xs,
+                  color: palette.inkMuted,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                _Trailing(listing: listing, bestLap: _bestLap),
-              ],
-            ),
+              if (pending || showLayout)
+                const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      trackName,
+                      style: context.typography.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      _subtitle(strings),
+                      style: context.typography.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              _Trailing(listing: listing, bestLap: _bestLap),
+            ],
           ),
         ),
       ),
@@ -226,17 +224,16 @@ class _Trailing extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Column(
-      mainAxisAlignment: bestLap == null
-          ? MainAxisAlignment.end
-          : MainAxisAlignment.spaceBetween,
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
         if (bestLap case final LapTime lap) ...<Widget>[
           Text(
-            // The full thousandths: this is the figure the row is about.
+            // The full thousandths: this is the figure the row is about, so it
+            // is the heaviest thing on the card without crowding the name.
             lap.label,
             style: AppTypography.numeric(
-              size: 20,
+              size: 16,
               color: palette.ink,
               weight: FontWeight.w600,
             ).copyWith(letterSpacing: 0),

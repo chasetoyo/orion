@@ -20,6 +20,7 @@ import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../history/presentation/history_screen.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/gender.dart';
 import '../application/profile_providers.dart';
@@ -196,33 +197,45 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
           ),
 
           RlSectionHeader(label: strings.profileMeasurementsSection),
-          RlListRow(
-            label: strings.profileGenderLabel,
-            value: gender?.label(strings) ?? strings.profileNotSetLabel,
-            onTap: edit,
+          RlGroup(
+            children: <Widget>[
+              RlListRow(
+                label: strings.profileGenderLabel,
+                value: gender?.label(strings) ?? strings.profileNotSetLabel,
+                onTap: edit,
+              ),
+              RlListRow(
+                label: strings.profileHeightLabel,
+                value:
+                    height?.label(units, strings) ?? strings.profileNotSetLabel,
+                onTap: edit,
+              ),
+              RlListRow(
+                label: strings.profileWeightLabel,
+                value:
+                    weight?.label(units, strings) ?? strings.profileNotSetLabel,
+                onTap: edit,
+              ),
+              RlListRow(
+                label: strings.profileBirthdayLabel,
+                value: profile.birthday == null
+                    ? strings.profileNotSetLabel
+                    : DateFormatting.mediumDate(
+                        profile.birthday!,
+                        strings.localeName,
+                      ),
+                onTap: edit,
+              ),
+            ],
           ),
-          Divider(color: palette.hairline),
-          RlListRow(
-            label: strings.profileHeightLabel,
-            value: height?.label(units, strings) ?? strings.profileNotSetLabel,
-            onTap: edit,
-          ),
-          Divider(color: palette.hairline),
-          RlListRow(
-            label: strings.profileWeightLabel,
-            value: weight?.label(units, strings) ?? strings.profileNotSetLabel,
-            onTap: edit,
-          ),
-          Divider(color: palette.hairline),
-          RlListRow(
-            label: strings.profileBirthdayLabel,
-            value: profile.birthday == null
-                ? strings.profileNotSetLabel
-                : DateFormatting.mediumDate(
-                    profile.birthday!,
-                    strings.localeName,
-                  ),
-            onTap: edit,
+          RlSectionHeader(label: strings.profileDrivingSection),
+          RlGroup(
+            children: <Widget>[
+              RlListRow(
+                label: strings.menuHistory,
+                onTap: () => Navigator.of(context).push(HistoryScreen.route()),
+              ),
+            ],
           ),
         ],
       ),

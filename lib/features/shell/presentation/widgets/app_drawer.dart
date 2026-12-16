@@ -11,12 +11,13 @@ import '../../../../services/auth/auth_user.dart';
 import '../../../../widgets/rl_avatar.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
+import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_skeleton.dart';
 import '../../../auth/application/sign_out_controller.dart';
 import '../../../devices/presentation/devices_screen.dart';
-import '../../../history/presentation/history_screen.dart';
 import '../../../profile/application/profile_providers.dart';
+import '../../../profile/presentation/profile_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
 
 /// The hamburger menu.
@@ -48,6 +49,13 @@ class AppDrawer extends ConsumerWidget {
     await ref.read(signOutControllerProvider.notifier).signOut();
   }
 
+  /// Closes the drawer, then opens [route] over the tab the driver came from.
+  static void _open(BuildContext context, Route<void> route) {
+    Navigator.of(context)
+      ..pop()
+      ..push(route);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
@@ -74,31 +82,25 @@ class AppDrawer extends ConsumerWidget {
               _MenuCard(
                 children: <Widget>[
                   RlListRow(
-                    label: strings.menuDevices,
-                    glyph: RlGlyphs.phone,
-                    onTap: () {
-                      Navigator.of(context)
-                        ..pop()
-                        ..push(DevicesScreen.route());
-                    },
+                    label: strings.menuProfile,
+                    glyph: RlGlyphs.person,
+                    onTap: () => _open(context, ProfileScreen.route()),
                   ),
                   RlListRow(
-                    label: strings.menuHistory,
+                    label: strings.menuDevices,
+                    glyph: RlGlyphs.phone,
+                    onTap: () => _open(context, DevicesScreen.route()),
+                  ),
+                  RlListRow(
+                    label: strings.menuLeaderboard,
                     glyph: RlGlyphs.trophy,
-                    onTap: () {
-                      Navigator.of(context)
-                        ..pop()
-                        ..push(HistoryScreen.route());
-                    },
+                    value: strings.comingSoonLabel,
+                    showChevron: false,
                   ),
                   RlListRow(
                     label: strings.menuSettings,
                     glyph: RlGlyphs.sliders,
-                    onTap: () {
-                      Navigator.of(context)
-                        ..pop()
-                        ..push(SettingsScreen.route());
-                    },
+                    onTap: () => _open(context, SettingsScreen.route()),
                   ),
                 ],
               ),
@@ -139,7 +141,8 @@ class _MenuCard extends StatelessWidget {
 /// Who is signed in, at the top of the drawer.
 ///
 /// The photo and the driver's name, not their email address. An email is an
-/// account credential, not an identity, so it stays out of the menu.
+/// account credential, not an identity, so it stays out of the menu. The whole
+/// block leads to the profile.
 ///
 /// The profile arrives over the network, so there are three states and they
 /// are kept distinct on purpose:
@@ -165,41 +168,45 @@ class _DrawerIdentity extends ConsumerWidget {
     // Still fetching, and nothing known yet. Not the same as a resolved 404.
     final bool unknown = profileAsync.isLoading && !profileAsync.hasValue;
 
-    return Padding(
-      // Vertical only, so the avatar stays flush with the icons in the rows
-      // below it and the block still reads as part of the same column.
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: <Widget>[
-          if (unknown)
-            const RlSkeleton.circle(diameter: 56)
-          else
-            RlAvatar(
-              diameter: 56,
-              localPath: photoPath,
-              imageUrl: profile?.profilePhotoUrl,
-              fallbackLabel: name ?? fallbackEmail,
+    return RlPressable(
+      onPressed: () => AppDrawer._open(context, ProfileScreen.route()),
+      scale: 0.99,
+      child: Padding(
+        // Vertical only, so the avatar stays flush with the icons in the rows
+        // below it and the block still reads as part of the same column.
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: <Widget>[
+            if (unknown)
+              const RlSkeleton.circle(diameter: 56)
+            else
+              RlAvatar(
+                diameter: 56,
+                localPath: photoPath,
+                imageUrl: profile?.profilePhotoUrl,
+                fallbackLabel: name ?? fallbackEmail,
+              ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: unknown
+                    // Bars roughly the length of the name they stand in for, so
+                    // the header does not resize when the real thing lands.
+                    ? const <Widget>[RlSkeleton(width: 132, height: 15)]
+                    : <Widget>[
+                        Text(
+                          name ?? strings.menuSignedOutName,
+                          style: context.typography.titleLarge,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+              ),
             ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: unknown
-                  // Bars roughly the length of the name they stand in for, so
-                  // the header does not resize when the real thing lands.
-                  ? const <Widget>[RlSkeleton(width: 132, height: 15)]
-                  : <Widget>[
-                      Text(
-                        name ?? strings.menuSignedOutName,
-                        style: context.typography.titleLarge,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

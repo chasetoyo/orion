@@ -16,7 +16,6 @@ import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
-import '../../../widgets/rl_pinned_header.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_reveal_header.dart';
 import '../../../widgets/rl_search_field.dart';
@@ -97,7 +96,8 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
     );
 
     return RlRevealHeader(
-      top: 72,
+      header: TabHeader(title: strings.sessionsTitle),
+      headerHeight: 72,
       height: 48,
       controls: Row(
         children: <Widget>[
@@ -135,14 +135,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                   .read(sessionSyncControllerProvider.notifier)
                   .refreshManually();
             },
-          ),
-
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: RlPinnedHeaderDelegate(
-              height: 72,
-              child: TabHeader(title: strings.sessionsTitle),
-            ),
           ),
 
           RlRevealHeader.spacer(48),

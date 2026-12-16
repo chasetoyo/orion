@@ -66,10 +66,69 @@ class RlTabBar extends StatelessWidget {
         child: RlGlass(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xs),
-            child: Row(
+            child: _Tabs(
+              items: items,
+              currentIndex: currentIndex,
+              onSelected: onSelected,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The row of tabs with one selection pill under it that slides to whichever
+/// is current, rather than each tab fading its own wash in and out. The pill
+/// travelling is what shows where you went.
+class _Tabs extends StatelessWidget {
+  const _Tabs({
+    required this.items,
+    required this.currentIndex,
+    required this.onSelected,
+  });
+
+  final List<RlTabItem> items;
+  final int currentIndex;
+  final ValueChanged<int> onSelected;
+
+  static const double _gap = AppSpacing.xs;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    // Reduce Motion asks for things to stop moving, so the pill jumps.
+    final Duration duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppDurations.standard;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final int count = items.length;
+        final double width =
+            (constraints.maxWidth - _gap * (count - 1)) / count;
+        final int selected = currentIndex.clamp(0, count - 1);
+
+        return Stack(
+          children: <Widget>[
+            AnimatedPositioned(
+              duration: duration,
+              curve: AppCurves.standard,
+              top: 0,
+              bottom: 0,
+              left: selected * (width + _gap),
+              width: width,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.selectedWash,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+              ),
+            ),
+            Row(
               children: <Widget>[
-                for (int i = 0; i < items.length; i++) ...<Widget>[
-                  if (i > 0) const SizedBox(width: AppSpacing.xs),
+                for (int i = 0; i < count; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(width: _gap),
                   Expanded(
                     child: _Tab(
                       item: items[i],
@@ -80,9 +139,9 @@ class RlTabBar extends StatelessWidget {
                 ],
               ],
             ),
-          ),
-        ),
-      ),
+          ],
+        );
+      },
     );
   }
 }
@@ -111,36 +170,35 @@ class _Tab extends StatelessWidget {
           if (!selected) AppHaptics.selection();
           onTap();
         },
-        child: AnimatedContainer(
-          duration: AppDurations.quick,
-          curve: AppCurves.standard,
-          decoration: BoxDecoration(
-            color: selected ? palette.selectedWash : null,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              RlGlyph(item.glyph, size: 22, color: tint),
-              const SizedBox(height: AppSpacing.xxs + 1),
-              AnimatedDefaultTextStyle(
-                duration: AppDurations.quick,
-                curve: AppCurves.standard,
-                style:
-                    context.typography.labelMedium?.copyWith(
-                      color: tint,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ) ??
-                    const TextStyle(),
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            // Eased with the pill so the colour change lands as it arrives.
+            TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: tint),
+              duration: AppDurations.standard,
+              curve: AppCurves.standard,
+              builder: (BuildContext context, Color? color, Widget? _) =>
+                  RlGlyph(item.glyph, size: 22, color: color ?? tint),
+            ),
+            const SizedBox(height: AppSpacing.xxs + 1),
+            AnimatedDefaultTextStyle(
+              duration: AppDurations.standard,
+              curve: AppCurves.standard,
+              style:
+                  context.typography.labelMedium?.copyWith(
+                    color: tint,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ) ??
+                  const TextStyle(),
+              child: Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

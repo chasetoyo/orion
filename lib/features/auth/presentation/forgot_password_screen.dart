@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_notice.dart';
@@ -63,21 +64,29 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       title: sentTo == null
           ? strings.authResetTitle
           : strings.authResetSentTitle,
-      subtitle: strings.authResetSubtitle,
+      // The sent state says what happened, where the request state says what
+      // will: the subtitle changes with it rather than repeating itself.
+      subtitle: sentTo == null
+          ? strings.authResetSubtitle
+          : strings.authResetSentBody(sentTo),
       onBack: Navigator.of(context).pop,
+      footer: sentTo == null
+          ? null
+          : RlButton(
+              label: strings.authBackToSignInAction,
+              onPressed: Navigator.of(context).pop,
+            ),
       children: <Widget>[
-        if (sentTo != null) ...<Widget>[
-          RlNotice(
-            message: strings.authResetSentBody(sentTo),
-            tone: RlNoticeTone.success,
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          RlButton(
-            label: strings.actionDone,
-            variant: RlButtonVariant.secondary,
-            onPressed: Navigator.of(context).pop,
-          ),
-        ] else ...<Widget>[
+        if (sentTo != null)
+          const Padding(
+            padding: EdgeInsets.only(top: AppSpacing.xxl),
+            child: Center(child: _SentBadge()),
+          )
+        else ...<Widget>[
+          if (formState.failure != null) ...<Widget>[
+            RlNotice(message: formState.failure!.describe(strings)),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           RlTextField(
             label: strings.authEmailLabel,
             hint: strings.authEmailHint,
@@ -91,10 +100,6 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             onChanged: (_) => setState(() => _emailError = null),
             onSubmitted: (_) => _submit(),
           ),
-          if (formState.failure != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
-            RlNotice(message: formState.failure!.describe(strings)),
-          ],
           const SizedBox(height: AppSpacing.xl),
           RlButton(
             label: strings.authResetAction,
@@ -103,6 +108,22 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The one piece of imagery on the sent state: a mail icon on a round tile.
+class _SentBadge extends StatelessWidget {
+  const _SentBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(color: palette.surface, shape: BoxShape.circle),
+      child: Icon(Icons.mail_outline_rounded, size: 32, color: palette.accent),
     );
   }
 }

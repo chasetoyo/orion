@@ -12,12 +12,14 @@ import '../../../services/bluetooth/discovered_device.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
+import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_empty_state.dart';
-import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
+import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_signal_strength.dart';
 import '../application/pairing_controller.dart';
 import 'widgets/bluetooth_gate.dart';
 
@@ -147,40 +149,44 @@ class _ScanBody extends ConsumerWidget {
                   actionLabel: strings.pairingRescanAction,
                   onAction: scanOver ? () => _rescan(context, ref) : null,
                 )
-              : ListView.separated(
-                  itemCount: state.found.length,
-                  separatorBuilder: (BuildContext context, int _) => Divider(
-                    height: 1,
-                    indent: AppSpacing.gutter,
-                    endIndent: AppSpacing.gutter,
-                    color: context.palette.hairline,
+              : ListView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutter,
                   ),
-                  itemBuilder: (BuildContext context, int index) {
-                    final DiscoveredDevice device = state.found[index];
-                    return RlEntrance(
-                      key: ValueKey<String>(device.platformId),
-                      index: index,
-                      // RlListRow takes no horizontal inset of its own, because
-                      // on a settings screen it lines up with section headers
-                      // that already sit in the page gutter. This list has no
-                      // headers, so without the padding the leading icon and
-                      // the trailing chevron ran into the screen edges.
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.gutter,
-                        ),
-                        child: RlListRow(
-                          label: device.displayName,
-                          icon: Icons.bluetooth_rounded,
-                          value: strings.pairingSignalLabel(device.rssi),
-                          // Every row is disabled while one is connecting: two
-                          // links opening at once is how a BLE stack ends up
-                          // refusing both.
-                          onTap: busy ? null : () => controller.pair(device),
-                        ),
+                  children: <Widget>[
+                    RlCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: <Widget>[
+                          for (
+                            int i = 0;
+                            i < state.found.length;
+                            i++
+                          ) ...<Widget>[
+                            if (i > 0)
+                              Divider(
+                                height: 1,
+                                indent: AppSpacing.gutter,
+                                color: context.palette.hairline,
+                              ),
+                            RlEntrance(
+                              key: ValueKey<String>(state.found[i].platformId),
+                              index: i,
+                              child: _FoundRow(
+                                device: state.found[i],
+                                // Every row is disabled while one is
+                                // connecting: two links opening at once is how
+                                // a BLE stack ends up refusing both.
+                                onTap: busy
+                                    ? null
+                                    : () => controller.pair(state.found[i]),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                    );
-                  },
+                    ),
+                  ],
                 ),
         ),
 
@@ -247,6 +253,62 @@ class _ScanStatus extends StatelessWidget {
             const RlActivityDots(),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// One device in the scan: its name, how loud it is, and bars to say so.
+///
+/// No chevron and no leading mark. Every row on this screen is a Bluetooth
+/// device and does the same thing when pressed, so neither says anything.
+class _FoundRow extends StatelessWidget {
+  const _FoundRow({required this.device, required this.onTap});
+
+  final DiscoveredDevice device;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final String signal = strings.pairingSignalLabel(device.rssi);
+
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.995,
+      highlight: context.palette.ink.withValues(alpha: 0.04),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 60),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.gutter,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    device.displayName,
+                    style: context.typography.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    signal,
+                    style: context.typography.bodySmall?.copyWith(
+                      color: context.palette.inkFaint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            RlSignalStrength.fromRssi(device.rssi, semanticLabel: signal),
+          ],
+        ),
       ),
     );
   }

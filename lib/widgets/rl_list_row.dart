@@ -88,10 +88,15 @@ class RlListRow extends StatelessWidget {
     this.tone,
     this.showChevron = true,
     this.labelColor,
+    this.readOnly = false,
     super.key,
   });
 
   final String label;
+
+  /// A row that only reports a value. Unlike a row whose [onTap] is null it is
+  /// not dimmed, because nothing about it is unavailable.
+  final bool readOnly;
 
   /// Overrides the label's colour, such as the accent on the current choice.
   final Color? labelColor;
@@ -123,83 +128,86 @@ class RlListRow extends StatelessWidget {
     final bool dense = RlRowDensity.isDense(context);
     final bool grouped = RlGroup.contains(context);
 
+    final Widget content = Container(
+      // 44pt is the smallest target Apple's HIG will sign off on. A row in
+      // a card is a little taller so a two-line row and a one-line row sit
+      // at the same height.
+      constraints: BoxConstraints(minHeight: dense ? 44 : 56),
+      // Outside a card the row has no inset of its own, so its label lines
+      // up with the section header above it on the page gutter.
+      padding: EdgeInsets.symmetric(
+        horizontal: grouped ? AppSpacing.lg : 0,
+        vertical: dense ? AppSpacing.sm : AppSpacing.sm + AppSpacing.xxs,
+      ),
+      child: Row(
+        children: <Widget>[
+          if (glyph != null) ...<Widget>[
+            RlGlyph(glyph!, color: tone ?? palette.inkMuted),
+            const SizedBox(width: AppSpacing.md),
+          ] else if (icon != null) ...<Widget>[
+            Icon(icon, size: 20, color: tone ?? palette.inkMuted),
+            const SizedBox(width: AppSpacing.md),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: context.typography.bodyLarge?.copyWith(
+                    color: labelColor ?? foreground,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (subtitle != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    subtitle!,
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.inkMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (value != null) ...<Widget>[
+            const SizedBox(width: AppSpacing.md),
+            // Not a Flexible: beside the Expanded label it would claim half the
+            // row and push the chevron inward.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: Text(
+                value!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: context.typography.bodyMedium?.copyWith(
+                  color: palette.inkMuted,
+                ),
+              ),
+            ),
+          ],
+          if (trailing != null) ...<Widget>[
+            const SizedBox(width: AppSpacing.md),
+            trailing!,
+          ] else if (onTap != null && showChevron) ...<Widget>[
+            const SizedBox(width: AppSpacing.md),
+            RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
+          ],
+        ],
+      ),
+    );
+
+    if (readOnly) return content;
     return RlPressable(
       onPressed: onTap,
       scale: grouped ? 1 : 0.99,
       highlight: onTap == null ? null : palette.pressWash,
       highlightRadius: grouped ? 0 : AppRadii.xl,
       darkenOnPress: false,
-      child: Container(
-        // 44pt is the smallest target Apple's HIG will sign off on. A row in
-        // a card is a little taller so a two-line row and a one-line row sit
-        // at the same height.
-        constraints: BoxConstraints(minHeight: dense ? 44 : 56),
-        // Outside a card the row has no inset of its own, so its label lines
-        // up with the section header above it on the page gutter.
-        padding: EdgeInsets.symmetric(
-          horizontal: grouped ? AppSpacing.lg : 0,
-          vertical: dense ? AppSpacing.sm : AppSpacing.sm + AppSpacing.xxs,
-        ),
-        child: Row(
-          children: <Widget>[
-            if (glyph != null) ...<Widget>[
-              RlGlyph(glyph!, color: tone ?? palette.inkMuted),
-              const SizedBox(width: AppSpacing.md),
-            ] else if (icon != null) ...<Widget>[
-              Icon(icon, size: 20, color: tone ?? palette.inkMuted),
-              const SizedBox(width: AppSpacing.md),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    label,
-                    style: context.typography.bodyLarge?.copyWith(
-                      color: labelColor ?? foreground,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  if (subtitle != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      subtitle!,
-                      style: context.typography.bodySmall?.copyWith(
-                        color: palette.inkMuted,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (value != null) ...<Widget>[
-              const SizedBox(width: AppSpacing.md),
-              // Not a Flexible: beside the Expanded label it would claim half the
-              // row and push the chevron inward.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
-                child: Text(
-                  value!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: context.typography.bodyMedium?.copyWith(
-                    color: palette.inkMuted,
-                  ),
-                ),
-              ),
-            ],
-            if (trailing != null) ...<Widget>[
-              const SizedBox(width: AppSpacing.md),
-              trailing!,
-            ] else if (onTap != null && showChevron) ...<Widget>[
-              const SizedBox(width: AppSpacing.md),
-              RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
-            ],
-          ],
-        ),
-      ),
+      child: content,
     );
   }
 }
