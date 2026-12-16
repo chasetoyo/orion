@@ -26,6 +26,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final TextEditingController _password = TextEditingController();
   final TextEditingController _confirmation = TextEditingController();
 
+  final GlobalKey _emailKey = GlobalKey();
+  final GlobalKey _passwordKey = GlobalKey();
+  final GlobalKey _confirmationKey = GlobalKey();
+
   String? _emailError;
   String? _passwordError;
   String? _confirmationError;
@@ -58,6 +62,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (emailError != null ||
         passwordError != null ||
         confirmationError != null) {
+      revealFieldError(
+        emailError != null
+            ? _emailKey
+            : passwordError != null
+            ? _passwordKey
+            : _confirmationKey,
+      );
       return;
     }
 
@@ -101,6 +112,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           const SizedBox(height: AppSpacing.lg),
         ],
         RlTextField(
+          key: _emailKey,
           label: strings.authEmailLabel,
           hint: strings.authEmailHint,
           controller: _email,
@@ -113,6 +125,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         ),
         const SizedBox(height: AppSpacing.lg),
         RlTextField(
+          key: _passwordKey,
           label: strings.authPasswordLabel,
           hint: strings.authPasswordHint,
           controller: _password,
@@ -125,6 +138,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         ),
         const SizedBox(height: AppSpacing.lg),
         RlTextField(
+          key: _confirmationKey,
           label: strings.authConfirmPasswordLabel,
           controller: _confirmation,
           errorText: _confirmationError,

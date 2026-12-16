@@ -212,6 +212,8 @@ void main() {
     await type(tester, 0, newEmail);
     await type(tester, 1, newPassword);
     await type(tester, 2, 'Something-else-1');
+    // A person has the keyboard fully up before they submit.
+    await settleBriefly(tester);
     await tapButton(tester, 'Create account');
     expect(find.text("Passwords don't match"), findsOneWidget);
     await shot(tester, '06_sign_up_mismatch');

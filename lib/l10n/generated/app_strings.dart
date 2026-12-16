@@ -208,7 +208,7 @@ abstract class AppStrings {
   /// No description provided for @authPasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'At least 8 characters'**
+  /// **'Enter password'**
   String get authPasswordHint;
 
   /// No description provided for @authConfirmPasswordLabel.

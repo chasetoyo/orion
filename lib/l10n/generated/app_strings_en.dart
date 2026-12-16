@@ -68,7 +68,7 @@ class AppStringsEn extends AppStrings {
   String get authPasswordLabel => 'Password';
 
   @override
-  String get authPasswordHint => 'At least 8 characters';
+  String get authPasswordHint => 'Enter password';
 
   @override
   String get authConfirmPasswordLabel => 'Confirm password';

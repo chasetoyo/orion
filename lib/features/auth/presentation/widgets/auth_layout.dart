@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../widgets/rl_glyph.dart';
@@ -94,6 +95,24 @@ class AuthLayout extends StatelessWidget {
   }
 }
 
+/// Scrolls [field] into view once the frame that shows its error has built.
+///
+/// Validation runs with the keyboard still up, which on a short screen leaves
+/// room for little more than the field itself. An error that renders below it
+/// is then clipped by the pinned footer, so the form fails without saying why.
+/// The error is part of the field's own box, so revealing the field reveals it.
+void revealFieldError(GlobalKey field) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final BuildContext? context = field.currentContext;
+    if (context == null || !context.mounted) return;
+    Scrollable.ensureVisible(
+      context,
+      duration: AppDurations.standard,
+      curve: AppCurves.standard,
+    );
+  });
+}
+
 class _BackLink extends StatelessWidget {
   const _BackLink({required this.onTap});
 
@@ -126,8 +145,11 @@ class AuthSwitchPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    // Wraps rather than overflows: at a large text size the prompt and its
+    // action no longer fit on one line.
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
         Text(
           prompt,

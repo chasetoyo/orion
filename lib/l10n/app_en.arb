@@ -23,7 +23,7 @@
   "authEmailLabel": "Email",
   "authEmailHint": "you@example.com",
   "authPasswordLabel": "Password",
-  "authPasswordHint": "At least 8 characters",
+  "authPasswordHint": "Enter password",
   "authConfirmPasswordLabel": "Confirm password",
 
   "authSignInAction": "Sign in",
