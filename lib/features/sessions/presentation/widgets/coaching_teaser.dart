@@ -49,7 +49,7 @@ class CoachingTeaser extends ConsumerWidget {
           actionLabel: context.strings.summaryCoachingSeeAll,
           onAction: open,
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.sm),
         Row(
           children: <Widget>[
             RlGlyph(RlGlyphs.trend, size: 22, color: palette.accent),
@@ -60,7 +60,7 @@ class CoachingTeaser extends ConsumerWidget {
                   (lossMs / 1000).toStringAsFixed(2),
                 ),
                 style: AppTypography.numeric(
-                  size: 20,
+                  size: 17,
                   color: palette.ink,
                 ).copyWith(letterSpacing: -0.4),
               ),
@@ -71,11 +71,11 @@ class CoachingTeaser extends ConsumerWidget {
           padding: const EdgeInsets.only(
             left: 22 + AppSpacing.sm,
             top: AppSpacing.xs,
-            bottom: AppSpacing.md,
+            bottom: AppSpacing.lg,
           ),
           child: Text(
             context.strings.summaryCoachingBasis,
-            style: context.typography.bodyMedium?.copyWith(
+            style: context.typography.bodySmall?.copyWith(
               color: palette.inkMuted,
             ),
           ),
@@ -110,7 +110,7 @@ class _CoachingCard extends StatelessWidget {
               '${strings.opportunitiesBacking(opportunity.lapCount)}';
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm + AppSpacing.xxs),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: RlPressable(
         onPressed: onTap,
         scale: 0.99,
@@ -132,7 +132,7 @@ class _CoachingCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         name,
-                        style: context.typography.labelLarge?.copyWith(
+                        style: context.typography.bodySmall?.copyWith(
                           color: palette.inkMuted,
                         ),
                       ),
@@ -143,16 +143,18 @@ class _CoachingCard extends StatelessWidget {
                         (opportunity.lossMs / 1000).toStringAsFixed(2),
                       ),
                       style: AppTypography.numeric(
-                        size: 17,
+                        size: 15,
                         color: palette.danger,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   backing,
-                  style: context.typography.bodyLarge?.copyWith(height: 1.45),
+                  style: context.typography.bodyMedium?.copyWith(
+                    color: palette.ink,
+                  ),
                 ),
               ],
             ),

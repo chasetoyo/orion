@@ -206,9 +206,9 @@ class _SummaryBody extends ConsumerWidget {
                   if (scored) ...<Widget>[
                     const SizedBox(height: AppSpacing.lg),
                     ScoreSummaryCard(sessionId: sessionId, summary: summary),
-                    const SizedBox(height: AppSpacing.section),
+                    const SizedBox(height: AppSpacing.xl + AppSpacing.lg),
                     _LapTimesSection(sessionId: sessionId),
-                    const SizedBox(height: AppSpacing.section),
+                    const SizedBox(height: AppSpacing.xl + AppSpacing.lg),
                     CoachingTeaser(sessionId: sessionId),
                   ],
                 ],
