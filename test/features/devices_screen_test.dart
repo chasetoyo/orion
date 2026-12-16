@@ -147,7 +147,6 @@ void main() {
 
     // No empty state to carry the action, so the pinned button is the only one.
     expect(find.text('Add device'), findsOneWidget);
-    expect(find.text('Swipe a device to remove it'), findsOneWidget);
   });
 
   testWidgets('shows the empty state when nothing is paired', (

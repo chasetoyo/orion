@@ -1765,9 +1765,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get devicesSwipeHint => 'Swipe a device to remove it';
-
-  @override
   String get devicesTypeRaceBoxMini => 'RaceBox Mini';
 
   @override

@@ -130,7 +130,6 @@ void main() {
     expect(find.text('No devices paired'), findsOneWidget);
     expect(find.text('Add device'), findsOneWidget);
     // One affordance for one action: the empty state's button, no FAB too.
-    expect(find.text('Swipe a device to remove it'), findsNothing);
   });
 
   testWidgets('pairing an OBD-II adapter ends on its card', (
@@ -239,7 +238,6 @@ void main() {
     expect(find.text('Connected'), findsOneWidget);
     expect(find.text('Not connected'), findsOneWidget);
     expect(find.text('82%'), findsOneWidget);
-    expect(find.text('Swipe a device to remove it'), findsOneWidget);
 
     await tester.tap(find.text('VEEPEAK'));
     await shot(tester, 'devices_08_detail');

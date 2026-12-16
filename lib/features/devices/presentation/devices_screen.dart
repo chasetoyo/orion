@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
@@ -264,26 +263,6 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                             ),
                           );
                         },
-                      ),
-                    ),
-                  ),
-
-                if (!isEmpty && devices.devices.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: RlPageWidth(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.xl,
-                          AppSpacing.lg,
-                          AppSpacing.xl,
-                          AppSpacing.lg,
-                        ),
-                        child: Text(
-                          strings.devicesSwipeHint,
-                          style: context.typography.bodySmall?.copyWith(
-                            color: context.palette.inkFaint,
-                          ),
-                        ),
                       ),
                     ),
                   ),

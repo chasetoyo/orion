@@ -3175,12 +3175,6 @@ abstract class AppStrings {
   /// **'A change you made offline was refused: {reason}'**
   String devicesQueueRejected(String reason);
 
-  /// No description provided for @devicesSwipeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Swipe a device to remove it'**
-  String get devicesSwipeHint;
-
   /// No description provided for @devicesTypeRaceBoxMini.
   ///
   /// In en, this message translates to:

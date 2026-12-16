@@ -792,7 +792,6 @@
   "@devicesQueueRejected": {
     "placeholders": { "reason": { "type": "String" } }
   },
-  "devicesSwipeHint": "Swipe a device to remove it",
   "devicesTypeRaceBoxMini": "RaceBox Mini",
   "devicesTypeVeepeak": "VEEPEAK",
   "devicesTypeRaceBoxMicro": "RaceBox Micro",
