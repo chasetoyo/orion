@@ -160,48 +160,75 @@ class _SummaryBody extends ConsumerWidget {
     final StoredSessionSummary? summary = session.summary;
     final bool scored = summary != null && !summary.isFreeDrive;
 
-    return Column(
+    // Back and the menu float over the map, as in the design; the title is
+    // part of the page and scrolls with it rather than owning a header.
+    return Stack(
       children: <Widget>[
-        // As on the other pushed screens: back, the large title, and the menu
-        // at the far edge.
+        ListView(
+          padding: EdgeInsets.only(
+            top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+            bottom: AppSpacing.xxl,
+          ),
+          children: <Widget>[
+            _Hero(session: session),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  _Heading(session: session),
+                  if (export.failure != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.md),
+                    RlNotice(message: strings.sessionExportFailed),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  if (scored) ...<Widget>[
+                    _BestLapCard(sessionId: sessionId, summary: summary),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  switch (summary) {
+                    null => _Unscored(session: session),
+                    // Decided by the server's own `no_laps` reason rather than
+                    // the session type: the reason is what the scorer actually
+                    // concluded, and a session recorded before the type column
+                    // existed still has one.
+                    final StoredSessionSummary s when s.isFreeDrive =>
+                      FreeDriveCard(
+                        summary: s,
+                        units: units,
+                        wallClock: _wallClockOf(session),
+                      ),
+                    final StoredSessionSummary s => _KeyFigures(
+                      summary: s,
+                      units: units,
+                    ),
+                  },
+                  if (scored) ...<Widget>[
+                    const SizedBox(height: AppSpacing.lg),
+                    ScoreSummaryCard(sessionId: sessionId, summary: summary),
+                    const SizedBox(height: AppSpacing.section),
+                    _LapTimesSection(sessionId: sessionId),
+                    const SizedBox(height: AppSpacing.section),
+                    CoachingTeaser(sessionId: sessionId),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
         SafeArea(
           bottom: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.md,
-              AppSpacing.md,
+              AppSpacing.sm,
               AppSpacing.md,
               0,
             ),
-            // Top-aligned so a long track name wraps downward and the two
-            // buttons stay level with its first line, rather than drifting to
-            // the middle of a two-line title.
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 const _BackButton(),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: RlIconButton.extent,
-                    ),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Semantics(
-                        header: true,
-                        // Wraps rather than shrinking or cutting off: the
-                        // track name is the one thing this page is about.
-                        child: Text(
-                          session.trackName ?? strings.sessionsUnknownTrack,
-                          softWrap: true,
-                          style: context.typography.headlineLarge,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
                 RlIconButton(
                   icon: const RlGlyph(RlGlyphs.more),
                   semanticLabel: strings.summaryMoreOptions,
@@ -209,70 +236,6 @@ class _SummaryBody extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
-        ),
-        Expanded(
-          child: Stack(
-            children: <Widget>[
-              ListView(
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.lg,
-                  bottom: AppSpacing.xxl,
-                ),
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.page,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        _Heading(session: session),
-                        if (export.failure != null) ...<Widget>[
-                          const SizedBox(height: AppSpacing.md),
-                          RlNotice(message: strings.sessionExportFailed),
-                        ],
-                        const SizedBox(height: AppSpacing.lg),
-                        _Hero(session: session),
-                        const SizedBox(height: AppSpacing.lg),
-                        if (scored) ...<Widget>[
-                          _BestLapCard(sessionId: sessionId, summary: summary),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        switch (summary) {
-                          null => _Unscored(session: session),
-                          // Decided by the server's own `no_laps` reason rather than
-                          // the session type: the reason is what the scorer actually
-                          // concluded, and a session recorded before the type column
-                          // existed still has one.
-                          final StoredSessionSummary s when s.isFreeDrive =>
-                            FreeDriveCard(
-                              summary: s,
-                              units: units,
-                              wallClock: _wallClockOf(session),
-                            ),
-                          final StoredSessionSummary s => _KeyFigures(
-                            summary: s,
-                            units: units,
-                          ),
-                        },
-                        if (scored) ...<Widget>[
-                          const SizedBox(height: AppSpacing.lg),
-                          ScoreSummaryCard(
-                            sessionId: sessionId,
-                            summary: summary,
-                          ),
-                          const SizedBox(height: AppSpacing.section),
-                          _LapTimesSection(sessionId: sessionId),
-                          const SizedBox(height: AppSpacing.section),
-                          CoachingTeaser(sessionId: sessionId),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ),
         ),
       ],
@@ -368,15 +331,19 @@ class _Hero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
-    return Center(
-      child: TrackLayoutMark(
-        config: ref.watch(trackConfigsByIdProvider)[session.trackConfigId],
-        size: 320,
-        height: 176,
-        strokeWidth: 3,
-        padding: AppSpacing.md,
-        color: palette.accent,
-        dot: palette.ink,
+    return Padding(
+      // Clears the floating buttons, which sit over the top of the map.
+      padding: const EdgeInsets.only(top: RlIconButton.extent),
+      child: Center(
+        child: TrackLayoutMark(
+          config: ref.watch(trackConfigsByIdProvider)[session.trackConfigId],
+          size: 320,
+          height: 176,
+          strokeWidth: 3,
+          padding: AppSpacing.md,
+          color: palette.accent,
+          dot: palette.ink,
+        ),
       ),
     );
   }
@@ -400,13 +367,24 @@ class _Heading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (context_.isNotEmpty)
+        Semantics(
+          header: true,
+          // Wraps rather than shrinking: the track name is what the page is
+          // about.
+          child: Text(
+            session.trackName ?? strings.sessionsUnknownTrack,
+            style: context.typography.headlineMedium,
+          ),
+        ),
+        if (context_.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.xxs),
           Text(
             context_,
             style: context.typography.bodyMedium?.copyWith(
               color: palette.inkMuted,
             ),
           ),
+        ],
       ],
     );
   }

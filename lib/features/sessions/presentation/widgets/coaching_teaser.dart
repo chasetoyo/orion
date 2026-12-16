@@ -5,11 +5,12 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../widgets/rl_glyph.dart';
+import '../../../../widgets/rl_pressable.dart';
 import '../../application/session_insights_providers.dart';
 import '../session_segments_screen.dart';
-import 'opportunities_section.dart';
 import 'summary_section_header.dart';
 
 /// Coaching on the summary: the total time on offer and the two segments
@@ -81,8 +82,83 @@ class CoachingTeaser extends ConsumerWidget {
         ),
         for (final ApiSegmentOpportunity opportunity
             in value.opportunities.take(_shown))
-          OpportunityRow(opportunity: opportunity, onTap: open),
+          _CoachingCard(opportunity: opportunity, onTap: open),
       ],
+    );
+  }
+}
+
+/// One segment as a card: its name and the time on offer on the first line,
+/// what backs the claim on the second. Spaced as the design has it, where the
+/// shared [OpportunityRow] packs both into a single line.
+class _CoachingCard extends StatelessWidget {
+  const _CoachingCard({required this.opportunity, required this.onTap});
+
+  final ApiSegmentOpportunity opportunity;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final AppStrings strings = context.strings;
+    final String name = strings.opportunitiesSegment(
+      opportunity.segmentIndex + 1,
+    );
+    final String backing = opportunity.bestLapNumber == null
+        ? strings.opportunitiesBacking(opportunity.lapCount)
+        : '${strings.opportunitiesBestOnLap(opportunity.bestLapNumber!)} · '
+              '${strings.opportunitiesBacking(opportunity.lapCount)}';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm + AppSpacing.xxs),
+      child: RlPressable(
+        onPressed: onTap,
+        scale: 0.99,
+        semanticLabel: name,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: context.typography.labelLarge?.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Text(
+                      strings.opportunitiesAvailable(
+                        (opportunity.lossMs / 1000).toStringAsFixed(2),
+                      ),
+                      style: AppTypography.numeric(
+                        size: 17,
+                        color: palette.danger,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+                Text(
+                  backing,
+                  style: context.typography.bodyLarge?.copyWith(height: 1.45),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
