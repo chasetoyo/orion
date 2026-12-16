@@ -73,6 +73,9 @@ class _RlRevealHeaderState extends State<RlRevealHeader>
   static const double _hideAfter = 36;
   static const double _showAfter = 1;
 
+  /// How far below the title the list fades in.
+  static const double _fade = AppSpacing.xl;
+
   @override
   void dispose() {
     _reveal.dispose();
@@ -135,7 +138,23 @@ class _RlRevealHeaderState extends State<RlRevealHeader>
               children: <Widget>[
                 NotificationListener<ScrollNotification>(
                   onNotification: _onScroll,
-                  child: widget.child,
+                  // Rows dissolve into the title area instead of being sliced
+                  // by the clip. A mask rather than a painted gradient,
+                  // because the backdrop behind is itself a gradient and no
+                  // single colour would match it.
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (Rect bounds) => LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: const <Color>[
+                        Color(0x00FFFFFF),
+                        Color(0xFFFFFFFF),
+                      ],
+                      stops: <double>[0, _fade / bounds.height],
+                    ).createShader(bounds),
+                    child: widget.child,
+                  ),
                 ),
                 Positioned(
                   top: 0,
