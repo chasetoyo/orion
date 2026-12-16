@@ -192,16 +192,6 @@ void main() {
     expect(find.text('Remove device'), findsNothing);
   });
 
-  testWidgets('a connected RaceBox offers to disconnect instead', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Disconnect'), findsOneWidget);
-    expect(find.text('Connect'), findsNothing);
-  });
-
   testWidgets('the info row leads to the device facts', (
     WidgetTester tester,
   ) async {

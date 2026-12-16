@@ -3211,47 +3211,11 @@ abstract class AppStrings {
   /// **'OBD-II adapter'**
   String get devicesRoleVeepeak;
 
-  /// No description provided for @devicesConnectAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect'**
-  String get devicesConnectAction;
-
-  /// No description provided for @devicesDisconnectAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnect'**
-  String get devicesDisconnectAction;
-
   /// Row that starts the pairing flow for a kind of hardware nothing is paired for yet.
   ///
   /// In en, this message translates to:
   /// **'Pair {name}'**
   String devicesPairAction(String name);
-
-  /// No description provided for @devicesRepairAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair again'**
-  String get devicesRepairAction;
-
-  /// No description provided for @devicesRepairSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair this device again?'**
-  String get devicesRepairSheetTitle;
-
-  /// No description provided for @devicesRepairSheetBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} will be unpaired, then Orion will scan for it. Your recorded sessions are not affected.'**
-  String devicesRepairSheetBody(String name);
-
-  /// No description provided for @devicesRepairConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Unpair and scan'**
-  String get devicesRepairConfirm;
 
   /// No description provided for @devicesInfoAction.
   ///

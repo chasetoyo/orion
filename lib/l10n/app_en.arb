@@ -799,20 +799,11 @@
   "devicesRoleRaceBoxMini": "GPS lap timer",
   "devicesRoleVeepeak": "OBD-II adapter",
 
-  "devicesConnectAction": "Connect",
-  "devicesDisconnectAction": "Disconnect",
   "devicesPairAction": "Pair {name}",
   "@devicesPairAction": {
     "description": "Row that starts the pairing flow for a kind of hardware nothing is paired for yet.",
     "placeholders": { "name": { "type": "String" } }
   },
-  "devicesRepairAction": "Pair again",
-  "devicesRepairSheetTitle": "Pair this device again?",
-  "devicesRepairSheetBody": "{name} will be unpaired, then Orion will scan for it. Your recorded sessions are not affected.",
-  "@devicesRepairSheetBody": {
-    "placeholders": { "name": { "type": "String" } }
-  },
-  "devicesRepairConfirm": "Unpair and scan",
   "devicesInfoAction": "Device info",
   "devicesRemoveAction": "Remove device",
   "devicesInfoTitle": "Device Info",

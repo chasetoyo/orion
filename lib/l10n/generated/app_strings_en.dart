@@ -1783,29 +1783,9 @@ class AppStringsEn extends AppStrings {
   String get devicesRoleVeepeak => 'OBD-II adapter';
 
   @override
-  String get devicesConnectAction => 'Connect';
-
-  @override
-  String get devicesDisconnectAction => 'Disconnect';
-
-  @override
   String devicesPairAction(String name) {
     return 'Pair $name';
   }
-
-  @override
-  String get devicesRepairAction => 'Pair again';
-
-  @override
-  String get devicesRepairSheetTitle => 'Pair this device again?';
-
-  @override
-  String devicesRepairSheetBody(String name) {
-    return '$name will be unpaired, then Orion will scan for it. Your recorded sessions are not affected.';
-  }
-
-  @override
-  String get devicesRepairConfirm => 'Unpair and scan';
 
   @override
   String get devicesInfoAction => 'Device info';

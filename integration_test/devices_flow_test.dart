@@ -243,8 +243,8 @@ void main() {
     await shot(tester, 'devices_08_detail');
     expect(find.byType(DeviceDetailScreen), findsOneWidget);
     expect(find.text('Device info'), findsOneWidget);
-    expect(find.text('Connect'), findsOneWidget);
-    expect(find.text('Pair again'), findsOneWidget);
+    expect(find.text('Connect'), findsNothing);
+    expect(find.text('Pair again'), findsNothing);
 
     await tester.tap(find.text('Remove device'));
     await shot(tester, 'devices_09_remove_sheet');
@@ -266,40 +266,6 @@ void main() {
     expect(find.text('VEEPEAK'), findsNothing);
     expect(find.text('RaceBox Mini'), findsOneWidget);
     await shot(tester, 'devices_10_after_remove');
-  });
-
-  testWidgets('Pair again unpairs, then scans for the same kind', (
-    WidgetTester tester,
-  ) async {
-    await launch(tester, paired: <Map<String, Object?>>[_veepeakJson]);
-
-    await tester.tap(find.text('VEEPEAK'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Pair again'));
-    await shot(tester, 'devices_11_pair_again_sheet');
-    expect(find.text('Pair this device again?'), findsOneWidget);
-
-    // Backing out changes nothing.
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(backend.deleted, isEmpty);
-
-    await tester.tap(find.text('Pair again'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Unpair and scan'));
-    await tester.pumpAndSettle();
-
-    expect(backend.deleted, <String>['device-2']);
-    expect(find.byType(PairingScreen), findsOneWidget);
-    expect(radio.scanCount, 1);
-
-    await tester.tap(find.text('OBDII'));
-    await tester.pumpAndSettle();
-
-    // Paired again: back on the list with the card restored.
-    expect(find.byType(DevicesScreen), findsOneWidget);
-    expect(backend.created, hasLength(1));
-    expect(find.text('VEEPEAK'), findsOneWidget);
   });
 }
 

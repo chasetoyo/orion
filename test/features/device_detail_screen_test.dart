@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
@@ -14,15 +11,12 @@ import 'package:orion/features/devices/presentation/widgets/device_action_row.da
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
-import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_gps_signal.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
-import 'package:orion/widgets/rl_button.dart';
-import 'package:orion/widgets/rl_notice.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/scripted_http_service.dart';
@@ -73,13 +67,9 @@ Widget _host({
   );
 }
 
-/// A row in the screen's action list. Connect, Disconnect, Device info and
-/// Remove device all live there now — the screen has no buttons of its own.
+/// A row in the screen's action list. Device info and Remove device both
+/// live there — the screen has no buttons of its own.
 Finder _action(String label) => find.widgetWithText(DeviceActionRow, label);
-
-/// A button inside a sheet the screen put up, which is the only place one is
-/// left.
-Finder _button(String label) => find.widgetWithText(RlButton, label);
 
 void main() {
   testWidgets('a connected device is not offered a Connect button', (
@@ -216,160 +206,6 @@ void main() {
   });
 
   testWidgets(
-    'a connected device offers a Disconnect button that disconnects',
-    (WidgetTester tester) async {
-      final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..setLink('RACEBOX-3241059358', DeviceLinkState.connected);
-
-      await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
-      await tester.pumpAndSettle();
-
-      await tester.tap(_action('Disconnect'));
-      await tester.pumpAndSettle();
-
-      expect(bluetooth.disconnected, <String>['RACEBOX-3241059358']);
-    },
-  );
-
-  testWidgets('a disconnected device gets a Connect button that connects', (
-    WidgetTester tester,
-  ) async {
-    final FakeBluetoothService bluetooth = FakeBluetoothService();
-
-    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Not connected'), findsOneWidget);
-    await tester.tap(_action('Connect'));
-    await tester.pumpAndSettle();
-
-    expect(
-      bluetooth.connectRequests,
-      <({String hardwareId, ApiDeviceType type})>[
-        (hardwareId: 'RACEBOX-3241059358', type: ApiDeviceType.raceBoxMini),
-      ],
-    );
-    expect(find.text('Connected'), findsOneWidget);
-  });
-
-  testWidgets('an attempt in flight reads as connecting, not as a failure', (
-    WidgetTester tester,
-  ) async {
-    final FakeBluetoothService bluetooth = FakeBluetoothService()
-      ..connectGate = Completer<void>()
-      ..connectFailures['RACEBOX-3241059358'] = const BluetoothFailure(
-        BluetoothFailureReason.deviceNotFound,
-      );
-
-    await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
-    await tester.pumpAndSettle();
-    await tester.tap(_action('Connect'));
-    await tester.pump();
-
-    expect(find.text('Connecting'), findsOneWidget);
-    // The failure is already scripted, but it has not happened yet. Showing it
-    // now would have the driver reading about a different attempt.
-    expect(find.byType(RlNotice), findsNothing);
-
-    bluetooth.connectGate!.complete();
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('a device that could not be found says so, and nothing more', (
-    WidgetTester tester,
-  ) async {
-    // A scan that found nothing is the device being off, out of range, or in
-    // another car park. None of those are repaired by unpairing hardware that
-    // was never broken, so the screen states the fact and leaves Connect as
-    // the way to try again.
-    final FakeBluetoothService bluetooth = FakeBluetoothService()
-      ..connectFailures['RACEBOX-3241059358'] = const BluetoothFailure(
-        BluetoothFailureReason.deviceNotFound,
-      );
-
-    await tester.pumpWidget(_host(bluetooth: bluetooth));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text(
-        "Couldn't find that device nearby. Check it's powered on and in range.",
-      ),
-      findsOneWidget,
-    );
-    expect(_action('Connect'), findsOneWidget);
-    expect(find.textContaining('Bluetooth settings'), findsNothing);
-  });
-
-  group('Bluetooth off', () {
-    testWidgets('Connect still shows, and asks for the radio when pressed', (
-      WidgetTester tester,
-    ) async {
-      // The button is never taken away: a driver who has switched Bluetooth on
-      // since opening the screen has something to press, and one who has not
-      // is told why in a sheet rather than by a screen that rearranged itself.
-      final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..availabilityResult = BluetoothAvailability.adapterOff;
-
-      await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
-      await tester.pumpAndSettle();
-
-      await tester.tap(_action('Connect'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Bluetooth is off'), findsOneWidget);
-      expect(bluetooth.connectRequests, isEmpty);
-
-      await tester.tap(_button('Open settings'));
-      await tester.pumpAndSettle();
-
-      expect(bluetooth.openSettingsCount, 1);
-    });
-
-    testWidgets('the sheet never mentions forgetting the device', (
-      WidgetTester tester,
-    ) async {
-      // Neither a RaceBox nor a VEEPEAK bonds, so neither has a row in the
-      // phone's Bluetooth list to forget.
-      final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..availabilityResult = BluetoothAvailability.deniedForever;
-
-      await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
-      await tester.pumpAndSettle();
-
-      await tester.tap(_action('Connect'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Bluetooth access is off'), findsOneWidget);
-      expect(find.textContaining('forget'), findsNothing);
-    });
-
-    testWidgets('a permission never asked for is asked for, not deflected', (
-      WidgetTester tester,
-    ) async {
-      // First run. Sending a driver to Settings for a permission the system
-      // has never offered them is a dead end.
-      final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..availabilityResult = BluetoothAvailability.denied
-        ..requestResult = BluetoothAvailability.ready;
-
-      await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
-      await tester.pumpAndSettle();
-
-      await tester.tap(_action('Connect'));
-      await tester.pumpAndSettle();
-
-      expect(bluetooth.requestCount, 1);
-      expect(find.text('Bluetooth is off'), findsNothing);
-      expect(
-        bluetooth.connectRequests,
-        <({String hardwareId, ApiDeviceType type})>[
-          (hardwareId: 'RACEBOX-3241059358', type: ApiDeviceType.raceBoxMini),
-        ],
-      );
-    });
-  });
-
-  testWidgets(
     'it is about the box, and offers no way back up to its settings',
     (WidgetTester tester) async {
       await tester.pumpWidget(
@@ -388,9 +224,7 @@ void main() {
     },
   );
 
-  testWidgets('the actions run info, link, remove — in that order', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the actions are info, then remove', (WidgetTester tester) async {
     final FakeBluetoothService bluetooth = FakeBluetoothService()
       ..setLink('RACEBOX-3241059358', DeviceLinkState.connected);
 
@@ -401,7 +235,7 @@ void main() {
       tester
           .widgetList<DeviceActionRow>(find.byType(DeviceActionRow))
           .map((DeviceActionRow row) => row.label),
-      <String>['Device info', 'Disconnect', 'Pair again', 'Remove device'],
+      <String>['Device info', 'Remove device'],
     );
   });
 
@@ -410,7 +244,7 @@ void main() {
   ) async {
     // It is the one action here that takes something away, and it sits at the
     // end of a list of ordinary ones — a driver reaching for it should not
-    // have to read three labels to be sure which is which.
+    // have to read the others to be sure which is which.
     final FakeBluetoothService bluetooth = FakeBluetoothService()
       ..setLink('RACEBOX-3241059358', DeviceLinkState.connected);
 
@@ -424,12 +258,7 @@ void main() {
         ))
           row.label: row.isDestructive,
       },
-      <String, bool>{
-        'Device info': false,
-        'Disconnect': false,
-        'Pair again': false,
-        'Remove device': true,
-      },
+      <String, bool>{'Device info': false, 'Remove device': true},
     );
   });
 
@@ -452,7 +281,6 @@ void main() {
 
     expect(chevronIn('Device info'), findsOneWidget);
     expect(chevronIn('Remove device'), findsNothing);
-    expect(chevronIn('Disconnect'), findsNothing);
   });
 
   testWidgets('the facts are one tap away, not stacked under the hero', (
