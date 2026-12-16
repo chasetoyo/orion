@@ -79,6 +79,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         onTap: () => Navigator.of(context).push(SignUpScreen.route()),
       ),
       children: <Widget>[
+        // Leads the form, where the answer to "did that work" is read first.
+        if (formState.failure != null) ...<Widget>[
+          RlNotice(message: formState.failure!.describe(strings)),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         RlTextField(
           label: strings.authEmailLabel,
           hint: strings.authEmailHint,
@@ -118,10 +123,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
           ),
         ),
-        if (formState.failure != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          RlNotice(message: formState.failure!.describe(strings)),
-        ],
         const SizedBox(height: AppSpacing.xl),
         RlButton(
           label: strings.authSignInAction,

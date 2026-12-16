@@ -89,6 +89,9 @@ class AppStringsEn extends AppStrings {
   String get authForgotPasswordAction => 'Forgot password?';
 
   @override
+  String get authBackToSignInAction => 'Back to sign in';
+
+  @override
   String get authNoAccountPrompt => 'No account yet?';
 
   @override

@@ -96,6 +96,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         onTap: Navigator.of(context).pop,
       ),
       children: <Widget>[
+        if (formState.failure != null) ...<Widget>[
+          RlNotice(message: formState.failure!.describe(strings)),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         RlTextField(
           label: strings.authEmailLabel,
           hint: strings.authEmailHint,
@@ -131,10 +135,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           onChanged: (_) => _clearErrors(),
           onSubmitted: (_) => _submit(),
         ),
-        if (formState.failure != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          RlNotice(message: formState.failure!.describe(strings)),
-        ],
         const SizedBox(height: AppSpacing.xl),
         RlButton(
           label: strings.authSignUpAction,

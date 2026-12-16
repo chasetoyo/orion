@@ -247,6 +247,12 @@ abstract class AppStrings {
   /// **'Forgot password?'**
   String get authForgotPasswordAction;
 
+  /// No description provided for @authBackToSignInAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get authBackToSignInAction;
+
   /// No description provided for @authNoAccountPrompt.
   ///
   /// In en, this message translates to:
