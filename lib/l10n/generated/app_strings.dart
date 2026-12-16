@@ -3211,6 +3211,18 @@ abstract class AppStrings {
   /// **'OBD-II adapter'**
   String get devicesRoleVeepeak;
 
+  /// No description provided for @devicesConnectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get devicesConnectAction;
+
+  /// No description provided for @devicesDisconnectAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get devicesDisconnectAction;
+
   /// Row that starts the pairing flow for a kind of hardware nothing is paired for yet.
   ///
   /// In en, this message translates to:

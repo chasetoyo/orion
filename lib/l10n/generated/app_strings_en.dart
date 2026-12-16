@@ -1783,6 +1783,12 @@ class AppStringsEn extends AppStrings {
   String get devicesRoleVeepeak => 'OBD-II adapter';
 
   @override
+  String get devicesConnectAction => 'Connect';
+
+  @override
+  String get devicesDisconnectAction => 'Disconnect';
+
+  @override
   String devicesPairAction(String name) {
     return 'Pair $name';
   }

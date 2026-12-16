@@ -243,7 +243,7 @@ void main() {
     await shot(tester, 'devices_08_detail');
     expect(find.byType(DeviceDetailScreen), findsOneWidget);
     expect(find.text('Device info'), findsOneWidget);
-    expect(find.text('Connect'), findsNothing);
+    expect(find.text('Connect'), findsOneWidget);
     expect(find.text('Pair again'), findsNothing);
 
     await tester.tap(find.text('Remove device'));

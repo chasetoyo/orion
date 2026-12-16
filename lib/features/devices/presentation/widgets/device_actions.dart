@@ -17,9 +17,10 @@ import '../../../../widgets/rl_sheet.dart';
 import '../../application/device_connection_controller.dart';
 import '../../application/devices_controller.dart';
 import '../device_info_screen.dart';
+import 'bluetooth_gate.dart';
 import 'device_action_row.dart';
 
-/// Everything a driver can do about one paired device: read it
+/// Everything a driver can do about one paired device: read it, reach it,
 /// or let it go.
 ///
 /// Lives in its own widget because it is needed in three places now — the
@@ -69,6 +70,7 @@ class DeviceActions extends ConsumerWidget {
               onTap: () =>
                   Navigator.of(context).push(DeviceInfoScreen.route(device)),
             ),
+            _LinkRow(device: device, link: link, attempt: attempt),
             DeviceActionRow(
               icon: Icons.delete_outline_rounded,
               label: strings.devicesRemoveAction,
@@ -192,5 +194,56 @@ class _LinkFailure extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: RlNotice(message: failure.describe(context.strings)),
     );
+  }
+}
+
+/// Open the link, or close it — one row that reads back which of the two it
+/// is about to do.
+///
+/// It sits in the action list rather than above it as a button. The link is
+/// already reported by the card above, so a full-width gradient button
+/// underneath was a second, louder statement of the same state; as a row it is
+/// simply the thing you tap when the card says the link is down.
+class _LinkRow extends ConsumerWidget {
+  const _LinkRow({
+    required this.device,
+    required this.link,
+    required this.attempt,
+  });
+
+  final ApiDevice device;
+  final DeviceLinkState link;
+  final DeviceConnectAttempt attempt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final bool busy = attempt.inProgress || link == DeviceLinkState.connecting;
+
+    if (link.isConnected) {
+      return DeviceActionRow(
+        icon: Icons.link_off_rounded,
+        label: strings.devicesDisconnectAction,
+        onTap: () => ref
+            .read(deviceConnectionControllerProvider.notifier)
+            .disconnect(device.hardwareId),
+      );
+    }
+
+    return DeviceActionRow(
+      icon: Icons.bluetooth_rounded,
+      label: strings.devicesConnectAction,
+      isBusy: busy,
+      onTap: () => _connect(context, ref),
+    );
+  }
+
+  /// The radio is checked here rather than on the way in, so a screen that is
+  /// mostly a picture of some hardware stays a picture of some hardware.
+  Future<void> _connect(BuildContext context, WidgetRef ref) async {
+    if (!await ensureBluetoothReady(context, ref)) return;
+    await ref
+        .read(deviceConnectionControllerProvider.notifier)
+        .connect(device.hardwareId, device.deviceType);
   }
 }

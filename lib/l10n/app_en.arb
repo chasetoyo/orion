@@ -799,6 +799,8 @@
   "devicesRoleRaceBoxMini": "GPS lap timer",
   "devicesRoleVeepeak": "OBD-II adapter",
 
+  "devicesConnectAction": "Connect",
+  "devicesDisconnectAction": "Disconnect",
   "devicesPairAction": "Pair {name}",
   "@devicesPairAction": {
     "description": "Row that starts the pairing flow for a kind of hardware nothing is paired for yet.",
