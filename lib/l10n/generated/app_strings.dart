@@ -4879,6 +4879,48 @@ abstract class AppStrings {
   /// **'Coaching'**
   String get summaryCoaching;
 
+  /// No description provided for @summaryBestLapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get summaryBestLapTitle;
+
+  /// No description provided for @summaryBestLapOnLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap · Lap {number}'**
+  String summaryBestLapOnLap(int number);
+
+  /// No description provided for @summaryAllTimeBest.
+  ///
+  /// In en, this message translates to:
+  /// **'All-time best'**
+  String get summaryAllTimeBest;
+
+  /// No description provided for @summaryLapTimesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count} laps'**
+  String summaryLapTimesAll(int count);
+
+  /// No description provided for @summaryCoachingSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get summaryCoachingSeeAll;
+
+  /// Sum of the time available in every ranked segment, in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s to find across the lap'**
+  String summaryCoachingHeadline(String seconds);
+
+  /// No description provided for @summaryCoachingBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Against your own best through each segment'**
+  String get summaryCoachingBasis;
+
   /// No description provided for @summaryMoreOptions.
   ///
   /// In en, this message translates to:

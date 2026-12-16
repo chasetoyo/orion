@@ -12,8 +12,8 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
+import '../../../services/api/models/session_scoring.dart';
 import '../../../services/database/stored_session.dart';
-import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
@@ -25,14 +25,17 @@ import '../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../settings/application/units_controller.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
+import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
 import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
 import '../application/sessions_providers.dart';
 import 'lap_times_screen.dart';
-import 'session_scores_screen.dart';
-import 'session_segments_screen.dart';
+import 'widgets/coaching_teaser.dart';
 import 'widgets/free_drive_card.dart';
+import 'widgets/lap_gap_chart.dart';
+import 'widgets/score_summary_card.dart';
+import 'widgets/summary_section_header.dart';
 
 /// A session's scored summary: where it was, how quick, and the way in to the
 /// score, the laps and the coaching.
@@ -212,9 +215,9 @@ class _SummaryBody extends ConsumerWidget {
           child: Stack(
             children: <Widget>[
               ListView(
-                padding: EdgeInsets.only(
+                padding: const EdgeInsets.only(
                   top: AppSpacing.lg,
-                  bottom: scored ? _ctaClearance(context) : AppSpacing.xxl,
+                  bottom: AppSpacing.xxl,
                 ),
                 children: <Widget>[
                   Padding(
@@ -232,6 +235,10 @@ class _SummaryBody extends ConsumerWidget {
                         const SizedBox(height: AppSpacing.lg),
                         _Hero(session: session),
                         const SizedBox(height: AppSpacing.lg),
+                        if (scored) ...<Widget>[
+                          _BestLapCard(sessionId: sessionId, summary: summary),
+                          const SizedBox(height: AppSpacing.md),
+                        ],
                         switch (summary) {
                           null => _Unscored(session: session),
                           // Decided by the server's own `no_laps` reason rather than
@@ -249,37 +256,28 @@ class _SummaryBody extends ConsumerWidget {
                             units: units,
                           ),
                         },
+                        if (scored) ...<Widget>[
+                          const SizedBox(height: AppSpacing.lg),
+                          ScoreSummaryCard(
+                            sessionId: sessionId,
+                            summary: summary,
+                          ),
+                          const SizedBox(height: AppSpacing.section),
+                          _LapTimesSection(sessionId: sessionId),
+                          const SizedBox(height: AppSpacing.section),
+                          CoachingTeaser(sessionId: sessionId),
+                        ],
                       ],
                     ),
                   ),
-                  if (scored)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.page,
-                        AppSpacing.md,
-                        AppSpacing.page,
-                        0,
-                      ),
-                      child: _NavRows(sessionId: sessionId, summary: summary),
-                    ),
                 ],
               ),
-              if (scored)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: _LapTimesBar(sessionId: sessionId),
-                ),
             ],
           ),
         ),
       ],
     );
   }
-
-  static double _ctaClearance(BuildContext context) =>
-      _LapTimesBar.height + MediaQuery.paddingOf(context).bottom;
 
   Future<void> _showMenu(BuildContext context, WidgetRef ref) async {
     final _MenuChoice? choice = await showRlSheet<_MenuChoice>(
@@ -399,8 +397,6 @@ class _Heading extends StatelessWidget {
         ? null
         : DateFormatting.dayOfWeekDate(started, strings.localeName);
     final String context_ = <String>[?date, ?layout].join(' · ');
-    final LapTime? best = session.summary?.bestLap;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -411,26 +407,6 @@ class _Heading extends StatelessWidget {
               color: palette.inkMuted,
             ),
           ),
-        if (best != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: <Widget>[
-              Text(
-                best.label,
-                style: AppTypography.numeric(size: 32, color: palette.ink),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                strings.summaryBestLapLabel,
-                style: context.typography.bodyMedium?.copyWith(
-                  color: palette.inkMuted,
-                ),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }
@@ -562,77 +538,169 @@ class _StatCell extends StatelessWidget {
   }
 }
 
-/// The score and coaching, as one card. The primary action, lap times, is
-/// pinned to the bottom of the screen where a thumb rests.
-class _NavRows extends StatelessWidget {
-  const _NavRows({required this.sessionId, required this.summary});
+/// The best lap, and how far it sits from the two laps worth chasing: the
+/// driver's own best at this layout, and the optimal lap stitched from the
+/// session's quickest segments.
+class _BestLapCard extends ConsumerWidget {
+  const _BestLapCard({required this.sessionId, required this.summary});
 
   final String sessionId;
   final StoredSessionSummary summary;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final LapTime? best = summary.bestLap;
+    if (best == null) return const SizedBox.shrink();
+
     final AppStrings strings = context.strings;
-    final double? score = summary.scoreOverall;
-    return RlGroup(
-      children: <Widget>[
-        RlListRow(
-          label: strings.summaryDriverScore,
-          glyph: RlGlyphs.gauge,
-          value: score?.toStringAsFixed(1),
-          onTap: () =>
-              Navigator.of(context).push(SessionScoresScreen.route(sessionId)),
+    final AppPalette palette = context.palette;
+    final StoredLap? bestLap = LapAnalysis.bestAndWorstLap(
+      ref.watch(sessionLapsProvider(sessionId)).valueOrNull ??
+          const <StoredLap>[],
+    ).best;
+    // A scaled reference came from another car, so it is not a lap this
+    // driver has set here and does not belong under "all-time best".
+    final LapTime? allTime =
+        summary.paceReferenceSource == PaceReferenceSource.personalBestVehicle
+        ? summary.paceReference
+        : null;
+    final LapTime? optimal = summary.theoreticalBest;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg + AppSpacing.xxs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              bestLap == null
+                  ? strings.summaryBestLapTitle
+                  : strings.summaryBestLapOnLap(bestLap.lapNumber),
+              style: context.typography.bodyMedium?.copyWith(
+                color: palette.inkMuted,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              best.label,
+              style: AppTypography.numeric(
+                size: 34,
+                color: palette.ink,
+                weight: FontWeight.w800,
+              ),
+            ),
+            if (allTime != null)
+              _GapRow(
+                label: strings.summaryAllTimeBest,
+                time: allTime,
+                gapMs: best.differenceTo(allTime),
+              ),
+            if (optimal != null)
+              _GapRow(
+                label: strings.sessionSummaryOptimalLap,
+                time: optimal,
+                gapMs: optimal.differenceTo(best),
+              ),
+          ],
         ),
-        RlListRow(
-          label: strings.summaryCoaching,
-          glyph: RlGlyphs.trend,
-          onTap: () => Navigator.of(
-            context,
-          ).push(SessionSegmentsScreen.route(sessionId)),
-        ),
-      ],
+      ),
     );
   }
 }
 
-/// Lap times, pinned over the bottom of the page. Content fades out beneath it
-/// rather than being cut by a hard edge.
-class _LapTimesBar extends StatelessWidget {
-  const _LapTimesBar({required this.sessionId});
+/// One benchmark and the signed gap to it: red when the lap is slower than the
+/// benchmark, green when the benchmark is the quicker one still on offer.
+class _GapRow extends StatelessWidget {
+  const _GapRow({required this.label, required this.time, required this.gapMs});
 
-  static const double height = 54 + AppSpacing.md + AppSpacing.lg;
+  final String label;
+  final LapTime time;
 
-  final String sessionId;
+  /// Positive means the best lap is slower than the benchmark; negative means
+  /// the benchmark is faster than the best lap, so time is still available.
+  final int gapMs;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[palette.canvas.withValues(alpha: 0), palette.canvas],
-          stops: const <double>[0, 0.35],
+    final bool slower = gapMs > 0;
+    final String sign = slower ? '+' : '\u2212';
+    final String gap = '$sign${(gapMs.abs() / 1000).toStringAsFixed(3)}';
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: palette.hairline)),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: AppSpacing.md),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.lg,
-            AppSpacing.page,
-            0,
-          ),
-          child: RlButton(
-            label: context.strings.summaryLapTimes,
-            onPressed: () =>
-                Navigator.of(context).push(LapTimesScreen.route(sessionId)),
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  label,
+                  style: context.typography.bodyMedium?.copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+              ),
+              Text(
+                time.label,
+                style: AppTypography.numeric(
+                  size: 17,
+                  color: palette.ink,
+                  weight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Text(
+                gap,
+                style: AppTypography.numeric(
+                  size: 14,
+                  color: slower ? palette.danger : palette.success,
+                  weight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The gap-to-best bars, with the full lap table one tap away.
+class _LapTimesSection extends ConsumerWidget {
+  const _LapTimesSection({required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<StoredLap> laps =
+        ref.watch(sessionLapsProvider(sessionId)).valueOrNull ??
+        const <StoredLap>[];
+    if (laps.isEmpty) return const SizedBox.shrink();
+
+    final BestAndWorstLap bestWorst = LapAnalysis.bestAndWorstLap(laps);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SummarySectionHeader(
+          title: context.strings.summaryLapTimes,
+          actionLabel: context.strings.summaryLapTimesAll(laps.length),
+          onAction: () =>
+              Navigator.of(context).push(LapTimesScreen.route(sessionId)),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        LapGapChart(laps: laps, best: bestWorst.best),
+      ],
     );
   }
 }

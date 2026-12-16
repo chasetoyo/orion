@@ -80,23 +80,7 @@ class _Overall extends StatelessWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? overall = summary.scoreOverall;
-    final ({SessionScore strongest, SessionScore weakest})? contrast =
-        scoreContrast(summary);
-
-    String trait(SessionScore score) => switch (score) {
-      SessionScore.pace => strings.scoreTraitPace,
-      SessionScore.consistency => strings.scoreTraitConsistency,
-      SessionScore.control => strings.scoreTraitControl,
-      SessionScore.improvement => strings.scoreTraitImprovement,
-      SessionScore.overall => '',
-    };
-
-    final String headline = contrast == null
-        ? strings.scoreHeadlineEven
-        : strings.scoreHeadline(
-            _capitalise(trait(contrast.strongest)),
-            trait(contrast.weakest),
-          );
+    final String headline = scoreHeadline(strings, summary);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -107,7 +91,7 @@ class _Overall extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg + AppSpacing.xxs),
         child: Row(
           children: <Widget>[
-            _Ring(value: overall),
+            ScoreRing(value: overall),
             const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: overall == null
@@ -132,7 +116,7 @@ class _Overall extends StatelessWidget {
                           ),
                         ),
                         if (previous case final double before)
-                          _SinceLastVisit(delta: overall - before),
+                          ScoreSinceLastVisit(delta: overall - before),
                       ],
                     ),
             ),
@@ -141,15 +125,36 @@ class _Overall extends StatelessWidget {
       ),
     );
   }
+}
 
-  static String _capitalise(String text) =>
-      text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+/// The one-line verdict on a session's score, e.g. "Quick, not consistent":
+/// its strongest trait against its weakest.
+String scoreHeadline(AppStrings strings, StoredSessionSummary summary) {
+  final ({SessionScore strongest, SessionScore weakest})? contrast =
+      scoreContrast(summary);
+  if (contrast == null) return strings.scoreHeadlineEven;
+
+  String trait(SessionScore score) => switch (score) {
+    SessionScore.pace => strings.scoreTraitPace,
+    SessionScore.consistency => strings.scoreTraitConsistency,
+    SessionScore.control => strings.scoreTraitControl,
+    SessionScore.improvement => strings.scoreTraitImprovement,
+    SessionScore.overall => '',
+  };
+
+  final String strong = trait(contrast.strongest);
+  return strings.scoreHeadline(
+    strong.isEmpty
+        ? strong
+        : '${strong[0].toUpperCase()}${strong.substring(1)}',
+    trait(contrast.weakest),
+  );
 }
 
 /// "↗ 0.6 since your last visit": which way the overall moved, and by how
 /// much, against the previous scored session at this layout.
-class _SinceLastVisit extends StatelessWidget {
-  const _SinceLastVisit({required this.delta});
+class ScoreSinceLastVisit extends StatelessWidget {
+  const ScoreSinceLastVisit({required this.delta, super.key});
 
   final double delta;
 
@@ -189,19 +194,29 @@ class _SinceLastVisit extends StatelessWidget {
   }
 }
 
-class _Ring extends StatelessWidget {
-  const _Ring({required this.value});
+class ScoreRing extends StatelessWidget {
+  const ScoreRing({
+    required this.value,
+    this.dimension = 68,
+    this.stroke = 6,
+    this.numeralSize = 22,
+    super.key,
+  });
 
   final double? value;
+  final double dimension;
+  final double stroke;
+  final double numeralSize;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final double? v = value;
     return SizedBox.square(
-      dimension: 68,
+      dimension: dimension,
       child: CustomPaint(
-        painter: _RingPainter(
+        painter: ScoreRingPainter(
+          stroke: stroke,
           fraction: v == null ? 0 : (v / 10).clamp(0.0, 1.0),
           color: v == null ? palette.hairline : RlScoreChip.tone(palette, v),
           track: palette.hairline,
@@ -209,7 +224,11 @@ class _Ring extends StatelessWidget {
         child: Center(
           child: Text(
             v == null ? '—' : v.toStringAsFixed(1),
-            style: AppTypography.numeric(size: 22, color: palette.ink),
+            style: AppTypography.numeric(
+              size: numeralSize,
+              color: palette.ink,
+              weight: dimension > 80 ? FontWeight.w800 : FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -217,8 +236,9 @@ class _Ring extends StatelessWidget {
   }
 }
 
-class _RingPainter extends CustomPainter {
-  const _RingPainter({
+class ScoreRingPainter extends CustomPainter {
+  const ScoreRingPainter({
+    required this.stroke,
     required this.fraction,
     required this.color,
     required this.track,
@@ -228,14 +248,14 @@ class _RingPainter extends CustomPainter {
   final Color color;
   final Color track;
 
-  static const double _stroke = 6;
+  final double stroke;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Rect rect = (Offset.zero & size).deflate(_stroke / 2);
+    final Rect rect = (Offset.zero & size).deflate(stroke / 2);
     final Paint base = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = _stroke
+      ..strokeWidth = stroke
       ..color = track;
     canvas.drawArc(rect, 0, math.pi * 2, false, base);
     if (fraction <= 0) return;
@@ -251,8 +271,11 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.fraction != fraction || old.color != color || old.track != track;
+  bool shouldRepaint(ScoreRingPainter old) =>
+      old.stroke != stroke ||
+      old.fraction != fraction ||
+      old.color != color ||
+      old.track != track;
 }
 
 class _ScoreRow extends StatelessWidget {

@@ -2782,6 +2782,34 @@ class AppStringsEn extends AppStrings {
   String get summaryCoaching => 'Coaching';
 
   @override
+  String get summaryBestLapTitle => 'Best lap';
+
+  @override
+  String summaryBestLapOnLap(int number) {
+    return 'Best lap · Lap $number';
+  }
+
+  @override
+  String get summaryAllTimeBest => 'All-time best';
+
+  @override
+  String summaryLapTimesAll(int count) {
+    return 'All $count laps';
+  }
+
+  @override
+  String get summaryCoachingSeeAll => 'See all';
+
+  @override
+  String summaryCoachingHeadline(String seconds) {
+    return '${seconds}s to find across the lap';
+  }
+
+  @override
+  String get summaryCoachingBasis =>
+      'Against your own best through each segment';
+
+  @override
   String get summaryMoreOptions => 'More options';
 
   @override
