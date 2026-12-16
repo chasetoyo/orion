@@ -46,25 +46,32 @@ class AuthLayout extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    // A screen you can leave leads with the way out, sitting
-                    // as close to the top as the safe area allows; the one you
-                    // land on leads with the product, which wants room around
-                    // it.
+                    // A screen you can leave leads with the way out, on the
+                    // title's own row; the one you land on leads with the
+                    // product, which wants room around it.
                     if (onBack != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.xs),
-                      _BackLink(onTap: onBack!),
+                      Row(
+                        children: <Widget>[
+                          RlIconButton(
+                            icon: const RlGlyph(RlGlyphs.chevronLeft),
+                            semanticLabel: MaterialLocalizations.of(
+                              context,
+                            ).backButtonTooltip,
+                            onPressed: onBack,
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(child: _Title(title)),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
                     ] else ...<Widget>[
                       const SizedBox(height: AppSpacing.xl),
                       const RlEntrance(child: RlLogoMark(size: 40)),
+                      const SizedBox(height: AppSpacing.xl + AppSpacing.md),
+                      _Title(title),
+                      const SizedBox(height: AppSpacing.sm),
                     ],
-                    const SizedBox(height: AppSpacing.xl + AppSpacing.md),
-                    Text(
-                      title,
-                      style: context.typography.headlineLarge?.copyWith(
-                        fontSize: 32,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
                     Text(
                       subtitle,
                       style: context.typography.bodyLarge?.copyWith(
@@ -113,20 +120,16 @@ void revealFieldError(GlobalKey field) {
   });
 }
 
-class _BackLink extends StatelessWidget {
-  const _BackLink({required this.onTap});
+class _Title extends StatelessWidget {
+  const _Title(this.text);
 
-  final VoidCallback onTap;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: RlIconButton(
-        icon: const RlGlyph(RlGlyphs.chevronLeft),
-        semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
-        onPressed: onTap,
-      ),
+    return Text(
+      text,
+      style: context.typography.headlineLarge?.copyWith(fontSize: 32),
     );
   }
 }

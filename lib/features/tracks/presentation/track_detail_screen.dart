@@ -285,8 +285,10 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
 
     return RlScaffold(
       appBar: RlAppBar(
-        title: '',
-        showTitle: false,
+        title: track.name,
+        eyebrow: track.isMine
+            ? strings.trackCreatedByYou
+            : TrackDetailScreen.eyebrowOf(track, strings),
         showBackButton: true,
         actions: <Widget>[
           RlIconButton(
@@ -317,15 +319,7 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.lg,
-              AppSpacing.page,
-              AppSpacing.lg,
-            ),
-            child: _Title(track: track),
-          ),
+          const SizedBox(height: AppSpacing.lg),
           if (removal != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -376,66 +370,6 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
 }
 
 enum _MenuChoice { editLayout, addLayout, editTrack, delete }
-
-class _Title extends StatelessWidget {
-  const _Title({required this.track});
-
-  final StoredTrack track;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final TextStyle? muted = context.typography.bodyMedium?.copyWith(
-      color: palette.inkMuted,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(track.name, style: context.typography.headlineLarge),
-        const SizedBox(height: AppSpacing.xs),
-        if (track.isMine)
-          Row(
-            children: <Widget>[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.accentWash,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(AppRadii.sm),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: AppSpacing.xxs,
-                  ),
-                  child: Text(
-                    strings.trackYourTrack,
-                    style: context.typography.labelSmall?.copyWith(
-                      color: palette.accent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Flexible(
-                child: Text(
-                  strings.trackCreatedByYou,
-                  style: muted,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          )
-        else
-          Text(TrackDetailScreen.eyebrowOf(track, strings), style: muted),
-      ],
-    );
-  }
-}
 
 /// Which layout is showing, and what can be done to it.
 class _LayoutCard extends StatelessWidget {

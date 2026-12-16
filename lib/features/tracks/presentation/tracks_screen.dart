@@ -5,11 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_empty_state.dart';
-import '../../../widgets/rl_fab.dart';
 import '../../../widgets/rl_glyph.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
@@ -72,98 +73,93 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
       visibleTracksProvider,
     );
 
-    return RlFabLayer(
-      // Not in the shell's app bar, which is shared by all three tabs, and not
-      // beside the filter chip, where it competed with search for a strip of
-      // header that is already full. Drawing a track is this tab's one primary
-      // action, so it gets the corner to itself.
-      fab: RlFab(
-        icon: Icons.add_rounded,
-        semanticLabel: strings.trackEditorAction,
-        onPressed: () => _draw(context),
+    return RlRevealHeader(
+      header: TabHeader(
+        title: strings.tracksTitle,
+        // The tab's one primary action lives on the title row, beside the
+        // name it acts on, instead of floating over the list.
+        trailing: RlIconButton(
+          icon: RlGlyph(RlGlyphs.plus, color: context.palette.ink),
+          semanticLabel: strings.trackEditorAction,
+          onPressed: () => _draw(context),
+        ),
       ),
-      child: RlRevealHeader(
-        header: TabHeader(title: strings.tracksTitle),
-        headerHeight: 72,
-        height: 48,
-        controls: Row(
-          children: <Widget>[
-            Expanded(
-              child: RlSearchField(
-                hint: strings.tracksSearchHint,
-                value: filters.query,
-                clearSemanticLabel: strings.tracksSearchClear,
-                onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
-              ),
+      headerHeight: 72,
+      height: 48,
+      controls: Row(
+        children: <Widget>[
+          Expanded(
+            child: RlSearchField(
+              hint: strings.tracksSearchHint,
+              value: filters.query,
+              clearSemanticLabel: strings.tracksSearchClear,
+              onChanged: ref.read(trackFiltersProvider.notifier).setQuery,
             ),
-            const SizedBox(width: AppSpacing.sm),
-            TabFilterButton(
-              semanticLabel: strings.tracksSortFilterAction,
-              active: filters.activeCount > 0,
-              onPressed: () => showTrackFilterSheet(context),
-            ),
-          ],
-        ),
-        child: CustomScrollView(
-          // RlRefreshControl needs genuine overscroll to trigger, which the
-          // default ClampingScrollPhysics on Android never produces — see the
-          // warning on RlRefreshControl itself.
-          physics: const BouncingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics(),
           ),
-          slivers: <Widget>[
-            RlRefreshControl(
-              onRefresh: () => ref
-                  .read(trackSyncControllerProvider.notifier)
-                  .refreshManually(),
-            ),
-
-            RlRevealHeader.spacer(48),
-
-            if (sync.failure != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                    left: AppSpacing.gutter,
-                    right: AppSpacing.gutter,
-                    bottom: AppSpacing.gutter,
-                  ),
-                  child: RlNotice(message: strings.errorNetwork),
-                ),
-              ),
-
-            ...listings.when(
-              loading: () => <Widget>[
-                const SliverFillRemaining(child: SizedBox()),
-              ],
-              error: (Object error, StackTrace _) => <Widget>[
-                RlSliverEmptyState(
-                  child: RlEmptyState(
-                    glyph: RlGlyphs.track,
-                    title: strings.errorTitle,
-                    message: strings.errorUnknown,
-                  ),
-                ),
-              ],
-              data: (List<TrackListing> tracks) => _slivers(
-                tracks: tracks,
-                filters: filters,
-                sync: sync,
-                units: units,
-                strings: strings,
-              ),
-            ),
-
-            // Clears the floating action button and the floating tab bar below
-            // it — both sit over the body rather than docking to it — so the
-            // last row in the list is still readable and tappable.
-            SliverPadding(
-              padding: EdgeInsets.only(
-                bottom: RlTabBar.reservedHeight(context) + RlFab.diameter,
-              ),
-            ),
-          ],
+          const SizedBox(width: AppSpacing.sm),
+          TabFilterButton(
+            semanticLabel: strings.tracksSortFilterAction,
+            active: filters.activeCount > 0,
+            onPressed: () => showTrackFilterSheet(context),
+          ),
+        ],
+      ),
+      child: CustomScrollView(
+        // RlRefreshControl needs genuine overscroll to trigger, which the
+        // default ClampingScrollPhysics on Android never produces — see the
+        // warning on RlRefreshControl itself.
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
+        slivers: <Widget>[
+          RlRefreshControl(
+            onRefresh: () => ref
+                .read(trackSyncControllerProvider.notifier)
+                .refreshManually(),
+          ),
+
+          RlRevealHeader.spacer(48),
+
+          if (sync.failure != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.gutter,
+                  right: AppSpacing.gutter,
+                  bottom: AppSpacing.gutter,
+                ),
+                child: RlNotice(message: strings.errorNetwork),
+              ),
+            ),
+
+          ...listings.when(
+            loading: () => <Widget>[
+              const SliverFillRemaining(child: SizedBox()),
+            ],
+            error: (Object error, StackTrace _) => <Widget>[
+              RlSliverEmptyState(
+                child: RlEmptyState(
+                  glyph: RlGlyphs.track,
+                  title: strings.errorTitle,
+                  message: strings.errorUnknown,
+                ),
+              ),
+            ],
+            data: (List<TrackListing> tracks) => _slivers(
+              tracks: tracks,
+              filters: filters,
+              sync: sync,
+              units: units,
+              strings: strings,
+            ),
+          ),
+
+          // Clears the floating tab bar, which sits over the body rather than
+          // docking to it, so the last row stays readable and tappable.
+          SliverPadding(
+            padding: EdgeInsets.only(bottom: RlTabBar.reservedHeight(context)),
+          ),
+        ],
       ),
     );
   }
