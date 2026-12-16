@@ -68,7 +68,9 @@ void main() {
 
     expect(find.text('Dale Fisher'), findsOneWidget);
     expect(find.byType(RlAvatar), findsOneWidget);
-    expect(find.text('Signed in as driver@example.com'), findsOneWidget);
+    // The email is an account credential, not an identity: not in the menu.
+    expect(find.textContaining('driver@example.com'), findsNothing);
+    expect(find.textContaining('Signed in as'), findsNothing);
     for (final String label in <String>[
       'Profile',
       'Devices',

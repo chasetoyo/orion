@@ -99,12 +99,6 @@
   "menuLeaderboard": "Leaderboard",
   "menuAbout": "About",
   "menuSignedOutName": "Your profile",
-  "menuSignedInAs": "Signed in as {email}",
-  "@menuSignedInAs": {
-    "placeholders": {
-      "email": { "type": "String" }
-    }
-  },
 
   "tracksTitle": "Tracks",
   "tracksEmptyTitle": "No tracks yet",

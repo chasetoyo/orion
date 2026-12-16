@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/features/devices/presentation/devices_screen.dart';
 import 'package:orion/features/history/presentation/history_screen.dart';
 import 'package:orion/features/profile/presentation/profile_screen.dart';
 import 'package:orion/features/settings/presentation/about_settings_screen.dart';
@@ -96,7 +97,7 @@ void main() {
                 'weight_kg': 78,
                 'birthday': '1994-03-14',
               },
-              ApiEndpoints.devices: <String, Object?>{},
+              ApiEndpoints.devices: <Object?>[],
               ApiEndpoints.tracks: <String, Object?>{},
               ApiEndpoints.sessions: <String, Object?>{},
               ApiEndpoints.sessionChanges: <String, Object?>{},
@@ -124,7 +125,7 @@ void main() {
     await shot(tester, 'menu_01_drawer');
 
     expect(find.text('Chase Toyo'), findsOneWidget);
-    expect(find.text('Signed in as chase@example.com'), findsOneWidget);
+    expect(find.textContaining('chase@example.com'), findsNothing);
     for (final String label in <String>[
       'Profile',
       'Devices',
@@ -135,6 +136,17 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('Coming soon'), findsOneWidget);
+
+    // Devices opens its own screen and comes back to the tab.
+    await tester.tap(find.text('Devices'));
+    await tester.pump(const Duration(milliseconds: 900));
+    await binding.takeScreenshot('menu_00_devices');
+    expect(find.byType(DevicesScreen), findsOneWidget);
+    await tester.tap(find.byType(RlIconButton).first);
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeShell), findsOneWidget);
+    await openDrawer(tester);
 
     // Leaderboard is a placeholder: a tap changes nothing.
     await tester.tap(find.text('Leaderboard'));

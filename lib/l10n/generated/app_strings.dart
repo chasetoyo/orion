@@ -565,12 +565,6 @@ abstract class AppStrings {
   /// **'Your profile'**
   String get menuSignedOutName;
 
-  /// No description provided for @menuSignedInAs.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in as {email}'**
-  String menuSignedInAs(String email);
-
   /// No description provided for @tracksTitle.
   ///
   /// In en, this message translates to:

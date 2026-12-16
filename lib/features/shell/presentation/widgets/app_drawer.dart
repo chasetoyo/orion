@@ -140,8 +140,9 @@ class _MenuCard extends StatelessWidget {
 
 /// Who is signed in, at the top of the drawer.
 ///
-/// The photo and the driver's name, with the account's email beneath, and the
-/// whole block leads to the profile.
+/// The photo and the driver's name, not their email address. An email is an
+/// account credential, not an identity, so it stays out of the menu. The whole
+/// block leads to the profile.
 ///
 /// The profile arrives over the network, so there are three states and they
 /// are kept distinct on purpose:
@@ -201,15 +202,6 @@ class _DrawerIdentity extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (fallbackEmail != null) ...<Widget>[
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            strings.menuSignedInAs(fallbackEmail!),
-                            style: context.typography.bodySmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
                       ],
               ),
             ),

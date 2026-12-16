@@ -269,11 +269,6 @@ class AppStringsEn extends AppStrings {
   String get menuSignedOutName => 'Your profile';
 
   @override
-  String menuSignedInAs(String email) {
-    return 'Signed in as $email';
-  }
-
-  @override
   String get tracksTitle => 'Tracks';
 
   @override
