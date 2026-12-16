@@ -13,7 +13,6 @@ import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
-import '../../../widgets/rl_pinned_header.dart';
 import '../../../widgets/rl_refresh_control.dart';
 import '../../../widgets/rl_reveal_header.dart';
 import '../../../widgets/rl_search_field.dart';
@@ -84,7 +83,8 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
         onPressed: () => _draw(context),
       ),
       child: RlRevealHeader(
-        top: 72,
+        header: TabHeader(title: strings.tracksTitle),
+        headerHeight: 72,
         height: 48,
         controls: Row(
           children: <Widget>[
@@ -116,14 +116,6 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
               onRefresh: () => ref
                   .read(trackSyncControllerProvider.notifier)
                   .refreshManually(),
-            ),
-
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: RlPinnedHeaderDelegate(
-                height: 72,
-                child: TabHeader(title: strings.tracksTitle),
-              ),
             ),
 
             RlRevealHeader.spacer(48),
