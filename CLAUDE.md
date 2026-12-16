@@ -217,6 +217,11 @@ dart format .                    # before every flutter test / flutter analyze /
 flutter analyze                  # must be clean; warnings are not acceptable
 flutter test
 flutter run --dart-define-from-file=config/dev.json
+
+# integration tests: fakes by default, or the real Perseus and auth emulator
+flutter drive --driver=test_driver/integration_test.dart \
+  --target=integration_test/auth_flow_test.dart -d <device> \
+  [--dart-define-from-file=config/test.json]   # copy config/test.json.example
 ```
 
 `flutter analyze` clean and `flutter test` green are the bar for any change.

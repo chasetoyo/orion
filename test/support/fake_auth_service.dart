@@ -11,9 +11,17 @@ import 'package:orion/services/auth/auth_user.dart';
 /// nothing from Firebase. Push failures with [nextFailure] to exercise error
 /// paths.
 class FakeAuthService implements AuthService {
-  FakeAuthService({AuthUser? initialUser}) : _user = initialUser {
+  FakeAuthService({
+    AuthUser? initialUser,
+    this.verifiedEmails = const <String>{},
+  }) : _user = initialUser {
     _controller.add(_user);
   }
+
+  /// Emails whose accounts are already confirmed, so signing in as one lands
+  /// in the app rather than on the confirmation screen. Anyone else — every
+  /// sign-up included — starts unconfirmed.
+  final Set<String> verifiedEmails;
 
   final StreamController<AuthUser?> _controller =
       StreamController<AuthUser?>.broadcast();
@@ -126,7 +134,11 @@ class FakeAuthService implements AuthService {
   Result<AuthUser> _authenticate(String email) {
     final AppFailure? failure = _takeFailure();
     if (failure != null) return Err<AuthUser>(failure);
-    final AuthUser user = AuthUser(id: 'uid-1', email: email.trim());
+    final AuthUser user = AuthUser(
+      id: 'uid-1',
+      email: email.trim(),
+      isEmailVerified: verifiedEmails.contains(email.trim()),
+    );
     _user = user;
     _controller.add(user);
     return Ok<AuthUser>(user);

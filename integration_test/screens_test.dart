@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:orion/app.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
@@ -13,6 +12,7 @@ import 'package:orion/services/location/location_providers.dart';
 import '../test/support/fake_auth_service.dart';
 import '../test/support/fake_session_store.dart';
 import '../test/support/fake_track_store.dart';
+import 'support/live_server.dart';
 
 /// Walks the signed-in shell on a real simulator, screenshotting each tab.
 /// Run with `flutter drive` — see test_driver/integration_test.dart.
@@ -21,28 +21,27 @@ void main() {
       IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('screenshot each shell tab', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: <Override>[
-          authServiceProvider.overrideWithValue(
-            FakeAuthService(
-              initialUser: const AuthUser(
-                id: 'uid-1',
-                email: 'driver@example.com',
-                displayName: 'Test Driver',
-                isEmailVerified: true,
-              ),
+    await pumpOrionApp(
+      tester,
+      mock: <Override>[
+        authServiceProvider.overrideWithValue(
+          FakeAuthService(
+            initialUser: const AuthUser(
+              id: 'uid-1',
+              email: 'driver@example.com',
+              displayName: 'Test Driver',
+              isEmailVerified: true,
             ),
           ),
-          keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
-          trackStoreProvider.overrideWithValue(FakeTrackStore()),
-          sessionStoreProvider.overrideWithValue(FakeSessionStore()),
-          locationServiceProvider.overrideWithValue(FakeLocationService()),
-        ],
-        child: const OrionApp(),
-      ),
+        ),
+        keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+        trackStoreProvider.overrideWithValue(FakeTrackStore()),
+        sessionStoreProvider.overrideWithValue(FakeSessionStore()),
+      ],
+      always: <Override>[
+        locationServiceProvider.overrideWithValue(FakeLocationService()),
+      ],
     );
-    await tester.pumpAndSettle();
     expect(find.byType(HomeShell), findsOneWidget);
 
     await binding.convertFlutterSurfaceToImage();
