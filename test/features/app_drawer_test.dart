@@ -7,6 +7,7 @@ import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/profile/presentation/profile_screen.dart';
 import 'package:orion/features/shell/presentation/widgets/app_drawer.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/auth/auth_providers.dart';
@@ -67,10 +68,48 @@ void main() {
 
     expect(find.text('Dale Fisher'), findsOneWidget);
     expect(find.byType(RlAvatar), findsOneWidget);
-    // No account line under the name, and no way into the profile from here:
-    // profile editing lives in settings.
-    expect(find.textContaining('Signed in as'), findsNothing);
-    expect(find.text('Profile'), findsNothing);
+    expect(find.text('Signed in as driver@example.com'), findsOneWidget);
+    for (final String label in <String>[
+      'Profile',
+      'Devices',
+      'Leaderboard',
+      'Settings',
+      'Sign out',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.text('Coming soon'), findsOneWidget);
+  });
+
+  for (final String target in <String>['Profile', 'Dale Fisher']) {
+    testWidgets('tapping "$target" opens the profile', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(<Object?>[_userJson(), _profileJson(), _profileJson()]),
+      );
+      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(target));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProfileScreen), findsOneWidget);
+    });
+  }
+
+  testWidgets('leaderboard is a placeholder and does nothing', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(<Object?>[_userJson(), _profileJson()]));
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Leaderboard'));
+    await tester.pumpAndSettle();
+
+    // The drawer is still open: nothing was pushed and nothing closed it.
+    expect(find.text('Settings'), findsOneWidget);
   });
 
   testWidgets('falls back to the email before the profile arrives', (

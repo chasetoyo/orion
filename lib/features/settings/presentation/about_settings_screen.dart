@@ -10,6 +10,7 @@ import '../../../services/app_info/app_info_providers.dart';
 import '../../../services/app_info/app_info_service.dart';
 import '../../../services/links/link_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_logo.dart';
 import '../../../widgets/rl_scaffold.dart';
 import 'widgets/settings_link_row.dart';
 import 'widgets/settings_list.dart';
@@ -48,7 +49,7 @@ class AboutSettingsScreen extends ConsumerWidget {
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsAbout, showBackButton: true),
       body: SettingsList(
-        footer: _AboutFooter(appInfo: appInfo),
+        header: _AboutHeader(appInfo: appInfo),
         children: <Widget>[
           SettingsLinkRow(
             label: strings.settingsAboutLegalNotice,
@@ -77,9 +78,9 @@ class AboutSettingsScreen extends ConsumerWidget {
   }
 }
 
-/// App name and build, centred at the foot of the list.
-class _AboutFooter extends StatelessWidget {
-  const _AboutFooter({required this.appInfo});
+/// The mark, the name and the build, centred above the documents.
+class _AboutHeader extends StatelessWidget {
+  const _AboutHeader({required this.appInfo});
 
   final AsyncValue<AppInfo> appInfo;
 
@@ -91,22 +92,27 @@ class _AboutFooter extends StatelessWidget {
 
     return Column(
       children: <Widget>[
-        Text(
-          strings.appName,
-          style: context.typography.labelMedium?.copyWith(
-            color: palette.inkFaint,
-          ),
+        const SizedBox(height: AppSpacing.lg),
+        const RlLogoMark(size: 56),
+        const SizedBox(height: AppSpacing.md),
+        Text(strings.appName, style: context.typography.titleLarge),
+        // Reserved even while the build loads, so the list below does not
+        // jump when the number arrives.
+        const SizedBox(height: AppSpacing.xxs),
+        SizedBox(
+          height: 20,
+          child: info == null
+              ? null
+              : Text(
+                  strings.settingsAboutVersionLabel(
+                    info.version,
+                    info.buildNumber,
+                  ),
+                  style: context.typography.bodySmall?.copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
         ),
-        if (info != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            strings.settingsAboutVersionLabel(info.version, info.buildNumber),
-            style: context.typography.labelSmall?.copyWith(
-              color: palette.inkFaint,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-        ],
       ],
     );
   }

@@ -99,6 +99,12 @@
   "menuLeaderboard": "Leaderboard",
   "menuAbout": "About",
   "menuSignedOutName": "Your profile",
+  "menuSignedInAs": "Signed in as {email}",
+  "@menuSignedInAs": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
 
   "tracksTitle": "Tracks",
   "tracksEmptyTitle": "No tracks yet",
@@ -636,6 +642,7 @@
   "profileEditTitle": "Edit profile",
   "profileDetailsSection": "Details",
   "profileMeasurementsSection": "Demographics",
+  "profileDrivingSection": "Driving",
 
   "profileUsernameLabel": "Username",
   "profileUsernameHint": "How other drivers see you",
@@ -1586,6 +1593,8 @@
   "settingsAppearanceSubtitle": "Theme and units",
   "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAboutSubtitle": "Version and legal",
+  "settingsRecording": "Recording",
+  "settingsRecordingSubtitle": "GPS and OBD-II",
 
   "settingsUnitsImperialName": "Imperial",
   "settingsUnitsImperialDetail": "mph, ft, lb",

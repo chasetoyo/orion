@@ -269,6 +269,11 @@ class AppStringsEn extends AppStrings {
   String get menuSignedOutName => 'Your profile';
 
   @override
+  String menuSignedInAs(String email) {
+    return 'Signed in as $email';
+  }
+
+  @override
   String get tracksTitle => 'Tracks';
 
   @override
@@ -1430,6 +1435,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profileMeasurementsSection => 'Demographics';
+
+  @override
+  String get profileDrivingSection => 'Driving';
 
   @override
   String get profileUsernameLabel => 'Username';
@@ -3150,6 +3158,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAboutSubtitle => 'Version and legal';
+
+  @override
+  String get settingsRecording => 'Recording';
+
+  @override
+  String get settingsRecordingSubtitle => 'GPS and OBD-II';
 
   @override
   String get settingsUnitsImperialName => 'Imperial';

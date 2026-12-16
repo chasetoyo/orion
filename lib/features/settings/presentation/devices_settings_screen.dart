@@ -40,7 +40,7 @@ class DevicesSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return RlScaffold(
       appBar: RlAppBar(
-        title: context.strings.devicesTitle,
+        title: context.strings.settingsRecording,
         showBackButton: true,
       ),
       body: const SettingsList(children: <Widget>[_GpsRow(), _ObdRow()]),

@@ -565,6 +565,12 @@ abstract class AppStrings {
   /// **'Your profile'**
   String get menuSignedOutName;
 
+  /// No description provided for @menuSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {email}'**
+  String menuSignedInAs(String email);
+
   /// No description provided for @tracksTitle.
   ///
   /// In en, this message translates to:
@@ -2562,6 +2568,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Demographics'**
   String get profileMeasurementsSection;
+
+  /// No description provided for @profileDrivingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving'**
+  String get profileDrivingSection;
 
   /// No description provided for @profileUsernameLabel.
   ///
@@ -5460,6 +5472,18 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Version and legal'**
   String get settingsAboutSubtitle;
+
+  /// No description provided for @settingsRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get settingsRecording;
+
+  /// No description provided for @settingsRecordingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS and OBD-II'**
+  String get settingsRecordingSubtitle;
 
   /// No description provided for @settingsUnitsImperialName.
   ///
