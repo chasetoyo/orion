@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_spacing.dart';
-import '../core/theme/app_theme.dart';
 
 /// A tab's frame: a fixed [header] (the title row), and below it a scroll view
 /// with controls laid over it that leave as the list scrolls down and return
@@ -40,7 +39,7 @@ class RlRevealHeader extends StatefulWidget {
   static Widget spacer(double height) =>
       SliverToBoxAdapter(child: SizedBox(height: height + padding.vertical));
 
-  /// The fixed title row. Painted on the canvas so nothing shows through.
+  /// The fixed title row. Left unpainted so the screen backdrop shows through.
   final Widget header;
 
   /// Height of [header].
@@ -121,13 +120,12 @@ class _RlRevealHeaderState extends State<RlRevealHeader>
   Widget build(BuildContext context) {
     return Column(
       children: <Widget>[
-        ColoredBox(
-          color: context.palette.canvas,
-          child: SizedBox(
-            height: widget.headerHeight,
-            width: double.infinity,
-            child: Align(alignment: Alignment.topCenter, child: widget.header),
-          ),
+        // Unpainted: the list is clipped below this row, so nothing passes
+        // under it, and the screen's own backdrop shows through unbroken.
+        SizedBox(
+          height: widget.headerHeight,
+          width: double.infinity,
+          child: Align(alignment: Alignment.topCenter, child: widget.header),
         ),
         Expanded(
           // Stack only clips layout overflow, not a translated child, so the
