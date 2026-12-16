@@ -80,7 +80,7 @@ class DeviceDetailScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   const SizedBox(height: AppSpacing.xl),
-                  const Center(child: DeviceIconPlaceholder(size: 152)),
+                  const Center(child: DeviceIconPlaceholder(size: 96)),
                   const SizedBox(height: AppSpacing.xl),
                   DeviceReadingsStrip(
                     device: device,

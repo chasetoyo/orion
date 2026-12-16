@@ -11,7 +11,7 @@ import '../../../../widgets/rl_card.dart';
 import '../../../../widgets/rl_pressable.dart';
 import 'device_battery_readout.dart';
 import 'device_icon_placeholder.dart';
-import 'device_link_pill.dart';
+import 'device_link_label.dart';
 
 /// One paired device, in its own card: what it is, whether we can talk to it
 /// right now, and how much charge it has left.
@@ -114,71 +114,46 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? role = DeviceCard.roleLabel(strings, device.deviceType);
-    final bool hasCharge = battery != null && linkState.isConnected;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    DeviceCard.typeLabel(strings, device.deviceType),
-                    style: context.typography.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (role != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      role,
-                      style: context.typography.bodySmall?.copyWith(
-                        color: context.palette.inkFaint,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                  if (pendingSync) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          Icons.cloud_off_rounded,
-                          size: 13,
-                          color: context.palette.inkFaint,
-                        ),
-                        const SizedBox(width: AppSpacing.xxs),
-                        Text(
-                          strings.devicesPendingSync,
-                          style: context.typography.labelSmall?.copyWith(
-                            color: context.palette.inkFaint,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
+        const DeviceIconPlaceholder(size: 48),
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                DeviceCard.typeLabel(strings, device.deviceType),
+                style: context.typography.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            const DeviceIconPlaceholder(size: 56),
-          ],
+              if (role != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  pendingSync ? strings.devicesPendingSync : role,
+                  style: context.typography.bodySmall?.copyWith(
+                    color: context.palette.inkFaint,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
+          ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Row(
+        const SizedBox(width: AppSpacing.md),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: <Widget>[
-            // The gap holds whether or not there is a reading, so the link pill
-            // sits on the same baseline across every card in the list.
-            if (hasCharge)
+            DeviceLinkLabel(state: linkState),
+            // Under the link, not beside the name: charge is the one other
+            // thing that changes, and a driver reads the two together.
+            if (battery != null && linkState.isConnected) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
               DeviceBatteryReadout(battery: battery!, compact: true),
-            const Spacer(),
-            DeviceLinkPill(state: linkState),
+            ],
           ],
         ),
       ],

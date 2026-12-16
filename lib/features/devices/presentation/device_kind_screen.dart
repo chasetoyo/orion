@@ -67,18 +67,18 @@ class DeviceKindScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    strings.pairingPickTypeTitle,
-                    style: context.typography.titleLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    strings.pairingPickTypeBody,
-                    style: context.typography.bodyMedium?.copyWith(
-                      color: context.palette.inkMuted,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      strings.pairingPickTypeTitle,
+                      style: context.typography.bodyLarge?.copyWith(
+                        color: context.palette.inkMuted,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xl),
+                  const SizedBox(height: AppSpacing.lg),
                   for (
                     int i = 0;
                     i < pairableDeviceTypes.length;
@@ -94,6 +94,14 @@ class DeviceKindScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                  const SizedBox(height: AppSpacing.md),
+                  RlEntrance(
+                    index: pairableDeviceTypes.length,
+                    child: _KindCard.comingSoon(
+                      name: strings.devicesTypeRaceBoxMicro,
+                      note: strings.pairingComingSoon,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -123,30 +131,46 @@ Future<void> _pair(BuildContext context, ApiDeviceType type) async {
 /// the line that already carries prose.
 class _KindCard extends StatelessWidget {
   const _KindCard({
-    required this.type,
+    required ApiDeviceType this.type,
     required this.isPaired,
-    required this.onTap,
-  });
+    required VoidCallback this.onTap,
+  }) : comingSoonName = null,
+       comingSoonNote = null;
 
-  final ApiDeviceType type;
+  /// Hardware that is on the way: shown so a driver who owns it knows to wait,
+  /// and inert because there is nothing to pair yet.
+  const _KindCard.comingSoon({required String name, required String note})
+    : type = null,
+      isPaired = false,
+      onTap = null,
+      comingSoonName = name,
+      comingSoonNote = note;
+
+  final ApiDeviceType? type;
   final bool isPaired;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final String? comingSoonName;
+  final String? comingSoonNote;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final String? role = DeviceCard.roleLabel(strings, type);
+    final ApiDeviceType? kind = type;
+    final String? role = kind == null
+        ? comingSoonNote
+        : DeviceCard.roleLabel(strings, kind);
+    final bool inert = isPaired || kind == null;
 
     return RlPressable(
-      onPressed: isPaired ? null : onTap,
+      onPressed: inert ? null : onTap,
       scale: 0.995,
-      highlight: isPaired ? null : palette.ink.withValues(alpha: 0.04),
+      highlight: inert ? null : palette.ink.withValues(alpha: 0.04),
       child: Opacity(
         // The card is greyed as a whole rather than tone by tone: the artwork
         // is painted, not text, and a mark left at full strength above a faded
         // label reads as a rendering fault.
-        opacity: isPaired ? 0.45 : 1,
+        opacity: inert ? 0.5 : 1,
         child: RlCard(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.gutter,
@@ -161,7 +185,7 @@ class _KindCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      DeviceCard.typeLabel(strings, type),
+                      comingSoonName ?? DeviceCard.typeLabel(strings, kind!),
                       style: context.typography.titleMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -180,21 +204,14 @@ class _KindCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: (isPaired ? palette.inkFaint : palette.accent)
-                      .withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
+              if (!inert) ...<Widget>[
+                const SizedBox(width: AppSpacing.md),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: palette.inkFaint,
                 ),
-                child: Icon(
-                  isPaired ? Icons.check_rounded : Icons.add_rounded,
-                  size: 18,
-                  color: isPaired ? palette.inkFaint : palette.accent,
-                ),
-              ),
+              ],
             ],
           ),
         ),

@@ -1726,7 +1726,7 @@ class AppStringsEn extends AppStrings {
   String get devicesStatusConnecting => 'Connecting';
 
   @override
-  String get devicesStatusDisconnected => 'Disconnected';
+  String get devicesStatusDisconnected => 'Not connected';
 
   @override
   String get devicesBatteryLabel => 'Battery';
@@ -1774,6 +1774,9 @@ class AppStringsEn extends AppStrings {
   String get devicesTypeVeepeak => 'VEEPEAK';
 
   @override
+  String get devicesTypeRaceBoxMicro => 'RaceBox Micro';
+
+  @override
   String get devicesTypeUnknown => 'Unsupported device';
 
   @override
@@ -1792,6 +1795,20 @@ class AppStringsEn extends AppStrings {
   String devicesPairAction(String name) {
     return 'Pair $name';
   }
+
+  @override
+  String get devicesRepairAction => 'Pair again';
+
+  @override
+  String get devicesRepairSheetTitle => 'Pair this device again?';
+
+  @override
+  String devicesRepairSheetBody(String name) {
+    return '$name will be unpaired, then Orion will scan for it. Your recorded sessions are not affected.';
+  }
+
+  @override
+  String get devicesRepairConfirm => 'Unpair and scan';
 
   @override
   String get devicesInfoAction => 'Device info';
@@ -1850,7 +1867,7 @@ class AppStringsEn extends AppStrings {
   String get bluetoothUnsupportedSheetTitle => 'No Bluetooth here';
 
   @override
-  String get bluetoothSettingsAction => 'Open Settings';
+  String get bluetoothSettingsAction => 'Open settings';
 
   @override
   String get pairingTitle => 'Add a device';
@@ -1860,9 +1877,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get pairingPickTypeTitle => 'What are you pairing?';
-
-  @override
-  String get pairingPickTypeBody => 'Pick the device that you want to pair.';
 
   @override
   String get pairingScanningLabel => 'Scanning…';

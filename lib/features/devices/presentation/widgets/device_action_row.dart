@@ -5,13 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../widgets/rl_activity_dots.dart';
 import '../../../../widgets/rl_pressable.dart';
 
-/// The things this screen can do, as one unbroken list.
-///
-/// No box and no rules but the hairlines between rows: the readings strip above
-/// is the only framed thing on the page, and boxing the actions as well gave
-/// the screen two competing containers and no hierarchy. A list that sits
-/// straight on the canvas puts the weight back on the strip, where the answer
-/// a driver came for is.
+/// The things this screen can do, as one inset list.
 class DeviceActionGroup extends StatelessWidget {
   const DeviceActionGroup({required this.children, super.key});
 
@@ -21,20 +15,34 @@ class DeviceActionGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
 
-    return Column(
-      children: <Widget>[
-        for (int i = 0; i < children.length; i++) ...<Widget>[
-          if (i > 0)
-            Divider(
-              height: 1,
-              // Clears the icon, so the rule separates labels rather than
-              // cutting the column of marks in half.
-              indent: 20 + AppSpacing.gutter,
-              color: palette.hairline,
-            ),
-          children[i],
-        ],
-      ],
+    // One inset card, as on the settings pages: the rows are the same kind of
+    // thing as a settings row, so they are boxed the same way. The clip keeps
+    // the press wash inside the corners.
+    return ClipRRect(
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+      child: ColoredBox(
+        color: palette.surface,
+        child: Column(
+          children: <Widget>[
+            for (int i = 0; i < children.length; i++) ...<Widget>[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  // Clears the icon, so the rule separates labels rather than
+                  // cutting the column of marks in half.
+                  indent: 20 + AppSpacing.gutter * 2,
+                  color: palette.hairline,
+                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutter,
+                ),
+                child: children[i],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

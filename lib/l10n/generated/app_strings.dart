@@ -3112,7 +3112,7 @@ abstract class AppStrings {
   /// No description provided for @devicesStatusDisconnected.
   ///
   /// In en, this message translates to:
-  /// **'Disconnected'**
+  /// **'Not connected'**
   String get devicesStatusDisconnected;
 
   /// No description provided for @devicesBatteryLabel.
@@ -3193,6 +3193,12 @@ abstract class AppStrings {
   /// **'VEEPEAK'**
   String get devicesTypeVeepeak;
 
+  /// No description provided for @devicesTypeRaceBoxMicro.
+  ///
+  /// In en, this message translates to:
+  /// **'RaceBox Micro'**
+  String get devicesTypeRaceBoxMicro;
+
   /// No description provided for @devicesTypeUnknown.
   ///
   /// In en, this message translates to:
@@ -3228,6 +3234,30 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Pair {name}'**
   String devicesPairAction(String name);
+
+  /// No description provided for @devicesRepairAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair again'**
+  String get devicesRepairAction;
+
+  /// No description provided for @devicesRepairSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair this device again?'**
+  String get devicesRepairSheetTitle;
+
+  /// No description provided for @devicesRepairSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will be unpaired, then Orion will scan for it. Your recorded sessions are not affected.'**
+  String devicesRepairSheetBody(String name);
+
+  /// No description provided for @devicesRepairConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair and scan'**
+  String get devicesRepairConfirm;
 
   /// No description provided for @devicesInfoAction.
   ///
@@ -3340,7 +3370,7 @@ abstract class AppStrings {
   /// No description provided for @bluetoothSettingsAction.
   ///
   /// In en, this message translates to:
-  /// **'Open Settings'**
+  /// **'Open settings'**
   String get bluetoothSettingsAction;
 
   /// No description provided for @pairingTitle.
@@ -3360,12 +3390,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'What are you pairing?'**
   String get pairingPickTypeTitle;
-
-  /// No description provided for @pairingPickTypeBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick the device that you want to pair.'**
-  String get pairingPickTypeBody;
 
   /// No description provided for @pairingScanningLabel.
   ///

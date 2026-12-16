@@ -151,7 +151,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2.3'), findsOneWidget);
-    expect(find.text('Disconnected'), findsNothing);
+    expect(find.text('Not connected'), findsNothing);
   });
 
   testWidgets('an adapter is not described by a service it does not carry', (

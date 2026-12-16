@@ -144,7 +144,7 @@ void main() {
     await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
     await tester.pumpAndSettle();
 
-    expect(find.text('Disconnected'), findsOneWidget);
+    expect(find.text('Not connected'), findsOneWidget);
     expect(find.text('82%'), findsNothing);
   });
 
@@ -239,7 +239,7 @@ void main() {
     await tester.pumpWidget(_host(bluetooth: bluetooth, remembered: false));
     await tester.pumpAndSettle();
 
-    expect(find.text('Disconnected'), findsOneWidget);
+    expect(find.text('Not connected'), findsOneWidget);
     await tester.tap(_action('Connect'));
     await tester.pumpAndSettle();
 
@@ -319,7 +319,7 @@ void main() {
       expect(find.text('Bluetooth is off'), findsOneWidget);
       expect(bluetooth.connectRequests, isEmpty);
 
-      await tester.tap(_button('Open Settings'));
+      await tester.tap(_button('Open settings'));
       await tester.pumpAndSettle();
 
       expect(bluetooth.openSettingsCount, 1);
@@ -401,7 +401,7 @@ void main() {
       tester
           .widgetList<DeviceActionRow>(find.byType(DeviceActionRow))
           .map((DeviceActionRow row) => row.label),
-      <String>['Device info', 'Disconnect', 'Remove device'],
+      <String>['Device info', 'Disconnect', 'Pair again', 'Remove device'],
     );
   });
 
@@ -427,6 +427,7 @@ void main() {
       <String, bool>{
         'Device info': false,
         'Disconnect': false,
+        'Pair again': false,
         'Remove device': true,
       },
     );

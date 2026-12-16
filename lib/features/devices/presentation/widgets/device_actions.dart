@@ -17,6 +17,7 @@ import '../../../../widgets/rl_sheet.dart';
 import '../../application/device_connection_controller.dart';
 import '../../application/devices_controller.dart';
 import '../device_info_screen.dart';
+import '../pairing_screen.dart';
 import 'bluetooth_gate.dart';
 import 'device_action_row.dart';
 
@@ -72,6 +73,11 @@ class DeviceActions extends ConsumerWidget {
             ),
             _LinkRow(device: device, link: link, attempt: attempt),
             DeviceActionRow(
+              icon: Icons.bluetooth_searching_rounded,
+              label: strings.devicesRepairAction,
+              onTap: () => _repair(context, ref),
+            ),
+            DeviceActionRow(
               icon: Icons.delete_outline_rounded,
               label: strings.devicesRemoveAction,
               isDestructive: true,
@@ -81,6 +87,35 @@ class DeviceActions extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// Unpair, then scan for the same kind of hardware. For a device that has
+  /// stopped answering and needs a fresh start rather than a removal.
+  Future<void> _repair(BuildContext context, WidgetRef ref) async {
+    final AppStrings strings = context.strings;
+    final NavigatorState navigator = Navigator.of(context);
+
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.devicesRepairSheetTitle,
+      message: strings.devicesRepairSheetBody(device.deviceName),
+      confirmLabel: strings.devicesRepairConfirm,
+      cancelLabel: strings.actionCancel,
+    );
+    if (confirmed != true) return;
+
+    final DeviceRemoval removal = await ref
+        .read(devicesControllerProvider.notifier)
+        .remove(device);
+    if (!removal.didRemove) return;
+
+    ref
+        .read(deviceConnectionControllerProvider.notifier)
+        .forget(device.hardwareId);
+    onRemoved?.call();
+    // The navigator was read before the awaits: this widget may be gone by
+    // now, when the screen that held it left with the device.
+    unawaited(navigator.push(PairingScreen.route(device.deviceType)));
   }
 
   Future<void> _remove(BuildContext context, WidgetRef ref) async {
