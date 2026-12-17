@@ -69,7 +69,7 @@ void main() {
 
     expect(find.text('Not available at this track'), findsOneWidget);
     expect(
-      find.textContaining('no split lines or corners recorded'),
+      find.textContaining('No splits or corners recorded'),
       findsOneWidget,
     );
     // Not a failure state: nothing here suggests retrying or waiting.
@@ -91,10 +91,7 @@ void main() {
     // Boundaries at the midpoints between corners are a different thing from
     // a track's authored sectors, and the number in each row means something
     // slightly different as a result.
-    expect(
-      find.textContaining("derived from this layout's corners"),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Segments follow the corners'), findsOneWidget);
   });
 
   testWidgets('the ranking still shows when the matrix has not arrived', (

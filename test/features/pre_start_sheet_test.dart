@@ -69,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Start without your adapter?'), findsOneWidget);
-    expect(find.textContaining('engine channels'), findsOneWidget);
+    expect(find.textContaining("Engine channels won't"), findsOneWidget);
     // GPS is gated at the start button, so it is never something this sheet
     // has an opinion about.
     expect(find.textContaining("phone's GPS"), findsNothing);
@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('engine channels'), findsNothing);
+    expect(find.textContaining("Engine channels won't"), findsNothing);
   });
 
   testWidgets('Start anyway returns start', (WidgetTester tester) async {

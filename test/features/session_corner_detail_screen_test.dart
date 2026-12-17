@@ -136,13 +136,13 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.textContaining('not read from the throttle'),
+      find.textContaining('Estimated from acceleration'),
       200,
     );
 
     // `exit_accel_time_ms` is time under sustained positive longitudinal
     // acceleration, not throttle. Presenting it as throttle would be a
     // measurement the car never gave.
-    expect(find.textContaining('not read from the throttle'), findsOneWidget);
+    expect(find.textContaining('Estimated from acceleration'), findsOneWidget);
   });
 }

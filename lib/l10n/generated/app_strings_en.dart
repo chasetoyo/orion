@@ -109,8 +109,7 @@ class AppStringsEn extends AppStrings {
   String get authSignOutSheetTitle => 'Sign out?';
 
   @override
-  String get authSignOutSheetBody =>
-      'Your recorded sessions stay on this device. You\'ll need to sign in again to sync them.';
+  String get authSignOutSheetBody => 'Recorded sessions stay on this device.';
 
   @override
   String get authVerifyTitle => 'Confirm your email';
@@ -191,7 +190,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get errorStorage =>
-      'Couldn\'t save to this device. Free up some space — your session is still being recorded.';
+      'Couldn\'t save to this device. Free up some space.';
 
   @override
   String get errorInvalidCredentials => 'That email and password don\'t match.';
@@ -630,8 +629,7 @@ class AppStringsEn extends AppStrings {
   String get trackMapEmptyTitle => 'Nothing to map';
 
   @override
-  String get trackMapEmptyBody =>
-      'This layout has no recorded geometry, so there\'s no outline to place on the map. You can still use it.';
+  String get trackMapEmptyBody => 'No outline recorded for this layout.';
 
   @override
   String get mapAttribution => '© OpenStreetMap contributors';
@@ -882,15 +880,14 @@ class AppStringsEn extends AppStrings {
   String get sessionSummaryScoringTitle => 'Scoring in progress';
 
   @override
-  String get sessionSummaryScoringBody =>
-      'Check back shortly — this can take a minute right after a session closes.';
+  String get sessionSummaryScoringBody => 'This can take a minute.';
 
   @override
   String get sessionSummaryScoringStalledTitle => 'Scoring didn\'t finish';
 
   @override
   String get sessionSummaryScoringStalledBody =>
-      'Your laps and telemetry are safe. Scoring stopped after several failed attempts.';
+      'Scoring stopped after several attempts.';
 
   @override
   String get sessionSummaryUnscoredTitle => 'No lap scoring';
@@ -930,8 +927,7 @@ class AppStringsEn extends AppStrings {
   String get analysisEmptyTitle => 'Nothing to analyse yet';
 
   @override
-  String get analysisEmptyBody =>
-      'This session has no completed racing laps with telemetry, so there\'s nothing to compare.';
+  String get analysisEmptyBody => 'No completed laps with telemetry yet.';
 
   @override
   String analysisSubjectLap(int number) {
@@ -947,8 +943,7 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get analysisDerivedSectors =>
-      'This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.';
+  String get analysisDerivedSectors => 'Sectors are equal thirds of the lap.';
 
   @override
   String get analysisTotalOnPace => 'On your best pace everywhere';
@@ -1046,7 +1041,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get analysisInferredBraking =>
-      'Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.';
+      'Braking is estimated from deceleration.';
 
   @override
   String get lapPlaybackPlay => 'Play';
@@ -1261,7 +1256,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String timerFarBody(String name, String distance) {
-    return 'It looks like you\'re not at the circuit yet. Session data may be inaccurate.';
+    return 'You don\'t seem to be at the circuit.';
   }
 
   @override
@@ -1275,7 +1270,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String timerPhoneGpsBody(String device) {
-    return 'Your $device isn\'t sending anything right now. Your phone can time the session instead — it samples slower and less precisely, but it records.';
+    return 'Your $device is not sending data. Time with your phone instead?';
   }
 
   @override
@@ -1309,12 +1304,11 @@ class AppStringsEn extends AppStrings {
   String get timerWarnTitle => 'Start without your adapter?';
 
   @override
-  String get timerWarnPhoneGps =>
-      'Your RaceBox isn\'t connected, so your phone\'s GPS will be used. It samples slower and less precisely.';
+  String get timerWarnPhoneGps => 'RaceBox isn\'t connected. Using phone GPS.';
 
   @override
   String get timerWarnNoVehicle =>
-      'Your vehicle adapter isn\'t connected, so engine channels won\'t be recorded. Lap times are unaffected.';
+      'Adapter isn\'t connected. Engine channels won\'t be recorded.';
 
   @override
   String get timerWarnStartAnyway => 'Start anyway';
@@ -1360,7 +1354,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get stopwatchEndConfirmBody =>
-      'Your laps so far will be saved and uploaded when you have a connection.';
+      'Your laps are saved and upload when you have a connection.';
 
   @override
   String get stopwatchEndConfirmAction => 'End session';
@@ -1715,7 +1709,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String devicesRemoveSheetBody(String name) {
-    return '$name will be unpaired from your account. You can add it again at any time.';
+    return '$name will be unpaired from your account.';
   }
 
   @override
@@ -1886,8 +1880,7 @@ class AppStringsEn extends AppStrings {
       'Pair an OBD-II adapter to log engine data alongside your laps.';
 
   @override
-  String get obdChannelsIntro =>
-      'Channels are read one at a time over the adapter, so fewer of them means each is read more often.';
+  String get obdChannelsIntro => 'Fewer channels are read more often.';
 
   @override
   String get obdAdapterNotPaired => 'No adapter paired';
@@ -1931,7 +1924,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get obdChannelsRetiredHint =>
-      'Your car did not answer the channels marked \"No answer\". They will be empty in an export.';
+      'Channels marked \"No answer\" will be empty.';
 
   @override
   String obdChannelDetail(String request, String unit) {
@@ -1979,8 +1972,7 @@ class AppStringsEn extends AppStrings {
   String get obdChannelHeaderHint => '7E0, optional';
 
   @override
-  String get obdChannelFormulaHelp =>
-      'Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.';
+  String get obdChannelFormulaHelp => 'Value = raw × scale + offset.';
 
   @override
   String get obdChannelSave => 'Save channel';
@@ -2100,8 +2092,7 @@ class AppStringsEn extends AppStrings {
   String get scoreUnavailable => 'Not scored';
 
   @override
-  String get scoreVersionLegacy =>
-      'Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.';
+  String get scoreVersionLegacy => 'Scored by an earlier version.';
 
   @override
   String get scoresInfoLabel => 'Score details';
@@ -2203,7 +2194,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get opportunitiesEmptyBody =>
-      'This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.';
+      'No splits or corners recorded for this layout.';
 
   @override
   String opportunitiesSegment(int number) {
@@ -2235,8 +2226,7 @@ class AppStringsEn extends AppStrings {
   String get opportunitiesSeeAll => 'All segments';
 
   @override
-  String get opportunitiesSourceCorners =>
-      'Segments are derived from this layout\'s corners — one corner each — rather than from authored split lines.';
+  String get opportunitiesSourceCorners => 'Segments follow the corners.';
 
   @override
   String get lapQualityClean => 'Clean';
@@ -2288,8 +2278,7 @@ class AppStringsEn extends AppStrings {
       'The telemetry on this lap can\'t be trusted.';
 
   @override
-  String get lapQualityUnclassifiedBody =>
-      'This lap hasn\'t been judged. Older sessions were recorded before laps were classified, and an unjudged lap is not the same as a clean one.';
+  String get lapQualityUnclassifiedBody => 'Not judged yet.';
 
   @override
   String get deltaTitle => 'Lap comparison';
@@ -2418,8 +2407,7 @@ class AppStringsEn extends AppStrings {
   String get cornersEmptyTitle => 'Not available at this track';
 
   @override
-  String get cornersEmptyBody =>
-      'This layout has no corners recorded, so there is nothing to measure a corner against.';
+  String get cornersEmptyBody => 'No corners recorded for this layout.';
 
   @override
   String cornerLabel(int number) {
@@ -2488,8 +2476,7 @@ class AppStringsEn extends AppStrings {
   String get cornerExitAccel => 'Time accelerating out';
 
   @override
-  String get cornerExitAccelInferred =>
-      'Inferred from acceleration, not read from the throttle. A real throttle trace needs an OBD adapter.';
+  String get cornerExitAccelInferred => 'Estimated from acceleration.';
 
   @override
   String get cornerEntrySpeed => 'Entry';
@@ -2530,11 +2517,11 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get segmentsEmptyBody =>
-      'This layout has no split lines or corners recorded, so the lap can\'t be divided.';
+      'No splits or corners recorded for this layout.';
 
   @override
   String get segmentsMatrixHint =>
-      'Each bar is one lap, split by segment. Your quickest time in each is highlighted.';
+      'Each bar is one lap. Your quickest segments are highlighted.';
 
   @override
   String get segmentsBestBadge => 'Best';
@@ -2564,8 +2551,7 @@ class AppStringsEn extends AppStrings {
   String get historyNoVehicle => 'No vehicle recorded';
 
   @override
-  String get historyNoVehicleDetail =>
-      'Laps recorded without a car are kept apart — a time in an unknown car isn\'t comparable to one in a known car.';
+  String get historyNoVehicleDetail => 'Laps without a car are kept separate.';
 
   @override
   String historyAchieved(String date) {
@@ -2584,8 +2570,7 @@ class AppStringsEn extends AppStrings {
   String get progressEmptyTitle => 'Nothing to plot yet';
 
   @override
-  String get progressEmptyBody =>
-      'Only sessions with at least one clean lap appear here — a session spent in traffic isn\'t evidence about pace.';
+  String get progressEmptyBody => 'Sessions with a clean lap appear here.';
 
   @override
   String get progressPersonalBest => 'Personal best';
@@ -2625,8 +2610,7 @@ class AppStringsEn extends AppStrings {
   String get ggEmptyTitle => 'No cornering data';
 
   @override
-  String get ggEmptyBody =>
-      'This session\'s accelerometer data doesn\'t describe a usable friction circle.';
+  String get ggEmptyBody => 'Not enough accelerometer data.';
 
   @override
   String get ggPeakG => 'Peak';
@@ -2635,15 +2619,13 @@ class AppStringsEn extends AppStrings {
   String get ggRoundness => 'Roundness';
 
   @override
-  String get ggRoundnessExplainer =>
-      'How much of the friction circle the car used. This is the same figure the Control score reads — an X-shaped plot is the low score.';
+  String get ggRoundnessExplainer => 'How much of the grip circle you used.';
 
   @override
   String get ggUnalignedTitle => 'Axes are the phone\'s, not the car\'s';
 
   @override
-  String get ggUnalignedBody =>
-      'The accelerometer frame couldn\'t be rotated into the car\'s, so this plot is turned by however the phone was mounted. Read the shape\'s size, not its angle.';
+  String get ggUnalignedBody => 'The plot may be rotated.';
 
   @override
   String ggAlignedConfidence(String percent) {
@@ -2682,8 +2664,7 @@ class AppStringsEn extends AppStrings {
       'This session has no positioned samples for that channel.';
 
   @override
-  String get traceLatGNeedsAlignment =>
-      'Lateral G is measured in the phone\'s own axes on this session, so the colours are approximate.';
+  String get traceLatGNeedsAlignment => 'Lateral G colours are approximate.';
 
   @override
   String get traceWholeSession => 'Whole session';
@@ -2714,8 +2695,7 @@ class AppStringsEn extends AppStrings {
   String get sessionsErrorTitle => 'Couldn\'t load sessions';
 
   @override
-  String get sessionsErrorBody =>
-      'Check your connection and try again. Sessions recorded on this phone are still safe.';
+  String get sessionsErrorBody => 'Check your connection and try again.';
 
   @override
   String get actionTryAgain => 'Try again';
@@ -2973,11 +2953,11 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreLeastConsistentNoSplits =>
-      'This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.';
+      'No splits or corners recorded for this layout.';
 
   @override
   String get scoreLeastConsistentTooFew =>
-      'Needs a few clean laps with sector times before any one sector stands out.';
+      'Needs a few clean laps with sector times.';
 
   @override
   String get scoreControlBreakdown => 'Breakdown';
@@ -3094,8 +3074,7 @@ class AppStringsEn extends AppStrings {
   String get coachingEmptyTitle => 'Nothing to analyse yet';
 
   @override
-  String get coachingEmptyBody =>
-      'This session has no completed racing laps with telemetry, so there\'s nothing to compare.';
+  String get coachingEmptyBody => 'No completed laps with telemetry yet.';
 
   @override
   String summaryLapCount(int count) {

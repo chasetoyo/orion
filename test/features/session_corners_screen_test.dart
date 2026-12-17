@@ -83,7 +83,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Not available at this track'), findsOneWidget);
-    expect(find.textContaining('no corners recorded'), findsOneWidget);
+    expect(find.textContaining('No corners recorded'), findsOneWidget);
     expect(find.text('Something went wrong'), findsNothing);
   });
 }
