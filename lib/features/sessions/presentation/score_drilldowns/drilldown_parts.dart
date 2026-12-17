@@ -58,10 +58,18 @@ class DrilldownHeadline extends StatelessWidget {
 
 /// A 0–10 figure as a filled bar, toned the way the score chip tones it.
 class DrilldownBar extends StatelessWidget {
-  const DrilldownBar({required this.value, this.thickness = 3, super.key});
+  const DrilldownBar({
+    required this.value,
+    this.thickness = 3,
+    this.color,
+    super.key,
+  });
 
   final double? value;
   final double thickness;
+
+  /// One colour for every value, in place of the score chip's bands.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +89,7 @@ class DrilldownBar extends StatelessWidget {
                 child: ColoredBox(
                   color: v == null
                       ? palette.hairline
-                      : RlScoreChip.tone(palette, v),
+                      : color ?? RlScoreChip.tone(palette, v),
                 ),
               ),
             ),

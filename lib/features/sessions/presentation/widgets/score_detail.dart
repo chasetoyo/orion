@@ -200,6 +200,7 @@ class ScoreRing extends StatelessWidget {
     this.dimension = 68,
     this.stroke = 6,
     this.numeralSize = 22,
+    this.color,
     super.key,
   });
 
@@ -207,6 +208,9 @@ class ScoreRing extends StatelessWidget {
   final double dimension;
   final double stroke;
   final double numeralSize;
+
+  /// One colour for every value, in place of the score chip's bands.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +222,9 @@ class ScoreRing extends StatelessWidget {
         painter: ScoreRingPainter(
           stroke: stroke,
           fraction: v == null ? 0 : (v / 10).clamp(0.0, 1.0),
-          color: v == null ? palette.hairline : RlScoreChip.tone(palette, v),
+          color: v == null
+              ? palette.hairline
+              : color ?? RlScoreChip.tone(palette, v),
           track: palette.hairline,
         ),
         child: Center(

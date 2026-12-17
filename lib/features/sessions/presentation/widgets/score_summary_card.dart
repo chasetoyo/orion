@@ -67,6 +67,7 @@ class ScoreSummaryCard extends ConsumerWidget {
                     dimension: 104,
                     stroke: 9,
                     numeralSize: 32,
+                    color: palette.scoreHigh,
                   ),
                   const SizedBox(width: AppSpacing.lg),
                   Expanded(
@@ -184,7 +185,11 @@ class _SubScoreRow extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    DrilldownBar(value: v, thickness: 4),
+                    DrilldownBar(
+                      value: v,
+                      thickness: 4,
+                      color: palette.scoreHigh,
+                    ),
                   ],
                 ),
               ),
