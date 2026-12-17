@@ -10,7 +10,6 @@ import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
-import '../../../services/api/models/session_scoring.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
@@ -106,27 +105,12 @@ class _Body extends StatelessWidget {
         for (final ApiSegmentOpportunity opportunity
             in opportunities.opportunities)
           OpportunityRow(opportunity: opportunity),
-        if (opportunities.segmentSource == SegmentSource.corners) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            strings.opportunitiesSourceCorners,
-            style: context.typography.bodySmall?.copyWith(
-              color: palette.inkMuted,
-            ),
-          ),
-        ],
         // The matrix arrives on its own request and is the supporting detail,
         // not the point — the ranking above already answers "where". It shows
         // up when it lands rather than holding the ranking behind a spinner.
         if (segments case final ApiSessionSegments matrix)
           if (!matrix.isEmpty) ...<Widget>[
             RlSectionHeader(label: strings.segmentsTitle),
-            Text(
-              strings.segmentsMatrixHint,
-              style: context.typography.bodySmall?.copyWith(
-                color: palette.inkMuted,
-              ),
-            ),
             const SizedBox(height: AppSpacing.md),
             SegmentMatrix(segments: matrix),
           ],

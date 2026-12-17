@@ -7,7 +7,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
-import '../../../../services/api/models/session_scoring.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../application/session_insights_providers.dart';
@@ -91,18 +90,6 @@ class _Loaded extends StatelessWidget {
           for (final ApiSegmentOpportunity opportunity
               in value.opportunities.take(limit))
             OpportunityRow(opportunity: opportunity, onTap: onSeeAll),
-          // Where the division came from changes what a segment *is*, so a
-          // derived one says so once, under the list, rather than beside every
-          // row.
-          if (value.segmentSource == SegmentSource.corners) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              strings.opportunitiesSourceCorners,
-              style: context.typography.bodySmall?.copyWith(
-                color: palette.inkFaint,
-              ),
-            ),
-          ],
         ],
       ],
     );

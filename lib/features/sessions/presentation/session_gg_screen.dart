@@ -81,10 +81,7 @@ class _Body extends StatelessWidget {
       ),
       children: <Widget>[
         if (!gg.aligned)
-          RlNotice(
-            message: '${strings.ggUnalignedTitle}. ${strings.ggUnalignedBody}',
-            tone: RlNoticeTone.info,
-          )
+          RlNotice(message: strings.ggUnalignedTitle, tone: RlNoticeTone.info)
         else if (gg.rotationConfidence case final double confidence)
           Text(
             strings.ggAlignedConfidence(
@@ -121,13 +118,6 @@ class _Body extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          strings.ggRoundnessExplainer,
-          style: context.typography.bodySmall?.copyWith(
-            color: palette.inkFaint,
-          ),
         ),
       ],
     );

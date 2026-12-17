@@ -52,8 +52,7 @@ class ControlDrilldown extends ConsumerWidget {
                 // angle read as a driving flaw is worse than no picture.
                 if (!gg.aligned) ...<Widget>[
                   RlNotice(
-                    message:
-                        '${strings.ggUnalignedTitle}. ${strings.ggUnalignedBody}',
+                    message: strings.ggUnalignedTitle,
                     tone: RlNoticeTone.info,
                   ),
                   const SizedBox(height: AppSpacing.md),

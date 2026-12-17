@@ -99,27 +99,11 @@ class _Body extends ConsumerWidget {
       ),
       children: <Widget>[
         _Header(sessionId: sessionId, analysis: analysis),
-        if (analysis.isDerivedSectors) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          RlNotice(
-            message: strings.analysisDerivedSectors,
-            tone: RlNoticeTone.info,
-          ),
-        ],
         const SizedBox(height: AppSpacing.lg),
         for (final SectorVerdict sector in analysis.sectors) ...<Widget>[
           SectorVerdictCard(sector: sector),
           const SizedBox(height: AppSpacing.md),
         ],
-        const SizedBox(height: AppSpacing.sm),
-        // Said once, at the bottom, rather than beside every braking figure:
-        // a driver should know the provenance without being nagged by it.
-        Text(
-          strings.analysisInferredBraking,
-          style: context.typography.bodySmall?.copyWith(
-            color: context.palette.inkFaint,
-          ),
-        ),
       ],
     );
   }

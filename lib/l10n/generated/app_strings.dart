@@ -1729,12 +1729,6 @@ abstract class AppStrings {
   /// **'vs lap {number}'**
   String analysisReferenceLap(int number);
 
-  /// No description provided for @analysisDerivedSectors.
-  ///
-  /// In en, this message translates to:
-  /// **'Sectors are equal thirds of the lap.'**
-  String get analysisDerivedSectors;
-
   /// No description provided for @analysisTotalOnPace.
   ///
   /// In en, this message translates to:
@@ -1872,12 +1866,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'no time attributed'**
   String get analysisNoDelta;
-
-  /// No description provided for @analysisInferredBraking.
-  ///
-  /// In en, this message translates to:
-  /// **'Braking is estimated from deceleration.'**
-  String get analysisInferredBraking;
 
   /// No description provided for @lapPlaybackPlay.
   ///
@@ -3415,12 +3403,6 @@ abstract class AppStrings {
   /// **'Pair an OBD-II adapter to log engine data alongside your laps.'**
   String get obdNoAdapterBody;
 
-  /// No description provided for @obdChannelsIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Fewer channels are read more often.'**
-  String get obdChannelsIntro;
-
   /// No description provided for @obdAdapterNotPaired.
   ///
   /// In en, this message translates to:
@@ -3486,12 +3468,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'No answer'**
   String get obdChannelsRetired;
-
-  /// No description provided for @obdChannelsRetiredHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Channels marked \"No answer\" will be empty.'**
-  String get obdChannelsRetiredHint;
 
   /// No description provided for @obdChannelDetail.
   ///
@@ -3781,12 +3757,6 @@ abstract class AppStrings {
   /// **'Not scored'**
   String get scoreUnavailable;
 
-  /// No description provided for @scoreVersionLegacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Scored by an earlier version.'**
-  String get scoreVersionLegacy;
-
   /// No description provided for @scoresInfoLabel.
   ///
   /// In en, this message translates to:
@@ -3990,12 +3960,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'All segments'**
   String get opportunitiesSeeAll;
-
-  /// No description provided for @opportunitiesSourceCorners.
-  ///
-  /// In en, this message translates to:
-  /// **'Segments follow the corners.'**
-  String get opportunitiesSourceCorners;
 
   /// No description provided for @lapQualityClean.
   ///
@@ -4411,12 +4375,6 @@ abstract class AppStrings {
   /// **'Time accelerating out'**
   String get cornerExitAccel;
 
-  /// No description provided for @cornerExitAccelInferred.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated from acceleration.'**
-  String get cornerExitAccelInferred;
-
   /// No description provided for @cornerEntrySpeed.
   ///
   /// In en, this message translates to:
@@ -4476,12 +4434,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'No splits or corners recorded for this layout.'**
   String get segmentsEmptyBody;
-
-  /// No description provided for @segmentsMatrixHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Each bar is one lap. Your quickest segments are highlighted.'**
-  String get segmentsMatrixHint;
 
   /// No description provided for @segmentsBestBadge.
   ///
@@ -4633,23 +4585,11 @@ abstract class AppStrings {
   /// **'Roundness'**
   String get ggRoundness;
 
-  /// No description provided for @ggRoundnessExplainer.
-  ///
-  /// In en, this message translates to:
-  /// **'How much of the grip circle you used.'**
-  String get ggRoundnessExplainer;
-
   /// No description provided for @ggUnalignedTitle.
   ///
   /// In en, this message translates to:
   /// **'Axes are the phone\'s, not the car\'s'**
   String get ggUnalignedTitle;
-
-  /// No description provided for @ggUnalignedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The plot may be rotated.'**
-  String get ggUnalignedBody;
 
   /// No description provided for @ggAlignedConfidence.
   ///
@@ -4716,12 +4656,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'This session has no positioned samples for that channel.'**
   String get traceEmptyBody;
-
-  /// No description provided for @traceLatGNeedsAlignment.
-  ///
-  /// In en, this message translates to:
-  /// **'Lateral G colours are approximate.'**
-  String get traceLatGNeedsAlignment;
 
   /// No description provided for @traceWholeSession.
   ///

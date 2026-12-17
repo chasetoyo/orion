@@ -72,7 +72,6 @@ void main() {
       find.textContaining("Axes are the phone's, not the car's"),
       findsOneWidget,
     );
-    expect(find.textContaining('may be rotated'), findsOneWidget);
     expect(find.byType(GgPlot), findsOneWidget);
     expect(find.textContaining('Axes aligned to the car'), findsNothing);
   });

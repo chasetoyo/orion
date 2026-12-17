@@ -943,9 +943,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get analysisDerivedSectors => 'Sectors are equal thirds of the lap.';
-
-  @override
   String get analysisTotalOnPace => 'On your best pace everywhere';
 
   @override
@@ -1038,10 +1035,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get analysisNoDelta => 'no time attributed';
-
-  @override
-  String get analysisInferredBraking =>
-      'Braking is estimated from deceleration.';
 
   @override
   String get lapPlaybackPlay => 'Play';
@@ -1880,9 +1873,6 @@ class AppStringsEn extends AppStrings {
       'Pair an OBD-II adapter to log engine data alongside your laps.';
 
   @override
-  String get obdChannelsIntro => 'Fewer channels are read more often.';
-
-  @override
   String get obdAdapterNotPaired => 'No adapter paired';
 
   @override
@@ -1921,10 +1911,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get obdChannelsRetired => 'No answer';
-
-  @override
-  String get obdChannelsRetiredHint =>
-      'Channels marked \"No answer\" will be empty.';
 
   @override
   String obdChannelDetail(String request, String unit) {
@@ -2092,9 +2078,6 @@ class AppStringsEn extends AppStrings {
   String get scoreUnavailable => 'Not scored';
 
   @override
-  String get scoreVersionLegacy => 'Scored by an earlier version.';
-
-  @override
   String get scoresInfoLabel => 'Score details';
 
   @override
@@ -2224,9 +2207,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get opportunitiesSeeAll => 'All segments';
-
-  @override
-  String get opportunitiesSourceCorners => 'Segments follow the corners.';
 
   @override
   String get lapQualityClean => 'Clean';
@@ -2476,9 +2456,6 @@ class AppStringsEn extends AppStrings {
   String get cornerExitAccel => 'Time accelerating out';
 
   @override
-  String get cornerExitAccelInferred => 'Estimated from acceleration.';
-
-  @override
   String get cornerEntrySpeed => 'Entry';
 
   @override
@@ -2518,10 +2495,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get segmentsEmptyBody =>
       'No splits or corners recorded for this layout.';
-
-  @override
-  String get segmentsMatrixHint =>
-      'Each bar is one lap. Your quickest segments are highlighted.';
 
   @override
   String get segmentsBestBadge => 'Best';
@@ -2619,13 +2592,7 @@ class AppStringsEn extends AppStrings {
   String get ggRoundness => 'Roundness';
 
   @override
-  String get ggRoundnessExplainer => 'How much of the grip circle you used.';
-
-  @override
   String get ggUnalignedTitle => 'Axes are the phone\'s, not the car\'s';
-
-  @override
-  String get ggUnalignedBody => 'The plot may be rotated.';
 
   @override
   String ggAlignedConfidence(String percent) {
@@ -2662,9 +2629,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get traceEmptyBody =>
       'This session has no positioned samples for that channel.';
-
-  @override
-  String get traceLatGNeedsAlignment => 'Lateral G colours are approximate.';
 
   @override
   String get traceWholeSession => 'Whole session';

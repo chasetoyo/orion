@@ -128,21 +128,4 @@ void main() {
 
     expect(find.byType(ApexRuler), findsNothing);
   });
-
-  testWidgets('the throttle proxy is labelled as inferred', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.textContaining('Estimated from acceleration'),
-      200,
-    );
-
-    // `exit_accel_time_ms` is time under sustained positive longitudinal
-    // acceleration, not throttle. Presenting it as throttle would be a
-    // measurement the car never gave.
-    expect(find.textContaining('Estimated from acceleration'), findsOneWidget);
-  });
 }
