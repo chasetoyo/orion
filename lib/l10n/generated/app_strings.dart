@@ -3943,6 +3943,24 @@ abstract class AppStrings {
   /// **'best on lap {number}'**
   String opportunitiesBestOnLap(int number);
 
+  /// No description provided for @summaryCoachingBestOnLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best on lap {number}, over {count, plural, =1{1 clean lap} other{{count} clean laps}}'**
+  String summaryCoachingBestOnLap(int number, int count);
+
+  /// No description provided for @summaryCoachingBacking.
+  ///
+  /// In en, this message translates to:
+  /// **'Over {count, plural, =1{1 clean lap} other{{count} clean laps}}'**
+  String summaryCoachingBacking(int count);
+
+  /// No description provided for @summaryCoachingGap.
+  ///
+  /// In en, this message translates to:
+  /// **'+{seconds}s'**
+  String summaryCoachingGap(String seconds);
+
   /// No description provided for @opportunitiesSeeAll.
   ///
   /// In en, this message translates to:
@@ -4734,6 +4752,18 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Max G'**
   String get summaryMaxG;
+
+  /// No description provided for @summaryMaxGAxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Max G · lat / long'**
+  String get summaryMaxGAxes;
+
+  /// No description provided for @summaryGForceAxes.
+  ///
+  /// In en, this message translates to:
+  /// **'{lat} / {long}g'**
+  String summaryGForceAxes(String lat, String long);
 
   /// No description provided for @summaryGForce.
   ///
