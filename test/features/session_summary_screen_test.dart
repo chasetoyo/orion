@@ -330,10 +330,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tapping a bar in the gap chart reads out that lap', (
+  testWidgets('the lap chart gives the fastest lap the longest bar', (
     WidgetTester tester,
   ) async {
     await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(
+        lapJson(lapNumber: 0, id: 'lap-0', durationMs: 120000, quality: 'out'),
+      ),
       ApiLap.fromJson(
         lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
       ),
@@ -345,22 +348,39 @@ void main() {
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Gap to best'), findsOneWidget);
+    double barWidth(String time) {
+      final Finder row = find.ancestor(
+        of: find.text(time),
+        matching: find.byType(Row),
+      );
+      return tester
+          .getSize(
+            find
+                .descendant(of: row.first, matching: find.byType(DecoratedBox))
+                .first,
+          )
+          .width;
+    }
 
-    final Finder bar2 = find.descendant(
-      of: find.byType(LapGapChart),
-      matching: find.text('2'),
+    final Finder chart = find.byType(LapGapChart);
+    expect(
+      find.descendant(of: chart, matching: find.text('Faster is longer')),
+      findsOneWidget,
     );
-    await tester.tap(bar2);
-    await tester.pumpAndSettle();
-    expect(find.text('Lap 2 · 1:30.000'), findsWidgets);
-    expect(find.text('+1.588'), findsWidgets);
-    expect(find.text('Gap to best'), findsNothing);
-
-    // The same bar again clears it.
-    await tester.tap(bar2);
-    await tester.pumpAndSettle();
-    expect(find.text('Gap to best'), findsOneWidget);
+    expect(
+      find.descendant(of: chart, matching: find.text('Best')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: chart, matching: find.text('+1.588')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: chart, matching: find.text('Out lap')),
+      findsOneWidget,
+    );
+    expect(barWidth('1:28.412'), greaterThan(barWidth('1:30.000')));
+    expect(barWidth('1:30.000'), greaterThan(barWidth('2:00.000')));
   });
 
   testWidgets('the fastest lap is green and the slowest is red', (
@@ -378,20 +398,22 @@ void main() {
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    final AppPalette palette = tester.element(find.text('1:28.412')).palette;
+    final AppPalette palette = tester
+        .element(find.text('1:28.412').last)
+        .palette;
     // Green, not the purple the mini-sector strip uses: this row is the time
     // to beat, not a delta against one.
     expect(
-      tester.widget<Text>(find.text('1:28.412')).style?.color,
+      tester.widget<Text>(find.text('1:28.412').last).style?.color,
       palette.success,
     );
     expect(
-      tester.widget<Text>(find.text('1:28.412')).style?.color,
+      tester.widget<Text>(find.text('1:28.412').last).style?.color,
       isNot(palette.best),
     );
     // The slow lap is flagged on its gap, which is past the 1.5% line.
     expect(
-      tester.widget<Text>(find.text('+6.588')).style?.color,
+      tester.widget<Text>(find.text('+6.588').last).style?.color,
       palette.danger,
     );
   });

@@ -3063,21 +3063,12 @@ class AppStringsEn extends AppStrings {
   String get lapTimesSectors => 'Sectors';
 
   @override
-  String get lapTimesGapToBest => 'Gap to best';
+  String get lapTimesFasterLonger => 'Faster is longer';
 
   @override
-  String lapTimesSelected(int number, String time) {
-    return 'Lap $number · $time';
+  String lapTimesLatest(int count, int total) {
+    return 'Latest $count of $total';
   }
-
-  @override
-  String get lapTimesLegendWithin => 'Within 0.5%';
-
-  @override
-  String get lapTimesLegendNear => '0.5–1.5% off';
-
-  @override
-  String get lapTimesLegendFar => '1.5%+ off';
 
   @override
   String get lapTimesColumnLap => 'Lap';
@@ -3165,9 +3156,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerTitle => 'Timer';
-
-  @override
-  String get lapTimesGapSaturation => '2.0s+';
 
   @override
   String get lapTimesLegendBest => 'Best';

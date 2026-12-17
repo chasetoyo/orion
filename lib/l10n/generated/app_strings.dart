@@ -5329,35 +5329,17 @@ abstract class AppStrings {
   /// **'Sectors'**
   String get lapTimesSectors;
 
-  /// No description provided for @lapTimesGapToBest.
+  /// No description provided for @lapTimesFasterLonger.
   ///
   /// In en, this message translates to:
-  /// **'Gap to best'**
-  String get lapTimesGapToBest;
+  /// **'Faster is longer'**
+  String get lapTimesFasterLonger;
 
-  /// No description provided for @lapTimesSelected.
+  /// No description provided for @lapTimesLatest.
   ///
   /// In en, this message translates to:
-  /// **'Lap {number} · {time}'**
-  String lapTimesSelected(int number, String time);
-
-  /// No description provided for @lapTimesLegendWithin.
-  ///
-  /// In en, this message translates to:
-  /// **'Within 0.5%'**
-  String get lapTimesLegendWithin;
-
-  /// No description provided for @lapTimesLegendNear.
-  ///
-  /// In en, this message translates to:
-  /// **'0.5–1.5% off'**
-  String get lapTimesLegendNear;
-
-  /// No description provided for @lapTimesLegendFar.
-  ///
-  /// In en, this message translates to:
-  /// **'1.5%+ off'**
-  String get lapTimesLegendFar;
+  /// **'Latest {count} of {total}'**
+  String lapTimesLatest(int count, int total);
 
   /// No description provided for @lapTimesColumnLap.
   ///
@@ -5472,12 +5454,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Timer'**
   String get timerTitle;
-
-  /// No description provided for @lapTimesGapSaturation.
-  ///
-  /// In en, this message translates to:
-  /// **'2.0s+'**
-  String get lapTimesGapSaturation;
 
   /// No description provided for @lapTimesLegendBest.
   ///

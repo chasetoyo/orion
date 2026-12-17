@@ -1526,17 +1526,14 @@
   "lapTimesTitle": "Lap times",
   "lapTimesLaps": "Laps",
   "lapTimesSectors": "Sectors",
-  "lapTimesGapToBest": "Gap to best",
-  "lapTimesSelected": "Lap {number} · {time}",
-  "@lapTimesSelected": {
+  "lapTimesFasterLonger": "Faster is longer",
+  "lapTimesLatest": "Latest {count} of {total}",
+  "@lapTimesLatest": {
     "placeholders": {
-      "number": { "type": "int" },
-      "time": { "type": "String" }
+      "count": { "type": "int" },
+      "total": { "type": "int" }
     }
   },
-  "lapTimesLegendWithin": "Within 0.5%",
-  "lapTimesLegendNear": "0.5–1.5% off",
-  "lapTimesLegendFar": "1.5%+ off",
   "lapTimesColumnLap": "Lap",
   "lapTimesColumnTime": "Time",
   "lapTimesColumnDelta": "Δ best",
@@ -1602,7 +1599,6 @@
 
   "timerTitle": "Timer",
 
-  "lapTimesGapSaturation": "2.0s+",
   "lapTimesLegendBest": "Best",
 
   "menuDevices": "Devices",

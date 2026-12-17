@@ -30,6 +30,7 @@ import '../application/session_export_controller.dart';
 import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
 import '../application/sessions_providers.dart';
+import 'lap_playback_screen.dart';
 import 'lap_times_screen.dart';
 import 'widgets/coaching_teaser.dart';
 import 'widgets/free_drive_card.dart';
@@ -659,6 +660,10 @@ class _LapTimesSection extends ConsumerWidget {
 
   final String sessionId;
 
+  /// Enough to read a session at a glance; the table behind "All laps" is the
+  /// whole of it.
+  static const int _chartRows = 15;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final List<StoredLap> laps =
@@ -677,7 +682,14 @@ class _LapTimesSection extends ConsumerWidget {
               Navigator.of(context).push(LapTimesScreen.route(sessionId)),
         ),
         const SizedBox(height: AppSpacing.xs),
-        LapGapChart(laps: laps, best: bestWorst.best),
+        LapGapChart(
+          laps: laps,
+          best: bestWorst.best,
+          maxRows: _chartRows,
+          onLapTap: (int lapNumber) => Navigator.of(context).push(
+            LapPlaybackScreen.route(sessionId: sessionId, lapNumber: lapNumber),
+          ),
+        ),
       ],
     );
   }

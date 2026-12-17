@@ -71,7 +71,16 @@ class LapTimesScreen extends ConsumerWidget {
                   AppSpacing.page,
                   AppSpacing.lg,
                 ),
-                child: LapGapChart(laps: value, best: bestWorst.best),
+                child: LapGapChart(
+                  laps: value,
+                  best: bestWorst.best,
+                  onLapTap: (int lapNumber) => Navigator.of(context).push(
+                    LapPlaybackScreen.route(
+                      sessionId: sessionId,
+                      lapNumber: lapNumber,
+                    ),
+                  ),
+                ),
               ),
               const _TableHead(),
               for (int index = 0; index < count; index++) ...<Widget>[
