@@ -47,19 +47,23 @@ class _PendingSessionSheet extends ConsumerWidget {
         _ => strings.sessionsPendingSheetBody,
       },
       children: <Widget>[
-        Text(
-          <String>[
-            strings.sessionsPendingRecorded(
-              DateFormatting.mediumDate(
-                recording.startedAt,
-                strings.localeName,
+        SizedBox(
+          width: double.infinity,
+          child: Text(
+            <String>[
+              strings.sessionsPendingRecorded(
+                DateFormatting.mediumDate(
+                  recording.startedAt,
+                  strings.localeName,
+                ),
               ),
+              strings.sessionsLapCount(recording.lapCount),
+              strings.sessionsPendingPoints(recording.sampleCount),
+            ].join(' · '),
+            textAlign: TextAlign.center,
+            style: context.typography.bodySmall?.copyWith(
+              color: palette.inkFaint,
             ),
-            strings.sessionsLapCount(recording.lapCount),
-            strings.sessionsPendingPoints(recording.sampleCount),
-          ].join(' · '),
-          style: context.typography.bodySmall?.copyWith(
-            color: palette.inkFaint,
           ),
         ),
 

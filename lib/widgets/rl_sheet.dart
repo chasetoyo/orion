@@ -230,19 +230,32 @@ class RlSheet extends StatelessWidget {
               Icon(icon, size: 28, color: palette.ink),
               const SizedBox(height: AppSpacing.md),
             ],
-            Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: context.typography.titleLarge?.copyWith(
-                  fontSize: 22,
-                  letterSpacing: -0.4,
+            // Full width, so the centred text centres in the sheet and not in
+            // the width of its own longest line.
+            SizedBox(
+              width: double.infinity,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: context.typography.titleLarge?.copyWith(
+                    fontSize: 22,
+                    letterSpacing: -0.4,
+                  ),
                 ),
               ),
             ),
             if (message != null) ...<Widget>[
               const SizedBox(height: AppSpacing.sm - AppSpacing.xxs),
-              Text(message!, style: context.typography.bodyMedium),
+              SizedBox(
+                width: double.infinity,
+                child: Text(
+                  message!,
+                  textAlign: TextAlign.center,
+                  style: context.typography.bodyMedium,
+                ),
+              ),
             ],
             if (!startsWithHeader) const SizedBox(height: AppSpacing.lg),
             // Flexible, not a bare spread: a sheet with more rows than fit — a
