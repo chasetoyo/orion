@@ -101,12 +101,11 @@ void main() {
     expect(find.text('Pace'), findsOneWidget);
     expect(find.text('Improvement'), findsOneWidget);
 
-    // 7.6 shows as 76 with its band word beside it, and the sub-scores carry
-    // theirs: 6.4 and 5.9 are Fair, 7.9 and 7.1 are Good.
+    // 7.6 shows as 76 in the ring. Scores carry no band words, only numbers.
     expect(find.text('76'), findsOneWidget);
-    expect(find.text('GOOD'), findsOneWidget);
-    expect(find.text('Fair'), findsNWidgets(2));
-    expect(find.text('Good'), findsNWidgets(2));
+    expect(find.text('GOOD'), findsNothing);
+    expect(find.text('Fair'), findsNothing);
+    expect(find.text('Good'), findsNothing);
   });
 
   testWidgets(

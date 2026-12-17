@@ -2759,11 +2759,6 @@ class AppStringsEn extends AppStrings {
   String get scoreTraitImprovement => 'improving';
 
   @override
-  String scoreSinceLastVisit(String delta) {
-    return '$delta since your last visit';
-  }
-
-  @override
   String scoreNotePaceOff(String percent) {
     return 'Best lap is $percent off the track reference.';
   }

@@ -1296,14 +1296,6 @@
   "scoreTraitConsistency": "consistent",
   "scoreTraitControl": "smooth",
   "scoreTraitImprovement": "improving",
-  "scoreSinceLastVisit": "{delta} since your last visit",
-  "@scoreSinceLastVisit": {
-    "placeholders": {
-      "delta": {
-        "type": "String"
-      }
-    }
-  },
   "scoreNotePaceOff": "Best lap is {percent} off the track reference.",
   "@scoreNotePaceOff": {
     "placeholders": {
