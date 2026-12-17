@@ -69,7 +69,7 @@ class _PendingSessionSheet extends ConsumerWidget {
         if (hasFailed) ...<Widget>[
           const SizedBox(height: AppSpacing.lg),
           RlButton(
-            label: strings.lapTimerRetry,
+            label: strings.sessionsPendingRetry,
             variant: RlButtonVariant.secondary,
             onPressed: () {
               Navigator.of(context).pop();
@@ -80,17 +80,32 @@ class _PendingSessionSheet extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           RlButton(
-            label: strings.lapTimerDiscardConfirm,
+            label: strings.sessionsPendingDiscard,
             variant: RlButtonVariant.danger,
-            onPressed: () {
-              Navigator.of(context).pop();
-              ref
-                  .read(recordingUploadControllerProvider.notifier)
-                  .discard(recording.id);
-            },
+            onPressed: () => _confirmDiscard(context, ref),
           ),
         ],
       ],
     );
+  }
+
+  /// The only way to lose a recording, so it asks first. Discarding deletes the
+  /// one copy of the drive on this phone, and the sheet it sits in is a single
+  /// tap from the list.
+  Future<void> _confirmDiscard(BuildContext context, WidgetRef ref) async {
+    final AppStrings strings = context.strings;
+    final RecordingUploadController uploads = ref.read(
+      recordingUploadControllerProvider.notifier,
+    );
+    final bool? confirmed = await RlSheet.confirm(
+      context: context,
+      title: strings.sessionsPendingDiscardTitle,
+      message: strings.sessionsPendingDiscardBody,
+      confirmLabel: strings.sessionsPendingDiscard,
+      cancelLabel: strings.actionCancel,
+    );
+    if (confirmed != true) return;
+    if (context.mounted) Navigator.of(context).pop();
+    await uploads.discard(recording.id);
   }
 }

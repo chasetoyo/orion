@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_haptics.dart';
 import '../../../core/theme/app_motion.dart';
@@ -11,12 +10,10 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
-import '../../../services/database/recorded_session.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_list_row.dart';
-import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../devices/application/device_connection_controller.dart';
@@ -27,7 +24,6 @@ import '../../shell/presentation/widgets/tab_header.dart';
 import '../../shell/shell_tab.dart';
 import '../application/nearest_track.dart';
 import '../application/personal_best.dart';
-import '../application/recording_upload_controller.dart';
 import '../application/selected_track_controller.dart';
 import '../application/session_readiness.dart';
 import '../application/session_recorder.dart';
@@ -282,8 +278,6 @@ class _TrackReady extends ConsumerWidget {
     final SelectedTrack track = timerTrack.track;
     final NearbyTrack? nearby = ref.watch(trackSwitchSuggestionProvider);
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
-    final List<RecordedSession> pending =
-        ref.watch(recordingsProvider).valueOrNull ?? const <RecordedSession>[];
 
     // Warms the all-time reference lap while the driver is still looking at
     // this screen, so it's already cached by the time Start is pressed. Only
@@ -316,12 +310,6 @@ class _TrackReady extends ConsumerWidget {
             body: strings.lapTimerNoStartLineBody,
           ),
         ],
-        if (pending.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxl),
-          RlSectionHeader(label: strings.lapTimerPendingSection),
-          for (final RecordedSession recording in pending)
-            _PendingRow(recording: recording),
-        ],
       ],
     );
   }
@@ -342,8 +330,6 @@ class _UntimedBody extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
-    final List<RecordedSession> pending =
-        ref.watch(recordingsProvider).valueOrNull ?? const <RecordedSession>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -360,12 +346,6 @@ class _UntimedBody extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xl),
         RlSectionHeader(label: strings.timerReadySection),
         _ReadyRow(readiness: readiness),
-        if (pending.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.xxl),
-          RlSectionHeader(label: strings.lapTimerPendingSection),
-          for (final RecordedSession recording in pending)
-            _PendingRow(recording: recording),
-        ],
       ],
     );
   }
@@ -669,116 +649,6 @@ class _InlineExplainer extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _PendingRow extends ConsumerWidget {
-  const _PendingRow({required this.recording});
-
-  final RecordedSession recording;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      DateFormatting.mediumDate(
-                        recording.startedAt,
-                        strings.localeName,
-                      ),
-                      style: context.typography.bodyLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      // Same reasoning as the sessions list: a hill climb's
-                      // lap count is always zero, and printing it makes a
-                      // healthy recording look like an empty one.
-                      recording.sessionType.timesLaps
-                          ? strings.lapTimerPendingSubtitle(
-                              recording.lapCount,
-                              recording.sampleCount,
-                            )
-                          : strings.lapTimerPendingSubtitleUntimed(
-                              recording.sampleCount,
-                            ),
-                      style: context.typography.bodySmall?.copyWith(
-                        color: palette.inkFaint,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (recording.uploadState == RecordingUploadState.uploading)
-                Text(
-                  strings.lapTimerUploading,
-                  style: context.typography.labelSmall?.copyWith(
-                    color: palette.inkFaint,
-                  ),
-                ),
-            ],
-          ),
-          if (recording.uploadState == RecordingUploadState.failed) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            RlNotice(
-              message: strings.lapTimerUploadFailed(
-                recording.failureMessage ?? strings.errorUnknown,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: RlButton(
-                    label: strings.lapTimerRetry,
-                    variant: RlButtonVariant.secondary,
-                    size: RlButtonSize.compact,
-                    onPressed: () => ref
-                        .read(recordingUploadControllerProvider.notifier)
-                        .retry(recording.id, strings: strings),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: RlButton(
-                    label: strings.lapTimerDiscardConfirm,
-                    variant: RlButtonVariant.danger,
-                    size: RlButtonSize.compact,
-                    onPressed: () => _confirmDiscard(context, ref),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Future<void> _confirmDiscard(BuildContext context, WidgetRef ref) async {
-    final AppStrings strings = context.strings;
-    final bool? confirmed = await RlSheet.confirm(
-      context: context,
-      title: strings.lapTimerDiscardTitle,
-      message: strings.lapTimerDiscardBody,
-      confirmLabel: strings.lapTimerDiscardConfirm,
-      cancelLabel: strings.actionCancel,
-    );
-    if (confirmed != true) return;
-    await ref
-        .read(recordingUploadControllerProvider.notifier)
-        .discard(recording.id);
   }
 }
 

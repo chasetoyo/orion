@@ -2143,59 +2143,29 @@ abstract class AppStrings {
   /// **'Start session'**
   String get lapTimerStart;
 
-  /// No description provided for @lapTimerPendingSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Not yet uploaded'**
-  String get lapTimerPendingSection;
-
-  /// No description provided for @lapTimerPendingSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} laps, {samples} points'**
-  String lapTimerPendingSubtitle(int count, int samples);
-
-  /// The pending-upload line for a session with no lap timing, where the lap count would always read zero.
-  ///
-  /// In en, this message translates to:
-  /// **'{samples} points'**
-  String lapTimerPendingSubtitleUntimed(int samples);
-
-  /// No description provided for @lapTimerUploading.
-  ///
-  /// In en, this message translates to:
-  /// **'Uploading…'**
-  String get lapTimerUploading;
-
-  /// No description provided for @lapTimerUploadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Upload failed — {reason}'**
-  String lapTimerUploadFailed(String reason);
-
-  /// No description provided for @lapTimerRetry.
+  /// No description provided for @sessionsPendingRetry.
   ///
   /// In en, this message translates to:
   /// **'Retry'**
-  String get lapTimerRetry;
+  String get sessionsPendingRetry;
 
-  /// No description provided for @lapTimerDiscardTitle.
+  /// No description provided for @sessionsPendingDiscardTitle.
   ///
   /// In en, this message translates to:
   /// **'Discard this session?'**
-  String get lapTimerDiscardTitle;
+  String get sessionsPendingDiscardTitle;
 
-  /// No description provided for @lapTimerDiscardBody.
+  /// No description provided for @sessionsPendingDiscardBody.
   ///
   /// In en, this message translates to:
   /// **'This recording hasn\'t been uploaded. Discarding it can\'t be undone.'**
-  String get lapTimerDiscardBody;
+  String get sessionsPendingDiscardBody;
 
-  /// No description provided for @lapTimerDiscardConfirm.
+  /// No description provided for @sessionsPendingDiscard.
   ///
   /// In en, this message translates to:
   /// **'Discard'**
-  String get lapTimerDiscardConfirm;
+  String get sessionsPendingDiscard;
 
   /// No description provided for @timerReadyGps.
   ///

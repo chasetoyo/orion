@@ -40,7 +40,6 @@ import 'package:orion/services/telemetry/telemetry_source.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_map.dart';
-import 'package:orion/widgets/rl_sheet.dart';
 import 'package:orion/widgets/rl_text_field.dart';
 
 import '../support/fake_bluetooth_service.dart';
@@ -467,7 +466,7 @@ void main() {
     expect(service.didOpenAppSettings, isTrue);
   });
 
-  testWidgets('lists a recording waiting to upload', (
+  testWidgets('does not list recordings waiting to upload', (
     WidgetTester tester,
   ) async {
     final RecordingStore store = FakeRecordingStore();
@@ -500,47 +499,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The section header is rendered upper-cased by RlSectionHeader.
-    expect(find.text('Not yet uploaded'), findsOneWidget);
-  });
-
-  testWidgets('a failed upload offers retry and discard', (
-    WidgetTester tester,
-  ) async {
-    final RecordingStore store = FakeRecordingStore();
-    await store.startRecording(
-      id: 'rec-1',
-      trackConfigId: 'summit-club',
-      sessionType: SessionType.circuit,
-      startedAt: DateTime.utc(2026, 7, 20, 10),
-    );
-    await store.finishRecording('rec-1', DateTime.utc(2026, 7, 20, 10, 20));
-    await store.setUploadState(
-      'rec-1',
-      RecordingUploadState.failed,
-      failureMessage: 'a duplicate session already exists',
-    );
-
-    await tester.pumpWidget(_host(recordingStore: store));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Upload failed'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
-    expect(find.text('Discard'), findsOneWidget);
-
-    // The row's own button opens a confirm sheet, which repeats the same
-    // "Discard" label on its confirm action — so the second tap has to be
-    // scoped to the sheet to avoid hitting the (still-present) row button.
-    await tester.ensureVisible(find.text('Discard'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Discard'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(of: find.byType(RlSheet), matching: find.text('Discard')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(await store.recordingById('rec-1'), isNull);
+    // They live in the Sessions list, where a driver looks for a drive. The
+    // timer is for the next one.
+    expect(find.text('Not yet uploaded'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Discard'), findsNothing);
   });
 
   testWidgets('a bare phone reads as ready, not as a fault', (

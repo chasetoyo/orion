@@ -519,28 +519,10 @@
   "lapTimerNoStartLineTitle": "This layout can't be timed",
   "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
   "lapTimerStart": "Start session",
-  "lapTimerPendingSection": "Not yet uploaded",
-  "lapTimerPendingSubtitle": "{count} laps, {samples} points",
-  "@lapTimerPendingSubtitle": {
-    "placeholders": {
-      "count": { "type": "int" },
-      "samples": { "type": "int" }
-    }
-  },
-  "lapTimerPendingSubtitleUntimed": "{samples} points",
-  "@lapTimerPendingSubtitleUntimed": {
-    "description": "The pending-upload line for a session with no lap timing, where the lap count would always read zero.",
-    "placeholders": { "samples": { "type": "int" } }
-  },
-  "lapTimerUploading": "Uploading…",
-  "lapTimerUploadFailed": "Upload failed — {reason}",
-  "@lapTimerUploadFailed": {
-    "placeholders": { "reason": { "type": "String" } }
-  },
-  "lapTimerRetry": "Retry",
-  "lapTimerDiscardTitle": "Discard this session?",
-  "lapTimerDiscardBody": "This recording hasn't been uploaded. Discarding it can't be undone.",
-  "lapTimerDiscardConfirm": "Discard",
+  "sessionsPendingRetry": "Retry",
+  "sessionsPendingDiscardTitle": "Discard this session?",
+  "sessionsPendingDiscardBody": "This recording hasn't been uploaded. Discarding it can't be undone.",
+  "sessionsPendingDiscard": "Discard",
 
   "timerReadyGps": "GPS",
   "timerReadyVehicle": "Vehicle",

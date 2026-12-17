@@ -1193,38 +1193,17 @@ class AppStringsEn extends AppStrings {
   String get lapTimerStart => 'Start session';
 
   @override
-  String get lapTimerPendingSection => 'Not yet uploaded';
+  String get sessionsPendingRetry => 'Retry';
 
   @override
-  String lapTimerPendingSubtitle(int count, int samples) {
-    return '$count laps, $samples points';
-  }
+  String get sessionsPendingDiscardTitle => 'Discard this session?';
 
   @override
-  String lapTimerPendingSubtitleUntimed(int samples) {
-    return '$samples points';
-  }
-
-  @override
-  String get lapTimerUploading => 'Uploading…';
-
-  @override
-  String lapTimerUploadFailed(String reason) {
-    return 'Upload failed — $reason';
-  }
-
-  @override
-  String get lapTimerRetry => 'Retry';
-
-  @override
-  String get lapTimerDiscardTitle => 'Discard this session?';
-
-  @override
-  String get lapTimerDiscardBody =>
+  String get sessionsPendingDiscardBody =>
       'This recording hasn\'t been uploaded. Discarding it can\'t be undone.';
 
   @override
-  String get lapTimerDiscardConfirm => 'Discard';
+  String get sessionsPendingDiscard => 'Discard';
 
   @override
   String get timerReadyGps => 'GPS';
