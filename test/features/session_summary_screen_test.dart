@@ -559,6 +559,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsNothing);
-    expect(find.textContaining("hasn't been judged"), findsOneWidget);
+    expect(find.textContaining('Not judged yet'), findsOneWidget);
   });
 }

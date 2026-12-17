@@ -511,6 +511,38 @@ void main() {
       expect(find.text('Retry'), findsOneWidget);
       expect(find.text('Discard'), findsOneWidget);
     });
+
+    testWidgets('discarding asks first, and cancel keeps the recording', (
+      WidgetTester tester,
+    ) async {
+      final FakeRecordingStore store = await pendingStore(
+        state: RecordingUploadState.failed,
+      );
+      await tester.pumpWidget(_host(recordings: store));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Waiting'));
+      await tester.pumpAndSettle();
+
+      // The sheet's own Discard opens a confirm, which repeats the label, so
+      // the second tap is scoped to the top sheet.
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard this session?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await store.recordingById('rec-1'), isNotNull);
+
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RlSheet).last,
+          matching: find.text('Discard'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(await store.recordingById('rec-1'), isNull);
+    });
   });
 
   group('the title and search', () {

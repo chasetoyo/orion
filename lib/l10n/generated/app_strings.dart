@@ -286,7 +286,7 @@ abstract class AppStrings {
   /// No description provided for @authSignOutSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'Your recorded sessions stay on this device. You\'ll need to sign in again to sync them.'**
+  /// **'Recorded sessions stay on this device.'**
   String get authSignOutSheetBody;
 
   /// No description provided for @authVerifyTitle.
@@ -430,7 +430,7 @@ abstract class AppStrings {
   /// No description provided for @errorStorage.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t save to this device. Free up some space — your session is still being recorded.'**
+  /// **'Couldn\'t save to this device. Free up some space.'**
   String get errorStorage;
 
   /// No description provided for @errorInvalidCredentials.
@@ -1210,7 +1210,7 @@ abstract class AppStrings {
   /// No description provided for @trackMapEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This layout has no recorded geometry, so there\'s no outline to place on the map. You can still use it.'**
+  /// **'No outline recorded for this layout.'**
   String get trackMapEmptyBody;
 
   /// No description provided for @mapAttribution.
@@ -1522,32 +1522,20 @@ abstract class AppStrings {
   /// No description provided for @sessionsPendingSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'This session is saved on your phone. It\'ll upload on its own once you\'re back online.'**
+  /// **'Saved on your phone. It uploads when you\'re back online.'**
   String get sessionsPendingSheetBody;
 
   /// No description provided for @sessionsPendingSheetFailedBody.
   ///
   /// In en, this message translates to:
-  /// **'Something about this recording the server wouldn\'t accept. Retrying may not help, but the session is still safely on your phone.'**
+  /// **'This session couldn\'t be uploaded.'**
   String get sessionsPendingSheetFailedBody;
 
   /// No description provided for @sessionsPendingSheetProcessingBody.
   ///
   /// In en, this message translates to:
-  /// **'Uploaded. It\'ll appear with your lap times once scoring finishes.'**
+  /// **'Uploaded. It appears here once scored.'**
   String get sessionsPendingSheetProcessingBody;
-
-  /// No description provided for @sessionsPendingRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'Recorded {date}'**
-  String sessionsPendingRecorded(String date);
-
-  /// No description provided for @sessionsPendingPoints.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} data points'**
-  String sessionsPendingPoints(int count);
 
   /// No description provided for @sessionSummaryRatingSection.
   ///
@@ -1642,7 +1630,7 @@ abstract class AppStrings {
   /// No description provided for @sessionSummaryScoringBody.
   ///
   /// In en, this message translates to:
-  /// **'Check back shortly — this can take a minute right after a session closes.'**
+  /// **'This can take a minute.'**
   String get sessionSummaryScoringBody;
 
   /// No description provided for @sessionSummaryScoringStalledTitle.
@@ -1654,7 +1642,7 @@ abstract class AppStrings {
   /// Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. There is no client-side retry, so this states the position rather than offering an action.
   ///
   /// In en, this message translates to:
-  /// **'Your laps and telemetry are safe. Scoring stopped after several failed attempts.'**
+  /// **'Scoring stopped after several attempts.'**
   String get sessionSummaryScoringStalledBody;
 
   /// No description provided for @sessionSummaryUnscoredTitle.
@@ -1720,7 +1708,7 @@ abstract class AppStrings {
   /// No description provided for @analysisEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This session has no completed racing laps with telemetry, so there\'s nothing to compare.'**
+  /// **'No completed laps with telemetry yet.'**
   String get analysisEmptyBody;
 
   /// No description provided for @analysisSubjectLap.
@@ -1744,7 +1732,7 @@ abstract class AppStrings {
   /// No description provided for @analysisDerivedSectors.
   ///
   /// In en, this message translates to:
-  /// **'This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.'**
+  /// **'Sectors are equal thirds of the lap.'**
   String get analysisDerivedSectors;
 
   /// No description provided for @analysisTotalOnPace.
@@ -1888,7 +1876,7 @@ abstract class AppStrings {
   /// No description provided for @analysisInferredBraking.
   ///
   /// In en, this message translates to:
-  /// **'Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.'**
+  /// **'Braking is estimated from deceleration.'**
   String get analysisInferredBraking;
 
   /// No description provided for @lapPlaybackPlay.
@@ -2143,59 +2131,29 @@ abstract class AppStrings {
   /// **'Start session'**
   String get lapTimerStart;
 
-  /// No description provided for @lapTimerPendingSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Not yet uploaded'**
-  String get lapTimerPendingSection;
-
-  /// No description provided for @lapTimerPendingSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} laps, {samples} points'**
-  String lapTimerPendingSubtitle(int count, int samples);
-
-  /// The pending-upload line for a session with no lap timing, where the lap count would always read zero.
-  ///
-  /// In en, this message translates to:
-  /// **'{samples} points'**
-  String lapTimerPendingSubtitleUntimed(int samples);
-
-  /// No description provided for @lapTimerUploading.
-  ///
-  /// In en, this message translates to:
-  /// **'Uploading…'**
-  String get lapTimerUploading;
-
-  /// No description provided for @lapTimerUploadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Upload failed — {reason}'**
-  String lapTimerUploadFailed(String reason);
-
-  /// No description provided for @lapTimerRetry.
+  /// No description provided for @sessionsPendingRetry.
   ///
   /// In en, this message translates to:
   /// **'Retry'**
-  String get lapTimerRetry;
+  String get sessionsPendingRetry;
 
-  /// No description provided for @lapTimerDiscardTitle.
+  /// No description provided for @sessionsPendingDiscardTitle.
   ///
   /// In en, this message translates to:
   /// **'Discard this session?'**
-  String get lapTimerDiscardTitle;
+  String get sessionsPendingDiscardTitle;
 
-  /// No description provided for @lapTimerDiscardBody.
+  /// No description provided for @sessionsPendingDiscardBody.
   ///
   /// In en, this message translates to:
-  /// **'This recording hasn\'t been uploaded. Discarding it can\'t be undone.'**
-  String get lapTimerDiscardBody;
+  /// **'This can\'t be undone.'**
+  String get sessionsPendingDiscardBody;
 
-  /// No description provided for @lapTimerDiscardConfirm.
+  /// No description provided for @sessionsPendingDiscard.
   ///
   /// In en, this message translates to:
   /// **'Discard'**
-  String get lapTimerDiscardConfirm;
+  String get sessionsPendingDiscard;
 
   /// No description provided for @timerReadyGps.
   ///
@@ -2308,7 +2266,7 @@ abstract class AppStrings {
   /// No description provided for @timerFarBody.
   ///
   /// In en, this message translates to:
-  /// **'It looks like you\'re not at the circuit yet. Session data may be inaccurate.'**
+  /// **'You don\'t seem to be at the circuit.'**
   String timerFarBody(String name, String distance);
 
   /// No description provided for @timerFarStart.
@@ -2332,7 +2290,7 @@ abstract class AppStrings {
   /// No description provided for @timerPhoneGpsBody.
   ///
   /// In en, this message translates to:
-  /// **'Your {device} isn\'t sending anything right now. Your phone can time the session instead — it samples slower and less precisely, but it records.'**
+  /// **'Your {device} is not sending data. Time with your phone instead?'**
   String timerPhoneGpsBody(String device);
 
   /// No description provided for @timerPhoneGpsConfirm.
@@ -2392,13 +2350,13 @@ abstract class AppStrings {
   /// No description provided for @timerWarnPhoneGps.
   ///
   /// In en, this message translates to:
-  /// **'Your RaceBox isn\'t connected, so your phone\'s GPS will be used. It samples slower and less precisely.'**
+  /// **'RaceBox isn\'t connected. Using phone GPS.'**
   String get timerWarnPhoneGps;
 
   /// No description provided for @timerWarnNoVehicle.
   ///
   /// In en, this message translates to:
-  /// **'Your vehicle adapter isn\'t connected, so engine channels won\'t be recorded. Lap times are unaffected.'**
+  /// **'Adapter isn\'t connected. Engine channels won\'t be recorded.'**
   String get timerWarnNoVehicle;
 
   /// No description provided for @timerWarnStartAnyway.
@@ -2488,7 +2446,7 @@ abstract class AppStrings {
   /// No description provided for @stopwatchEndConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'Your laps so far will be saved and uploaded when you have a connection.'**
+  /// **'Your laps are saved and upload when you have a connection.'**
   String get stopwatchEndConfirmBody;
 
   /// No description provided for @stopwatchEndConfirmAction.
@@ -3148,7 +3106,7 @@ abstract class AppStrings {
   /// No description provided for @devicesRemoveSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'{name} will be unpaired from your account. You can add it again at any time.'**
+  /// **'{name} will be unpaired from your account.'**
   String devicesRemoveSheetBody(String name);
 
   /// No description provided for @devicesRemoveConfirm.
@@ -3460,7 +3418,7 @@ abstract class AppStrings {
   /// No description provided for @obdChannelsIntro.
   ///
   /// In en, this message translates to:
-  /// **'Channels are read one at a time over the adapter, so fewer of them means each is read more often.'**
+  /// **'Fewer channels are read more often.'**
   String get obdChannelsIntro;
 
   /// No description provided for @obdAdapterNotPaired.
@@ -3532,7 +3490,7 @@ abstract class AppStrings {
   /// No description provided for @obdChannelsRetiredHint.
   ///
   /// In en, this message translates to:
-  /// **'Your car did not answer the channels marked \"No answer\". They will be empty in an export.'**
+  /// **'Channels marked \"No answer\" will be empty.'**
   String get obdChannelsRetiredHint;
 
   /// No description provided for @obdChannelDetail.
@@ -3622,7 +3580,7 @@ abstract class AppStrings {
   /// No description provided for @obdChannelFormulaHelp.
   ///
   /// In en, this message translates to:
-  /// **'Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.'**
+  /// **'Value = raw × scale + offset.'**
   String get obdChannelFormulaHelp;
 
   /// No description provided for @obdChannelSave.
@@ -3826,7 +3784,7 @@ abstract class AppStrings {
   /// No description provided for @scoreVersionLegacy.
   ///
   /// In en, this message translates to:
-  /// **'Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.'**
+  /// **'Scored by an earlier version.'**
   String get scoreVersionLegacy;
 
   /// No description provided for @scoresInfoLabel.
@@ -4000,7 +3958,7 @@ abstract class AppStrings {
   /// No description provided for @opportunitiesEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.'**
+  /// **'No splits or corners recorded for this layout.'**
   String get opportunitiesEmptyBody;
 
   /// No description provided for @opportunitiesSegment.
@@ -4036,7 +3994,7 @@ abstract class AppStrings {
   /// No description provided for @opportunitiesSourceCorners.
   ///
   /// In en, this message translates to:
-  /// **'Segments are derived from this layout\'s corners — one corner each — rather than from authored split lines.'**
+  /// **'Segments follow the corners.'**
   String get opportunitiesSourceCorners;
 
   /// No description provided for @lapQualityClean.
@@ -4126,7 +4084,7 @@ abstract class AppStrings {
   /// No description provided for @lapQualityUnclassifiedBody.
   ///
   /// In en, this message translates to:
-  /// **'This lap hasn\'t been judged. Older sessions were recorded before laps were classified, and an unjudged lap is not the same as a clean one.'**
+  /// **'Not judged yet.'**
   String get lapQualityUnclassifiedBody;
 
   /// No description provided for @deltaTitle.
@@ -4342,7 +4300,7 @@ abstract class AppStrings {
   /// No description provided for @cornersEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This layout has no corners recorded, so there is nothing to measure a corner against.'**
+  /// **'No corners recorded for this layout.'**
   String get cornersEmptyBody;
 
   /// No description provided for @cornerLabel.
@@ -4456,7 +4414,7 @@ abstract class AppStrings {
   /// No description provided for @cornerExitAccelInferred.
   ///
   /// In en, this message translates to:
-  /// **'Inferred from acceleration, not read from the throttle. A real throttle trace needs an OBD adapter.'**
+  /// **'Estimated from acceleration.'**
   String get cornerExitAccelInferred;
 
   /// No description provided for @cornerEntrySpeed.
@@ -4516,13 +4474,13 @@ abstract class AppStrings {
   /// No description provided for @segmentsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This layout has no split lines or corners recorded, so the lap can\'t be divided.'**
+  /// **'No splits or corners recorded for this layout.'**
   String get segmentsEmptyBody;
 
   /// No description provided for @segmentsMatrixHint.
   ///
   /// In en, this message translates to:
-  /// **'Each bar is one lap, split by segment. Your quickest time in each is highlighted.'**
+  /// **'Each bar is one lap. Your quickest segments are highlighted.'**
   String get segmentsMatrixHint;
 
   /// No description provided for @segmentsBestBadge.
@@ -4576,7 +4534,7 @@ abstract class AppStrings {
   /// No description provided for @historyNoVehicleDetail.
   ///
   /// In en, this message translates to:
-  /// **'Laps recorded without a car are kept apart — a time in an unknown car isn\'t comparable to one in a known car.'**
+  /// **'Laps without a car are kept separate.'**
   String get historyNoVehicleDetail;
 
   /// No description provided for @historyAchieved.
@@ -4606,7 +4564,7 @@ abstract class AppStrings {
   /// No description provided for @progressEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Only sessions with at least one clean lap appear here — a session spent in traffic isn\'t evidence about pace.'**
+  /// **'Sessions with a clean lap appear here.'**
   String get progressEmptyBody;
 
   /// No description provided for @progressPersonalBest.
@@ -4660,7 +4618,7 @@ abstract class AppStrings {
   /// No description provided for @ggEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This session\'s accelerometer data doesn\'t describe a usable friction circle.'**
+  /// **'Not enough accelerometer data.'**
   String get ggEmptyBody;
 
   /// No description provided for @ggPeakG.
@@ -4678,7 +4636,7 @@ abstract class AppStrings {
   /// No description provided for @ggRoundnessExplainer.
   ///
   /// In en, this message translates to:
-  /// **'How much of the friction circle the car used. This is the same figure the Control score reads — an X-shaped plot is the low score.'**
+  /// **'How much of the grip circle you used.'**
   String get ggRoundnessExplainer;
 
   /// No description provided for @ggUnalignedTitle.
@@ -4690,7 +4648,7 @@ abstract class AppStrings {
   /// No description provided for @ggUnalignedBody.
   ///
   /// In en, this message translates to:
-  /// **'The accelerometer frame couldn\'t be rotated into the car\'s, so this plot is turned by however the phone was mounted. Read the shape\'s size, not its angle.'**
+  /// **'The plot may be rotated.'**
   String get ggUnalignedBody;
 
   /// No description provided for @ggAlignedConfidence.
@@ -4762,7 +4720,7 @@ abstract class AppStrings {
   /// No description provided for @traceLatGNeedsAlignment.
   ///
   /// In en, this message translates to:
-  /// **'Lateral G is measured in the phone\'s own axes on this session, so the colours are approximate.'**
+  /// **'Lateral G colours are approximate.'**
   String get traceLatGNeedsAlignment;
 
   /// No description provided for @traceWholeSession.
@@ -4816,7 +4774,7 @@ abstract class AppStrings {
   /// No description provided for @sessionsErrorBody.
   ///
   /// In en, this message translates to:
-  /// **'Check your connection and try again. Sessions recorded on this phone are still safe.'**
+  /// **'Check your connection and try again.'**
   String get sessionsErrorBody;
 
   /// No description provided for @actionTryAgain.
@@ -5242,13 +5200,13 @@ abstract class AppStrings {
   /// No description provided for @scoreLeastConsistentNoSplits.
   ///
   /// In en, this message translates to:
-  /// **'This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.'**
+  /// **'No splits or corners recorded for this layout.'**
   String get scoreLeastConsistentNoSplits;
 
   /// No description provided for @scoreLeastConsistentTooFew.
   ///
   /// In en, this message translates to:
-  /// **'Needs a few clean laps with sector times before any one sector stands out.'**
+  /// **'Needs a few clean laps with sector times.'**
   String get scoreLeastConsistentTooFew;
 
   /// No description provided for @scoreControlBreakdown.
@@ -5428,7 +5386,7 @@ abstract class AppStrings {
   /// No description provided for @coachingEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This session has no completed racing laps with telemetry, so there\'s nothing to compare.'**
+  /// **'No completed laps with telemetry yet.'**
   String get coachingEmptyBody;
 
   /// No description provided for @summaryLapCount.

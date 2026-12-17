@@ -437,12 +437,9 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
 
-      expect(find.text('No answer'), findsOneWidget);
+      expect(find.text('No answer'), findsWidgets);
       // And the sentence explaining that marker, where there is room for it.
-      expect(
-        find.textContaining('did not answer the channels'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('will be empty'), findsOneWidget);
     });
   });
 

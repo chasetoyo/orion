@@ -41,7 +41,7 @@
   },
 
   "authSignOutSheetTitle": "Sign out?",
-  "authSignOutSheetBody": "Your recorded sessions stay on this device. You'll need to sign in again to sync them.",
+  "authSignOutSheetBody": "Recorded sessions stay on this device.",
 
   "authVerifyTitle": "Confirm your email",
   "authVerifySubtitle": "We sent a link to {email}. Open it and you'll come straight back here.",
@@ -74,7 +74,7 @@
   "errorNotFound": "We couldn't find what you were looking for.",
   "errorUnknown": "An unexpected error occurred.",
   "errorLocationPermission": "Orion needs location access to time your laps.",
-  "errorStorage": "Couldn't save to this device. Free up some space — your session is still being recorded.",
+  "errorStorage": "Couldn't save to this device. Free up some space.",
   "errorInvalidCredentials": "That email and password don't match.",
   "errorEmailInUse": "An account already uses that email.",
   "errorWeakPassword": "Pick a stronger password.",
@@ -237,7 +237,7 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "trackMapEmptyTitle": "Nothing to map",
-  "trackMapEmptyBody": "This layout has no recorded geometry, so there's no outline to place on the map. You can still use it.",
+  "trackMapEmptyBody": "No outline recorded for this layout.",
 
   "mapAttribution": "© OpenStreetMap contributors",
   "mapAttributionSemantics": "Open the OpenStreetMap copyright page",
@@ -327,17 +327,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "sessionsPendingSheetTitle": "Not uploaded yet",
-  "sessionsPendingSheetBody": "This session is saved on your phone. It'll upload on its own once you're back online.",
-  "sessionsPendingSheetFailedBody": "Something about this recording the server wouldn't accept. Retrying may not help, but the session is still safely on your phone.",
-  "sessionsPendingSheetProcessingBody": "Uploaded. It'll appear with your lap times once scoring finishes.",
-  "sessionsPendingRecorded": "Recorded {date}",
-  "@sessionsPendingRecorded": {
-    "placeholders": { "date": { "type": "String" } }
-  },
-  "sessionsPendingPoints": "{count} data points",
-  "@sessionsPendingPoints": {
-    "placeholders": { "count": { "type": "int" } }
-  },
+  "sessionsPendingSheetBody": "Saved on your phone. It uploads when you're back online.",
+  "sessionsPendingSheetFailedBody": "This session couldn't be uploaded.",
+  "sessionsPendingSheetProcessingBody": "Uploaded. It appears here once scored.",
 
   "sessionSummaryRatingSection": "Rating",
   "sessionSummaryScoreOverall": "Overall",
@@ -360,9 +352,9 @@
   "sessionSummaryOptimalLap": "Optimal lap",
   "sessionSummaryOutLap": "Out lap",
   "sessionSummaryScoringTitle": "Scoring in progress",
-  "sessionSummaryScoringBody": "Check back shortly — this can take a minute right after a session closes.",
+  "sessionSummaryScoringBody": "This can take a minute.",
   "sessionSummaryScoringStalledTitle": "Scoring didn't finish",
-  "sessionSummaryScoringStalledBody": "Your laps and telemetry are safe. Scoring stopped after several failed attempts.",
+  "sessionSummaryScoringStalledBody": "Scoring stopped after several attempts.",
   "@sessionSummaryScoringStalledBody": {
     "description": "Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. There is no client-side retry, so this states the position rather than offering an action."
   },
@@ -387,7 +379,7 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "analysisEmptyTitle": "Nothing to analyse yet",
-  "analysisEmptyBody": "This session has no completed racing laps with telemetry, so there's nothing to compare.",
+  "analysisEmptyBody": "No completed laps with telemetry yet.",
   "analysisSubjectLap": "Lap {number}, your quickest",
   "@analysisSubjectLap": {
     "placeholders": { "number": { "type": "int" } }
@@ -397,7 +389,7 @@
   "@analysisReferenceLap": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "analysisDerivedSectors": "This layout has no recorded split lines, so sectors are equal thirds of the lap rather than timing sectors.",
+  "analysisDerivedSectors": "Sectors are equal thirds of the lap.",
   "analysisTotalOnPace": "On your best pace everywhere",
   "analysisTotalBehind": "{delta} to find across the lap",
   "@analysisTotalBehind": {
@@ -466,7 +458,7 @@
     "placeholders": { "yours": { "type": "String" } }
   },
   "analysisNoDelta": "no time attributed",
-  "analysisInferredBraking": "Braking is inferred from deceleration, not read from the pedal. Steering, brake pressure and gear need a CAN bus, so nothing here reports them.",
+  "analysisInferredBraking": "Braking is estimated from deceleration.",
 
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
@@ -519,28 +511,10 @@
   "lapTimerNoStartLineTitle": "This layout can't be timed",
   "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
   "lapTimerStart": "Start session",
-  "lapTimerPendingSection": "Not yet uploaded",
-  "lapTimerPendingSubtitle": "{count} laps, {samples} points",
-  "@lapTimerPendingSubtitle": {
-    "placeholders": {
-      "count": { "type": "int" },
-      "samples": { "type": "int" }
-    }
-  },
-  "lapTimerPendingSubtitleUntimed": "{samples} points",
-  "@lapTimerPendingSubtitleUntimed": {
-    "description": "The pending-upload line for a session with no lap timing, where the lap count would always read zero.",
-    "placeholders": { "samples": { "type": "int" } }
-  },
-  "lapTimerUploading": "Uploading…",
-  "lapTimerUploadFailed": "Upload failed — {reason}",
-  "@lapTimerUploadFailed": {
-    "placeholders": { "reason": { "type": "String" } }
-  },
-  "lapTimerRetry": "Retry",
-  "lapTimerDiscardTitle": "Discard this session?",
-  "lapTimerDiscardBody": "This recording hasn't been uploaded. Discarding it can't be undone.",
-  "lapTimerDiscardConfirm": "Discard",
+  "sessionsPendingRetry": "Retry",
+  "sessionsPendingDiscardTitle": "Discard this session?",
+  "sessionsPendingDiscardBody": "This can't be undone.",
+  "sessionsPendingDiscard": "Discard",
 
   "timerReadyGps": "GPS",
   "timerReadyVehicle": "Vehicle",
@@ -577,7 +551,7 @@
   "timerTrackBestLap": "Best lap",
 
   "timerFarTitle": "Location warning",
-  "timerFarBody": "It looks like you're not at the circuit yet. Session data may be inaccurate.",
+  "timerFarBody": "You don't seem to be at the circuit.",
   "@timerFarBody": {
     "placeholders": {
       "name": { "type": "String" },
@@ -589,7 +563,7 @@
   "timerStartWaitingFix": "Waiting for a GPS fix\u2026",
 
   "timerPhoneGpsTitle": "Use your phone's GPS?",
-  "timerPhoneGpsBody": "Your {device} isn't sending anything right now. Your phone can time the session instead — it samples slower and less precisely, but it records.",
+  "timerPhoneGpsBody": "Your {device} is not sending data. Time with your phone instead?",
   "@timerPhoneGpsBody": {
     "placeholders": { "device": { "type": "String" } }
   },
@@ -603,8 +577,8 @@
   "timerPhoneGpsSettings": "Open settings",
 
   "timerWarnTitle": "Start without your adapter?",
-  "timerWarnPhoneGps": "Your RaceBox isn't connected, so your phone's GPS will be used. It samples slower and less precisely.",
-  "timerWarnNoVehicle": "Your vehicle adapter isn't connected, so engine channels won't be recorded. Lap times are unaffected.",
+  "timerWarnPhoneGps": "RaceBox isn't connected. Using phone GPS.",
+  "timerWarnNoVehicle": "Adapter isn't connected. Engine channels won't be recorded.",
   "timerWarnStartAnyway": "Start anyway",
   "timerWarnFix": "Check the adapter",
 
@@ -620,7 +594,7 @@
   "stopwatchTotal": "Total",
   "stopwatchStop": "Stop",
   "stopwatchEndConfirmTitle": "End this session?",
-  "stopwatchEndConfirmBody": "Your laps so far will be saved and uploaded when you have a connection.",
+  "stopwatchEndConfirmBody": "Your laps are saved and upload when you have a connection.",
   "stopwatchEndConfirmAction": "End session",
   "stopwatchEndConfirmCancel": "Keep driving",
 
@@ -781,7 +755,7 @@
   "devicesBatteryChargingDetail": "Charging",
   "devicesBatteryLowHint": "Charge this before your next session.",
   "devicesRemoveSheetTitle": "Remove this device?",
-  "devicesRemoveSheetBody": "{name} will be unpaired from your account. You can add it again at any time.",
+  "devicesRemoveSheetBody": "{name} will be unpaired from your account.",
   "@devicesRemoveSheetBody": {
     "placeholders": { "name": { "type": "String" } }
   },
@@ -853,7 +827,7 @@
   "obdTitle": "OBD-II",
   "obdChannelsTitle": "Engine channels",
   "obdNoAdapterBody": "Pair an OBD-II adapter to log engine data alongside your laps.",
-  "obdChannelsIntro": "Channels are read one at a time over the adapter, so fewer of them means each is read more often.",
+  "obdChannelsIntro": "Fewer channels are read more often.",
   "obdAdapterNotPaired": "No adapter paired",
   "obdAdapterNotConnected": "Not connected",
   "obdChannelsOnLabel": "Channels on",
@@ -880,7 +854,7 @@
   "obdChannelsAdd": "Add a channel",
   "obdChannelsEmptyBody": "Pick at least one channel and your next session will log it alongside your laps.",
   "obdChannelsRetired": "No answer",
-  "obdChannelsRetiredHint": "Your car did not answer the channels marked \"No answer\". They will be empty in an export.",
+  "obdChannelsRetiredHint": "Channels marked \"No answer\" will be empty.",
   "obdChannelDetail": "{request} · {unit}",
   "@obdChannelDetail": {
     "placeholders": {
@@ -901,7 +875,7 @@
   "obdChannelOffset": "Offset",
   "obdChannelHeader": "ECU header",
   "obdChannelHeaderHint": "7E0, optional",
-  "obdChannelFormulaHelp": "Value = raw × scale + offset. A formula written (A×256+B)÷8 − 48 is 2 bytes, scale 0.125, offset −48.",
+  "obdChannelFormulaHelp": "Value = raw × scale + offset.",
   "obdChannelSave": "Save channel",
   "obdChannelTest": "Test",
   "obdChannelTestReading": "Reading {value}{unit}",
@@ -983,7 +957,7 @@
     "placeholders": { "score": { "type": "String" } }
   },
   "scoreUnavailable": "Not scored",
-  "scoreVersionLegacy": "Scored by an earlier version of Orion. The numbers are not comparable with newer sessions.",
+  "scoreVersionLegacy": "Scored by an earlier version.",
   "scoresInfoLabel": "Score details",
   "scoresInfoTitle": "How scores are calculated",
   "scoresInfoBody": "What each score measures.",
@@ -1034,7 +1008,7 @@
 
   "opportunitiesSection": "Where the time is",
   "opportunitiesEmptyTitle": "Not available at this track",
-  "opportunitiesEmptyBody": "This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.",
+  "opportunitiesEmptyBody": "No splits or corners recorded for this layout.",
   "opportunitiesSegment": "Segment {number}",
   "@opportunitiesSegment": {
     "placeholders": { "number": { "type": "int" } }
@@ -1054,7 +1028,7 @@
     "placeholders": { "number": { "type": "int" } }
   },
   "opportunitiesSeeAll": "All segments",
-  "opportunitiesSourceCorners": "Segments are derived from this layout's corners — one corner each — rather than from authored split lines.",
+  "opportunitiesSourceCorners": "Segments follow the corners.",
 
   "lapQualityClean": "Clean",
   "lapQualityOut": "Out lap",
@@ -1073,7 +1047,7 @@
   "lapQualityTrafficBody": "Slow in one or two segments and normal elsewhere: lost to something other than the driving.",
   "lapQualityIncidentBody": "A segment far slower than the rest, with a speed collapse inside it — a spin or an off.",
   "lapQualityInvalidBody": "The telemetry on this lap can't be trusted.",
-  "lapQualityUnclassifiedBody": "This lap hasn't been judged. Older sessions were recorded before laps were classified, and an unjudged lap is not the same as a clean one.",
+  "lapQualityUnclassifiedBody": "Not judged yet.",
 
   "deltaTitle": "Lap comparison",
   "deltaAction": "Compare",
@@ -1133,7 +1107,7 @@
   "cornersAction": "Corners",
   "cornersSection": "Corners",
   "cornersEmptyTitle": "Not available at this track",
-  "cornersEmptyBody": "This layout has no corners recorded, so there is nothing to measure a corner against.",
+  "cornersEmptyBody": "No corners recorded for this layout.",
   "cornerLabel": "Corner {number}",
   "@cornerLabel": {
     "placeholders": { "number": { "type": "int" } }
@@ -1172,7 +1146,7 @@
   "cornerApexYours": "Your apex",
   "cornerApexConfig": "The layout's apex",
   "cornerExitAccel": "Time accelerating out",
-  "cornerExitAccelInferred": "Inferred from acceleration, not read from the throttle. A real throttle trace needs an OBD adapter.",
+  "cornerExitAccelInferred": "Estimated from acceleration.",
   "cornerEntrySpeed": "Entry",
   "cornerExitSpeed": "Exit",
   "cornerMinSpeed": "Apex",
@@ -1189,8 +1163,8 @@
 
   "segmentsTitle": "Segments",
   "segmentsEmptyTitle": "Not available at this track",
-  "segmentsEmptyBody": "This layout has no split lines or corners recorded, so the lap can't be divided.",
-  "segmentsMatrixHint": "Each bar is one lap, split by segment. Your quickest time in each is highlighted.",
+  "segmentsEmptyBody": "No splits or corners recorded for this layout.",
+  "segmentsMatrixHint": "Each bar is one lap. Your quickest segments are highlighted.",
   "segmentsBestBadge": "Best",
   "segmentsLapLabel": "Lap {number}",
   "@segmentsLapLabel": {
@@ -1203,7 +1177,7 @@
   "historyEmptyTitle": "No personal bests yet",
   "historyEmptyBody": "A clean lap at any layout becomes your record there. Record a session and this fills in.",
   "historyNoVehicle": "No vehicle recorded",
-  "historyNoVehicleDetail": "Laps recorded without a car are kept apart — a time in an unknown car isn't comparable to one in a known car.",
+  "historyNoVehicleDetail": "Laps without a car are kept separate.",
   "historyAchieved": "Set {date}",
   "@historyAchieved": {
     "placeholders": { "date": { "type": "String" } }
@@ -1214,7 +1188,7 @@
   },
   "progressTitle": "Progress",
   "progressEmptyTitle": "Nothing to plot yet",
-  "progressEmptyBody": "Only sessions with at least one clean lap appear here — a session spent in traffic isn't evidence about pace.",
+  "progressEmptyBody": "Sessions with a clean lap appear here.",
   "progressPersonalBest": "Personal best",
   "progressImprovedBy": "{delta}s faster than your first session here",
   "@progressImprovedBy": {
@@ -1233,12 +1207,12 @@
   "ggTitle": "Grip",
   "ggAction": "Grip",
   "ggEmptyTitle": "No cornering data",
-  "ggEmptyBody": "This session's accelerometer data doesn't describe a usable friction circle.",
+  "ggEmptyBody": "Not enough accelerometer data.",
   "ggPeakG": "Peak",
   "ggRoundness": "Roundness",
-  "ggRoundnessExplainer": "How much of the friction circle the car used. This is the same figure the Control score reads — an X-shaped plot is the low score.",
+  "ggRoundnessExplainer": "How much of the grip circle you used.",
   "ggUnalignedTitle": "Axes are the phone's, not the car's",
-  "ggUnalignedBody": "The accelerometer frame couldn't be rotated into the car's, so this plot is turned by however the phone was mounted. Read the shape's size, not its angle.",
+  "ggUnalignedBody": "The plot may be rotated.",
   "ggAlignedConfidence": "Axes aligned to the car ({percent}% fit).",
   "@ggAlignedConfidence": {
     "placeholders": { "percent": { "type": "String" } }
@@ -1254,7 +1228,7 @@
   "traceChannelLatG": "Lateral G",
   "traceEmptyTitle": "No trace to draw",
   "traceEmptyBody": "This session has no positioned samples for that channel.",
-  "traceLatGNeedsAlignment": "Lateral G is measured in the phone's own axes on this session, so the colours are approximate.",
+  "traceLatGNeedsAlignment": "Lateral G colours are approximate.",
   "traceWholeSession": "Whole session",
   "traceScaleLow": "{value} low",
   "@traceScaleLow": {
@@ -1272,7 +1246,7 @@
 
   "sessionsEmptyAction": "Start timing",
   "sessionsErrorTitle": "Couldn't load sessions",
-  "sessionsErrorBody": "Check your connection and try again. Sessions recorded on this phone are still safe.",
+  "sessionsErrorBody": "Check your connection and try again.",
   "actionTryAgain": "Try again",
   "sessionsFilterSemantic": "Filter sessions",
 
@@ -1486,8 +1460,8 @@
       "worst": { "type": "String", "example": "22.36" }
     }
   },
-  "scoreLeastConsistentNoSplits": "This layout has no split lines or corners recorded, so there is nothing to divide the lap into yet.",
-  "scoreLeastConsistentTooFew": "Needs a few clean laps with sector times before any one sector stands out.",
+  "scoreLeastConsistentNoSplits": "No splits or corners recorded for this layout.",
+  "scoreLeastConsistentTooFew": "Needs a few clean laps with sector times.",
   "scoreControlBreakdown": "Breakdown",
   "scoreNoteControlCircle": "Peak {g}g · {percent}% of the circle",
   "@scoreNoteControlCircle": {
@@ -1577,7 +1551,7 @@
   "coachingFootnote": "Braking is inferred from deceleration, not read from the pedal.",
   "coachingLoading": "Reading your laps…",
   "coachingEmptyTitle": "Nothing to analyse yet",
-  "coachingEmptyBody": "This session has no completed racing laps with telemetry, so there's nothing to compare.",
+  "coachingEmptyBody": "No completed laps with telemetry yet.",
 
   "summaryLapCount": "{count} laps",
   "@summaryLapCount": {"placeholders": {"count": {"type": "int"}}},

@@ -159,6 +159,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nothing to plot yet'), findsOneWidget);
-    expect(find.textContaining('at least one clean lap'), findsOneWidget);
+    expect(find.textContaining('Sessions with a clean lap'), findsOneWidget);
   });
 }
