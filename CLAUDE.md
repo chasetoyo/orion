@@ -144,7 +144,7 @@ AI generated it.**
   `lib/widgets/rl_sheet.dart`. Errors appear inline as an `RlNotice`, next to
   whatever produced them.
 * **Gradients stay simple.** Two stops, one hue family, low contrast — see
-  `AppGradients`. No multi-colour washes, no glassmorphism, no neon.
+  `AppGradients`. No multi-colour washes, no neon.
 * **Both themes are first-class.** Every colour comes from `context.palette`
   (`AppPalette`), which resolves per brightness. Never hard-code a `Color` in a
   widget; add a semantic slot to `AppPalette` instead. Check both themes before
