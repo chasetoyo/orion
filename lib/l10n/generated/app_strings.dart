@@ -4897,11 +4897,11 @@ abstract class AppStrings {
   /// **'All-time best'**
   String get summaryAllTimeBest;
 
-  /// No description provided for @summaryLapTimesAll.
+  /// No description provided for @summaryViewAll.
   ///
   /// In en, this message translates to:
-  /// **'All {count} laps'**
-  String summaryLapTimesAll(int count);
+  /// **'View all'**
+  String get summaryViewAll;
 
   /// No description provided for @summaryCoachingSeeAll.
   ///
@@ -5328,18 +5328,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Sectors'**
   String get lapTimesSectors;
-
-  /// No description provided for @lapTimesFasterLonger.
-  ///
-  /// In en, this message translates to:
-  /// **'Faster is longer'**
-  String get lapTimesFasterLonger;
-
-  /// No description provided for @lapTimesLatest.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest {count} of {total}'**
-  String lapTimesLatest(int count, int total);
 
   /// No description provided for @lapTimesColumnLap.
   ///

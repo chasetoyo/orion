@@ -1297,10 +1297,7 @@
     "placeholders": { "number": { "type": "int" } }
   },
   "summaryAllTimeBest": "All-time best",
-  "summaryLapTimesAll": "All {count} laps",
-  "@summaryLapTimesAll": {
-    "placeholders": { "count": { "type": "int" } }
-  },
+  "summaryViewAll": "View all",
   "summaryCoachingSeeAll": "See all",
   "summaryCoachingHeadline": "{seconds}s to find across the lap",
   "@summaryCoachingHeadline": {
@@ -1526,14 +1523,6 @@
   "lapTimesTitle": "Lap times",
   "lapTimesLaps": "Laps",
   "lapTimesSectors": "Sectors",
-  "lapTimesFasterLonger": "Faster is longer",
-  "lapTimesLatest": "Latest {count} of {total}",
-  "@lapTimesLatest": {
-    "placeholders": {
-      "count": { "type": "int" },
-      "total": { "type": "int" }
-    }
-  },
   "lapTimesColumnLap": "Lap",
   "lapTimesColumnTime": "Time",
   "lapTimesColumnDelta": "Δ best",

@@ -2793,9 +2793,7 @@ class AppStringsEn extends AppStrings {
   String get summaryAllTimeBest => 'All-time best';
 
   @override
-  String summaryLapTimesAll(int count) {
-    return 'All $count laps';
-  }
+  String get summaryViewAll => 'View all';
 
   @override
   String get summaryCoachingSeeAll => 'See all';
@@ -3061,14 +3059,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapTimesSectors => 'Sectors';
-
-  @override
-  String get lapTimesFasterLonger => 'Faster is longer';
-
-  @override
-  String lapTimesLatest(int count, int total) {
-    return 'Latest $count of $total';
-  }
 
   @override
   String get lapTimesColumnLap => 'Lap';

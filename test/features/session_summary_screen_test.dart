@@ -364,10 +364,6 @@ void main() {
 
     final Finder chart = find.byType(LapGapChart);
     expect(
-      find.descendant(of: chart, matching: find.text('Faster is longer')),
-      findsOneWidget,
-    );
-    expect(
       find.descendant(of: chart, matching: find.text('Best')),
       findsOneWidget,
     );

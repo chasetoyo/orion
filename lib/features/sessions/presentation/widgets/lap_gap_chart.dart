@@ -48,7 +48,6 @@ class LapGapChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final List<StoredLap> closed = laps
         .where((StoredLap lap) => lap.durationMs != null)
@@ -67,10 +66,6 @@ class LapGapChart extends StatelessWidget {
         ? (bestMs ?? 0)
         : regular.reduce((int a, int b) => a > b ? a : b);
 
-    final TextStyle? muted = context.typography.labelSmall?.copyWith(
-      color: palette.inkMuted,
-    );
-
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.surface,
@@ -84,20 +79,6 @@ class LapGapChart extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Text(strings.lapTimesFasterLonger, style: muted),
-                  if (shown.length < closed.length)
-                    Text(
-                      strings.lapTimesLatest(shown.length, closed.length),
-                      style: muted,
-                    ),
-                ],
-              ),
-            ),
             for (final StoredLap lap in shown)
               _LapRow(
                 lap: lap,
