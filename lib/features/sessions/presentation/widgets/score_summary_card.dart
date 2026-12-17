@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -10,6 +11,7 @@ import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
+import '../../../../widgets/rl_score_chip.dart';
 import '../../application/score_display.dart';
 import '../../application/sessions_providers.dart';
 import '../score_drilldown_screen.dart';
@@ -17,11 +19,12 @@ import '../score_drilldowns/drilldown_parts.dart';
 import '../session_scores_screen.dart';
 import 'score_detail.dart';
 
-/// The driver score as the summary's focal card: a large ring, the verdict,
-/// and the four sub-scores underneath, each a way in to its own drilldown.
+/// The driver score as the summary's focal card: a thin oversized figure with
+/// its band word, the verdict, and the four sub-scores underneath, each a way
+/// in to its own drilldown.
 ///
-/// It wins attention through the ring and the card, not through type size —
-/// the best lap above it stays the largest number on the page.
+/// The figure is light-weight and the card is the surface, so it leads the page
+/// without outshouting the best lap's bold time above it.
 class ScoreSummaryCard extends ConsumerWidget {
   const ScoreSummaryCard({
     required this.sessionId,
@@ -60,51 +63,24 @@ class ScoreSummaryCard extends ConsumerWidget {
               ).push(SessionScoresScreen.route(sessionId)),
               semanticLabel: strings.summaryDriverScore,
               scale: 0.99,
-              child: Row(
-                children: <Widget>[
-                  ScoreRing(
-                    value: overall,
-                    dimension: 104,
-                    stroke: 9,
-                    numeralSize: 32,
-                    color: palette.accent,
-                  ),
-                  const SizedBox(width: AppSpacing.lg),
-                  Expanded(
-                    child: overall == null
-                        ? Text(
-                            ScoreDisplay.explainOrDefault(
-                              SessionScore.overall,
-                              summary.scoreReasons,
-                              strings,
-                            ),
-                            style: context.typography.bodyMedium?.copyWith(
-                              color: palette.inkMuted,
-                            ),
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                strings.summaryDriverScore,
-                                style: context.typography.bodyMedium?.copyWith(
-                                  color: palette.inkMuted,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                scoreHeadline(strings, summary),
-                                style: context.typography.titleMedium?.copyWith(
-                                  fontSize: 21,
-                                  letterSpacing: -0.4,
-                                ),
-                              ),
-                              if (previous case final double before)
-                                ScoreSinceLastVisit(delta: overall - before),
-                            ],
-                          ),
-                  ),
-                ],
+              child: SizedBox(
+                width: double.infinity,
+                child: overall == null
+                    ? Text(
+                        ScoreDisplay.explainOrDefault(
+                          SessionScore.overall,
+                          summary.scoreReasons,
+                          strings,
+                        ),
+                        style: context.typography.bodyMedium?.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      )
+                    : _Hero(
+                        overall: overall,
+                        headline: scoreHeadline(strings, summary),
+                        previous: previous,
+                      ),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -124,6 +100,73 @@ class ScoreSummaryCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.overall,
+    required this.headline,
+    required this.previous,
+  });
+
+  final double overall;
+  final String headline;
+  final double? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final ScoreBand band = ScoreScale.bandOf(overall);
+    final Color tone = RlScoreChip.tone(palette, overall);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: <Widget>[
+            Text(
+              '${ScoreScale.shown(overall)}',
+              style: AppTypography.numeric(
+                size: 76,
+                color: palette.ink,
+                weight: FontWeight.w300,
+              ).copyWith(letterSpacing: -2, height: 1),
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            Text(
+              band.label(strings).toUpperCase(),
+              style: context.typography.labelMedium?.copyWith(
+                color: tone,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.8,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          strings.summaryDriverScore,
+          style: context.typography.bodyMedium?.copyWith(
+            color: palette.inkMuted,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          headline,
+          style: context.typography.titleMedium?.copyWith(
+            fontSize: 22,
+            letterSpacing: -0.4,
+          ),
+        ),
+        if (previous case final double before)
+          ScoreSinceLastVisit(delta: overall - before),
+        const SizedBox(height: AppSpacing.md),
+      ],
     );
   }
 }
@@ -152,7 +195,7 @@ class _SubScoreRow extends StatelessWidget {
       highlightRadius: AppRadii.md,
       semanticLabel: context.strings.scoreDrilldownOpen(
         label,
-        v == null ? unavailable : v.toStringAsFixed(1),
+        v == null ? unavailable : '${ScoreScale.shown(v)}',
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -175,17 +218,29 @@ class _SubScoreRow extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          v == null ? '—' : v.toStringAsFixed(1),
+                          v == null ? '—' : '${ScoreScale.shown(v)}',
                           style: AppTypography.numeric(
                             size: 16,
                             color: palette.ink,
                             weight: FontWeight.w600,
                           ),
                         ),
+                        if (v != null) ...<Widget>[
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            ScoreScale.bandOf(v).label(context.strings),
+                            style: context.typography.labelMedium?.copyWith(
+                              color: ScoreScale.bandOf(v) == ScoreBand.needsWork
+                                  ? palette.scoreLow
+                                  : palette.inkMuted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    DrilldownBar(value: v, thickness: 4, color: palette.accent),
+                    DrilldownBar(value: v, thickness: 4),
                   ],
                 ),
               ),

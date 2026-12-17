@@ -266,8 +266,8 @@ void main() {
     expect(find.text('1:28.412'), findsOneWidget);
     // The quicker session's score, not the higher one — both numbers describe
     // the same drive.
-    expect(find.text('7.6'), findsOneWidget);
-    expect(find.text('9.1'), findsNothing);
+    expect(find.text('76'), findsOneWidget);
+    expect(find.text('91'), findsNothing);
     expect(find.text('1:01.000'), findsNothing);
   });
 

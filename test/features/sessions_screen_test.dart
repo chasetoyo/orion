@@ -196,7 +196,7 @@ void main() {
       expect(find.text('Not scored'), findsOneWidget);
     });
 
-    testWidgets('the score chip colour crosses at 7.0 and 4.0', (
+    testWidgets('the score chip is the accent until the score needs work', (
       WidgetTester tester,
     ) async {
       _tall(tester);
@@ -215,8 +215,8 @@ void main() {
         ),
       );
 
-      expect(colorFor(8.4), AppColors.scoreHigh);
-      expect(colorFor(6.2), AppColors.scoreMid);
+      expect(colorFor(8.4), AppColors.azure);
+      expect(colorFor(6.2), AppColors.azure);
       expect(colorFor(3.1), AppColors.scoreLow);
     });
   });

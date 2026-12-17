@@ -2823,7 +2823,19 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get scoreOutOfTen => '/ 10';
+  String get scoreOutOfTen => '/ 100';
+
+  @override
+  String get scoreBandExcellent => 'Excellent';
+
+  @override
+  String get scoreBandGood => 'Good';
+
+  @override
+  String get scoreBandFair => 'Fair';
+
+  @override
+  String get scoreBandNeedsWork => 'Needs work';
 
   @override
   String scoreHeadline(String strong, String weak) {

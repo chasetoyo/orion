@@ -1319,7 +1319,11 @@
       }
     }
   },
-  "scoreOutOfTen": "/ 10",
+  "scoreOutOfTen": "/ 100",
+  "scoreBandExcellent": "Excellent",
+  "scoreBandGood": "Good",
+  "scoreBandFair": "Fair",
+  "scoreBandNeedsWork": "Needs work",
   "scoreHeadline": "{strong}, not {weak}",
   "@scoreHeadline": {
     "placeholders": {

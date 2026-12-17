@@ -4948,8 +4948,32 @@ abstract class AppStrings {
   /// No description provided for @scoreOutOfTen.
   ///
   /// In en, this message translates to:
-  /// **'/ 10'**
+  /// **'/ 100'**
   String get scoreOutOfTen;
+
+  /// No description provided for @scoreBandExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get scoreBandExcellent;
+
+  /// No description provided for @scoreBandGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get scoreBandGood;
+
+  /// No description provided for @scoreBandFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get scoreBandFair;
+
+  /// No description provided for @scoreBandNeedsWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs work'**
+  String get scoreBandNeedsWork;
 
   /// No description provided for @scoreHeadline.
   ///

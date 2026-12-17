@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -115,7 +116,7 @@ class _Part extends StatelessWidget {
                 child: Text(label, style: DrilldownText.rowLabel(context)),
               ),
               Text(
-                value.toStringAsFixed(1),
+                '${ScoreScale.shown(value)}',
                 style: AppTypography.numeric(
                   size: 20,
                   color: palette.ink,

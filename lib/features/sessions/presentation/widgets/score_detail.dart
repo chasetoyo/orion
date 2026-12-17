@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -173,14 +174,14 @@ class ScoreSinceLastVisit extends StatelessWidget {
             child: RlGlyph(
               up ? RlGlyphs.arrowUp : RlGlyphs.arrowDown,
               size: 14,
-              color: up ? palette.scoreHigh : palette.scoreLow,
+              color: up ? palette.success : palette.danger,
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Text(
               context.strings.scoreSinceLastVisit(
-                delta.abs().toStringAsFixed(1),
+                '${ScoreScale.shown(delta.abs())}',
               ),
               style: context.typography.bodyMedium?.copyWith(
                 fontSize: 14,
@@ -200,7 +201,6 @@ class ScoreRing extends StatelessWidget {
     this.dimension = 68,
     this.stroke = 6,
     this.numeralSize = 22,
-    this.color,
     super.key,
   });
 
@@ -208,9 +208,6 @@ class ScoreRing extends StatelessWidget {
   final double dimension;
   final double stroke;
   final double numeralSize;
-
-  /// One colour for every value, in place of the score chip's bands.
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -222,14 +219,12 @@ class ScoreRing extends StatelessWidget {
         painter: ScoreRingPainter(
           stroke: stroke,
           fraction: v == null ? 0 : (v / 10).clamp(0.0, 1.0),
-          color: v == null
-              ? palette.hairline
-              : color ?? RlScoreChip.tone(palette, v),
+          color: v == null ? palette.hairline : RlScoreChip.tone(palette, v),
           track: palette.hairline,
         ),
         child: Center(
           child: Text(
-            v == null ? '—' : v.toStringAsFixed(1),
+            v == null ? '—' : '${ScoreScale.shown(v)}',
             style: AppTypography.numeric(
               size: numeralSize,
               color: palette.ink,
@@ -312,7 +307,7 @@ class _ScoreRow extends StatelessWidget {
       highlightRadius: AppRadii.md,
       semanticLabel: context.strings.scoreDrilldownOpen(
         label,
-        v == null ? unavailable : v.toStringAsFixed(1),
+        v == null ? unavailable : '${ScoreScale.shown(v)}',
       ),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
@@ -334,7 +329,7 @@ class _ScoreRow extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        v == null ? '—' : v.toStringAsFixed(1),
+                        v == null ? '—' : '${ScoreScale.shown(v)}',
                         style: AppTypography.numeric(
                           size: 17,
                           color: palette.ink,

@@ -199,11 +199,7 @@ class _ScoreBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color tone = score >= 8
-        ? palette.scoreHigh
-        : score >= 5
-        ? palette.scoreMid
-        : palette.scoreLow;
+    final Color tone = RlScoreChip.tone(palette, score);
 
     return ClipRRect(
       borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),

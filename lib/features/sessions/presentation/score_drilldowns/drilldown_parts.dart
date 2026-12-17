@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -30,7 +31,7 @@ class DrilldownHeadline extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: <Widget>[
             Text(
-              v == null ? '—' : v.toStringAsFixed(1),
+              v == null ? '—' : '${ScoreScale.shown(v)}',
               style: AppTypography.numeric(
                 size: 30,
                 color: palette.ink,
@@ -58,18 +59,10 @@ class DrilldownHeadline extends StatelessWidget {
 
 /// A 0–10 figure as a filled bar, toned the way the score chip tones it.
 class DrilldownBar extends StatelessWidget {
-  const DrilldownBar({
-    required this.value,
-    this.thickness = 3,
-    this.color,
-    super.key,
-  });
+  const DrilldownBar({required this.value, this.thickness = 3, super.key});
 
   final double? value;
   final double thickness;
-
-  /// One colour for every value, in place of the score chip's bands.
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +82,7 @@ class DrilldownBar extends StatelessWidget {
                 child: ColoredBox(
                   color: v == null
                       ? palette.hairline
-                      : color ?? RlScoreChip.tone(palette, v),
+                      : RlScoreChip.tone(palette, v),
                 ),
               ),
             ),

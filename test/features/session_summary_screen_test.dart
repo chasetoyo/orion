@@ -70,13 +70,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Everything reads on the wire's own 0-10 scale: the overall in the ring,
+    // Everything reads as whole numbers out of 100: the overall in the ring,
     // then the four sub-scores in the order the design lists them.
-    expect(find.text('7.6'), findsOneWidget);
-    expect(find.text('6.4'), findsOneWidget); // Pace
-    expect(find.text('7.9'), findsOneWidget); // Consistency
-    expect(find.text('7.1'), findsOneWidget); // Control
-    expect(find.text('5.9'), findsOneWidget); // Improvement
+    expect(find.text('76'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget); // Pace
+    expect(find.text('79'), findsOneWidget); // Consistency
+    expect(find.text('71'), findsOneWidget); // Control
+    expect(find.text('59'), findsOneWidget); // Improvement
     expect(find.text('Pace'), findsOneWidget);
     expect(find.text('Consistency'), findsOneWidget);
     expect(find.text('Control'), findsOneWidget);
@@ -103,6 +103,13 @@ void main() {
     expect(find.text('Driver score'), findsOneWidget);
     expect(find.text('Pace'), findsOneWidget);
     expect(find.text('Improvement'), findsOneWidget);
+
+    // 7.6 shows as 76 with its band word beside it, and the sub-scores carry
+    // theirs: 6.4 and 5.9 are Fair, 7.9 and 7.1 are Good.
+    expect(find.text('76'), findsOneWidget);
+    expect(find.text('GOOD'), findsOneWidget);
+    expect(find.text('Fair'), findsNWidgets(2));
+    expect(find.text('Good'), findsNWidgets(2));
   });
 
   testWidgets('the score card opens the score screen and a sub-score row', (
@@ -208,9 +215,9 @@ void main() {
     );
     // The ring shows a dash, but the four sub-scores are unaffected.
     expect(find.text('—'), findsOneWidget);
-    expect(find.text('6.4'), findsOneWidget);
-    expect(find.text('5.9'), findsOneWidget);
-    expect(find.text('6.4'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget);
+    expect(find.text('59'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget);
     expect(find.text('Error'), findsNothing);
   });
 
