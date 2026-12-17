@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/auth/auth_providers.dart';
@@ -154,31 +153,22 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsAccount, showBackButton: true),
       body: SettingsList(
-        footer: Column(
+        footer: RlGroup(
           children: <Widget>[
-            RlGroup(
-              children: <Widget>[
-                _ActionRow(
-                  label: strings.authSignOutAction,
-                  icon: Icons.logout_rounded,
-                  action: _AccountAction.signOut,
-                  running: _running,
-                  onTap: _confirmSignOut,
-                ),
-              ],
+            _ActionRow(
+              label: strings.authSignOutAction,
+              icon: Icons.logout_rounded,
+              action: _AccountAction.signOut,
+              running: _running,
+              onTap: _confirmSignOut,
             ),
-            const SizedBox(height: AppSpacing.md),
-            RlGroup(
-              children: <Widget>[
-                _ActionRow(
-                  label: strings.settingsDeleteAccount,
-                  icon: Icons.delete_outline_rounded,
-                  tone: palette.danger,
-                  action: _AccountAction.deleteAccount,
-                  running: _running,
-                  onTap: _confirmDeleteAccount,
-                ),
-              ],
+            _ActionRow(
+              label: strings.settingsDeleteAccount,
+              icon: Icons.delete_outline_rounded,
+              tone: palette.danger,
+              action: _AccountAction.deleteAccount,
+              running: _running,
+              onTap: _confirmDeleteAccount,
             ),
           ],
         ),
@@ -187,7 +177,9 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
             label: strings.settingsAccountEmailLabel,
             icon: Icons.email_outlined,
             readOnly: true,
-            value: user?.email ?? strings.profileNotSetLabel,
+            // Under the label, where it can use the full row and wrap; as a
+            // trailing value it was capped and cut off.
+            subtitle: user?.email ?? strings.profileNotSetLabel,
           ),
           _ActionRow(
             label: strings.settingsChangePassword,

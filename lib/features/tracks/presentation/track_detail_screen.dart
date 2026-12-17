@@ -307,16 +307,21 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
             semanticLabel: config == null
                 ? track.name
                 : strings.trackMapOpenSemantics(config.name),
-            child: Center(
-              child: TrackLayoutMark(
-                config: config,
-                size: 300,
-                height: 132,
-                strokeWidth: 3,
-                padding: AppSpacing.lg,
-                color: palette.accent,
-                dot: palette.ink,
-              ),
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints box) {
+                // Full width and tall, so two layouts of one track read as
+                // different shapes when the driver flips between them.
+                final double width = box.maxWidth;
+                return TrackLayoutMark(
+                  config: config,
+                  size: width,
+                  height: (width * 0.95).clamp(260.0, 420.0),
+                  strokeWidth: 3,
+                  padding: AppSpacing.xl,
+                  color: palette.accent,
+                  dot: palette.ink,
+                );
+              },
             ),
           ),
           const SizedBox(height: AppSpacing.lg),

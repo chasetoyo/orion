@@ -374,7 +374,7 @@ class AppStringsEn extends AppStrings {
   String get trackConfigsEmptyTitle => 'No layouts';
 
   @override
-  String get trackConfigsEmptyBody => 'This track has no configurations yet.';
+  String get trackConfigsEmptyBody => 'This track has no layouts yet.';
 
   @override
   String get trackEditorAction => 'Draw a track';
@@ -1143,9 +1143,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionTypeLowerDrag => 'drag run';
-
-  @override
-  String get timerUntimedBody => 'No lap timing, basic data logging only.';
 
   @override
   String get lapTimerEmptyTitle => 'No track selected';
@@ -2070,11 +2067,6 @@ class AppStringsEn extends AppStrings {
   String get scoresBreakdownSection => 'Breakdown';
 
   @override
-  String scoreValue(String score) {
-    return '$score out of 10';
-  }
-
-  @override
   String get scoreUnavailable => 'Not scored';
 
   @override
@@ -2735,9 +2727,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get scoreOutOfTen => '/ 100';
-
-  @override
   String get scoreBandExcellent => 'Excellent';
 
   @override
@@ -3046,15 +3035,12 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get scoreDetailTitle => 'Driver score';
-
-  @override
   String tracksConfigCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count configs',
-      one: '1 config',
+      other: '$count layouts',
+      one: '1 layout',
     );
     return '$_temp0';
   }
@@ -3392,8 +3378,8 @@ class AppStringsEn extends AppStrings {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count configurations',
-      one: '1 configuration',
+      other: '$count layouts',
+      one: '1 layout',
     );
     return '$_temp0';
   }

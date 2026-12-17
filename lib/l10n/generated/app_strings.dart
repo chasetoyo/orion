@@ -754,7 +754,7 @@ abstract class AppStrings {
   /// No description provided for @trackConfigsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This track has no configurations yet.'**
+  /// **'This track has no layouts yet.'**
   String get trackConfigsEmptyBody;
 
   /// No description provided for @trackEditorAction.
@@ -2070,12 +2070,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'drag run'**
   String get sessionTypeLowerDrag;
-
-  /// No description provided for @timerUntimedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'No lap timing, basic data logging only.'**
-  String get timerUntimedBody;
 
   /// No description provided for @lapTimerEmptyTitle.
   ///
@@ -3745,12 +3739,6 @@ abstract class AppStrings {
   /// **'Breakdown'**
   String get scoresBreakdownSection;
 
-  /// Screen-reader label for one score bar.
-  ///
-  /// In en, this message translates to:
-  /// **'{score} out of 10'**
-  String scoreValue(String score);
-
   /// No description provided for @scoreUnavailable.
   ///
   /// In en, this message translates to:
@@ -4837,12 +4825,6 @@ abstract class AppStrings {
   /// **'{date} · {layout}'**
   String summaryContext(String date, String layout);
 
-  /// No description provided for @scoreOutOfTen.
-  ///
-  /// In en, this message translates to:
-  /// **'/ 100'**
-  String get scoreOutOfTen;
-
   /// No description provided for @scoreBandExcellent.
   ///
   /// In en, this message translates to:
@@ -5329,16 +5311,10 @@ abstract class AppStrings {
   /// **'{count} laps'**
   String summaryLapCount(int count);
 
-  /// No description provided for @scoreDetailTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Driver score'**
-  String get scoreDetailTitle;
-
   /// No description provided for @tracksConfigCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 config} other{{count} configs}}'**
+  /// **'{count, plural, =1{1 layout} other{{count} layouts}}'**
   String tracksConfigCount(int count);
 
   /// No description provided for @tracksDistanceAway.
@@ -5944,7 +5920,7 @@ abstract class AppStrings {
   /// No description provided for @trackLayoutCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 configuration} other{{count} configurations}}'**
+  /// **'{count, plural, =1{1 layout} other{{count} layouts}}'**
   String trackLayoutCount(int count);
 
   /// No description provided for @trackStatLength.

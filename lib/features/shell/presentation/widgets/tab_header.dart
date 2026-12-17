@@ -36,6 +36,9 @@ class TabHeader extends StatelessWidget {
 
   final String title;
 
+  /// Tall enough for the 44pt trailing control, so every tab's title lines up.
+  static const double height = 44;
+
   /// A round glass control on the right — the filter on a list.
   final Widget? trailing;
 
@@ -43,23 +46,27 @@ class TabHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: padding,
-      child: Row(
-        children: <Widget>[
-          const _MenuAvatar(),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.typography.headlineLarge,
+      // A fixed row: a trailing 44pt control used to make this row, and so the
+      // title, sit lower on Tracks than on Sessions and Timer.
+      child: SizedBox(
+        height: height,
+        child: Row(
+          children: <Widget>[
+            const _MenuAvatar(),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(title, style: context.typography.headlineLarge),
+                ),
               ),
             ),
-          ),
-          ?trailing,
-        ],
+            ?trailing,
+          ],
+        ),
       ),
     );
   }

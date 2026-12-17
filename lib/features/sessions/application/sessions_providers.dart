@@ -9,7 +9,6 @@ import '../../../core/storage/key_value_store.dart';
 import '../../../core/storage/storage_providers.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../services/api/models/api_session.dart';
-import '../../../services/api/models/track_geometry.dart';
 import '../../../services/api/sessions_api.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
@@ -400,46 +399,30 @@ sessionLapsProvider = FutureProvider.autoDispose
       }
     }, name: 'sessionLaps');
 
-/// The theoretical fastest lap, built **only** from samples already cached
-/// locally — never a fetch of its own. Sample data only reaches the device
-/// through lap playback (Phase 11), which fetches one lap at a time on
-/// purpose; pulling every lap's samples just to populate this row on the
-/// summary screen would be exactly the eager whole-session fetch the sample
-/// endpoint is designed to avoid. The result is progressive: it improves —
-/// or first appears, once two laps qualify — as playback visits cache more
-/// laps, and needs no cache-invalidation story since [ref.watch] on the
-/// dependencies already re-runs it whenever a lap gets samples.
+/// The optimal lap, the one figure every screen shows.
 ///
-/// Sector boundaries fall back to three equal-distance thirds (no split-line
-/// geometry lookup here) — see `LapAnalysis.sectorTimesFor`.
-final AutoDisposeFutureProviderFamily<LapTime?, String>
-sessionOptimalLapProvider = FutureProvider.autoDispose.family<LapTime?, String>(
-  (Ref ref, String sessionId) async {
-    final SessionStore store = ref.watch(sessionStoreProvider);
-    final List<StoredLap> laps = await ref.watch(
-      sessionLapsProvider(sessionId).future,
-    );
-
-    final List<List<LapTime>> sectorTimesPerLap = <List<LapTime>>[];
-    for (final StoredLap lap in laps) {
-      if (lap.isOutLap || !lap.isClosed) continue;
-      final List<StoredSample> samples = await store.samplesFor(
-        sessionId,
-        lap.lapNumber,
-      );
-      if (samples.isEmpty) continue;
-      sectorTimesPerLap.add(
-        LapAnalysis.sectorTimesFor(
-          samples: samples,
-          splitLines: const <GeoSegment>[],
-        ),
-      );
-    }
-
-    return LapAnalysis.optimalLap(sectorTimesPerLap);
-  },
-  name: 'sessionOptimalLap',
-);
+/// It is the server's `theoretical_best_ms`: the sum of the quickest clean-lap
+/// time through each track segment, scored on real segment geometry. The lap
+/// screen used to derive its own from locally cached samples cut into equal
+/// thirds, which counted laps the server rejects (the out-lap, the unclosed
+/// in-lap, dirty laps) and mixed in partly cached laps, so it disagreed with
+/// the summary by tens of seconds. One source now, so they cannot drift.
+///
+/// Null when the summary has none, and when it is not quicker than the best
+/// lap: an optimal lap that is slower than a lap actually driven is a stale or
+/// wrong figure, not a target.
+final AutoDisposeProviderFamily<LapTime?, String> sessionOptimalLapProvider =
+    Provider.autoDispose.family<LapTime?, String>((Ref ref, String sessionId) {
+      final StoredSessionSummary? summary = ref
+          .watch(sessionByIdProvider(sessionId))
+          .valueOrNull
+          ?.summary;
+      final LapTime? optimal = summary?.theoreticalBest;
+      final LapTime? best = summary?.bestLap;
+      if (optimal == null) return null;
+      if (best != null && optimal.milliseconds > best.milliseconds) return null;
+      return optimal;
+    }, name: 'sessionOptimalLap');
 
 /// One lap's telemetry, local first — the only place a whole lap's samples
 /// are ever fetched, and only for the one lap actually being played back.

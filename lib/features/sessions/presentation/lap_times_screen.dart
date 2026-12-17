@@ -17,10 +17,9 @@ import '../../../widgets/rl_scaffold.dart';
 import '../application/lap_analysis.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
-import 'widgets/lap_gap_chart.dart';
 import 'widgets/lap_quality_sheet.dart';
 
-/// Every lap of a session, best and slowest called out.
+/// Every lap of a session as one table, best and slowest called out.
 class LapTimesScreen extends ConsumerWidget {
   const LapTimesScreen({required this.sessionId, super.key});
 
@@ -38,9 +37,7 @@ class LapTimesScreen extends ConsumerWidget {
     final AsyncValue<List<StoredLap>> laps = ref.watch(
       sessionLapsProvider(sessionId),
     );
-    final LapTime? optimalLap = ref
-        .watch(sessionOptimalLapProvider(sessionId))
-        .valueOrNull;
+    final LapTime? optimalLap = ref.watch(sessionOptimalLapProvider(sessionId));
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.lapTimesTitle, showBackButton: true),
@@ -64,24 +61,6 @@ class LapTimesScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.sm,
-                  AppSpacing.page,
-                  AppSpacing.lg,
-                ),
-                child: LapGapChart(
-                  laps: value,
-                  best: bestWorst.best,
-                  onLapTap: (int lapNumber) => Navigator.of(context).push(
-                    LapPlaybackScreen.route(
-                      sessionId: sessionId,
-                      lapNumber: lapNumber,
-                    ),
-                  ),
-                ),
-              ),
               const _TableHead(),
               for (int index = 0; index < count; index++) ...<Widget>[
                 if (index > 0)
