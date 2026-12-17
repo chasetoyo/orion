@@ -1522,32 +1522,20 @@ abstract class AppStrings {
   /// No description provided for @sessionsPendingSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'This session is saved on your phone. It\'ll upload on its own once you\'re back online.'**
+  /// **'Saved on your phone. It uploads when you\'re back online.'**
   String get sessionsPendingSheetBody;
 
   /// No description provided for @sessionsPendingSheetFailedBody.
   ///
   /// In en, this message translates to:
-  /// **'Something about this recording the server wouldn\'t accept. Retrying may not help, but the session is still safely on your phone.'**
+  /// **'This session couldn\'t be uploaded.'**
   String get sessionsPendingSheetFailedBody;
 
   /// No description provided for @sessionsPendingSheetProcessingBody.
   ///
   /// In en, this message translates to:
-  /// **'Uploaded. It\'ll appear with your lap times once scoring finishes.'**
+  /// **'Uploaded. It appears here once scored.'**
   String get sessionsPendingSheetProcessingBody;
-
-  /// No description provided for @sessionsPendingRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'Recorded {date}'**
-  String sessionsPendingRecorded(String date);
-
-  /// No description provided for @sessionsPendingPoints.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} data points'**
-  String sessionsPendingPoints(int count);
 
   /// No description provided for @sessionSummaryRatingSection.
   ///
@@ -2158,7 +2146,7 @@ abstract class AppStrings {
   /// No description provided for @sessionsPendingDiscardBody.
   ///
   /// In en, this message translates to:
-  /// **'This recording hasn\'t been uploaded. Discarding it can\'t be undone.'**
+  /// **'This can\'t be undone.'**
   String get sessionsPendingDiscardBody;
 
   /// No description provided for @sessionsPendingDiscard.

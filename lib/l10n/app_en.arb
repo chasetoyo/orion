@@ -327,17 +327,9 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "sessionsPendingSheetTitle": "Not uploaded yet",
-  "sessionsPendingSheetBody": "This session is saved on your phone. It'll upload on its own once you're back online.",
-  "sessionsPendingSheetFailedBody": "Something about this recording the server wouldn't accept. Retrying may not help, but the session is still safely on your phone.",
-  "sessionsPendingSheetProcessingBody": "Uploaded. It'll appear with your lap times once scoring finishes.",
-  "sessionsPendingRecorded": "Recorded {date}",
-  "@sessionsPendingRecorded": {
-    "placeholders": { "date": { "type": "String" } }
-  },
-  "sessionsPendingPoints": "{count} data points",
-  "@sessionsPendingPoints": {
-    "placeholders": { "count": { "type": "int" } }
-  },
+  "sessionsPendingSheetBody": "Saved on your phone. It uploads when you're back online.",
+  "sessionsPendingSheetFailedBody": "This session couldn't be uploaded.",
+  "sessionsPendingSheetProcessingBody": "Uploaded. It appears here once scored.",
 
   "sessionSummaryRatingSection": "Rating",
   "sessionSummaryScoreOverall": "Overall",
@@ -521,7 +513,7 @@
   "lapTimerStart": "Start session",
   "sessionsPendingRetry": "Retry",
   "sessionsPendingDiscardTitle": "Discard this session?",
-  "sessionsPendingDiscardBody": "This recording hasn't been uploaded. Discarding it can't be undone.",
+  "sessionsPendingDiscardBody": "This can't be undone.",
   "sessionsPendingDiscard": "Discard",
 
   "timerReadyGps": "GPS",

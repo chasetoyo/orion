@@ -822,25 +822,15 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsPendingSheetBody =>
-      'This session is saved on your phone. It\'ll upload on its own once you\'re back online.';
+      'Saved on your phone. It uploads when you\'re back online.';
 
   @override
   String get sessionsPendingSheetFailedBody =>
-      'Something about this recording the server wouldn\'t accept. Retrying may not help, but the session is still safely on your phone.';
+      'This session couldn\'t be uploaded.';
 
   @override
   String get sessionsPendingSheetProcessingBody =>
-      'Uploaded. It\'ll appear with your lap times once scoring finishes.';
-
-  @override
-  String sessionsPendingRecorded(String date) {
-    return 'Recorded $date';
-  }
-
-  @override
-  String sessionsPendingPoints(int count) {
-    return '$count data points';
-  }
+      'Uploaded. It appears here once scored.';
 
   @override
   String get sessionSummaryRatingSection => 'Rating';
@@ -1199,8 +1189,7 @@ class AppStringsEn extends AppStrings {
   String get sessionsPendingDiscardTitle => 'Discard this session?';
 
   @override
-  String get sessionsPendingDiscardBody =>
-      'This recording hasn\'t been uploaded. Discarding it can\'t be undone.';
+  String get sessionsPendingDiscardBody => 'This can\'t be undone.';
 
   @override
   String get sessionsPendingDiscard => 'Discard';
