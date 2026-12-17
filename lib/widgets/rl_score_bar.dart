@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/scoring/score_band.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_typography.dart';
@@ -80,7 +81,7 @@ class RlScoreBar extends StatelessWidget {
               ),
               if (score != null)
                 Text(
-                  score.toStringAsFixed(1),
+                  '${ScoreScale.shown(score)}',
                   style: AppTypography.numeric(size: 16, color: palette.ink),
                 ),
             ],

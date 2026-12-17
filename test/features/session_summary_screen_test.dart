@@ -6,8 +6,10 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_times_screen.dart';
+import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
 import 'package:orion/features/sessions/presentation/session_scores_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/lap_gap_chart.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -68,13 +70,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Everything reads on the wire's own 0-10 scale: the overall in the ring,
+    // Everything reads as whole numbers out of 100: the overall in the ring,
     // then the four sub-scores in the order the design lists them.
-    expect(find.text('7.6'), findsOneWidget);
-    expect(find.text('6.4'), findsOneWidget); // Pace
-    expect(find.text('7.9'), findsOneWidget); // Consistency
-    expect(find.text('7.1'), findsOneWidget); // Control
-    expect(find.text('5.9'), findsOneWidget); // Improvement
+    expect(find.text('76'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget); // Pace
+    expect(find.text('79'), findsOneWidget); // Consistency
+    expect(find.text('71'), findsOneWidget); // Control
+    expect(find.text('59'), findsOneWidget); // Improvement
     expect(find.text('Pace'), findsOneWidget);
     expect(find.text('Consistency'), findsOneWidget);
     expect(find.text('Control'), findsOneWidget);
@@ -89,21 +91,28 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // The heading's best lap, then the six flat figures.
+    // The best-lap card, then the six flat figures.
     expect(find.text('1:28.412'), findsOneWidget);
-    expect(find.text('best lap'), findsOneWidget);
+    expect(find.textContaining('Best lap'), findsOneWidget);
     expect(find.text('12:01.840'), findsOneWidget); // total time
     expect(find.text('118 mph'), findsOneWidget); // top speed
     expect(find.text('Avg speed'), findsOneWidget);
     expect(find.text('Max G'), findsOneWidget);
 
-    // The way in to everything else.
+    // The score card, then the lap chart, all on the one page.
     expect(find.text('Driver score'), findsOneWidget);
-    expect(find.text('Lap times'), findsOneWidget);
-    expect(find.text('Coaching'), findsOneWidget);
+    expect(find.text('Pace'), findsOneWidget);
+    expect(find.text('Improvement'), findsOneWidget);
+
+    // 7.6 shows as 76 with its band word beside it, and the sub-scores carry
+    // theirs: 6.4 and 5.9 are Fair, 7.9 and 7.1 are Good.
+    expect(find.text('76'), findsOneWidget);
+    expect(find.text('GOOD'), findsOneWidget);
+    expect(find.text('Fair'), findsNWidgets(2));
+    expect(find.text('Good'), findsNWidgets(2));
   });
 
-  testWidgets('the rows open the score, lap and coaching screens', (
+  testWidgets('the score card opens the score screen and a sub-score row', (
     WidgetTester tester,
   ) async {
     await store.upsertSummary(sessionId, summary());
@@ -111,7 +120,7 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.ensureVisible(find.text('Driver score'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Driver score'));
     await tester.pumpAndSettle();
@@ -119,11 +128,11 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.ensureVisible(find.text('Pace'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lap times').first);
+    await tester.tap(find.text('Pace'));
     await tester.pumpAndSettle();
-    expect(find.byType(LapTimesScreen), findsOneWidget);
+    expect(find.byType(ScoreDrilldownScreen), findsOneWidget);
   });
 
   testWidgets(
@@ -206,9 +215,9 @@ void main() {
     );
     // The ring shows a dash, but the four sub-scores are unaffected.
     expect(find.text('—'), findsOneWidget);
-    expect(find.text('6.4'), findsOneWidget);
-    expect(find.text('5.9'), findsOneWidget);
-    expect(find.text('6.4'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget);
+    expect(find.text('59'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget);
     expect(find.text('Error'), findsNothing);
   });
 
@@ -328,6 +337,55 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the lap chart gives the fastest lap the longest bar', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(
+        lapJson(lapNumber: 0, id: 'lap-0', durationMs: 120000, quality: 'out'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000, quality: 'clean'),
+      ),
+    ]);
+
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
+    await tester.pumpAndSettle();
+
+    double barWidth(String time) {
+      final Finder row = find.ancestor(
+        of: find.text(time),
+        matching: find.byType(Row),
+      );
+      return tester
+          .getSize(
+            find
+                .descendant(of: row.first, matching: find.byType(DecoratedBox))
+                .first,
+          )
+          .width;
+    }
+
+    final Finder chart = find.byType(LapGapChart);
+    expect(
+      find.descendant(of: chart, matching: find.text('Best')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: chart, matching: find.text('+1.588')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: chart, matching: find.text('Out lap')),
+      findsOneWidget,
+    );
+    expect(barWidth('1:28.412'), greaterThan(barWidth('1:30.000')));
+    expect(barWidth('1:30.000'), greaterThan(barWidth('2:00.000')));
+  });
+
   testWidgets('the fastest lap is green and the slowest is red', (
     WidgetTester tester,
   ) async {
@@ -343,20 +401,22 @@ void main() {
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    final AppPalette palette = tester.element(find.text('1:28.412')).palette;
+    final AppPalette palette = tester
+        .element(find.text('1:28.412').last)
+        .palette;
     // Green, not the purple the mini-sector strip uses: this row is the time
     // to beat, not a delta against one.
     expect(
-      tester.widget<Text>(find.text('1:28.412')).style?.color,
+      tester.widget<Text>(find.text('1:28.412').last).style?.color,
       palette.success,
     );
     expect(
-      tester.widget<Text>(find.text('1:28.412')).style?.color,
+      tester.widget<Text>(find.text('1:28.412').last).style?.color,
       isNot(palette.best),
     );
     // The slow lap is flagged on its gap, which is past the 1.5% line.
     expect(
-      tester.widget<Text>(find.text('+6.588')).style?.color,
+      tester.widget<Text>(find.text('+6.588').last).style?.color,
       palette.danger,
     );
   });

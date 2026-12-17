@@ -124,7 +124,7 @@ void main() {
     );
 
     expect(find.text('Pace'), findsOneWidget);
-    expect(find.text('6.4'), findsOneWidget);
+    expect(find.text('64'), findsOneWidget);
     expect(find.text('Best lap is 0.6% off the track reference.'), findsOne);
     expect(find.text('Best lap by session'), findsOneWidget);
     // Opens on this session's own dot, wherever it falls in the run.
@@ -197,8 +197,8 @@ void main() {
     expect(find.text('Peak 1.32g · 62% of the circle'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Smoothness'), 200);
     // Both halves as Perseus sent them — nothing here re-derives them.
-    expect(find.text('6.2'), findsOneWidget);
-    expect(find.text('8.2'), findsOneWidget);
+    expect(find.text('62'), findsOneWidget);
+    expect(find.text('82'), findsOneWidget);
   });
 
   testWidgets('each row of the driver score opens its drilldown', (
@@ -272,7 +272,7 @@ void main() {
       ],
     );
 
-    expect(find.text('0.6 since your last visit'), findsOneWidget);
+    expect(find.text('6 since your last visit'), findsOneWidget);
   });
 
   test('signed seconds keep a true minus and the sign on a tie', () {

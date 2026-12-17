@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -30,7 +31,7 @@ class DrilldownHeadline extends StatelessWidget {
           textBaseline: TextBaseline.alphabetic,
           children: <Widget>[
             Text(
-              v == null ? '—' : v.toStringAsFixed(1),
+              v == null ? '—' : '${ScoreScale.shown(v)}',
               style: AppTypography.numeric(
                 size: 30,
                 color: palette.ink,

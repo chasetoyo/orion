@@ -2782,6 +2782,29 @@ class AppStringsEn extends AppStrings {
   String get summaryCoaching => 'Coaching';
 
   @override
+  String get summaryBestLapTitle => 'Best lap';
+
+  @override
+  String summaryBestLapOnLap(int number) {
+    return 'Best lap · Lap $number';
+  }
+
+  @override
+  String get summaryAllTimeBest => 'All-time best';
+
+  @override
+  String get summarySeeAll => 'See all';
+
+  @override
+  String summaryCoachingHeadline(String seconds) {
+    return '${seconds}s to find across the lap';
+  }
+
+  @override
+  String get summaryCoachingBasis =>
+      'Against your own best through each segment';
+
+  @override
   String get summaryMoreOptions => 'More options';
 
   @override
@@ -2800,7 +2823,19 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get scoreOutOfTen => '/ 10';
+  String get scoreOutOfTen => '/ 100';
+
+  @override
+  String get scoreBandExcellent => 'Excellent';
+
+  @override
+  String get scoreBandGood => 'Good';
+
+  @override
+  String get scoreBandFair => 'Fair';
+
+  @override
+  String get scoreBandNeedsWork => 'Needs work';
 
   @override
   String scoreHeadline(String strong, String weak) {
@@ -3035,18 +3070,6 @@ class AppStringsEn extends AppStrings {
   String get lapTimesSectors => 'Sectors';
 
   @override
-  String get lapTimesGapToBest => 'Gap to best';
-
-  @override
-  String get lapTimesLegendWithin => 'Within 0.5%';
-
-  @override
-  String get lapTimesLegendNear => '0.5–1.5% off';
-
-  @override
-  String get lapTimesLegendFar => '1.5%+ off';
-
-  @override
   String get lapTimesColumnLap => 'Lap';
 
   @override
@@ -3132,9 +3155,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerTitle => 'Timer';
-
-  @override
-  String get lapTimesGapSaturation => '2.0s+';
 
   @override
   String get lapTimesLegendBest => 'Best';

@@ -4879,6 +4879,42 @@ abstract class AppStrings {
   /// **'Coaching'**
   String get summaryCoaching;
 
+  /// No description provided for @summaryBestLapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get summaryBestLapTitle;
+
+  /// No description provided for @summaryBestLapOnLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap · Lap {number}'**
+  String summaryBestLapOnLap(int number);
+
+  /// No description provided for @summaryAllTimeBest.
+  ///
+  /// In en, this message translates to:
+  /// **'All-time best'**
+  String get summaryAllTimeBest;
+
+  /// No description provided for @summarySeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get summarySeeAll;
+
+  /// Sum of the time available in every ranked segment, in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s to find across the lap'**
+  String summaryCoachingHeadline(String seconds);
+
+  /// No description provided for @summaryCoachingBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Against your own best through each segment'**
+  String get summaryCoachingBasis;
+
   /// No description provided for @summaryMoreOptions.
   ///
   /// In en, this message translates to:
@@ -4912,8 +4948,32 @@ abstract class AppStrings {
   /// No description provided for @scoreOutOfTen.
   ///
   /// In en, this message translates to:
-  /// **'/ 10'**
+  /// **'/ 100'**
   String get scoreOutOfTen;
+
+  /// No description provided for @scoreBandExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get scoreBandExcellent;
+
+  /// No description provided for @scoreBandGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get scoreBandGood;
+
+  /// No description provided for @scoreBandFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get scoreBandFair;
+
+  /// No description provided for @scoreBandNeedsWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs work'**
+  String get scoreBandNeedsWork;
 
   /// No description provided for @scoreHeadline.
   ///
@@ -5287,30 +5347,6 @@ abstract class AppStrings {
   /// **'Sectors'**
   String get lapTimesSectors;
 
-  /// No description provided for @lapTimesGapToBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Gap to best'**
-  String get lapTimesGapToBest;
-
-  /// No description provided for @lapTimesLegendWithin.
-  ///
-  /// In en, this message translates to:
-  /// **'Within 0.5%'**
-  String get lapTimesLegendWithin;
-
-  /// No description provided for @lapTimesLegendNear.
-  ///
-  /// In en, this message translates to:
-  /// **'0.5–1.5% off'**
-  String get lapTimesLegendNear;
-
-  /// No description provided for @lapTimesLegendFar.
-  ///
-  /// In en, this message translates to:
-  /// **'1.5%+ off'**
-  String get lapTimesLegendFar;
-
   /// No description provided for @lapTimesColumnLap.
   ///
   /// In en, this message translates to:
@@ -5424,12 +5460,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Timer'**
   String get timerTitle;
-
-  /// No description provided for @lapTimesGapSaturation.
-  ///
-  /// In en, this message translates to:
-  /// **'2.0s+'**
-  String get lapTimesGapSaturation;
 
   /// No description provided for @lapTimesLegendBest.
   ///

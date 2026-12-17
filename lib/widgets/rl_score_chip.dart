@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/scoring/score_band.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/app_typography.dart';
@@ -9,18 +10,15 @@ import '../core/theme/app_typography.dart';
 class RlScoreChip extends StatelessWidget {
   const RlScoreChip({required this.score, super.key});
 
-  /// 0.0–10.0. Always shown to one decimal place, regardless of how much
-  /// precision the source value actually carries.
+  /// 0.0–10.0 as the server sends it, shown as a whole number out of 100.
   final double score;
 
-  /// Teal at 7 and above, amber from 4 up to 7, coral below 4 — fixed
-  /// thresholds rather than anything derived from a distribution, so the
-  /// same score reads the same colour everywhere it appears.
-  static Color tone(AppPalette palette, double score) {
-    if (score >= 7) return palette.scoreHigh;
-    if (score >= 4) return palette.scoreMid;
-    return palette.scoreLow;
-  }
+  /// The brand accent, and coral only for a score that needs work. The same
+  /// [ScoreBand] decides the word and the colour, so they never disagree.
+  static Color tone(AppPalette palette, double score) =>
+      ScoreScale.bandOf(score) == ScoreBand.needsWork
+      ? palette.scoreLow
+      : palette.accent;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +34,7 @@ class RlScoreChip extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
       ),
       child: Text(
-        score.toStringAsFixed(1),
+        '${ScoreScale.shown(score)}',
         style: AppTypography.numeric(
           size: 13,
           color: band,
