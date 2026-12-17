@@ -2198,6 +2198,33 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String summaryCoachingBestOnLap(int number, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return 'Best on lap $number, over $_temp0';
+  }
+
+  @override
+  String summaryCoachingBacking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return 'Over $_temp0';
+  }
+
+  @override
+  String summaryCoachingGap(String seconds) {
+    return '+${seconds}s';
+  }
+
+  @override
   String get opportunitiesSeeAll => 'All segments';
 
   @override
@@ -2670,6 +2697,14 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get summaryMaxG => 'Max G';
+
+  @override
+  String get summaryMaxGAxes => 'Max G · lat / long';
+
+  @override
+  String summaryGForceAxes(String lat, String long) {
+    return '$lat / ${long}g';
+  }
 
   @override
   String summaryGForce(String g) {

@@ -108,6 +108,50 @@ void main() {
     expect(find.text('Good'), findsNothing);
   });
 
+  testWidgets('Max G splits into lateral and longitudinal when aligned', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(sessionId, summary());
+
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          <Object?>[summaryComputingJson()],
+          routes: <String, Object?>{
+            '/opportunities': emptyOpportunitiesJson(),
+            '/gg': ggJson(),
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('0.9 / 0.4g'), findsOneWidget);
+    expect(find.text('Max G · lat / long'), findsOneWidget);
+  });
+
+  testWidgets('an unaligned phone keeps the single Max G figure', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(sessionId, summary());
+
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          <Object?>[summaryComputingJson()],
+          routes: <String, Object?>{
+            '/opportunities': emptyOpportunitiesJson(),
+            '/gg': ggJson(aligned: false),
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Max G'), findsOneWidget);
+    expect(find.text('Max G · lat / long'), findsNothing);
+  });
+
   testWidgets(
     'the score card opens a sub-score row, and the figure goes nowhere',
     (WidgetTester tester) async {

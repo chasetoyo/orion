@@ -1016,6 +1016,18 @@
   "@opportunitiesBestOnLap": {
     "placeholders": { "number": { "type": "int" } }
   },
+  "summaryCoachingBestOnLap": "Best on lap {number}, over {count, plural, =1{1 clean lap} other{{count} clean laps}}",
+  "@summaryCoachingBestOnLap": {
+    "placeholders": { "number": { "type": "int" }, "count": { "type": "int" } }
+  },
+  "summaryCoachingBacking": "Over {count, plural, =1{1 clean lap} other{{count} clean laps}}",
+  "@summaryCoachingBacking": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "summaryCoachingGap": "+{seconds}s",
+  "@summaryCoachingGap": {
+    "placeholders": { "seconds": { "type": "String" } }
+  },
   "opportunitiesSeeAll": "All segments",
 
   "lapQualityClean": "Clean",
@@ -1237,6 +1249,18 @@
   "summaryAvgSpeed": "Avg speed",
   "summaryAvgLap": "Avg lap",
   "summaryMaxG": "Max G",
+  "summaryMaxGAxes": "Max G · lat / long",
+  "summaryGForceAxes": "{lat} / {long}g",
+  "@summaryGForceAxes": {
+    "placeholders": {
+      "lat": {
+        "type": "String"
+      },
+      "long": {
+        "type": "String"
+      }
+    }
+  },
   "summaryGForce": "{g}g",
   "@summaryGForce": {
     "placeholders": {

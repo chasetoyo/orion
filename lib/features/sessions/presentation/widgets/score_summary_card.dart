@@ -29,6 +29,9 @@ class ScoreSummaryCard extends StatelessWidget {
     super.key,
   });
 
+  /// The card's content inset, kept by each part rather than the card.
+  static const double inset = AppSpacing.lg + AppSpacing.xxs;
+
   final String sessionId;
   final StoredSessionSummary summary;
 
@@ -38,56 +41,62 @@ class ScoreSummaryCard extends StatelessWidget {
     final AppPalette palette = context.palette;
     final double? overall = summary.scoreOverall;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
+    // Clipped so a pressed row's wash keeps to the card's corners.
+    return ClipRRect(
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
+      child: ColoredBox(
         color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg + AppSpacing.xxs,
-          AppSpacing.lg + AppSpacing.xxs,
-          AppSpacing.lg + AppSpacing.xxs,
-          0,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(
-              width: double.infinity,
-              child: overall == null
-                  ? Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                      child: Text(
-                        ScoreDisplay.explainOrDefault(
-                          SessionScore.overall,
-                          summary.scoreReasons,
-                          strings,
+        // No side padding on the card itself: the rows' hairlines run edge to
+        // edge, and each part pads its own content.
+        child: Padding(
+          padding: const EdgeInsets.only(
+            top: AppSpacing.lg + AppSpacing.xxs,
+            bottom: AppSpacing.xs,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(
+                width: double.infinity,
+                child: overall == null
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          ScoreSummaryCard.inset,
+                          0,
+                          ScoreSummaryCard.inset,
+                          AppSpacing.lg,
                         ),
-                        style: context.typography.bodyMedium?.copyWith(
-                          color: palette.inkMuted,
+                        child: Text(
+                          ScoreDisplay.explainOrDefault(
+                            SessionScore.overall,
+                            summary.scoreReasons,
+                            strings,
+                          ),
+                          style: context.typography.bodyMedium?.copyWith(
+                            color: palette.inkMuted,
+                          ),
                         ),
+                      )
+                    : _Hero(
+                        overall: overall,
+                        headline: scoreHeadline(strings, summary),
                       ),
-                    )
-                  : _Hero(
-                      overall: overall,
-                      headline: scoreHeadline(strings, summary),
-                    ),
-            ),
-            for (final SessionScore score in SessionScore.subScores)
-              _SubScoreRow(
-                label: ScoreDisplay.label(score, strings),
-                value: summary.score(score),
-                unavailable: ScoreDisplay.explainOrDefault(
-                  score,
-                  summary.scoreReasons,
-                  strings,
-                ),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(ScoreDrilldownScreen.route(sessionId, score)),
               ),
-          ],
+              for (final SessionScore score in SessionScore.subScores)
+                _SubScoreRow(
+                  label: ScoreDisplay.label(score, strings),
+                  value: summary.score(score),
+                  unavailable: ScoreDisplay.explainOrDefault(
+                    score,
+                    summary.scoreReasons,
+                    strings,
+                  ),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(ScoreDrilldownScreen.route(sessionId, score)),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -109,9 +118,11 @@ class _Hero extends StatelessWidget {
     final AppPalette palette = context.palette;
 
     return Padding(
-      padding: const EdgeInsets.only(
-        top: AppSpacing.xs,
-        bottom: AppSpacing.lg + AppSpacing.xxs,
+      padding: const EdgeInsets.fromLTRB(
+        ScoreSummaryCard.inset,
+        AppSpacing.xs,
+        ScoreSummaryCard.inset,
+        AppSpacing.lg + AppSpacing.xxs,
       ),
       child: Row(
         children: <Widget>[
@@ -213,7 +224,7 @@ class _SubScoreRow extends StatelessWidget {
     return RlPressable(
       onPressed: onTap,
       highlight: palette.pressWash,
-      highlightRadius: AppRadii.md,
+      highlightRadius: 0,
       semanticLabel: context.strings.scoreDrilldownOpen(
         label,
         v == null ? unavailable : '${ScoreScale.shown(v)}',
@@ -223,7 +234,10 @@ class _SubScoreRow extends StatelessWidget {
           border: Border(top: BorderSide(color: palette.hairline)),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.md,
+            horizontal: ScoreSummaryCard.inset,
+          ),
           child: Row(
             children: <Widget>[
               Expanded(

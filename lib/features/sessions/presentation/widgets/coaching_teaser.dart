@@ -25,6 +25,7 @@ class CoachingTeaser extends ConsumerWidget {
   final String sessionId;
 
   static const int _shown = 2;
+  static const double _glyph = 22;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,23 +45,25 @@ class CoachingTeaser extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        // The gap above belongs to the section, so a summary without
+        // coaching ends on the card before it rather than on empty space.
+        const SizedBox(height: AppSpacing.xxl),
         SummarySectionHeader(
           title: context.strings.summaryCoaching,
           actionLabel: context.strings.summarySeeAll,
           onAction: open,
         ),
-        const SizedBox(height: AppSpacing.sm),
         Row(
           children: <Widget>[
-            RlGlyph(RlGlyphs.trend, size: 22, color: palette.accent),
-            const SizedBox(width: AppSpacing.sm),
+            RlGlyph(RlGlyphs.sparkle, size: _glyph, color: palette.accent),
+            const SizedBox(width: AppSpacing.sm + AppSpacing.xxs),
             Expanded(
               child: Text(
                 context.strings.summaryCoachingHeadline(
                   (lossMs / 1000).toStringAsFixed(2),
                 ),
                 style: AppTypography.numeric(
-                  size: 17,
+                  size: 20,
                   color: palette.ink,
                 ).copyWith(letterSpacing: -0.4),
               ),
@@ -69,13 +72,14 @@ class CoachingTeaser extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.only(
-            left: 22 + AppSpacing.sm,
+            left: _glyph + AppSpacing.sm + AppSpacing.xxs,
             top: AppSpacing.xs,
-            bottom: AppSpacing.lg,
+            bottom: AppSpacing.md + AppSpacing.xxs,
           ),
           child: Text(
             context.strings.summaryCoachingBasis,
-            style: context.typography.bodySmall?.copyWith(
+            style: context.typography.bodyMedium?.copyWith(
+              fontSize: 14,
               color: palette.inkMuted,
             ),
           ),
@@ -104,13 +108,13 @@ class _CoachingCard extends StatelessWidget {
     final String name = strings.opportunitiesSegment(
       opportunity.segmentIndex + 1,
     );
-    final String backing = opportunity.bestLapNumber == null
-        ? strings.opportunitiesBacking(opportunity.lapCount)
-        : '${strings.opportunitiesBestOnLap(opportunity.bestLapNumber!)} · '
-              '${strings.opportunitiesBacking(opportunity.lapCount)}';
+    final int? bestLap = opportunity.bestLapNumber;
+    final String backing = bestLap == null
+        ? strings.summaryCoachingBacking(opportunity.lapCount)
+        : strings.summaryCoachingBestOnLap(bestLap, opportunity.lapCount);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm + AppSpacing.xxs),
       child: RlPressable(
         onPressed: onTap,
         scale: 0.99,
@@ -132,30 +136,26 @@ class _CoachingCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         name,
-                        style: context.typography.bodySmall?.copyWith(
+                        style: context.typography.bodyMedium?.copyWith(
+                          fontSize: 14,
                           color: palette.inkMuted,
                         ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
                     Text(
-                      strings.opportunitiesAvailable(
+                      strings.summaryCoachingGap(
                         (opportunity.lossMs / 1000).toStringAsFixed(2),
                       ),
                       style: AppTypography.numeric(
-                        size: 15,
+                        size: 17,
                         color: palette.danger,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  backing,
-                  style: context.typography.bodyMedium?.copyWith(
-                    color: palette.ink,
-                  ),
-                ),
+                const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+                Text(backing, style: context.typography.bodyLarge),
               ],
             ),
           ),

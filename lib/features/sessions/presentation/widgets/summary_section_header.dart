@@ -26,7 +26,13 @@ class SummarySectionHeader extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(title, style: context.typography.titleLarge),
+            child: Text(
+              title,
+              style: context.typography.titleLarge?.copyWith(
+                fontSize: 22,
+                letterSpacing: -0.4,
+              ),
+            ),
           ),
         ),
         RlPressable(
