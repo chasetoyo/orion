@@ -1145,9 +1145,6 @@ class AppStringsEn extends AppStrings {
   String get sessionTypeLowerDrag => 'drag run';
 
   @override
-  String get timerUntimedBody => 'No lap timing, basic data logging only.';
-
-  @override
   String get lapTimerEmptyTitle => 'No track selected';
 
   @override

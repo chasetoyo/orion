@@ -2071,12 +2071,6 @@ abstract class AppStrings {
   /// **'drag run'**
   String get sessionTypeLowerDrag;
 
-  /// No description provided for @timerUntimedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'No lap timing, basic data logging only.'**
-  String get timerUntimedBody;
-
   /// No description provided for @lapTimerEmptyTitle.
   ///
   /// In en, this message translates to:

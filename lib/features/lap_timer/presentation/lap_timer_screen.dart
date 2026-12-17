@@ -56,52 +56,60 @@ class LapTimerScreen extends ConsumerWidget {
       children: <Widget>[
         Expanded(
           child: RlPageWidth(
-            // One scroll view for the whole page, the chooser included. It
-            // used to be pinned above its own `Expanded`, which made it a
-            // fixture the content slid under; it is a control on the page
-            // like everything else, and it scrolls away like everything else.
-            child: ListView(
+            // Not a scroll view: the title and chooser are fixtures and the
+            // page is built to fit. Only the body can scroll, and only when a
+            // very small screen leaves it no other choice.
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
                 0,
                 AppSpacing.page,
                 AppSpacing.lg,
               ),
-              children: <Widget>[
-                TabHeader(
-                  title: context.strings.timerTitle,
-                  padding: const EdgeInsets.only(
-                    top: AppSpacing.md,
-                    bottom: AppSpacing.md,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  TabHeader(
+                    title: context.strings.timerTitle,
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.md,
+                      bottom: AppSpacing.md,
+                    ),
                   ),
-                ),
-                const SessionTypeToggle(),
-                const SizedBox(height: AppSpacing.xl),
-                // Only the body travels. The chooser holds still because it
-                // is the thing being operated, and the footer holds still
-                // because Start must not move under a gloved thumb.
-                // A swipe left or right moves to the neighbouring discipline,
-                // the same as pressing it on the chooser.
-                _DisciplineSwipe(
-                  onSwipe: (int direction) {
-                    final List<SessionType> types = SessionType.selectable;
-                    final int current = types.indexOf(sessionType);
-                    final int next = (current + direction).clamp(
-                      0,
-                      types.length - 1,
-                    );
-                    if (next == current) return;
-                    AppHaptics.selection();
-                    ref.read(sessionTypeProvider.notifier).select(types[next]);
-                  },
-                  child: _DisciplineSwap(
-                    index: circuit ? 0 : 1,
-                    child: circuit
-                        ? const _CircuitBody(key: ValueKey<int>(0))
-                        : const _UntimedBody(key: ValueKey<int>(1)),
+                  const SessionTypeToggle(),
+                  const SizedBox(height: AppSpacing.lg),
+                  // Only the body travels. The chooser holds still because it
+                  // is the thing being operated, and the footer holds still
+                  // because Start must not move under a gloved thumb.
+                  // A swipe left or right moves to the neighbouring discipline,
+                  // the same as pressing it on the chooser.
+                  Expanded(
+                    child: _DisciplineSwipe(
+                      onSwipe: (int direction) {
+                        final List<SessionType> types = SessionType.selectable;
+                        final int current = types.indexOf(sessionType);
+                        final int next = (current + direction).clamp(
+                          0,
+                          types.length - 1,
+                        );
+                        if (next == current) return;
+                        AppHaptics.selection();
+                        ref
+                            .read(sessionTypeProvider.notifier)
+                            .select(types[next]);
+                      },
+                      child: SingleChildScrollView(
+                        child: _DisciplineSwap(
+                          index: circuit ? 0 : 1,
+                          child: circuit
+                              ? const _CircuitBody(key: ValueKey<int>(0))
+                              : const _UntimedBody(key: ValueKey<int>(1)),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -328,22 +336,11 @@ class _UntimedBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // One line, not a paragraph. The driver picked this a second ago and
-        // knows what it is; all this has to do is confirm there is no track
-        // and no lap list coming.
-        Text(
-          strings.timerUntimedBody,
-          style: context.typography.bodySmall?.copyWith(
-            color: palette.inkFaint,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xl),
         RlSectionHeader(label: strings.timerReadySection),
         _ReadyRow(readiness: readiness),
       ],
