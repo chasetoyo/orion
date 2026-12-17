@@ -245,38 +245,6 @@ void main() {
     expect(find.text('Peak 1.32g'), findsNWidgets(2));
   });
 
-  testWidgets('the driver score says how far it moved since the last visit', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const SessionSummaryScreen(sessionId: sessionId),
-      others: <StoredSession>[
-        storedSession(
-          id: 'earlier',
-          trackConfigId: trackConfigId,
-          startedAt: DateTime.utc(2026, 7, 2, 14),
-          summary: const StoredSessionSummary(scoreOverall: 7.0),
-        ),
-        // Later, and at another layout: neither is "the last visit".
-        storedSession(
-          id: 'later',
-          trackConfigId: trackConfigId,
-          startedAt: DateTime.utc(2026, 8, 2, 14),
-          summary: const StoredSessionSummary(scoreOverall: 2.0),
-        ),
-        storedSession(
-          id: 'elsewhere',
-          trackConfigId: 'other-layout',
-          startedAt: DateTime.utc(2026, 7, 10, 14),
-          summary: const StoredSessionSummary(scoreOverall: 9.0),
-        ),
-      ],
-    );
-
-    expect(find.text('6 since your last visit'), findsOneWidget);
-  });
-
   test('signed seconds keep a true minus and the sign on a tie', () {
     expect(ScoreNotes.signedSeconds(-960), '−0.96');
     expect(ScoreNotes.signedSeconds(350), '+0.35');

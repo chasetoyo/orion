@@ -181,36 +181,6 @@ sessionByIdProvider = FutureProvider.autoDispose.family<StoredSession?, String>(
   name: 'sessionById',
 );
 
-/// The overall score of the driver's last scored session at the same layout
-/// before [sessionId], for "0.6 since your last visit".
-///
-/// Null when there is no earlier scored visit — a first session has nothing
-/// to be compared with, and saying "0.0 since" would invent one.
-final AutoDisposeProviderFamily<double?, String> previousOverallProvider =
-    Provider.autoDispose.family<double?, String>((Ref ref, String sessionId) {
-      final List<StoredSession> sessions =
-          ref.watch(storedSessionsProvider).valueOrNull ??
-          const <StoredSession>[];
-      StoredSession? current;
-      for (final StoredSession s in sessions) {
-        if (s.id == sessionId) current = s;
-      }
-      final String? config = current?.trackConfigId;
-      final DateTime? started = current?.startedAt;
-      if (config == null || started == null) return null;
-
-      StoredSession? previous;
-      for (final StoredSession s in sessions) {
-        final DateTime? at = s.startedAt;
-        if (s.trackConfigId != config || at == null || !at.isBefore(started)) {
-          continue;
-        }
-        if (s.summary?.scoreOverall == null) continue;
-        if (previous == null || at.isAfter(previous.startedAt!)) previous = s;
-      }
-      return previous?.summary?.scoreOverall;
-    }, name: 'previousOverall');
-
 /// Whether a summary is still being computed, and why the last attempt
 /// failed.
 ///

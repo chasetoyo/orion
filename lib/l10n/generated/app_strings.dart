@@ -4885,12 +4885,6 @@ abstract class AppStrings {
   /// **'improving'**
   String get scoreTraitImprovement;
 
-  /// No description provided for @scoreSinceLastVisit.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta} since your last visit'**
-  String scoreSinceLastVisit(String delta);
-
   /// No description provided for @scoreNotePaceOff.
   ///
   /// In en, this message translates to:
