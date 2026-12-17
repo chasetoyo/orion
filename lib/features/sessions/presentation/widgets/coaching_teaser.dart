@@ -46,7 +46,7 @@ class CoachingTeaser extends ConsumerWidget {
       children: <Widget>[
         SummarySectionHeader(
           title: context.strings.summaryCoaching,
-          actionLabel: context.strings.summaryCoachingSeeAll,
+          actionLabel: context.strings.summarySeeAll,
           onAction: open,
         ),
         const SizedBox(height: AppSpacing.sm),

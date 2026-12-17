@@ -2793,10 +2793,7 @@ class AppStringsEn extends AppStrings {
   String get summaryAllTimeBest => 'All-time best';
 
   @override
-  String get summaryViewAll => 'View all';
-
-  @override
-  String get summaryCoachingSeeAll => 'See all';
+  String get summarySeeAll => 'See all';
 
   @override
   String summaryCoachingHeadline(String seconds) {

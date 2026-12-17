@@ -4897,17 +4897,11 @@ abstract class AppStrings {
   /// **'All-time best'**
   String get summaryAllTimeBest;
 
-  /// No description provided for @summaryViewAll.
-  ///
-  /// In en, this message translates to:
-  /// **'View all'**
-  String get summaryViewAll;
-
-  /// No description provided for @summaryCoachingSeeAll.
+  /// No description provided for @summarySeeAll.
   ///
   /// In en, this message translates to:
   /// **'See all'**
-  String get summaryCoachingSeeAll;
+  String get summarySeeAll;
 
   /// Sum of the time available in every ranked segment, in seconds.
   ///

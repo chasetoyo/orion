@@ -677,7 +677,7 @@ class _LapTimesSection extends ConsumerWidget {
       children: <Widget>[
         SummarySectionHeader(
           title: context.strings.summaryLapTimes,
-          actionLabel: context.strings.summaryViewAll,
+          actionLabel: context.strings.summarySeeAll,
           onAction: () =>
               Navigator.of(context).push(LapTimesScreen.route(sessionId)),
         ),
