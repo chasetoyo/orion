@@ -341,7 +341,12 @@ class _UntimedBody extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        RlSectionHeader(label: strings.timerReadySection),
+        // No top padding: the gap under the chooser is already set by the
+        // page, the same as the circuit body's first header.
+        RlSectionHeader(
+          label: strings.timerReadySection,
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        ),
         _ReadyRow(readiness: readiness),
       ],
     );
