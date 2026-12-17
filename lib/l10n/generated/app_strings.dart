@@ -754,7 +754,7 @@ abstract class AppStrings {
   /// No description provided for @trackConfigsEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'This track has no configurations yet.'**
+  /// **'This track has no layouts yet.'**
   String get trackConfigsEmptyBody;
 
   /// No description provided for @trackEditorAction.
@@ -5332,7 +5332,7 @@ abstract class AppStrings {
   /// No description provided for @tracksConfigCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 config} other{{count} configs}}'**
+  /// **'{count, plural, =1{1 layout} other{{count} layouts}}'**
   String tracksConfigCount(int count);
 
   /// No description provided for @tracksDistanceAway.
@@ -5938,7 +5938,7 @@ abstract class AppStrings {
   /// No description provided for @trackLayoutCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 configuration} other{{count} configurations}}'**
+  /// **'{count, plural, =1{1 layout} other{{count} layouts}}'**
   String trackLayoutCount(int count);
 
   /// No description provided for @trackStatLength.

@@ -261,7 +261,7 @@ void main() {
       // Every track is a car track, so the vehicle is not part of the line.
       expect(find.textContaining('Car'), findsNothing);
       expect(find.textContaining('Kart'), findsNothing);
-      expect(find.textContaining('config'), findsWidgets);
+      expect(find.textContaining('layout'), findsWidgets);
     });
 
     testWidgets('omits distance entirely when there is no position', (
