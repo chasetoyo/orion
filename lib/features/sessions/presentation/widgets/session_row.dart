@@ -75,7 +75,7 @@ class SessionRow extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.gutter,
-            vertical: AppSpacing.md + AppSpacing.xxs,
+            vertical: AppSpacing.lg + AppSpacing.xs,
           ),
           decoration: filled
               ? BoxDecoration(
@@ -96,36 +96,28 @@ class SessionRow extends ConsumerWidget {
                 // and the accent is kept for the things that can be tapped.
                 TrackLayoutMark(
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 56,
-                  height: 40,
-                  strokeWidth: 2.2,
+                  size: 84,
+                  height: 64,
+                  strokeWidth: 2.6,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,
                 ),
-              if (pending || showLayout)
-                const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
+              if (pending || showLayout) const SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(
-                      trackName,
-                      style: context.typography.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
+                    Text(trackName, style: context.typography.titleMedium),
+                    const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
                     Text(
                       _subtitle(strings),
                       style: context.typography.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: AppSpacing.lg),
               _Trailing(listing: listing, bestLap: _bestLap),
             ],
           ),
@@ -238,7 +230,7 @@ class _Trailing extends StatelessWidget {
               weight: FontWeight.w600,
             ).copyWith(letterSpacing: 0),
           ),
-          const SizedBox(height: AppSpacing.xs + 1),
+          const SizedBox(height: AppSpacing.md),
         ],
         _Status(listing: listing),
       ],
@@ -255,8 +247,8 @@ class _PendingMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Container(
-      width: 56,
-      height: 40,
+      width: 84,
+      height: 64,
       decoration: BoxDecoration(
         color: palette.surfaceRaised,
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md + 2)),
