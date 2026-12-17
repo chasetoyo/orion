@@ -8,17 +8,31 @@ import 'rl_button.dart';
 import 'rl_glass.dart';
 import 'rl_list_row.dart';
 
+/// Sheets that are open, oldest first. Only the last one is ever drawn.
+final List<ValueNotifier<bool>> _openSheets = <ValueNotifier<bool>>[];
+
 /// Presents a bottom sheet.
 ///
 /// **This app does not use dialogs.** Confirmations, pickers and detail
 /// overlays all go through here — thumb-reachable, dismissible by drag, and
 /// consistent. `showDialog` should not appear anywhere in `lib/`.
+///
+/// Sheets are a stack of visible size one. Opening a sheet from another sheet
+/// hides the one beneath rather than layering on it, because the sheets are
+/// translucent and a second one drawn over the first let its buttons show
+/// through as smudges. The hidden sheet keeps its state and comes back when
+/// the newer one closes, so a confirm that is cancelled returns to its details.
 Future<T?> showRlSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isDismissible = true,
   bool isScrollControlled = true,
 }) {
+  final bool coversAnother = _openSheets.isNotEmpty;
+  if (coversAnother) _openSheets.last.value = true;
+  final ValueNotifier<bool> hidden = ValueNotifier<bool>(false);
+  _openSheets.add(hidden);
+
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
@@ -26,9 +40,23 @@ Future<T?> showRlSheet<T>({
     enableDrag: isDismissible,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.5),
-    builder: builder,
-  );
+    // The sheet beneath already dimmed the screen. A second scrim would darken
+    // it twice.
+    barrierColor: coversAnother
+        ? Colors.transparent
+        : Colors.black.withValues(alpha: 0.5),
+    builder: (BuildContext sheetContext) => ValueListenableBuilder<bool>(
+      valueListenable: hidden,
+      builder: (BuildContext context, bool isHidden, Widget? child) =>
+          Offstage(offstage: isHidden, child: child),
+      child: builder(sheetContext),
+    ),
+  ).whenComplete(() {
+    final bool wasTop = _openSheets.isNotEmpty && _openSheets.last == hidden;
+    _openSheets.remove(hidden);
+    hidden.dispose();
+    if (wasTop && _openSheets.isNotEmpty) _openSheets.last.value = false;
+  });
 }
 
 /// One titled group of controls inside an [RlSheet].
