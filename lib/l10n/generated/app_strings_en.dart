@@ -374,7 +374,7 @@ class AppStringsEn extends AppStrings {
   String get trackConfigsEmptyTitle => 'No layouts';
 
   @override
-  String get trackConfigsEmptyBody => 'This track has no configurations yet.';
+  String get trackConfigsEmptyBody => 'This track has no layouts yet.';
 
   @override
   String get trackEditorAction => 'Draw a track';
@@ -3053,8 +3053,8 @@ class AppStringsEn extends AppStrings {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count configs',
-      one: '1 config',
+      other: '$count layouts',
+      one: '1 layout',
     );
     return '$_temp0';
   }
@@ -3392,8 +3392,8 @@ class AppStringsEn extends AppStrings {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count configurations',
-      one: '1 configuration',
+      other: '$count layouts',
+      one: '1 layout',
     );
     return '$_temp0';
   }

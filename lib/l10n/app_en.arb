@@ -138,7 +138,7 @@
   "trackConfigsSection": "Layouts",
   "trackConfigDefault": "Default",
   "trackConfigsEmptyTitle": "No layouts",
-  "trackConfigsEmptyBody": "This track has no configurations yet.",
+  "trackConfigsEmptyBody": "This track has no layouts yet.",
 
   "trackEditorAction": "Draw a track",
   "trackEditorNameLabel": "Track name",
@@ -1546,7 +1546,7 @@
   "@summaryLapCount": {"placeholders": {"count": {"type": "int"}}},
   "scoreDetailTitle": "Driver score",
 
-  "tracksConfigCount": "{count, plural, =1{1 config} other{{count} configs}}",
+  "tracksConfigCount": "{count, plural, =1{1 layout} other{{count} layouts}}",
   "@tracksConfigCount": {"placeholders": {"count": {"type": "int"}}},
 
   "tracksDistanceAway": "{distance} away",
@@ -1664,7 +1664,7 @@
   "trackLayoutLabel": "Layout",
   "trackLayoutEdit": "Edit",
   "trackLayoutLocked": "Locked",
-  "trackLayoutCount": "{count, plural, =1{1 configuration} other{{count} configurations}}",
+  "trackLayoutCount": "{count, plural, =1{1 layout} other{{count} layouts}}",
   "@trackLayoutCount": {"placeholders": {"count": {"type": "int"}}},
   "trackStatLength": "Length",
   "trackStatSectors": "Sectors",
