@@ -543,7 +543,7 @@ class _BestLapCard extends ConsumerWidget {
         summary.paceReferenceSource == PaceReferenceSource.personalBestVehicle
         ? summary.paceReference
         : null;
-    final LapTime? optimal = summary.theoreticalBest;
+    final LapTime? optimal = ref.watch(sessionOptimalLapProvider(sessionId));
 
     return DecoratedBox(
       decoration: BoxDecoration(

@@ -947,11 +947,6 @@
   "scoreOverall": "Overall",
   "scoresSection": "Scores",
   "scoresBreakdownSection": "Breakdown",
-  "scoreValue": "{score} out of 10",
-  "@scoreValue": {
-    "description": "Screen-reader label for one score bar.",
-    "placeholders": { "score": { "type": "String" } }
-  },
   "scoreUnavailable": "Not scored",
   "scoresInfoLabel": "Score details",
   "scoresInfoTitle": "How scores are calculated",
@@ -1282,7 +1277,6 @@
       }
     }
   },
-  "scoreOutOfTen": "/ 100",
   "scoreBandExcellent": "Excellent",
   "scoreBandGood": "Good",
   "scoreBandFair": "Fair",
@@ -1544,7 +1538,6 @@
 
   "summaryLapCount": "{count} laps",
   "@summaryLapCount": {"placeholders": {"count": {"type": "int"}}},
-  "scoreDetailTitle": "Driver score",
 
   "tracksConfigCount": "{count, plural, =1{1 config} other{{count} configs}}",
   "@tracksConfigCount": {"placeholders": {"count": {"type": "int"}}},

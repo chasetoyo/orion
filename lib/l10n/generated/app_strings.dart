@@ -3745,12 +3745,6 @@ abstract class AppStrings {
   /// **'Breakdown'**
   String get scoresBreakdownSection;
 
-  /// Screen-reader label for one score bar.
-  ///
-  /// In en, this message translates to:
-  /// **'{score} out of 10'**
-  String scoreValue(String score);
-
   /// No description provided for @scoreUnavailable.
   ///
   /// In en, this message translates to:
@@ -4837,12 +4831,6 @@ abstract class AppStrings {
   /// **'{date} · {layout}'**
   String summaryContext(String date, String layout);
 
-  /// No description provided for @scoreOutOfTen.
-  ///
-  /// In en, this message translates to:
-  /// **'/ 100'**
-  String get scoreOutOfTen;
-
   /// No description provided for @scoreBandExcellent.
   ///
   /// In en, this message translates to:
@@ -5328,12 +5316,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{count} laps'**
   String summaryLapCount(int count);
-
-  /// No description provided for @scoreDetailTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Driver score'**
-  String get scoreDetailTitle;
 
   /// No description provided for @tracksConfigCount.
   ///

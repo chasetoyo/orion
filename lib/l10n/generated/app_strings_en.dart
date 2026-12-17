@@ -2070,11 +2070,6 @@ class AppStringsEn extends AppStrings {
   String get scoresBreakdownSection => 'Breakdown';
 
   @override
-  String scoreValue(String score) {
-    return '$score out of 10';
-  }
-
-  @override
   String get scoreUnavailable => 'Not scored';
 
   @override
@@ -2735,9 +2730,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get scoreOutOfTen => '/ 100';
-
-  @override
   String get scoreBandExcellent => 'Excellent';
 
   @override
@@ -3044,9 +3036,6 @@ class AppStringsEn extends AppStrings {
   String summaryLapCount(int count) {
     return '$count laps';
   }
-
-  @override
-  String get scoreDetailTitle => 'Driver score';
 
   @override
   String tracksConfigCount(int count) {

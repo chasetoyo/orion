@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/localization/strings_context.dart';
 import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../widgets/rl_score_chip.dart';
 
-/// The score on its 0–10 ruler, and the sentence that explains it.
+/// The score as a large figure on its ruler, and the sentence that explains it.
 class DrilldownHeadline extends StatelessWidget {
   const DrilldownHeadline({
     required this.value,
@@ -26,25 +25,13 @@ class DrilldownHeadline extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: <Widget>[
-            Text(
-              v == null ? '—' : '${ScoreScale.shown(v)}',
-              style: AppTypography.numeric(
-                size: 30,
-                color: palette.ink,
-              ).copyWith(letterSpacing: -0.8),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              context.strings.scoreOutOfTen,
-              style: context.typography.bodyLarge?.copyWith(
-                color: palette.inkMuted,
-              ),
-            ),
-          ],
+        Text(
+          v == null ? '—' : '${ScoreScale.shown(v)}',
+          style: AppTypography.numeric(
+            size: 56,
+            color: palette.ink,
+            weight: FontWeight.w300,
+          ).copyWith(letterSpacing: -1.5, height: 1),
         ),
         const SizedBox(height: DrilldownText.headlineGap),
         DrilldownBar(value: v, thickness: 4),
