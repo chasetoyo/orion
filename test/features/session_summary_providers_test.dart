@@ -354,79 +354,53 @@ void main() {
   });
 
   group('sessionOptimalLapProvider', () {
-    test('is null with fewer than two laps holding cached samples', () async {
-      await store.upsertLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
-        ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000)),
+    Future<LapTime?> optimalFor(Map<String, Object?> overrides) async {
+      await store.upsertSessions(<ApiSession>[
+        ApiSession.fromJson(sessionJson()),
       ]);
-      // Only one lap ever had its samples cached (e.g. from a playback visit).
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 1),
-        ),
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 88.412, lat: 39.24, lng: -77.96, lapNumber: 1),
-        ),
-      ]);
-
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
-      final ProviderContainer container = containerFor(http);
-
-      final LapTime? optimal = await container.read(
-        sessionOptimalLapProvider(sessionId).future,
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(summaryJson(overrides: overrides)),
       );
+      final ProviderContainer container = containerFor(
+        ScriptedHttpService(<Object?>[]),
+      )..listen(sessionOptimalLapProvider(sessionId), (_, _) {});
+      await container.read(sessionByIdProvider(sessionId).future);
+      return container.read(sessionOptimalLapProvider(sessionId));
+    }
 
-      expect(optimal, isNull);
-      // Reading it never hits the network — samples only ever arrive via
-      // playback, not this provider.
-      expect(http.paths, isEmpty);
-    });
-
-    test('computes once two laps have cached samples', () async {
-      await store.upsertLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
-        ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000)),
-      ]);
-      for (final int lap in <int>[1, 2]) {
-        await store.upsertSamples(sessionId, lap, <ApiTelemetrySample>[
-          ApiTelemetrySample.fromJson(
-            sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: lap),
-          ),
-          ApiTelemetrySample.fromJson(
-            sampleJson(elapsedS: 90, lat: 39.24, lng: -77.96, lapNumber: lap),
-          ),
-        ]);
-      }
-
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
-      final ProviderContainer container = containerFor(http);
-
-      final LapTime? optimal = await container.read(
-        sessionOptimalLapProvider(sessionId).future,
-      );
-
-      expect(optimal, isNotNull);
-    });
-
-    test('skips the out-lap and unclosed laps', () async {
+    test('is the summary figure, whatever samples are cached', () async {
+      // Cached samples used to feed a second, different computation. They
+      // must not influence the figure any more.
       await store.upsertLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 0, id: 'out', durationMs: 40000)),
-        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'unclosed')), // no duration
-      ]);
-      await store.upsertSamples(sessionId, 0, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 0),
-        ),
+        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
+        ApiLap.fromJson(lapJson(lapNumber: 2, id: 'unclosed')),
       ]);
 
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[]);
-      final ProviderContainer container = containerFor(http);
+      final LapTime? optimal = await optimalFor(<String, Object?>{
+        'best_lap_ms': 88412,
+        'theoretical_best_ms': 87000,
+      });
 
-      final LapTime? optimal = await container.read(
-        sessionOptimalLapProvider(sessionId).future,
+      expect(optimal!.milliseconds, 87000);
+    });
+
+    test('is null when the summary has no theoretical best', () async {
+      expect(
+        await optimalFor(<String, Object?>{'theoretical_best_ms': null}),
+        isNull,
       );
+    });
 
-      expect(optimal, isNull);
+    test('is null when it is slower than the best lap driven', () async {
+      expect(
+        await optimalFor(<String, Object?>{
+          'best_lap_ms': 88412,
+          'theoretical_best_ms': 91000,
+        }),
+        isNull,
+      );
     });
   });
 }

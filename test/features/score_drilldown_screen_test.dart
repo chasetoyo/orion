@@ -7,7 +7,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/score_notes.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
 import 'package:orion/features/sessions/presentation/score_drilldowns/control_gg_diagram.dart';
-import 'package:orion/features/sessions/presentation/session_scores_screen.dart';
+import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/score_dot_chart.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -201,18 +201,20 @@ void main() {
     expect(find.text('82'), findsOneWidget);
   });
 
-  testWidgets('each row of the driver score opens its drilldown', (
+  testWidgets('each row of the score card opens its drilldown', (
     WidgetTester tester,
   ) async {
     await pump(
       tester,
-      const SessionScoresScreen(sessionId: sessionId),
+      const SessionSummaryScreen(sessionId: sessionId),
       routes: <String, Object?>{
         '/opportunities': emptyOpportunitiesJson(),
         '/segments': segmentsJson(),
       },
     );
 
+    await tester.ensureVisible(find.text('Consistency'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Consistency'));
     await tester.pumpAndSettle();
 
@@ -248,7 +250,7 @@ void main() {
   ) async {
     await pump(
       tester,
-      const SessionScoresScreen(sessionId: sessionId),
+      const SessionSummaryScreen(sessionId: sessionId),
       others: <StoredSession>[
         storedSession(
           id: 'earlier',
