@@ -9,6 +9,7 @@ import 'package:orion/features/sessions/presentation/lap_times_screen.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
 import 'package:orion/features/sessions/presentation/session_scores_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/lap_gap_chart.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -327,6 +328,39 @@ void main() {
       lessThanOrEqualTo(tester.getTopLeft(title).dy),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping a bar in the gap chart reads out that lap', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(
+        lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000, quality: 'clean'),
+      ),
+    ]);
+
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gap to best'), findsOneWidget);
+
+    final Finder bar2 = find.descendant(
+      of: find.byType(LapGapChart),
+      matching: find.text('2'),
+    );
+    await tester.tap(bar2);
+    await tester.pumpAndSettle();
+    expect(find.text('Lap 2 · 1:30.000'), findsWidgets);
+    expect(find.text('+1.588'), findsWidgets);
+    expect(find.text('Gap to best'), findsNothing);
+
+    // The same bar again clears it.
+    await tester.tap(bar2);
+    await tester.pumpAndSettle();
+    expect(find.text('Gap to best'), findsOneWidget);
   });
 
   testWidgets('the fastest lap is green and the slowest is red', (

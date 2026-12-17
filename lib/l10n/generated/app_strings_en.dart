@@ -3066,6 +3066,11 @@ class AppStringsEn extends AppStrings {
   String get lapTimesGapToBest => 'Gap to best';
 
   @override
+  String lapTimesSelected(int number, String time) {
+    return 'Lap $number · $time';
+  }
+
+  @override
   String get lapTimesLegendWithin => 'Within 0.5%';
 
   @override

@@ -5335,6 +5335,12 @@ abstract class AppStrings {
   /// **'Gap to best'**
   String get lapTimesGapToBest;
 
+  /// No description provided for @lapTimesSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number} · {time}'**
+  String lapTimesSelected(int number, String time);
+
   /// No description provided for @lapTimesLegendWithin.
   ///
   /// In en, this message translates to:

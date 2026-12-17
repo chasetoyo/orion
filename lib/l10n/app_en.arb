@@ -1527,6 +1527,13 @@
   "lapTimesLaps": "Laps",
   "lapTimesSectors": "Sectors",
   "lapTimesGapToBest": "Gap to best",
+  "lapTimesSelected": "Lap {number} · {time}",
+  "@lapTimesSelected": {
+    "placeholders": {
+      "number": { "type": "int" },
+      "time": { "type": "String" }
+    }
+  },
   "lapTimesLegendWithin": "Within 0.5%",
   "lapTimesLegendNear": "0.5–1.5% off",
   "lapTimesLegendFar": "1.5%+ off",
