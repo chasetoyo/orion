@@ -5,6 +5,7 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/session_segments_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/opportunities_section.dart';
 import 'package:orion/features/sessions/presentation/widgets/segment_matrix.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -77,7 +78,7 @@ void main() {
     expect(find.byType(SegmentMatrix), findsNothing);
   });
 
-  testWidgets('a derived segmentation says where its boundaries came from', (
+  testWidgets('a derived segmentation still ranks, without a footnote', (
     WidgetTester tester,
   ) async {
     final Map<String, Object?> derived = opportunitiesJson()
@@ -88,10 +89,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Boundaries at the midpoints between corners are a different thing from
-    // a track's authored sectors, and the number in each row means something
-    // slightly different as a result.
-    expect(find.textContaining('Segments follow the corners'), findsOneWidget);
+    // The ranking still draws; there is no footnote about where it came from.
+    expect(find.textContaining('Segments follow the corners'), findsNothing);
+    expect(find.byType(OpportunityRow), findsWidgets);
   });
 
   testWidgets('the ranking still shows when the matrix has not arrived', (

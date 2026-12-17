@@ -17,7 +17,6 @@ import '../../../services/maps/map_tile_source.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_map.dart';
-import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_segmented.dart';
 import '../../settings/application/units_controller.dart';
@@ -62,13 +61,6 @@ class _SessionTraceScreenState extends ConsumerState<SessionTraceScreen> {
         lapNumber: null,
       )),
     );
-    // Whether lateral G means anything at all is a property of the session's
-    // frame alignment, which only the g-g response reports. Read here rather
-    // than guessed, and absent while it loads rather than assumed good.
-    final bool? aligned = ref
-        .watch(sessionGgProvider(widget.sessionId))
-        .valueOrNull
-        ?.aligned;
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.traceTitle, showBackButton: true),
@@ -91,19 +83,6 @@ class _SessionTraceScreenState extends ConsumerState<SessionTraceScreen> {
                   setState(() => _channel = TraceChannel.values[index]),
             ),
           ),
-          if (_channel == TraceChannel.latG && aligned == false)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.gutter,
-                AppSpacing.md,
-                AppSpacing.gutter,
-                0,
-              ),
-              child: RlNotice(
-                message: strings.traceLatGNeedsAlignment,
-                tone: RlNoticeTone.info,
-              ),
-            ),
           Expanded(
             child: trace.when(
               loading: () => const Center(child: CircularProgressIndicator()),

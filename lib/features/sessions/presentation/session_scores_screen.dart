@@ -6,7 +6,6 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/score_detail.dart';
@@ -56,16 +55,6 @@ class SessionScoresScreen extends ConsumerWidget {
               ),
               children: <Widget>[
                 ScoreDetail(sessionId: sessionId, summary: summary),
-                if ((summary.scoreVersion ?? 0) > 0 &&
-                    (summary.scoreVersion ?? 0) < 3) ...<Widget>[
-                  // Scores from an older scorer are not comparable with
-                  // current ones, and were never backfilled.
-                  const SizedBox(height: AppSpacing.lg),
-                  RlNotice(
-                    message: context.strings.scoreVersionLegacy,
-                    tone: RlNoticeTone.info,
-                  ),
-                ],
               ],
             ),
     );

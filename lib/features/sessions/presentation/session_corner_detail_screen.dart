@@ -172,19 +172,10 @@ class _Body extends ConsumerWidget {
         RlSectionHeader(label: strings.cornersSection),
         for (final ApiLapCorner lap in laps)
           _LapRow(corner: lap, units: units, summary: summary),
-
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          strings.cornerExitAccelInferred,
-          style: context.typography.bodySmall?.copyWith(
-            color: palette.inkFaint,
-          ),
-        ),
         const SizedBox(height: AppSpacing.lg),
         RlListRow(
           label: strings.ggAction,
           icon: Icons.bubble_chart_outlined,
-          subtitle: strings.ggRoundnessExplainer,
           onTap: () =>
               Navigator.of(context).push(SessionGgScreen.route(sessionId)),
         ),

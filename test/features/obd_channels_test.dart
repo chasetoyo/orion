@@ -438,8 +438,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No answer'), findsWidgets);
-      // And the sentence explaining that marker, where there is room for it.
-      expect(find.textContaining('will be empty'), findsOneWidget);
     });
   });
 

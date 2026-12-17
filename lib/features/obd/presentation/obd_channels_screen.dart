@@ -65,7 +65,6 @@ class ObdChannelsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final ObdChannelsState state = ref.watch(obdChannelsControllerProvider);
     final ObdChannelsController controller = ref.read(
       obdChannelsControllerProvider.notifier,
@@ -127,15 +126,6 @@ class ObdChannelsScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.md),
                 RlNotice(message: strings.obdChannelsEmptyBody),
               ],
-              if (state.retired.isNotEmpty) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
-                // The rows carry a two-word marker; the sentence explaining it
-                // goes here, where there is room for it.
-                RlNotice(
-                  message: strings.obdChannelsRetiredHint,
-                  tone: RlNoticeTone.info,
-                ),
-              ],
               RlSectionHeader(label: strings.obdChannelsStandard),
               _ChannelCard(
                 rows: <Widget>[
@@ -152,13 +142,6 @@ class ObdChannelsScreen extends ConsumerWidget {
                   ],
                 ),
               ],
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                strings.obdChannelsIntro,
-                style: context.typography.bodySmall?.copyWith(
-                  color: palette.inkFaint,
-                ),
-              ),
               // Clearance for the floating add button, which otherwise sits on
               // top of the last row it is meant to add a sibling for.
               const SizedBox(height: AppSpacing.xxxl),

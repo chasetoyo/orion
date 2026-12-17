@@ -389,7 +389,6 @@
   "@analysisReferenceLap": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "analysisDerivedSectors": "Sectors are equal thirds of the lap.",
   "analysisTotalOnPace": "On your best pace everywhere",
   "analysisTotalBehind": "{delta} to find across the lap",
   "@analysisTotalBehind": {
@@ -458,7 +457,6 @@
     "placeholders": { "yours": { "type": "String" } }
   },
   "analysisNoDelta": "no time attributed",
-  "analysisInferredBraking": "Braking is estimated from deceleration.",
 
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
@@ -827,7 +825,6 @@
   "obdTitle": "OBD-II",
   "obdChannelsTitle": "Engine channels",
   "obdNoAdapterBody": "Pair an OBD-II adapter to log engine data alongside your laps.",
-  "obdChannelsIntro": "Fewer channels are read more often.",
   "obdAdapterNotPaired": "No adapter paired",
   "obdAdapterNotConnected": "Not connected",
   "obdChannelsOnLabel": "Channels on",
@@ -854,7 +851,6 @@
   "obdChannelsAdd": "Add a channel",
   "obdChannelsEmptyBody": "Pick at least one channel and your next session will log it alongside your laps.",
   "obdChannelsRetired": "No answer",
-  "obdChannelsRetiredHint": "Channels marked \"No answer\" will be empty.",
   "obdChannelDetail": "{request} · {unit}",
   "@obdChannelDetail": {
     "placeholders": {
@@ -957,7 +953,6 @@
     "placeholders": { "score": { "type": "String" } }
   },
   "scoreUnavailable": "Not scored",
-  "scoreVersionLegacy": "Scored by an earlier version.",
   "scoresInfoLabel": "Score details",
   "scoresInfoTitle": "How scores are calculated",
   "scoresInfoBody": "What each score measures.",
@@ -1028,7 +1023,6 @@
     "placeholders": { "number": { "type": "int" } }
   },
   "opportunitiesSeeAll": "All segments",
-  "opportunitiesSourceCorners": "Segments follow the corners.",
 
   "lapQualityClean": "Clean",
   "lapQualityOut": "Out lap",
@@ -1146,7 +1140,6 @@
   "cornerApexYours": "Your apex",
   "cornerApexConfig": "The layout's apex",
   "cornerExitAccel": "Time accelerating out",
-  "cornerExitAccelInferred": "Estimated from acceleration.",
   "cornerEntrySpeed": "Entry",
   "cornerExitSpeed": "Exit",
   "cornerMinSpeed": "Apex",
@@ -1164,7 +1157,6 @@
   "segmentsTitle": "Segments",
   "segmentsEmptyTitle": "Not available at this track",
   "segmentsEmptyBody": "No splits or corners recorded for this layout.",
-  "segmentsMatrixHint": "Each bar is one lap. Your quickest segments are highlighted.",
   "segmentsBestBadge": "Best",
   "segmentsLapLabel": "Lap {number}",
   "@segmentsLapLabel": {
@@ -1210,9 +1202,7 @@
   "ggEmptyBody": "Not enough accelerometer data.",
   "ggPeakG": "Peak",
   "ggRoundness": "Roundness",
-  "ggRoundnessExplainer": "How much of the grip circle you used.",
   "ggUnalignedTitle": "Axes are the phone's, not the car's",
-  "ggUnalignedBody": "The plot may be rotated.",
   "ggAlignedConfidence": "Axes aligned to the car ({percent}% fit).",
   "@ggAlignedConfidence": {
     "placeholders": { "percent": { "type": "String" } }
@@ -1228,7 +1218,6 @@
   "traceChannelLatG": "Lateral G",
   "traceEmptyTitle": "No trace to draw",
   "traceEmptyBody": "This session has no positioned samples for that channel.",
-  "traceLatGNeedsAlignment": "Lateral G colours are approximate.",
   "traceWholeSession": "Whole session",
   "traceScaleLow": "{value} low",
   "@traceScaleLow": {
