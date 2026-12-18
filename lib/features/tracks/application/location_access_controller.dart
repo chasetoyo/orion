@@ -78,16 +78,3 @@ locationAccessControllerProvider =
       LocationAccessController.new,
       name: 'locationAccess',
     );
-
-/// Asks for foreground location once, when the signed-in shell first builds.
-///
-/// The Timer tab is the first screen and its nearest-track card needs a
-/// position, but the only prompt lived on the Tracks tab, so the card sat empty
-/// until the driver happened to visit it. The listen keeps the autoDispose
-/// controller alive until the prompt has been answered.
-final Provider<void> launchLocationRequestProvider = Provider<void>((Ref ref) {
-  ref.listen<bool>(locationAccessControllerProvider, (bool? _, bool _) {});
-  Future<void>.microtask(
-    ref.read(locationAccessControllerProvider.notifier).requestIfUnasked,
-  );
-}, name: 'launchLocationRequest');

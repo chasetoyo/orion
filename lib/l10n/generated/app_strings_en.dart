@@ -1148,6 +1148,9 @@ class AppStringsEn extends AppStrings {
   String get lapTimerEmptyTitle => 'No track selected';
 
   @override
+  String get lapTimerEmptyLocate => 'Find nearest track';
+
+  @override
   String get lapTimerEmptyBody =>
       'Pick a track and layout from the Tracks tab to start timing laps.';
 

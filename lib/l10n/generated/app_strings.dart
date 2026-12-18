@@ -2077,6 +2077,12 @@ abstract class AppStrings {
   /// **'No track selected'**
   String get lapTimerEmptyTitle;
 
+  /// No description provided for @lapTimerEmptyLocate.
+  ///
+  /// In en, this message translates to:
+  /// **'Find nearest track'**
+  String get lapTimerEmptyLocate;
+
   /// No description provided for @lapTimerEmptyBody.
   ///
   /// In en, this message translates to:

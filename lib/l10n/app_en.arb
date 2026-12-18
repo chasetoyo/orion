@@ -502,6 +502,7 @@
 
 
   "lapTimerEmptyTitle": "No track selected",
+  "lapTimerEmptyLocate": "Find nearest track",
   "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",
   "lapTimerChangeTrack": "Change track",
   "lapTimerNoStartLine": "no start line recorded",

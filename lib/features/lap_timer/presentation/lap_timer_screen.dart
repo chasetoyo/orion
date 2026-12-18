@@ -10,6 +10,8 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
+import '../../../services/location/location_providers.dart';
+import '../../../services/location/location_service.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -22,6 +24,7 @@ import '../../settings/application/units_controller.dart';
 import '../../settings/presentation/gps_source_settings_screen.dart';
 import '../../shell/presentation/widgets/tab_header.dart';
 import '../../shell/shell_tab.dart';
+import '../../tracks/application/location_access_controller.dart';
 import '../application/nearest_track.dart';
 import '../application/personal_best.dart';
 import '../application/selected_track_controller.dart';
@@ -255,11 +258,16 @@ class _NoTrack extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
 
-    // Padded rather than centred in the viewport: it shares the page with the
-    // chooser above it now, and an empty state that centres itself under a
-    // control leaves a gap that reads as a missing section.
+    // Location is asked for here, where the driver can see what it buys,
+    // and only while asking can still change the answer.
+    final bool canAsk =
+        ref.watch(locationAvailabilityProvider).valueOrNull ==
+        LocationAvailability.denied;
+
+    // Offset by a share of the screen rather than centred: the page scrolls and
+    // sits under the mode chooser, so true centring has nothing to centre in.
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxl),
+      padding: EdgeInsets.only(top: MediaQuery.sizeOf(context).height * 0.14),
       child: RlEmptyState(
         icon: Icons.timer_outlined,
         title: strings.lapTimerEmptyTitle,
@@ -267,6 +275,10 @@ class _NoTrack extends ConsumerWidget {
         actionLabel: strings.tabTracks,
         onAction: () =>
             ref.read(shellTabProvider.notifier).select(ShellTab.tracks),
+        secondaryActionLabel: canAsk ? strings.lapTimerEmptyLocate : null,
+        onSecondaryAction: canAsk
+            ? ref.read(locationAccessControllerProvider.notifier).request
+            : null,
       ),
     );
   }
