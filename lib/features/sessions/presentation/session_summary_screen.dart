@@ -609,51 +609,56 @@ class _BestLapCard extends ConsumerWidget {
         : null;
     final LapTime? optimal = ref.watch(sessionOptimalLapProvider(sessionId));
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg + AppSpacing.xxs),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              bestLap == null
-                  ? strings.summaryBestLapTitle
-                  : strings.summaryBestLapOnLap(bestLap.lapNumber),
-              style: context.typography.bodyMedium?.copyWith(
-                fontSize: 14,
-                color: palette.inkMuted,
+    // Full width even with no benchmark rows: their Expanded used to be the
+    // only thing stretching the card, so without them it shrank to its text.
+    return SizedBox(
+      width: double.infinity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg + AppSpacing.xxs),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                bestLap == null
+                    ? strings.summaryBestLapTitle
+                    : strings.summaryBestLapOnLap(bestLap.lapNumber),
+                style: context.typography.bodyMedium?.copyWith(
+                  fontSize: 14,
+                  color: palette.inkMuted,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              best.label,
-              style: AppTypography.numeric(
-                size: 34,
-                color: palette.ink,
-                weight: FontWeight.w800,
-              ).copyWith(height: 1, letterSpacing: -1),
-            ),
-            if (allTime != null || optimal != null)
-              const SizedBox(height: AppSpacing.lg - _GapRow.inset),
-            if (allTime != null)
-              _GapRow(
-                label: strings.summaryAllTimeBest,
-                time: allTime,
-                gapMs: best.differenceTo(allTime),
-                last: optimal == null,
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                best.label,
+                style: AppTypography.numeric(
+                  size: 34,
+                  color: palette.ink,
+                  weight: FontWeight.w800,
+                ).copyWith(height: 1, letterSpacing: -1),
               ),
-            if (optimal != null)
-              _GapRow(
-                label: strings.sessionSummaryOptimalLap,
-                time: optimal,
-                gapMs: optimal.differenceTo(best),
-                last: true,
-              ),
-          ],
+              if (allTime != null || optimal != null)
+                const SizedBox(height: AppSpacing.lg - _GapRow.inset),
+              if (allTime != null)
+                _GapRow(
+                  label: strings.summaryAllTimeBest,
+                  time: allTime,
+                  gapMs: best.differenceTo(allTime),
+                  last: optimal == null,
+                ),
+              if (optimal != null)
+                _GapRow(
+                  label: strings.sessionSummaryOptimalLap,
+                  time: optimal,
+                  gapMs: optimal.differenceTo(best),
+                  last: true,
+                ),
+            ],
+          ),
         ),
       ),
     );
