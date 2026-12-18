@@ -72,6 +72,7 @@ class ScriptedHttpService implements HttpService {
     Map<String, Object?>? query,
     bool authenticated = true,
     Duration? timeout,
+    String? contentType,
   }) async {
     timeouts.add(timeout);
     return _next<T>('POST', path, body, query, decode);

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_track.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/database/stored_track.dart';
@@ -25,7 +26,6 @@ import '../../../widgets/rl_sheet.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../settings/application/units_controller.dart';
 import '../../shell/shell_tab.dart';
-import '../application/outline_trace.dart';
 import '../application/track_removal_controller.dart';
 import '../application/track_sessions.dart';
 import '../application/track_wizard_controller.dart';
@@ -576,10 +576,7 @@ class _Stats extends StatelessWidget {
     final Distance? length = config.length;
     final int splits = TrackGeometry.parseSegments(config.splitLines).length;
     final int corners = TrackGeometry.parsePoints(config.corners).length;
-    final TrackPath? path = TrackGeometry.parsePath(config.sampleDrivingLine);
-    final OutlineTrace? outline = path == null || !path.closed
-        ? null
-        : OutlineTrace.fromPath(path);
+    final TrackDirection? direction = config.direction;
 
     final List<({RlGlyphs glyph, String value, String label})> cells =
         <({RlGlyphs glyph, String value, String label})>[
@@ -602,11 +599,13 @@ class _Stats extends StatelessWidget {
             ),
           (
             glyph: RlGlyphs.clockwise,
-            value: outline == null
-                ? '—'
-                : outline.isClockwise
-                ? strings.wizardClockwise
-                : strings.wizardAnticlockwise,
+            // The server reads corner order; a driving line's point order does
+            // not follow the lap, so it is no evidence of direction.
+            value: switch (direction) {
+              TrackDirection.clockwise => strings.wizardClockwise,
+              TrackDirection.anticlockwise => strings.wizardAnticlockwise,
+              null => '—',
+            },
             label: strings.trackStatDirection,
           ),
         ];

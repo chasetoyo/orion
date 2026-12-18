@@ -35,6 +35,25 @@ enum TrackType {
   }
 }
 
+/// Which way a layout is driven, as Perseus derives it from corner order.
+enum TrackDirection {
+  clockwise('cw'),
+  anticlockwise('ccw');
+
+  const TrackDirection(this.apiValue);
+
+  final String apiValue;
+
+  /// Null for absent or unrecognised: Perseus omits it for a layout with
+  /// fewer than three corners, and unknown is not the same as either way.
+  static TrackDirection? fromApi(String? value) {
+    for (final TrackDirection direction in TrackDirection.values) {
+      if (direction.apiValue == value) return direction;
+    }
+    return null;
+  }
+}
+
 /// `model.Track`.
 ///
 /// Note there is no city: the backend stores `country` only, so the secondary
@@ -134,6 +153,7 @@ class ApiTrackConfig {
     this.createdBy,
     this.hasSessions = false,
     this.lengthM,
+    this.direction,
     this.startLine,
     this.finishLine,
     this.splitLines,
@@ -151,6 +171,7 @@ class ApiTrackConfig {
       createdBy: json.stringOrNull('created_by'),
       hasSessions: json.boolean('has_sessions'),
       lengthM: json.doubleOrNull('length_m'),
+      direction: TrackDirection.fromApi(json.stringOrNull('direction')),
       startLine: json['start_line'],
       finishLine: json['finish_line'],
       splitLines: json['split_lines'],
@@ -174,6 +195,9 @@ class ApiTrackConfig {
   final bool hasSessions;
 
   final double? lengthM;
+
+  /// Read-only: the server derives it from [corners].
+  final TrackDirection? direction;
 
   // Opaque until drawn. See TrackGeometry.
   final Object? startLine;

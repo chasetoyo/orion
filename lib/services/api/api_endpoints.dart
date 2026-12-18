@@ -43,6 +43,7 @@ abstract final class ApiEndpoints {
   /// half of session sync.
   static const String sessionChanges = '$_v1/sessions/changes';
   static const String sessionBackfill = '$_v1/sessions/backfill';
+  static const String sessionImport = '$_v1/sessions/import';
 
   static String session(String sessionId) => '$_v1/sessions/$sessionId';
 

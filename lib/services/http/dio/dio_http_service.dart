@@ -90,6 +90,7 @@ class DioHttpService implements HttpService {
     Map<String, Object?>? query,
     bool authenticated = true,
     Duration? timeout,
+    String? contentType,
   }) {
     return _send<T>(
       method: 'POST',
@@ -99,6 +100,7 @@ class DioHttpService implements HttpService {
       decode: decode,
       authenticated: authenticated,
       timeout: timeout,
+      contentType: contentType,
     );
   }
 
@@ -149,6 +151,7 @@ class DioHttpService implements HttpService {
     Object? body,
     Map<String, Object?>? query,
     Duration? timeout,
+    String? contentType,
   }) async {
     try {
       final Response<Object?> response = await _dio.request<Object?>(
@@ -157,6 +160,8 @@ class DioHttpService implements HttpService {
         queryParameters: _pruneNulls(query),
         options: Options(
           method: method,
+          // Null keeps the client's JSON default. A raw CSV body needs its own.
+          contentType: contentType,
           // Null leaves the client's configured timeouts alone. Both are
           // widened together: a large upload needs time to go out as well as
           // time for the answer to come back.

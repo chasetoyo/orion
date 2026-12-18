@@ -1,14 +1,52 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
+import 'package:orion/services/api/api_endpoints.dart';
 import 'package:orion/services/api/api_timeouts.dart';
 import 'package:orion/services/api/models/api_session.dart';
+import 'package:orion/services/api/models/import_result.dart';
 import 'package:orion/services/api/sessions_api.dart';
 
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
 void main() {
+  group('SessionsApi.importCsv', () {
+    test('sends csv, drops unset options, reads the resolution', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        <String, Object?>{
+          'already_imported': true,
+          'dry_run': true,
+          'warnings': <Object?>['skipped 3 rows'],
+          'recording': <String, Object?>{'laps': 4, 'skipped_rows': 3},
+          'track': <String, Object?>{
+            'outcome': 'matched',
+            'track_config_id': 'c1',
+            'start_line_distance_m': 12.5,
+          },
+        },
+      ]);
+
+      final Result<ImportResult> result = await SessionsApi(
+        http,
+      ).importCsv('time,lat,lon', dryRun: true, layoutName: 'Club');
+
+      final ImportResult value = (result as Ok<ImportResult>).value;
+      expect(http.paths.single, ApiEndpoints.sessionImport);
+      expect(http.writes.single.body, 'time,lat,lon');
+      expect(http.queries.single, <String, Object?>{
+        'dry_run': true,
+        'layout_name': 'Club',
+      });
+      expect(value.alreadyImported, isTrue);
+      expect(value.session, isNull);
+      expect(value.warnings, <String>['skipped 3 rows']);
+      expect(value.recording?.laps, 4);
+      expect(value.track.startLineDistanceM, 12.5);
+      expect(value.track.trackConfigId, 'c1');
+    });
+  });
+
   group('SessionsApi.listSessions', () {
     test('reads the sessions array and paginates like tracks', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[

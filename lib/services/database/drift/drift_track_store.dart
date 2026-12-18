@@ -211,6 +211,7 @@ class DriftTrackStore implements TrackStore {
                 length: config.lengthM == null
                     ? null
                     : Distance.fromMetres(config.lengthM!),
+                direction: TrackDirection.fromApi(config.direction),
                 startLine: config.startLine,
                 finishLine: config.finishLine,
                 splitLines: config.splitLines,
@@ -250,6 +251,7 @@ class DriftTrackStore implements TrackStore {
       createdBy: Value<String?>(config.createdBy),
       hasSessions: Value<bool>(config.hasSessions),
       lengthM: Value<double?>(config.lengthM),
+      direction: Value<String?>(config.direction?.apiValue),
       startLine: Value<String?>(_encode(config.startLine)),
       finishLine: Value<String?>(_encode(config.finishLine)),
       splitLines: Value<String?>(_encode(config.splitLines)),

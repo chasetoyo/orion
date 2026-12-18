@@ -70,6 +70,9 @@ class TrackConfigRows extends Table {
 
   RealColumn get lengthM => real().nullable()();
 
+  /// `cw`, `ccw` or null. Derived server-side from corner order.
+  TextColumn get direction => text().nullable()();
+
   // Geometry is kept as the JSON text exactly as received and parsed only when
   // a layout is actually drawn. Modelling Bézier paths in SQLite would buy
   // nothing: nothing queries them, and sync would pay to decode hundreds of

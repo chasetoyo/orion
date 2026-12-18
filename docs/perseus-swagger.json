@@ -885,6 +885,110 @@
                 }
             }
         },
+        "/api/v1/sessions/import": {
+            "post": {
+                "security": [
+                    {
+                        "OAuth2Password": []
+                    }
+                ],
+                "description": "Upload a telemetry log in RaceRender format — what TrackAddict, RaceBox,\nHarry's LapTimer and many other loggers export — and it appears as a\nsession in the driver's history.\n\nSend multipart/form-data with the file in a part named \"file\", or the\nraw CSV as the request body with Content-Type text/csv. Options may be\nquery parameters or, in multipart, text parts placed before the file.\n\nColumns are found by name, so files from different apps and in different\nunits (mph, km/h, m/s, knots) are accepted. Only time, latitude and\nlongitude are required. Rows without a valid position are skipped and\ncounted rather than failing the import.\n\nWhich track the session belongs to is worked out from the file: the\nlogger's finish point, its split points and the lap length are compared\nwith every layout the driver can see. If one fits, the session is filed\nunder it. If the track is known but this layout is not, a private layout\nis added to that track. If nothing nearby is known, a private track and\nlayout are created from the laps. The track object in the response says\nwhich happened. Pass track_config_id to skip all of this.\n\nImporting the same file again returns the first session with\nalready_imported=true; nothing is duplicated. With dry_run=true\nnothing is written, and the response says what an import would do.\n\nThe session summary is computed in the background, so poll the session\nuntil it appears.",
+                "consumes": [
+                    "multipart/form-data",
+                    "text/csv"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Telemetry"
+                ],
+                "summary": "Import a RaceRender CSV as a session",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "RaceRender CSV",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "circuit (default), hill_climb, free_drive or drag. Only circuit sessions are matched to a track.",
+                        "name": "session_type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "File the session under this layout instead of detecting one",
+                        "name": "track_config_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Vehicle the session was driven in; omit for the default vehicle, or 'null' for none",
+                        "name": "vehicle_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Name for a track created by this import",
+                        "name": "track_name",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Name for a layout created by this import",
+                        "name": "layout_name",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Report what would happen without writing anything",
+                        "name": "dry_run",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.ImportResult"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.ImportResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/model.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/sessions/{sessionID}": {
             "get": {
                 "security": [
@@ -3106,6 +3210,112 @@
                 }
             }
         },
+        "model.ImportRecordingSummary": {
+            "type": "object",
+            "properties": {
+                "duration_s": {
+                    "type": "number"
+                },
+                "ended_at": {
+                    "type": "string"
+                },
+                "laps": {
+                    "type": "integer"
+                },
+                "obd_channels": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "samples": {
+                    "type": "integer"
+                },
+                "sha256": {
+                    "type": "string"
+                },
+                "skipped_rows": {
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "speed_unit": {
+                    "type": "string"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "time_source": {
+                    "type": "string"
+                },
+                "vehicle": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.ImportResult": {
+            "type": "object",
+            "properties": {
+                "already_imported": {
+                    "description": "AlreadyImported is true when this exact file was uploaded before and the\nexisting session was returned instead of a second one being created.",
+                    "type": "boolean"
+                },
+                "dry_run": {
+                    "type": "boolean"
+                },
+                "recording": {
+                    "$ref": "#/definitions/model.ImportRecordingSummary"
+                },
+                "session": {
+                    "description": "Session is nil on a dry run.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.Session"
+                        }
+                    ]
+                },
+                "track": {
+                    "$ref": "#/definitions/model.ImportTrackResolution"
+                },
+                "warnings": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "model.ImportTrackResolution": {
+            "type": "object",
+            "properties": {
+                "candidates": {
+                    "description": "Candidates is how many catalog layouts were considered. Zero with the\noutcome new_track means the recording is somewhere we have no data.",
+                    "type": "integer"
+                },
+                "length_error_pct": {
+                    "type": "number"
+                },
+                "outcome": {
+                    "type": "string"
+                },
+                "start_line_distance_m": {
+                    "type": "number"
+                },
+                "track_config_id": {
+                    "type": "string"
+                },
+                "track_config_name": {
+                    "type": "string"
+                },
+                "track_id": {
+                    "type": "string"
+                },
+                "track_name": {
+                    "type": "string"
+                }
+            }
+        },
         "model.IngestSampleInput": {
             "type": "object",
             "required": [
@@ -3726,6 +3936,13 @@
                 "computed_at": {
                     "type": "string"
                 },
+                "control_grip_score": {
+                    "description": "ControlGripScore and ControlSmoothScore are the two halves of\nScoreControl, each 0–10: how much of the friction circle was used (10 ×\nits roundness) and how gently load went on. ScoreControl is their\nweighted sum. Sent so a client can show the split without a copy of the\nscorer's weights; both null whenever ScoreControl is, and on rows scored\nbefore they existed.",
+                    "type": "number"
+                },
+                "control_smooth_score": {
+                    "type": "number"
+                },
                 "corner_count": {
                     "description": "CornerCount is how many corners the config offered this session, or null\nwhen it carried none.",
                     "type": "integer"
@@ -4060,6 +4277,14 @@
                 },
                 "deleted": {
                     "type": "boolean"
+                },
+                "direction": {
+                    "description": "Direction is which way the layout is driven: \"cw\" or \"ccw\". Derived by the\ndatabase from the order of Corners (a generated column), so it is correct\nfor any layout and cannot be set or drift. Absent when there are fewer\nthan three corners: unknown is not the same as either direction. Not read\nfrom sample_driving_line, whose point order does not follow the lap.",
+                    "type": "string",
+                    "enum": [
+                        "cw",
+                        "ccw"
+                    ]
                 },
                 "finish_line": {
                     "type": "object"

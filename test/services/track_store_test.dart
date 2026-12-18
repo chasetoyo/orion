@@ -59,6 +59,16 @@ void main() {
       expect(config.startLine, isNotNull);
     });
 
+    test('direction and length round-trip; absent stays null', () async {
+      await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint()]);
+
+      final List<StoredTrackConfig> configs =
+          (await store.allTracks()).single.configs;
+      expect(configs[0].direction, TrackDirection.clockwise);
+      expect(configs[0].length?.metres, 3219);
+      expect(configs[1].direction, isNull);
+    });
+
     test('preserves multiple types', () async {
       await store.upsertTracks(<ApiTrackWithConfigs>[
         summitPoint(types: <TrackType>[TrackType.car, TrackType.kart]),
