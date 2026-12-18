@@ -43,6 +43,10 @@ class SessionRow extends ConsumerWidget {
   /// for a list that already lives on the page.
   final bool filled;
 
+  /// The height of a row whose subtitle wraps. Every row takes it so the list
+  /// doesn't alternate between two card sizes depending on the date's width.
+  static const double _minHeight = 122;
+
   final SessionListing listing;
   final VoidCallback onTap;
 
@@ -73,6 +77,7 @@ class SessionRow extends ConsumerWidget {
         highlightRadius: AppRadii.xl + 2,
         semanticLabel: trackName,
         child: Container(
+          constraints: const BoxConstraints(minHeight: _minHeight),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.gutter,
             vertical: AppSpacing.lg + AppSpacing.xs,
