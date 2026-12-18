@@ -24,18 +24,8 @@ enum LocationAvailability {
       this == LocationAvailability.grantedAlways ||
       this == LocationAvailability.grantedWhileInUse;
 
-  /// Enough to keep recording once the app is backgrounded or the screen
-  /// locks.
-  bool get allowsBackground => this == LocationAvailability.grantedAlways;
-
   /// True when asking again could plausibly change the answer.
-  ///
-  /// [grantedWhileInUse] counts: on both platforms the background tier is a
-  /// second, separate prompt that can only be raised after the first is
-  /// granted.
-  bool get isRequestable =>
-      this == LocationAvailability.denied ||
-      this == LocationAvailability.grantedWhileInUse;
+  bool get isRequestable => this == LocationAvailability.denied;
 }
 
 /// The app's entire dependency on device location.
@@ -50,12 +40,6 @@ abstract interface class LocationService {
   /// Prompts for foreground access if the system will allow it, and reports
   /// the resulting state.
   Future<LocationAvailability> request();
-
-  /// Prompts for the background tier.
-  ///
-  /// Both platforms require foreground permission first and will silently
-  /// refuse otherwise, so implementations must escalate rather than ask cold.
-  Future<LocationAvailability> requestAlways();
 
   /// The device's position, or null when it isn't available.
   ///
