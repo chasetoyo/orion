@@ -10,6 +10,7 @@ import 'api_timeouts.dart';
 import 'models/api_session.dart';
 import 'models/backfill_request.dart';
 import 'models/driver_history.dart';
+import 'models/import_result.dart';
 import 'models/json.dart';
 import 'models/session_analysis.dart';
 
@@ -145,6 +146,37 @@ class SessionsApi {
   }
 
   /// `GET /api/v1/sessions/{id}/laps` — a bare JSON array, unpaginated.
+  /// `POST /api/v1/sessions/import` — a RaceRender CSV as the raw body.
+  ///
+  /// Uploading the same file twice returns the first session with
+  /// `alreadyImported`. [dryRun] writes nothing and reports what would happen.
+  /// The summary is computed in the background, so poll for it afterwards.
+  Future<Result<ImportResult>> importCsv(
+    String csv, {
+    String? trackConfigId,
+    String? vehicleId,
+    String? trackName,
+    String? layoutName,
+    String? sessionType,
+    bool dryRun = false,
+  }) {
+    return _http.post<ImportResult>(
+      ApiEndpoints.sessionImport,
+      body: csv,
+      contentType: 'text/csv',
+      query: <String, Object?>{
+        'track_config_id': ?trackConfigId,
+        'vehicle_id': ?vehicleId,
+        'track_name': ?trackName,
+        'layout_name': ?layoutName,
+        'session_type': ?sessionType,
+        if (dryRun) 'dry_run': true,
+      },
+      timeout: backfillTimeout,
+      decode: Decode.object<ImportResult>(ImportResult.fromJson),
+    );
+  }
+
   Future<Result<List<ApiLap>>> laps(String sessionId) {
     return _http.get<List<ApiLap>>(
       ApiEndpoints.sessionLaps(sessionId),

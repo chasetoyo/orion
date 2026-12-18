@@ -51,7 +51,6 @@ void main() {
       // always-on tier here would put the scarier prompt in front of someone
       // who only opened a track list.
       expect(location.requestCount, 0);
-      expect(location.didRequestAlways, isFalse);
     });
 
     test('does not re-prompt someone who already refused', () async {

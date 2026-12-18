@@ -331,6 +331,7 @@ class _DevicesBackend extends ScriptedHttpService {
     Map<String, Object?>? query,
     bool authenticated = true,
     Duration? timeout,
+    String? contentType,
   }) {
     if (path == ApiEndpoints.devices) {
       created.add(body);

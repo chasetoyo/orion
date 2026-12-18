@@ -17,9 +17,7 @@ import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
 import 'package:orion/features/shell/shell_tab.dart';
-import 'package:orion/features/tracks/application/track_wizard_controller.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
-import 'package:orion/features/tracks/presentation/track_wizard_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
@@ -39,8 +37,6 @@ import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
-import 'package:orion/widgets/rl_map.dart';
-import 'package:orion/widgets/rl_text_field.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_link_service.dart';
@@ -189,14 +185,6 @@ Future<void> _tapGpsPermissionAction(
   await tester.pumpAndSettle();
 
   await tester.tap(find.text(actionLabel));
-  await tester.pumpAndSettle();
-}
-
-/// Back out to the timer, so an assertion about the Start button is made
-/// against the Start button rather than whatever the top route happens to
-/// have.
-Future<void> _popToTimer(WidgetTester tester) async {
-  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
   await tester.pumpAndSettle();
 }
 
@@ -364,68 +352,7 @@ void main() {
 
     await _tapGpsPermissionAction(tester, 'Allow location');
 
-    expect(service.didRequestAlways, isTrue);
-  });
-
-  testWidgets('foreground-only access still asks for the background tier', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      _host(availability: LocationAvailability.grantedWhileInUse),
-    );
-    await tester.pumpAndSettle();
-
-    // The call to action stays put and goes grey. A screen with no visible
-    // action reads as broken, not as blocked.
-    expect(find.text('Start session'), findsOneWidget);
-    expect(
-      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
-      isNull,
-    );
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    final FakeLocationService service =
-        container.read(locationServiceProvider) as FakeLocationService
-          ..grantOnRequestAlways = LocationAvailability.grantedAlways;
-
-    await _tapGpsPermissionAction(tester, 'Allow location');
-
-    expect(service.didRequestAlways, isTrue);
-    expect(service.didOpenAppSettings, isFalse);
-
-    await _popToTimer(tester);
-
-    // The invalidate has to land too, or the button stays grey after the
-    // grant that should have freed it.
-    expect(
-      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
-      isNotNull,
-    );
-  });
-
-  testWidgets('a background escalation the OS refuses to prompt for falls back '
-      'to settings', (WidgetTester tester) async {
-    // The reported bug: on Android 11+ the background tier is only grantable
-    // from the settings page and no dialog is ever shown, so an escalation
-    // that leaves the answer exactly where it was is not a refusal — it is a
-    // prompt that never happened, and the tap must go somewhere.
-    await tester.pumpWidget(
-      _host(availability: LocationAvailability.grantedWhileInUse),
-    );
-    await tester.pumpAndSettle();
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    final FakeLocationService service =
-        container.read(locationServiceProvider) as FakeLocationService;
-
-    await _tapGpsPermissionAction(tester, 'Allow location');
-
-    expect(service.didRequestAlways, isTrue);
-    expect(service.didOpenAppSettings, isTrue);
+    expect(service.requestCount, 1);
   });
 
   testWidgets('a fresh denial is not bounced straight into settings', (
@@ -538,100 +465,6 @@ void main() {
       isNull,
     );
   });
-
-  testWidgets(
-    'drawing a track points the timer at it and comes straight back',
-    (WidgetTester tester) async {
-      // A driver at a venue Orion has never heard of draws it and starts a
-      // session. Nothing in between: no layout list to pick the one layout they
-      // just drew out of, and no route left standing over the timer.
-      //
-      // The catalogue holds what the save's sync would have written, which is
-      // where the timer reads the new track's layout from.
-      await tester.pumpWidget(
-        _host(
-          withTrack: false,
-          // The editor frames the map on where the phone is, and draws nothing
-          // without a position.
-          here: _fix.position,
-          catalogue: <StoredTrack>[
-            storedTrack(
-              id: 'track-new',
-              name: 'Airfield Sprint',
-              userId: 'me',
-              configs: <StoredTrackConfig>[_config(trackId: 'track-new')],
-            ),
-          ],
-          http: ScriptedHttpService(<Object?>[
-            <String, Object?>{'id': 'track-new', 'name': 'Airfield Sprint'},
-            <String, Object?>{
-              'id': 'track-new-club',
-              'track_id': 'track-new',
-              'name': 'Club',
-            },
-            <String, Object?>{'tracks': <Object?>[]},
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Draw a track'));
-      await tester.pumpAndSettle();
-
-      // 1 · Basics.
-      await tester.enterText(find.byType(RlTextField).first, 'Airfield Sprint');
-      await tester.pump();
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-
-      // 2 · Outline, drawn rather than driven.
-      await tester.tap(find.text('Draw on the map'));
-      await tester.pump();
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-
-      final Offset centre = tester.getCenter(find.byType(RlMap));
-      for (final Offset at in <Offset>[
-        centre + const Offset(-60, -40),
-        centre + const Offset(60, -40),
-        centre + const Offset(60, 40),
-        centre + const Offset(-60, 40),
-      ]) {
-        await tester.tapAt(at);
-        await tester.pump();
-      }
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-
-      // 3 · Start line, tapped onto the outline; then 4 and 5.
-      // Where on screen the outline lands depends on the map's framing, so
-      // the tap is made on the outline itself.
-      final ProviderContainer container = ProviderScope.containerOf(
-        tester.element(find.byType(TrackWizardScreen)),
-      );
-      final GeoPoint onOutline = container
-          .read(trackWizardProvider(const NewTrackWizard()))
-          .outline!
-          .points
-          .first;
-      container
-          .read(trackWizardProvider(const NewTrackWizard()).notifier)
-          .tapOutline(onOutline, toleranceMetres: 10);
-      await tester.pump();
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Save track'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(TrackDetailScreen), findsNothing);
-      expect(find.byType(TrackWizardScreen), findsNothing);
-      expect(find.text('Airfield Sprint'), findsOneWidget);
-      expect(find.text('Start session'), findsOneWidget);
-    },
-  );
 
   testWidgets('tapping the track card opens the layout screen', (
     WidgetTester tester,

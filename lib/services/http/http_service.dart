@@ -37,6 +37,7 @@ abstract interface class HttpService {
     Map<String, Object?>? query,
     bool authenticated,
     Duration? timeout,
+    String? contentType,
   });
 
   Future<Result<T>> put<T>(

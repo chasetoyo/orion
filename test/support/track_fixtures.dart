@@ -112,6 +112,7 @@ Map<String, Object?> _configJson({
   required String name,
   required bool isDefault,
   double? lengthM,
+  String? direction,
   bool withDrivingLine = true,
 }) {
   return <String, Object?>{
@@ -121,6 +122,7 @@ Map<String, Object?> _configJson({
     'is_default': isDefault,
     'official': true,
     'length_m': ?lengthM,
+    'direction': ?direction,
     'start_line': startLineJson,
     'split_lines': splitLinesJson,
     'corners': cornersJson,
@@ -157,6 +159,8 @@ ApiTrackWithConfigs summitPoint({
           name: configNames[i],
           isDefault: i == 0,
           lengthM: i == 0 ? 3219 : 2735,
+          // Only the first layout has enough corners for the server to say.
+          direction: i == 0 ? 'cw' : null,
           withDrivingLine: withDrivingLine,
         ),
     ],

@@ -781,6 +781,17 @@ class $TrackConfigRowsTable extends TrackConfigRows
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startLineMeta = const VerificationMeta(
     'startLine',
   );
@@ -847,6 +858,7 @@ class $TrackConfigRowsTable extends TrackConfigRows
     createdBy,
     hasSessions,
     lengthM,
+    direction,
     startLine,
     finishLine,
     splitLines,
@@ -917,6 +929,12 @@ class $TrackConfigRowsTable extends TrackConfigRows
       context.handle(
         _lengthMMeta,
         lengthM.isAcceptableOrUnknown(data['length_m']!, _lengthMMeta),
+      );
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
       );
     }
     if (data.containsKey('start_line')) {
@@ -993,6 +1011,10 @@ class $TrackConfigRowsTable extends TrackConfigRows
         DriftSqlType.double,
         data['${effectivePrefix}length_m'],
       ),
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      ),
       startLine: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}start_line'],
@@ -1039,6 +1061,9 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
   /// `StoredTrackConfig.isLocked`.
   final bool hasSessions;
   final double? lengthM;
+
+  /// `cw`, `ccw` or null. Derived server-side from corner order.
+  final String? direction;
   final String? startLine;
   final String? finishLine;
   final String? splitLines;
@@ -1053,6 +1078,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     this.createdBy,
     required this.hasSessions,
     this.lengthM,
+    this.direction,
     this.startLine,
     this.finishLine,
     this.splitLines,
@@ -1073,6 +1099,9 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     map['has_sessions'] = Variable<bool>(hasSessions);
     if (!nullToAbsent || lengthM != null) {
       map['length_m'] = Variable<double>(lengthM);
+    }
+    if (!nullToAbsent || direction != null) {
+      map['direction'] = Variable<String>(direction);
     }
     if (!nullToAbsent || startLine != null) {
       map['start_line'] = Variable<String>(startLine);
@@ -1106,6 +1135,9 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       lengthM: lengthM == null && nullToAbsent
           ? const Value.absent()
           : Value(lengthM),
+      direction: direction == null && nullToAbsent
+          ? const Value.absent()
+          : Value(direction),
       startLine: startLine == null && nullToAbsent
           ? const Value.absent()
           : Value(startLine),
@@ -1138,6 +1170,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       createdBy: serializer.fromJson<String?>(json['createdBy']),
       hasSessions: serializer.fromJson<bool>(json['hasSessions']),
       lengthM: serializer.fromJson<double?>(json['lengthM']),
+      direction: serializer.fromJson<String?>(json['direction']),
       startLine: serializer.fromJson<String?>(json['startLine']),
       finishLine: serializer.fromJson<String?>(json['finishLine']),
       splitLines: serializer.fromJson<String?>(json['splitLines']),
@@ -1159,6 +1192,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
       'createdBy': serializer.toJson<String?>(createdBy),
       'hasSessions': serializer.toJson<bool>(hasSessions),
       'lengthM': serializer.toJson<double?>(lengthM),
+      'direction': serializer.toJson<String?>(direction),
       'startLine': serializer.toJson<String?>(startLine),
       'finishLine': serializer.toJson<String?>(finishLine),
       'splitLines': serializer.toJson<String?>(splitLines),
@@ -1176,6 +1210,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     Value<String?> createdBy = const Value.absent(),
     bool? hasSessions,
     Value<double?> lengthM = const Value.absent(),
+    Value<String?> direction = const Value.absent(),
     Value<String?> startLine = const Value.absent(),
     Value<String?> finishLine = const Value.absent(),
     Value<String?> splitLines = const Value.absent(),
@@ -1190,6 +1225,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     hasSessions: hasSessions ?? this.hasSessions,
     lengthM: lengthM.present ? lengthM.value : this.lengthM,
+    direction: direction.present ? direction.value : this.direction,
     startLine: startLine.present ? startLine.value : this.startLine,
     finishLine: finishLine.present ? finishLine.value : this.finishLine,
     splitLines: splitLines.present ? splitLines.value : this.splitLines,
@@ -1210,6 +1246,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           ? data.hasSessions.value
           : this.hasSessions,
       lengthM: data.lengthM.present ? data.lengthM.value : this.lengthM,
+      direction: data.direction.present ? data.direction.value : this.direction,
       startLine: data.startLine.present ? data.startLine.value : this.startLine,
       finishLine: data.finishLine.present
           ? data.finishLine.value
@@ -1235,6 +1272,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           ..write('createdBy: $createdBy, ')
           ..write('hasSessions: $hasSessions, ')
           ..write('lengthM: $lengthM, ')
+          ..write('direction: $direction, ')
           ..write('startLine: $startLine, ')
           ..write('finishLine: $finishLine, ')
           ..write('splitLines: $splitLines, ')
@@ -1254,6 +1292,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
     createdBy,
     hasSessions,
     lengthM,
+    direction,
     startLine,
     finishLine,
     splitLines,
@@ -1272,6 +1311,7 @@ class TrackConfigRow extends DataClass implements Insertable<TrackConfigRow> {
           other.createdBy == this.createdBy &&
           other.hasSessions == this.hasSessions &&
           other.lengthM == this.lengthM &&
+          other.direction == this.direction &&
           other.startLine == this.startLine &&
           other.finishLine == this.finishLine &&
           other.splitLines == this.splitLines &&
@@ -1288,6 +1328,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
   final Value<String?> createdBy;
   final Value<bool> hasSessions;
   final Value<double?> lengthM;
+  final Value<String?> direction;
   final Value<String?> startLine;
   final Value<String?> finishLine;
   final Value<String?> splitLines;
@@ -1303,6 +1344,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     this.createdBy = const Value.absent(),
     this.hasSessions = const Value.absent(),
     this.lengthM = const Value.absent(),
+    this.direction = const Value.absent(),
     this.startLine = const Value.absent(),
     this.finishLine = const Value.absent(),
     this.splitLines = const Value.absent(),
@@ -1319,6 +1361,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     this.createdBy = const Value.absent(),
     this.hasSessions = const Value.absent(),
     this.lengthM = const Value.absent(),
+    this.direction = const Value.absent(),
     this.startLine = const Value.absent(),
     this.finishLine = const Value.absent(),
     this.splitLines = const Value.absent(),
@@ -1337,6 +1380,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     Expression<String>? createdBy,
     Expression<bool>? hasSessions,
     Expression<double>? lengthM,
+    Expression<String>? direction,
     Expression<String>? startLine,
     Expression<String>? finishLine,
     Expression<String>? splitLines,
@@ -1353,6 +1397,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
       if (createdBy != null) 'created_by': createdBy,
       if (hasSessions != null) 'has_sessions': hasSessions,
       if (lengthM != null) 'length_m': lengthM,
+      if (direction != null) 'direction': direction,
       if (startLine != null) 'start_line': startLine,
       if (finishLine != null) 'finish_line': finishLine,
       if (splitLines != null) 'split_lines': splitLines,
@@ -1371,6 +1416,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     Value<String?>? createdBy,
     Value<bool>? hasSessions,
     Value<double?>? lengthM,
+    Value<String?>? direction,
     Value<String?>? startLine,
     Value<String?>? finishLine,
     Value<String?>? splitLines,
@@ -1387,6 +1433,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
       createdBy: createdBy ?? this.createdBy,
       hasSessions: hasSessions ?? this.hasSessions,
       lengthM: lengthM ?? this.lengthM,
+      direction: direction ?? this.direction,
       startLine: startLine ?? this.startLine,
       finishLine: finishLine ?? this.finishLine,
       splitLines: splitLines ?? this.splitLines,
@@ -1423,6 +1470,9 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
     if (lengthM.present) {
       map['length_m'] = Variable<double>(lengthM.value);
     }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
     if (startLine.present) {
       map['start_line'] = Variable<String>(startLine.value);
     }
@@ -1455,6 +1505,7 @@ class TrackConfigRowsCompanion extends UpdateCompanion<TrackConfigRow> {
           ..write('createdBy: $createdBy, ')
           ..write('hasSessions: $hasSessions, ')
           ..write('lengthM: $lengthM, ')
+          ..write('direction: $direction, ')
           ..write('startLine: $startLine, ')
           ..write('finishLine: $finishLine, ')
           ..write('splitLines: $splitLines, ')
@@ -7874,6 +7925,7 @@ typedef $$TrackConfigRowsTableCreateCompanionBuilder =
       Value<String?> createdBy,
       Value<bool> hasSessions,
       Value<double?> lengthM,
+      Value<String?> direction,
       Value<String?> startLine,
       Value<String?> finishLine,
       Value<String?> splitLines,
@@ -7891,6 +7943,7 @@ typedef $$TrackConfigRowsTableUpdateCompanionBuilder =
       Value<String?> createdBy,
       Value<bool> hasSessions,
       Value<double?> lengthM,
+      Value<String?> direction,
       Value<String?> startLine,
       Value<String?> finishLine,
       Value<String?> splitLines,
@@ -7967,6 +8020,11 @@ class $$TrackConfigRowsTableFilterComposer
 
   ColumnFilters<double> get lengthM => $composableBuilder(
     column: $table.lengthM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8063,6 +8121,11 @@ class $$TrackConfigRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get startLine => $composableBuilder(
     column: $table.startLine,
     builder: (column) => ColumnOrderings(column),
@@ -8143,6 +8206,9 @@ class $$TrackConfigRowsTableAnnotationComposer
 
   GeneratedColumn<double> get lengthM =>
       $composableBuilder(column: $table.lengthM, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
 
   GeneratedColumn<String> get startLine =>
       $composableBuilder(column: $table.startLine, builder: (column) => column);
@@ -8227,6 +8293,7 @@ class $$TrackConfigRowsTableTableManager
                 Value<String?> createdBy = const Value.absent(),
                 Value<bool> hasSessions = const Value.absent(),
                 Value<double?> lengthM = const Value.absent(),
+                Value<String?> direction = const Value.absent(),
                 Value<String?> startLine = const Value.absent(),
                 Value<String?> finishLine = const Value.absent(),
                 Value<String?> splitLines = const Value.absent(),
@@ -8242,6 +8309,7 @@ class $$TrackConfigRowsTableTableManager
                 createdBy: createdBy,
                 hasSessions: hasSessions,
                 lengthM: lengthM,
+                direction: direction,
                 startLine: startLine,
                 finishLine: finishLine,
                 splitLines: splitLines,
@@ -8259,6 +8327,7 @@ class $$TrackConfigRowsTableTableManager
                 Value<String?> createdBy = const Value.absent(),
                 Value<bool> hasSessions = const Value.absent(),
                 Value<double?> lengthM = const Value.absent(),
+                Value<String?> direction = const Value.absent(),
                 Value<String?> startLine = const Value.absent(),
                 Value<String?> finishLine = const Value.absent(),
                 Value<String?> splitLines = const Value.absent(),
@@ -8274,6 +8343,7 @@ class $$TrackConfigRowsTableTableManager
                 createdBy: createdBy,
                 hasSessions: hasSessions,
                 lengthM: lengthM,
+                direction: direction,
                 startLine: startLine,
                 finishLine: finishLine,
                 splitLines: splitLines,

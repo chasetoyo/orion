@@ -117,7 +117,6 @@ class _Offer extends StatelessWidget {
     final AppStrings strings = context.strings;
 
     return RlSheet(
-      icon: Icons.smartphone_rounded,
       title: strings.timerPhoneGpsTitle,
       message: strings.timerPhoneGpsBody(
         DeviceCard.typeLabel(strings, ApiDeviceType.raceBoxMini),
@@ -149,7 +148,6 @@ class _Waiting extends StatelessWidget {
     final AppStrings strings = context.strings;
 
     return RlSheet(
-      icon: Icons.satellite_alt_rounded,
       title: strings.timerPhoneGpsWaitingTitle,
       message: strings.timerPhoneGpsWaitingBody,
       children: <Widget>[
@@ -178,7 +176,6 @@ class _LocationBlocked extends StatelessWidget {
     final AppStrings strings = context.strings;
 
     return RlSheet(
-      icon: Icons.location_disabled_rounded,
       title: strings.timerPhoneGpsBlockedTitle,
       message: blocker == ReadyBlocker.locationService
           ? strings.timerPhoneGpsNeedsService

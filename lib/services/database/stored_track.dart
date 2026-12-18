@@ -93,6 +93,7 @@ class StoredTrackConfig {
     this.createdBy,
     this.hasSessions = false,
     this.length,
+    this.direction,
     this.startLine,
     this.finishLine,
     this.splitLines,
@@ -113,6 +114,9 @@ class StoredTrackConfig {
   final String? createdBy;
 
   final Distance? length;
+
+  /// Null when the server could not tell, which is not the same as either way.
+  final TrackDirection? direction;
 
   /// See [createdBy]. Mirrors [StoredTrack.isMine].
   bool get isMine => createdBy != null;

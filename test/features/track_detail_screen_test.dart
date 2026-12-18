@@ -131,6 +131,10 @@ void main() {
   testWidgets('a layout with sessions is locked and offers a copy', (
     WidgetTester tester,
   ) async {
+    tester.view
+      ..physicalSize = const Size(800, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final StoredTrack track = storedTrack(
       id: 'track-1',
       name: 'Airfield Sprint',
@@ -152,6 +156,7 @@ void main() {
     await tester.pumpWidget(_host(track));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Locked'));
     await tester.tap(find.text('Locked'));
     await tester.pumpAndSettle();
 

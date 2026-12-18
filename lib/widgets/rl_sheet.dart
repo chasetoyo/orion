@@ -101,7 +101,6 @@ class RlSheet extends StatelessWidget {
     required this.children,
     this.actions = const <Widget>[],
     this.message,
-    this.icon,
     super.key,
   });
 
@@ -115,14 +114,12 @@ class RlSheet extends StatelessWidget {
     required String confirmLabel,
     required String cancelLabel,
     bool isDestructive = false,
-    IconData? icon,
   }) {
     return showRlSheet<bool>(
       context: context,
       builder: (BuildContext sheetContext) => RlSheet(
         title: title,
         message: message,
-        icon: icon,
         children: <Widget>[
           RlButton(
             label: confirmLabel,
@@ -144,10 +141,6 @@ class RlSheet extends StatelessWidget {
 
   final String title;
   final String? message;
-
-  /// Shown above the title, centered. Marks what the sheet is about before
-  /// the title names it — a destructive confirm, a device, a status.
-  final IconData? icon;
 
   /// Sheet body. Usually actions, sometimes a form or a list.
   final List<Widget> children;
@@ -226,10 +219,6 @@ class RlSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 28, color: palette.ink),
-              const SizedBox(height: AppSpacing.md),
-            ],
             // Full width, so the centred text centres in the sheet and not in
             // the width of its own longest line.
             SizedBox(

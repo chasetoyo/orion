@@ -8,12 +8,6 @@
          is on. Requested by that feature, not at launch. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
 
-    <!-- A session keeps recording with the phone locked in a cradle, so the
-         timer escalates to background location once the user has granted the
-         foreground tier. Android 11+ only grants this from Settings, which is
-         why the feature explains itself before sending anyone there. -->
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
-
     <!-- geolocator raises a foreground service to keep the process and the
          Dart position stream alive while recording. FOREGROUND_SERVICE_LOCATION
          is mandatory from API 34; minSdk here is 30, so both are declared. -->

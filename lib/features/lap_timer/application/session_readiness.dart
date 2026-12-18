@@ -314,14 +314,15 @@ ReadySlot _gpsSlot({
     if (location == null) return slot(ReadySlotState.connecting);
 
     final ReadyBlocker? denied = switch (location) {
-      LocationAvailability.grantedAlways => null,
+      // While-in-use is enough: a session starts with the app in front, and
+      // the background-location flags plus the Android foreground service keep
+      // it recording once the screen locks. Demanding "Always" up front loses
+      // drivers who would have said yes to the lesser ask.
+      LocationAvailability.grantedAlways ||
+      LocationAvailability.grantedWhileInUse => null,
       LocationAvailability.serviceDisabled => ReadyBlocker.locationService,
       LocationAvailability.deniedForever => ReadyBlocker.locationSettings,
-      // Foreground-only counts as blocked: recording continues with the phone
-      // in a cradle and the screen off, which the while-in-use tier does not
-      // survive.
-      LocationAvailability.denied ||
-      LocationAvailability.grantedWhileInUse => ReadyBlocker.locationPermission,
+      LocationAvailability.denied => ReadyBlocker.locationPermission,
     };
     if (denied != null) return slot(ReadySlotState.blocked, blocker: denied);
 

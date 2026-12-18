@@ -162,11 +162,13 @@ void main() {
       expect(_resolve(raceBoxId: '').gps.usesPhone, isTrue);
     });
 
-    test('the phone needs the background tier, not just any grant', () {
-      // While-in-use dies the moment the screen locks in a cradle, which is
-      // exactly how a session gets recorded.
+    test('while-in-use is enough; only a missing grant blocks the phone', () {
       expect(
         _resolve(location: LocationAvailability.grantedWhileInUse).gps.blocker,
+        isNull,
+      );
+      expect(
+        _resolve(location: LocationAvailability.denied).gps.blocker,
         ReadyBlocker.locationPermission,
       );
       expect(

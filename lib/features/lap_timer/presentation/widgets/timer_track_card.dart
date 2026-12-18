@@ -16,9 +16,7 @@ import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
 import '../../../settings/application/units_controller.dart';
-import '../../../tracks/application/track_wizard_controller.dart';
 import '../../../tracks/presentation/track_detail_screen.dart';
-import '../../../tracks/presentation/track_wizard_screen.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/nearest_track.dart';
 import '../../application/personal_best.dart';
@@ -234,43 +232,6 @@ class TrackSwitchNudge extends ConsumerWidget {
           ref.read(selectedTrackConfigIdProvider.notifier).select(config.id),
     );
   }
-}
-
-/// Offers to draw the place the driver is actually standing in.
-///
-/// The catalog is 295 seeded circuits and every one of them is American, so a
-/// driver at an airfield sprint, a car park autocross or anywhere outside the
-/// United States is at a venue Orion has never heard of. Timing their laps
-/// against a circuit two hundred miles away is the one outcome worse than
-/// having no track at all, and this is the moment to say so — before the
-/// session, not after it.
-class TrackCreateNudge extends ConsumerWidget {
-  const TrackCreateNudge({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    return _Nudge(
-      icon: Icons.add_location_alt_outlined,
-      label: strings.timerTrackNotAtTrack,
-      action: strings.timerTrackDraw,
-      onAction: () => createTrackForTimer(context, ref),
-    );
-  }
-}
-
-/// Draw a track, then time laps on it — one gesture, not two.
-///
-/// The editor pops itself back to the timer, so leaving the layout list out of
-/// the way is the whole trick: the driver ends up on the screen they started
-/// from, pointed at what they just drew. Anything in between is a list with one
-/// row in it, asking a question whose answer is already known.
-Future<void> createTrackForTimer(BuildContext context, WidgetRef ref) async {
-  final String? created = await Navigator.of(
-    context,
-  ).push<String?>(TrackWizardScreen.route(const NewTrackWizard()));
-  if (created == null) return;
-  await ref.read(selectedTrackConfigIdProvider.notifier).selectTrack(created);
 }
 
 /// One accent-tinted line with one thing to do about it.
