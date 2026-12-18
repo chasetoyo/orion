@@ -352,7 +352,7 @@ void main() {
 
     await _tapGpsPermissionAction(tester, 'Allow location');
 
-    expect(service.didRequestAlways, isTrue);
+    expect(service.requestCount, 1);
   });
 
   testWidgets('a fresh denial is not bounced straight into settings', (

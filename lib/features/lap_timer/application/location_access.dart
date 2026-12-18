@@ -26,15 +26,7 @@ Future<void> clearLocationBlock(
 ) async {
   switch (blocker) {
     case ReadyBlocker.locationPermission:
-      final LocationAvailability before = await service.availability();
-      final LocationAvailability after = await service.requestAlways();
-      // A foreground-only grant that survives the escalation means no prompt
-      // was shown and none ever will be: Android 11+ only takes the background
-      // tier from the app's own settings page, and iOS will not re-ask once
-      // Always has been declined once.
-      if (after == LocationAvailability.grantedWhileInUse && after == before) {
-        await service.openAppSettings();
-      }
+      await service.request();
     case ReadyBlocker.locationSettings:
       await service.openAppSettings();
     case ReadyBlocker.locationService:
