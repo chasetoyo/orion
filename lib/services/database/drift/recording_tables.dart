@@ -1,5 +1,22 @@
 import 'package:drift/drift.dart';
 
+/// A UTC instant as milliseconds since the epoch.
+///
+/// Drift's own `DateTime` storage is whole seconds, which collapsed every
+/// sample taken within the same second onto one timestamp. These columns hold
+/// a drive that exists nowhere else, and the server derives lap durations from
+/// the sample times, so they keep the millisecond the provider reported.
+class EpochMillisConverter extends TypeConverter<DateTime, int> {
+  const EpochMillisConverter();
+
+  @override
+  DateTime fromSql(int fromDb) =>
+      DateTime.fromMillisecondsSinceEpoch(fromDb, isUtc: true);
+
+  @override
+  int toSql(DateTime value) => value.millisecondsSinceEpoch;
+}
+
 /// A session recorded on this device and not yet accepted by the server.
 ///
 /// **The first tables in this database that are not a cache.** Every other
@@ -32,11 +49,12 @@ class RecordedSessionRows extends Table {
   /// same reason.
   TextColumn get sessionType => text().withDefault(const Constant('circuit'))();
 
-  DateTimeColumn get startedAt => dateTime()();
+  Column<int> get startedAt => integer().map(const EpochMillisConverter())();
 
   /// Null while recording is still in progress. A row in this state on app
   /// start is a crashed session, and its samples are still worth uploading.
-  DateTimeColumn get endedAt => dateTime().nullable()();
+  Column<int> get endedAt =>
+      integer().map(const EpochMillisConverter()).nullable()();
 
   /// One of [RecordingUploadState]'s names. Stored as text so an unrecognised
   /// future value round-trips through an older build rather than crashing it,
@@ -51,7 +69,7 @@ class RecordedSessionRows extends Table {
   /// the already-localised message survives that.
   TextColumn get failureMessage => text().nullable()();
 
-  DateTimeColumn get createdAt => dateTime()();
+  Column<int> get createdAt => integer().map(const EpochMillisConverter())();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
@@ -75,10 +93,11 @@ class RecordedLapRows extends Table {
   /// lap it names rather than adding a second row the server would 400 on.
   IntColumn get lapNumber => integer()();
 
-  DateTimeColumn get startedAt => dateTime()();
+  Column<int> get startedAt => integer().map(const EpochMillisConverter())();
 
   /// Null until a crossing closes the lap, and null for good on the in-lap.
-  DateTimeColumn get endedAt => dateTime().nullable()();
+  Column<int> get endedAt =>
+      integer().map(const EpochMillisConverter()).nullable()();
 
   /// The measured interval, not `endedAt - startedAt` for someone to subtract
   /// later. Null exactly when [endedAt] is.
@@ -153,5 +172,5 @@ class RecordedSampleRows extends Table {
 
   /// The provider's timestamp, not the moment Dart saw the fix. The server
   /// derives lap durations from these, so they are the authority.
-  DateTimeColumn get recordedAt => dateTime()();
+  Column<int> get recordedAt => integer().map(const EpochMillisConverter())();
 }

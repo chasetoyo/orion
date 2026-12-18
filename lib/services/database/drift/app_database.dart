@@ -49,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   static const String _databaseName = 'orion';
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -119,6 +119,27 @@ class AppDatabase extends _$AppDatabase {
       // to Perseus.
       if (from < 12) {
         await m.createTable(recordedLapRows);
+      }
+
+      // v16 moved the recording timestamps from whole seconds to milliseconds,
+      // so sub-second sample times survive. Existing rows are rescaled in place
+      // rather than rebuilt: they are drives waiting to upload. Tables created
+      // earlier in this same run already use the new unit, so only those that
+      // existed at `from` are touched.
+      if (from >= 3 && from < 16) {
+        await customStatement(
+          'UPDATE recorded_session_rows SET started_at = started_at * 1000, '
+          'ended_at = ended_at * 1000, created_at = created_at * 1000',
+        );
+        await customStatement(
+          'UPDATE recorded_sample_rows SET recorded_at = recorded_at * 1000',
+        );
+      }
+      if (from >= 12 && from < 16) {
+        await customStatement(
+          'UPDATE recorded_lap_rows SET started_at = started_at * 1000, '
+          'ended_at = ended_at * 1000',
+        );
       }
     },
   );
