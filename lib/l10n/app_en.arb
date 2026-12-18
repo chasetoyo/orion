@@ -543,8 +543,6 @@
   },
   "timerTrackSwitch": "Switch",
   "timerTrackSuggested": "Nearest track",
-  "timerTrackNotAtTrack": "No nearby tracks found",
-  "timerTrackDraw": "Create track?",
   "timerTrackBestLap": "Best lap",
 
   "timerFarTitle": "Location warning",

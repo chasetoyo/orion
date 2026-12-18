@@ -2221,18 +2221,6 @@ abstract class AppStrings {
   /// **'Nearest track'**
   String get timerTrackSuggested;
 
-  /// No description provided for @timerTrackNotAtTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'No nearby tracks found'**
-  String get timerTrackNotAtTrack;
-
-  /// No description provided for @timerTrackDraw.
-  ///
-  /// In en, this message translates to:
-  /// **'Create track?'**
-  String get timerTrackDraw;
-
   /// No description provided for @timerTrackBestLap.
   ///
   /// In en, this message translates to:

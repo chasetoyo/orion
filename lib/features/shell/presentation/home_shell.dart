@@ -11,6 +11,7 @@ import '../../lap_timer/presentation/lap_timer_screen.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../sessions/application/session_auto_sync.dart';
 import '../../sessions/presentation/sessions_screen.dart';
+import '../../tracks/application/location_access_controller.dart';
 import '../../tracks/presentation/tracks_screen.dart';
 import '../application/upload_scheduler.dart';
 import '../shell_tab.dart';
@@ -51,6 +52,7 @@ class HomeShell extends ConsumerWidget {
       // on every return to the foreground.
       ..watch(sessionAutoSyncProvider)
       ..watch(deviceConnectionControllerProvider)
+      ..watch(launchLocationRequestProvider)
       ..listen<AsyncValue<ApiProfile?>>(
         profileProvider,
         (AsyncValue<ApiProfile?>? _, AsyncValue<ApiProfile?> _) {},

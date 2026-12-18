@@ -71,7 +71,6 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
       title: result.isOk
           ? strings.settingsChangePasswordSentTitle
           : strings.errorTitle,
-      icon: Icons.mail_outlined,
       message: result.fold(
         (_) => strings.settingsChangePasswordSentBody(email),
         (AppFailure failure) => failure.describe(strings),
@@ -89,7 +88,6 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
       confirmLabel: strings.settingsDeleteAccountConfirm,
       cancelLabel: strings.actionCancel,
       isDestructive: true,
-      icon: Icons.person_off_outlined,
     );
     if (confirmed != true || !mounted || _isBusy) return;
 
@@ -121,7 +119,6 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
       message: strings.authSignOutSheetBody,
       confirmLabel: strings.authSignOutAction,
       cancelLabel: strings.actionCancel,
-      icon: Icons.logout_outlined,
     );
     if (confirmed != true || !mounted || _isBusy) return;
 

@@ -267,8 +267,6 @@ class _NoTrack extends ConsumerWidget {
         actionLabel: strings.tabTracks,
         onAction: () =>
             ref.read(shellTabProvider.notifier).select(ShellTab.tracks),
-        secondaryActionLabel: strings.trackEditorAction,
-        onSecondaryAction: () => createTrackForTimer(context, ref),
       ),
     );
   }
@@ -304,9 +302,6 @@ class _TrackReady extends ConsumerWidget {
         if (nearby != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           TrackSwitchNudge(nearby: nearby),
-        ] else if (ref.watch(notAtAnyKnownTrackProvider)) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          const TrackCreateNudge(),
         ],
         const SizedBox(height: AppSpacing.lg),
         RlSectionHeader(label: strings.timerReadySection),
@@ -515,7 +510,6 @@ class _StartFooter extends ConsumerWidget {
       ),
       confirmLabel: strings.timerFarStart,
       cancelLabel: strings.actionCancel,
-      icon: Icons.place_outlined,
     );
     return go == true;
   }

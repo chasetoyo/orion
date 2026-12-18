@@ -1233,12 +1233,6 @@ class AppStringsEn extends AppStrings {
   String get timerTrackSuggested => 'Nearest track';
 
   @override
-  String get timerTrackNotAtTrack => 'No nearby tracks found';
-
-  @override
-  String get timerTrackDraw => 'Create track?';
-
-  @override
   String get timerTrackBestLap => 'Best lap';
 
   @override

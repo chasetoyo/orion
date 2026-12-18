@@ -11,7 +11,6 @@ Future<void> showSettingsOutcomeSheet(
   BuildContext context, {
   required String title,
   required String message,
-  IconData? icon,
 }) {
   final AppStrings strings = context.strings;
   return showRlSheet<void>(
@@ -19,7 +18,6 @@ Future<void> showSettingsOutcomeSheet(
     builder: (BuildContext sheetContext) => RlSheet(
       title: title,
       message: message,
-      icon: icon,
       children: <Widget>[
         RlButton(
           label: strings.actionDone,

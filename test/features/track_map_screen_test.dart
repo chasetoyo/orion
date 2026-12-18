@@ -100,6 +100,7 @@ Future<void> _openMap(WidgetTester tester, {String layout = 'Default'}) async {
   final Finder preview = find.bySemanticsLabel('Preview $layout on the map');
   if (preview.evaluate().isEmpty) {
     // Not the viewed layout: choose it from the picker first.
+    await tester.ensureVisible(find.text('Layout'));
     await tester.tap(find.text('Layout'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(layout).last);
@@ -179,11 +180,15 @@ void main() {
   testWidgets('using the layout selects it and switches to the Timer tab', (
     WidgetTester tester,
   ) async {
+    tester.view
+      ..physicalSize = const Size(800, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final FakeMapTileSource tiles = FakeMapTileSource();
     await tester.pumpWidget(_host(tiles: tiles));
     await _openMap(tester, layout: 'Short');
 
-    await tester.tap(find.text('Use this layout'));
+    await tester.tap(find.text('Use this layout').last);
     await tester.pumpAndSettle();
 
     final ProviderContainer container = _container(tester);
@@ -315,7 +320,7 @@ void main() {
     expect(tiles.requested, isEmpty);
 
     // A layout the catalog can't place is still a layout worth timing.
-    await tester.tap(find.text('Use this layout'));
+    await tester.tap(find.text('Use this layout').last);
     await tester.pumpAndSettle();
     expect(
       _container(tester).read(selectedTrackConfigIdProvider),

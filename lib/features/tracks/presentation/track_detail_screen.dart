@@ -298,77 +298,122 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxl + 64),
+      // A Column and not bottomBar: the scaffold lets its body run under the
+      // bar, which would hide the last rows behind it.
+      body: Column(
         children: <Widget>[
-          RlPressable(
-            onPressed: config == null ? null : () => _openMap(track, config),
-            scale: 0.99,
-            semanticLabel: config == null
-                ? track.name
-                : strings.trackMapOpenSemantics(config.name),
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints box) {
-                // Full width and tall, so two layouts of one track read as
-                // different shapes when the driver flips between them.
-                final double width = box.maxWidth;
-                return TrackLayoutMark(
-                  config: config,
-                  size: width,
-                  height: (width * 0.95).clamp(260.0, 420.0),
-                  strokeWidth: 3,
-                  padding: AppSpacing.xl,
-                  color: palette.accent,
-                  dot: palette.ink,
-                );
-              },
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+              children: <Widget>[
+                RlPressable(
+                  onPressed: config == null
+                      ? null
+                      : () => _openMap(track, config),
+                  scale: 0.99,
+                  semanticLabel: config == null
+                      ? track.name
+                      : strings.trackMapOpenSemantics(config.name),
+                  child: LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints box) {
+                      // Full width and tall, so two layouts of one track read as
+                      // different shapes when the driver flips between them.
+                      final double width = box.maxWidth;
+                      return TrackLayoutMark(
+                        config: config,
+                        size: width,
+                        height: (width * 0.95).clamp(260.0, 420.0),
+                        strokeWidth: 3,
+                        padding: AppSpacing.xl,
+                        color: palette.accent,
+                        dot: palette.ink,
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                if (removal != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      0,
+                      AppSpacing.page,
+                      AppSpacing.md,
+                    ),
+                    child: RlNotice(message: strings.trackDeleteTrackFailed),
+                  ),
+                if (config == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: RlEmptyState(
+                      glyph: RlGlyphs.track,
+                      title: strings.trackConfigsEmptyTitle,
+                      message: strings.trackConfigsEmptyBody,
+                    ),
+                  )
+                else ...<Widget>[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: _LayoutCard(
+                      config: config,
+                      layoutCount: track.configs.length,
+                      locked: locked,
+                      onPick: track.configs.length > 1
+                          ? () => _pickLayout(track)
+                          : null,
+                      onEdit: () => _edit(config),
+                      onLocked: () => _showLocked(config),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: _Stats(config: config, units: units),
+                  ),
+                  if (config.isMine && !locked)
+                    _NoSessions(onStart: () => _startTiming(config))
+                  else
+                    TrackSessionsSection(trackId: track.id),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          if (removal != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                0,
-                AppSpacing.page,
-                AppSpacing.md,
-              ),
-              child: RlNotice(message: strings.trackDeleteTrackFailed),
-            ),
-          if (config == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-              child: RlEmptyState(
-                glyph: RlGlyphs.track,
-                title: strings.trackConfigsEmptyTitle,
-                message: strings.trackConfigsEmptyBody,
-              ),
-            )
-          else ...<Widget>[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-              child: _LayoutCard(
-                config: config,
-                layoutCount: track.configs.length,
-                locked: locked,
-                onPick: track.configs.length > 1
-                    ? () => _pickLayout(track)
-                    : null,
-                onEdit: () => _edit(config),
-                onLocked: () => _showLocked(config),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-              child: _Stats(config: config, units: units),
-            ),
-            if (config.isMine && !locked)
-              _NoSessions(onStart: () => _startTiming(config))
-            else
-              TrackSessionsSection(trackId: track.id),
-          ],
+          if (config != null)
+            _UseTrackBar(onPressed: () => _startTiming(config)),
         ],
+      ),
+    );
+  }
+}
+
+class _UseTrackBar extends StatelessWidget {
+  const _UseTrackBar({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.canvas,
+        border: Border(top: BorderSide(color: palette.hairline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.gutter),
+          child: RlButton(
+            label: context.strings.trackMapSelect,
+            onPressed: onPressed,
+          ),
+        ),
       ),
     );
   }

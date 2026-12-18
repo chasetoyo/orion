@@ -486,6 +486,11 @@ void main() {
     testWidgets('opens on tap and lists every layout', (
       WidgetTester tester,
     ) async {
+      // Tall enough for the pinned "Use this layout" bar plus the layout card.
+      tester.view
+        ..physicalSize = const Size(800, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
@@ -496,6 +501,7 @@ void main() {
       expect(find.text('Default'), findsWidgets);
 
       // The card shows the viewed layout; the others are a tap away.
+      await tester.ensureVisible(find.text('Layout'));
       await tester.tap(find.text('Layout'));
       await tester.pumpAndSettle();
       expect(find.text('Short'), findsOneWidget);
@@ -504,6 +510,11 @@ void main() {
     testWidgets('shows layout length instead of distance', (
       WidgetTester tester,
     ) async {
+      // Tall enough for the pinned "Use this layout" bar plus the layout card.
+      tester.view
+        ..physicalSize = const Size(800, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
@@ -539,7 +550,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TrackMapScreen), findsOneWidget);
 
-      await tester.tap(find.text('Use this layout'));
+      await tester.tap(find.text('Use this layout').last);
       await tester.pumpAndSettle();
 
       final ProviderContainer container = ProviderScope.containerOf(
