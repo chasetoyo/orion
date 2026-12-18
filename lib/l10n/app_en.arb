@@ -567,7 +567,7 @@
   "timerPhoneGpsWaitingTitle": "Finding you",
   "timerPhoneGpsWaitingBody": "Keep the phone where it can see the sky. The session starts as soon as there's a fix.",
   "timerPhoneGpsBlockedTitle": "Orion needs location",
-  "timerPhoneGpsNeedsPermission": "Orion needs background location access to record with the phone — a session keeps running with the screen off.",
+  "timerPhoneGpsNeedsPermission": "Allow location so Orion can time laps with this phone.",
   "timerPhoneGpsNeedsService": "Location is switched off on this phone, so there's nothing to record from.",
   "timerPhoneGpsAllow": "Allow location",
   "timerPhoneGpsSettings": "Open settings",

@@ -2296,7 +2296,7 @@ abstract class AppStrings {
   /// No description provided for @timerPhoneGpsNeedsPermission.
   ///
   /// In en, this message translates to:
-  /// **'Orion needs background location access to record with the phone — a session keeps running with the screen off.'**
+  /// **'Allow location so Orion can time laps with this phone.'**
   String get timerPhoneGpsNeedsPermission;
 
   /// No description provided for @timerPhoneGpsNeedsService.
