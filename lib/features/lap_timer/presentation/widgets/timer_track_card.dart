@@ -115,8 +115,6 @@ class _Identity extends ConsumerWidget {
                     child: Text(
                       track.track.name,
                       style: context.typography.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (timerTrack.isSuggestion) ...<Widget>[
@@ -134,8 +132,6 @@ class _Identity extends ConsumerWidget {
                 style: context.typography.bodySmall?.copyWith(
                   color: palette.inkMuted,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
