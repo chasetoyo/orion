@@ -191,6 +191,25 @@ void main() {
       expect(samples.map((StoredSample s) => s.elapsedS), <double>[1, 2]);
     });
 
+    test('a cached sample keeps its milliseconds', () async {
+      final Map<String, Object?> json = sampleJson(
+        elapsedS: 1,
+        lat: 39.23,
+        lng: -77.97,
+        lapNumber: 1,
+      )..['recorded_at'] = '2026-07-20T14:00:00.123Z';
+      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(json),
+      ]);
+
+      final List<StoredSample> samples = await store.samplesFor(sessionId, 1);
+
+      expect(
+        samples.single.recordedAt,
+        DateTime.utc(2026, 7, 20, 14, 0, 0, 123),
+      );
+    });
+
     test('a sample round-trips its engine channels', () async {
       // The gap that made playback unable to show any of this: the wire model
       // parsed `obd` and the cache dropped it on the floor.

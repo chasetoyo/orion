@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import 'recording_tables.dart' show EpochMillisConverter;
 import 'track_tables.dart';
 
 /// The synced session catalog.
@@ -189,14 +190,17 @@ class LapRows extends Table {
   /// and shown as supporting detail rather than as primary copy.
   TextColumn get qualityReason => text().nullable()();
 
-  DateTimeColumn get startedAt => dateTime().nullable()();
+  Column<int> get startedAt =>
+      integer().map(const EpochMillisConverter()).nullable()();
 
   /// Null until the lap closes.
-  DateTimeColumn get endedAt => dateTime().nullable()();
+  Column<int> get endedAt =>
+      integer().map(const EpochMillisConverter()).nullable()();
 
   IntColumn get durationMs => integer().nullable()();
 
-  DateTimeColumn get createdAt => dateTime().nullable()();
+  Column<int> get createdAt =>
+      integer().map(const EpochMillisConverter()).nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
@@ -260,7 +264,8 @@ class SampleRows extends Table {
   /// mean a migration every time someone added one.
   TextColumn get obd => text().nullable()();
 
-  DateTimeColumn get recordedAt => dateTime().nullable()();
+  Column<int> get recordedAt =>
+      integer().map(const EpochMillisConverter()).nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};

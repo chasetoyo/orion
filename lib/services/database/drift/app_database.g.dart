@@ -3970,28 +3970,24 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _startedAtMeta = const VerificationMeta(
-    'startedAt',
-  );
   @override
-  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
-    'started_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _endedAtMeta = const VerificationMeta(
-    'endedAt',
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> startedAt =
+      GeneratedColumn<int>(
+        'started_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($LapRowsTable.$converterstartedAtn);
   @override
-  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
-    'ended_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> endedAt =
+      GeneratedColumn<int>(
+        'ended_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($LapRowsTable.$converterendedAtn);
   static const VerificationMeta _durationMsMeta = const VerificationMeta(
     'durationMs',
   );
@@ -4003,17 +3999,15 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
   @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($LapRowsTable.$convertercreatedAtn);
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4074,28 +4068,10 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
         ),
       );
     }
-    if (data.containsKey('started_at')) {
-      context.handle(
-        _startedAtMeta,
-        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
-      );
-    }
-    if (data.containsKey('ended_at')) {
-      context.handle(
-        _endedAtMeta,
-        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
-      );
-    }
     if (data.containsKey('duration_ms')) {
       context.handle(
         _durationMsMeta,
         durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
-      );
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
     return context;
@@ -4127,21 +4103,27 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
         DriftSqlType.string,
         data['${effectivePrefix}quality_reason'],
       ),
-      startedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}started_at'],
+      startedAt: $LapRowsTable.$converterstartedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}started_at'],
+        ),
       ),
-      endedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}ended_at'],
+      endedAt: $LapRowsTable.$converterendedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}ended_at'],
+        ),
       ),
       durationMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}duration_ms'],
       ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
+      createdAt: $LapRowsTable.$convertercreatedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        ),
       ),
     );
   }
@@ -4150,6 +4132,19 @@ class $LapRowsTable extends LapRows with TableInfo<$LapRowsTable, LapRow> {
   $LapRowsTable createAlias(String alias) {
     return $LapRowsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<DateTime, int> $converterstartedAt =
+      const EpochMillisConverter();
+  static TypeConverter<DateTime?, int?> $converterstartedAtn =
+      NullAwareTypeConverter.wrap($converterstartedAt);
+  static TypeConverter<DateTime, int> $converterendedAt =
+      const EpochMillisConverter();
+  static TypeConverter<DateTime?, int?> $converterendedAtn =
+      NullAwareTypeConverter.wrap($converterendedAt);
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const EpochMillisConverter();
+  static TypeConverter<DateTime?, int?> $convertercreatedAtn =
+      NullAwareTypeConverter.wrap($convertercreatedAt);
 }
 
 class LapRow extends DataClass implements Insertable<LapRow> {
@@ -4197,16 +4192,22 @@ class LapRow extends DataClass implements Insertable<LapRow> {
       map['quality_reason'] = Variable<String>(qualityReason);
     }
     if (!nullToAbsent || startedAt != null) {
-      map['started_at'] = Variable<DateTime>(startedAt);
+      map['started_at'] = Variable<int>(
+        $LapRowsTable.$converterstartedAtn.toSql(startedAt),
+      );
     }
     if (!nullToAbsent || endedAt != null) {
-      map['ended_at'] = Variable<DateTime>(endedAt);
+      map['ended_at'] = Variable<int>(
+        $LapRowsTable.$converterendedAtn.toSql(endedAt),
+      );
     }
     if (!nullToAbsent || durationMs != null) {
       map['duration_ms'] = Variable<int>(durationMs);
     }
     if (!nullToAbsent || createdAt != null) {
-      map['created_at'] = Variable<DateTime>(createdAt);
+      map['created_at'] = Variable<int>(
+        $LapRowsTable.$convertercreatedAtn.toSql(createdAt),
+      );
     }
     return map;
   }
@@ -4397,10 +4398,10 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
     Expression<int>? lapNumber,
     Expression<String>? quality,
     Expression<String>? qualityReason,
-    Expression<DateTime>? startedAt,
-    Expression<DateTime>? endedAt,
+    Expression<int>? startedAt,
+    Expression<int>? endedAt,
     Expression<int>? durationMs,
-    Expression<DateTime>? createdAt,
+    Expression<int>? createdAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4462,16 +4463,22 @@ class LapRowsCompanion extends UpdateCompanion<LapRow> {
       map['quality_reason'] = Variable<String>(qualityReason.value);
     }
     if (startedAt.present) {
-      map['started_at'] = Variable<DateTime>(startedAt.value);
+      map['started_at'] = Variable<int>(
+        $LapRowsTable.$converterstartedAtn.toSql(startedAt.value),
+      );
     }
     if (endedAt.present) {
-      map['ended_at'] = Variable<DateTime>(endedAt.value);
+      map['ended_at'] = Variable<int>(
+        $LapRowsTable.$converterendedAtn.toSql(endedAt.value),
+      );
     }
     if (durationMs.present) {
       map['duration_ms'] = Variable<int>(durationMs.value);
     }
     if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
+      map['created_at'] = Variable<int>(
+        $LapRowsTable.$convertercreatedAtn.toSql(createdAt.value),
+      );
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -4704,17 +4711,15 @@ class $SampleRowsTable extends SampleRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _recordedAtMeta = const VerificationMeta(
-    'recordedAt',
-  );
   @override
-  late final GeneratedColumn<DateTime> recordedAt = GeneratedColumn<DateTime>(
-    'recorded_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> recordedAt =
+      GeneratedColumn<int>(
+        'recorded_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($SampleRowsTable.$converterrecordedAtn);
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4867,12 +4872,6 @@ class $SampleRowsTable extends SampleRows
         obd.isAcceptableOrUnknown(data['obd']!, _obdMeta),
       );
     }
-    if (data.containsKey('recorded_at')) {
-      context.handle(
-        _recordedAtMeta,
-        recordedAt.isAcceptableOrUnknown(data['recorded_at']!, _recordedAtMeta),
-      );
-    }
     return context;
   }
 
@@ -4954,9 +4953,11 @@ class $SampleRowsTable extends SampleRows
         DriftSqlType.string,
         data['${effectivePrefix}obd'],
       ),
-      recordedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}recorded_at'],
+      recordedAt: $SampleRowsTable.$converterrecordedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}recorded_at'],
+        ),
       ),
     );
   }
@@ -4965,6 +4966,11 @@ class $SampleRowsTable extends SampleRows
   $SampleRowsTable createAlias(String alias) {
     return $SampleRowsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<DateTime, int> $converterrecordedAt =
+      const EpochMillisConverter();
+  static TypeConverter<DateTime?, int?> $converterrecordedAtn =
+      NullAwareTypeConverter.wrap($converterrecordedAt);
 }
 
 class SampleRow extends DataClass implements Insertable<SampleRow> {
@@ -5054,7 +5060,9 @@ class SampleRow extends DataClass implements Insertable<SampleRow> {
       map['obd'] = Variable<String>(obd);
     }
     if (!nullToAbsent || recordedAt != null) {
-      map['recorded_at'] = Variable<DateTime>(recordedAt);
+      map['recorded_at'] = Variable<int>(
+        $SampleRowsTable.$converterrecordedAtn.toSql(recordedAt),
+      );
     }
     return map;
   }
@@ -5372,7 +5380,7 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
     Expression<double>? accelZ,
     Expression<bool>? obdUpdate,
     Expression<String>? obd,
-    Expression<DateTime>? recordedAt,
+    Expression<int>? recordedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5503,7 +5511,9 @@ class SampleRowsCompanion extends UpdateCompanion<SampleRow> {
       map['obd'] = Variable<String>(obd.value);
     }
     if (recordedAt.present) {
-      map['recorded_at'] = Variable<DateTime>(recordedAt.value);
+      map['recorded_at'] = Variable<int>(
+        $SampleRowsTable.$converterrecordedAtn.toSql(recordedAt.value),
+      );
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -9940,25 +9950,28 @@ class $$LapRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get startedAt => $composableBuilder(
-    column: $table.startedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get startedAt =>
+      $composableBuilder(
+        column: $table.startedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<DateTime> get endedAt => $composableBuilder(
-    column: $table.endedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get endedAt =>
+      $composableBuilder(
+        column: $table.endedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<int> get durationMs => $composableBuilder(
     column: $table.durationMs,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   $$SessionRowsTableFilterComposer get sessionId {
     final $$SessionRowsTableFilterComposer composer = $composerBuilder(
@@ -10013,12 +10026,12 @@ class $$LapRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+  ColumnOrderings<int> get startedAt => $composableBuilder(
     column: $table.startedAt,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+  ColumnOrderings<int> get endedAt => $composableBuilder(
     column: $table.endedAt,
     builder: (column) => ColumnOrderings(column),
   );
@@ -10028,7 +10041,7 @@ class $$LapRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+  ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
@@ -10080,10 +10093,10 @@ class $$LapRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<DateTime> get startedAt =>
+  GeneratedColumnWithTypeConverter<DateTime?, int> get startedAt =>
       $composableBuilder(column: $table.startedAt, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get endedAt =>
+  GeneratedColumnWithTypeConverter<DateTime?, int> get endedAt =>
       $composableBuilder(column: $table.endedAt, builder: (column) => column);
 
   GeneratedColumn<int> get durationMs => $composableBuilder(
@@ -10091,7 +10104,7 @@ class $$LapRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<DateTime> get createdAt =>
+  GeneratedColumnWithTypeConverter<DateTime?, int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   $$SessionRowsTableAnnotationComposer get sessionId {
@@ -10422,10 +10435,11 @@ class $$SampleRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get recordedAt => $composableBuilder(
-    column: $table.recordedAt,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get recordedAt =>
+      $composableBuilder(
+        column: $table.recordedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   $$SessionRowsTableFilterComposer get sessionId {
     final $$SessionRowsTableFilterComposer composer = $composerBuilder(
@@ -10545,7 +10559,7 @@ class $$SampleRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get recordedAt => $composableBuilder(
+  ColumnOrderings<int> get recordedAt => $composableBuilder(
     column: $table.recordedAt,
     builder: (column) => ColumnOrderings(column),
   );
@@ -10636,10 +10650,11 @@ class $$SampleRowsTableAnnotationComposer
   GeneratedColumn<String> get obd =>
       $composableBuilder(column: $table.obd, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get recordedAt => $composableBuilder(
-    column: $table.recordedAt,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<DateTime?, int> get recordedAt =>
+      $composableBuilder(
+        column: $table.recordedAt,
+        builder: (column) => column,
+      );
 
   $$SessionRowsTableAnnotationComposer get sessionId {
     final $$SessionRowsTableAnnotationComposer composer = $composerBuilder(

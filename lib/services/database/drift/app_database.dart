@@ -49,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   static const String _databaseName = 'orion';
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +121,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(recordedLapRows);
       }
 
+      // v17 moved the cached lap and sample times to milliseconds too. Nothing
+      // to convert: every upgrade already drops and refetches those tables, and
+      // an empty cache makes the next sync a full one.
+      //
       // v16 moved the recording timestamps from whole seconds to milliseconds,
       // so sub-second sample times survive. Existing rows are rescaled in place
       // rather than rebuilt: they are drives waiting to upload. Tables created

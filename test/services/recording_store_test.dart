@@ -20,7 +20,7 @@ class _NextSchemaDatabase extends AppDatabase {
   _NextSchemaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 }
 
 /// Rewrites a database's recording timestamps into the whole-second layout
