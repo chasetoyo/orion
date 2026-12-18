@@ -513,6 +513,23 @@ void main() {
     expect(find.text('Optimal lap'), findsNothing);
   });
 
+  testWidgets('the best lap card shows a dash when there is no optimal lap', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(
+      sessionId,
+      ApiSessionSummary.fromJson(
+        summaryJson(overrides: <String, Object?>{'theoretical_best_ms': null}),
+      ),
+    );
+
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Optimal lap'), findsOneWidget);
+    expect(find.text('\u2014'), findsWidgets);
+  });
+
   testWidgets('tapping a closed lap pushes lap playback', (
     WidgetTester tester,
   ) async {
