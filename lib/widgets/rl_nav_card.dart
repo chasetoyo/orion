@@ -1,0 +1,88 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/theme/app_spacing.dart';
+import '../core/theme/app_theme.dart';
+import 'rl_glyph.dart';
+import 'rl_pressable.dart';
+
+/// A card that leads to another page: an accent glyph on a raised tile, a
+/// title with its one-line subtitle, and a chevron.
+///
+/// One card per destination, with a gap between, rather than rows sharing a
+/// surface. Use it where a handful of large targets index a section; a long
+/// list of small ones is still [RlListRow] inside an [RlGroup].
+class RlNavCard extends StatelessWidget {
+  const RlNavCard({
+    required this.glyph,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    super.key,
+  });
+
+  final RlGlyphs glyph;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+
+    return RlPressable(
+      onPressed: onTap,
+      highlightRadius: AppRadii.xl + 2,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppRadii.xl + 2),
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: palette.surfaceRaised,
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(AppRadii.lg + 2),
+                ),
+              ),
+              child: Center(
+                child: RlGlyph(glyph, size: 24, color: palette.accent),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: context.typography.titleMedium?.copyWith(
+                      color: palette.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    subtitle,
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
