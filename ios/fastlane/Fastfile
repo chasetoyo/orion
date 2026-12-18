@@ -29,12 +29,11 @@ platform :ios do
       app_identifier: APP_IDENTIFIER
     ) + 1
 
-    # Writes ios/Flutter/Generated.xcconfig (FLUTTER_BUILD_NUMBER) and pods.
+    # Writes ios/Flutter/Generated.xcconfig (FLUTTER_BUILD_NUMBER).
     # The project reads CURRENT_PROJECT_VERSION from FLUTTER_BUILD_NUMBER.
     Dir.chdir("..") do
       sh("flutter build ios --config-only --release --build-number=#{build_number}")
     end
-    cocoapods(podfile: "Podfile", clean: false)
 
     update_code_signing_settings(
       use_automatic_signing: false,
