@@ -20,7 +20,19 @@ class _NextSchemaDatabase extends AppDatabase {
   _NextSchemaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 18;
+}
+
+/// Rewrites a database's recording timestamps into the whole-second layout
+/// that schemas before v16 used, so a faked old file matches a real one.
+Future<void> _asWholeSeconds(AppDatabase db) async {
+  for (final String sql in <String>[
+    'UPDATE recorded_session_rows SET started_at = started_at / 1000, '
+        'ended_at = ended_at / 1000, created_at = created_at / 1000',
+    'UPDATE recorded_sample_rows SET recorded_at = recorded_at / 1000',
+  ]) {
+    await db.customStatement(sql);
+  }
 }
 
 DateTime _at(int second) => DateTime.utc(2026, 7, 26, 10, 0, second);
@@ -438,6 +450,7 @@ void main() {
       await v7.customStatement(
         'ALTER TABLE recorded_session_rows DROP COLUMN session_type',
       );
+      await _asWholeSeconds(v7);
       await v7.customStatement('PRAGMA user_version = 7');
       await v7.close();
 
@@ -487,6 +500,7 @@ void main() {
       await v3.customStatement(
         'ALTER TABLE recorded_session_rows DROP COLUMN session_type',
       );
+      await _asWholeSeconds(v3);
       await v3.customStatement('PRAGMA user_version = 3');
       await v3.close();
 
@@ -546,6 +560,7 @@ void main() {
       ]);
       await v11Store.finishRecording('from-v11', _at(600));
       await v11.customStatement('DROP TABLE IF EXISTS recorded_lap_rows');
+      await _asWholeSeconds(v11);
       await v11.customStatement('PRAGMA user_version = 11');
       await v11.close();
 
@@ -602,6 +617,59 @@ void main() {
       expect(survivor!.uploadState, RecordingUploadState.pending);
       expect(await upgradedStore.samplesFor('survives'), hasLength(2));
       expect(await upgradedStore.nextPendingUpload(), isNotNull);
+    });
+
+    test('timestamps keep their milliseconds', () async {
+      await startOne();
+      final DateTime moment = DateTime.utc(2026, 7, 26, 10, 0, 5, 123);
+      await store.appendSamples('rec-1', <RecordedSample>[
+        RecordedSample(
+          lapNumber: 1,
+          elapsedS: 5.123,
+          lat: 39.235,
+          lng: -77.968,
+          recordedAt: moment,
+        ),
+      ]);
+
+      final List<RecordedSample> back = await store.samplesFor('rec-1');
+
+      expect(back.single.recordedAt, moment);
+    });
+
+    test('v15 rows stored as seconds are rescaled to milliseconds', () async {
+      silenceMultiInstanceWarning();
+      final File file = await temporaryDatabaseFile();
+
+      final AppDatabase current = AppDatabase(NativeDatabase(file));
+      final RecordingStore currentStore = DriftRecordingStore(current);
+      await currentStore.startRecording(
+        id: 'old',
+        trackConfigId: 'summit-point-club',
+        sessionType: SessionType.circuit,
+        startedAt: _at(0),
+      );
+      await currentStore.openLap('old', lapNumber: 0, startedAt: _at(0));
+      await currentStore.appendSamples('old', <RecordedSample>[
+        _sample(lapNumber: 0, second: 7),
+      ]);
+      // Put the file back the way v15 left it: whole seconds, old version.
+      await _asWholeSeconds(current);
+      for (final String sql in <String>[
+        'UPDATE recorded_lap_rows SET started_at = started_at / 1000',
+        'PRAGMA user_version = 15',
+      ]) {
+        await current.customStatement(sql);
+      }
+      await current.close();
+
+      final AppDatabase upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final RecordingStore upgradedStore = DriftRecordingStore(upgraded);
+
+      expect((await upgradedStore.recordingById('old'))!.startedAt, _at(0));
+      expect((await upgradedStore.lapsFor('old')).single.startedAt, _at(0));
+      expect((await upgradedStore.samplesFor('old')).single.recordedAt, _at(7));
     });
   });
 }

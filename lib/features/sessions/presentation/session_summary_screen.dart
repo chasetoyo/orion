@@ -609,51 +609,56 @@ class _BestLapCard extends ConsumerWidget {
         : null;
     final LapTime? optimal = ref.watch(sessionOptimalLapProvider(sessionId));
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg + AppSpacing.xxs),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              bestLap == null
-                  ? strings.summaryBestLapTitle
-                  : strings.summaryBestLapOnLap(bestLap.lapNumber),
-              style: context.typography.bodyMedium?.copyWith(
-                fontSize: 14,
-                color: palette.inkMuted,
+    // Full width even with no benchmark rows: their Expanded used to be the
+    // only thing stretching the card, so without them it shrank to its text.
+    return SizedBox(
+      width: double.infinity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg + AppSpacing.xxs),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                bestLap == null
+                    ? strings.summaryBestLapTitle
+                    : strings.summaryBestLapOnLap(bestLap.lapNumber),
+                style: context.typography.bodyMedium?.copyWith(
+                  fontSize: 14,
+                  color: palette.inkMuted,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              best.label,
-              style: AppTypography.numeric(
-                size: 34,
-                color: palette.ink,
-                weight: FontWeight.w800,
-              ).copyWith(height: 1, letterSpacing: -1),
-            ),
-            if (allTime != null || optimal != null)
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                best.label,
+                style: AppTypography.numeric(
+                  size: 34,
+                  color: palette.ink,
+                  weight: FontWeight.w800,
+                ).copyWith(height: 1, letterSpacing: -1),
+              ),
               const SizedBox(height: AppSpacing.lg - _GapRow.inset),
-            if (allTime != null)
-              _GapRow(
-                label: strings.summaryAllTimeBest,
-                time: allTime,
-                gapMs: best.differenceTo(allTime),
-                last: optimal == null,
-              ),
-            if (optimal != null)
+              if (allTime != null)
+                _GapRow(
+                  label: strings.summaryAllTimeBest,
+                  time: allTime,
+                  gapMs: best.differenceTo(allTime),
+                  last: false,
+                ),
+              // Always shown: a dash says the server had no optimal lap, where a
+              // missing row read as a layout glitch.
               _GapRow(
                 label: strings.sessionSummaryOptimalLap,
                 time: optimal,
-                gapMs: optimal.differenceTo(best),
+                gapMs: optimal?.differenceTo(best),
                 last: true,
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -674,21 +679,26 @@ class _GapRow extends StatelessWidget {
   static const double inset = AppSpacing.md - AppSpacing.xxs;
 
   final String label;
-  final LapTime time;
+
+  /// Null shows a dash in place of the time and the gap.
+  final LapTime? time;
 
   /// The last row sits on the card's own padding rather than adding more.
   final bool last;
 
   /// Positive means the best lap is slower than the benchmark; negative means
   /// the benchmark is faster than the best lap, so time is still available.
-  final int gapMs;
+  final int? gapMs;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final bool slower = gapMs > 0;
+    final int? gapMs = this.gapMs;
+    final bool slower = gapMs != null && gapMs > 0;
     final String sign = slower ? '+' : '\u2212';
-    final String gap = '$sign${(gapMs.abs() / 1000).toStringAsFixed(3)}';
+    final String gap = gapMs == null
+        ? ''
+        : '$sign${(gapMs.abs() / 1000).toStringAsFixed(3)}';
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: palette.hairline)),
@@ -709,7 +719,7 @@ class _GapRow extends StatelessWidget {
               ),
             ),
             Text(
-              time.label,
+              time?.label ?? '\u2014',
               style: AppTypography.numeric(
                 size: 17,
                 color: palette.ink,

@@ -2,16 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_glyph.dart';
-import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_nav_card.dart';
+import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import 'about_settings_screen.dart';
 import 'account_settings_screen.dart';
 import 'appearance_settings_screen.dart';
 import 'devices_settings_screen.dart';
-import 'widgets/settings_list.dart';
 
 /// Settings: an index of what can be configured, one page per group.
 ///
@@ -28,35 +29,47 @@ class SettingsScreen extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final NavigatorState navigator = Navigator.of(context);
 
+    final List<RlNavCard> cards = <RlNavCard>[
+      RlNavCard(
+        title: strings.settingsAppearance,
+        glyph: RlGlyphs.appearance,
+        subtitle: strings.settingsAppearanceSubtitle,
+        onTap: () => navigator.push(AppearanceSettingsScreen.route()),
+      ),
+      RlNavCard(
+        title: strings.settingsRecording,
+        glyph: RlGlyphs.plug,
+        subtitle: strings.settingsRecordingSubtitle,
+        onTap: () => navigator.push(DevicesSettingsScreen.route()),
+      ),
+      RlNavCard(
+        title: strings.settingsAccount,
+        glyph: RlGlyphs.key,
+        subtitle: strings.settingsAccountSubtitle,
+        onTap: () => navigator.push(AccountSettingsScreen.route()),
+      ),
+      RlNavCard(
+        title: strings.settingsAbout,
+        glyph: RlGlyphs.info,
+        subtitle: strings.settingsAboutSubtitle,
+        onTap: () => navigator.push(AboutSettingsScreen.route()),
+      ),
+    ];
+
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsTitle, showBackButton: true),
-      body: SettingsList(
-        children: <Widget>[
-          RlListRow(
-            label: strings.settingsAppearance,
-            glyph: RlGlyphs.appearance,
-            subtitle: strings.settingsAppearanceSubtitle,
-            onTap: () => navigator.push(AppearanceSettingsScreen.route()),
+      body: RlPageWidth(
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.lg + AppSpacing.xxs,
+            AppSpacing.page,
+            AppSpacing.xxl,
           ),
-          RlListRow(
-            label: strings.settingsRecording,
-            glyph: RlGlyphs.plug,
-            subtitle: strings.settingsRecordingSubtitle,
-            onTap: () => navigator.push(DevicesSettingsScreen.route()),
-          ),
-          RlListRow(
-            label: strings.settingsAccount,
-            glyph: RlGlyphs.key,
-            subtitle: strings.settingsAccountSubtitle,
-            onTap: () => navigator.push(AccountSettingsScreen.route()),
-          ),
-          RlListRow(
-            label: strings.settingsAbout,
-            glyph: RlGlyphs.info,
-            subtitle: strings.settingsAboutSubtitle,
-            onTap: () => navigator.push(AboutSettingsScreen.route()),
-          ),
-        ],
+          itemCount: cards.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, int i) => cards[i],
+        ),
       ),
     );
   }
