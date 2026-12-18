@@ -97,23 +97,11 @@ abstract class AppStrings {
   /// **'Orion'**
   String get appName;
 
-  /// No description provided for @appTagline.
-  ///
-  /// In en, this message translates to:
-  /// **'A pocket race engineer'**
-  String get appTagline;
-
   /// No description provided for @splashStarting.
   ///
   /// In en, this message translates to:
   /// **'Starting up…'**
   String get splashStarting;
-
-  /// No description provided for @actionContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get actionContinue;
 
   /// No description provided for @actionCancel.
   ///
@@ -553,12 +541,6 @@ abstract class AppStrings {
   /// **'Leaderboard'**
   String get menuLeaderboard;
 
-  /// No description provided for @menuAbout.
-  ///
-  /// In en, this message translates to:
-  /// **'About'**
-  String get menuAbout;
-
   /// No description provided for @menuSignedOutName.
   ///
   /// In en, this message translates to:
@@ -655,12 +637,6 @@ abstract class AppStrings {
   /// **'Filter'**
   String get tracksSortFilterTitle;
 
-  /// No description provided for @tracksFilterActiveCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 filter} other{{count} filters}}'**
-  String tracksFilterActiveCount(int count);
-
   /// No description provided for @tracksSortSection.
   ///
   /// In en, this message translates to:
@@ -733,18 +709,6 @@ abstract class AppStrings {
   /// **'RC'**
   String get trackTypeRc;
 
-  /// No description provided for @trackConfigsSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Layouts'**
-  String get trackConfigsSection;
-
-  /// No description provided for @trackConfigDefault.
-  ///
-  /// In en, this message translates to:
-  /// **'Default'**
-  String get trackConfigDefault;
-
   /// No description provided for @trackConfigsEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -763,66 +727,6 @@ abstract class AppStrings {
   /// **'Draw a track'**
   String get trackEditorAction;
 
-  /// No description provided for @trackEditorNameLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Track name'**
-  String get trackEditorNameLabel;
-
-  /// No description provided for @trackEditorNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Summit Point'**
-  String get trackEditorNameHint;
-
-  /// No description provided for @trackEditorLayoutLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Layout name'**
-  String get trackEditorLayoutLabel;
-
-  /// No description provided for @trackEditorLayoutHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Main'**
-  String get trackEditorLayoutHint;
-
-  /// No description provided for @trackEditorToolStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start line'**
-  String get trackEditorToolStart;
-
-  /// No description provided for @trackEditorToolSectors.
-  ///
-  /// In en, this message translates to:
-  /// **'Sectors'**
-  String get trackEditorToolSectors;
-
-  /// No description provided for @trackEditorHintStartFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap one edge of the start line.'**
-  String get trackEditorHintStartFirst;
-
-  /// No description provided for @trackEditorHintStartSecond.
-  ///
-  /// In en, this message translates to:
-  /// **'Now tap the other edge.'**
-  String get trackEditorHintStartSecond;
-
-  /// No description provided for @trackEditorHintSectorFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap one edge of a sector split.'**
-  String get trackEditorHintSectorFirst;
-
-  /// No description provided for @trackEditorHintSectorSecond.
-  ///
-  /// In en, this message translates to:
-  /// **'Now tap the other edge.'**
-  String get trackEditorHintSectorSecond;
-
   /// No description provided for @trackEditorNoLocationTitle.
   ///
   /// In en, this message translates to:
@@ -835,54 +739,6 @@ abstract class AppStrings {
   /// **'Drawing a track needs a map of where you are, so Orion needs location access.'**
   String get trackEditorNoLocationBody;
 
-  /// No description provided for @trackEditorToolFinish.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish line'**
-  String get trackEditorToolFinish;
-
-  /// No description provided for @trackEditorHintFinishFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap one edge of the finish line.'**
-  String get trackEditorHintFinishFirst;
-
-  /// No description provided for @trackEditorHintFinishSecond.
-  ///
-  /// In en, this message translates to:
-  /// **'Now tap the other edge.'**
-  String get trackEditorHintFinishSecond;
-
-  /// No description provided for @trackEditorSelectHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a mark to select it, then drag to move it.'**
-  String get trackEditorSelectHint;
-
-  /// No description provided for @trackEditorDeleteMark.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete mark'**
-  String get trackEditorDeleteMark;
-
-  /// No description provided for @trackEditorNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next'**
-  String get trackEditorNext;
-
-  /// No description provided for @trackEditorSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get trackEditorSave;
-
-  /// No description provided for @trackEditorUndo.
-  ///
-  /// In en, this message translates to:
-  /// **'Undo the last change'**
-  String get trackEditorUndo;
-
   /// No description provided for @trackEditorZoomIn.
   ///
   /// In en, this message translates to:
@@ -894,126 +750,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Zoom out'**
   String get trackEditorZoomOut;
-
-  /// No description provided for @trackEditorHintStartPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag either post to adjust.'**
-  String get trackEditorHintStartPlaced;
-
-  /// No description provided for @trackEditorHintFinishPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag either post to adjust.'**
-  String get trackEditorHintFinishPlaced;
-
-  /// No description provided for @trackEditorDeleteMarkShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete'**
-  String get trackEditorDeleteMarkShort;
-
-  /// No description provided for @trackEditorMarkStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start line'**
-  String get trackEditorMarkStart;
-
-  /// No description provided for @trackEditorMarkFinish.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish line'**
-  String get trackEditorMarkFinish;
-
-  /// No description provided for @trackEditorMarkSplit.
-  ///
-  /// In en, this message translates to:
-  /// **'Split {number}'**
-  String trackEditorMarkSplit(int number);
-
-  /// No description provided for @trackEditorStepOf.
-  ///
-  /// In en, this message translates to:
-  /// **'Step {current} of {total}'**
-  String trackEditorStepOf(int current, int total);
-
-  /// No description provided for @trackEditorStepDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Name your track'**
-  String get trackEditorStepDetails;
-
-  /// No description provided for @trackEditorStepLayoutDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Name this layout'**
-  String get trackEditorStepLayoutDetails;
-
-  /// No description provided for @trackEditorStepsProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Step {current} of {total} of drawing this track'**
-  String trackEditorStepsProgress(int current, int total);
-
-  /// No description provided for @trackEditorRestart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start this step again'**
-  String get trackEditorRestart;
-
-  /// No description provided for @trackEditorHintFinishChoice.
-  ///
-  /// In en, this message translates to:
-  /// **'Most circuits finish where they start.'**
-  String get trackEditorHintFinishChoice;
-
-  /// No description provided for @trackEditorHintSectorsPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{One split placed.} other{{count} splits placed.}}'**
-  String trackEditorHintSectorsPlaced(int count);
-
-  /// No description provided for @trackEditorSameAsStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Same as start'**
-  String get trackEditorSameAsStart;
-
-  /// No description provided for @trackEditorPlaceFinish.
-  ///
-  /// In en, this message translates to:
-  /// **'Place a line'**
-  String get trackEditorPlaceFinish;
-
-  /// No description provided for @trackEditorSaveTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'Save track'**
-  String get trackEditorSaveTrack;
-
-  /// No description provided for @trackEditorSaveLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'Save layout'**
-  String get trackEditorSaveLayout;
-
-  /// No description provided for @trackEditorVehicleLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Vehicle type'**
-  String get trackEditorVehicleLabel;
-
-  /// No description provided for @trackEditorOutlineNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The track outline is drawn from your first lap here. Until then the map shows your lines.'**
-  String get trackEditorOutlineNote;
-
-  /// No description provided for @trackEditorSplitBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'S{number}'**
-  String trackEditorSplitBadge(int number);
 
   /// No description provided for @trackMapNotDriven.
   ///
@@ -1045,59 +781,11 @@ abstract class AppStrings {
   /// **'The outline appears after your first lap here.'**
   String get trackMapOutlinePending;
 
-  /// No description provided for @trackEditorTypesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Used for'**
-  String get trackEditorTypesLabel;
-
-  /// No description provided for @trackEditorDetailsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Track details'**
-  String get trackEditorDetailsTitle;
-
-  /// No description provided for @trackEditorLayoutDetailsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Layout details'**
-  String get trackEditorLayoutDetailsTitle;
-
-  /// No description provided for @trackEditorSaveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t save that.'**
-  String get trackEditorSaveFailed;
-
-  /// No description provided for @trackEditorTrackSavedNoLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'The track was created, but its layout wasn\'t saved. Try again to add it.'**
-  String get trackEditorTrackSavedNoLayout;
-
   /// No description provided for @trackEditTrackTitle.
   ///
   /// In en, this message translates to:
   /// **'Edit track'**
   String get trackEditTrackTitle;
-
-  /// No description provided for @trackAddLayoutTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Add layout'**
-  String get trackAddLayoutTitle;
-
-  /// No description provided for @trackAddLayoutAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Add layout'**
-  String get trackAddLayoutAction;
-
-  /// No description provided for @trackDeleteTrackAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete track'**
-  String get trackDeleteTrackAction;
 
   /// No description provided for @trackDeleteTrackTitle.
   ///
@@ -1123,29 +811,11 @@ abstract class AppStrings {
   /// **'Couldn\'t delete that track.'**
   String get trackDeleteTrackFailed;
 
-  /// No description provided for @trackDeleteLayoutTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this layout?'**
-  String get trackDeleteLayoutTitle;
-
-  /// No description provided for @trackDeleteLayoutBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Sessions you recorded on it are kept.'**
-  String get trackDeleteLayoutBody;
-
   /// No description provided for @trackDeleteLayoutFailed.
   ///
   /// In en, this message translates to:
   /// **'Couldn\'t delete that layout.'**
   String get trackDeleteLayoutFailed;
-
-  /// No description provided for @trackEditTrackAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit track'**
-  String get trackEditTrackAction;
 
   /// No description provided for @trackEditorDiscardTitle.
   ///
@@ -1345,29 +1015,11 @@ abstract class AppStrings {
   /// **'Couldn\'t delete that session. It\'s still there.'**
   String get sessionsRemoveFailed;
 
-  /// No description provided for @sessionsSwipeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Swipe a session to delete it'**
-  String get sessionsSwipeHint;
-
-  /// No description provided for @sessionsSortFilterAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Filter'**
-  String get sessionsSortFilterAction;
-
   /// No description provided for @sessionsSortFilterTitle.
   ///
   /// In en, this message translates to:
   /// **'Filter'**
   String get sessionsSortFilterTitle;
-
-  /// No description provided for @sessionsFilterActiveCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 filter} other{{count} filters}}'**
-  String sessionsFilterActiveCount(int count);
 
   /// No description provided for @sessionsSortSection.
   ///
@@ -1537,42 +1189,6 @@ abstract class AppStrings {
   /// **'Uploaded. It appears here once scored.'**
   String get sessionsPendingSheetProcessingBody;
 
-  /// No description provided for @sessionSummaryRatingSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Rating'**
-  String get sessionSummaryRatingSection;
-
-  /// No description provided for @sessionSummaryScoreOverall.
-  ///
-  /// In en, this message translates to:
-  /// **'Overall'**
-  String get sessionSummaryScoreOverall;
-
-  /// No description provided for @sessionSummaryScorePerformance.
-  ///
-  /// In en, this message translates to:
-  /// **'Performance'**
-  String get sessionSummaryScorePerformance;
-
-  /// No description provided for @sessionSummaryScoreConsistency.
-  ///
-  /// In en, this message translates to:
-  /// **'Consistency'**
-  String get sessionSummaryScoreConsistency;
-
-  /// No description provided for @sessionSummaryScoreHandling.
-  ///
-  /// In en, this message translates to:
-  /// **'Handling'**
-  String get sessionSummaryScoreHandling;
-
-  /// No description provided for @sessionSummaryBestLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Best lap'**
-  String get sessionSummaryBestLap;
-
   /// No description provided for @sessionSummaryLapCount.
   ///
   /// In en, this message translates to:
@@ -1602,12 +1218,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{speed} km/h'**
   String sessionSummaryTopSpeedKph(String speed);
-
-  /// No description provided for @sessionSummaryLapsSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Laps'**
-  String get sessionSummaryLapsSection;
 
   /// No description provided for @sessionSummaryOptimalLap.
   ///
@@ -1765,12 +1375,6 @@ abstract class AppStrings {
   /// **'Your best through each sector'**
   String get analysisReferenceNone;
 
-  /// No description provided for @analysisReferenceNoneDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'The theoretical lap — every sector\'s quickest, whichever lap drove it'**
-  String get analysisReferenceNoneDetail;
-
   /// No description provided for @analysisFactorBraking.
   ///
   /// In en, this message translates to:
@@ -1860,12 +1464,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'The line matches the reference within {yours}.'**
   String analysisLineAhead(String yours);
-
-  /// No description provided for @analysisNoDelta.
-  ///
-  /// In en, this message translates to:
-  /// **'no time attributed'**
-  String get analysisNoDelta;
 
   /// No description provided for @lapPlaybackPlay.
   ///
@@ -2088,18 +1686,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Pick a track and layout from the Tracks tab to start timing laps.'**
   String get lapTimerEmptyBody;
-
-  /// No description provided for @lapTimerChangeTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'Change track'**
-  String get lapTimerChangeTrack;
-
-  /// No description provided for @lapTimerNoStartLine.
-  ///
-  /// In en, this message translates to:
-  /// **'no start line recorded'**
-  String get lapTimerNoStartLine;
 
   /// No description provided for @lapTimerNoStartLineTitle.
   ///
@@ -2347,24 +1933,6 @@ abstract class AppStrings {
   /// **'Check the adapter'**
   String get timerWarnFix;
 
-  /// No description provided for @stopwatchGpsAcquiring.
-  ///
-  /// In en, this message translates to:
-  /// **'GPS…'**
-  String get stopwatchGpsAcquiring;
-
-  /// No description provided for @stopwatchGpsLost.
-  ///
-  /// In en, this message translates to:
-  /// **'GPS lost'**
-  String get stopwatchGpsLost;
-
-  /// No description provided for @stopwatchOutLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Out lap — cross the line to start timing'**
-  String get stopwatchOutLap;
-
   /// No description provided for @stopwatchLastLap.
   ///
   /// In en, this message translates to:
@@ -2383,35 +1951,11 @@ abstract class AppStrings {
   /// **'Personal best'**
   String get stopwatchPersonalBest;
 
-  /// No description provided for @stopwatchDelta.
-  ///
-  /// In en, this message translates to:
-  /// **'Delta'**
-  String get stopwatchDelta;
-
   /// No description provided for @stopwatchCurrentLap.
   ///
   /// In en, this message translates to:
   /// **'Current lap'**
   String get stopwatchCurrentLap;
-
-  /// No description provided for @stopwatchLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap'**
-  String get stopwatchLap;
-
-  /// No description provided for @stopwatchTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'Total'**
-  String get stopwatchTotal;
-
-  /// No description provided for @stopwatchStop.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop'**
-  String get stopwatchStop;
 
   /// No description provided for @stopwatchEndConfirmTitle.
   ///
@@ -2442,18 +1986,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Profile'**
   String get profileTitle;
-
-  /// No description provided for @profileVehicleLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Vehicle'**
-  String get profileVehicleLabel;
-
-  /// No description provided for @profileSessionHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Session history'**
-  String get profileSessionHistory;
 
   /// No description provided for @profileEmptyTitle.
   ///
@@ -2556,12 +2088,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not set'**
   String get profileNotSetLabel;
-
-  /// No description provided for @profilePhotoLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo'**
-  String get profilePhotoLabel;
 
   /// No description provided for @profilePhotoSheetTitle.
   ///
@@ -2731,12 +2257,6 @@ abstract class AppStrings {
   /// **'Enter your last name'**
   String get validationLastNameRequired;
 
-  /// No description provided for @profileSavedNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile saved.'**
-  String get profileSavedNotice;
-
   /// No description provided for @settingsTitle.
   ///
   /// In en, this message translates to:
@@ -2754,12 +2274,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'GPS'**
   String get gpsSourceTitle;
-
-  /// No description provided for @gpsSourceIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose which receiver a session records from.'**
-  String get gpsSourceIntro;
 
   /// No description provided for @gpsSourceNoRaceBoxTitle.
   ///
@@ -2982,24 +2496,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'V{version}-{buildNumber}'**
   String settingsAboutVersionLabel(String version, String buildNumber);
-
-  /// No description provided for @sessionExportAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Export CSV'**
-  String get sessionExportAction;
-
-  /// No description provided for @sessionExportPreparing.
-  ///
-  /// In en, this message translates to:
-  /// **'Preparing export…'**
-  String get sessionExportPreparing;
-
-  /// No description provided for @sessionExportProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} samples'**
-  String sessionExportProgress(int count);
 
   /// No description provided for @sessionExportFailed.
   ///
@@ -3229,12 +2725,6 @@ abstract class AppStrings {
   /// **'Manufacturer'**
   String get devicesManufacturerLabel;
 
-  /// No description provided for @devicesDeviceIdLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Device ID'**
-  String get devicesDeviceIdLabel;
-
   /// No description provided for @devicesValuePlaceholder.
   ///
   /// In en, this message translates to:
@@ -3403,12 +2893,6 @@ abstract class AppStrings {
   /// **'Not connected'**
   String get obdAdapterNotConnected;
 
-  /// No description provided for @obdChannelsOnLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Channels on'**
-  String get obdChannelsOnLabel;
-
   /// No description provided for @obdChannelsOnValue.
   ///
   /// In en, this message translates to:
@@ -3565,18 +3049,6 @@ abstract class AppStrings {
   /// **'Reading {value}{unit}'**
   String obdChannelTestReading(String value, String unit);
 
-  /// No description provided for @obdChannelTestNoAnswer.
-  ///
-  /// In en, this message translates to:
-  /// **'No answer. Check the PID, and that the ignition is on.'**
-  String get obdChannelTestNoAnswer;
-
-  /// No description provided for @obdChannelTestNoAdapter.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair an OBD-II adapter first.'**
-  String get obdChannelTestNoAdapter;
-
   /// No description provided for @obdChannelInvalidName.
   ///
   /// In en, this message translates to:
@@ -3721,35 +3193,11 @@ abstract class AppStrings {
   /// **'Overall'**
   String get scoreOverall;
 
-  /// No description provided for @scoresSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Scores'**
-  String get scoresSection;
-
-  /// No description provided for @scoresBreakdownSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Breakdown'**
-  String get scoresBreakdownSection;
-
   /// No description provided for @scoreUnavailable.
   ///
   /// In en, this message translates to:
   /// **'Not scored'**
   String get scoreUnavailable;
-
-  /// No description provided for @scoresInfoLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Score details'**
-  String get scoresInfoLabel;
-
-  /// No description provided for @scoresInfoTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How scores are calculated'**
-  String get scoresInfoTitle;
 
   /// No description provided for @scoresInfoBody.
   ///
@@ -3835,36 +3283,6 @@ abstract class AppStrings {
   /// **'Not enough data for this one'**
   String get scoreReasonUnknown;
 
-  /// The headline pairing: the lap the segments say was available.
-  ///
-  /// In en, this message translates to:
-  /// **'You had a {theoretical} in you'**
-  String summaryTheoreticalTitle(String theoretical);
-
-  /// No description provided for @summaryTheoreticalBody.
-  ///
-  /// In en, this message translates to:
-  /// **'You drove {actual} — {gap}s away, spread across the lap.'**
-  String summaryTheoreticalBody(String actual, String gap);
-
-  /// No description provided for @summaryTheoreticalLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Theoretical best'**
-  String get summaryTheoreticalLabel;
-
-  /// No description provided for @summaryActualLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Best lap'**
-  String get summaryActualLabel;
-
-  /// theoretical_best / best_lap: can the driver string it together.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% executed'**
-  String summaryExecution(String percent);
-
   /// No description provided for @freeDriveTitle.
   ///
   /// In en, this message translates to:
@@ -3900,12 +3318,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Where the time is'**
   String get opportunitiesSection;
-
-  /// No description provided for @opportunitiesEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available at this track'**
-  String get opportunitiesEmptyTitle;
 
   /// No description provided for @opportunitiesEmptyBody.
   ///
@@ -3954,12 +3366,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'+{seconds}s'**
   String summaryCoachingGap(String seconds);
-
-  /// No description provided for @opportunitiesSeeAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All segments'**
-  String get opportunitiesSeeAll;
 
   /// No description provided for @lapQualityClean.
   ///
@@ -4117,18 +3523,6 @@ abstract class AppStrings {
   /// **'Your record at this layout, whichever session set it'**
   String get deltaReferencePersonalBestDetail;
 
-  /// No description provided for @deltaReferenceNamedLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick a lap'**
-  String get deltaReferenceNamedLap;
-
-  /// No description provided for @deltaReferenceNamedLapDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Any other clean lap in this session'**
-  String get deltaReferenceNamedLapDetail;
-
   /// No description provided for @deltaReferenceFromOtherSession.
   ///
   /// In en, this message translates to:
@@ -4140,12 +3534,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Distance'**
   String get deltaAxisDistance;
-
-  /// No description provided for @deltaAxisDelta.
-  ///
-  /// In en, this message translates to:
-  /// **'Delta'**
-  String get deltaAxisDelta;
 
   /// No description provided for @deltaAhead.
   ///
@@ -4165,18 +3553,6 @@ abstract class AppStrings {
   /// **'Dead level over the shared distance'**
   String get deltaLevel;
 
-  /// No description provided for @deltaSpeedSeries.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed'**
-  String get deltaSpeedSeries;
-
-  /// No description provided for @deltaReferenceSpeedSeries.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference'**
-  String get deltaReferenceSpeedSeries;
-
   /// No description provided for @deltaMapLegendLap.
   ///
   /// In en, this message translates to:
@@ -4194,18 +3570,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'at {distance}'**
   String deltaReadoutAt(String distance);
-
-  /// No description provided for @deltaDistanceMetres.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} m'**
-  String deltaDistanceMetres(String value);
-
-  /// No description provided for @deltaDistanceFeet.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} ft'**
-  String deltaDistanceFeet(String value);
 
   /// No description provided for @analysisNoRacingLine.
   ///
@@ -4369,12 +3733,6 @@ abstract class AppStrings {
   /// **'The layout\'s apex'**
   String get cornerApexConfig;
 
-  /// No description provided for @cornerExitAccel.
-  ///
-  /// In en, this message translates to:
-  /// **'Time accelerating out'**
-  String get cornerExitAccel;
-
   /// No description provided for @cornerEntrySpeed.
   ///
   /// In en, this message translates to:
@@ -4392,18 +3750,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Apex'**
   String get cornerMinSpeed;
-
-  /// No description provided for @cornerMaxLatG.
-  ///
-  /// In en, this message translates to:
-  /// **'Peak lateral'**
-  String get cornerMaxLatG;
-
-  /// No description provided for @cornerMaxBrakeG.
-  ///
-  /// In en, this message translates to:
-  /// **'Peak braking'**
-  String get cornerMaxBrakeG;
 
   /// No description provided for @cornerGForce.
   ///
@@ -4435,12 +3781,6 @@ abstract class AppStrings {
   /// **'No splits or corners recorded for this layout.'**
   String get segmentsEmptyBody;
 
-  /// No description provided for @segmentsBestBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Best'**
-  String get segmentsBestBadge;
-
   /// No description provided for @segmentsLapLabel.
   ///
   /// In en, this message translates to:
@@ -4452,12 +3792,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Your bests'**
   String get historyTitle;
-
-  /// No description provided for @historyAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Your bests'**
-  String get historyAction;
 
   /// No description provided for @menuHistory.
   ///
@@ -4483,23 +3817,11 @@ abstract class AppStrings {
   /// **'No vehicle recorded'**
   String get historyNoVehicle;
 
-  /// No description provided for @historyNoVehicleDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Laps without a car are kept separate.'**
-  String get historyNoVehicleDetail;
-
   /// No description provided for @historyAchieved.
   ///
   /// In en, this message translates to:
   /// **'Set {date}'**
   String historyAchieved(String date);
-
-  /// No description provided for @historyLapNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap {number}'**
-  String historyLapNumber(int number);
 
   /// No description provided for @progressTitle.
   ///
@@ -4657,35 +3979,11 @@ abstract class AppStrings {
   /// **'This session has no positioned samples for that channel.'**
   String get traceEmptyBody;
 
-  /// No description provided for @traceWholeSession.
-  ///
-  /// In en, this message translates to:
-  /// **'Whole session'**
-  String get traceWholeSession;
-
-  /// No description provided for @traceScaleLow.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} low'**
-  String traceScaleLow(String value);
-
-  /// No description provided for @traceScaleHigh.
-  ///
-  /// In en, this message translates to:
-  /// **'{value} high'**
-  String traceScaleHigh(String value);
-
   /// No description provided for @analysisMenuTitle.
   ///
   /// In en, this message translates to:
   /// **'Analysis'**
   String get analysisMenuTitle;
-
-  /// No description provided for @analysisMenuAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Analysis'**
-  String get analysisMenuAction;
 
   /// No description provided for @comingSoonLabel.
   ///
@@ -4722,12 +4020,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Filter sessions'**
   String get sessionsFilterSemantic;
-
-  /// No description provided for @summaryBestLapLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'best lap'**
-  String get summaryBestLapLabel;
 
   /// No description provided for @summaryAvgSpeed.
   ///
@@ -4837,18 +4129,6 @@ abstract class AppStrings {
   /// **'Delete session'**
   String get summaryDelete;
 
-  /// No description provided for @summaryDeleteFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t delete this session. It\'s still here.'**
-  String get summaryDeleteFailed;
-
-  /// No description provided for @summaryContext.
-  ///
-  /// In en, this message translates to:
-  /// **'{date} · {layout}'**
-  String summaryContext(String date, String layout);
-
   /// No description provided for @scoreBandExcellent.
   ///
   /// In en, this message translates to:
@@ -4944,12 +4224,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{perLap}s faster each lap · {percent} faster by the end'**
   String scoreNoteImprovementFaster(String perLap, String percent);
-
-  /// No description provided for @scoreFocusPaceLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Best lap {best} · {percent} off the track reference'**
-  String scoreFocusPaceLine(String best, String percent);
 
   /// No description provided for @scorePaceBestLaps.
   ///
@@ -5227,18 +4501,6 @@ abstract class AppStrings {
   /// **'Lap times'**
   String get lapTimesTitle;
 
-  /// No description provided for @lapTimesLaps.
-  ///
-  /// In en, this message translates to:
-  /// **'Laps'**
-  String get lapTimesLaps;
-
-  /// No description provided for @lapTimesSectors.
-  ///
-  /// In en, this message translates to:
-  /// **'Sectors'**
-  String get lapTimesSectors;
-
   /// No description provided for @lapTimesColumnLap.
   ///
   /// In en, this message translates to:
@@ -5256,78 +4518,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Δ best'**
   String get lapTimesColumnDelta;
-
-  /// No description provided for @coachingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Coaching'**
-  String get coachingTitle;
-
-  /// No description provided for @coachingSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap {number}, your quickest'**
-  String coachingSubtitle(int number);
-
-  /// No description provided for @coachingToFind.
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds}s to find across the lap'**
-  String coachingToFind(String seconds);
-
-  /// No description provided for @coachingSector.
-  ///
-  /// In en, this message translates to:
-  /// **'Sector {number}'**
-  String coachingSector(int number);
-
-  /// No description provided for @coachingLoss.
-  ///
-  /// In en, this message translates to:
-  /// **'+{seconds}s'**
-  String coachingLoss(String seconds);
-
-  /// No description provided for @coachingBackingLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Your best here was on lap {number}, over {count, plural, =1{1 clean lap} other{{count} clean laps}}.'**
-  String coachingBackingLine(int number, int count);
-
-  /// No description provided for @coachingNoLoss.
-  ///
-  /// In en, this message translates to:
-  /// **'no time attributed'**
-  String get coachingNoLoss;
-
-  /// No description provided for @coachingFootnote.
-  ///
-  /// In en, this message translates to:
-  /// **'Braking is inferred from deceleration, not read from the pedal.'**
-  String get coachingFootnote;
-
-  /// No description provided for @coachingLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading your laps…'**
-  String get coachingLoading;
-
-  /// No description provided for @coachingEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to analyse yet'**
-  String get coachingEmptyTitle;
-
-  /// No description provided for @coachingEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'No completed laps with telemetry yet.'**
-  String get coachingEmptyBody;
-
-  /// No description provided for @summaryLapCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} laps'**
-  String summaryLapCount(int count);
 
   /// No description provided for @tracksConfigCount.
   ///
@@ -5904,12 +5094,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{layout} will be removed from {track}.'**
   String layoutDeleteBody(String layout, String track);
-
-  /// No description provided for @trackYourTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'Your track'**
-  String get trackYourTrack;
 
   /// No description provided for @trackCreatedByYou.
   ///

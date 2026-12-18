@@ -12,13 +12,7 @@ class AppStringsEn extends AppStrings {
   String get appName => 'Orion';
 
   @override
-  String get appTagline => 'A pocket race engineer';
-
-  @override
   String get splashStarting => 'Starting up…';
-
-  @override
-  String get actionContinue => 'Continue';
 
   @override
   String get actionCancel => 'Cancel';
@@ -262,9 +256,6 @@ class AppStringsEn extends AppStrings {
   String get menuLeaderboard => 'Leaderboard';
 
   @override
-  String get menuAbout => 'About';
-
-  @override
   String get menuSignedOutName => 'Your profile';
 
   @override
@@ -318,17 +309,6 @@ class AppStringsEn extends AppStrings {
   String get tracksSortFilterTitle => 'Filter';
 
   @override
-  String tracksFilterActiveCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count filters',
-      one: '1 filter',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get tracksSortSection => 'Sort by';
 
   @override
@@ -365,12 +345,6 @@ class AppStringsEn extends AppStrings {
   String get trackTypeRc => 'RC';
 
   @override
-  String get trackConfigsSection => 'Layouts';
-
-  @override
-  String get trackConfigDefault => 'Default';
-
-  @override
   String get trackConfigsEmptyTitle => 'No layouts';
 
   @override
@@ -380,36 +354,6 @@ class AppStringsEn extends AppStrings {
   String get trackEditorAction => 'Draw a track';
 
   @override
-  String get trackEditorNameLabel => 'Track name';
-
-  @override
-  String get trackEditorNameHint => 'Summit Point';
-
-  @override
-  String get trackEditorLayoutLabel => 'Layout name';
-
-  @override
-  String get trackEditorLayoutHint => 'Main';
-
-  @override
-  String get trackEditorToolStart => 'Start line';
-
-  @override
-  String get trackEditorToolSectors => 'Sectors';
-
-  @override
-  String get trackEditorHintStartFirst => 'Tap one edge of the start line.';
-
-  @override
-  String get trackEditorHintStartSecond => 'Now tap the other edge.';
-
-  @override
-  String get trackEditorHintSectorFirst => 'Tap one edge of a sector split.';
-
-  @override
-  String get trackEditorHintSectorSecond => 'Now tap the other edge.';
-
-  @override
   String get trackEditorNoLocationTitle => 'Where are you?';
 
   @override
@@ -417,113 +361,10 @@ class AppStringsEn extends AppStrings {
       'Drawing a track needs a map of where you are, so Orion needs location access.';
 
   @override
-  String get trackEditorToolFinish => 'Finish line';
-
-  @override
-  String get trackEditorHintFinishFirst => 'Tap one edge of the finish line.';
-
-  @override
-  String get trackEditorHintFinishSecond => 'Now tap the other edge.';
-
-  @override
-  String get trackEditorSelectHint =>
-      'Tap a mark to select it, then drag to move it.';
-
-  @override
-  String get trackEditorDeleteMark => 'Delete mark';
-
-  @override
-  String get trackEditorNext => 'Next';
-
-  @override
-  String get trackEditorSave => 'Save';
-
-  @override
-  String get trackEditorUndo => 'Undo the last change';
-
-  @override
   String get trackEditorZoomIn => 'Zoom in';
 
   @override
   String get trackEditorZoomOut => 'Zoom out';
-
-  @override
-  String get trackEditorHintStartPlaced => 'Drag either post to adjust.';
-
-  @override
-  String get trackEditorHintFinishPlaced => 'Drag either post to adjust.';
-
-  @override
-  String get trackEditorDeleteMarkShort => 'Delete';
-
-  @override
-  String get trackEditorMarkStart => 'Start line';
-
-  @override
-  String get trackEditorMarkFinish => 'Finish line';
-
-  @override
-  String trackEditorMarkSplit(int number) {
-    return 'Split $number';
-  }
-
-  @override
-  String trackEditorStepOf(int current, int total) {
-    return 'Step $current of $total';
-  }
-
-  @override
-  String get trackEditorStepDetails => 'Name your track';
-
-  @override
-  String get trackEditorStepLayoutDetails => 'Name this layout';
-
-  @override
-  String trackEditorStepsProgress(int current, int total) {
-    return 'Step $current of $total of drawing this track';
-  }
-
-  @override
-  String get trackEditorRestart => 'Start this step again';
-
-  @override
-  String get trackEditorHintFinishChoice =>
-      'Most circuits finish where they start.';
-
-  @override
-  String trackEditorHintSectorsPlaced(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count splits placed.',
-      one: 'One split placed.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get trackEditorSameAsStart => 'Same as start';
-
-  @override
-  String get trackEditorPlaceFinish => 'Place a line';
-
-  @override
-  String get trackEditorSaveTrack => 'Save track';
-
-  @override
-  String get trackEditorSaveLayout => 'Save layout';
-
-  @override
-  String get trackEditorVehicleLabel => 'Vehicle type';
-
-  @override
-  String get trackEditorOutlineNote =>
-      'The track outline is drawn from your first lap here. Until then the map shows your lines.';
-
-  @override
-  String trackEditorSplitBadge(int number) {
-    return 'S$number';
-  }
 
   @override
   String get trackMapNotDriven => 'Not driven';
@@ -542,32 +383,7 @@ class AppStringsEn extends AppStrings {
       'The outline appears after your first lap here.';
 
   @override
-  String get trackEditorTypesLabel => 'Used for';
-
-  @override
-  String get trackEditorDetailsTitle => 'Track details';
-
-  @override
-  String get trackEditorLayoutDetailsTitle => 'Layout details';
-
-  @override
-  String get trackEditorSaveFailed => 'Couldn\'t save that.';
-
-  @override
-  String get trackEditorTrackSavedNoLayout =>
-      'The track was created, but its layout wasn\'t saved. Try again to add it.';
-
-  @override
   String get trackEditTrackTitle => 'Edit track';
-
-  @override
-  String get trackAddLayoutTitle => 'Add layout';
-
-  @override
-  String get trackAddLayoutAction => 'Add layout';
-
-  @override
-  String get trackDeleteTrackAction => 'Delete track';
 
   @override
   String get trackDeleteTrackTitle => 'Delete this track?';
@@ -583,16 +399,7 @@ class AppStringsEn extends AppStrings {
   String get trackDeleteTrackFailed => 'Couldn\'t delete that track.';
 
   @override
-  String get trackDeleteLayoutTitle => 'Delete this layout?';
-
-  @override
-  String get trackDeleteLayoutBody => 'Sessions you recorded on it are kept.';
-
-  @override
   String get trackDeleteLayoutFailed => 'Couldn\'t delete that layout.';
-
-  @override
-  String get trackEditTrackAction => 'Edit track';
 
   @override
   String get trackEditorDiscardTitle => 'Discard this track?';
@@ -716,24 +523,7 @@ class AppStringsEn extends AppStrings {
       'Couldn\'t delete that session. It\'s still there.';
 
   @override
-  String get sessionsSwipeHint => 'Swipe a session to delete it';
-
-  @override
-  String get sessionsSortFilterAction => 'Filter';
-
-  @override
   String get sessionsSortFilterTitle => 'Filter';
-
-  @override
-  String sessionsFilterActiveCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count filters',
-      one: '1 filter',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get sessionsSortSection => 'Sort by';
@@ -831,24 +621,6 @@ class AppStringsEn extends AppStrings {
       'Uploaded. It appears here once scored.';
 
   @override
-  String get sessionSummaryRatingSection => 'Rating';
-
-  @override
-  String get sessionSummaryScoreOverall => 'Overall';
-
-  @override
-  String get sessionSummaryScorePerformance => 'Performance';
-
-  @override
-  String get sessionSummaryScoreConsistency => 'Consistency';
-
-  @override
-  String get sessionSummaryScoreHandling => 'Handling';
-
-  @override
-  String get sessionSummaryBestLap => 'Best lap';
-
-  @override
   String get sessionSummaryLapCount => 'Laps';
 
   @override
@@ -866,9 +638,6 @@ class AppStringsEn extends AppStrings {
   String sessionSummaryTopSpeedKph(String speed) {
     return '$speed km/h';
   }
-
-  @override
-  String get sessionSummaryLapsSection => 'Laps';
 
   @override
   String get sessionSummaryOptimalLap => 'Optimal lap';
@@ -965,10 +734,6 @@ class AppStringsEn extends AppStrings {
   String get analysisReferenceNone => 'Your best through each sector';
 
   @override
-  String get analysisReferenceNoneDetail =>
-      'The theoretical lap — every sector\'s quickest, whichever lap drove it';
-
-  @override
   String get analysisFactorBraking => 'Braking';
 
   @override
@@ -1032,9 +797,6 @@ class AppStringsEn extends AppStrings {
   String analysisLineAhead(String yours) {
     return 'The line matches the reference within $yours.';
   }
-
-  @override
-  String get analysisNoDelta => 'no time attributed';
 
   @override
   String get lapPlaybackPlay => 'Play';
@@ -1153,12 +915,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get lapTimerEmptyBody =>
       'Pick a track and layout from the Tracks tab to start timing laps.';
-
-  @override
-  String get lapTimerChangeTrack => 'Change track';
-
-  @override
-  String get lapTimerNoStartLine => 'no start line recorded';
 
   @override
   String get lapTimerNoStartLineTitle => 'This layout can\'t be timed';
@@ -1304,15 +1060,6 @@ class AppStringsEn extends AppStrings {
   String get timerWarnFix => 'Check the adapter';
 
   @override
-  String get stopwatchGpsAcquiring => 'GPS…';
-
-  @override
-  String get stopwatchGpsLost => 'GPS lost';
-
-  @override
-  String get stopwatchOutLap => 'Out lap — cross the line to start timing';
-
-  @override
   String get stopwatchLastLap => 'Last lap';
 
   @override
@@ -1322,19 +1069,7 @@ class AppStringsEn extends AppStrings {
   String get stopwatchPersonalBest => 'Personal best';
 
   @override
-  String get stopwatchDelta => 'Delta';
-
-  @override
   String get stopwatchCurrentLap => 'Current lap';
-
-  @override
-  String get stopwatchLap => 'Lap';
-
-  @override
-  String get stopwatchTotal => 'Total';
-
-  @override
-  String get stopwatchStop => 'Stop';
 
   @override
   String get stopwatchEndConfirmTitle => 'End this session?';
@@ -1351,12 +1086,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profileTitle => 'Profile';
-
-  @override
-  String get profileVehicleLabel => 'Vehicle';
-
-  @override
-  String get profileSessionHistory => 'Session history';
 
   @override
   String get profileEmptyTitle => 'Set up your profile';
@@ -1409,9 +1138,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profileNotSetLabel => 'Not set';
-
-  @override
-  String get profilePhotoLabel => 'Photo';
 
   @override
   String get profilePhotoSheetTitle => 'Profile photo';
@@ -1508,9 +1234,6 @@ class AppStringsEn extends AppStrings {
   String get validationLastNameRequired => 'Enter your last name';
 
   @override
-  String get profileSavedNotice => 'Profile saved.';
-
-  @override
   String get settingsTitle => 'Settings';
 
   @override
@@ -1518,9 +1241,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get gpsSourceTitle => 'GPS';
-
-  @override
-  String get gpsSourceIntro => 'Choose which receiver a session records from.';
 
   @override
   String get gpsSourceNoRaceBoxTitle => 'No RaceBox paired';
@@ -1639,17 +1359,6 @@ class AppStringsEn extends AppStrings {
   @override
   String settingsAboutVersionLabel(String version, String buildNumber) {
     return 'V$version-$buildNumber';
-  }
-
-  @override
-  String get sessionExportAction => 'Export CSV';
-
-  @override
-  String get sessionExportPreparing => 'Preparing export…';
-
-  @override
-  String sessionExportProgress(int count) {
-    return '$count samples';
   }
 
   @override
@@ -1776,9 +1485,6 @@ class AppStringsEn extends AppStrings {
   String get devicesManufacturerLabel => 'Manufacturer';
 
   @override
-  String get devicesDeviceIdLabel => 'Device ID';
-
-  @override
   String get devicesValuePlaceholder => '--';
 
   @override
@@ -1873,9 +1579,6 @@ class AppStringsEn extends AppStrings {
   String get obdAdapterNotConnected => 'Not connected';
 
   @override
-  String get obdChannelsOnLabel => 'Channels on';
-
-  @override
   String obdChannelsOnValue(int on, int total) {
     return '$on/$total';
   }
@@ -1966,13 +1669,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get obdChannelTestNoAnswer =>
-      'No answer. Check the PID, and that the ignition is on.';
-
-  @override
-  String get obdChannelTestNoAdapter => 'Pair an OBD-II adapter first.';
-
-  @override
   String get obdChannelInvalidName => 'Give the channel a name.';
 
   @override
@@ -2058,19 +1754,7 @@ class AppStringsEn extends AppStrings {
   String get scoreOverall => 'Overall';
 
   @override
-  String get scoresSection => 'Scores';
-
-  @override
-  String get scoresBreakdownSection => 'Breakdown';
-
-  @override
   String get scoreUnavailable => 'Not scored';
-
-  @override
-  String get scoresInfoLabel => 'Score details';
-
-  @override
-  String get scoresInfoTitle => 'How scores are calculated';
 
   @override
   String get scoresInfoBody => 'What each score measures.';
@@ -2122,27 +1806,6 @@ class AppStringsEn extends AppStrings {
   String get scoreReasonUnknown => 'Not enough data for this one';
 
   @override
-  String summaryTheoreticalTitle(String theoretical) {
-    return 'You had a $theoretical in you';
-  }
-
-  @override
-  String summaryTheoreticalBody(String actual, String gap) {
-    return 'You drove $actual — ${gap}s away, spread across the lap.';
-  }
-
-  @override
-  String get summaryTheoreticalLabel => 'Theoretical best';
-
-  @override
-  String get summaryActualLabel => 'Best lap';
-
-  @override
-  String summaryExecution(String percent) {
-    return '$percent% executed';
-  }
-
-  @override
   String get freeDriveTitle => 'Free drive';
 
   @override
@@ -2160,9 +1823,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get opportunitiesSection => 'Where the time is';
-
-  @override
-  String get opportunitiesEmptyTitle => 'Not available at this track';
 
   @override
   String get opportunitiesEmptyBody =>
@@ -2220,9 +1880,6 @@ class AppStringsEn extends AppStrings {
   String summaryCoachingGap(String seconds) {
     return '+${seconds}s';
   }
-
-  @override
-  String get opportunitiesSeeAll => 'All segments';
 
   @override
   String get lapQualityClean => 'Clean';
@@ -2316,21 +1973,11 @@ class AppStringsEn extends AppStrings {
       'Your record at this layout, whichever session set it';
 
   @override
-  String get deltaReferenceNamedLap => 'Pick a lap';
-
-  @override
-  String get deltaReferenceNamedLapDetail =>
-      'Any other clean lap in this session';
-
-  @override
   String get deltaReferenceFromOtherSession =>
       'This reference comes from an earlier session.';
 
   @override
   String get deltaAxisDistance => 'Distance';
-
-  @override
-  String get deltaAxisDelta => 'Delta';
 
   @override
   String deltaAhead(String delta) {
@@ -2346,12 +1993,6 @@ class AppStringsEn extends AppStrings {
   String get deltaLevel => 'Dead level over the shared distance';
 
   @override
-  String get deltaSpeedSeries => 'Speed';
-
-  @override
-  String get deltaReferenceSpeedSeries => 'Reference';
-
-  @override
   String get deltaMapLegendLap => 'This lap';
 
   @override
@@ -2360,16 +2001,6 @@ class AppStringsEn extends AppStrings {
   @override
   String deltaReadoutAt(String distance) {
     return 'at $distance';
-  }
-
-  @override
-  String deltaDistanceMetres(String value) {
-    return '$value m';
-  }
-
-  @override
-  String deltaDistanceFeet(String value) {
-    return '$value ft';
   }
 
   @override
@@ -2469,9 +2100,6 @@ class AppStringsEn extends AppStrings {
   String get cornerApexConfig => 'The layout\'s apex';
 
   @override
-  String get cornerExitAccel => 'Time accelerating out';
-
-  @override
   String get cornerEntrySpeed => 'Entry';
 
   @override
@@ -2479,12 +2107,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get cornerMinSpeed => 'Apex';
-
-  @override
-  String get cornerMaxLatG => 'Peak lateral';
-
-  @override
-  String get cornerMaxBrakeG => 'Peak braking';
 
   @override
   String cornerGForce(String value) {
@@ -2513,18 +2135,12 @@ class AppStringsEn extends AppStrings {
       'No splits or corners recorded for this layout.';
 
   @override
-  String get segmentsBestBadge => 'Best';
-
-  @override
   String segmentsLapLabel(int number) {
     return 'Lap $number';
   }
 
   @override
   String get historyTitle => 'Your bests';
-
-  @override
-  String get historyAction => 'Your bests';
 
   @override
   String get menuHistory => 'Your bests';
@@ -2540,16 +2156,8 @@ class AppStringsEn extends AppStrings {
   String get historyNoVehicle => 'No vehicle recorded';
 
   @override
-  String get historyNoVehicleDetail => 'Laps without a car are kept separate.';
-
-  @override
   String historyAchieved(String date) {
     return 'Set $date';
-  }
-
-  @override
-  String historyLapNumber(int number) {
-    return 'Lap $number';
   }
 
   @override
@@ -2647,23 +2255,7 @@ class AppStringsEn extends AppStrings {
       'This session has no positioned samples for that channel.';
 
   @override
-  String get traceWholeSession => 'Whole session';
-
-  @override
-  String traceScaleLow(String value) {
-    return '$value low';
-  }
-
-  @override
-  String traceScaleHigh(String value) {
-    return '$value high';
-  }
-
-  @override
   String get analysisMenuTitle => 'Analysis';
-
-  @override
-  String get analysisMenuAction => 'Analysis';
 
   @override
   String get comingSoonLabel => 'Coming soon';
@@ -2682,9 +2274,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsFilterSemantic => 'Filter sessions';
-
-  @override
-  String get summaryBestLapLabel => 'best lap';
 
   @override
   String get summaryAvgSpeed => 'Avg speed';
@@ -2750,15 +2339,6 @@ class AppStringsEn extends AppStrings {
   String get summaryDelete => 'Delete session';
 
   @override
-  String get summaryDeleteFailed =>
-      'Couldn\'t delete this session. It\'s still here.';
-
-  @override
-  String summaryContext(String date, String layout) {
-    return '$date · $layout';
-  }
-
-  @override
   String get scoreBandExcellent => 'Excellent';
 
   @override
@@ -2818,11 +2398,6 @@ class AppStringsEn extends AppStrings {
   @override
   String scoreNoteImprovementFaster(String perLap, String percent) {
     return '${perLap}s faster each lap · $percent faster by the end';
-  }
-
-  @override
-  String scoreFocusPaceLine(String best, String percent) {
-    return 'Best lap $best · $percent off the track reference';
   }
 
   @override
@@ -2992,12 +2567,6 @@ class AppStringsEn extends AppStrings {
   String get lapTimesTitle => 'Lap times';
 
   @override
-  String get lapTimesLaps => 'Laps';
-
-  @override
-  String get lapTimesSectors => 'Sectors';
-
-  @override
   String get lapTimesColumnLap => 'Lap';
 
   @override
@@ -3005,61 +2574,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapTimesColumnDelta => 'Δ best';
-
-  @override
-  String get coachingTitle => 'Coaching';
-
-  @override
-  String coachingSubtitle(int number) {
-    return 'Lap $number, your quickest';
-  }
-
-  @override
-  String coachingToFind(String seconds) {
-    return '${seconds}s to find across the lap';
-  }
-
-  @override
-  String coachingSector(int number) {
-    return 'Sector $number';
-  }
-
-  @override
-  String coachingLoss(String seconds) {
-    return '+${seconds}s';
-  }
-
-  @override
-  String coachingBackingLine(int number, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count clean laps',
-      one: '1 clean lap',
-    );
-    return 'Your best here was on lap $number, over $_temp0.';
-  }
-
-  @override
-  String get coachingNoLoss => 'no time attributed';
-
-  @override
-  String get coachingFootnote =>
-      'Braking is inferred from deceleration, not read from the pedal.';
-
-  @override
-  String get coachingLoading => 'Reading your laps…';
-
-  @override
-  String get coachingEmptyTitle => 'Nothing to analyse yet';
-
-  @override
-  String get coachingEmptyBody => 'No completed laps with telemetry yet.';
-
-  @override
-  String summaryLapCount(int count) {
-    return '$count laps';
-  }
 
   @override
   String tracksConfigCount(int count) {
@@ -3384,9 +2898,6 @@ class AppStringsEn extends AppStrings {
   String layoutDeleteBody(String layout, String track) {
     return '$layout will be removed from $track.';
   }
-
-  @override
-  String get trackYourTrack => 'Your track';
 
   @override
   String get trackCreatedByYou => 'Created by you';
