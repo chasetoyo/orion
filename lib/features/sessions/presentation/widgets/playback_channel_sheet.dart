@@ -19,18 +19,24 @@ import '../../application/playback_channels_controller.dart';
 Future<void> showPlaybackChannelSheet({
   required BuildContext context,
   required List<PlaybackChannel> available,
+  bool forLap = true,
 }) {
   return showRlSheet<void>(
     context: context,
     builder: (BuildContext sheetContext) =>
-        _PlaybackChannelSheet(available: available),
+        _PlaybackChannelSheet(available: available, forLap: forLap),
   );
 }
 
 class _PlaybackChannelSheet extends ConsumerStatefulWidget {
-  const _PlaybackChannelSheet({required this.available});
+  const _PlaybackChannelSheet({required this.available, required this.forLap});
 
   final List<PlaybackChannel> available;
+
+  /// False for a whole lap-less drive. Its map has no mini-sector timing to
+  /// fall back on, and its trace never carries engine channels, so the
+  /// "pair an adapter" note would be wrong even when one was paired.
+  final bool forLap;
 
   @override
   ConsumerState<_PlaybackChannelSheet> createState() =>
@@ -89,15 +95,16 @@ class _PlaybackChannelSheetState extends ConsumerState<_PlaybackChannelSheet> {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
-        for (final PlaybackChannel channel in PlaybackChannel.builtIns)
-          _ChannelToggle(
-            channel: channel,
-            // Colour-matched to the trace, so the sheet doubles as the legend.
-            color: _colorFor(palette, selected, channel),
-            isSelected: selected.contains(channel.id),
-            onTap: () => _toggle(controller, channel),
-          ),
-        if (engine.isEmpty) ...<Widget>[
+        for (final PlaybackChannel channel in widget.available)
+          if (channel.isBuiltIn)
+            _ChannelToggle(
+              channel: channel,
+              // Colour-matched to the trace, so the sheet doubles as the legend.
+              color: _colorFor(palette, selected, channel),
+              isSelected: selected.contains(channel.id),
+              onTap: () => _toggle(controller, channel),
+            ),
+        if (engine.isEmpty && widget.forLap) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           RlNotice(
             message: strings.lapPlaybackNoEngine,
@@ -114,7 +121,9 @@ class _PlaybackChannelSheetState extends ConsumerState<_PlaybackChannelSheet> {
 
         RlSectionHeader(label: strings.lapPlaybackChannelsMap),
         RlListRow(
-          label: strings.lapPlaybackMapNone,
+          label: widget.forLap
+              ? strings.lapPlaybackMapNone
+              : strings.freeDriveMapNone,
           trailing: _Mark(isSelected: mapChannel == null),
           onTap: () => controller.setMapChannel(null),
         ),

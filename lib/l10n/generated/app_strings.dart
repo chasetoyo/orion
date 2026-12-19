@@ -3292,7 +3292,7 @@ abstract class AppStrings {
   /// No description provided for @freeDriveBody.
   ///
   /// In en, this message translates to:
-  /// **'No laps to time, so there is nothing to score against. Here is the drive.'**
+  /// **'No laps, so no driver score. Average speed counts only time spent moving.'**
   String get freeDriveBody;
 
   /// No description provided for @freeDriveDistance.
@@ -3310,8 +3310,44 @@ abstract class AppStrings {
   /// No description provided for @freeDriveAverageSpeed.
   ///
   /// In en, this message translates to:
-  /// **'Average speed'**
+  /// **'Avg moving'**
   String get freeDriveAverageSpeed;
+
+  /// No description provided for @freeDriveReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay drive'**
+  String get freeDriveReplay;
+
+  /// No description provided for @freeDriveReplayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get freeDriveReplayTitle;
+
+  /// No description provided for @freeDriveReplayTimelineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive timeline'**
+  String get freeDriveReplayTimelineLabel;
+
+  /// No description provided for @freeDriveReplayEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to replay'**
+  String get freeDriveReplayEmptyTitle;
+
+  /// No description provided for @freeDriveReplayEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This drive has no recorded position data.'**
+  String get freeDriveReplayEmptyBody;
+
+  /// No description provided for @freeDriveMapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get freeDriveMapNone;
 
   /// No description provided for @opportunitiesSection.
   ///

@@ -1810,7 +1810,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get freeDriveBody =>
-      'No laps to time, so there is nothing to score against. Here is the drive.';
+      'No laps, so no driver score. Average speed counts only time spent moving.';
 
   @override
   String get freeDriveDistance => 'Distance';
@@ -1819,7 +1819,26 @@ class AppStringsEn extends AppStrings {
   String get freeDriveDuration => 'Duration';
 
   @override
-  String get freeDriveAverageSpeed => 'Average speed';
+  String get freeDriveAverageSpeed => 'Avg moving';
+
+  @override
+  String get freeDriveReplay => 'Replay drive';
+
+  @override
+  String get freeDriveReplayTitle => 'Replay';
+
+  @override
+  String get freeDriveReplayTimelineLabel => 'Drive timeline';
+
+  @override
+  String get freeDriveReplayEmptyTitle => 'Nothing to replay';
+
+  @override
+  String get freeDriveReplayEmptyBody =>
+      'This drive has no recorded position data.';
+
+  @override
+  String get freeDriveMapNone => 'None';
 
   @override
   String get opportunitiesSection => 'Where the time is';

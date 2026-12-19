@@ -409,6 +409,31 @@ Map<String, Object?> traceJson({String id = sessionId}) {
   };
 }
 
+/// A free drive's trace: no distance or lap on any point, as Perseus sends a
+/// lap-less session, and a GPS dropout between the third and fourth points.
+Map<String, Object?> driveTraceJson({
+  String id = sessionId,
+  String channel = 'speed',
+  List<double> values = const <double>[0, 40, 74, 30],
+}) {
+  const List<double> elapsed = <double>[0, 60, 120, 600];
+  return <String, Object?>{
+    'session_id': id,
+    'channel': channel,
+    'min': values.reduce((double a, double b) => a < b ? a : b),
+    'max': values.reduce((double a, double b) => a > b ? a : b),
+    'points': <Map<String, Object?>>[
+      for (int i = 0; i < values.length; i++)
+        <String, Object?>{
+          'lat': 39.1 + i * 0.002,
+          'lng': -77.9 + (i.isEven ? 0 : 0.003),
+          'elapsed_s': elapsed[i],
+          'value': values[i],
+        },
+    ],
+  };
+}
+
 /// One personal best, with the names joined in the way `/me/bests` sends them.
 Map<String, Object?> personalBestJson({
   String id = 'pb-1',

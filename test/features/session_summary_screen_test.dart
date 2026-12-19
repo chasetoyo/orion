@@ -4,11 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_times_screen.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_gap_chart.dart';
+import 'package:orion/features/sessions/presentation/widgets/score_summary_card.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -270,20 +273,63 @@ void main() {
       ApiSessionSummary.fromJson(freeDriveSummaryJson()),
     );
 
-    await tester.pumpWidget(host());
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          const <Object?>[],
+          routes: <String, Object?>{'/analysis/trace': driveTraceJson()},
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // The header names the drive; "Unknown track" would read as a sync fault.
     expect(find.text('Free drive'), findsOneWidget);
     expect(find.text('Unknown track'), findsNothing);
-    // Distance, duration, average and top speed — and Control on its own. Four
-    // score slots with three empty is exactly what `no_laps` exists to avoid.
-    expect(find.byType(RlScoreBar), findsOneWidget);
+    // The route, drawn from the trace, stands in for a layout outline.
+    expect(find.byType(DriveRouteMark), findsOneWidget);
+    // Distance leads; duration, average moving and top speed follow. No
+    // scorecard: four score slots with three empty is exactly what `no_laps`
+    // exists to avoid.
     expect(find.text('Distance'), findsOneWidget);
-    expect(find.text('Average speed'), findsOneWidget);
+    expect(find.text('Avg moving'), findsOneWidget);
+    expect(find.byType(ScoreSummaryCard), findsNothing);
     // The server's first-to-last-sample duration, not end minus start.
     expect(find.text('29:06.500'), findsOneWidget);
+    // Control is the one score a drive earns, shown on the app's 0-100 scale.
+    expect(find.text('Control'), findsOneWidget);
+    expect(find.text('68'), findsOneWidget);
+    expect(find.text('Replay drive'), findsOneWidget);
     expect(find.text('Not applicable to a free drive'), findsNothing);
+  });
+
+  testWidgets('a free drive opens its replay', (WidgetTester tester) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        trackName: null,
+        sessionType: SessionType.freeDrive,
+      ),
+    ]);
+    await store.upsertSummary(
+      sessionId,
+      ApiSessionSummary.fromJson(freeDriveSummaryJson()),
+    );
+
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          const <Object?>[],
+          routes: <String, Object?>{'/analysis/trace': driveTraceJson()},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Replay drive'));
+    await tester.tap(find.text('Replay drive'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DriveReplayScreen), findsOneWidget);
   });
 
   testWidgets('an unscored session shows the scoring-in-progress state', (

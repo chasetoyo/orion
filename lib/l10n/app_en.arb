@@ -850,10 +850,16 @@
   "scoreReasonUnknown": "Not enough data for this one",
 
   "freeDriveTitle": "Free drive",
-  "freeDriveBody": "No laps to time, so there is nothing to score against. Here is the drive.",
+  "freeDriveBody": "No laps, so no driver score. Average speed counts only time spent moving.",
   "freeDriveDistance": "Distance",
   "freeDriveDuration": "Duration",
-  "freeDriveAverageSpeed": "Average speed",
+  "freeDriveAverageSpeed": "Avg moving",
+  "freeDriveReplay": "Replay drive",
+  "freeDriveReplayTitle": "Replay",
+  "freeDriveReplayTimelineLabel": "Drive timeline",
+  "freeDriveReplayEmptyTitle": "Nothing to replay",
+  "freeDriveReplayEmptyBody": "This drive has no recorded position data.",
+  "freeDriveMapNone": "None",
 
   "opportunitiesSection": "Where the time is",
   "opportunitiesEmptyBody": "No splits or corners recorded for this layout.",

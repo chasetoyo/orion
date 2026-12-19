@@ -19,6 +19,7 @@ import 'score_drilldowns/control_drilldown.dart';
 import 'score_drilldowns/drilldown_parts.dart';
 import 'score_drilldowns/improvement_drilldown.dart';
 import 'score_drilldowns/pace_drilldown.dart';
+import 'widgets/session_title.dart';
 
 /// One of the four sub-scores, opened up: the figure, the chart it was
 /// measured from, and a paragraph on what it measures.
@@ -56,7 +57,7 @@ class ScoreDrilldownScreen extends ConsumerWidget {
     return RlScaffold(
       appBar: RlAppBar(
         title: ScoreDisplay.label(score, strings),
-        eyebrow: value?.trackName,
+        eyebrow: value == null ? null : sessionTitle(value, strings),
         showBackButton: true,
       ),
       body: switch (summary) {

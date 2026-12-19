@@ -9,6 +9,7 @@ import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
@@ -28,6 +29,7 @@ import '../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../settings/application/units_controller.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
+import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
 import '../application/session_insights_providers.dart';
@@ -37,9 +39,11 @@ import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
 import 'lap_times_screen.dart';
 import 'widgets/coaching_teaser.dart';
+import 'widgets/drive_route_mark.dart';
 import 'widgets/free_drive_card.dart';
 import 'widgets/lap_gap_chart.dart';
 import 'widgets/score_summary_card.dart';
+import 'widgets/session_title.dart';
 import 'widgets/summary_section_header.dart';
 
 /// A session's scored summary: where it was, how quick, and the way in to the
@@ -197,6 +201,7 @@ class _SummaryBody extends ConsumerWidget {
                 // existed still has one.
                 final StoredSessionSummary s when s.isFreeDrive =>
                   FreeDriveCard(
+                    sessionId: sessionId,
                     summary: s,
                     units: units,
                     wallClock: _wallClockOf(session),
@@ -284,7 +289,7 @@ class _SummaryBody extends ConsumerWidget {
     final bool? confirmed = await RlSheet.confirm(
       context: context,
       title: strings.sessionsRemoveSheetTitle,
-      message: strings.sessionsRemoveSheetBody(_sessionTitle(session, strings)),
+      message: strings.sessionsRemoveSheetBody(sessionTitle(session, strings)),
       confirmLabel: strings.sessionsRemoveConfirm,
       cancelLabel: strings.actionCancel,
       isDestructive: true,
@@ -335,20 +340,23 @@ class _Hero extends ConsumerWidget {
             right: 0,
             bottom: 0,
             height: _mapHeight,
-            child: Center(
-              child: TrackLayoutMark(
-                config: ref.watch(
-                  trackConfigsByIdProvider,
-                )[session.trackConfigId],
-                size: _mapWidth,
-                height: _mapHeight,
-                strokeWidth: _line,
-                padding: AppSpacing.md,
-                color: palette.accent,
-                halo: palette.surfaceRaised,
-                dot: palette.ink,
-              ),
-            ),
+            // A free drive has no layout to draw, so it draws where it went.
+            child: (session.summary?.isFreeDrive ?? false)
+                ? _DriveRoute(sessionId: session.id)
+                : Center(
+                    child: TrackLayoutMark(
+                      config: ref.watch(
+                        trackConfigsByIdProvider,
+                      )[session.trackConfigId],
+                      size: _mapWidth,
+                      height: _mapHeight,
+                      strokeWidth: _line,
+                      padding: AppSpacing.md,
+                      color: palette.accent,
+                      halo: palette.surfaceRaised,
+                      dot: palette.ink,
+                    ),
+                  ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -376,6 +384,40 @@ class _Hero extends ConsumerWidget {
   }
 }
 
+/// The drive's route from the speed trace, or nothing while it loads or if it
+/// cannot: the figures below stand on their own.
+class _DriveRoute extends ConsumerWidget {
+  const _DriveRoute({required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ApiSessionTrace? trace = ref
+        .watch(
+          sessionTraceProvider((
+            sessionId: sessionId,
+            channel: TraceChannel.speed,
+            lapNumber: null,
+          )),
+        )
+        .valueOrNull;
+    if (trace == null || trace.points.length < 2) {
+      return const SizedBox.shrink();
+    }
+    final List<double> elapsed = <double>[
+      for (final ApiTracePoint p in trace.points) p.elapsedS,
+    ];
+    return DriveRouteMark(
+      positions: <GeoPoint>[
+        for (final ApiTracePoint p in trace.points) p.position,
+      ],
+      elapsedS: elapsed,
+      maxGapS: dropoutGapS(elapsed),
+    );
+  }
+}
+
 class _Heading extends StatelessWidget {
   const _Heading({required this.session});
 
@@ -399,7 +441,7 @@ class _Heading extends StatelessWidget {
           // Wraps rather than shrinking: the track name is what the page is
           // about.
           child: Text(
-            _sessionTitle(session, strings),
+            sessionTitle(session, strings),
             style: context.typography.headlineMedium,
           ),
         ),
@@ -832,14 +874,4 @@ class _Unscored extends StatelessWidget {
       message: strings.sessionSummaryUnscoredBody(type.phrase(strings)),
     );
   }
-}
-
-/// A drive with no track is named by its discipline. "Unknown track" reads as
-/// a sync fault, and a free drive is not one.
-String _sessionTitle(StoredSession session, AppStrings strings) {
-  final SessionType? type = session.sessionType;
-  return session.trackName ??
-      (type != null && !type.timesLaps
-          ? type.label(strings)
-          : strings.sessionsUnknownTrack);
 }

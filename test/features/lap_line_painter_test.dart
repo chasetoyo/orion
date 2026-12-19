@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/features/sessions/application/lap_analysis.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 
-Widget _lap({required bool closed}) {
+Widget _lap({required bool closed, double? maxGapS}) {
   return Center(
     child: SizedBox(
       width: 200,
@@ -19,6 +19,7 @@ Widget _lap({required bool closed}) {
           neutralColor: const Color(0xFF888888),
           carColor: const Color(0xFF0000FF),
           closed: closed,
+          maxGapS: maxGapS,
         ),
       ),
     ),
@@ -61,5 +62,15 @@ void main() {
           ..line(),
       ),
     );
+  });
+
+  testWidgets('a GPS dropout breaks the line instead of bridging it', (
+    WidgetTester tester,
+  ) async {
+    // Points one second apart; a half-second threshold makes both gaps
+    // dropouts, so no segment is drawn and only the car remains.
+    await tester.pumpWidget(_lap(closed: false, maxGapS: 0.5));
+
+    expect(render(tester), isNot(paints..line()));
   });
 }

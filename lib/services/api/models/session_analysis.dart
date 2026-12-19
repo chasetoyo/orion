@@ -634,7 +634,11 @@ enum TraceChannel {
   /// Absolute lateral G. **Means nothing without frame alignment** — check
   /// the g-g response's `aligned` before offering it as an explanation of
   /// anything.
-  latG('lat_g');
+  latG('lat_g'),
+
+  /// Signed longitudinal G, braking negative. Same alignment caveat as
+  /// [latG].
+  longG('long_g');
 
   const TraceChannel(this.apiValue);
 
