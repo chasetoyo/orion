@@ -1810,7 +1810,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get freeDriveBody =>
-      'No laps, so no driver score. Average speed counts only time spent moving.';
+      'No laps on a free drive, so there is no driver score. Average speed counts only time spent moving.';
 
   @override
   String get freeDriveDistance => 'Distance';
@@ -1839,6 +1839,28 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get freeDriveMapNone => 'None';
+
+  @override
+  String get freeDriveDriven => 'driven';
+
+  @override
+  String get freeDriveMapOverlay => 'Map overlay';
+
+  @override
+  String freeDriveChannelCount(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String freeDriveTimeRange(String start, String end) {
+    return '$start to $end';
+  }
+
+  @override
+  String get unitMilesShort => 'mi';
+
+  @override
+  String get unitKilometresShort => 'km';
 
   @override
   String get opportunitiesSection => 'Where the time is';

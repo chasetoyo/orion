@@ -13,8 +13,8 @@ import 'package:orion/services/api/models/session_analysis.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
-import 'package:orion/widgets/rl_channel_chart.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_glyph.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
@@ -136,12 +136,17 @@ void main() {
 
       expect(find.text('Replay'), findsOneWidget);
       expect(find.text('Free drive'), findsOneWidget);
-      // Three channels, three traces on one chart, three readouts.
-      expect(find.byType(RlChannelChart), findsOneWidget);
-      final RlChannelChart chart = tester.widget(find.byType(RlChannelChart));
-      expect(chart.series, hasLength(3));
+      // Three channels, three stacked lanes, each named over its own trace.
+      expect(find.text('Speed'), findsOneWidget);
+      expect(find.text('Lateral G'), findsOneWidget);
+      expect(find.text('Longitudinal G'), findsOneWidget);
       // Nothing plays until asked: a drive is not one lap.
-      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.play,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the channel sheet offers only what the trace carries', (
@@ -149,13 +154,20 @@ void main() {
     ) async {
       await tester.pumpWidget(host(driveTraceJson()));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.tap(find.bySemanticsLabel('Channels'));
       await tester.pumpAndSettle();
 
       expect(find.text('Lateral G'), findsWidgets);
-      // Altitude is not on the trace, and a lap's mini-sector choice and
+      // Altitude is not on the trace, so it is listed but dimmed; a lap's
+      // mini-sector choice and
       // adapter note have no meaning on a drive with no laps.
-      expect(find.text('Altitude'), findsNothing);
+      expect(
+        find.ancestor(
+          of: find.text('Altitude'),
+          matching: find.byType(Opacity),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Lap time'), findsNothing);
       expect(find.text('None'), findsOneWidget);
       expect(find.textContaining('OBD-II'), findsNothing);

@@ -29,4 +29,12 @@ abstract final class DateFormatting {
   /// sessions.
   static String monthYear(DateTime date, String localeName) =>
       DateFormat.yMMMM(localeName).format(date);
+
+  /// Time of day to the minute — "10:41". When a drive began and ended.
+  static String clockTime(DateTime time, String localeName) =>
+      DateFormat.Hm(localeName).format(time);
+
+  /// Time of day to the second — "10:47:05". Where a replay's playhead is.
+  static String clockTimeSeconds(DateTime time, String localeName) =>
+      DateFormat.Hms(localeName).format(time);
 }

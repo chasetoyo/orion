@@ -5,6 +5,8 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
+import '../../../../widgets/rl_button.dart';
+import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_pressable.dart';
@@ -63,6 +65,10 @@ class _PlaybackChannelSheetState extends ConsumerState<_PlaybackChannelSheet> {
       for (final PlaybackChannel channel in widget.available)
         if (!channel.isBuiltIn) channel,
     ];
+
+    if (!widget.forLap) {
+      return _driveSheet(context, selected, mapChannel, controller);
+    }
 
     return RlSheet(
       title: strings.lapPlaybackChannelsTitle,
@@ -137,6 +143,132 @@ class _PlaybackChannelSheetState extends ConsumerState<_PlaybackChannelSheet> {
     );
   }
 
+  /// A drive's sheet: the map overlay first, since a drive has no timing to
+  /// paint the line with otherwise, then presets and up to three lanes, each
+  /// in its lane's own colour.
+  Widget _driveSheet(
+    BuildContext context,
+    List<String> selected,
+    String? mapChannel,
+    PlaybackChannelsController controller,
+  ) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    const List<String> overlayOrder = <String>[
+      PlaybackChannel.speedId,
+      PlaybackChannel.lateralGId,
+      PlaybackChannel.longitudinalGId,
+    ];
+    final List<PlaybackChannel> overlays = <PlaybackChannel>[
+      for (final String id in overlayOrder)
+        ...widget.available.where((PlaybackChannel c) => c.id == id),
+      ...widget.available.where(
+        (PlaybackChannel c) => !overlayOrder.contains(c.id),
+      ),
+    ];
+    final Set<String> availableIds = <String>{
+      for (final PlaybackChannel c in widget.available) c.id,
+    };
+
+    return RlSheet(
+      title: strings.lapPlaybackChannelsTitle,
+      actions: <Widget>[
+        RlButton(
+          label: strings.actionDone,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+      children: <Widget>[
+        RlSectionHeader(label: strings.freeDriveMapOverlay),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: <Widget>[
+            for (final PlaybackChannel channel in overlays)
+              RlChip(
+                label: channel.label,
+                selected: mapChannel == channel.id,
+                onTap: () => controller.setMapChannel(channel.id),
+              ),
+            RlChip(
+              label: strings.freeDriveMapNone,
+              selected: mapChannel == null,
+              onTap: () => controller.setMapChannel(null),
+            ),
+          ],
+        ),
+        RlSectionHeader(label: strings.lapPlaybackPresets),
+        for (final PlaybackPreset preset in PlaybackPreset.all)
+          _PresetRow(
+            label: _presetLabel(strings, preset),
+            channels: _presetChannels(preset),
+            isSelected: controller.matches(preset),
+            isAvailable: preset.isAvailableIn(widget.available),
+            onTap: () {
+              setState(() => _refused = false);
+              controller.applyPreset(preset, widget.available);
+            },
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xs,
+            AppSpacing.section,
+            AppSpacing.xs,
+            AppSpacing.sm + AppSpacing.xxs,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: <Widget>[
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    strings.lapPlaybackChannelsCustom,
+                    style: context.typography.labelMedium,
+                  ),
+                ),
+              ),
+              Text(
+                strings.freeDriveChannelCount(
+                  selected.where(availableIds.contains).length,
+                  PlaybackChannel.maxSelected,
+                ),
+                style: context.typography.bodySmall?.copyWith(
+                  color: palette.inkMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_refused) ...<Widget>[
+          RlNotice(
+            message: strings.lapPlaybackChannelsFull,
+            tone: RlNoticeTone.info,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        for (final PlaybackChannel channel in PlaybackChannel.builtIns)
+          if (availableIds.contains(channel.id))
+            _ChannelToggle(
+              channel: channel,
+              color: driveChannelColor(palette, channel.id),
+              isSelected: selected.contains(channel.id),
+              onTap: () => _toggle(controller, channel),
+            )
+          else
+            Opacity(
+              opacity: 0.4,
+              child: RlListRow(
+                label: channel.label,
+                value: strings.lapPlaybackPresetUnavailable,
+                trailing: const _Mark(isSelected: false),
+              ),
+            ),
+      ],
+    );
+  }
+
   Future<void> _toggle(
     PlaybackChannelsController controller,
     PlaybackChannel channel,
@@ -185,6 +317,19 @@ class _PlaybackChannelSheetState extends ConsumerState<_PlaybackChannelSheet> {
     if (index < 0) return null;
     return palette.channelSeries[index % palette.channelSeries.length];
   }
+}
+
+/// A channel's colour on a drive replay, wherever it appears: lane, swatch and
+/// tick. Fixed per channel rather than per slot, so Speed is the same colour
+/// whichever lanes sit beside it.
+Color driveChannelColor(AppPalette palette, String channelId) {
+  return switch (channelId) {
+    PlaybackChannel.speedId => palette.ink,
+    PlaybackChannel.longitudinalGId => palette.channelSeries[2],
+    PlaybackChannel.lateralGId => palette.channelSeries[0],
+    PlaybackChannel.altitudeId => palette.inkMuted,
+    _ => palette.channelSeries[1],
+  };
 }
 
 /// A preset, with the channels it plots spelled out underneath.

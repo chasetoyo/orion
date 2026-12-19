@@ -291,11 +291,12 @@ void main() {
     // Distance leads; duration, average moving and top speed follow. No
     // scorecard: four score slots with three empty is exactly what `no_laps`
     // exists to avoid.
-    expect(find.text('Distance'), findsOneWidget);
+    expect(find.text('driven'), findsOneWidget);
     expect(find.text('Avg moving'), findsOneWidget);
     expect(find.byType(ScoreSummaryCard), findsNothing);
-    // The server's first-to-last-sample duration, not end minus start.
-    expect(find.text('29:06.500'), findsOneWidget);
+    // The server's first-to-last-sample duration, not end minus start, to
+    // the second: milliseconds are noise on a half-hour drive.
+    expect(find.text('29:06'), findsOneWidget);
     // Control is the one score a drive earns, shown on the app's 0-100 scale.
     expect(find.text('Control'), findsOneWidget);
     expect(find.text('68'), findsOneWidget);

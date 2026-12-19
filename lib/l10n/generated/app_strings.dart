@@ -3292,7 +3292,7 @@ abstract class AppStrings {
   /// No description provided for @freeDriveBody.
   ///
   /// In en, this message translates to:
-  /// **'No laps, so no driver score. Average speed counts only time spent moving.'**
+  /// **'No laps on a free drive, so there is no driver score. Average speed counts only time spent moving.'**
   String get freeDriveBody;
 
   /// No description provided for @freeDriveDistance.
@@ -3348,6 +3348,42 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'None'**
   String get freeDriveMapNone;
+
+  /// No description provided for @freeDriveDriven.
+  ///
+  /// In en, this message translates to:
+  /// **'driven'**
+  String get freeDriveDriven;
+
+  /// No description provided for @freeDriveMapOverlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Map overlay'**
+  String get freeDriveMapOverlay;
+
+  /// No description provided for @freeDriveChannelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String freeDriveChannelCount(int count, int max);
+
+  /// No description provided for @freeDriveTimeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String freeDriveTimeRange(String start, String end);
+
+  /// No description provided for @unitMilesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'mi'**
+  String get unitMilesShort;
+
+  /// No description provided for @unitKilometresShort.
+  ///
+  /// In en, this message translates to:
+  /// **'km'**
+  String get unitKilometresShort;
 
   /// No description provided for @opportunitiesSection.
   ///

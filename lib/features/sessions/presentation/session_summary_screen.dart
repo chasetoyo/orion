@@ -328,20 +328,25 @@ class _Hero extends ConsumerWidget {
   static const double _mapHeight = 180;
   static const double _line = 2.5;
 
+  // A route is an open line with room around it, not a layout filling the box.
+  static const double _driveHeight = 240;
+  static const double _driveMapHeight = 170;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
+    final bool freeDrive = session.summary?.isFreeDrive ?? false;
     return SizedBox(
-      height: _height,
+      height: freeDrive ? _driveHeight : _height,
       child: Stack(
         children: <Widget>[
           Positioned(
             left: 0,
             right: 0,
-            bottom: 0,
-            height: _mapHeight,
+            top: _height - _mapHeight,
+            height: freeDrive ? _driveMapHeight : _mapHeight,
             // A free drive has no layout to draw, so it draws where it went.
-            child: (session.summary?.isFreeDrive ?? false)
+            child: freeDrive
                 ? _DriveRoute(sessionId: session.id)
                 : Center(
                     child: TrackLayoutMark(
@@ -428,7 +433,10 @@ class _Heading extends StatelessWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final DateTime? started = session.startedAt;
-    final String? layout = session.configName;
+    // A free drive has no layout; when it ran is what tells one from another.
+    final String? layout = (session.summary?.isFreeDrive ?? false)
+        ? _timeRange(session, strings)
+        : session.configName;
     final String? date = started == null
         ? null
         : DateFormatting.dayOfWeekDate(started, strings.localeName);
@@ -457,6 +465,16 @@ class _Heading extends StatelessWidget {
       ],
     );
   }
+}
+
+String? _timeRange(StoredSession session, AppStrings strings) {
+  final DateTime? start = session.startedAt;
+  final DateTime? end = session.endedAt;
+  if (start == null || end == null) return null;
+  return strings.freeDriveTimeRange(
+    DateFormatting.clockTime(start.toLocal(), strings.localeName),
+    DateFormatting.clockTime(end.toLocal(), strings.localeName),
+  );
 }
 
 /// The session's six figures, as a filled card of two columns,

@@ -25,21 +25,19 @@ class DriveRouteMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TrackProjection? projection = TrackProjection.forPoints(positions);
-    if (projection == null || positions.length < 2) {
-      return const SizedBox.shrink();
-    }
+    final List<Offset>? points = projectRoute(positions);
+    if (points == null) return const SizedBox.shrink();
     final AppPalette palette = context.palette;
     return CustomPaint(
       size: Size.infinite,
-      painter: _RoutePainter(
-        points: <Offset>[
-          for (final GeoPoint p in positions) projection.project(p),
-        ],
+      painter: DriveRoutePainter(
+        points: points,
         elapsedS: elapsedS,
         maxGapS: maxGapS,
-        line: palette.accent,
+        padding: 34,
         halo: palette.surfaceRaised,
+        line: palette.accent,
+        lineWidth: 2.5,
         mark: palette.ink,
         background: palette.canvas,
       ),
@@ -47,31 +45,56 @@ class DriveRouteMark extends StatelessWidget {
   }
 }
 
-class _RoutePainter extends CustomPainter {
-  const _RoutePainter({
+/// The route in the projection's plane, or null when there is no route.
+List<Offset>? projectRoute(List<GeoPoint> positions) {
+  final TrackProjection? projection = TrackProjection.forPoints(positions);
+  if (projection == null || positions.length < 2) return null;
+  return <Offset>[for (final GeoPoint p in positions) projection.project(p)];
+}
+
+/// A drive's route fitted to its box: halo, line, start ring and end dot.
+///
+/// The replay adds to it: [pointColors] paints the route by a channel, and a
+/// car at [carIndex] + [carFraction], with the line driven so far in [car]
+/// when nothing paints it.
+class DriveRoutePainter extends CustomPainter {
+  const DriveRoutePainter({
     required this.points,
     required this.elapsedS,
     required this.maxGapS,
-    required this.line,
+    required this.padding,
     required this.halo,
+    required this.line,
+    required this.lineWidth,
     required this.mark,
     required this.background,
+    this.pointColors,
+    this.carIndex,
+    this.carFraction = 0,
+    this.car,
   });
 
   final List<Offset> points;
   final List<double> elapsedS;
   final double maxGapS;
-  final Color line;
+  final double padding;
   final Color halo;
+  final Color line;
+  final double lineWidth;
   final Color mark;
   final Color background;
+  final List<Color>? pointColors;
+  final int? carIndex;
+  final double carFraction;
+  final Color? car;
 
-  static const double _padding = 24;
+  bool _gapBefore(int i) =>
+      i < elapsedS.length && elapsedS[i] - elapsedS[i - 1] > maxGapS;
 
   @override
   void paint(Canvas canvas, Size size) {
     // Fit the route's own bounds to the box rather than the projection's unit
-    // square, so a long, flat drive uses the hero's full width.
+    // square, so a long, flat drive uses the box's full width.
     double minX = double.infinity;
     double minY = double.infinity;
     double maxX = double.negativeInfinity;
@@ -82,8 +105,8 @@ class _RoutePainter extends CustomPainter {
       minY = math.min(minY, p.dy);
       maxY = math.max(maxY, p.dy);
     }
-    final double w = size.width - _padding * 2;
-    final double h = size.height - _padding * 2;
+    final double w = size.width - padding * 2;
+    final double h = size.height - padding * 2;
     final double spanX = math.max(maxX - minX, 1e-9);
     final double spanY = math.max(maxY - minY, 1e-9);
     final double scale = math.min(w / spanX, h / spanY);
@@ -94,12 +117,15 @@ class _RoutePainter extends CustomPainter {
     );
     Offset at(Offset p) => origin + p * scale;
 
-    final Path path = Path()..moveTo(at(points.first).dx, at(points.first).dy);
-    for (int i = 1; i < points.length; i++) {
-      final Offset p = at(points[i]);
-      final bool gap =
-          i < elapsedS.length && elapsedS[i] - elapsedS[i - 1] > maxGapS;
-      gap ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    Path pathTo(int last, [Offset? end]) {
+      final Path path = Path()
+        ..moveTo(at(points.first).dx, at(points.first).dy);
+      for (int i = 1; i <= last; i++) {
+        final Offset p = at(points[i]);
+        _gapBefore(i) ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      }
+      if (end != null) path.lineTo(end.dx, end.dy);
+      return path;
     }
 
     Paint stroke(Color color, double width) => Paint()
@@ -110,8 +136,30 @@ class _RoutePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     canvas
-      ..drawPath(path, stroke(halo, 14))
-      ..drawPath(path, stroke(line, 2.5));
+      ..drawPath(pathTo(points.length - 1), stroke(halo, 14))
+      ..drawPath(pathTo(points.length - 1), stroke(line, lineWidth));
+
+    final List<Color>? colors = pointColors;
+    if (colors != null && colors.length == points.length) {
+      for (int i = 1; i < points.length; i++) {
+        if (_gapBefore(i)) continue;
+        canvas.drawLine(
+          at(points[i - 1]),
+          at(points[i]),
+          stroke(colors[i - 1], 4),
+        );
+      }
+    }
+
+    final int? index = carIndex;
+    Offset? carAt;
+    if (index != null) {
+      final int next = math.min(index + 1, points.length - 1);
+      carAt = Offset.lerp(at(points[index]), at(points[next]), carFraction);
+      if (colors == null && car != null) {
+        canvas.drawPath(pathTo(index, carAt), stroke(car!, 4));
+      }
+    }
 
     final Offset start = at(points.first);
     final Offset end = at(points.last);
@@ -119,9 +167,21 @@ class _RoutePainter extends CustomPainter {
       ..drawCircle(start, 5, Paint()..color = background)
       ..drawCircle(start, 5, stroke(mark, 2))
       ..drawCircle(end, 5, Paint()..color = mark);
+
+    if (carAt != null && car != null) {
+      canvas
+        ..drawCircle(carAt, 14, Paint()..color = car!.withValues(alpha: 0.22))
+        ..drawCircle(carAt, 7, Paint()..color = car!)
+        ..drawCircle(carAt, 7, stroke(background, 2.5));
+    }
   }
 
   @override
-  bool shouldRepaint(_RoutePainter old) =>
-      old.points != points || old.line != line || old.mark != mark;
+  bool shouldRepaint(DriveRoutePainter old) =>
+      old.points != points ||
+      old.line != line ||
+      old.mark != mark ||
+      old.pointColors != pointColors ||
+      old.carIndex != carIndex ||
+      old.carFraction != carFraction;
 }
