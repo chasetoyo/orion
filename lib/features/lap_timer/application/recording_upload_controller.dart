@@ -145,7 +145,11 @@ class RecordingUploadController extends Notifier<bool> {
   ///
   /// `lapCount` excludes the out-lap, matching how the backend scores, so a
   /// drive that only ever left the pits counts as zero here — which is right.
-  static bool _isLapless(RecordedSession recording) => recording.lapCount < 1;
+  ///
+  /// Only a timed discipline can be lapless. A free drive has no laps by
+  /// definition, and its samples are the whole session.
+  static bool _isLapless(RecordedSession recording) =>
+      recording.sessionType.timesLaps && recording.lapCount < 1;
 
   /// Gives up on a recording and deletes it.
   Future<void> discard(String recordingId) =>
