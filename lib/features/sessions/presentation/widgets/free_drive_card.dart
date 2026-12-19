@@ -47,11 +47,6 @@ class FreeDriveCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          strings.freeDriveTitle,
-          style: context.typography.titleMedium?.copyWith(color: palette.ink),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
           strings.freeDriveBody,
           style: context.typography.bodyMedium?.copyWith(
             color: palette.inkMuted,
@@ -64,7 +59,7 @@ class FreeDriveCard extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: AppSpacing.md,
           mainAxisSpacing: AppSpacing.md,
-          childAspectRatio: 1.7,
+          childAspectRatio: 1.4,
           children: <Widget>[
             RlStatTile(
               icon: Icons.straighten_rounded,

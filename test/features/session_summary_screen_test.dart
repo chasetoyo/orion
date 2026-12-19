@@ -258,6 +258,13 @@ void main() {
   testWidgets('a free drive gets its own card, not a scorecard with blanks', (
     WidgetTester tester,
   ) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        trackName: null,
+        sessionType: SessionType.freeDrive,
+      ),
+    ]);
     await store.upsertSummary(
       sessionId,
       ApiSessionSummary.fromJson(freeDriveSummaryJson()),
@@ -266,7 +273,9 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
+    // The header names the drive; "Unknown track" would read as a sync fault.
     expect(find.text('Free drive'), findsOneWidget);
+    expect(find.text('Unknown track'), findsNothing);
     // Distance, duration, average and top speed — and Control on its own. Four
     // score slots with three empty is exactly what `no_laps` exists to avoid.
     expect(find.byType(RlScoreBar), findsOneWidget);

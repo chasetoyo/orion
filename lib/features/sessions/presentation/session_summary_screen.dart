@@ -284,9 +284,7 @@ class _SummaryBody extends ConsumerWidget {
     final bool? confirmed = await RlSheet.confirm(
       context: context,
       title: strings.sessionsRemoveSheetTitle,
-      message: strings.sessionsRemoveSheetBody(
-        session.trackName ?? strings.sessionsUnknownTrack,
-      ),
+      message: strings.sessionsRemoveSheetBody(_sessionTitle(session, strings)),
       confirmLabel: strings.sessionsRemoveConfirm,
       cancelLabel: strings.actionCancel,
       isDestructive: true,
@@ -401,7 +399,7 @@ class _Heading extends StatelessWidget {
           // Wraps rather than shrinking: the track name is what the page is
           // about.
           child: Text(
-            session.trackName ?? strings.sessionsUnknownTrack,
+            _sessionTitle(session, strings),
             style: context.typography.headlineMedium,
           ),
         ),
@@ -834,4 +832,14 @@ class _Unscored extends StatelessWidget {
       message: strings.sessionSummaryUnscoredBody(type.phrase(strings)),
     );
   }
+}
+
+/// A drive with no track is named by its discipline. "Unknown track" reads as
+/// a sync fault, and a free drive is not one.
+String _sessionTitle(StoredSession session, AppStrings strings) {
+  final SessionType? type = session.sessionType;
+  return session.trackName ??
+      (type != null && !type.timesLaps
+          ? type.label(strings)
+          : strings.sessionsUnknownTrack);
 }
