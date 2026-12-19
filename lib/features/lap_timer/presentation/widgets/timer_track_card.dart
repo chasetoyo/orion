@@ -96,7 +96,7 @@ class _Identity extends ConsumerWidget {
       children: <Widget>[
         TrackLayoutMark(
           config: track.config,
-          size: 112,
+          size: 96,
           height: 84,
           strokeWidth: 2.6,
           padding: AppSpacing.sm,
@@ -107,20 +107,11 @@ class _Identity extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Flexible(
-                    child: Text(
-                      track.track.name,
-                      style: context.typography.titleMedium,
-                    ),
-                  ),
-                  if (timerTrack.isSuggestion) ...<Widget>[
-                    const SizedBox(width: AppSpacing.sm),
-                    RlChip.static(label: strings.timerTrackSuggested),
-                  ],
-                ],
-              ),
+              Text(track.track.name, style: context.typography.titleMedium),
+              if (timerTrack.isSuggestion) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                RlChip.static(label: strings.timerTrackSuggested),
+              ],
               const SizedBox(height: AppSpacing.xxs),
               Text(
                 <String>[

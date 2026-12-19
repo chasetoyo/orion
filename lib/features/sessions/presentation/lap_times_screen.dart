@@ -157,7 +157,10 @@ class _LapRow extends StatelessWidget {
     // information.
     final int? lapMs = lap.durationMs;
     final int? bestMs = best?.durationMs;
-    final String? delta = (!isBest && lapMs != null && bestMs != null)
+    // Not for the out lap: it starts from rest, so a gap to the best is noise,
+    // and can even come out negative.
+    final String? delta =
+        (!isBest && !lap.isOutLap && lapMs != null && bestMs != null)
         ? '+${((lapMs - bestMs) / 1000).toStringAsFixed(3)}'
         : null;
     // Red where the gap is 1.5% or more — the same line the chart draws —
@@ -185,7 +188,7 @@ class _LapRow extends StatelessWidget {
           SizedBox(
             width: 38,
             child: Text(
-              lap.isOutLap ? strings.sessionSummaryOutLap : '${lap.lapNumber}',
+              '${lap.lapNumber}',
               style: context.typography.bodyMedium?.copyWith(
                 color: palette.inkMuted,
               ),

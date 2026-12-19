@@ -3418,37 +3418,37 @@ abstract class AppStrings {
   /// No description provided for @lapQualityCleanBody.
   ///
   /// In en, this message translates to:
-  /// **'A representative flying lap. Everything comparative is measured on these.'**
+  /// **'A normal lap. Comparisons use these.'**
   String get lapQualityCleanBody;
 
   /// No description provided for @lapQualityOutBody.
   ///
   /// In en, this message translates to:
-  /// **'Lap 0, or a lap that started from rest.'**
+  /// **'Started from rest.'**
   String get lapQualityOutBody;
 
   /// No description provided for @lapQualityInBody.
   ///
   /// In en, this message translates to:
-  /// **'Never closed by a finish-line crossing — whatever happened between the last crossing and the timer stopping.'**
+  /// **'Never crossed the finish line.'**
   String get lapQualityInBody;
 
   /// No description provided for @lapQualityTrafficBody.
   ///
   /// In en, this message translates to:
-  /// **'Slow in one or two segments and normal elsewhere: lost to something other than the driving.'**
+  /// **'Slowed by something other than your driving.'**
   String get lapQualityTrafficBody;
 
   /// No description provided for @lapQualityIncidentBody.
   ///
   /// In en, this message translates to:
-  /// **'A segment far slower than the rest, with a speed collapse inside it — a spin or an off.'**
+  /// **'A spin or an off.'**
   String get lapQualityIncidentBody;
 
   /// No description provided for @lapQualityInvalidBody.
   ///
   /// In en, this message translates to:
-  /// **'The telemetry on this lap can\'t be trusted.'**
+  /// **'The data on this lap can\'t be trusted.'**
   String get lapQualityInvalidBody;
 
   /// No description provided for @lapQualityUnclassifiedBody.

@@ -1908,27 +1908,23 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get lapQualityCleanBody =>
-      'A representative flying lap. Everything comparative is measured on these.';
+  String get lapQualityCleanBody => 'A normal lap. Comparisons use these.';
 
   @override
-  String get lapQualityOutBody => 'Lap 0, or a lap that started from rest.';
+  String get lapQualityOutBody => 'Started from rest.';
 
   @override
-  String get lapQualityInBody =>
-      'Never closed by a finish-line crossing — whatever happened between the last crossing and the timer stopping.';
+  String get lapQualityInBody => 'Never crossed the finish line.';
 
   @override
   String get lapQualityTrafficBody =>
-      'Slow in one or two segments and normal elsewhere: lost to something other than the driving.';
+      'Slowed by something other than your driving.';
 
   @override
-  String get lapQualityIncidentBody =>
-      'A segment far slower than the rest, with a speed collapse inside it — a spin or an off.';
+  String get lapQualityIncidentBody => 'A spin or an off.';
 
   @override
-  String get lapQualityInvalidBody =>
-      'The telemetry on this lap can\'t be trusted.';
+  String get lapQualityInvalidBody => 'The data on this lap can\'t be trusted.';
 
   @override
   String get lapQualityUnclassifiedBody => 'Not judged yet.';

@@ -208,7 +208,18 @@ class _SummaryBody extends ConsumerWidget {
                 ),
               },
               if (scored) ...<Widget>[
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.xxl),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    context.strings.summaryDriverScore,
+                    style: context.typography.titleLarge?.copyWith(
+                      fontSize: 22,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 ScoreSummaryCard(sessionId: sessionId, summary: summary),
                 // Each section brings its own gap, so one that has
                 // nothing to show leaves no hole behind it.
@@ -309,9 +320,9 @@ class _Hero extends ConsumerWidget {
   final StoredSession session;
   final VoidCallback onMore;
 
-  static const double _height = 200;
+  static const double _height = 230;
   static const double _mapWidth = 360;
-  static const double _mapHeight = 150;
+  static const double _mapHeight = 180;
   static const double _line = 2.5;
 
   @override
@@ -334,7 +345,7 @@ class _Hero extends ConsumerWidget {
                 size: _mapWidth,
                 height: _mapHeight,
                 strokeWidth: _line,
-                padding: AppSpacing.xl,
+                padding: AppSpacing.md,
                 color: palette.accent,
                 halo: palette.surfaceRaised,
                 dot: palette.ink,

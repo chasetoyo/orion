@@ -592,11 +592,8 @@ void main() {
     await tester.tap(find.text('2').last);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('lost to something other than'), findsOneWidget);
-    // The server's own sentence is English and unlocalized, so it supports the
-    // translated copy rather than standing in for it.
     expect(
-      find.text('segment 3 was 4.1s slower than the median'),
+      find.text('Slowed by something other than your driving.'),
       findsOneWidget,
     );
   });

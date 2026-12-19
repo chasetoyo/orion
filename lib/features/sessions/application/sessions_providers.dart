@@ -404,11 +404,14 @@ sessionLapSamplesProvider = FutureProvider.autoDispose
         key.sessionId,
         key.lapNumber,
       );
-      if (cached.isNotEmpty) return cached;
+      // Exactly one page is a lap an older build cut short, so refetch it.
+      if (cached.isNotEmpty && cached.length != SessionsApi.samplePageSize) {
+        return cached;
+      }
 
       final Result<List<ApiTelemetrySample>> result = await ref
           .watch(sessionsApiProvider)
-          .samples(key.sessionId, lap: key.lapNumber);
+          .allSamples(key.sessionId, lap: key.lapNumber);
       switch (result) {
         case Ok<List<ApiTelemetrySample>>(
           :final List<ApiTelemetrySample> value,

@@ -70,7 +70,7 @@ class SessionRow extends ConsumerWidget {
       padding: EdgeInsets.only(
         left: AppSpacing.gutter,
         right: AppSpacing.gutter,
-        bottom: filled ? AppSpacing.sm : 0,
+        bottom: filled ? AppSpacing.md : 0,
       ),
       child: RlPressable(
         onPressed: onTap,
@@ -101,13 +101,13 @@ class SessionRow extends ConsumerWidget {
                 // and the accent is kept for the things that can be tapped.
                 TrackLayoutMark(
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 84,
+                  size: 72,
                   height: 64,
                   strokeWidth: 2.6,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,
                 ),
-              if (pending || showLayout) const SizedBox(width: AppSpacing.lg),
+              if (pending || showLayout) const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,7 +122,7 @@ class SessionRow extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.lg),
+              const SizedBox(width: AppSpacing.md),
               _Trailing(listing: listing, bestLap: _bestLap),
             ],
           ),
@@ -252,7 +252,7 @@ class _PendingMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Container(
-      width: 84,
+      width: 72,
       height: 64,
       decoration: BoxDecoration(
         color: palette.surfaceRaised,

@@ -898,12 +898,12 @@
   "@lapQualitySheetTitle": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "lapQualityCleanBody": "A representative flying lap. Everything comparative is measured on these.",
-  "lapQualityOutBody": "Lap 0, or a lap that started from rest.",
-  "lapQualityInBody": "Never closed by a finish-line crossing — whatever happened between the last crossing and the timer stopping.",
-  "lapQualityTrafficBody": "Slow in one or two segments and normal elsewhere: lost to something other than the driving.",
-  "lapQualityIncidentBody": "A segment far slower than the rest, with a speed collapse inside it — a spin or an off.",
-  "lapQualityInvalidBody": "The telemetry on this lap can't be trusted.",
+  "lapQualityCleanBody": "A normal lap. Comparisons use these.",
+  "lapQualityOutBody": "Started from rest.",
+  "lapQualityInBody": "Never crossed the finish line.",
+  "lapQualityTrafficBody": "Slowed by something other than your driving.",
+  "lapQualityIncidentBody": "A spin or an off.",
+  "lapQualityInvalidBody": "The data on this lap can't be trusted.",
   "lapQualityUnclassifiedBody": "Not judged yet.",
 
   "deltaTitle": "Lap comparison",

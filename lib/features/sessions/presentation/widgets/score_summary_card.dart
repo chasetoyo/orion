@@ -114,7 +114,6 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
 
     return Padding(
@@ -153,14 +152,6 @@ class _Hero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  strings.summaryDriverScore,
-                  style: context.typography.bodyMedium?.copyWith(
-                    fontSize: 14,
-                    color: palette.inkMuted,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
                 Text(
                   headline,
                   style: context.typography.titleMedium?.copyWith(
