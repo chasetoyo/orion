@@ -59,6 +59,7 @@ void main() {
       expect(value.scorePace, 6.4);
       expect(value.scoreConsistency, 7.9);
       expect(value.scoreControl, 7.1);
+      expect(value.scoreExecution, 8.2);
       expect(value.scoreImprovement, 5.9);
       expect(value.scoreConfidence, 0.71);
       expect(value.paceReferenceMs, 86300);

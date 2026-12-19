@@ -99,6 +99,7 @@ Map<String, Object?> summaryJson({
     'score_pace': 6.4,
     'score_consistency': 7.9,
     'score_control': 7.1,
+    'score_execution': 8.2,
     'control_grip_score': 6.2,
     'control_smooth_score': 8.45,
     'score_improvement': 5.9,

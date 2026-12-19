@@ -325,6 +325,7 @@ class ApiSessionSummary {
     this.scorePace,
     this.scoreConsistency,
     this.scoreControl,
+    this.scoreExecution,
     this.controlGripScore,
     this.controlSmoothScore,
     this.scoreImprovement,
@@ -356,6 +357,7 @@ class ApiSessionSummary {
       scorePace: json.doubleOrNull('score_pace'),
       scoreConsistency: json.doubleOrNull('score_consistency'),
       scoreControl: json.doubleOrNull('score_control'),
+      scoreExecution: json.doubleOrNull('score_execution'),
       controlGripScore: json.doubleOrNull('control_grip_score'),
       controlSmoothScore: json.doubleOrNull('control_smooth_score'),
       scoreImprovement: json.doubleOrNull('score_improvement'),
@@ -416,6 +418,10 @@ class ApiSessionSummary {
   final double? scorePace;
   final double? scoreConsistency;
   final double? scoreControl;
+
+  /// How near the best clean lap came to the theoretical best, 0-10. Read
+  /// from the wire only; not cached or shown yet.
+  final double? scoreExecution;
   final double? scoreImprovement;
   final double? scoreOverall;
 
