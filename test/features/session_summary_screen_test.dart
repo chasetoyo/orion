@@ -267,11 +267,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Free drive'), findsOneWidget);
-    // Distance, duration, top speed, peak G — and Control on its own. Four
+    // Distance, duration, average and top speed — and Control on its own. Four
     // score slots with three empty is exactly what `no_laps` exists to avoid.
     expect(find.byType(RlScoreBar), findsOneWidget);
     expect(find.text('Distance'), findsOneWidget);
-    expect(find.text('Peak G'), findsOneWidget);
+    expect(find.text('Average speed'), findsOneWidget);
+    // The server's first-to-last-sample duration, not end minus start.
+    expect(find.text('29:06.500'), findsOneWidget);
     expect(find.text('Not applicable to a free drive'), findsNothing);
   });
 

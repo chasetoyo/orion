@@ -2348,6 +2348,28 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _avgSpeedMphMeta = const VerificationMeta(
+    'avgSpeedMph',
+  );
+  @override
+  late final GeneratedColumn<double> avgSpeedMph = GeneratedColumn<double>(
+    'avg_speed_mph',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _scoreVersionMeta = const VerificationMeta(
     'scoreVersion',
   );
@@ -2558,6 +2580,8 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     topSpeedMph,
     topAccelG,
     totalDistanceM,
+    durationMs,
+    avgSpeedMph,
     scoreVersion,
     scorePace,
     scoreConsistency,
@@ -2654,6 +2678,21 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         totalDistanceM.isAcceptableOrUnknown(
           data['total_distance_m']!,
           _totalDistanceMMeta,
+        ),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('avg_speed_mph')) {
+      context.handle(
+        _avgSpeedMphMeta,
+        avgSpeedMph.isAcceptableOrUnknown(
+          data['avg_speed_mph']!,
+          _avgSpeedMphMeta,
         ),
       );
     }
@@ -2862,6 +2901,14 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         DriftSqlType.double,
         data['${effectivePrefix}total_distance_m'],
       ),
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      avgSpeedMph: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}avg_speed_mph'],
+      ),
       scoreVersion: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}score_version'],
@@ -2975,6 +3022,11 @@ class SessionSummaryRow extends DataClass
   /// Ground covered, the headline number for a free drive.
   final double? totalDistanceM;
 
+  /// Elapsed first-to-last sample time, and distance over moving time. Only
+  /// the detail route fills these, and only free drives carry them.
+  final int? durationMs;
+  final double? avgSpeedMph;
+
   /// Which generation of scorer produced these values — 1 legacy, 2 v1.5,
   /// 3 v2. Existing server rows were never backfilled, so a synced session
   /// keeps whatever version scored it.
@@ -3038,6 +3090,8 @@ class SessionSummaryRow extends DataClass
     this.topSpeedMph,
     this.topAccelG,
     this.totalDistanceM,
+    this.durationMs,
+    this.avgSpeedMph,
     this.scoreVersion,
     this.scorePace,
     this.scoreConsistency,
@@ -3085,6 +3139,12 @@ class SessionSummaryRow extends DataClass
     }
     if (!nullToAbsent || totalDistanceM != null) {
       map['total_distance_m'] = Variable<double>(totalDistanceM);
+    }
+    if (!nullToAbsent || durationMs != null) {
+      map['duration_ms'] = Variable<int>(durationMs);
+    }
+    if (!nullToAbsent || avgSpeedMph != null) {
+      map['avg_speed_mph'] = Variable<double>(avgSpeedMph);
     }
     if (!nullToAbsent || scoreVersion != null) {
       map['score_version'] = Variable<int>(scoreVersion);
@@ -3169,6 +3229,12 @@ class SessionSummaryRow extends DataClass
       totalDistanceM: totalDistanceM == null && nullToAbsent
           ? const Value.absent()
           : Value(totalDistanceM),
+      durationMs: durationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMs),
+      avgSpeedMph: avgSpeedMph == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avgSpeedMph),
       scoreVersion: scoreVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(scoreVersion),
@@ -3242,6 +3308,8 @@ class SessionSummaryRow extends DataClass
       topSpeedMph: serializer.fromJson<double?>(json['topSpeedMph']),
       topAccelG: serializer.fromJson<double?>(json['topAccelG']),
       totalDistanceM: serializer.fromJson<double?>(json['totalDistanceM']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
+      avgSpeedMph: serializer.fromJson<double?>(json['avgSpeedMph']),
       scoreVersion: serializer.fromJson<int?>(json['scoreVersion']),
       scorePace: serializer.fromJson<double?>(json['scorePace']),
       scoreConsistency: serializer.fromJson<double?>(json['scoreConsistency']),
@@ -3280,6 +3348,8 @@ class SessionSummaryRow extends DataClass
       'topSpeedMph': serializer.toJson<double?>(topSpeedMph),
       'topAccelG': serializer.toJson<double?>(topAccelG),
       'totalDistanceM': serializer.toJson<double?>(totalDistanceM),
+      'durationMs': serializer.toJson<int?>(durationMs),
+      'avgSpeedMph': serializer.toJson<double?>(avgSpeedMph),
       'scoreVersion': serializer.toJson<int?>(scoreVersion),
       'scorePace': serializer.toJson<double?>(scorePace),
       'scoreConsistency': serializer.toJson<double?>(scoreConsistency),
@@ -3312,6 +3382,8 @@ class SessionSummaryRow extends DataClass
     Value<double?> topSpeedMph = const Value.absent(),
     Value<double?> topAccelG = const Value.absent(),
     Value<double?> totalDistanceM = const Value.absent(),
+    Value<int?> durationMs = const Value.absent(),
+    Value<double?> avgSpeedMph = const Value.absent(),
     Value<int?> scoreVersion = const Value.absent(),
     Value<double?> scorePace = const Value.absent(),
     Value<double?> scoreConsistency = const Value.absent(),
@@ -3343,6 +3415,8 @@ class SessionSummaryRow extends DataClass
     totalDistanceM: totalDistanceM.present
         ? totalDistanceM.value
         : this.totalDistanceM,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    avgSpeedMph: avgSpeedMph.present ? avgSpeedMph.value : this.avgSpeedMph,
     scoreVersion: scoreVersion.present ? scoreVersion.value : this.scoreVersion,
     scorePace: scorePace.present ? scorePace.value : this.scorePace,
     scoreConsistency: scoreConsistency.present
@@ -3400,6 +3474,12 @@ class SessionSummaryRow extends DataClass
       totalDistanceM: data.totalDistanceM.present
           ? data.totalDistanceM.value
           : this.totalDistanceM,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      avgSpeedMph: data.avgSpeedMph.present
+          ? data.avgSpeedMph.value
+          : this.avgSpeedMph,
       scoreVersion: data.scoreVersion.present
           ? data.scoreVersion.value
           : this.scoreVersion,
@@ -3468,6 +3548,8 @@ class SessionSummaryRow extends DataClass
           ..write('topSpeedMph: $topSpeedMph, ')
           ..write('topAccelG: $topAccelG, ')
           ..write('totalDistanceM: $totalDistanceM, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('avgSpeedMph: $avgSpeedMph, ')
           ..write('scoreVersion: $scoreVersion, ')
           ..write('scorePace: $scorePace, ')
           ..write('scoreConsistency: $scoreConsistency, ')
@@ -3502,6 +3584,8 @@ class SessionSummaryRow extends DataClass
     topSpeedMph,
     topAccelG,
     totalDistanceM,
+    durationMs,
+    avgSpeedMph,
     scoreVersion,
     scorePace,
     scoreConsistency,
@@ -3535,6 +3619,8 @@ class SessionSummaryRow extends DataClass
           other.topSpeedMph == this.topSpeedMph &&
           other.topAccelG == this.topAccelG &&
           other.totalDistanceM == this.totalDistanceM &&
+          other.durationMs == this.durationMs &&
+          other.avgSpeedMph == this.avgSpeedMph &&
           other.scoreVersion == this.scoreVersion &&
           other.scorePace == this.scorePace &&
           other.scoreConsistency == this.scoreConsistency &&
@@ -3566,6 +3652,8 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
   final Value<double?> topSpeedMph;
   final Value<double?> topAccelG;
   final Value<double?> totalDistanceM;
+  final Value<int?> durationMs;
+  final Value<double?> avgSpeedMph;
   final Value<int?> scoreVersion;
   final Value<double?> scorePace;
   final Value<double?> scoreConsistency;
@@ -3596,6 +3684,8 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.topSpeedMph = const Value.absent(),
     this.topAccelG = const Value.absent(),
     this.totalDistanceM = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.avgSpeedMph = const Value.absent(),
     this.scoreVersion = const Value.absent(),
     this.scorePace = const Value.absent(),
     this.scoreConsistency = const Value.absent(),
@@ -3627,6 +3717,8 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.topSpeedMph = const Value.absent(),
     this.topAccelG = const Value.absent(),
     this.totalDistanceM = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.avgSpeedMph = const Value.absent(),
     this.scoreVersion = const Value.absent(),
     this.scorePace = const Value.absent(),
     this.scoreConsistency = const Value.absent(),
@@ -3658,6 +3750,8 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Expression<double>? topSpeedMph,
     Expression<double>? topAccelG,
     Expression<double>? totalDistanceM,
+    Expression<int>? durationMs,
+    Expression<double>? avgSpeedMph,
     Expression<int>? scoreVersion,
     Expression<double>? scorePace,
     Expression<double>? scoreConsistency,
@@ -3689,6 +3783,8 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       if (topSpeedMph != null) 'top_speed_mph': topSpeedMph,
       if (topAccelG != null) 'top_accel_g': topAccelG,
       if (totalDistanceM != null) 'total_distance_m': totalDistanceM,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (avgSpeedMph != null) 'avg_speed_mph': avgSpeedMph,
       if (scoreVersion != null) 'score_version': scoreVersion,
       if (scorePace != null) 'score_pace': scorePace,
       if (scoreConsistency != null) 'score_consistency': scoreConsistency,
@@ -3724,6 +3820,8 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Value<double?>? topSpeedMph,
     Value<double?>? topAccelG,
     Value<double?>? totalDistanceM,
+    Value<int?>? durationMs,
+    Value<double?>? avgSpeedMph,
     Value<int?>? scoreVersion,
     Value<double?>? scorePace,
     Value<double?>? scoreConsistency,
@@ -3755,6 +3853,8 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       topSpeedMph: topSpeedMph ?? this.topSpeedMph,
       topAccelG: topAccelG ?? this.topAccelG,
       totalDistanceM: totalDistanceM ?? this.totalDistanceM,
+      durationMs: durationMs ?? this.durationMs,
+      avgSpeedMph: avgSpeedMph ?? this.avgSpeedMph,
       scoreVersion: scoreVersion ?? this.scoreVersion,
       scorePace: scorePace ?? this.scorePace,
       scoreConsistency: scoreConsistency ?? this.scoreConsistency,
@@ -3809,6 +3909,12 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     }
     if (totalDistanceM.present) {
       map['total_distance_m'] = Variable<double>(totalDistanceM.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (avgSpeedMph.present) {
+      map['avg_speed_mph'] = Variable<double>(avgSpeedMph.value);
     }
     if (scoreVersion.present) {
       map['score_version'] = Variable<int>(scoreVersion.value);
@@ -3885,6 +3991,8 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
           ..write('topSpeedMph: $topSpeedMph, ')
           ..write('topAccelG: $topAccelG, ')
           ..write('totalDistanceM: $totalDistanceM, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('avgSpeedMph: $avgSpeedMph, ')
           ..write('scoreVersion: $scoreVersion, ')
           ..write('scorePace: $scorePace, ')
           ..write('scoreConsistency: $scoreConsistency, ')
@@ -9074,6 +9182,8 @@ typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
       Value<double?> topSpeedMph,
       Value<double?> topAccelG,
       Value<double?> totalDistanceM,
+      Value<int?> durationMs,
+      Value<double?> avgSpeedMph,
       Value<int?> scoreVersion,
       Value<double?> scorePace,
       Value<double?> scoreConsistency,
@@ -9106,6 +9216,8 @@ typedef $$SessionSummaryRowsTableUpdateCompanionBuilder =
       Value<double?> topSpeedMph,
       Value<double?> topAccelG,
       Value<double?> totalDistanceM,
+      Value<int?> durationMs,
+      Value<double?> avgSpeedMph,
       Value<int?> scoreVersion,
       Value<double?> scorePace,
       Value<double?> scoreConsistency,
@@ -9209,6 +9321,16 @@ class $$SessionSummaryRowsTableFilterComposer
 
   ColumnFilters<double> get totalDistanceM => $composableBuilder(
     column: $table.totalDistanceM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get avgSpeedMph => $composableBuilder(
+    column: $table.avgSpeedMph,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9380,6 +9502,16 @@ class $$SessionSummaryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get avgSpeedMph => $composableBuilder(
+    column: $table.avgSpeedMph,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get scoreVersion => $composableBuilder(
     column: $table.scoreVersion,
     builder: (column) => ColumnOrderings(column),
@@ -9533,6 +9665,16 @@ class $$SessionSummaryRowsTableAnnotationComposer
 
   GeneratedColumn<double> get totalDistanceM => $composableBuilder(
     column: $table.totalDistanceM,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get avgSpeedMph => $composableBuilder(
+    column: $table.avgSpeedMph,
     builder: (column) => column,
   );
 
@@ -9691,6 +9833,8 @@ class $$SessionSummaryRowsTableTableManager
                 Value<double?> topSpeedMph = const Value.absent(),
                 Value<double?> topAccelG = const Value.absent(),
                 Value<double?> totalDistanceM = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<double?> avgSpeedMph = const Value.absent(),
                 Value<int?> scoreVersion = const Value.absent(),
                 Value<double?> scorePace = const Value.absent(),
                 Value<double?> scoreConsistency = const Value.absent(),
@@ -9721,6 +9865,8 @@ class $$SessionSummaryRowsTableTableManager
                 topSpeedMph: topSpeedMph,
                 topAccelG: topAccelG,
                 totalDistanceM: totalDistanceM,
+                durationMs: durationMs,
+                avgSpeedMph: avgSpeedMph,
                 scoreVersion: scoreVersion,
                 scorePace: scorePace,
                 scoreConsistency: scoreConsistency,
@@ -9753,6 +9899,8 @@ class $$SessionSummaryRowsTableTableManager
                 Value<double?> topSpeedMph = const Value.absent(),
                 Value<double?> topAccelG = const Value.absent(),
                 Value<double?> totalDistanceM = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<double?> avgSpeedMph = const Value.absent(),
                 Value<int?> scoreVersion = const Value.absent(),
                 Value<double?> scorePace = const Value.absent(),
                 Value<double?> scoreConsistency = const Value.absent(),
@@ -9783,6 +9931,8 @@ class $$SessionSummaryRowsTableTableManager
                 topSpeedMph: topSpeedMph,
                 topAccelG: topAccelG,
                 totalDistanceM: totalDistanceM,
+                durationMs: durationMs,
+                avgSpeedMph: avgSpeedMph,
                 scoreVersion: scoreVersion,
                 scorePace: scorePace,
                 scoreConsistency: scoreConsistency,

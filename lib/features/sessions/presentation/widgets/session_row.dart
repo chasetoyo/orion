@@ -79,7 +79,7 @@ class SessionRow extends ConsumerWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: _minHeight),
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutter,
+            horizontal: AppSpacing.md,
             vertical: AppSpacing.lg + AppSpacing.xs,
           ),
           decoration: filled
@@ -286,6 +286,9 @@ class _Status extends StatelessWidget {
         );
 
       case SyncedSessionListing(:final StoredSession session):
+        // A drive with no laps is never scored, so it has nothing to wait for
+        // and nothing to show here; its discipline is already the title.
+        if (!session.timesLaps) return const SizedBox.shrink();
         // A session with no summary yet reads as "scoring" rather than a
         // zero — Perseus computes summaries asynchronously, and a session
         // this sync just learned about may not have one yet.

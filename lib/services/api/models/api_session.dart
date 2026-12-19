@@ -321,6 +321,8 @@ class ApiSessionSummary {
     this.topSpeedMph,
     this.topAccelG,
     this.totalDistanceM,
+    this.durationMs,
+    this.avgSpeedMph,
     this.scoreVersion,
     this.scorePace,
     this.scoreConsistency,
@@ -353,6 +355,8 @@ class ApiSessionSummary {
       topSpeedMph: json.doubleOrNull('top_speed_mph'),
       topAccelG: json.doubleOrNull('top_accel_g'),
       totalDistanceM: json.doubleOrNull('total_distance_m'),
+      durationMs: json.integerOrNull('duration_ms'),
+      avgSpeedMph: json.doubleOrNull('avg_speed_mph'),
       scoreVersion: json.integerOrNull('score_version'),
       scorePace: json.doubleOrNull('score_pace'),
       scoreConsistency: json.doubleOrNull('score_consistency'),
@@ -397,6 +401,14 @@ class ApiSessionSummary {
   /// Ground covered, summed over consecutive GPS fixes. The headline number
   /// for a free drive, which has no lap times to report.
   final double? totalDistanceM;
+
+  /// Elapsed time from the first sample to the last. Unlike [totalTimeMs] it
+  /// exists for a free drive, which has no laps to sum.
+  final int? durationMs;
+
+  /// Distance over the time spent moving, so a red light does not drag it
+  /// down. Null when the car never moved.
+  final double? avgSpeedMph;
 
   /// Which generation of scorer produced these numbers: 1 legacy, 2 v1.5,
   /// 3 v2 (current). **Existing rows were not backfilled**, so an older

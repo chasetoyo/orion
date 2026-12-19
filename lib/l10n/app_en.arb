@@ -853,7 +853,7 @@
   "freeDriveBody": "No laps to time, so there is nothing to score against. Here is the drive.",
   "freeDriveDistance": "Distance",
   "freeDriveDuration": "Duration",
-  "freeDrivePeakG": "Peak G",
+  "freeDriveAverageSpeed": "Average speed",
 
   "opportunitiesSection": "Where the time is",
   "opportunitiesEmptyBody": "No splits or corners recorded for this layout.",

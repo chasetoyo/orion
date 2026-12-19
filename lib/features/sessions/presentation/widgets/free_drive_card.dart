@@ -18,9 +18,9 @@ import '../../application/score_display.dart';
 /// `score_reasons` distinguishes `no_laps` from `insufficient_laps` for exactly
 /// this branch: a free drive is not a circuit session that went wrong, and
 /// rendering it as four score slots with three empty would report a defect
-/// where there is none. Distance, duration, top speed, peak G — and Control,
-/// the one score a drive with no laps still earns, because grip usage needs an
-/// accelerometer rather than a start line.
+/// where there is none. Distance, duration, average moving speed, top speed —
+/// and Control, the one score a drive with no laps still earns, because grip
+/// usage needs an accelerometer rather than a start line.
 class FreeDriveCard extends StatelessWidget {
   const FreeDriveCard({
     required this.summary,
@@ -32,10 +32,9 @@ class FreeDriveCard extends StatelessWidget {
   final StoredSessionSummary summary;
   final UnitSystem units;
 
-  /// End minus start. Deliberately preferred over
-  /// [StoredSessionSummary.totalTime], which sums lap durations and is
-  /// therefore zero on a drive with no laps — the one figure on this card that
-  /// cannot come from the summary.
+  /// End minus start, a fallback for a summary computed before the server sent
+  /// [StoredSessionSummary.durationMs]. The server's figure is first-to-last
+  /// sample, which is what the drive actually covered.
   final Duration? wallClock;
 
   @override
@@ -79,13 +78,19 @@ class FreeDriveCard extends StatelessWidget {
             ),
             RlStatTile(
               icon: Icons.schedule_rounded,
-              value: switch (wallClock) {
-                final Duration elapsed => LapTime.fromMilliseconds(
-                  elapsed.inMilliseconds,
-                ).label,
+              value: switch (summary.durationMs ?? wallClock?.inMilliseconds) {
+                final int ms => LapTime.fromMilliseconds(ms).label,
                 null => '—',
               },
               label: strings.freeDriveDuration,
+            ),
+            RlStatTile(
+              icon: Icons.timeline_rounded,
+              value: switch (summary.avgSpeedMph) {
+                final double mph => Speed.fromMph(mph).label(units, strings),
+                null => '—',
+              },
+              label: strings.freeDriveAverageSpeed,
             ),
             RlStatTile(
               icon: Icons.speed_outlined,
@@ -94,14 +99,6 @@ class FreeDriveCard extends StatelessWidget {
                 null => '—',
               },
               label: strings.sessionSummaryTopSpeed,
-            ),
-            RlStatTile(
-              icon: Icons.rotate_90_degrees_ccw_rounded,
-              value: switch (summary.topAccelG) {
-                final double g => strings.cornerGForce(g.toStringAsFixed(2)),
-                null => '—',
-              },
-              label: strings.freeDrivePeakG,
             ),
           ],
         ),

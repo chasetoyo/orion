@@ -140,6 +140,8 @@ Map<String, Object?> freeDriveSummaryJson({String id = sessionId}) {
     'top_speed_mph': 74.2,
     'top_accel_g': 1.04,
     'total_distance_m': 41_820.0,
+    'duration_ms': 1_746_500,
+    'avg_speed_mph': 53.6,
     'score_version': 3,
     'score_control': 6.8,
     'score_confidence': 0.44,

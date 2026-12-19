@@ -306,6 +306,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                               tones:
                                   analysis?.tones ?? const <MiniSectorTone>[],
                               liveElapsedS: liveElapsedS,
+                              closed: lap?.isClosed ?? false,
                               lineColorFor: (MiniSectorTone tone) =>
                                   switch (tone) {
                                     MiniSectorTone.faster => palette.success,

@@ -3307,11 +3307,11 @@ abstract class AppStrings {
   /// **'Duration'**
   String get freeDriveDuration;
 
-  /// No description provided for @freeDrivePeakG.
+  /// No description provided for @freeDriveAverageSpeed.
   ///
   /// In en, this message translates to:
-  /// **'Peak G'**
-  String get freeDrivePeakG;
+  /// **'Average speed'**
+  String get freeDriveAverageSpeed;
 
   /// No description provided for @opportunitiesSection.
   ///

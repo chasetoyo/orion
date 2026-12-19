@@ -1819,7 +1819,7 @@ class AppStringsEn extends AppStrings {
   String get freeDriveDuration => 'Duration';
 
   @override
-  String get freeDrivePeakG => 'Peak G';
+  String get freeDriveAverageSpeed => 'Average speed';
 
   @override
   String get opportunitiesSection => 'Where the time is';
