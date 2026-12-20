@@ -227,3 +227,38 @@ sessionDeltaProvider = FutureProvider.autoDispose
   if (byTime.first.lapNumber != examined) return null;
   return (examined, byTime[1].lapNumber);
 }
+
+/// One lap against the session's best, for playback's live gap.
+///
+/// One small request on a fixed distance grid, rather than fetching every
+/// other lap's samples to compare on the phone. Null whenever no honest
+/// comparison exists (no racing line, a failed request, or a lap measured
+/// against itself), and the screen then simply shows no gap.
+final AutoDisposeFutureProviderFamily<ApiSessionDelta?, LapKey>
+lapGapDeltaProvider = FutureProvider.autoDispose
+    .family<ApiSessionDelta?, LapKey>((Ref ref, LapKey key) async {
+      final bool? hasRacingLine = await ref.watch(
+        sessionHasRacingLineProvider(key.sessionId).future,
+      );
+      if (hasRacingLine == false) return null;
+
+      final List<StoredLap> laps = await ref.watch(
+        sessionLapsProvider(key.sessionId).future,
+      );
+      final (int, int)? pair = sessionBestSelfComparisonPair(
+        laps,
+        lapNumber: key.lapNumber,
+      );
+      final Result<ApiSessionDelta> result = await ref
+          .watch(sessionsApiProvider)
+          .delta(key.sessionId, lap: key.lapNumber, referenceLap: pair?.$2);
+
+      return switch (result) {
+        Ok<ApiSessionDelta>(:final ApiSessionDelta value)
+            when value.deltaMs.isNotEmpty &&
+                !(value.reference.sessionId == key.sessionId &&
+                    value.reference.lapNumber == key.lapNumber) =>
+          value,
+        _ => null,
+      };
+    }, name: 'lapGapDelta');

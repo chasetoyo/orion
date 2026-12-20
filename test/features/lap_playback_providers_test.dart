@@ -113,7 +113,6 @@ void main() {
           ),
           isTrue,
         );
-        expect(analysis.cumulativeDeltaMs, isEmpty);
         expect(
           analysis.boundaryTimes,
           hasLength(LapAnalysis.miniSectorDivisions + 1),
