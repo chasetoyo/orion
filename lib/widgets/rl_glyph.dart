@@ -63,6 +63,11 @@ enum RlGlyphs {
   ]),
   trackBare(<_Part>[_PathPart('M3 20l5-15 4 10 3-7 6 12')]),
   check(<_Part>[_PathPart('M5 12.5l4.5 4.5L19 7.5')]),
+  grip(<_Part>[
+    _PathPart('M5 8h14'),
+    _PathPart('M5 12h14'),
+    _PathPart('M5 16h14'),
+  ]),
   sliders(<_Part>[
     _PathPart('M4 7h10'),
     _PathPart('M18 7h2'),

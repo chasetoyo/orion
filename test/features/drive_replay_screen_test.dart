@@ -157,19 +157,15 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Channels'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Lateral G'), findsWidgets);
-      // Altitude is not on the trace, so it is listed but dimmed; a lap's
-      // mini-sector choice and
-      // adapter note have no meaning on a drive with no laps.
-      expect(
-        find.ancestor(
-          of: find.text('Altitude'),
-          matching: find.byType(Opacity),
-        ),
-        findsOneWidget,
-      );
+      // The map tab: a drive has no lap timing to colour by, so it ends on Off.
       expect(find.text('Lap time'), findsNothing);
-      expect(find.text('None'), findsOneWidget);
+      expect(find.text('Off'), findsOneWidget);
+
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lateral G'), findsWidgets);
+      // Altitude is not on the trace, so it is named once rather than offered.
+      expect(find.text('Not recorded: Altitude'), findsOneWidget);
       expect(find.textContaining('OBD-II'), findsNothing);
     });
 

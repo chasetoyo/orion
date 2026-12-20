@@ -113,18 +113,63 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Map overlay'), findsOneWidget);
-      expect(find.text('3 of 3'), findsOneWidget);
-      await binding.takeScreenshot('free_drive_${theme}_4_channels');
-
-      // One lane off, the map painted by lateral G instead.
-      await tester.tap(find.text('Longitudinal G').last);
-      await tester.tap(find.text('Lateral G').first);
+      expect(find.text('COLOUR THE MAP BY'), findsOneWidget);
+      // The map painted by lateral G instead of speed.
+      await tester.tap(find.text('Lateral G').last);
       await tester.pumpAndSettle();
+      await binding.takeScreenshot('free_drive_${theme}_4_display_map');
+
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 of 3'), findsOneWidget);
+      await binding.takeScreenshot('free_drive_${theme}_5_display_graph');
+
+      // Speed dragged from the top to the bottom by its handle.
+      final TestGesture drag = await tester.startGesture(
+        tester.getCenter(
+          find
+              .byWidgetPredicate(
+                (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
+              )
+              .first,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      for (int i = 0; i < 12; i++) {
+        await drag.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+
+      // Then longitudinal G hidden by its box.
+      await tester.tap(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text('Longitudinal G').last,
+                matching: find.byType(Row),
+              )
+              .first,
+          matching: find.byWidgetPredicate(
+            (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.check,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 of 3'), findsOneWidget);
+      expect(find.text('MORE GRAPHS'), findsOneWidget);
+      await binding.takeScreenshot('free_drive_${theme}_6_reordered');
+
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.text('Longitudinal G'), findsNothing);
-      await binding.takeScreenshot('free_drive_${theme}_5_two_lanes');
+      // The lanes follow the new order: lateral G on top, speed under it.
+      expect(
+        tester.getTopLeft(find.text('Lateral G').first).dy,
+        lessThan(tester.getTopLeft(find.text('Speed').last).dy),
+      );
+      await binding.takeScreenshot('free_drive_${theme}_7_lanes');
     });
   }
 }

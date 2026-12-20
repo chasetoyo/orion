@@ -830,13 +830,37 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackChannels => 'Channels';
 
   @override
-  String get lapPlaybackChannelsTitle => 'Channels';
+  String get playbackDisplayTitle => 'Display';
 
   @override
-  String get lapPlaybackChannelsMap => 'Paint the map line';
+  String get playbackTabMap => 'Map';
 
   @override
-  String get lapPlaybackPresets => 'Presets';
+  String get playbackTabGraph => 'Graph';
+
+  @override
+  String get playbackMapColourBy => 'Colour the map by';
+
+  @override
+  String get playbackGraphsShown => 'Shown, top to bottom';
+
+  @override
+  String get playbackGraphsMore => 'More graphs';
+
+  @override
+  String playbackNotRecorded(String channels) {
+    return 'Not recorded: $channels';
+  }
+
+  @override
+  String playbackHideChannel(String channel) {
+    return 'Hide $channel';
+  }
+
+  @override
+  String playbackMoveChannel(String channel) {
+    return 'Drag to reorder $channel';
+  }
 
   @override
   String get lapPlaybackPresetHandling => 'Handling';
@@ -849,16 +873,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapPlaybackPresetTemperatures => 'Temperatures';
-
-  @override
-  String get lapPlaybackPresetUnavailable => 'Not recorded';
-
-  @override
-  String get lapPlaybackChannelsCustom => 'Custom';
-
-  @override
-  String get lapPlaybackChannelsCap =>
-      'Up to three at a time, so the traces stay readable.';
 
   @override
   String get lapPlaybackChannelsFull =>
@@ -1838,13 +1852,10 @@ class AppStringsEn extends AppStrings {
       'This drive has no recorded position data.';
 
   @override
-  String get freeDriveMapNone => 'None';
+  String get freeDriveMapNone => 'Off';
 
   @override
   String get freeDriveDriven => 'driven';
-
-  @override
-  String get freeDriveMapOverlay => 'Map overlay';
 
   @override
   String freeDriveChannelCount(int count, int max) {

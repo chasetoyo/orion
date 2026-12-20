@@ -71,8 +71,8 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
   /// is reading a graph that no longer says what they think it does.
   bool get isFull => state.length >= PlaybackChannel.maxSelected;
 
-  /// Adds or removes a channel, keeping [available]'s order so the graph's
-  /// traces and the readout do not reshuffle under the driver's finger.
+  /// Adds or removes a channel. A new one goes to the bottom, so the graphs
+  /// already up keep their places and the driver's order is never undone.
   ///
   /// Returns false when the plot was already full, so the caller can say so.
   Future<bool> toggle(
@@ -82,18 +82,24 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
     final bool isOn = state.contains(channel.id);
     if (!isOn && isFull) return false;
 
-    final Set<String> next = <String>{...state};
-    if (isOn) {
-      next.remove(channel.id);
-    } else {
-      next.add(channel.id);
-    }
-
     await _write(<String>[
-      for (final PlaybackChannel candidate in available)
-        if (next.contains(candidate.id)) candidate.id,
+      for (final String id in state)
+        if (id != channel.id) id,
+      if (!isOn) channel.id,
     ]);
     return true;
+  }
+
+  /// Restacks the graphs in [order], top first. Ids the current screen
+  /// cannot plot keep their place at the end rather than being forgotten, so
+  /// reordering on one lap does not drop an engine channel another lap has.
+  Future<void> reorder(List<String> order) async {
+    await _write(<String>[
+      for (final String id in order)
+        if (state.contains(id)) id,
+      for (final String id in state)
+        if (!order.contains(id)) id,
+    ]);
   }
 
   /// Replaces the selection with a preset's channels.

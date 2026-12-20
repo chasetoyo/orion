@@ -271,9 +271,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           playbackChannelsControllerProvider,
         );
         final String? mapChannelId = ref.watch(playbackMapChannelProvider);
+        // In the driver's order: the sheet lets them stack the graphs.
         final List<PlaybackChannel> selected = <PlaybackChannel>[
-          for (final PlaybackChannel channel in _available)
-            if (selectedIds.contains(channel.id)) channel,
+          for (final String id in selectedIds)
+            ..._available.where((PlaybackChannel c) => c.id == id),
         ];
 
         return SingleChildScrollView(

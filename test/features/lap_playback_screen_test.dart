@@ -4,15 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/sessions/application/playback_channel.dart';
+import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_channel_chart.dart';
+import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
-import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
@@ -251,8 +254,10 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
 
-      expect(find.byType(RlSheet), findsOneWidget);
+      expect(find.byType(PlaybackDisplaySheet), findsOneWidget);
       expect(find.text('Engine RPM'), findsWidgets);
       // And the built-ins, which every lap has.
       expect(find.text('Lateral G'), findsWidgets);
@@ -270,12 +275,14 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
 
-      // The presets sit above the per-channel toggles, so the engine row is
-      // below the fold on a short viewport.
+      // Engine RPM sits under More graphs, which can be below the fold on a
+      // short viewport.
       final Finder engineRow = find
           .descendant(
-            of: find.byType(RlSheet),
+            of: find.byType(PlaybackDisplaySheet),
             matching: find.text('Engine RPM'),
           )
           .first;
@@ -284,7 +291,7 @@ void main() {
         120,
         scrollable: find
             .descendant(
-              of: find.byType(RlSheet),
+              of: find.byType(PlaybackDisplaySheet),
               matching: find.byType(Scrollable),
             )
             .first,
@@ -296,7 +303,7 @@ void main() {
       // mean reopening it between each one — so dismiss it by the barrier.
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
-      expect(find.byType(RlSheet), findsNothing);
+      expect(find.byType(PlaybackDisplaySheet), findsNothing);
 
       // The readout is how a driver reads a value at the playhead, whichever
       // view is showing.
@@ -304,6 +311,52 @@ void main() {
       // Forward-filled: the sample at the playhead carried no fresh reading of
       // its own, and the last one the car gave is the honest value there.
       expect(find.textContaining('3200'), findsWidgets);
+    });
+
+    testWidgets('dragging a graph by its handle restacks the graphs', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Handling'));
+      await tester.pumpAndSettle();
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(PlaybackDisplaySheet)),
+      );
+      final List<String> before = container.read(
+        playbackChannelsControllerProvider,
+      );
+      expect(before.first, PlaybackChannel.speedId);
+
+      // Pull the top graph down past the next one.
+      final TestGesture drag = await tester.startGesture(
+        tester.getCenter(
+          find
+              .byWidgetPredicate(
+                (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
+              )
+              .first,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await drag.moveBy(const Offset(0, 80));
+      await tester.pump();
+      await drag.up();
+      await tester.pumpAndSettle();
+
+      final List<String> after = container.read(
+        playbackChannelsControllerProvider,
+      );
+      expect(after.first, isNot(PlaybackChannel.speedId));
+      expect(after.toSet(), before.toSet());
     });
   });
 }

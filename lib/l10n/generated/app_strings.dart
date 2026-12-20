@@ -1525,23 +1525,59 @@ abstract class AppStrings {
   /// **'Channels'**
   String get lapPlaybackChannels;
 
-  /// No description provided for @lapPlaybackChannelsTitle.
+  /// No description provided for @playbackDisplayTitle.
   ///
   /// In en, this message translates to:
-  /// **'Channels'**
-  String get lapPlaybackChannelsTitle;
+  /// **'Display'**
+  String get playbackDisplayTitle;
 
-  /// No description provided for @lapPlaybackChannelsMap.
+  /// No description provided for @playbackTabMap.
   ///
   /// In en, this message translates to:
-  /// **'Paint the map line'**
-  String get lapPlaybackChannelsMap;
+  /// **'Map'**
+  String get playbackTabMap;
 
-  /// No description provided for @lapPlaybackPresets.
+  /// No description provided for @playbackTabGraph.
   ///
   /// In en, this message translates to:
-  /// **'Presets'**
-  String get lapPlaybackPresets;
+  /// **'Graph'**
+  String get playbackTabGraph;
+
+  /// No description provided for @playbackMapColourBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour the map by'**
+  String get playbackMapColourBy;
+
+  /// No description provided for @playbackGraphsShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, top to bottom'**
+  String get playbackGraphsShown;
+
+  /// No description provided for @playbackGraphsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More graphs'**
+  String get playbackGraphsMore;
+
+  /// No description provided for @playbackNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded: {channels}'**
+  String playbackNotRecorded(String channels);
+
+  /// No description provided for @playbackHideChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {channel}'**
+  String playbackHideChannel(String channel);
+
+  /// No description provided for @playbackMoveChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder {channel}'**
+  String playbackMoveChannel(String channel);
 
   /// No description provided for @lapPlaybackPresetHandling.
   ///
@@ -1566,24 +1602,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Temperatures'**
   String get lapPlaybackPresetTemperatures;
-
-  /// No description provided for @lapPlaybackPresetUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Not recorded'**
-  String get lapPlaybackPresetUnavailable;
-
-  /// No description provided for @lapPlaybackChannelsCustom.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom'**
-  String get lapPlaybackChannelsCustom;
-
-  /// No description provided for @lapPlaybackChannelsCap.
-  ///
-  /// In en, this message translates to:
-  /// **'Up to three at a time, so the traces stay readable.'**
-  String get lapPlaybackChannelsCap;
 
   /// No description provided for @lapPlaybackChannelsFull.
   ///
@@ -3346,7 +3364,7 @@ abstract class AppStrings {
   /// No description provided for @freeDriveMapNone.
   ///
   /// In en, this message translates to:
-  /// **'None'**
+  /// **'Off'**
   String get freeDriveMapNone;
 
   /// No description provided for @freeDriveDriven.
@@ -3354,12 +3372,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'driven'**
   String get freeDriveDriven;
-
-  /// No description provided for @freeDriveMapOverlay.
-  ///
-  /// In en, this message translates to:
-  /// **'Map overlay'**
-  String get freeDriveMapOverlay;
 
   /// No description provided for @freeDriveChannelCount.
   ///
