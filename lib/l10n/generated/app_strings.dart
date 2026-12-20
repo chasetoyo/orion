@@ -1537,12 +1537,6 @@ abstract class AppStrings {
   /// **'More graphs'**
   String get playbackGraphsMore;
 
-  /// No description provided for @playbackNotRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'Not recorded: {channels}'**
-  String playbackNotRecorded(String channels);
-
   /// No description provided for @playbackHideChannel.
   ///
   /// In en, this message translates to:
@@ -1590,12 +1584,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Lap time'**
   String get lapPlaybackMapNone;
-
-  /// No description provided for @lapPlaybackNoEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'This lap recorded no engine data. Pair an OBD-II adapter to log it.'**
-  String get lapPlaybackNoEngine;
 
   /// No description provided for @lapPlaybackNoChannels.
   ///

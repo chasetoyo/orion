@@ -165,10 +165,9 @@ void main() {
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
       expect(find.text('Lateral G'), findsWidgets);
-      // An older summary lists no channels, so the built-ins outside the
-      // three every trace serves are named once rather than offered.
-      expect(find.text('Not recorded: Altitude, Vertical G'), findsOneWidget);
-      expect(find.textContaining('OBD-II'), findsNothing);
+      // Channels the drive never recorded are simply absent, not apologised for.
+      expect(find.text('Altitude'), findsNothing);
+      expect(find.textContaining('Not recorded'), findsNothing);
     });
 
     testWidgets('engine channels from the summary are offered as graphs', (

@@ -836,11 +836,6 @@ class AppStringsEn extends AppStrings {
   String get playbackGraphsMore => 'More graphs';
 
   @override
-  String playbackNotRecorded(String channels) {
-    return 'Not recorded: $channels';
-  }
-
-  @override
   String playbackHideChannel(String channel) {
     return 'Hide $channel';
   }
@@ -868,10 +863,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapPlaybackMapNone => 'Lap time';
-
-  @override
-  String get lapPlaybackNoEngine =>
-      'This lap recorded no engine data. Pair an OBD-II adapter to log it.';
 
   @override
   String get lapPlaybackNoChannels => 'Pick a channel to plot it here.';

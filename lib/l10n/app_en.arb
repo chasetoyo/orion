@@ -381,8 +381,6 @@
   "playbackMapColourBy": "Colour the map by",
   "playbackGraphsShown": "Shown",
   "playbackGraphsMore": "More graphs",
-  "playbackNotRecorded": "Not recorded: {channels}",
-  "@playbackNotRecorded": {"placeholders": {"channels": {"type": "String"}}},
   "playbackHideChannel": "Hide {channel}",
   "@playbackHideChannel": {"placeholders": {"channel": {"type": "String"}}},
   "playbackMoveChannel": "Drag to reorder {channel}",
@@ -393,7 +391,6 @@
   "lapPlaybackPresetTemperatures": "Temperatures",
   "lapPlaybackChannelsFull": "That's three already. Turn one off to plot another.",
   "lapPlaybackMapNone": "Lap time",
-  "lapPlaybackNoEngine": "This lap recorded no engine data. Pair an OBD-II adapter to log it.",
   "lapPlaybackNoChannels": "Pick a channel to plot it here.",
 
   "sessionTypeSection": "Discipline",

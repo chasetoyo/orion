@@ -129,10 +129,7 @@ class _PlaybackDisplaySheetState extends State<PlaybackDisplaySheet> {
                         available: widget.available,
                         forLap: widget.forLap,
                       )
-                    : _GraphTab(
-                        available: widget.available,
-                        forLap: widget.forLap,
-                      ),
+                    : _GraphTab(available: widget.available),
               ),
               const SizedBox(height: AppSpacing.md),
               RlButton(
@@ -224,10 +221,9 @@ class _MapTab extends ConsumerWidget {
 typedef _MapOption = ({String? id, String label});
 
 class _GraphTab extends ConsumerStatefulWidget {
-  const _GraphTab({required this.available, required this.forLap});
+  const _GraphTab({required this.available});
 
   final List<PlaybackChannel> available;
-  final bool forLap;
 
   @override
   ConsumerState<_GraphTab> createState() => _GraphTabState();
@@ -260,16 +256,6 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
         if (!selectedIds.contains(channel.id)) channel,
     ];
     final bool full = shown.length >= PlaybackChannel.maxSelected;
-    final List<String> missing = <String>[
-      if (!widget.forLap)
-        for (final PlaybackChannel channel in PlaybackChannel.builtIns)
-          if (!widget.available.any((PlaybackChannel c) => c.id == channel.id))
-            channel.label,
-    ];
-    final bool noEngine =
-        widget.forLap &&
-        !widget.available.any((PlaybackChannel c) => !c.isBuiltIn);
-
     return ListView(
       padding: EdgeInsets.zero,
       children: <Widget>[
@@ -335,28 +321,6 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
                   onTap: () => _toggle(controller, more[i]),
                 ),
             ],
-          ),
-        ],
-        if (missing.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xs,
-              AppSpacing.md,
-              AppSpacing.xs,
-              0,
-            ),
-            child: Text(
-              strings.playbackNotRecorded(missing.join(', ')),
-              style: context.typography.bodySmall?.copyWith(
-                color: palette.inkMuted,
-              ),
-            ),
-          ),
-        if (noEngine) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          RlNotice(
-            message: strings.lapPlaybackNoEngine,
-            tone: RlNoticeTone.info,
           ),
         ],
       ],
