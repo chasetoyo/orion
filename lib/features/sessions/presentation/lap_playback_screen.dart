@@ -29,7 +29,7 @@ import 'widgets/playback_channel_sheet.dart';
 
 /// Which picture the playback area shows. One playhead drives both, so
 /// switching mid-lap changes what you see and never where you are.
-enum PlaybackView { map, graph }
+enum _PlaybackView { map, graph }
 
 /// A single lap's racing line, played back over its own recorded position.
 ///
@@ -74,7 +74,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   List<Map<String, double>> _filledObd = const <Map<String, double>>[];
   List<PlaybackChannel> _available = const <PlaybackChannel>[];
 
-  PlaybackView _view = PlaybackView.map;
+  _PlaybackView _view = _PlaybackView.map;
 
   @override
   void dispose() {
@@ -164,18 +164,18 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         actions: <Widget>[
           RlIconButton(
             icon: Icon(
-              _view == PlaybackView.map
+              _view == _PlaybackView.map
                   ? Icons.show_chart_rounded
                   : Icons.map_outlined,
               size: 20,
             ),
-            semanticLabel: _view == PlaybackView.map
+            semanticLabel: _view == _PlaybackView.map
                 ? strings.lapPlaybackShowGraph
                 : strings.lapPlaybackShowMap,
             onPressed: () => setState(
-              () => _view = _view == PlaybackView.map
-                  ? PlaybackView.graph
-                  : PlaybackView.map,
+              () => _view = _view == _PlaybackView.map
+                  ? _PlaybackView.graph
+                  : _PlaybackView.map,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -207,19 +207,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           strings: strings,
           units: units,
           samples: samples,
-          lap: _findLap(lapsAsync.valueOrNull, widget.lapNumber),
+          lap: lapsAsync.valueOrNull
+              ?.where((StoredLap l) => l.lapNumber == widget.lapNumber)
+              .firstOrNull,
           analysis: analysisAsync.valueOrNull,
         ),
       },
     );
-  }
-
-  StoredLap? _findLap(List<StoredLap>? laps, int lapNumber) {
-    if (laps == null) return null;
-    for (final StoredLap lap in laps) {
-      if (lap.lapNumber == lapNumber) return lap;
-    }
-    return null;
   }
 
   Widget _buildPlayback({
@@ -298,7 +292,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       ),
                       border: Border.all(color: palette.hairline),
                     ),
-                    child: _view == PlaybackView.map
+                    child: _view == _PlaybackView.map
                         ? CustomPaint(
                             painter: LapLinePainter(
                               points: _points,
@@ -502,7 +496,6 @@ class _ChannelReadouts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
 
     return Wrap(
@@ -518,7 +511,6 @@ class _ChannelReadouts extends StatelessWidget {
             value: channels[i].isBuiltIn
                 ? channels[i].valueFor(sample)
                 : filled[channels[i].id],
-            strings: strings,
           ),
       ],
     );
@@ -530,16 +522,15 @@ class _ChannelReadout extends StatelessWidget {
     required this.channel,
     required this.color,
     required this.value,
-    required this.strings,
   });
 
   final PlaybackChannel channel;
   final Color color;
   final double? value;
-  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? reading = value;
 
