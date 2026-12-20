@@ -199,6 +199,16 @@ class _DeltaBodyState extends ConsumerState<_DeltaBody> {
             onScrub: (double at) => setState(() => _progress = at),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xs),
+          child: Text(
+            strings.deltaAxisDistance,
+            textAlign: TextAlign.end,
+            style: context.typography.labelSmall?.copyWith(
+              color: palette.inkFaint,
+            ),
+          ),
+        ),
         if (markerIndex != null && markerIndex < delta.length) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           _Readout(delta: delta, index: markerIndex, units: units),
@@ -212,13 +222,6 @@ class _DeltaBodyState extends ConsumerState<_DeltaBody> {
         SizedBox(
           height: 280,
           child: _DeltaMap(delta: delta, markerIndex: markerIndex),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          strings.deltaAxisDistance,
-          style: context.typography.labelSmall?.copyWith(
-            color: palette.inkFaint,
-          ),
         ),
       ],
     );
