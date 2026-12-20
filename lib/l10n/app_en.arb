@@ -371,7 +371,6 @@
   },
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
-  "lapPlaybackSpeed": "Speed",
   "lapPlaybackGap": "Gap",
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",

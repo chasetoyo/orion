@@ -805,9 +805,6 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackPause => 'Pause';
 
   @override
-  String get lapPlaybackSpeed => 'Speed';
-
-  @override
   String get lapPlaybackGap => 'Gap';
 
   @override

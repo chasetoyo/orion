@@ -1477,12 +1477,6 @@ abstract class AppStrings {
   /// **'Pause'**
   String get lapPlaybackPause;
 
-  /// No description provided for @lapPlaybackSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed'**
-  String get lapPlaybackSpeed;
-
   /// No description provided for @lapPlaybackGap.
   ///
   /// In en, this message translates to:

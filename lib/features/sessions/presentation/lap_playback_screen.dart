@@ -223,9 +223,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           _relativeElapsedS,
           liveElapsedS,
         );
-        final double speedMph =
-            samples[index].speedMph +
-            (samples[index + 1].speedMph - samples[index].speedMph) * fraction;
 
         final List<double> boundaryTimes =
             analysis?.boundaryTimes ?? const <double>[];
@@ -300,22 +297,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _Readout(
-                      label: strings.lapPlaybackSpeed,
-                      value: Speed.fromMph(speedMph).label(units, strings),
-                    ),
-                  ),
-                  Expanded(
-                    child: _Readout(
-                      label: strings.lapPlaybackGap,
-                      value: gapLabel,
-                    ),
-                  ),
-                ],
-              ),
+              _Readout(label: strings.lapPlaybackGap, value: gapLabel),
               const SizedBox(height: AppSpacing.lg),
               _MiniSectorStrip(
                 tones: analysis?.tones ?? const <MiniSectorTone>[],
