@@ -99,10 +99,19 @@ class _Loaded extends StatelessWidget {
 /// One segment, with the time available in it and the laps that back the
 /// claim.
 class OpportunityRow extends StatelessWidget {
-  const OpportunityRow({required this.opportunity, this.onTap, super.key});
+  const OpportunityRow({
+    required this.opportunity,
+    this.onTap,
+    this.showBacking = true,
+    super.key,
+  });
 
   final ApiSegmentOpportunity opportunity;
   final VoidCallback? onTap;
+
+  /// Off where the screen already states the clean-lap count once, so it is
+  /// not repeated on every row.
+  final bool showBacking;
 
   @override
   Widget build(BuildContext context) {
@@ -133,10 +142,12 @@ class OpportunityRow extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
-                  opportunity.bestLapNumber == null
-                      ? strings.opportunitiesBacking(opportunity.lapCount)
-                      : '${strings.opportunitiesBestOnLap(opportunity.bestLapNumber!)} · '
-                            '${strings.opportunitiesBacking(opportunity.lapCount)}',
+                  <String>[
+                    if (opportunity.bestLapNumber case final int lap)
+                      strings.opportunitiesBestOnLap(lap),
+                    if (showBacking)
+                      strings.opportunitiesBacking(opportunity.lapCount),
+                  ].join(' · '),
                   style: context.typography.bodySmall?.copyWith(
                     color: palette.inkMuted,
                   ),
@@ -144,6 +155,7 @@ class OpportunityRow extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: AppSpacing.md),
           Text(
             strings.opportunitiesAvailable(seconds),
             style: AppTypography.numeric(size: 17, color: palette.danger),

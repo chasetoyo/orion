@@ -50,7 +50,7 @@ class SettingsScreen extends ConsumerWidget {
       ),
       RlNavCard(
         title: strings.settingsAbout,
-        glyph: RlGlyphs.info,
+        glyph: RlGlyphs.infoAbout,
         subtitle: strings.settingsAboutSubtitle,
         onTap: () => navigator.push(AboutSettingsScreen.route()),
       ),

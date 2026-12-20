@@ -59,7 +59,7 @@ void main() {
     expect(find.text('1:28.412'), findsOneWidget);
   });
 
-  testWidgets('a best set without a vehicle is named, not left blank', (
+  testWidgets('a best set without a vehicle shows only its layout', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -71,9 +71,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // A category of its own rather than missing data: a lap in an unknown car
-    // is not comparable to one in a known car.
-    expect(find.text('Main Circuit · No vehicle recorded'), findsOneWidget);
+    // Not labelled as missing a car: the app shows what was recorded.
+    expect(find.text('Main Circuit'), findsOneWidget);
   });
 
   testWidgets('an empty shelf is an invitation, not an error', (

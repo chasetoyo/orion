@@ -158,7 +158,7 @@ class ObdChannelsScreen extends ConsumerWidget {
       ...state.catalogue,
     ]) {
       if (channel.name == name && channel.unit.isNotEmpty) {
-        return ' ${channel.unit}';
+        return ' ${_ChannelRow.displayUnit(channel.unit)}';
       }
     }
     return '';
@@ -239,6 +239,13 @@ class _ChannelRow extends StatelessWidget {
     return value.toStringAsFixed(2);
   }
 
+  /// Adapters report temperatures as a bare "C" or "F".
+  static String displayUnit(String unit) => switch (unit) {
+    'C' => '°C',
+    'F' => '°F',
+    _ => unit,
+  };
+
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
@@ -250,7 +257,10 @@ class _ChannelRow extends StatelessWidget {
       trailing = Text(
         channel.unit.isEmpty
             ? formatReading(reading)
-            : strings.obdChannelReading(formatReading(reading), channel.unit),
+            : strings.obdChannelReading(
+                formatReading(reading),
+                displayUnit(channel.unit),
+              ),
         style: AppTypography.numeric(
           size: 15,
           color: palette.ink,
@@ -306,7 +316,7 @@ class _ChannelRow extends StatelessWidget {
                       channel.requestHex,
                       channel.unit.isEmpty
                           ? strings.gpsValueUnknown
-                          : channel.unit,
+                          : displayUnit(channel.unit),
                     ),
                     style: context.typography.bodySmall?.copyWith(
                       color: palette.inkFaint,
@@ -317,9 +327,11 @@ class _ChannelRow extends StatelessWidget {
                 ],
               ),
             ),
+            // Sized to its content: a Flexible here split the row evenly with
+            // the name, truncating it and leaving the toggles out of line.
             if (trailing != null) ...<Widget>[
               const SizedBox(width: AppSpacing.sm),
-              Flexible(child: trailing),
+              trailing,
             ],
             if (onEdit case final VoidCallback edit) ...<Widget>[
               const SizedBox(width: AppSpacing.xs),

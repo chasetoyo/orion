@@ -100,10 +100,12 @@ class PersonalBestRow extends StatelessWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
 
-    // A lap recorded without a car is its own category, not missing data: a
-    // time in an unknown car isn't comparable to one in a known car, and the
-    // server holds at most one such best per layout for exactly that reason.
-    final String vehicle = best.vehicleName ?? strings.historyNoVehicle;
+    // A best set without a car is still its own row (the server keeps one per
+    // layout and vehicle), but it is not labelled as missing one.
+    final String detail = <String>[
+      if (best.configName case final String name) name,
+      if (best.vehicleName case final String vehicle) vehicle,
+    ].join(' · ');
 
     return RlPressable(
       onPressed: () => Navigator.of(context).push(
@@ -134,16 +136,15 @@ class PersonalBestRow extends StatelessWidget {
                       color: palette.ink,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    <String>[
-                      if (best.configName case final String name) name,
-                      vehicle,
-                    ].join(' · '),
-                    style: context.typography.bodySmall?.copyWith(
-                      color: palette.inkFaint,
+                  if (detail.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      detail,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: palette.inkFaint,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -153,7 +154,10 @@ class PersonalBestRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   LapTime.fromMilliseconds(best.durationMs).label,
-                  style: AppTypography.numeric(size: 16, color: palette.best),
+                  style: AppTypography.numeric(
+                    size: 16,
+                    color: palette.success,
+                  ),
                 ),
                 if (best.achievedAt case final DateTime achieved) ...<Widget>[
                   const SizedBox(height: AppSpacing.xxs),

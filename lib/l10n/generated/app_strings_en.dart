@@ -370,13 +370,13 @@ class AppStringsEn extends AppStrings {
   String get trackMapNotDriven => 'Not driven';
 
   @override
-  String get trackMapLegendStart => 'Start — solid line';
+  String get trackMapLegendStart => 'Start: solid line';
 
   @override
-  String get trackMapLegendFinish => 'Finish — chequered band';
+  String get trackMapLegendFinish => 'Finish: chequered band';
 
   @override
-  String get trackMapLegendSector => 'Sector — dashed, numbered';
+  String get trackMapLegendSector => 'Sector: dashed, numbered';
 
   @override
   String get trackMapOutlinePending =>
@@ -682,7 +682,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get analysisRunBody =>
-      'Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.';
+      'Orion compares each sector of this session against a reference lap and names the one thing worth changing in each.';
 
   @override
   String get analysisRun => 'Analyse';
@@ -750,12 +750,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String analysisBrakingBehind(String yours, String reference) {
-    return 'You\'re carrying less brake into this one — ${yours}G against ${reference}G. Brake later and harder, then release earlier.';
+    return 'You\'re carrying less brake into this one: ${yours}g against ${reference}g. Brake later and harder, then release earlier.';
   }
 
   @override
   String analysisBrakingAhead(String yours) {
-    return 'Braking is doing its job here, at ${yours}G.';
+    return 'Braking is doing its job here, at ${yours}g.';
   }
 
   @override
@@ -785,7 +785,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String analysisConsistencyAhead(String yours) {
-    return 'You repeat this one well — $yours spread.';
+    return 'You repeat this one well, $yours spread.';
   }
 
   @override
@@ -1346,7 +1346,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String settingsAboutVersionLabel(String version, String buildNumber) {
-    return 'V$version-$buildNumber';
+    return 'Version $version ($buildNumber)';
   }
 
   @override
@@ -2031,7 +2031,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get analysisInvalidComparison =>
-      'Those two laps can\'t be compared — they don\'t cover the same stretch of track.';
+      'Those two laps can\'t be compared. They don\'t cover the same stretch of track.';
 
   @override
   String get analysisNoCleanLaps => 'Not enough clean laps to compare.';
@@ -2050,7 +2050,7 @@ class AppStringsEn extends AppStrings {
   String get cornersAction => 'Corners';
 
   @override
-  String get cornersSection => 'Corners';
+  String get cornerLapsSection => 'Laps';
 
   @override
   String get cornersEmptyTitle => 'Not available at this track';
@@ -2104,7 +2104,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String cornerApexEarly(String distance) {
-    return 'You reach minimum speed $distance before the apex — that\'s turning in early.';
+    return 'You reach minimum speed $distance before the apex. That\'s turning in early.';
   }
 
   @override
@@ -2132,7 +2132,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String cornerGForce(String value) {
-    return '${value}G';
+    return '${value}g';
   }
 
   @override
@@ -2173,9 +2173,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get historyEmptyBody =>
       'A clean lap at any layout becomes your record there. Record a session and this fills in.';
-
-  @override
-  String get historyNoVehicle => 'No vehicle recorded';
 
   @override
   String historyAchieved(String date) {
@@ -2839,7 +2836,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get wizardSectorsHint =>
-      'Tap the outline to add a split. Tap a split to remove it. Optional — skip it and Orion uses equal thirds.';
+      'Tap the outline to add a split. Tap a split to remove it. Optional. Skip it and Orion uses equal thirds.';
 
   @override
   String get wizardReviewTitle => 'Check it over';

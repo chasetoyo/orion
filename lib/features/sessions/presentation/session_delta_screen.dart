@@ -256,11 +256,7 @@ class _Headline extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          strings.deltaLapLabel(delta.lapNumber),
-          style: context.typography.titleMedium?.copyWith(color: palette.ink),
-        ),
-        const SizedBox(height: AppSpacing.xxs),
+        // The lap number is already the header's eyebrow.
         Text(
           against,
           style: context.typography.bodyMedium?.copyWith(
