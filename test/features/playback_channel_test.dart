@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/services/database/stored_session.dart';
 
@@ -188,6 +189,38 @@ void main() {
       );
 
       expect(series, everyElement(isNull));
+    });
+  });
+
+  group('display units', () {
+    final PlaybackChannel speed = PlaybackChannel.builtIns.firstWhere(
+      (PlaybackChannel c) => c.id == PlaybackChannel.speedId,
+    );
+    final PlaybackChannel altitude = PlaybackChannel.builtIns.firstWhere(
+      (PlaybackChannel c) => c.id == PlaybackChannel.altitudeId,
+    );
+
+    test('speed is stored in mph and shown per system', () {
+      expect(speed.displayValue(100, UnitSystem.imperial), 100);
+      expect(speed.displayValue(100, UnitSystem.metric), closeTo(160.9, 0.1));
+      expect(speed.unitFor(UnitSystem.imperial), 'mph');
+      expect(speed.unitFor(UnitSystem.metric), 'km/h');
+    });
+
+    test('altitude is stored in metres and shown per system', () {
+      expect(altitude.displayValue(100, UnitSystem.metric), 100);
+      expect(
+        altitude.displayValue(100, UnitSystem.imperial),
+        closeTo(328, 0.1),
+      );
+      expect(altitude.unitFor(UnitSystem.imperial), 'ft');
+      expect(altitude.unitFor(UnitSystem.metric), 'm');
+    });
+
+    test('other channels pass through', () {
+      const PlaybackChannel engine = PlaybackChannel.engine('RPM');
+      expect(engine.displayValue(3000, UnitSystem.metric), 3000);
+      expect(engine.unitFor(UnitSystem.imperial), '');
     });
   });
 }

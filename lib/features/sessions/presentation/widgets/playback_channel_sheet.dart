@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_chip.dart';
@@ -15,6 +16,7 @@ import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_radio_mark.dart';
 import '../../../../widgets/rl_segmented.dart';
 import '../../../../widgets/rl_sheet.dart';
+import '../../../settings/application/units_controller.dart';
 import '../../application/playback_channel.dart';
 import '../../application/playback_channels_controller.dart';
 
@@ -247,6 +249,7 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
     final PlaybackChannelsController controller = ref.read(
       playbackChannelsControllerProvider.notifier,
     );
+    final UnitSystem units = ref.watch(unitsProvider);
 
     final List<PlaybackChannel> shown = <PlaybackChannel>[
       for (final String id in selectedIds)
@@ -309,6 +312,7 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
               for (int i = 0; i < shown.length; i++)
                 _ShownRow(
                   channel: shown[i],
+                  units: units,
                   color: playbackChannelColor(palette, shown[i].id),
                   isLast: i == shown.length - 1,
                   onHide: () => _toggle(controller, shown[i]),
@@ -325,6 +329,7 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
               for (int i = 0; i < more.length; i++)
                 _MoreRow(
                   channel: more[i],
+                  units: units,
                   dimmed: full,
                   isLast: i == more.length - 1,
                   onTap: () => _toggle(controller, more[i]),
@@ -480,12 +485,14 @@ class _Group extends StatelessWidget {
 class _ShownRow extends StatelessWidget {
   const _ShownRow({
     required this.channel,
+    required this.units,
     required this.color,
     required this.isLast,
     required this.onHide,
   });
 
   final PlaybackChannel channel;
+  final UnitSystem units;
   final Color color;
   final bool isLast;
   final VoidCallback onHide;
@@ -510,9 +517,9 @@ class _ShownRow extends StatelessWidget {
             Expanded(
               child: Text(channel.label, style: context.typography.bodyLarge),
             ),
-            if (channel.unit.isNotEmpty)
+            if (channel.unitFor(units).isNotEmpty)
               Text(
-                channel.unit,
+                channel.unitFor(units),
                 style: context.typography.bodySmall?.copyWith(
                   color: palette.inkMuted,
                 ),
@@ -527,12 +534,14 @@ class _ShownRow extends StatelessWidget {
 class _MoreRow extends StatelessWidget {
   const _MoreRow({
     required this.channel,
+    required this.units,
     required this.dimmed,
     required this.isLast,
     required this.onTap,
   });
 
   final PlaybackChannel channel;
+  final UnitSystem units;
 
   /// The plot is full. Still tappable, so the refusal can say why.
   final bool dimmed;
@@ -562,9 +571,9 @@ class _MoreRow extends StatelessWidget {
                     style: context.typography.bodyLarge,
                   ),
                 ),
-                if (channel.unit.isNotEmpty)
+                if (channel.unitFor(units).isNotEmpty)
                   Text(
-                    channel.unit,
+                    channel.unitFor(units),
                     style: context.typography.bodySmall?.copyWith(
                       color: palette.inkMuted,
                     ),

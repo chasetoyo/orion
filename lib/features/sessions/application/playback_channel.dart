@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/units/measurements.dart';
 import '../../../services/database/stored_session.dart';
 
 /// One plottable trace through a lap.
@@ -60,6 +61,27 @@ class PlaybackChannel {
       _ => sample.obd?[id],
     };
   }
+
+  /// [value] as stored, in the unit [unitFor] names for [system].
+  ///
+  /// Samples are stored metric-ish (mph is the one exception, as recorded), so
+  /// conversion happens here at the edge and nowhere upstream, per the house
+  /// rule that a display unit is never stored. Engine channels are left alone:
+  /// the adapter's own unit travels in the channel's name.
+  double displayValue(double value, UnitSystem system) => switch (id) {
+    speedId when system == UnitSystem.metric => Speed.fromMph(value).kph,
+    altitudeId when system == UnitSystem.imperial => Distance.fromMetres(
+      value,
+    ).feet,
+    _ => value,
+  };
+
+  /// The unit [displayValue] returns, for [system].
+  String unitFor(UnitSystem system) => switch (id) {
+    speedId => system == UnitSystem.metric ? 'km/h' : 'mph',
+    altitudeId => system == UnitSystem.imperial ? 'ft' : 'm',
+    _ => unit,
+  };
 
   /// This channel's id on the trace endpoint.
   String get traceId => switch (id) {
