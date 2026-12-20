@@ -306,42 +306,13 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
           _Group(
             padding: const EdgeInsets.only(left: AppSpacing.xs),
             children: <Widget>[
-              ReorderableListView(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                buildDefaultDragHandles: false,
-                proxyDecorator:
-                    (Widget child, int index, Animation<double> animation) =>
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: palette.surfaceRaised,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(AppRadii.lg),
-                            ),
-                          ),
-                          child: child,
-                        ),
-                onReorderItem: (int from, int to) {
-                  final List<String> order = <String>[
-                    for (final PlaybackChannel c in shown) c.id,
-                  ];
-                  order.insert(to, order.removeAt(from));
-                  controller.reorder(order);
-                },
-                children: <Widget>[
-                  for (int i = 0; i < shown.length; i++)
-                    _ShownRow(
-                      key: ValueKey<String>(shown[i].id),
-                      index: i,
-                      channel: shown[i],
-                      color: widget.forLap
-                          ? lapChannelColor(palette, i)
-                          : driveChannelColor(palette, shown[i].id),
-                      isLast: i == shown.length - 1,
-                      onHide: () => _toggle(controller, shown[i]),
-                    ),
-                ],
-              ),
+              for (int i = 0; i < shown.length; i++)
+                _ShownRow(
+                  channel: shown[i],
+                  color: playbackChannelColor(palette, shown[i].id),
+                  isLast: i == shown.length - 1,
+                  onHide: () => _toggle(controller, shown[i]),
+                ),
             ],
           ),
         if (more.isNotEmpty) ...<Widget>[
@@ -406,10 +377,10 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
   }
 }
 
-/// A channel's colour on a drive replay, wherever it appears: lane, swatch and
-/// tick. Fixed per channel rather than per slot, so Speed is the same colour
-/// whichever lanes sit beside it.
-Color driveChannelColor(AppPalette palette, String channelId) {
+/// A channel's colour on lap playback and drive replay, wherever it appears:
+/// lane, swatch and tick. Fixed per channel rather than per slot, so a graph
+/// keeps its colour when the stack is reordered.
+Color playbackChannelColor(AppPalette palette, String channelId) {
   return switch (channelId) {
     PlaybackChannel.speedId => palette.ink,
     PlaybackChannel.longitudinalGId => palette.channelSeries[2],
@@ -428,11 +399,6 @@ const List<int> _engineHues = <int>[1, 3, 5];
 
 int _nameHash(String name) =>
     name.codeUnits.fold(0, (int sum, int unit) => sum + unit);
-
-/// A graph's colour on lap playback: by its place in the stack, so the sheet,
-/// the trace and the readout agree whatever was picked.
-Color lapChannelColor(AppPalette palette, int index) =>
-    palette.channelSeries[index % palette.channelSeries.length];
 
 class _GroupHeader extends StatelessWidget {
   const _GroupHeader({
@@ -513,15 +479,12 @@ class _Group extends StatelessWidget {
 
 class _ShownRow extends StatelessWidget {
   const _ShownRow({
-    required this.index,
     required this.channel,
     required this.color,
     required this.isLast,
     required this.onHide,
-    super.key,
   });
 
-  final int index;
   final PlaybackChannel channel;
   final Color color;
   final bool isLast;
@@ -554,23 +517,6 @@ class _ShownRow extends StatelessWidget {
                   color: palette.inkMuted,
                 ),
               ),
-            ReorderableDragStartListener(
-              index: index,
-              child: Semantics(
-                label: strings.playbackMoveChannel(channel.label),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Center(
-                    child: RlGlyph(
-                      RlGlyphs.grip,
-                      size: 18,
-                      color: palette.inkMuted,
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),

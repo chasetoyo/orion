@@ -9,12 +9,12 @@ import 'package:orion/features/sessions/application/playback_channels_controller
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
-import 'package:orion/widgets/rl_channel_chart.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
@@ -84,13 +84,14 @@ void main() {
     expect(find.byType(RlScrubber), findsOneWidget);
     // Auto-plays on entry.
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
-    expect(find.text('40 mph'), findsOneWidget);
+    // The readout, and the Speed lane under the map.
+    expect(find.text('40 mph'), findsWidgets);
 
     await tester.pump(const Duration(seconds: 1)); // halfway through the lap
-    expect(find.text('60 mph'), findsOneWidget);
+    expect(find.text('60 mph'), findsWidgets);
 
     await tester.pump(const Duration(seconds: 2)); // past the end
-    expect(find.text('80 mph'), findsOneWidget);
+    expect(find.text('80 mph'), findsWidgets);
     // Stops cleanly at the end rather than looping.
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
   });
@@ -210,7 +211,7 @@ void main() {
       ]);
     }
 
-    testWidgets('the view toggle swaps map and graph', (
+    testWidgets('the graphs sit under the map rather than replacing it', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
@@ -218,34 +219,36 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.byType(RlChannelChart), findsNothing);
-
-      await tester.tap(find.byIcon(Icons.show_chart_rounded));
-      await tester.pump();
-
+      expect(
+        tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .where((CustomPaint c) => c.painter is LapLinePainter),
+        hasLength(1),
+      );
       // Speed is on by default, so there is something to draw immediately.
-      expect(find.byType(RlChannelChart), findsOneWidget);
+      expect(find.byType(PlaybackLanes), findsOneWidget);
     });
 
-    testWidgets('switching view does not move the playhead', (
+    testWidgets('scrubbing a lane moves the playhead', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
       await tester.pumpWidget(host());
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 100));
 
-      final double before = tester
-          .widget<RlScrubber>(find.byType(RlScrubber))
-          .progress;
-      await tester.tap(find.byIcon(Icons.show_chart_rounded));
+      await tester.ensureVisible(find.byType(PlaybackLanes));
+      await tester.pumpAndSettle();
+      final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
+      // Into the first lane's plot, under its label.
+      await tester.tapAt(
+        Offset(lanes.left + lanes.width * 0.75, lanes.top + 45),
+      );
       await tester.pump();
 
-      // One playhead drives both pictures: swapping changes what you see and
-      // never where you are.
       expect(
         tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
-        before,
+        closeTo(0.75, 0.02),
       );
     });
 
@@ -267,12 +270,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.byIcon(Icons.show_chart_rounded));
-      await tester.pump();
-
       // Built-ins are recorded on every session ever driven, so a lap from
       // before any adapter existed is not an empty screen.
-      expect(find.byType(RlChannelChart), findsOneWidget);
+      expect(find.byType(PlaybackLanes), findsOneWidget);
       expect(find.text('Speed'), findsWidgets);
     });
 
@@ -284,7 +284,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
@@ -305,7 +305,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
@@ -339,15 +339,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PlaybackDisplaySheet), findsNothing);
 
-      // The readout is how a driver reads a value at the playhead, whichever
-      // view is showing.
+      // Its lane reads the value at the playhead.
       expect(find.text('Engine RPM'), findsWidgets);
-      // Forward-filled: the sample at the playhead carried no fresh reading of
-      // its own, and the last one the car gave is the honest value there.
-      expect(find.textContaining('3200'), findsWidgets);
+      // The lap has played to its end, where the last reading was 5400.
+      expect(find.textContaining('5400'), findsWidgets);
     });
 
-    testWidgets('dragging a graph by its handle restacks the graphs', (
+    testWidgets('dragging a lane by its grip restacks the graphs', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
@@ -355,34 +353,51 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Handling'));
       await tester.pumpAndSettle();
+      // The sheet has no grips: the stack is ordered where it is drawn.
+      expect(
+        find.descendant(
+          of: find.byType(PlaybackDisplaySheet),
+          matching: find.byWidgetPredicate(
+            (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
+          ),
+        ),
+        findsNothing,
+      );
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
       final ProviderContainer container = ProviderScope.containerOf(
-        tester.element(find.byType(PlaybackDisplaySheet)),
+        tester.element(find.byType(LapPlaybackScreen)),
       );
       final List<String> before = container.read(
         playbackChannelsControllerProvider,
       );
       expect(before.first, PlaybackChannel.speedId);
 
-      // Pull the top graph down past the next one.
+      final Finder grips = find.byWidgetPredicate(
+        (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
+      );
+      await tester.ensureVisible(grips.first);
+      await tester.pumpAndSettle();
+      final double scrubbedTo = tester
+          .widget<RlScrubber>(find.byType(RlScrubber))
+          .progress;
+
+      // Pull the top lane down past the next one.
       final TestGesture drag = await tester.startGesture(
-        tester.getCenter(
-          find
-              .byWidgetPredicate(
-                (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
-              )
-              .first,
-        ),
+        tester.getCenter(grips.first),
       );
       await tester.pump(const Duration(milliseconds: 50));
-      await drag.moveBy(const Offset(0, 80));
-      await tester.pump();
+      for (int i = 0; i < 6; i++) {
+        await drag.moveBy(const Offset(0, 20));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await drag.up();
       await tester.pumpAndSettle();
 
@@ -391,6 +406,11 @@ void main() {
       );
       expect(after.first, isNot(PlaybackChannel.speedId));
       expect(after.toSet(), before.toSet());
+      // A press on the grip is a reorder, never a scrub.
+      expect(
+        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
+        scrubbedTo,
+      );
     });
   });
 }

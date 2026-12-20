@@ -10,6 +10,7 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -134,25 +135,7 @@ void main() {
       expect(find.text('3 of 3'), findsOneWidget);
       await binding.takeScreenshot('free_drive_${theme}_5_display_graph');
 
-      // Speed dragged from the top to the bottom by its handle.
-      final TestGesture drag = await tester.startGesture(
-        tester.getCenter(
-          find
-              .byWidgetPredicate(
-                (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
-              )
-              .first,
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      for (int i = 0; i < 12; i++) {
-        await drag.moveBy(const Offset(0, 10));
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      await drag.up();
-      await tester.pumpAndSettle();
-
-      // Then longitudinal G hidden by its box.
+      // Longitudinal G hidden by its box.
       await tester.tap(
         find.descendant(
           of: find
@@ -174,16 +157,39 @@ void main() {
       await tester.tap(find.text('Engine RPM'));
       await tester.pumpAndSettle();
       expect(find.text('3 of 3'), findsOneWidget);
-      await binding.takeScreenshot('free_drive_${theme}_6_reordered');
+      await binding.takeScreenshot('free_drive_${theme}_6_graph_tab');
 
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.text('Longitudinal G'), findsNothing);
       expect(find.text('Engine RPM'), findsOneWidget);
-      // The lanes follow the new order: lateral G on top, speed under it.
+
+      // Speed dragged under lateral G by its grip, on the replay itself.
+      final Finder grip = find
+          .descendant(
+            of: find.byType(PlaybackLanes),
+            matching: find.byWidgetPredicate(
+              (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
+            ),
+          )
+          .first;
+      final TestGesture drag = await tester.startGesture(
+        tester.getCenter(grip),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      for (int i = 0; i < 9; i++) {
+        await drag.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+      Finder lane(String label) => find.descendant(
+        of: find.byType(PlaybackLanes),
+        matching: find.text(label),
+      );
       expect(
-        tester.getTopLeft(find.text('Lateral G').first).dy,
-        lessThan(tester.getTopLeft(find.text('Speed').last).dy),
+        tester.getTopLeft(lane('Lateral G')).dy,
+        lessThan(tester.getTopLeft(lane('Speed')).dy),
       );
       await binding.takeScreenshot('free_drive_${theme}_7_lanes');
     });

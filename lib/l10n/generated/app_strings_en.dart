@@ -821,12 +821,6 @@ class AppStringsEn extends AppStrings {
       'This lap doesn\'t have recorded position data to play back.';
 
   @override
-  String get lapPlaybackShowMap => 'Show the map';
-
-  @override
-  String get lapPlaybackShowGraph => 'Show the graph';
-
-  @override
   String get playbackDisplayTitle => 'Display';
 
   @override
@@ -839,7 +833,7 @@ class AppStringsEn extends AppStrings {
   String get playbackMapColourBy => 'Colour the map by';
 
   @override
-  String get playbackGraphsShown => 'Shown, top to bottom';
+  String get playbackGraphsShown => 'Shown';
 
   @override
   String get playbackGraphsMore => 'More graphs';
@@ -884,11 +878,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapPlaybackNoChannels => 'Pick a channel to plot it here.';
-
-  @override
-  String lapPlaybackChannelValue(String value, String unit) {
-    return '$value$unit';
-  }
 
   @override
   String get sessionTypeSection => 'Discipline';

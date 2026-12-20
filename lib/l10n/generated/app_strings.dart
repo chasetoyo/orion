@@ -1507,18 +1507,6 @@ abstract class AppStrings {
   /// **'This lap doesn\'t have recorded position data to play back.'**
   String get lapPlaybackEmptyBody;
 
-  /// No description provided for @lapPlaybackShowMap.
-  ///
-  /// In en, this message translates to:
-  /// **'Show the map'**
-  String get lapPlaybackShowMap;
-
-  /// No description provided for @lapPlaybackShowGraph.
-  ///
-  /// In en, this message translates to:
-  /// **'Show the graph'**
-  String get lapPlaybackShowGraph;
-
   /// No description provided for @playbackDisplayTitle.
   ///
   /// In en, this message translates to:
@@ -1546,7 +1534,7 @@ abstract class AppStrings {
   /// No description provided for @playbackGraphsShown.
   ///
   /// In en, this message translates to:
-  /// **'Shown, top to bottom'**
+  /// **'Shown'**
   String get playbackGraphsShown;
 
   /// No description provided for @playbackGraphsMore.
@@ -1620,12 +1608,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Pick a channel to plot it here.'**
   String get lapPlaybackNoChannels;
-
-  /// No description provided for @lapPlaybackChannelValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{value}{unit}'**
-  String lapPlaybackChannelValue(String value, String unit);
 
   /// No description provided for @sessionTypeSection.
   ///
