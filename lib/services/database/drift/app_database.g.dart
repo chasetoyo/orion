@@ -2557,6 +2557,17 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _traceChannelsMeta = const VerificationMeta(
+    'traceChannels',
+  );
+  @override
+  late final GeneratedColumn<String> traceChannels = GeneratedColumn<String>(
+    'trace_channels',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _computedAtMeta = const VerificationMeta(
     'computedAt',
   );
@@ -2599,6 +2610,7 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     segmentCount,
     segmentSource,
     cornerCount,
+    traceChannels,
     computedAt,
   ];
   @override
@@ -2846,6 +2858,15 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         ),
       );
     }
+    if (data.containsKey('trace_channels')) {
+      context.handle(
+        _traceChannelsMeta,
+        traceChannels.isAcceptableOrUnknown(
+          data['trace_channels']!,
+          _traceChannelsMeta,
+        ),
+      );
+    }
     if (data.containsKey('computed_at')) {
       context.handle(
         _computedAtMeta,
@@ -2977,6 +2998,10 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         DriftSqlType.int,
         data['${effectivePrefix}corner_count'],
       ),
+      traceChannels: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trace_channels'],
+      ),
       computedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}computed_at'],
@@ -3078,6 +3103,9 @@ class SessionSummaryRow extends DataClass
   /// round-trips through an older build — same reasoning as [SessionRows.status].
   final String? segmentSource;
   final int? cornerCount;
+
+  /// `trace_channels` as a JSON array, NULL when the server never sent it.
+  final String? traceChannels;
   final DateTime? computedAt;
   const SessionSummaryRow({
     this.id,
@@ -3109,6 +3137,7 @@ class SessionSummaryRow extends DataClass
     this.segmentCount,
     this.segmentSource,
     this.cornerCount,
+    this.traceChannels,
     this.computedAt,
   });
   @override
@@ -3196,6 +3225,9 @@ class SessionSummaryRow extends DataClass
     }
     if (!nullToAbsent || cornerCount != null) {
       map['corner_count'] = Variable<int>(cornerCount);
+    }
+    if (!nullToAbsent || traceChannels != null) {
+      map['trace_channels'] = Variable<String>(traceChannels);
     }
     if (!nullToAbsent || computedAt != null) {
       map['computed_at'] = Variable<DateTime>(computedAt);
@@ -3286,6 +3318,9 @@ class SessionSummaryRow extends DataClass
       cornerCount: cornerCount == null && nullToAbsent
           ? const Value.absent()
           : Value(cornerCount),
+      traceChannels: traceChannels == null && nullToAbsent
+          ? const Value.absent()
+          : Value(traceChannels),
       computedAt: computedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(computedAt),
@@ -3331,6 +3366,7 @@ class SessionSummaryRow extends DataClass
       segmentCount: serializer.fromJson<int?>(json['segmentCount']),
       segmentSource: serializer.fromJson<String?>(json['segmentSource']),
       cornerCount: serializer.fromJson<int?>(json['cornerCount']),
+      traceChannels: serializer.fromJson<String?>(json['traceChannels']),
       computedAt: serializer.fromJson<DateTime?>(json['computedAt']),
     );
   }
@@ -3367,6 +3403,7 @@ class SessionSummaryRow extends DataClass
       'segmentCount': serializer.toJson<int?>(segmentCount),
       'segmentSource': serializer.toJson<String?>(segmentSource),
       'cornerCount': serializer.toJson<int?>(cornerCount),
+      'traceChannels': serializer.toJson<String?>(traceChannels),
       'computedAt': serializer.toJson<DateTime?>(computedAt),
     };
   }
@@ -3401,6 +3438,7 @@ class SessionSummaryRow extends DataClass
     Value<int?> segmentCount = const Value.absent(),
     Value<String?> segmentSource = const Value.absent(),
     Value<int?> cornerCount = const Value.absent(),
+    Value<String?> traceChannels = const Value.absent(),
     Value<DateTime?> computedAt = const Value.absent(),
   }) => SessionSummaryRow(
     id: id.present ? id.value : this.id,
@@ -3454,6 +3492,9 @@ class SessionSummaryRow extends DataClass
         ? segmentSource.value
         : this.segmentSource,
     cornerCount: cornerCount.present ? cornerCount.value : this.cornerCount,
+    traceChannels: traceChannels.present
+        ? traceChannels.value
+        : this.traceChannels,
     computedAt: computedAt.present ? computedAt.value : this.computedAt,
   );
   SessionSummaryRow copyWithCompanion(SessionSummaryRowsCompanion data) {
@@ -3529,6 +3570,9 @@ class SessionSummaryRow extends DataClass
       cornerCount: data.cornerCount.present
           ? data.cornerCount.value
           : this.cornerCount,
+      traceChannels: data.traceChannels.present
+          ? data.traceChannels.value
+          : this.traceChannels,
       computedAt: data.computedAt.present
           ? data.computedAt.value
           : this.computedAt,
@@ -3567,6 +3611,7 @@ class SessionSummaryRow extends DataClass
           ..write('segmentCount: $segmentCount, ')
           ..write('segmentSource: $segmentSource, ')
           ..write('cornerCount: $cornerCount, ')
+          ..write('traceChannels: $traceChannels, ')
           ..write('computedAt: $computedAt')
           ..write(')'))
         .toString();
@@ -3603,6 +3648,7 @@ class SessionSummaryRow extends DataClass
     segmentCount,
     segmentSource,
     cornerCount,
+    traceChannels,
     computedAt,
   ]);
   @override
@@ -3638,6 +3684,7 @@ class SessionSummaryRow extends DataClass
           other.segmentCount == this.segmentCount &&
           other.segmentSource == this.segmentSource &&
           other.cornerCount == this.cornerCount &&
+          other.traceChannels == this.traceChannels &&
           other.computedAt == this.computedAt);
 }
 
@@ -3671,6 +3718,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
   final Value<int?> segmentCount;
   final Value<String?> segmentSource;
   final Value<int?> cornerCount;
+  final Value<String?> traceChannels;
   final Value<DateTime?> computedAt;
   final Value<int> rowid;
   const SessionSummaryRowsCompanion({
@@ -3703,6 +3751,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.segmentCount = const Value.absent(),
     this.segmentSource = const Value.absent(),
     this.cornerCount = const Value.absent(),
+    this.traceChannels = const Value.absent(),
     this.computedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3736,6 +3785,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.segmentCount = const Value.absent(),
     this.segmentSource = const Value.absent(),
     this.cornerCount = const Value.absent(),
+    this.traceChannels = const Value.absent(),
     this.computedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : sessionId = Value(sessionId);
@@ -3769,6 +3819,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Expression<int>? segmentCount,
     Expression<String>? segmentSource,
     Expression<int>? cornerCount,
+    Expression<String>? traceChannels,
     Expression<DateTime>? computedAt,
     Expression<int>? rowid,
   }) {
@@ -3804,6 +3855,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       if (segmentCount != null) 'segment_count': segmentCount,
       if (segmentSource != null) 'segment_source': segmentSource,
       if (cornerCount != null) 'corner_count': cornerCount,
+      if (traceChannels != null) 'trace_channels': traceChannels,
       if (computedAt != null) 'computed_at': computedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3839,6 +3891,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Value<int?>? segmentCount,
     Value<String?>? segmentSource,
     Value<int?>? cornerCount,
+    Value<String?>? traceChannels,
     Value<DateTime?>? computedAt,
     Value<int>? rowid,
   }) {
@@ -3872,6 +3925,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       segmentCount: segmentCount ?? this.segmentCount,
       segmentSource: segmentSource ?? this.segmentSource,
       cornerCount: cornerCount ?? this.cornerCount,
+      traceChannels: traceChannels ?? this.traceChannels,
       computedAt: computedAt ?? this.computedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3969,6 +4023,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     if (cornerCount.present) {
       map['corner_count'] = Variable<int>(cornerCount.value);
     }
+    if (traceChannels.present) {
+      map['trace_channels'] = Variable<String>(traceChannels.value);
+    }
     if (computedAt.present) {
       map['computed_at'] = Variable<DateTime>(computedAt.value);
     }
@@ -4010,6 +4067,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
           ..write('segmentCount: $segmentCount, ')
           ..write('segmentSource: $segmentSource, ')
           ..write('cornerCount: $cornerCount, ')
+          ..write('traceChannels: $traceChannels, ')
           ..write('computedAt: $computedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -9201,6 +9259,7 @@ typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
       Value<int?> segmentCount,
       Value<String?> segmentSource,
       Value<int?> cornerCount,
+      Value<String?> traceChannels,
       Value<DateTime?> computedAt,
       Value<int> rowid,
     });
@@ -9235,6 +9294,7 @@ typedef $$SessionSummaryRowsTableUpdateCompanionBuilder =
       Value<int?> segmentCount,
       Value<String?> segmentSource,
       Value<int?> cornerCount,
+      Value<String?> traceChannels,
       Value<DateTime?> computedAt,
       Value<int> rowid,
     });
@@ -9419,6 +9479,11 @@ class $$SessionSummaryRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get traceChannels => $composableBuilder(
+    column: $table.traceChannels,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get computedAt => $composableBuilder(
     column: $table.computedAt,
     builder: (column) => ColumnFilters(column),
@@ -9597,6 +9662,11 @@ class $$SessionSummaryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get traceChannels => $composableBuilder(
+    column: $table.traceChannels,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get computedAt => $composableBuilder(
     column: $table.computedAt,
     builder: (column) => ColumnOrderings(column),
@@ -9761,6 +9831,11 @@ class $$SessionSummaryRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get traceChannels => $composableBuilder(
+    column: $table.traceChannels,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get computedAt => $composableBuilder(
     column: $table.computedAt,
     builder: (column) => column,
@@ -9852,6 +9927,7 @@ class $$SessionSummaryRowsTableTableManager
                 Value<int?> segmentCount = const Value.absent(),
                 Value<String?> segmentSource = const Value.absent(),
                 Value<int?> cornerCount = const Value.absent(),
+                Value<String?> traceChannels = const Value.absent(),
                 Value<DateTime?> computedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionSummaryRowsCompanion(
@@ -9884,6 +9960,7 @@ class $$SessionSummaryRowsTableTableManager
                 segmentCount: segmentCount,
                 segmentSource: segmentSource,
                 cornerCount: cornerCount,
+                traceChannels: traceChannels,
                 computedAt: computedAt,
                 rowid: rowid,
               ),
@@ -9918,6 +9995,7 @@ class $$SessionSummaryRowsTableTableManager
                 Value<int?> segmentCount = const Value.absent(),
                 Value<String?> segmentSource = const Value.absent(),
                 Value<int?> cornerCount = const Value.absent(),
+                Value<String?> traceChannels = const Value.absent(),
                 Value<DateTime?> computedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionSummaryRowsCompanion.insert(
@@ -9950,6 +10028,7 @@ class $$SessionSummaryRowsTableTableManager
                 segmentCount: segmentCount,
                 segmentSource: segmentSource,
                 cornerCount: cornerCount,
+                traceChannels: traceChannels,
                 computedAt: computedAt,
                 rowid: rowid,
               ),

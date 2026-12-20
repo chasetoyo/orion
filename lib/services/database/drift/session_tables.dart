@@ -170,6 +170,9 @@ class SessionSummaryRows extends Table {
 
   IntColumn get cornerCount => integer().nullable()();
 
+  /// `trace_channels` as a JSON array, NULL when the server never sent it.
+  TextColumn get traceChannels => text().nullable()();
+
   DateTimeColumn get computedAt => dateTime().nullable()();
 
   @override

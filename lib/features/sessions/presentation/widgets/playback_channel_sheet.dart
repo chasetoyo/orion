@@ -421,7 +421,15 @@ Color driveChannelColor(AppPalette palette, String channelId) {
     PlaybackChannel.longitudinalGId => palette.channelSeries[2],
     PlaybackChannel.lateralGId => palette.channelSeries[0],
     PlaybackChannel.altitudeId => palette.inkMuted,
-    _ => palette.channelSeries[1],
+    PlaybackChannel.verticalGId => palette.channelSeries[4],
+    // Engine channels share the remaining hues, picked by name so a channel
+    // keeps its colour from one drive to the next.
+    _ =>
+      palette.channelSeries[<int>[
+        1,
+        3,
+        5,
+      ][channelId.codeUnits.fold(0, (int sum, int unit) => sum + unit) % 3]],
   };
 }
 

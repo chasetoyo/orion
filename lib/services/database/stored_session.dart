@@ -173,6 +173,7 @@ class StoredSessionSummary {
     this.segmentCount,
     this.segmentSource,
     this.cornerCount,
+    this.traceChannels,
     this.computedAt,
   });
 
@@ -225,6 +226,10 @@ class StoredSessionSummary {
   final int? segmentCount;
   final SegmentSource? segmentSource;
   final int? cornerCount;
+
+  /// Trace channel ids the server can graph this session by, or null when the
+  /// summary predates the field.
+  final List<String>? traceChannels;
 
   final DateTime? computedAt;
 

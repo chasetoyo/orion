@@ -22,58 +22,59 @@ import '../support/session_fixtures.dart';
 
 void main() {
   group('driveTraceFrom', () {
-    test('puts the G traces on the speed trace clock', () {
+    test('maps each server channel to its playback id, nulls kept', () {
       final DriveTrace trace = driveTraceFrom(
-        speed: ApiSessionTrace.fromJson(driveTraceJson()),
-        // Sampled at different times from speed, as a per-channel downsample
-        // returns it.
-        latG: ApiSessionTrace.fromJson(<String, Object?>{
-          'session_id': sessionId,
-          'channel': 'lat_g',
-          'min': 0.0,
-          'max': 0.6,
-          'points': <Map<String, Object?>>[
-            <String, Object?>{
-              'lat': 0.0,
-              'lng': 0.0,
-              'elapsed_s': 0.0,
-              'value': 0.0,
-            },
-            <String, Object?>{
-              'lat': 0.0,
-              'lng': 0.0,
-              'elapsed_s': 600.0,
-              'value': 0.6,
-            },
-          ],
-        }),
+        ApiMultiTrace.fromJson(driveMultiTraceJson()),
       );
 
+      // On the drive's own clock, from its first point.
       expect(trace.elapsedS, <double>[0, 60, 120, 600]);
-      expect(trace.values[PlaybackChannel.speedId], <double>[0, 40, 74, 30]);
-      expect(
-        trace.values[PlaybackChannel.lateralGId],
-        <double>[0, 0.06, 0.12, 0.6].map(closeTo0001).toList(),
-      );
-      // Longitudinal G failed: left out, never plotted as zero.
-      expect(trace.channels.map((PlaybackChannel c) => c.id), <String>[
-        PlaybackChannel.speedId,
-        PlaybackChannel.lateralGId,
+      expect(trace.values[PlaybackChannel.speedId], <double?>[0, 40, 74, 30]);
+      expect(trace.values[PlaybackChannel.lateralGId], <double?>[
+        0,
+        0.3,
+        0.6,
+        0.1,
       ]);
+      // No reading is a break, never a zero.
+      expect(trace.values['Engine RPM'], <double?>[null, null, 4200, 2100]);
     });
 
-    test('an empty speed trace has nothing to replay', () {
+    test('an empty trace has nothing to replay', () {
       final DriveTrace trace = driveTraceFrom(
-        speed: ApiSessionTrace.fromJson(<String, Object?>{
+        ApiMultiTrace.fromJson(<String, Object?>{
           'session_id': sessionId,
-          'channel': 'speed',
-          'min': 0.0,
-          'max': 0.0,
+          'channels': <Object?>[],
           'points': <Object?>[],
         }),
       );
       expect(trace.positions, isEmpty);
-      expect(trace.channels, isEmpty);
+      expect(trace.values, isEmpty);
+    });
+  });
+
+  group('driveChannels', () {
+    test('reads the summary list, engine channels after the built-ins', () {
+      final List<PlaybackChannel> channels = driveChannels(<String>[
+        'speed',
+        'obd:Engine RPM',
+        'altitude',
+        'accel_z',
+        'mystery',
+      ]);
+      expect(channels.map((PlaybackChannel c) => c.id), <String>[
+        PlaybackChannel.speedId,
+        PlaybackChannel.altitudeId,
+        PlaybackChannel.verticalGId,
+        'Engine RPM',
+      ]);
+    });
+
+    test('falls back to the three built-ins on an older summary', () {
+      expect(
+        driveChannels(null).map((PlaybackChannel c) => c.traceId),
+        <String>['speed', 'lat_g', 'long_g'],
+      );
     });
   });
 
@@ -131,7 +132,7 @@ void main() {
     ) async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
       await prefs.setString('playback.channels', '["speed","accelY","accelX"]');
-      await tester.pumpWidget(host(driveTraceJson(), prefs: prefs));
+      await tester.pumpWidget(host(driveMultiTraceJson(), prefs: prefs));
       await tester.pumpAndSettle();
 
       expect(find.text('Replay'), findsOneWidget);
@@ -152,7 +153,7 @@ void main() {
     testWidgets('the channel sheet offers only what the trace carries', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(host(driveTraceJson()));
+      await tester.pumpWidget(host(driveMultiTraceJson()));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Channels'));
       await tester.pumpAndSettle();
@@ -164,9 +165,46 @@ void main() {
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
       expect(find.text('Lateral G'), findsWidgets);
-      // Altitude is not on the trace, so it is named once rather than offered.
-      expect(find.text('Not recorded: Altitude'), findsOneWidget);
+      // An older summary lists no channels, so the built-ins outside the
+      // three every trace serves are named once rather than offered.
+      expect(find.text('Not recorded: Altitude, Vertical G'), findsOneWidget);
       expect(find.textContaining('OBD-II'), findsNothing);
+    });
+
+    testWidgets('engine channels from the summary are offered as graphs', (
+      WidgetTester tester,
+    ) async {
+      store = FakeSessionStore(<StoredSession>[
+        storedSession(
+          id: sessionId,
+          trackName: null,
+          sessionType: SessionType.freeDrive,
+          summary: const StoredSessionSummary(
+            traceChannels: <String>[
+              'speed',
+              'lat_g',
+              'long_g',
+              'obd:Engine RPM',
+            ],
+          ),
+        ),
+      ]);
+      await tester.pumpWidget(host(driveMultiTraceJson()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Channels'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('MORE GRAPHS'), findsOneWidget);
+      expect(find.text('Engine RPM'), findsOneWidget);
+      await tester.tap(find.text('Engine RPM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      // Its lane draws, reading a dash where the engine had no value yet.
+      expect(find.text('Engine RPM'), findsOneWidget);
     });
 
     testWidgets('a drive with no positions says there is nothing to replay', (

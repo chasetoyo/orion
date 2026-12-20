@@ -127,6 +127,7 @@ class FakeSessionStore implements SessionStore {
         segmentCount: summary.segmentCount,
         segmentSource: summary.segmentSource,
         cornerCount: summary.cornerCount,
+        traceChannels: summary.traceChannels,
         computedAt: summary.computedAt,
       ),
     );

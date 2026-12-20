@@ -341,6 +341,7 @@ class ApiSessionSummary {
     this.segmentCount,
     this.segmentSource,
     this.cornerCount,
+    this.traceChannels,
     this.computedAt,
   });
 
@@ -377,6 +378,7 @@ class ApiSessionSummary {
       segmentCount: json.integerOrNull('segment_count'),
       segmentSource: SegmentSource.fromApi(json.stringOrNull('segment_source')),
       cornerCount: json.integerOrNull('corner_count'),
+      traceChannels: json.stringListOrNull('trace_channels'),
       computedAt: json.dateTimeOrNull('computed_at'),
     );
   }
@@ -471,6 +473,10 @@ class ApiSessionSummary {
   final SegmentSource? segmentSource;
 
   final int? cornerCount;
+
+  /// Trace channel ids this session can be graphed by (`speed`, `lat_g`,
+  /// `obd:Engine RPM`, …). Null on a summary computed before Perseus sent it.
+  final List<String>? traceChannels;
 
   final DateTime? computedAt;
 

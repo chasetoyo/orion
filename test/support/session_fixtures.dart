@@ -434,6 +434,42 @@ Map<String, Object?> driveTraceJson({
   };
 }
 
+/// The trace endpoint's `channels=` response for the same drive: speed and
+/// both G channels on one set of points, plus an engine channel that only
+/// reads on the last two.
+Map<String, Object?> driveMultiTraceJson({
+  List<String> channels = const <String>[
+    'speed',
+    'lat_g',
+    'long_g',
+    'obd:Engine RPM',
+  ],
+}) {
+  const List<double> elapsed = <double>[0, 60, 120, 600];
+  const Map<String, List<double?>> series = <String, List<double?>>{
+    'speed': <double?>[0, 40, 74, 30],
+    'lat_g': <double?>[0, 0.3, 0.6, 0.1],
+    'long_g': <double?>[0, 0.2, -0.4, 0],
+    'obd:Engine RPM': <double?>[null, null, 4200, 2100],
+  };
+  return <String, Object?>{
+    'session_id': sessionId,
+    'channels': <Map<String, Object?>>[
+      for (final String id in channels)
+        <String, Object?>{'id': id, 'unit': '', 'min': 0, 'max': 1},
+    ],
+    'points': <Map<String, Object?>>[
+      for (int i = 0; i < elapsed.length; i++)
+        <String, Object?>{
+          'lat': 39.1 + i * 0.002,
+          'lng': -77.9 + (i.isEven ? 0 : 0.003),
+          'elapsed_s': elapsed[i] + 30,
+          'values': <double?>[for (final String id in channels) series[id]![i]],
+        },
+    ],
+  };
+}
+
 /// One personal best, with the names joined in the way `/me/bests` sends them.
 Map<String, Object?> personalBestJson({
   String id = 'pb-1',

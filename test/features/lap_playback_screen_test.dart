@@ -296,6 +296,8 @@ void main() {
             )
             .first,
       );
+      await tester.ensureVisible(engineRow);
+      await tester.pumpAndSettle();
       await tester.tap(engineRow);
       await tester.pumpAndSettle();
 

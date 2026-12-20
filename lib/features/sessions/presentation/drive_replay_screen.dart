@@ -36,7 +36,7 @@ import 'widgets/session_title.dart';
 /// The lap playback's counterpart for a drive that never crossed a line, so
 /// no lap switcher, gap readout or mini-sector strip. It does not auto-play:
 /// a drive is tens of minutes long, not one lap.
-class DriveReplayScreen extends ConsumerWidget {
+class DriveReplayScreen extends ConsumerStatefulWidget {
   const DriveReplayScreen({required this.sessionId, super.key});
 
   static Route<void> route(String sessionId) {
@@ -48,16 +48,43 @@ class DriveReplayScreen extends ConsumerWidget {
   final String sessionId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DriveReplayScreen> createState() => _DriveReplayScreenState();
+}
+
+class _DriveReplayScreenState extends ConsumerState<DriveReplayScreen> {
+  /// The trace on screen while a changed selection fetches its own, so adding
+  /// a lane does not blank the replay.
+  DriveTrace? _shown;
+
+  @override
+  Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final StoredSession? session = ref
-        .watch(sessionByIdProvider(sessionId))
-        .valueOrNull;
-    final AsyncValue<DriveTrace> trace = ref.watch(
-      driveTraceProvider(sessionId),
+    final AsyncValue<StoredSession?> sessionAsync = ref.watch(
+      sessionByIdProvider(widget.sessionId),
     );
-    final List<PlaybackChannel> available =
-        trace.valueOrNull?.channels ?? const <PlaybackChannel>[];
+    final StoredSession? session = sessionAsync.valueOrNull;
+    final List<PlaybackChannel> available = driveChannels(
+      session?.summary?.traceChannels,
+    );
+    final List<String> selectedIds = ref.watch(
+      playbackChannelsControllerProvider,
+    );
+    final String? mapChannelId = ref.watch(playbackMapChannelProvider);
+
+    // Only what is on screen: the lanes, then the map's colour channel.
+    final List<String> traceIds = <String>{
+      for (final String id in <String>[...selectedIds, ?mapChannelId])
+        for (final PlaybackChannel c in available)
+          if (c.id == id) c.traceId,
+    }.take(4).toList();
+
+    final AsyncValue<DriveTrace>? trace = sessionAsync.isLoading
+        ? null
+        : ref.watch(
+            driveTraceProvider(DriveTraceKey(widget.sessionId, traceIds)),
+          );
+    if (trace?.valueOrNull case final DriveTrace value) _shown = value;
+    final DriveTrace? shown = _shown;
 
     return RlScaffold(
       appBar: RlAppBar(
@@ -68,7 +95,7 @@ class DriveReplayScreen extends ConsumerWidget {
           RlIconButton(
             icon: const RlGlyph(RlGlyphs.sliders, size: 18),
             semanticLabel: strings.lapPlaybackChannels,
-            onPressed: available.isEmpty
+            onPressed: shown == null
                 ? null
                 : () => showPlaybackChannelSheet(
                     context: context,
@@ -79,7 +106,11 @@ class DriveReplayScreen extends ConsumerWidget {
         ],
       ),
       body: switch (trace) {
-        AsyncLoading<DriveTrace>() => const SizedBox.shrink(),
+        _ when shown != null && shown.positions.length >= 2 => _Replay(
+          trace: shown,
+          available: available,
+          startedAt: session?.startedAt?.toLocal(),
+        ),
         AsyncError<DriveTrace>(:final Object error) => RlEmptyState(
           icon: Icons.cloud_off_rounded,
           title: strings.errorTitle,
@@ -87,23 +118,28 @@ class DriveReplayScreen extends ConsumerWidget {
               ? error.describe(strings)
               : strings.errorUnknown,
         ),
-        AsyncData<DriveTrace>(:final DriveTrace value)
-            when value.positions.length >= 2 =>
-          _Replay(trace: value, startedAt: session?.startedAt?.toLocal()),
-        _ => RlEmptyState(
+        AsyncData<DriveTrace>() => RlEmptyState(
           icon: Icons.map_outlined,
           title: strings.freeDriveReplayEmptyTitle,
           message: strings.freeDriveReplayEmptyBody,
         ),
+        _ => const SizedBox.shrink(),
       },
     );
   }
 }
 
 class _Replay extends ConsumerStatefulWidget {
-  const _Replay({required this.trace, required this.startedAt});
+  const _Replay({
+    required this.trace,
+    required this.available,
+    required this.startedAt,
+  });
 
   final DriveTrace trace;
+
+  /// Every channel the drive offers, for resolving the selection.
+  final List<PlaybackChannel> available;
 
   /// When the drive began, so the playhead reads as a time of day. Null puts
   /// it on the drive's own clock instead.
@@ -120,16 +156,41 @@ class _ReplayState extends ConsumerState<_Replay>
   static const double _speedUp = 20;
 
   late final AnimationController _controller;
-  late final List<Offset> _points;
-  late final double _gapS = dropoutGapS(widget.trace.elapsedS);
+  late List<Offset> _points;
+  late double _gapS;
 
   /// Metres driven by each point, for the distance over the scrubber. The
   /// trace has no distance of its own on a free drive.
-  late final List<double> _metres;
+  late List<double> _metres;
 
   @override
   void initState() {
     super.initState();
+    _derive();
+    _controller = AnimationController(vsync: this, duration: _duration());
+  }
+
+  /// A refetch for a changed selection is a new downsample with its own
+  /// points, so everything indexed by point is rebuilt. The playhead keeps its
+  /// place as a fraction of the drive.
+  @override
+  void didUpdateWidget(_Replay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trace != widget.trace) {
+      _derive();
+      _controller.duration = _duration();
+    }
+  }
+
+  Duration _duration() {
+    final double total = widget.trace.elapsedS.last;
+    return Duration(
+      milliseconds: total <= 0 ? 1000 : (total * 1000 / _speedUp).round(),
+    );
+  }
+
+  void _derive() {
+    _gapS = dropoutGapS(widget.trace.elapsedS);
     _points = projectRoute(widget.trace.positions) ?? const <Offset>[];
     final List<GeoPoint> positions = widget.trace.positions;
     final List<double> metres = <double>[0];
@@ -142,13 +203,6 @@ class _ReplayState extends ConsumerState<_Replay>
       );
     }
     _metres = metres;
-    final double total = widget.trace.elapsedS.last;
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(
-        milliseconds: total <= 0 ? 1000 : (total * 1000 / _speedUp).round(),
-      ),
-    );
   }
 
   @override
@@ -195,11 +249,17 @@ class _ReplayState extends ConsumerState<_Replay>
       playbackChannelsControllerProvider,
     );
     final String? mapChannelId = ref.watch(playbackMapChannelProvider);
+    // Only channels this trace carries: a lane just added has none until its
+    // refetch lands.
+    final List<PlaybackChannel> plotted = <PlaybackChannel>[
+      for (final PlaybackChannel c in widget.available)
+        if (trace.values.containsKey(c.id)) c,
+    ];
     final List<PlaybackChannel> selected = <PlaybackChannel>[
       for (final String id in selectedIds)
-        ...trace.channels.where((PlaybackChannel c) => c.id == id),
+        ...plotted.where((PlaybackChannel c) => c.id == id),
     ];
-    final PlaybackChannel? overlay = trace.channels
+    final PlaybackChannel? overlay = plotted
         .where((PlaybackChannel c) => c.id == mapChannelId)
         .firstOrNull;
     final double totalS = trace.elapsedS.last;
@@ -213,7 +273,7 @@ class _ReplayState extends ConsumerState<_Replay>
           trace.elapsedS,
           liveS,
         );
-        final double metresNow = _valueAt(_metres, index, fraction);
+        final double metresNow = _lerp(_metres, index, fraction);
         final Distance distance = Distance.fromMetres(metresNow);
 
         return ListView(
@@ -344,9 +404,19 @@ class _ReplayState extends ConsumerState<_Replay>
 int _decimals(PlaybackChannel channel) =>
     channel.id == PlaybackChannel.speedId ? 0 : channel.decimals;
 
-double _valueAt(List<double> values, int index, double fraction) {
+double _lerp(List<double> values, int index, double fraction) {
   final int next = index + 1 < values.length ? index + 1 : index;
   return values[index] + (values[next] - values[index]) * fraction;
+}
+
+/// A channel's value at the playhead; across a missing reading, the nearer
+/// side, or null when neither has one.
+double? _valueAt(List<double?> values, int index, double fraction) {
+  final int next = index + 1 < values.length ? index + 1 : index;
+  final double? a = values[index];
+  final double? b = values[next];
+  if (a == null || b == null) return fraction < 0.5 ? a ?? b : b ?? a;
+  return a + (b - a) * fraction;
 }
 
 /// The route with the car on it, painted by the overlay channel, and that
@@ -371,22 +441,24 @@ class _Map extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final List<double>? values = trace.values[overlay?.id];
+    final List<double?>? values = trace.values[overlay?.id];
     double peak = 0;
-    for (final double v in values ?? const <double>[]) {
-      if (v.abs() > peak) peak = v.abs();
+    for (final double? v in values ?? const <double?>[]) {
+      if (v != null && v.abs() > peak) peak = v.abs();
     }
     // Scaled by magnitude from zero, so a braking and a cornering G read on
     // the same ramp as how hard, not which way.
     final List<Color>? colors = values == null
         ? null
         : <Color>[
-            for (final double v in values)
-              Color.lerp(
-                palette.channelRampCool,
-                palette.channelRampHot,
-                peak == 0 ? 0 : v.abs() / peak,
-              )!,
+            for (final double? v in values)
+              v == null
+                  ? palette.inkFaint
+                  : Color.lerp(
+                      palette.channelRampCool,
+                      palette.channelRampHot,
+                      peak == 0 ? 0 : v.abs() / peak,
+                    )!,
           ];
 
     return SizedBox(
@@ -556,10 +628,10 @@ class _Lane extends StatelessWidget {
   });
 
   final PlaybackChannel channel;
-  final List<double> values;
+  final List<double?> values;
   final List<double> elapsedS;
   final double gapS;
-  final double now;
+  final double? now;
 
   @override
   Widget build(BuildContext context) {
@@ -598,7 +670,9 @@ class _Lane extends StatelessWidget {
               ),
               Text.rich(
                 TextSpan(
-                  text: now.toStringAsFixed(_decimals(channel)),
+                  text:
+                      now?.toStringAsFixed(_decimals(channel)) ??
+                      context.strings.gpsValueUnknown,
                   style: AppTypography.numeric(
                     size: 13,
                     color: palette.ink,
@@ -641,7 +715,7 @@ class _LanePainter extends CustomPainter {
     required this.color,
   });
 
-  final List<double> values;
+  final List<double?> values;
   final List<double> elapsedS;
   final double gapS;
   final Color color;
@@ -651,22 +725,33 @@ class _LanePainter extends CustomPainter {
     if (values.length < 2) return;
     double lo = double.infinity;
     double hi = double.negativeInfinity;
-    for (final double v in values) {
+    for (final double? v in values) {
+      if (v == null) continue;
       if (v < lo) lo = v;
       if (v > hi) hi = v;
     }
+    if (lo > hi) return;
     final double span = hi - lo == 0 ? 1 : hi - lo;
     final double total = elapsedS.last == 0 ? 1 : elapsedS.last;
-    Offset at(int i) => Offset(
-      elapsedS[i] / total * size.width,
-      size.height - 2 - (values[i] - lo) / span * (size.height - 4),
-    );
-    final Path path = Path()..moveTo(at(0).dx, at(0).dy);
-    for (int i = 1; i < values.length; i++) {
-      final Offset p = at(i);
-      elapsedS[i] - elapsedS[i - 1] > gapS
-          ? path.moveTo(p.dx, p.dy)
-          : path.lineTo(p.dx, p.dy);
+    final Path path = Path();
+    // Broken at dropouts and wherever the channel has no reading.
+    bool pen = false;
+    for (int i = 0; i < values.length; i++) {
+      final double? v = values[i];
+      if (v == null) {
+        pen = false;
+        continue;
+      }
+      final Offset p = Offset(
+        elapsedS[i] / total * size.width,
+        size.height - 2 - (v - lo) / span * (size.height - 4),
+      );
+      if (pen && elapsedS[i] - elapsedS[i - 1] <= gapS) {
+        path.lineTo(p.dx, p.dy);
+      } else {
+        path.moveTo(p.dx, p.dy);
+      }
+      pen = true;
     }
     canvas.drawPath(
       path,

@@ -355,6 +355,29 @@ class SessionsApi {
     );
   }
 
+  /// The same endpoint's `channels=` form: up to four channels on one set of
+  /// positions, so a replay makes one request for every lane and the map.
+  ///
+  /// Ids are the server's (`speed`, `lat_g`, `obd:Engine RPM`). A channel the
+  /// session never recorded is a 400, so ask only for what its summary's
+  /// `trace_channels` lists.
+  Future<Result<ApiMultiTrace>> multiTrace(
+    String sessionId, {
+    required List<String> channels,
+    int? lap,
+    int? points,
+  }) {
+    return _analysis<ApiMultiTrace>(
+      ApiEndpoints.sessionTrace(sessionId),
+      Decode.object<ApiMultiTrace>(ApiMultiTrace.fromJson),
+      query: <String, Object?>{
+        'channels': channels.join(','),
+        'lap': lap,
+        'points': points,
+      },
+    );
+  }
+
   /// `GET /api/v1/me/bests` — the driver's whole shelf, newest first.
   Future<Result<List<ApiPersonalBest>>> personalBests() {
     return _http.get<List<ApiPersonalBest>>(

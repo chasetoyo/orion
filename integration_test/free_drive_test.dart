@@ -48,7 +48,17 @@ void main() {
       ]);
       await store.upsertSummary(
         sessionId,
-        ApiSessionSummary.fromJson(freeDriveSummaryJson()),
+        ApiSessionSummary.fromJson(<String, Object?>{
+          ...freeDriveSummaryJson(),
+          'trace_channels': <String>[
+            'speed',
+            'lat_g',
+            'long_g',
+            'altitude',
+            'obd:Engine RPM',
+            'obd:Throttle Position (%)',
+          ],
+        }),
       );
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
       await prefs.setString('playback.channels', '["speed","accelY","accelX"]');
@@ -159,11 +169,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2 of 3'), findsOneWidget);
       expect(find.text('MORE GRAPHS'), findsOneWidget);
+
+      // And an engine channel from the summary's list added at the bottom.
+      await tester.tap(find.text('Engine RPM'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 of 3'), findsOneWidget);
       await binding.takeScreenshot('free_drive_${theme}_6_reordered');
 
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.text('Longitudinal G'), findsNothing);
+      expect(find.text('Engine RPM'), findsOneWidget);
       // The lanes follow the new order: lateral G on top, speed under it.
       expect(
         tester.getTopLeft(find.text('Lateral G').first).dy,
@@ -192,8 +208,50 @@ class _DriveHttp extends ScriptedHttpService {
     if (!path.endsWith('/analysis/trace')) {
       return super.get<T>(path, decode: decode, query: query);
     }
+    if (query?['channels'] case final String channels) {
+      return Ok<T>(decode(_multi(channels.split(','))));
+    }
     final String channel = query?['channel'] as String? ?? 'speed';
     return Ok<T>(decode(_trace(channel)));
+  }
+
+  static double? _value(String channel, double t) => switch (channel) {
+    'lat_g' =>
+      (0.45 * math.sin(t * 37) * math.sin(t * 5 + 0.4) +
+              0.08 * math.sin(t * 90))
+          .abs(),
+    'long_g' => 0.3 * math.cos(t * 11) + 0.12 * math.cos(t * 29 + 1),
+    'altitude' => 120 + 40 * math.sin(t * 3) + 6 * math.sin(t * 17),
+    // The adapter connected a little after the drive began.
+    'obd:Engine RPM' => t < 0.06 ? null : 900 + _speed(t) * 55,
+    'obd:Throttle Position (%)' =>
+      t < 0.06 ? null : (20 + 60 * math.sin(t * 23).abs()),
+    _ => _speed(t),
+  };
+
+  static Map<String, Object?> _multi(List<String> channels) {
+    return <String, Object?>{
+      'session_id': sessionId,
+      'channels': <Map<String, Object?>>[
+        for (final String id in channels)
+          <String, Object?>{'id': id, 'unit': ''},
+      ],
+      'points': <Map<String, Object?>>[
+        for (int i = 0; i <= _n; i++)
+          <String, Object?>{
+            'lat':
+                39.10 -
+                0.05 *
+                    (0.35 * math.sin(i / _n * 4.2 + 0.5) +
+                        0.08 * math.cos(i / _n * 13)),
+            'lng': -77.95 + 0.12 * (i / _n + 0.06 * math.sin(i / _n * 9)),
+            'elapsed_s': i / _n * _total,
+            'values': <double?>[
+              for (final String id in channels) _value(id, i / _n),
+            ],
+          },
+      ],
+    };
   }
 
   static double _speed(double t) {

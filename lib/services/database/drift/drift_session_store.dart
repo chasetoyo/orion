@@ -359,6 +359,7 @@ class DriftSessionStore implements SessionStore {
               segmentCount: summaryRow.segmentCount,
               segmentSource: SegmentSource.fromApi(summaryRow.segmentSource),
               cornerCount: summaryRow.cornerCount,
+              traceChannels: _decodeStrings(summaryRow.traceChannels),
               computedAt: summaryRow.computedAt?.toUtc(),
             ),
     );
@@ -476,6 +477,11 @@ class DriftSessionStore implements SessionStore {
       segmentCount: Value<int?>(summary.segmentCount),
       segmentSource: Value<String?>(summary.segmentSource?.apiValue),
       cornerCount: Value<int?>(summary.cornerCount),
+      traceChannels: Value<String?>(
+        summary.traceChannels == null
+            ? null
+            : jsonEncode(summary.traceChannels),
+      ),
       computedAt: Value<DateTime?>(summary.computedAt),
     );
   }
@@ -548,6 +554,17 @@ Map<String, double>? decodeSampleObd(String? stored) {
 /// here: a summary whose reasons are unreadable still shows every score it
 /// has, and only the explanations beside the null ones go missing until the
 /// next sync rewrites the row.
+List<String>? _decodeStrings(String? stored) {
+  if (stored == null) return null;
+  final Object? decoded = jsonDecode(stored);
+  return decoded is List<Object?>
+      ? <String>[
+          for (final Object? entry in decoded)
+            if (entry is String) entry,
+        ]
+      : null;
+}
+
 ScoreReasons decodeScoreReasons(String? stored) {
   if (stored == null || stored.isEmpty) return const ScoreReasons.empty();
   try {

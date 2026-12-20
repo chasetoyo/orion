@@ -6,7 +6,6 @@ import '../../../core/result/result.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/api/sessions_api.dart';
-import 'lap_analysis.dart';
 import 'playback_channel.dart';
 
 /// A time gap between two samples longer than this is a GPS dropout, so the
@@ -34,7 +33,8 @@ double dropoutGapS(List<double> elapsedS) {
 /// Built from the trace endpoint rather than raw samples: a half-hour drive is
 /// tens of thousands of samples, and `SessionStore` deliberately never holds a
 /// whole session's. The trace is already downsampled with each bucket's
-/// extremes kept, so the top speed and the stops survive.
+/// extremes kept, so the top speed and the stops survive. Held in memory for
+/// the screen's lifetime only.
 @immutable
 class DriveTrace {
   const DriveTrace({
@@ -48,104 +48,106 @@ class DriveTrace {
   /// Seconds from the first point, ascending.
   final List<double> elapsedS;
 
-  /// Channel id ([PlaybackChannel.speedId] and the G ids) to one value per
-  /// point. A channel the server could not trace is absent, not empty.
-  final Map<String, List<double>> values;
+  /// Playback channel id to one value per point. Null where the channel had
+  /// no reading, which breaks its line rather than drawing a zero.
+  final Map<String, List<double?>> values;
+}
 
-  /// The built-in channels this trace actually carries, in the usual order.
-  List<PlaybackChannel> get channels => <PlaybackChannel>[
-    for (final PlaybackChannel channel in PlaybackChannel.builtIns)
-      if (values.containsKey(channel.id)) channel,
+/// The channels a drive can be graphed by, built-ins first.
+///
+/// Read from the summary's `trace_channels`, which costs no request since the
+/// summary is already stored. A summary from before Perseus sent the list
+/// falls back to the three every trace has always served.
+List<PlaybackChannel> driveChannels(List<String>? traceChannels) {
+  final List<PlaybackChannel> channels = <PlaybackChannel>[
+    for (final String id in traceChannels ?? _fallback)
+      ?PlaybackChannel.fromTraceId(id),
   ];
+  return <PlaybackChannel>[
+    for (final PlaybackChannel c in channels)
+      if (c.isBuiltIn) c,
+    for (final PlaybackChannel c in channels)
+      if (!c.isBuiltIn) c,
+  ];
+}
+
+const List<String> _fallback = <String>['speed', 'lat_g', 'long_g'];
+
+/// What to fetch: the trace ids of the lanes on screen and the map's colour
+/// channel, in that order, at most four.
+@immutable
+class DriveTraceKey {
+  const DriveTraceKey(this.sessionId, this.traceIds);
+
+  final String sessionId;
+  final List<String> traceIds;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DriveTraceKey &&
+      other.sessionId == sessionId &&
+      listEquals(other.traceIds, traceIds);
+
+  @override
+  int get hashCode => Object.hash(sessionId, Object.hashAll(traceIds));
 }
 
 /// Enough points to move smoothly across a phone-wide chart; the endpoint's
 /// ceiling.
 const int _replayPoints = 2000;
 
-final AutoDisposeFutureProviderFamily<DriveTrace, String> driveTraceProvider =
-    FutureProvider.autoDispose.family<DriveTrace, String>((
-      Ref ref,
-      String sessionId,
-    ) async {
+final AutoDisposeFutureProviderFamily<DriveTrace, DriveTraceKey>
+driveTraceProvider = FutureProvider.autoDispose
+    .family<DriveTrace, DriveTraceKey>((Ref ref, DriveTraceKey key) async {
       final SessionsApi api = ref.watch(sessionsApiProvider);
-      Future<Result<ApiSessionTrace>> fetch(TraceChannel channel) =>
-          api.trace(sessionId, channel: channel, points: _replayPoints);
-
-      final List<Result<ApiSessionTrace>> results =
-          await Future.wait(<Future<Result<ApiSessionTrace>>>[
-            fetch(TraceChannel.speed),
-            fetch(TraceChannel.latG),
-            fetch(TraceChannel.longG),
-          ]);
-      final ApiSessionTrace speed = switch (results[0]) {
-        Ok<ApiSessionTrace>(:final ApiSessionTrace value) => value,
-        Err<ApiSessionTrace>(:final AppFailure failure) => throw failure,
-      };
-      return driveTraceFrom(
-        speed: speed,
-        latG: switch (results[1]) {
-          Ok<ApiSessionTrace>(:final ApiSessionTrace value) => value,
-          Err<ApiSessionTrace>() => null,
-        },
-        longG: switch (results[2]) {
-          Ok<ApiSessionTrace>(:final ApiSessionTrace value) => value,
-          Err<ApiSessionTrace>() => null,
-        },
+      final List<String> ids = key.traceIds.isEmpty
+          ? const <String>['speed']
+          : key.traceIds;
+      Result<ApiMultiTrace> result = await api.multiTrace(
+        key.sessionId,
+        channels: ids,
+        points: _replayPoints,
       );
+      // A stale selection the server refuses still gets the route drawn.
+      if (result is Err<ApiMultiTrace> && !listEquals(ids, <String>['speed'])) {
+        result = await api.multiTrace(
+          key.sessionId,
+          channels: const <String>['speed'],
+          points: _replayPoints,
+        );
+      }
+      return switch (result) {
+        Ok<ApiMultiTrace>(:final ApiMultiTrace value) => driveTraceFrom(value),
+        Err<ApiMultiTrace>(:final AppFailure failure) => throw failure,
+      };
     }, name: 'driveTrace');
 
-/// Puts the G traces on the speed trace's clock.
-///
-/// Each channel is downsampled around its own extremes, so the three arrive
-/// with different timestamps; the speed trace is the master because its
-/// points carry the positions the map draws. A G channel that failed or came
-/// back empty is left out rather than plotted as zero.
 @visibleForTesting
-DriveTrace driveTraceFrom({
-  required ApiSessionTrace speed,
-  ApiSessionTrace? latG,
-  ApiSessionTrace? longG,
-}) {
-  final List<ApiTracePoint> points = speed.points;
+DriveTrace driveTraceFrom(ApiMultiTrace trace) {
+  final List<ApiMultiTracePoint> points = trace.points;
   if (points.isEmpty) {
     return const DriveTrace(
       positions: <GeoPoint>[],
       elapsedS: <double>[],
-      values: <String, List<double>>{},
+      values: <String, List<double?>>{},
     );
   }
   final double start = points.first.elapsedS;
-  final List<double> elapsed = <double>[
-    for (final ApiTracePoint p in points) p.elapsedS - start,
-  ];
-
-  List<double>? resampled(ApiSessionTrace? trace) {
-    if (trace == null || trace.points.length < 2) return null;
-    final List<double> times = <double>[
-      for (final ApiTracePoint p in trace.points) p.elapsedS - start,
-    ];
-    return <double>[
-      for (final double t in elapsed)
-        () {
-          final (int i, double f) = LapAnalysis.bracketFor(times, t);
-          final double a = trace.points[i].value;
-          return a + (trace.points[i + 1].value - a) * f;
-        }(),
-    ];
-  }
-
-  final List<double>? lat = resampled(latG);
-  final List<double>? long = resampled(longG);
   return DriveTrace(
-    positions: <GeoPoint>[for (final ApiTracePoint p in points) p.position],
-    elapsedS: elapsed,
-    values: <String, List<double>>{
-      PlaybackChannel.speedId: <double>[
-        for (final ApiTracePoint p in points) p.value,
-      ],
-      PlaybackChannel.lateralGId: ?lat,
-      PlaybackChannel.longitudinalGId: ?long,
+    positions: <GeoPoint>[
+      for (final ApiMultiTracePoint p in points) p.position,
+    ],
+    elapsedS: <double>[
+      for (final ApiMultiTracePoint p in points) p.elapsedS - start,
+    ],
+    values: <String, List<double?>>{
+      for (int c = 0; c < trace.channels.length; c++)
+        if (PlaybackChannel.fromTraceId(trace.channels[c].id)
+            case final PlaybackChannel channel)
+          channel.id: <double?>[
+            for (final ApiMultiTracePoint p in points)
+              c < p.values.length ? p.values[c] : null,
+          ],
     },
   );
 }
