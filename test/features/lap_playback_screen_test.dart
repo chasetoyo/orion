@@ -80,10 +80,16 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    await tester.pump(const Duration(seconds: 3)); // past the end
+    await tester.pump(const Duration(seconds: 1)); // halfway
     expect(find.text('Gap'), findsOneWidget);
-    // The delta grid's last point: 44 ms behind.
-    expect(find.textContaining('+0.04'), findsOneWidget);
+    // Mid-lap it reads off the grid: index 2 of 4, 31 ms ahead.
+    expect(find.textContaining('0.03'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2)); // past the end
+    // At the line it is the lap times' difference (88.412 s against
+    // 88.940 s): ahead, though the grid's last point says +44 ms behind.
+    expect(find.text('−0.53'), findsOneWidget);
+    expect(find.textContaining('0.04'), findsNothing);
   });
 
   testWidgets('no comparison shows no gap at all', (WidgetTester tester) async {

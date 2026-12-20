@@ -257,6 +257,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         // enough for a readout without a second projection onto the racing
         // line.
         final double? gapMs = switch (gapDelta) {
+          // At the line the gap is the lap times' difference, exactly. The
+          // grid only spans the distance both laps covered, so its last point
+          // can miss a few tenths either side of the line.
+          final ApiSessionDelta delta when controller.value >= 1 =>
+            (delta.durationMs - delta.reference.durationMs).toDouble(),
           final ApiSessionDelta delta when _metres.last > 0 =>
             delta.deltaMs[(((_metres[index] +
                             (_metres[index + 1] - _metres[index]) * fraction) /
