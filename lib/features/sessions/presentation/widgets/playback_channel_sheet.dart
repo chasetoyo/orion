@@ -9,7 +9,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_chip.dart';
-import '../../../../widgets/rl_glass.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_pressable.dart';
@@ -69,10 +68,14 @@ class _PlaybackDisplaySheetState extends State<PlaybackDisplaySheet> {
     // under the status bar whatever the tab holds.
     return SizedBox(
       height: media.size.height,
-      child: RlGlass(
-        sheet: true,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppRadii.sheet),
+      // Opaque, unlike the shorter sheets: at full height the blur turned the
+      // replay's lanes behind it into a mottled texture under every row.
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadii.sheet),
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
@@ -151,7 +154,6 @@ class _MapTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final String? mapChannel = ref.watch(playbackMapChannelProvider);
     final PlaybackChannelsController controller = ref.read(
       playbackChannelsControllerProvider.notifier,
@@ -160,18 +162,9 @@ class _MapTab extends ConsumerWidget {
     // A drive leads with what it can colour by and ends on Off; a lap leads
     // with its own timing, which is what the map shows when nothing else does.
     final List<_MapOption> options = <_MapOption>[
-      if (forLap)
-        _MapOption(
-          id: null,
-          label: strings.lapPlaybackMapNone,
-          ramp: <Color>[palette.timerAhead, palette.timerBehind],
-        ),
+      if (forLap) _MapOption(id: null, label: strings.lapPlaybackMapNone),
       for (final PlaybackChannel channel in _overlayOrder(available))
-        _MapOption(
-          id: channel.id,
-          label: channel.label,
-          ramp: <Color>[palette.channelRampCool, palette.channelRampHot],
-        ),
+        _MapOption(id: channel.id, label: channel.label),
       if (!forLap) _MapOption(id: null, label: strings.freeDriveMapNone),
     ];
 
@@ -200,8 +193,6 @@ class _MapTab extends ConsumerWidget {
                             style: context.typography.bodyLarge,
                           ),
                         ),
-                        if (options[i].ramp != null)
-                          _Ramp(colors: options[i].ramp!),
                       ],
                     ),
                   ),
@@ -229,31 +220,10 @@ class _MapTab extends ConsumerWidget {
 
 @immutable
 class _MapOption {
-  const _MapOption({required this.id, required this.label, this.ramp});
+  const _MapOption({required this.id, required this.label});
 
   final String? id;
   final String label;
-
-  /// The colours the map line runs between, previewed beside the name.
-  final List<Color>? ramp;
-}
-
-class _Ramp extends StatelessWidget {
-  const _Ramp({required this.colors});
-
-  final List<Color> colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 56,
-      height: 6,
-      decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xs + 1)),
-        gradient: LinearGradient(colors: colors),
-      ),
-    );
-  }
 }
 
 class _GraphTab extends ConsumerStatefulWidget {
@@ -653,7 +623,7 @@ class _MoreRow extends StatelessWidget {
   }
 }
 
-/// The checkbox. Filled in the graph's own colour when shown, so the sheet
+/// The check mark. Filled in the graph's own colour when shown, so the sheet
 /// doubles as the legend.
 class _Box extends StatelessWidget {
   const _Box({this.color});
@@ -670,7 +640,7 @@ class _Box extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: fill,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm + 1)),
+        shape: BoxShape.circle,
         border: fill == null
             ? Border.all(color: palette.hairline, width: 2)
             : null,
