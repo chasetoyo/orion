@@ -444,10 +444,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     String? channelId,
   ) {
     if (channelId == null) return null;
-    final PlaybackChannel channel = _available.firstWhere(
-      (PlaybackChannel c) => c.id == channelId,
-      orElse: () => PlaybackChannel.builtIns.first,
-    );
+    // A saved choice this lap never recorded falls back to the pace colours,
+    // the default, rather than quietly painting speed.
+    final PlaybackChannel? channel = _available
+        .where((PlaybackChannel c) => c.id == channelId)
+        .firstOrNull;
+    if (channel == null) return null;
 
     final List<double?> values = seriesFor(channel, samples, _filledObd);
     double min = double.infinity;

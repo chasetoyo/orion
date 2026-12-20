@@ -7,6 +7,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -28,14 +29,16 @@ void main() {
     store = FakeSessionStore(<StoredSession>[storedSession(id: sessionId)]);
   });
 
-  Widget host({ScriptedHttpService? http}) {
+  Widget host({ScriptedHttpService? http, InMemoryKeyValueStore? prefs}) {
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
         httpServiceProvider.overrideWithValue(
           http ?? ScriptedHttpService(<Object?>[]),
         ),
-        keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+        keyValueStoreProvider.overrideWithValue(
+          prefs ?? InMemoryKeyValueStore(),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
@@ -90,6 +93,35 @@ void main() {
     expect(find.text('80 mph'), findsOneWidget);
     // Stops cleanly at the end rather than looping.
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+  });
+
+  testWidgets('a saved map channel this lap lacks falls back to pace colours', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
+    ]);
+    await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+      ApiTelemetrySample.fromJson(
+        sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 1),
+      ),
+      ApiTelemetrySample.fromJson(
+        sampleJson(elapsedS: 2, lat: 39.24, lng: -77.96, lapNumber: 1),
+      ),
+    ]);
+    final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+    await prefs.setString('playback.mapChannel', 'Engine RPM');
+
+    await tester.pumpWidget(host(prefs: prefs));
+    await tester.pump();
+    await tester.pump();
+
+    final LapLinePainter painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((CustomPaint c) => c.painter)
+        .whereType<LapLinePainter>()
+        .single;
+    expect(painter.pointColors, isNull);
   });
 
   testWidgets('tapping play/pause pauses and resumes playback', (
