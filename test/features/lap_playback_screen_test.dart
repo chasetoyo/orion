@@ -49,6 +49,58 @@ void main() {
     );
   }
 
+  Future<void> seedTwoSampleLap() async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
+    ]);
+    await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+      ApiTelemetrySample.fromJson(
+        sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 1),
+      ),
+      ApiTelemetrySample.fromJson(
+        sampleJson(elapsedS: 2, lat: 39.24, lng: -77.96, lapNumber: 1),
+      ),
+    ]);
+  }
+
+  testWidgets('the gap reads off the server delta as the lap plays', (
+    WidgetTester tester,
+  ) async {
+    await seedTwoSampleLap();
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          <Object?>[],
+          routes: <String, Object?>{
+            '/delta': deltaJson(),
+            '/laps': <Object?>[],
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1)); // halfway
+    expect(find.text('Gap'), findsOneWidget);
+    // Mid-lap it reads off the grid: index 2 of 4, 31 ms ahead.
+    expect(find.textContaining('0.03'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2)); // past the end
+    // At the line it is the lap times' difference (88.412 s against
+    // 88.940 s): ahead, though the grid's last point says +44 ms behind.
+    expect(find.text('−0.53'), findsOneWidget);
+    expect(find.textContaining('0.04'), findsNothing);
+  });
+
+  testWidgets('no comparison shows no gap at all', (WidgetTester tester) async {
+    await seedTwoSampleLap();
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Gap'), findsNothing);
+    expect(find.text('—'), findsNothing);
+  });
+
   testWidgets('plays a cached lap: line, scrubber and a live speed readout', (
     WidgetTester tester,
   ) async {

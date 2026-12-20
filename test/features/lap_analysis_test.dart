@@ -348,49 +348,6 @@ void main() {
     });
   });
 
-  group('LapAnalysis.cumulativeDeltaMs', () {
-    List<MiniSector> lapWith(
-      int baseMs, {
-      Map<int, int> overrides = const <int, int>{},
-    }) {
-      return List<MiniSector>.generate(
-        LapAnalysis.miniSectorDivisions,
-        (int i) => MiniSector(
-          index: i,
-          duration: LapTime.fromMilliseconds(overrides[i] ?? baseMs),
-        ),
-      );
-    }
-
-    test('accumulates the gap against the best other lap', () {
-      final List<MiniSector> current = lapWith(
-        1000,
-        overrides: <int, int>{0: 1100, 1: 900},
-      );
-      final List<MiniSector> other = lapWith(1000);
-
-      final List<int> deltas = LapAnalysis.cumulativeDeltaMs(
-        current: current,
-        otherLaps: <List<MiniSector>>[other],
-      );
-
-      expect(deltas, hasLength(LapAnalysis.miniSectorDivisions));
-      expect(deltas[0], 100); // 100ms behind
-      expect(deltas[1], 0); // clawed the 100ms back
-      expect(deltas[2], 0); // unchanged thereafter
-    });
-
-    test('is empty with no other laps to compare against', () {
-      expect(
-        LapAnalysis.cumulativeDeltaMs(
-          current: lapWith(1000),
-          otherLaps: const <List<MiniSector>>[],
-        ),
-        isEmpty,
-      );
-    });
-  });
-
   group('LapAnalysis.miniSectorBoundaryTimes', () {
     test('has one more entry than there are divisions', () {
       final List<double> boundaries = LapAnalysis.miniSectorBoundaryTimes(

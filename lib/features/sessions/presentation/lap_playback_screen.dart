@@ -11,6 +11,7 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../core/units/track_projection.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -24,6 +25,7 @@ import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
+import '../application/session_delta_controller.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/lap_line_painter.dart';
 import 'widgets/playback_channel_sheet.dart';
@@ -66,6 +68,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   List<int> _miniSectorIndexForPoint = const <int>[];
   List<double> _relativeElapsedS = const <double>[];
 
+  /// Metres driven by each sample, to place the playhead on the gap's
+  /// distance grid.
+  List<double> _metres = const <double>[];
+
   /// Every available channel's series, built once per lap alongside the
   /// projection: the forward fill walks every sample, and redoing it on each
   /// of sixty frames a second would be the most expensive thing on screen.
@@ -107,6 +113,17 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       for (final StoredSample s in samples) s.elapsedS - startS,
     ];
     _gapS = dropoutGapS(_relativeElapsedS);
+    final List<double> metres = <double>[0];
+    for (int i = 1; i < samples.length; i++) {
+      metres.add(
+        metres.last +
+            haversineBetween(
+              samples[i - 1].position,
+              samples[i].position,
+            ).metres,
+      );
+    }
+    _metres = metres;
 
     final Duration fromSamples = Duration(
       milliseconds: (_relativeElapsedS.last * 1000).round(),
@@ -153,6 +170,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final AsyncValue<LapPlaybackAnalysis> analysisAsync = ref.watch(
       lapPlaybackAnalysisProvider(key),
     );
+    final ApiSessionDelta? gapDelta = ref
+        .watch(lapGapDeltaProvider(key))
+        .valueOrNull;
 
     final StoredSession? sessionValue = session.valueOrNull;
     final List<StoredSample>? samples = samplesAsync.valueOrNull;
@@ -196,6 +216,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
               ?.where((StoredLap l) => l.lapNumber == widget.lapNumber)
               .firstOrNull,
           analysis: analysisAsync.valueOrNull,
+          gapDelta: gapDelta,
         ),
       },
     );
@@ -207,6 +228,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     required List<StoredSample> samples,
     required StoredLap? lap,
     required LapPlaybackAnalysis? analysis,
+    required ApiSessionDelta? gapDelta,
   }) {
     _ensureController(samples, lap);
     final AnimationController? controller = _controller;
@@ -223,24 +245,32 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           _relativeElapsedS,
           liveElapsedS,
         );
-        final double speedMph =
-            samples[index].speedMph +
-            (samples[index + 1].speedMph - samples[index].speedMph) * fraction;
 
         final List<double> boundaryTimes =
             analysis?.boundaryTimes ?? const <double>[];
-        final List<int> cumulativeDeltaMs =
-            analysis?.cumulativeDeltaMs ?? const <int>[];
         final int completed = _completedMiniSectors(
           boundaryTimes,
           liveElapsedS,
         );
-        final String gapLabel =
-            completed > 0 && completed - 1 < cumulativeDeltaMs.length
-            ? LapTime.fromMilliseconds(
-                cumulativeDeltaMs[completed - 1],
-              ).deltaLabel(const LapTime.zero())
-            : '—';
+        // The playhead's share of the lap's distance, read off the delta grid
+        // at the same share. Both span one lap, so the two line up closely
+        // enough for a readout without a second projection onto the racing
+        // line.
+        final double? gapMs = switch (gapDelta) {
+          // At the line the gap is the lap times' difference, exactly. The
+          // grid only spans the distance both laps covered, so its last point
+          // can miss a few tenths either side of the line.
+          final ApiSessionDelta delta when controller.value >= 1 =>
+            (delta.durationMs - delta.reference.durationMs).toDouble(),
+          final ApiSessionDelta delta when _metres.last > 0 =>
+            delta.deltaMs[(((_metres[index] +
+                            (_metres[index + 1] - _metres[index]) * fraction) /
+                        _metres.last) *
+                    (delta.deltaMs.length - 1))
+                .round()
+                .clamp(0, delta.deltaMs.length - 1)],
+          _ => null,
+        };
         final int activeMiniSector = completed.clamp(
           0,
           LapAnalysis.miniSectorDivisions - 1,
@@ -300,28 +330,27 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _Readout(
-                      label: strings.lapPlaybackSpeed,
-                      value: Speed.fromMph(speedMph).label(units, strings),
-                    ),
-                  ),
-                  Expanded(
-                    child: _Readout(
-                      label: strings.lapPlaybackGap,
-                      value: gapLabel,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _MiniSectorStrip(
-                tones: analysis?.tones ?? const <MiniSectorTone>[],
-                activeIndex: activeMiniSector,
-              ),
-              const SizedBox(height: AppSpacing.md),
+              if (gapMs != null) ...<Widget>[
+                _Readout(
+                  label: strings.lapPlaybackGap,
+                  value: LapTime.fromMilliseconds(
+                    gapMs.round(),
+                  ).deltaLabel(const LapTime.zero()),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+              // All neutral means nothing to compare yet: show nothing rather
+              // than an empty strip.
+              if (analysis?.tones.any(
+                    (MiniSectorTone t) => t != MiniSectorTone.neutral,
+                  ) ??
+                  false) ...<Widget>[
+                _MiniSectorStrip(
+                  tones: analysis!.tones,
+                  activeIndex: activeMiniSector,
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
               Row(
                 children: <Widget>[
                   RlIconButton(

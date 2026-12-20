@@ -90,11 +90,19 @@ class _Body extends StatelessWidget {
         AppSpacing.xxxl,
       ),
       children: <Widget>[
-        if (opportunities.theoreticalBestMs case final int theoretical)
+        if (opportunities.theoreticalBestMs
+            case final int theoretical) ...<Widget>[
+          Text(
+            strings.sessionSummaryOptimalLap,
+            style: context.typography.bodySmall?.copyWith(
+              color: palette.inkMuted,
+            ),
+          ),
           Text(
             LapTime.fromMilliseconds(theoretical).label,
             style: AppTypography.numeric(size: 28, color: palette.best),
           ),
+        ],
         Text(
           strings.opportunitiesBacking(opportunities.cleanLapCount),
           style: context.typography.bodySmall?.copyWith(

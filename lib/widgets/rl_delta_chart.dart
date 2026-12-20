@@ -180,19 +180,20 @@ class _DeltaPainter extends CustomPainter {
         ..restore();
     }
 
-    strokeClipped(Rect.fromLTRB(left, top, size.width, zeroY), aheadColor);
+    // Behind is positive and plots upward, so the top half is the red one.
+    strokeClipped(Rect.fromLTRB(left, top, size.width, zeroY), behindColor);
     strokeClipped(
       Rect.fromLTRB(left, zeroY, size.width, top + height),
-      behindColor,
+      aheadColor,
     );
 
     // The axis is symmetric, so naming its two ends is the whole scale.
-    _label('+${(extent / 1000).toStringAsFixed(2)}', Offset(0, top), canvas);
-    _label(
-      '−${(extent / 1000).toStringAsFixed(2)}',
-      Offset(0, top + height - 10),
-      canvas,
+    // One decimal from ten seconds up, so the label never wraps the gutter.
+    final String scale = (extent / 1000).toStringAsFixed(
+      extent >= 10000 ? 1 : 2,
     );
+    _label('+$scale', Offset(0, top), canvas);
+    _label('−$scale', Offset(0, top + height - 10), canvas);
 
     if (progress case final double at) {
       final double x = left + at.clamp(0.0, 1.0) * width;

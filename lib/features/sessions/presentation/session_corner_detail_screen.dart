@@ -169,7 +169,7 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: AppSpacing.md),
         _ApexComparison(sessionId: sessionId, laps: laps, units: units),
 
-        RlSectionHeader(label: strings.cornersSection),
+        RlSectionHeader(label: strings.cornerLapsSection),
         for (final ApiLapCorner lap in laps)
           _LapRow(corner: lap, units: units, summary: summary),
         const SizedBox(height: AppSpacing.lg),

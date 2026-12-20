@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_chip.dart';
@@ -15,6 +16,7 @@ import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_radio_mark.dart';
 import '../../../../widgets/rl_segmented.dart';
 import '../../../../widgets/rl_sheet.dart';
+import '../../../settings/application/units_controller.dart';
 import '../../application/playback_channel.dart';
 import '../../application/playback_channels_controller.dart';
 
@@ -127,10 +129,7 @@ class _PlaybackDisplaySheetState extends State<PlaybackDisplaySheet> {
                         available: widget.available,
                         forLap: widget.forLap,
                       )
-                    : _GraphTab(
-                        available: widget.available,
-                        forLap: widget.forLap,
-                      ),
+                    : _GraphTab(available: widget.available),
               ),
               const SizedBox(height: AppSpacing.md),
               RlButton(
@@ -222,10 +221,9 @@ class _MapTab extends ConsumerWidget {
 typedef _MapOption = ({String? id, String label});
 
 class _GraphTab extends ConsumerStatefulWidget {
-  const _GraphTab({required this.available, required this.forLap});
+  const _GraphTab({required this.available});
 
   final List<PlaybackChannel> available;
-  final bool forLap;
 
   @override
   ConsumerState<_GraphTab> createState() => _GraphTabState();
@@ -247,6 +245,7 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
     final PlaybackChannelsController controller = ref.read(
       playbackChannelsControllerProvider.notifier,
     );
+    final UnitSystem units = ref.watch(unitsProvider);
 
     final List<PlaybackChannel> shown = <PlaybackChannel>[
       for (final String id in selectedIds)
@@ -257,16 +256,6 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
         if (!selectedIds.contains(channel.id)) channel,
     ];
     final bool full = shown.length >= PlaybackChannel.maxSelected;
-    final List<String> missing = <String>[
-      if (!widget.forLap)
-        for (final PlaybackChannel channel in PlaybackChannel.builtIns)
-          if (!widget.available.any((PlaybackChannel c) => c.id == channel.id))
-            channel.label,
-    ];
-    final bool noEngine =
-        widget.forLap &&
-        !widget.available.any((PlaybackChannel c) => !c.isBuiltIn);
-
     return ListView(
       padding: EdgeInsets.zero,
       children: <Widget>[
@@ -309,6 +298,7 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
               for (int i = 0; i < shown.length; i++)
                 _ShownRow(
                   channel: shown[i],
+                  units: units,
                   color: playbackChannelColor(palette, shown[i].id),
                   isLast: i == shown.length - 1,
                   onHide: () => _toggle(controller, shown[i]),
@@ -325,33 +315,12 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
               for (int i = 0; i < more.length; i++)
                 _MoreRow(
                   channel: more[i],
+                  units: units,
                   dimmed: full,
                   isLast: i == more.length - 1,
                   onTap: () => _toggle(controller, more[i]),
                 ),
             ],
-          ),
-        ],
-        if (missing.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xs,
-              AppSpacing.md,
-              AppSpacing.xs,
-              0,
-            ),
-            child: Text(
-              strings.playbackNotRecorded(missing.join(', ')),
-              style: context.typography.bodySmall?.copyWith(
-                color: palette.inkMuted,
-              ),
-            ),
-          ),
-        if (noEngine) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          RlNotice(
-            message: strings.lapPlaybackNoEngine,
-            tone: RlNoticeTone.info,
           ),
         ],
       ],
@@ -480,12 +449,14 @@ class _Group extends StatelessWidget {
 class _ShownRow extends StatelessWidget {
   const _ShownRow({
     required this.channel,
+    required this.units,
     required this.color,
     required this.isLast,
     required this.onHide,
   });
 
   final PlaybackChannel channel;
+  final UnitSystem units;
   final Color color;
   final bool isLast;
   final VoidCallback onHide;
@@ -510,9 +481,9 @@ class _ShownRow extends StatelessWidget {
             Expanded(
               child: Text(channel.label, style: context.typography.bodyLarge),
             ),
-            if (channel.unit.isNotEmpty)
+            if (channel.unitFor(units).isNotEmpty)
               Text(
-                channel.unit,
+                channel.unitFor(units),
                 style: context.typography.bodySmall?.copyWith(
                   color: palette.inkMuted,
                 ),
@@ -527,12 +498,14 @@ class _ShownRow extends StatelessWidget {
 class _MoreRow extends StatelessWidget {
   const _MoreRow({
     required this.channel,
+    required this.units,
     required this.dimmed,
     required this.isLast,
     required this.onTap,
   });
 
   final PlaybackChannel channel;
+  final UnitSystem units;
 
   /// The plot is full. Still tappable, so the refusal can say why.
   final bool dimmed;
@@ -562,9 +535,9 @@ class _MoreRow extends StatelessWidget {
                     style: context.typography.bodyLarge,
                   ),
                 ),
-                if (channel.unit.isNotEmpty)
+                if (channel.unitFor(units).isNotEmpty)
                   Text(
-                    channel.unit,
+                    channel.unitFor(units),
                     style: context.typography.bodySmall?.copyWith(
                       color: palette.inkMuted,
                     ),

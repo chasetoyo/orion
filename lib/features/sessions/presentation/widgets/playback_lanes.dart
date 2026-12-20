@@ -5,8 +5,10 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_glyph.dart';
+import '../../../settings/application/units_controller.dart';
 import '../../application/playback_channel.dart';
 import '../../application/playback_channels_controller.dart';
 import 'playback_channel_sheet.dart';
@@ -48,6 +50,7 @@ class PlaybackLanes extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
+    final UnitSystem units = ref.watch(unitsProvider);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
@@ -79,6 +82,7 @@ class PlaybackLanes extends ConsumerWidget {
                     values: values[channels[i].id]!,
                     elapsedS: elapsedS,
                     gapS: gapS,
+                    units: units,
                     now: _valueAt(values[channels[i].id]!, index, fraction),
                     onScrub: (double dx) => onScrub(dx / width),
                   ),
@@ -116,6 +120,7 @@ class _Lane extends StatelessWidget {
     required this.values,
     required this.elapsedS,
     required this.gapS,
+    required this.units,
     required this.now,
     required this.onScrub,
     super.key,
@@ -126,6 +131,7 @@ class _Lane extends StatelessWidget {
   final List<double?> values;
   final List<double> elapsedS;
   final double gapS;
+  final UnitSystem units;
   final double? now;
 
   /// Called with the touch's x in the lane. Only the plot scrubs, so a press
@@ -170,18 +176,20 @@ class _Lane extends StatelessWidget {
               ),
               Text.rich(
                 TextSpan(
-                  text:
-                      now?.toStringAsFixed(playbackDecimals(channel)) ??
-                      strings.gpsValueUnknown,
+                  text: now == null
+                      ? strings.gpsValueUnknown
+                      : channel
+                            .displayValue(now!, units)
+                            .toStringAsFixed(playbackDecimals(channel)),
                   style: AppTypography.numeric(
                     size: 13,
                     color: palette.ink,
                     weight: FontWeight.w400,
                   ).copyWith(letterSpacing: 0, height: 1.3),
                   children: <InlineSpan>[
-                    if (channel.unit.isNotEmpty)
+                    if (channel.unitFor(units).isNotEmpty)
                       TextSpan(
-                        text: ' ${channel.unit}',
+                        text: ' ${channel.unitFor(units)}',
                         style: small.copyWith(color: palette.inkMuted),
                       ),
                   ],

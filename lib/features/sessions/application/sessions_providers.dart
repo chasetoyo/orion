@@ -30,7 +30,6 @@ typedef LapKey = ({String sessionId, int lapNumber});
 typedef LapPlaybackAnalysis = ({
   List<MiniSectorTone> tones,
   List<double> boundaryTimes,
-  List<int> cumulativeDeltaMs,
 });
 
 /// Everything stored locally, re-emitting on every catalog change.
@@ -424,9 +423,8 @@ sessionLapSamplesProvider = FutureProvider.autoDispose
       }
     }, name: 'sessionLapSamples');
 
-/// The racing-line colouring and the live delta gauge for one lap's
-/// playback, both derived from whatever *other* laps already have samples
-/// cached — never a fetch beyond the one [sessionLapSamplesProvider] already
+/// The mini-sector colouring for one lap's playback, derived from whatever
+/// *other* laps already have samples cached — never a fetch beyond the one [sessionLapSamplesProvider] already
 /// makes for the lap being played. A lap opened for the first time in a
 /// session with no other playback history simply reads as neutral
 /// everywhere; there is nothing dishonest to show instead.
@@ -460,9 +458,5 @@ lapPlaybackAnalysisProvider = FutureProvider.autoDispose
       return (
         tones: LapAnalysis.miniSectorTones(current: current, otherLaps: others),
         boundaryTimes: LapAnalysis.miniSectorBoundaryTimes(currentSamples),
-        cumulativeDeltaMs: LapAnalysis.cumulativeDeltaMs(
-          current: current,
-          otherLaps: others,
-        ),
       );
     }, name: 'lapPlaybackAnalysis');

@@ -138,9 +138,9 @@
   "trackEditorZoomIn": "Zoom in",
   "trackEditorZoomOut": "Zoom out",
   "trackMapNotDriven": "Not driven",
-  "trackMapLegendStart": "Start — solid line",
-  "trackMapLegendFinish": "Finish — chequered band",
-  "trackMapLegendSector": "Sector — dashed, numbered",
+  "trackMapLegendStart": "Start: solid line",
+  "trackMapLegendFinish": "Finish: chequered band",
+  "trackMapLegendSector": "Sector: dashed, numbered",
   "trackMapOutlinePending": "The outline appears after your first lap here.",
   "trackEditTrackTitle": "Edit track",
   "trackDeleteTrackTitle": "Delete this track?",
@@ -286,7 +286,7 @@
   "analysisTitle": "Coaching",
   "analysisAction": "Coaching",
   "analysisRunTitle": "Analyse this session",
-  "analysisRunBody": "Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.",
+  "analysisRunBody": "Orion compares each sector of this session against a reference lap and names the one thing worth changing in each.",
   "analysisRun": "Analyse",
   "analysisLoading": "Reading {count} points…",
   "@analysisLoading": {
@@ -320,8 +320,8 @@
   "analysisFactorExit": "Exit",
   "analysisFactorConsistency": "Consistency",
   "analysisFactorLine": "Line",
-  "analysisBrakingBehind": "You're carrying less brake into this one — {yours}G against {reference}G. Brake later and harder, then release earlier.",
-  "analysisBrakingAhead": "Braking is doing its job here, at {yours}G.",
+  "analysisBrakingBehind": "You're carrying less brake into this one: {yours}g against {reference}g. Brake later and harder, then release earlier.",
+  "analysisBrakingAhead": "Braking is doing its job here, at {yours}g.",
   "@analysisBrakingBehind": {
     "placeholders": {
       "yours": { "type": "String" },
@@ -354,7 +354,7 @@
     "placeholders": { "yours": { "type": "String" } }
   },
   "analysisConsistencyBehind": "Your times through here vary by {yours}. Repeat the same lap before chasing a faster one.",
-  "analysisConsistencyAhead": "You repeat this one well — {yours} spread.",
+  "analysisConsistencyAhead": "You repeat this one well, {yours} spread.",
   "@analysisConsistencyBehind": {
     "placeholders": { "yours": { "type": "String" } }
   },
@@ -371,7 +371,6 @@
   },
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
-  "lapPlaybackSpeed": "Speed",
   "lapPlaybackGap": "Gap",
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",
@@ -382,8 +381,6 @@
   "playbackMapColourBy": "Colour the map by",
   "playbackGraphsShown": "Shown",
   "playbackGraphsMore": "More graphs",
-  "playbackNotRecorded": "Not recorded: {channels}",
-  "@playbackNotRecorded": {"placeholders": {"channels": {"type": "String"}}},
   "playbackHideChannel": "Hide {channel}",
   "@playbackHideChannel": {"placeholders": {"channel": {"type": "String"}}},
   "playbackMoveChannel": "Drag to reorder {channel}",
@@ -394,7 +391,6 @@
   "lapPlaybackPresetTemperatures": "Temperatures",
   "lapPlaybackChannelsFull": "That's three already. Turn one off to plot another.",
   "lapPlaybackMapNone": "Lap time",
-  "lapPlaybackNoEngine": "This lap recorded no engine data. Pair an OBD-II adapter to log it.",
   "lapPlaybackNoChannels": "Pick a channel to plot it here.",
 
   "sessionTypeSection": "Discipline",
@@ -611,7 +607,7 @@
   "settingsAboutPrivacyPolicy": "Privacy Policy",
   "settingsAboutCaliforniaPrivacyNotice": "California Privacy Notice",
   "settingsAboutLinkFailed": "Couldn't open that link.",
-  "settingsAboutVersionLabel": "V{version}-{buildNumber}",
+  "settingsAboutVersionLabel": "Version {version} ({buildNumber})",
   "@settingsAboutVersionLabel": {
     "placeholders": {
       "version": { "type": "String" },
@@ -954,14 +950,14 @@
     "placeholders": { "distance": { "type": "String" } }
   },
   "analysisNoRacingLine": "Lap comparison isn't available at this track yet. This layout has no racing line, so two laps can't be lined up against each other.",
-  "analysisInvalidComparison": "Those two laps can't be compared — they don't cover the same stretch of track.",
+  "analysisInvalidComparison": "Those two laps can't be compared. They don't cover the same stretch of track.",
   "analysisNoCleanLaps": "Not enough clean laps to compare.",
   "analysisNotAvailableHere": "This analysis isn't available on the server yet.",
   "analysisEmptyHere": "Not available at this track",
 
   "cornersTitle": "Corners",
   "cornersAction": "Corners",
-  "cornersSection": "Corners",
+  "cornerLapsSection": "Laps",
   "cornersEmptyTitle": "Not available at this track",
   "cornersEmptyBody": "No corners recorded for this layout.",
   "cornerLabel": "Corner {number}",
@@ -990,7 +986,7 @@
   },
   "cornerBrakePointSame": "Same brake point on both",
   "cornerBrakePointUnknown": "No braking detected here",
-  "cornerApexEarly": "You reach minimum speed {distance} before the apex — that's turning in early.",
+  "cornerApexEarly": "You reach minimum speed {distance} before the apex. That's turning in early.",
   "@cornerApexEarly": {
     "placeholders": { "distance": { "type": "String" } }
   },
@@ -1004,7 +1000,7 @@
   "cornerEntrySpeed": "Entry",
   "cornerExitSpeed": "Exit",
   "cornerMinSpeed": "Apex",
-  "cornerGForce": "{value}G",
+  "cornerGForce": "{value}g",
   "@cornerGForce": {
     "placeholders": { "value": { "type": "String" } }
   },
@@ -1025,7 +1021,6 @@
   "menuHistory": "Your bests",
   "historyEmptyTitle": "No personal bests yet",
   "historyEmptyBody": "A clean lap at any layout becomes your record there. Record a session and this fills in.",
-  "historyNoVehicle": "No vehicle recorded",
   "historyAchieved": "Set {date}",
   "@historyAchieved": {
     "placeholders": { "date": { "type": "String" } }
@@ -1393,7 +1388,7 @@
   "wizardSectorLabel": "S{number}",
   "@wizardSectorLabel": {"placeholders": {"number": {"type": "int"}}},
   "wizardSectorsClear": "Clear",
-  "wizardSectorsHint": "Tap the outline to add a split. Tap a split to remove it. Optional — skip it and Orion uses equal thirds.",
+  "wizardSectorsHint": "Tap the outline to add a split. Tap a split to remove it. Optional. Skip it and Orion uses equal thirds.",
   "wizardReviewTitle": "Check it over",
   "wizardReviewSubtitle": "You can change any of this until you record a session here.",
   "wizardReviewLength": "Length",

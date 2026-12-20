@@ -35,7 +35,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Orion'), 200);
     await tester.pumpAndSettle();
     expect(find.text('Orion'), findsOneWidget);
-    expect(find.text('V1.2.3-45'), findsOneWidget);
+    expect(find.text('Version 1.2.3 (45)'), findsOneWidget);
   });
 
   testWidgets('each row opens its own URL', (WidgetTester tester) async {

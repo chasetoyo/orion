@@ -56,7 +56,7 @@ void main() {
     // Roundness is the same 0-1 figure the Control score reads, so the picture
     // and the number cannot disagree.
     expect(find.text('62%'), findsOneWidget);
-    expect(find.text('1.18G'), findsOneWidget);
+    expect(find.text('1.18g'), findsOneWidget);
   });
 
   testWidgets('aligned: false says the axes are the phone\'s own', (

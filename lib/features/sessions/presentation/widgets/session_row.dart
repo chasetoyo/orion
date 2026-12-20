@@ -193,13 +193,18 @@ class SessionRow extends ConsumerWidget {
           _title(strings) != type.label(strings))
         type.label(strings),
       if (!titleIsConfig && listing.configName != null) listing.configName!,
+      // Non-breaking spaces so a wrapping subtitle never splits the date.
       if (listing.startedAt != null)
-        grouping == SessionGrouping.date
-            ? DateFormatting.dayOfWeekDate(
-                listing.startedAt!,
-                strings.localeName,
-              )
-            : DateFormatting.mediumDate(listing.startedAt!, strings.localeName),
+        (grouping == SessionGrouping.date
+                ? DateFormatting.dayOfWeekDate(
+                    listing.startedAt!.toLocal(),
+                    strings.localeName,
+                  )
+                : DateFormatting.mediumDate(
+                    listing.startedAt!.toLocal(),
+                    strings.localeName,
+                  ))
+            .replaceAll(' ', '\u00a0'),
       if (listing is PendingSessionListing && _lapCount != null)
         strings.sessionsLapCount(_lapCount!),
     ];

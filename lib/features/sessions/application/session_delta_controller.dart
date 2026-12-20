@@ -5,7 +5,9 @@ import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/api/sessions_api.dart';
+import '../../../services/database/stored_session.dart';
 import 'session_insights_providers.dart';
+import 'sessions_providers.dart';
 
 /// What the examined lap is being measured against.
 ///
@@ -165,20 +167,31 @@ sessionDeltaProvider = FutureProvider.autoDispose
       final DeltaSelection selection = ref.watch(
         deltaSelectionProvider(sessionId),
       );
+      final (int, int)? pair =
+          selection.reference == DeltaReferenceChoice.sessionBest
+          ? sessionBestSelfComparisonPair(
+              await ref.watch(sessionLapsProvider(sessionId).future),
+              lapNumber: selection.lapNumber,
+            )
+          : null;
 
       final Result<ApiSessionDelta> result = await ref
           .watch(sessionsApiProvider)
           .delta(
             sessionId,
-            lap: selection.lapNumber,
-            reference: switch (selection.reference) {
-              _SourceChoice(:final DeltaSource source) => source,
-              _LapChoice() => null,
-            },
-            referenceLap: switch (selection.reference) {
-              _LapChoice(:final int lapNumber) => lapNumber,
-              _ => null,
-            },
+            lap: pair?.$1 ?? selection.lapNumber,
+            reference: pair != null
+                ? null
+                : switch (selection.reference) {
+                    _SourceChoice(:final DeltaSource source) => source,
+                    _LapChoice() => null,
+                  },
+            referenceLap:
+                pair?.$2 ??
+                switch (selection.reference) {
+                  _LapChoice(:final int lapNumber) => lapNumber,
+                  _ => null,
+                },
           );
 
       return switch (result) {
@@ -186,3 +199,66 @@ sessionDeltaProvider = FutureProvider.autoDispose
         Err<ApiSessionDelta>(:final AppFailure failure) => throw failure,
       };
     }, name: 'sessionDelta');
+
+/// The explicit lap and reference to ask for when "against the session best"
+/// would compare the session's best lap with itself, or null when it would not.
+///
+/// The server resolves an unnamed lap to the last clean one, and when that is
+/// also the quickest it draws a flat line. The best lap is then measured
+/// against the next quickest instead, which is the comparison a driver who
+/// just set their best actually wants.
+(int, int)? sessionBestSelfComparisonPair(
+  List<StoredLap> laps, {
+  int? lapNumber,
+}) {
+  final List<StoredLap> clean = <StoredLap>[
+    for (final StoredLap lap in laps)
+      if (lap.quality.isClean && lap.isClosed && !lap.isOutLap) lap,
+  ];
+  if (clean.length < 2) return null;
+  final int examined =
+      lapNumber ??
+      clean
+          .map((StoredLap lap) => lap.lapNumber)
+          .reduce((int a, int b) => a > b ? a : b);
+  final List<StoredLap> byTime = <StoredLap>[
+    ...clean,
+  ]..sort((StoredLap a, StoredLap b) => a.durationMs!.compareTo(b.durationMs!));
+  if (byTime.first.lapNumber != examined) return null;
+  return (examined, byTime[1].lapNumber);
+}
+
+/// One lap against the session's best, for playback's live gap.
+///
+/// One small request on a fixed distance grid, rather than fetching every
+/// other lap's samples to compare on the phone. Null whenever no honest
+/// comparison exists (no racing line, a failed request, or a lap measured
+/// against itself), and the screen then simply shows no gap.
+final AutoDisposeFutureProviderFamily<ApiSessionDelta?, LapKey>
+lapGapDeltaProvider = FutureProvider.autoDispose
+    .family<ApiSessionDelta?, LapKey>((Ref ref, LapKey key) async {
+      final bool? hasRacingLine = await ref.watch(
+        sessionHasRacingLineProvider(key.sessionId).future,
+      );
+      if (hasRacingLine == false) return null;
+
+      final List<StoredLap> laps = await ref.watch(
+        sessionLapsProvider(key.sessionId).future,
+      );
+      final (int, int)? pair = sessionBestSelfComparisonPair(
+        laps,
+        lapNumber: key.lapNumber,
+      );
+      final Result<ApiSessionDelta> result = await ref
+          .watch(sessionsApiProvider)
+          .delta(key.sessionId, lap: key.lapNumber, referenceLap: pair?.$2);
+
+      return switch (result) {
+        Ok<ApiSessionDelta>(:final ApiSessionDelta value)
+            when value.deltaMs.isNotEmpty &&
+                !(value.reference.sessionId == key.sessionId &&
+                    value.reference.lapNumber == key.lapNumber) =>
+          value,
+        _ => null,
+      };
+    }, name: 'lapGapDelta');

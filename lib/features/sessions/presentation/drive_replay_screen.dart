@@ -290,6 +290,7 @@ class _ReplayState extends ConsumerState<_Replay>
               trace: trace,
               gapS: _gapS,
               overlay: overlay,
+              units: units,
               index: index,
               fraction: fraction,
             ),
@@ -414,6 +415,7 @@ class _Map extends StatelessWidget {
     required this.trace,
     required this.gapS,
     required this.overlay,
+    required this.units,
     required this.index,
     required this.fraction,
   });
@@ -422,6 +424,7 @@ class _Map extends StatelessWidget {
   final DriveTrace trace;
   final double gapS;
   final PlaybackChannel? overlay;
+  final UnitSystem units;
   final int index;
   final double fraction;
 
@@ -480,7 +483,7 @@ class _Map extends StatelessWidget {
                   left: AppSpacing.md,
                   right: AppSpacing.md,
                   bottom: AppSpacing.md - AppSpacing.xxs,
-                  child: _Legend(channel: channel, peak: peak),
+                  child: _Legend(channel: channel, peak: peak, units: units),
                 ),
             ],
           ),
@@ -491,9 +494,14 @@ class _Map extends StatelessWidget {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend({required this.channel, required this.peak});
+  const _Legend({
+    required this.channel,
+    required this.peak,
+    required this.units,
+  });
 
   final PlaybackChannel channel;
+  final UnitSystem units;
   final double peak;
 
   @override
@@ -524,7 +532,7 @@ class _Legend extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         Text(
-          '${peak.toStringAsFixed(playbackDecimals(channel))} ${channel.unit}',
+          '${channel.displayValue(peak, units).toStringAsFixed(playbackDecimals(channel))} ${channel.unitFor(units)}',
           style: figure,
         ),
         const SizedBox(width: AppSpacing.sm),

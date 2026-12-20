@@ -439,7 +439,7 @@ class _Heading extends StatelessWidget {
         : session.configName;
     final String? date = started == null
         ? null
-        : DateFormatting.dayOfWeekDate(started, strings.localeName);
+        : DateFormatting.dayOfWeekDate(started.toLocal(), strings.localeName);
     final String context_ = <String>[?date, ?layout].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -173,28 +173,6 @@ abstract final class LapAnalysis {
     return MiniSectorTone.neutral;
   }
 
-  /// Running total, at each of [current]'s mini-sector boundaries, of how
-  /// much time this lap has gained or lost against [otherLaps]' best —
-  /// milliseconds, positive meaning behind. Empty wherever [miniSectorTones]
-  /// would also have nothing to say (a lap too short to divide, or no other
-  /// lap cached yet to compare against).
-  static List<int> cumulativeDeltaMs({
-    required List<MiniSector> current,
-    required List<List<MiniSector>> otherLaps,
-  }) {
-    if (current.length != miniSectorDivisions) return const <int>[];
-    final List<LapTime> othersBest = bestMiniSectorTimes(otherLaps);
-    if (othersBest.length != miniSectorDivisions) return const <int>[];
-
-    final List<int> result = <int>[];
-    int running = 0;
-    for (int i = 0; i < current.length; i++) {
-      running += current[i].duration.differenceTo(othersBest[i]);
-      result.add(running);
-    }
-    return result;
-  }
-
   /// Elapsed time at each of [miniSectorDivisions] + 1 distance boundaries —
   /// the same division [miniSectorsFor] uses, exposed directly so playback
   /// can tell which mini-sector a live elapsed time currently falls in.

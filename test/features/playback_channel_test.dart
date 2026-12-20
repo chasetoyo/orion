@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/services/database/stored_session.dart';
 
@@ -7,6 +8,7 @@ StoredSample sampleAt(
   Map<String, double>? obd,
   double speedMph = 80,
   double accelY = 0.5,
+  bool gpsUpdate = false,
 }) {
   return StoredSample(
     id: 'sample-$elapsedS',
@@ -18,6 +20,7 @@ StoredSample sampleAt(
     accelY: accelY,
     obd: obd,
     obdUpdate: obd != null,
+    gpsUpdate: gpsUpdate,
   );
 }
 
@@ -147,6 +150,27 @@ void main() {
   });
 
   group('seriesFor', () {
+    test('speed runs straight between GPS fixes instead of stepping', () {
+      final List<double?> series =
+          seriesFor(PlaybackChannel.builtIns.first, <StoredSample>[
+            sampleAt(0, speedMph: 60, gpsUpdate: true),
+            sampleAt(0.25, speedMph: 60),
+            sampleAt(0.5, speedMph: 60),
+            sampleAt(1, speedMph: 70, gpsUpdate: true),
+            sampleAt(1.5, speedMph: 70),
+          ], const <Map<String, double>>[]);
+      expect(series, <double>[60, 62.5, 65, 70, 70]);
+    });
+
+    test('a lap with no fixes flagged plots as recorded', () {
+      final List<double?> series = seriesFor(
+        PlaybackChannel.builtIns.first,
+        <StoredSample>[sampleAt(0, speedMph: 60), sampleAt(1, speedMph: 70)],
+        const <Map<String, double>>[],
+      );
+      expect(series, <double>[60, 70]);
+    });
+
     final List<StoredSample> samples = <StoredSample>[
       sampleAt(0, speedMph: 60, obd: <String, double>{'Engine RPM': 3200}),
       sampleAt(0.04, speedMph: 65),
@@ -188,6 +212,38 @@ void main() {
       );
 
       expect(series, everyElement(isNull));
+    });
+  });
+
+  group('display units', () {
+    final PlaybackChannel speed = PlaybackChannel.builtIns.firstWhere(
+      (PlaybackChannel c) => c.id == PlaybackChannel.speedId,
+    );
+    final PlaybackChannel altitude = PlaybackChannel.builtIns.firstWhere(
+      (PlaybackChannel c) => c.id == PlaybackChannel.altitudeId,
+    );
+
+    test('speed is stored in mph and shown per system', () {
+      expect(speed.displayValue(100, UnitSystem.imperial), 100);
+      expect(speed.displayValue(100, UnitSystem.metric), closeTo(160.9, 0.1));
+      expect(speed.unitFor(UnitSystem.imperial), 'mph');
+      expect(speed.unitFor(UnitSystem.metric), 'km/h');
+    });
+
+    test('altitude is stored in metres and shown per system', () {
+      expect(altitude.displayValue(100, UnitSystem.metric), 100);
+      expect(
+        altitude.displayValue(100, UnitSystem.imperial),
+        closeTo(328, 0.1),
+      );
+      expect(altitude.unitFor(UnitSystem.imperial), 'ft');
+      expect(altitude.unitFor(UnitSystem.metric), 'm');
+    });
+
+    test('other channels pass through', () {
+      const PlaybackChannel engine = PlaybackChannel.engine('RPM');
+      expect(engine.displayValue(3000, UnitSystem.metric), 3000);
+      expect(engine.unitFor(UnitSystem.imperial), '');
     });
   });
 }

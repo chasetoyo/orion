@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/units/measurements.dart';
 import '../../../services/database/stored_session.dart';
 
 /// One plottable trace through a lap.
@@ -60,6 +61,27 @@ class PlaybackChannel {
       _ => sample.obd?[id],
     };
   }
+
+  /// [value] as stored, in the unit [unitFor] names for [system].
+  ///
+  /// Samples are stored metric-ish (mph is the one exception, as recorded), so
+  /// conversion happens here at the edge and nowhere upstream, per the house
+  /// rule that a display unit is never stored. Engine channels are left alone:
+  /// the adapter's own unit travels in the channel's name.
+  double displayValue(double value, UnitSystem system) => switch (id) {
+    speedId when system == UnitSystem.metric => Speed.fromMph(value).kph,
+    altitudeId when system == UnitSystem.imperial => Distance.fromMetres(
+      value,
+    ).feet,
+    _ => value,
+  };
+
+  /// The unit [displayValue] returns, for [system].
+  String unitFor(UnitSystem system) => switch (id) {
+    speedId => system == UnitSystem.metric ? 'km/h' : 'mph',
+    altitudeId => system == UnitSystem.imperial ? 'ft' : 'm',
+    _ => unit,
+  };
 
   /// This channel's id on the trace endpoint.
   String get traceId => switch (id) {
@@ -279,12 +301,45 @@ List<double?> seriesFor(
   List<Map<String, double>> filled,
 ) {
   if (channel.isBuiltIn) {
-    return <double?>[
+    final List<double?> raw = <double?>[
       for (final StoredSample sample in samples) channel.valueFor(sample),
     ];
+    return channel.id == PlaybackChannel.speedId ||
+            channel.id == PlaybackChannel.altitudeId
+        ? _betweenFixes(raw, samples)
+        : raw;
   }
   return <double?>[
     for (int i = 0; i < samples.length; i++)
       i < filled.length ? filled[i][channel.id] : null,
   ];
+}
+
+/// [raw] drawn as straight lines between GPS fixes.
+///
+/// Samples arrive at the accelerometer's rate, around 25 Hz, but a GPS
+/// channel only changes on a fix, about once a second, so every row between
+/// two fixes repeats the last one and the plot draws a staircase. Each fix is
+/// kept and the rows between are interpolated by time. Rows before the first
+/// fix and after the last keep their recorded value. A lap with no fixes
+/// flagged (older uploads) is returned as recorded.
+List<double?> _betweenFixes(List<double?> raw, List<StoredSample> samples) {
+  final List<int> fixes = <int>[
+    for (int i = 0; i < samples.length; i++)
+      if (samples[i].gpsUpdate && raw[i] != null) i,
+  ];
+  if (fixes.length < 2) return raw;
+  final List<double?> out = List<double?>.of(raw);
+  for (int f = 0; f < fixes.length - 1; f++) {
+    final int a = fixes[f];
+    final int b = fixes[f + 1];
+    final double t0 = samples[a].elapsedS;
+    final double span = samples[b].elapsedS - t0;
+    if (span <= 0) continue;
+    for (int i = a + 1; i < b; i++) {
+      final double t = (samples[i].elapsedS - t0) / span;
+      out[i] = raw[a]! + (raw[b]! - raw[a]!) * t;
+    }
+  }
+  return out;
 }

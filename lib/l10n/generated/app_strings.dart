@@ -760,19 +760,19 @@ abstract class AppStrings {
   /// No description provided for @trackMapLegendStart.
   ///
   /// In en, this message translates to:
-  /// **'Start — solid line'**
+  /// **'Start: solid line'**
   String get trackMapLegendStart;
 
   /// No description provided for @trackMapLegendFinish.
   ///
   /// In en, this message translates to:
-  /// **'Finish — chequered band'**
+  /// **'Finish: chequered band'**
   String get trackMapLegendFinish;
 
   /// No description provided for @trackMapLegendSector.
   ///
   /// In en, this message translates to:
-  /// **'Sector — dashed, numbered'**
+  /// **'Sector: dashed, numbered'**
   String get trackMapLegendSector;
 
   /// No description provided for @trackMapOutlinePending.
@@ -1294,7 +1294,7 @@ abstract class AppStrings {
   /// No description provided for @analysisRunBody.
   ///
   /// In en, this message translates to:
-  /// **'Orion compares every sector of your quickest lap against your best, and names the one thing worth changing in each.'**
+  /// **'Orion compares each sector of this session against a reference lap and names the one thing worth changing in each.'**
   String get analysisRunBody;
 
   /// No description provided for @analysisRun.
@@ -1408,13 +1408,13 @@ abstract class AppStrings {
   /// No description provided for @analysisBrakingBehind.
   ///
   /// In en, this message translates to:
-  /// **'You\'re carrying less brake into this one — {yours}G against {reference}G. Brake later and harder, then release earlier.'**
+  /// **'You\'re carrying less brake into this one: {yours}g against {reference}g. Brake later and harder, then release earlier.'**
   String analysisBrakingBehind(String yours, String reference);
 
   /// No description provided for @analysisBrakingAhead.
   ///
   /// In en, this message translates to:
-  /// **'Braking is doing its job here, at {yours}G.'**
+  /// **'Braking is doing its job here, at {yours}g.'**
   String analysisBrakingAhead(String yours);
 
   /// No description provided for @analysisCorneringBehind.
@@ -1450,7 +1450,7 @@ abstract class AppStrings {
   /// No description provided for @analysisConsistencyAhead.
   ///
   /// In en, this message translates to:
-  /// **'You repeat this one well — {yours} spread.'**
+  /// **'You repeat this one well, {yours} spread.'**
   String analysisConsistencyAhead(String yours);
 
   /// No description provided for @analysisLineBehind.
@@ -1476,12 +1476,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Pause'**
   String get lapPlaybackPause;
-
-  /// No description provided for @lapPlaybackSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed'**
-  String get lapPlaybackSpeed;
 
   /// No description provided for @lapPlaybackGap.
   ///
@@ -1543,12 +1537,6 @@ abstract class AppStrings {
   /// **'More graphs'**
   String get playbackGraphsMore;
 
-  /// No description provided for @playbackNotRecorded.
-  ///
-  /// In en, this message translates to:
-  /// **'Not recorded: {channels}'**
-  String playbackNotRecorded(String channels);
-
   /// No description provided for @playbackHideChannel.
   ///
   /// In en, this message translates to:
@@ -1596,12 +1584,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Lap time'**
   String get lapPlaybackMapNone;
-
-  /// No description provided for @lapPlaybackNoEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'This lap recorded no engine data. Pair an OBD-II adapter to log it.'**
-  String get lapPlaybackNoEngine;
 
   /// No description provided for @lapPlaybackNoChannels.
   ///
@@ -2488,7 +2470,7 @@ abstract class AppStrings {
   /// No description provided for @settingsAboutVersionLabel.
   ///
   /// In en, this message translates to:
-  /// **'V{version}-{buildNumber}'**
+  /// **'Version {version} ({buildNumber})'**
   String settingsAboutVersionLabel(String version, String buildNumber);
 
   /// No description provided for @sessionExportFailed.
@@ -3640,7 +3622,7 @@ abstract class AppStrings {
   /// No description provided for @analysisInvalidComparison.
   ///
   /// In en, this message translates to:
-  /// **'Those two laps can\'t be compared — they don\'t cover the same stretch of track.'**
+  /// **'Those two laps can\'t be compared. They don\'t cover the same stretch of track.'**
   String get analysisInvalidComparison;
 
   /// No description provided for @analysisNoCleanLaps.
@@ -3673,11 +3655,11 @@ abstract class AppStrings {
   /// **'Corners'**
   String get cornersAction;
 
-  /// No description provided for @cornersSection.
+  /// No description provided for @cornerLapsSection.
   ///
   /// In en, this message translates to:
-  /// **'Corners'**
-  String get cornersSection;
+  /// **'Laps'**
+  String get cornerLapsSection;
 
   /// No description provided for @cornersEmptyTitle.
   ///
@@ -3766,7 +3748,7 @@ abstract class AppStrings {
   /// No description provided for @cornerApexEarly.
   ///
   /// In en, this message translates to:
-  /// **'You reach minimum speed {distance} before the apex — that\'s turning in early.'**
+  /// **'You reach minimum speed {distance} before the apex. That\'s turning in early.'**
   String cornerApexEarly(String distance);
 
   /// No description provided for @cornerApexLate.
@@ -3814,7 +3796,7 @@ abstract class AppStrings {
   /// No description provided for @cornerGForce.
   ///
   /// In en, this message translates to:
-  /// **'{value}G'**
+  /// **'{value}g'**
   String cornerGForce(String value);
 
   /// No description provided for @cornerLapsMeasured.
@@ -3870,12 +3852,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'A clean lap at any layout becomes your record there. Record a session and this fills in.'**
   String get historyEmptyBody;
-
-  /// No description provided for @historyNoVehicle.
-  ///
-  /// In en, this message translates to:
-  /// **'No vehicle recorded'**
-  String get historyNoVehicle;
 
   /// No description provided for @historyAchieved.
   ///
@@ -5014,7 +4990,7 @@ abstract class AppStrings {
   /// No description provided for @wizardSectorsHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap the outline to add a split. Tap a split to remove it. Optional — skip it and Orion uses equal thirds.'**
+  /// **'Tap the outline to add a split. Tap a split to remove it. Optional. Skip it and Orion uses equal thirds.'**
   String get wizardSectorsHint;
 
   /// No description provided for @wizardReviewTitle.
