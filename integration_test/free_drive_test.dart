@@ -239,13 +239,7 @@ class _DriveHttp extends ScriptedHttpService {
       'points': <Map<String, Object?>>[
         for (int i = 0; i <= _n; i++)
           <String, Object?>{
-            'lat':
-                39.10 -
-                0.05 *
-                    (0.35 * math.sin(i / _n * 4.2 + 0.5) +
-                        0.08 * math.cos(i / _n * 13)),
-            'lng': -77.95 + 0.12 * (i / _n + 0.06 * math.sin(i / _n * 9)),
-            'elapsed_s': i / _n * _total,
+            ..._at(i),
             'values': <double?>[
               for (final String id in channels) _value(id, i / _n),
             ],
@@ -268,30 +262,24 @@ class _DriveHttp extends ScriptedHttpService {
   }
 
   static Map<String, Object?> _trace(String channel) {
-    double value(double t) => switch (channel) {
-      'lat_g' =>
-        (0.45 * math.sin(t * 37) * math.sin(t * 5 + 0.4) +
-                0.08 * math.sin(t * 90))
-            .abs(),
-      'long_g' => 0.3 * math.cos(t * 11) + 0.12 * math.cos(t * 29 + 1),
-      _ => _speed(t),
-    };
     return <String, Object?>{
       'session_id': sessionId,
       'channel': channel,
       'points': <Map<String, Object?>>[
         for (int i = 0; i <= _n; i++)
-          <String, Object?>{
-            'lat':
-                39.10 -
-                0.05 *
-                    (0.35 * math.sin(i / _n * 4.2 + 0.5) +
-                        0.08 * math.cos(i / _n * 13)),
-            'lng': -77.95 + 0.12 * (i / _n + 0.06 * math.sin(i / _n * 9)),
-            'elapsed_s': i / _n * _total,
-            'value': value(i / _n),
-          },
+          <String, Object?>{..._at(i), 'value': _value(channel, i / _n) ?? 0},
       ],
     };
   }
+
+  /// Where the car is at point [i], shared by both response shapes.
+  static Map<String, Object?> _at(int i) => <String, Object?>{
+    'lat':
+        39.10 -
+        0.05 *
+            (0.35 * math.sin(i / _n * 4.2 + 0.5) +
+                0.08 * math.cos(i / _n * 13)),
+    'lng': -77.95 + 0.12 * (i / _n + 0.06 * math.sin(i / _n * 9)),
+    'elapsed_s': i / _n * _total,
+  };
 }

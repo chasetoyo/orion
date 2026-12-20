@@ -162,10 +162,10 @@ class _MapTab extends ConsumerWidget {
     // A drive leads with what it can colour by and ends on Off; a lap leads
     // with its own timing, which is what the map shows when nothing else does.
     final List<_MapOption> options = <_MapOption>[
-      if (forLap) _MapOption(id: null, label: strings.lapPlaybackMapNone),
+      if (forLap) (id: null, label: strings.lapPlaybackMapNone),
       for (final PlaybackChannel channel in _overlayOrder(available))
-        _MapOption(id: channel.id, label: channel.label),
-      if (!forLap) _MapOption(id: null, label: strings.freeDriveMapNone),
+        (id: channel.id, label: channel.label),
+      if (!forLap) (id: null, label: strings.freeDriveMapNone),
     ];
 
     return ListView(
@@ -218,13 +218,8 @@ class _MapTab extends ConsumerWidget {
   }
 }
 
-@immutable
-class _MapOption {
-  const _MapOption({required this.id, required this.label});
-
-  final String? id;
-  final String label;
-}
+/// One radio row: the channel it selects, null for the screen's default.
+typedef _MapOption = ({String? id, String label});
 
 class _GraphTab extends ConsumerStatefulWidget {
   const _GraphTab({required this.available, required this.forLap});
@@ -340,8 +335,7 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
                       index: i,
                       channel: shown[i],
                       color: widget.forLap
-                          ? palette.channelSeries[i %
-                                palette.channelSeries.length]
+                          ? lapChannelColor(palette, i)
                           : driveChannelColor(palette, shown[i].id),
                       isLast: i == shown.length - 1,
                       onHide: () => _toggle(controller, shown[i]),
@@ -425,13 +419,20 @@ Color driveChannelColor(AppPalette palette, String channelId) {
     // Engine channels share the remaining hues, picked by name so a channel
     // keeps its colour from one drive to the next.
     _ =>
-      palette.channelSeries[<int>[
-        1,
-        3,
-        5,
-      ][channelId.codeUnits.fold(0, (int sum, int unit) => sum + unit) % 3]],
+      palette.channelSeries[_engineHues[_nameHash(channelId) %
+          _engineHues.length]],
   };
 }
+
+const List<int> _engineHues = <int>[1, 3, 5];
+
+int _nameHash(String name) =>
+    name.codeUnits.fold(0, (int sum, int unit) => sum + unit);
+
+/// A graph's colour on lap playback: by its place in the stack, so the sheet,
+/// the trace and the readout agree whatever was picked.
+Color lapChannelColor(AppPalette palette, int index) =>
+    palette.channelSeries[index % palette.channelSeries.length];
 
 class _GroupHeader extends StatelessWidget {
   const _GroupHeader({

@@ -1519,12 +1519,6 @@ abstract class AppStrings {
   /// **'Show the graph'**
   String get lapPlaybackShowGraph;
 
-  /// No description provided for @lapPlaybackChannels.
-  ///
-  /// In en, this message translates to:
-  /// **'Channels'**
-  String get lapPlaybackChannels;
-
   /// No description provided for @playbackDisplayTitle.
   ///
   /// In en, this message translates to:

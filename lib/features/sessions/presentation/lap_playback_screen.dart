@@ -181,7 +181,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           const SizedBox(width: AppSpacing.sm),
           RlIconButton(
             icon: const Icon(Icons.tune_rounded, size: 20),
-            semanticLabel: strings.lapPlaybackChannels,
+            semanticLabel: strings.playbackDisplayTitle,
             onPressed: _available.isEmpty
                 ? null
                 : () => showPlaybackChannelSheet(
@@ -431,7 +431,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         RlChannelSeries(
           label: selected[i].label,
           values: seriesFor(selected[i], samples, _filledObd),
-          color: palette.channelSeries[i % palette.channelSeries.length],
+          color: lapChannelColor(palette, i),
           decimals: selected[i].decimals,
         ),
     ];
@@ -512,7 +512,7 @@ class _ChannelReadouts extends StatelessWidget {
         for (int i = 0; i < channels.length; i++)
           _ChannelReadout(
             channel: channels[i],
-            color: palette.channelSeries[i % palette.channelSeries.length],
+            color: lapChannelColor(palette, i),
             // A built-in reads off the sample; an engine channel reads the
             // forward-filled value, which is what the graph plots too.
             value: channels[i].isBuiltIn

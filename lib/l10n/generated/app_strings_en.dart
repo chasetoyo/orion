@@ -827,9 +827,6 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackShowGraph => 'Show the graph';
 
   @override
-  String get lapPlaybackChannels => 'Channels';
-
-  @override
   String get playbackDisplayTitle => 'Display';
 
   @override

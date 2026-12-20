@@ -378,7 +378,6 @@
   "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
   "lapPlaybackShowMap": "Show the map",
   "lapPlaybackShowGraph": "Show the graph",
-  "lapPlaybackChannels": "Channels",
   "playbackDisplayTitle": "Display",
   "playbackTabMap": "Map",
   "playbackTabGraph": "Graph",

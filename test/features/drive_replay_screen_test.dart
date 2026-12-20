@@ -155,7 +155,7 @@ void main() {
     ) async {
       await tester.pumpWidget(host(driveMultiTraceJson()));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Channels'));
+      await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
 
       // The map tab: a drive has no lap timing to colour by, so it ends on Off.
@@ -191,7 +191,7 @@ void main() {
       ]);
       await tester.pumpWidget(host(driveMultiTraceJson()));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Channels'));
+      await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();

@@ -64,8 +64,6 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
   @override
   List<String> build() => ref.watch(playbackChannelIdsProvider);
 
-  bool isSelected(PlaybackChannel channel) => state.contains(channel.id);
-
   /// Whether the plot is full. Adding a fourth trace is refused rather than
   /// dropping one silently: a driver who does not notice which trace vanished
   /// is reading a graph that no longer says what they think it does.

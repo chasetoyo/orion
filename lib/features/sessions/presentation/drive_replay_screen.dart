@@ -94,7 +94,7 @@ class _DriveReplayScreenState extends ConsumerState<DriveReplayScreen> {
         actions: <Widget>[
           RlIconButton(
             icon: const RlGlyph(RlGlyphs.sliders, size: 18),
-            semanticLabel: strings.lapPlaybackChannels,
+            semanticLabel: strings.playbackDisplayTitle,
             onPressed: shown == null
                 ? null
                 : () => showPlaybackChannelSheet(
