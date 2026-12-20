@@ -154,6 +154,8 @@ class StoredSessionSummary {
     this.topSpeedMph,
     this.topAccelG,
     this.totalDistanceM,
+    this.durationMs,
+    this.avgSpeedMph,
     this.scoreVersion,
     this.scorePace,
     this.scoreConsistency,
@@ -171,6 +173,7 @@ class StoredSessionSummary {
     this.segmentCount,
     this.segmentSource,
     this.cornerCount,
+    this.traceChannels,
     this.computedAt,
   });
 
@@ -191,6 +194,11 @@ class StoredSessionSummary {
 
   /// Ground covered. The headline a free drive has instead of a lap time.
   final double? totalDistanceM;
+
+  /// First-to-last sample time, and distance over moving time. Free-drive
+  /// figures, so null for any session that has laps.
+  final int? durationMs;
+  final double? avgSpeedMph;
 
   /// 1 legacy · 2 v1.5 · 3 v2. Older rows keep their generation — they were
   /// never backfilled — so this is how a screen tells a v2 null-with-a-reason
@@ -218,6 +226,10 @@ class StoredSessionSummary {
   final int? segmentCount;
   final SegmentSource? segmentSource;
   final int? cornerCount;
+
+  /// Trace channel ids the server can graph this session by, or null when the
+  /// summary predates the field.
+  final List<String>? traceChannels;
 
   final DateTime? computedAt;
 

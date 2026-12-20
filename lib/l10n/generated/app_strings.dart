@@ -1519,29 +1519,59 @@ abstract class AppStrings {
   /// **'Show the graph'**
   String get lapPlaybackShowGraph;
 
-  /// No description provided for @lapPlaybackChannels.
+  /// No description provided for @playbackDisplayTitle.
   ///
   /// In en, this message translates to:
-  /// **'Channels'**
-  String get lapPlaybackChannels;
+  /// **'Display'**
+  String get playbackDisplayTitle;
 
-  /// No description provided for @lapPlaybackChannelsTitle.
+  /// No description provided for @playbackTabMap.
   ///
   /// In en, this message translates to:
-  /// **'Channels'**
-  String get lapPlaybackChannelsTitle;
+  /// **'Map'**
+  String get playbackTabMap;
 
-  /// No description provided for @lapPlaybackChannelsMap.
+  /// No description provided for @playbackTabGraph.
   ///
   /// In en, this message translates to:
-  /// **'Paint the map line'**
-  String get lapPlaybackChannelsMap;
+  /// **'Graph'**
+  String get playbackTabGraph;
 
-  /// No description provided for @lapPlaybackPresets.
+  /// No description provided for @playbackMapColourBy.
   ///
   /// In en, this message translates to:
-  /// **'Presets'**
-  String get lapPlaybackPresets;
+  /// **'Colour the map by'**
+  String get playbackMapColourBy;
+
+  /// No description provided for @playbackGraphsShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown, top to bottom'**
+  String get playbackGraphsShown;
+
+  /// No description provided for @playbackGraphsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More graphs'**
+  String get playbackGraphsMore;
+
+  /// No description provided for @playbackNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded: {channels}'**
+  String playbackNotRecorded(String channels);
+
+  /// No description provided for @playbackHideChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {channel}'**
+  String playbackHideChannel(String channel);
+
+  /// No description provided for @playbackMoveChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder {channel}'**
+  String playbackMoveChannel(String channel);
 
   /// No description provided for @lapPlaybackPresetHandling.
   ///
@@ -1566,24 +1596,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Temperatures'**
   String get lapPlaybackPresetTemperatures;
-
-  /// No description provided for @lapPlaybackPresetUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Not recorded'**
-  String get lapPlaybackPresetUnavailable;
-
-  /// No description provided for @lapPlaybackChannelsCustom.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom'**
-  String get lapPlaybackChannelsCustom;
-
-  /// No description provided for @lapPlaybackChannelsCap.
-  ///
-  /// In en, this message translates to:
-  /// **'Up to three at a time, so the traces stay readable.'**
-  String get lapPlaybackChannelsCap;
 
   /// No description provided for @lapPlaybackChannelsFull.
   ///
@@ -3292,7 +3304,7 @@ abstract class AppStrings {
   /// No description provided for @freeDriveBody.
   ///
   /// In en, this message translates to:
-  /// **'No laps to time, so there is nothing to score against. Here is the drive.'**
+  /// **'No laps on a free drive, so there is no driver score. Average speed counts only time spent moving.'**
   String get freeDriveBody;
 
   /// No description provided for @freeDriveDistance.
@@ -3307,11 +3319,77 @@ abstract class AppStrings {
   /// **'Duration'**
   String get freeDriveDuration;
 
-  /// No description provided for @freeDrivePeakG.
+  /// No description provided for @freeDriveAverageSpeed.
   ///
   /// In en, this message translates to:
-  /// **'Peak G'**
-  String get freeDrivePeakG;
+  /// **'Avg moving'**
+  String get freeDriveAverageSpeed;
+
+  /// No description provided for @freeDriveReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay drive'**
+  String get freeDriveReplay;
+
+  /// No description provided for @freeDriveReplayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get freeDriveReplayTitle;
+
+  /// No description provided for @freeDriveReplayTimelineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive timeline'**
+  String get freeDriveReplayTimelineLabel;
+
+  /// No description provided for @freeDriveReplayEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to replay'**
+  String get freeDriveReplayEmptyTitle;
+
+  /// No description provided for @freeDriveReplayEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This drive has no recorded position data.'**
+  String get freeDriveReplayEmptyBody;
+
+  /// No description provided for @freeDriveMapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get freeDriveMapNone;
+
+  /// No description provided for @freeDriveDriven.
+  ///
+  /// In en, this message translates to:
+  /// **'driven'**
+  String get freeDriveDriven;
+
+  /// No description provided for @freeDriveChannelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String freeDriveChannelCount(int count, int max);
+
+  /// No description provided for @freeDriveTimeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String freeDriveTimeRange(String start, String end);
+
+  /// No description provided for @unitMilesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'mi'**
+  String get unitMilesShort;
+
+  /// No description provided for @unitKilometresShort.
+  ///
+  /// In en, this message translates to:
+  /// **'km'**
+  String get unitKilometresShort;
 
   /// No description provided for @opportunitiesSection.
   ///
@@ -3418,37 +3496,37 @@ abstract class AppStrings {
   /// No description provided for @lapQualityCleanBody.
   ///
   /// In en, this message translates to:
-  /// **'A representative flying lap. Everything comparative is measured on these.'**
+  /// **'A normal lap. Comparisons use these.'**
   String get lapQualityCleanBody;
 
   /// No description provided for @lapQualityOutBody.
   ///
   /// In en, this message translates to:
-  /// **'Lap 0, or a lap that started from rest.'**
+  /// **'Started from rest.'**
   String get lapQualityOutBody;
 
   /// No description provided for @lapQualityInBody.
   ///
   /// In en, this message translates to:
-  /// **'Never closed by a finish-line crossing — whatever happened between the last crossing and the timer stopping.'**
+  /// **'Never crossed the finish line.'**
   String get lapQualityInBody;
 
   /// No description provided for @lapQualityTrafficBody.
   ///
   /// In en, this message translates to:
-  /// **'Slow in one or two segments and normal elsewhere: lost to something other than the driving.'**
+  /// **'Slowed by something other than your driving.'**
   String get lapQualityTrafficBody;
 
   /// No description provided for @lapQualityIncidentBody.
   ///
   /// In en, this message translates to:
-  /// **'A segment far slower than the rest, with a speed collapse inside it — a spin or an off.'**
+  /// **'A spin or an off.'**
   String get lapQualityIncidentBody;
 
   /// No description provided for @lapQualityInvalidBody.
   ///
   /// In en, this message translates to:
-  /// **'The telemetry on this lap can\'t be trusted.'**
+  /// **'The data on this lap can\'t be trusted.'**
   String get lapQualityInvalidBody;
 
   /// No description provided for @lapQualityUnclassifiedBody.

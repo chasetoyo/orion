@@ -76,22 +76,39 @@ void main() {
       );
     });
 
-    test('the order follows the available list, not the tap order', () async {
+    test('a new channel goes to the bottom of the graphs', () async {
       final ProviderContainer container = makeContainer();
       final PlaybackChannelsController controller = container.read(
         playbackChannelsControllerProvider.notifier,
       );
 
-      // Engine first, then a built-in that sits earlier in the list.
       await controller.toggle(rpm, available);
       await controller.toggle(PlaybackChannel.builtIns[2], available);
 
-      // Otherwise traces and their colours reshuffle under the driver's
-      // finger every time one is added.
+      // The graphs already up keep their places.
       expect(container.read(playbackChannelsControllerProvider), <String>[
         PlaybackChannel.speedId,
-        PlaybackChannel.lateralGId,
         'Engine RPM',
+        PlaybackChannel.builtIns[2].id,
+      ]);
+    });
+
+    test('reorder moves a graph and persists the order', () async {
+      final ProviderContainer container = makeContainer();
+      final PlaybackChannelsController controller = container.read(
+        playbackChannelsControllerProvider.notifier,
+      );
+      await controller.toggle(rpm, available);
+
+      await controller.reorder(<String>['Engine RPM', PlaybackChannel.speedId]);
+
+      expect(container.read(playbackChannelsControllerProvider), <String>[
+        'Engine RPM',
+        PlaybackChannel.speedId,
+      ]);
+      expect(makeContainer().read(playbackChannelsControllerProvider), <String>[
+        'Engine RPM',
+        PlaybackChannel.speedId,
       ]);
     });
 

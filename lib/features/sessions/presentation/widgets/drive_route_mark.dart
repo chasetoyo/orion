@@ -1,0 +1,187 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/units/geo_point.dart';
+import '../../../../core/units/track_projection.dart';
+
+/// A free drive's route, for the summary hero.
+///
+/// Open, unlike a layout: a drive rarely ends where it began, so the start is
+/// a ring and the end a filled dot rather than one start mark on a loop. The
+/// line breaks at GPS dropouts instead of cutting a chord across them.
+class DriveRouteMark extends StatelessWidget {
+  const DriveRouteMark({
+    required this.positions,
+    required this.elapsedS,
+    required this.maxGapS,
+    super.key,
+  });
+
+  final List<GeoPoint> positions;
+  final List<double> elapsedS;
+  final double maxGapS;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Offset>? points = projectRoute(positions);
+    if (points == null) return const SizedBox.shrink();
+    final AppPalette palette = context.palette;
+    return CustomPaint(
+      size: Size.infinite,
+      painter: DriveRoutePainter(
+        points: points,
+        elapsedS: elapsedS,
+        maxGapS: maxGapS,
+        padding: 34,
+        halo: palette.surfaceRaised,
+        line: palette.accent,
+        lineWidth: 2.5,
+        mark: palette.ink,
+        background: palette.canvas,
+      ),
+    );
+  }
+}
+
+/// The route in the projection's plane, or null when there is no route.
+List<Offset>? projectRoute(List<GeoPoint> positions) {
+  final TrackProjection? projection = TrackProjection.forPoints(positions);
+  if (projection == null || positions.length < 2) return null;
+  return <Offset>[for (final GeoPoint p in positions) projection.project(p)];
+}
+
+/// A drive's route fitted to its box: halo, line, start ring and end dot.
+///
+/// The replay adds to it: [pointColors] paints the route by a channel, and a
+/// car at [carIndex] + [carFraction], with the line driven so far in [car]
+/// when nothing paints it.
+class DriveRoutePainter extends CustomPainter {
+  const DriveRoutePainter({
+    required this.points,
+    required this.elapsedS,
+    required this.maxGapS,
+    required this.padding,
+    required this.halo,
+    required this.line,
+    required this.lineWidth,
+    required this.mark,
+    required this.background,
+    this.pointColors,
+    this.carIndex,
+    this.carFraction = 0,
+    this.car,
+  });
+
+  final List<Offset> points;
+  final List<double> elapsedS;
+  final double maxGapS;
+  final double padding;
+  final Color halo;
+  final Color line;
+  final double lineWidth;
+  final Color mark;
+  final Color background;
+  final List<Color>? pointColors;
+  final int? carIndex;
+  final double carFraction;
+  final Color? car;
+
+  bool _gapBefore(int i) =>
+      i < elapsedS.length && elapsedS[i] - elapsedS[i - 1] > maxGapS;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Fit the route's own bounds to the box rather than the projection's unit
+    // square, so a long, flat drive uses the box's full width.
+    double minX = double.infinity;
+    double minY = double.infinity;
+    double maxX = double.negativeInfinity;
+    double maxY = double.negativeInfinity;
+    for (final Offset p in points) {
+      minX = math.min(minX, p.dx);
+      maxX = math.max(maxX, p.dx);
+      minY = math.min(minY, p.dy);
+      maxY = math.max(maxY, p.dy);
+    }
+    final double w = size.width - padding * 2;
+    final double h = size.height - padding * 2;
+    final double spanX = math.max(maxX - minX, 1e-9);
+    final double spanY = math.max(maxY - minY, 1e-9);
+    final double scale = math.min(w / spanX, h / spanY);
+    if (scale <= 0) return;
+    final Offset origin = Offset(
+      (size.width - spanX * scale) / 2 - minX * scale,
+      (size.height - spanY * scale) / 2 - minY * scale,
+    );
+    Offset at(Offset p) => origin + p * scale;
+
+    Path pathTo(int last, [Offset? end]) {
+      final Path path = Path()
+        ..moveTo(at(points.first).dx, at(points.first).dy);
+      for (int i = 1; i <= last; i++) {
+        final Offset p = at(points[i]);
+        _gapBefore(i) ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      }
+      if (end != null) path.lineTo(end.dx, end.dy);
+      return path;
+    }
+
+    Paint stroke(Color color, double width) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas
+      ..drawPath(pathTo(points.length - 1), stroke(halo, 14))
+      ..drawPath(pathTo(points.length - 1), stroke(line, lineWidth));
+
+    final List<Color>? colors = pointColors;
+    if (colors != null && colors.length == points.length) {
+      for (int i = 1; i < points.length; i++) {
+        if (_gapBefore(i)) continue;
+        canvas.drawLine(
+          at(points[i - 1]),
+          at(points[i]),
+          stroke(colors[i - 1], 4),
+        );
+      }
+    }
+
+    final int? index = carIndex;
+    Offset? carAt;
+    if (index != null) {
+      final int next = math.min(index + 1, points.length - 1);
+      carAt = Offset.lerp(at(points[index]), at(points[next]), carFraction);
+      if (colors == null && car != null) {
+        canvas.drawPath(pathTo(index, carAt), stroke(car!, 4));
+      }
+    }
+
+    final Offset start = at(points.first);
+    final Offset end = at(points.last);
+    canvas
+      ..drawCircle(start, 5, Paint()..color = background)
+      ..drawCircle(start, 5, stroke(mark, 2))
+      ..drawCircle(end, 5, Paint()..color = mark);
+
+    if (carAt != null && car != null) {
+      canvas
+        ..drawCircle(carAt, 14, Paint()..color = car!.withValues(alpha: 0.22))
+        ..drawCircle(carAt, 7, Paint()..color = car!)
+        ..drawCircle(carAt, 7, stroke(background, 2.5));
+    }
+  }
+
+  @override
+  bool shouldRepaint(DriveRoutePainter old) =>
+      old.points != points ||
+      old.line != line ||
+      old.mark != mark ||
+      old.pointColors != pointColors ||
+      old.carIndex != carIndex ||
+      old.carFraction != carFraction;
+}

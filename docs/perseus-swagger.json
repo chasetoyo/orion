@@ -1154,7 +1154,7 @@
                         "OAuth2Password": []
                     }
                 ],
-                "description": "A downsampled GPS trace coloured by one channel, for drawing the\nsession on a map. min and max are returned so the client can build a\ncolour scale without a second pass over the points.\n\nchannel is speed (default) or lat_g; lat_g needs the accelerometer\nframe to have been aligned to mean anything. Pass lap to restrict the\ntrace to one lap.",
+                "description": "A downsampled GPS trace coloured by one channel, for drawing the\nsession on a map. min and max are returned so the client can build a\ncolour scale without a second pass over the points.\n\nchannel is speed (default), lat_g or long_g; the G channels need the accelerometer\nframe to have been aligned to mean anything. Pass lap to restrict the\ntrace to one lap.\n\nPoints carry no gap marker: a time gap of more than 5 s between\nconsecutive points (elapsed_s) is a GPS dropout, so split the line there.\n\nchannels switches to the multi-channel response, model.MultiTraceResponse:\nup to 4 comma separated ids from speed, lat_g, long_g, altitude, accel_z and\nobd:\u003ckey\u003e (an OBD key as the session recorded it, e.g. obd:Engine RPM).\nPositions are sent once per point and values[i] is channels[i]'s reading,\nnull where there is none: an OBD channel before its first update or more\nthan 5 s after its last. The session summary's trace_channels lists the ids\na session has. An unknown id, one the session did not record, a repeated\nid or a 5th channel is a 400. Without channels the response is model.TraceResponse.",
                 "produces": [
                     "application/json"
                 ],
@@ -1172,8 +1172,14 @@
                     },
                     {
                         "type": "string",
-                        "description": "speed (default) or lat_g",
+                        "description": "speed (default), lat_g or long_g",
                         "name": "channel",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Up to 4 comma separated channel ids; selects model.MultiTraceResponse",
+                        "name": "channels",
                         "in": "query"
                     },
                     {
@@ -1191,7 +1197,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK",
+                        "description": "Single-channel trace; with channels= the body is model.MultiTraceResponse",
                         "schema": {
                             "$ref": "#/definitions/model.TraceResponse"
                         }
@@ -2705,6 +2711,27 @@
                 }
             }
         },
+        "model.BackfillLapInput": {
+            "type": "object",
+            "required": [
+                "started_at"
+            ],
+            "properties": {
+                "duration_ms": {
+                    "type": "integer"
+                },
+                "ended_at": {
+                    "description": "EndedAt and DurationMS are absent together for an unclosed lap.\nDurationMS is the authority on how long the lap took: measured on-device\nas an interval, it survives a device clock the absolute timestamps do\nnot.",
+                    "type": "string"
+                },
+                "lap_number": {
+                    "type": "integer"
+                },
+                "started_at": {
+                    "type": "string"
+                }
+            }
+        },
         "model.BackfillSessionInput": {
             "type": "object",
             "required": [
@@ -2726,6 +2753,13 @@
                 "final": {
                     "description": "Final marks the last chunk. Laps are closed and the summary dispatched\nonly once it arrives, so a lap spanning a chunk boundary gets its true\nduration instead of freezing at the first chunk's edge. Defaults to true,\nwhich is what makes a single-request upload complete on arrival.",
                     "type": "boolean"
+                },
+                "laps": {
+                    "description": "Laps is the device's own lap timing, and it is what the laps table is\nbuilt from when present. Send it on the final chunk: it is read only\nonce the upload completes, and a chunk that carries it without being\nfinal has no effect.\n\nOmit it entirely and lap bounds are derived from sample timestamps\ninstead, which is what an older client gets. That fallback cannot see an\nunclosed lap and is short by up to one sample interval per lap, so it is\na compatibility path rather than an equivalent one. A lap number here\nthat no sample carries is simply ignored.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.BackfillLapInput"
+                    }
                 },
                 "samples": {
                     "description": "At most 50,000 samples per request (about 17.5 MB). A longer recording is\nuploaded as several chunks; see ChunkIndex.",
@@ -3521,6 +3555,55 @@
                 }
             }
         },
+        "model.MultiTracePoint": {
+            "type": "object",
+            "properties": {
+                "distance_m": {
+                    "type": "number"
+                },
+                "elapsed_s": {
+                    "type": "number"
+                },
+                "lap_number": {
+                    "type": "integer"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lng": {
+                    "type": "number"
+                },
+                "values": {
+                    "type": "array",
+                    "items": {
+                        "type": "number"
+                    }
+                }
+            }
+        },
+        "model.MultiTraceResponse": {
+            "type": "object",
+            "properties": {
+                "channels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.TraceChannel"
+                    }
+                },
+                "lap_number": {
+                    "type": "integer"
+                },
+                "points": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.MultiTracePoint"
+                    }
+                },
+                "session_id": {
+                    "type": "string"
+                }
+            }
+        },
         "model.PersonalBestDetail": {
             "type": "object",
             "properties": {
@@ -3927,6 +4010,10 @@
                 "avg_lap_ms": {
                     "type": "integer"
                 },
+                "avg_speed_mph": {
+                    "description": "AvgSpeedMPH is distance over time spent moving, so a red light does not\ndrag it down. Null when the car never moved.",
+                    "type": "number"
+                },
                 "best_lap_ms": {
                     "type": "integer"
                 },
@@ -3945,6 +4032,10 @@
                 },
                 "corner_count": {
                     "description": "CornerCount is how many corners the config offered this session, or null\nwhen it carried none.",
+                    "type": "integer"
+                },
+                "duration_ms": {
+                    "description": "DurationMS is the session's elapsed time from its first sample to its\nlast. Unlike TotalTimeMS, which sums clean laps, it exists for a free\ndrive too.",
                     "type": "integer"
                 },
                 "id": {
@@ -3968,6 +4059,10 @@
                     "type": "number"
                 },
                 "score_control": {
+                    "type": "number"
+                },
+                "score_execution": {
+                    "description": "ScoreExecution is how near the best clean lap came to the theoretical\nbest (the sum of best segment times), 0-10.",
                     "type": "number"
                 },
                 "score_handling": {
@@ -4019,6 +4114,13 @@
                 },
                 "total_time_ms": {
                     "type": "integer"
+                },
+                "trace_channels": {
+                    "description": "TraceChannels lists the channel ids GET /analysis/trace can serve for\nthis session: the built-ins that were recorded, then \"obd:\u003ckey\u003e\" for\neach OBD key, sorted. Null on rows computed before it existed.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -4129,10 +4231,28 @@
                 }
             }
         },
+        "model.TraceChannel": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "max": {
+                    "type": "number"
+                },
+                "min": {
+                    "type": "number"
+                },
+                "unit": {
+                    "type": "string"
+                }
+            }
+        },
         "model.TracePoint": {
             "type": "object",
             "properties": {
                 "distance_m": {
+                    "description": "DistanceM is distance along the config's racing line, so it is absent\nfor a free drive.",
                     "type": "number"
                 },
                 "elapsed_s": {

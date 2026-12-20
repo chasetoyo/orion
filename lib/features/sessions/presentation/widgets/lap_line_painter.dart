@@ -21,7 +21,19 @@ class LapLinePainter extends CustomPainter {
     required this.neutralColor,
     required this.carColor,
     this.pointColors,
+    this.closed = false,
+    this.maxGapS,
   });
+
+  /// Points further apart in time than this are a GPS dropout, and no line is
+  /// drawn between them. Null draws every segment, as a lap always has.
+  final double? maxGapS;
+
+  /// Whether the lap came back to its start line. A closed lap's last sample
+  /// sits on the far side of the line from its first, so the chord between
+  /// them is the stretch the line itself crosses; without it the loop shows a
+  /// gap exactly there. An open in-lap has no such chord to draw.
+  final bool closed;
 
   /// Projected sample positions, normalised 0..1.
   final List<Offset> points;
@@ -61,7 +73,15 @@ class LapLinePainter extends CustomPainter {
         Offset(_padding + p.dx * side, _padding + p.dy * side);
 
     final List<Color>? overrides = pointColors;
-    for (int i = 0; i < points.length - 1; i++) {
+    // The closing chord, when there is one, takes the last point's colour.
+    final int segments = closed ? points.length : points.length - 1;
+    final double? gap = maxGapS;
+    for (int i = 0; i < segments; i++) {
+      if (gap != null &&
+          i + 1 < relativeElapsedS.length &&
+          relativeElapsedS[i + 1] - relativeElapsedS[i] > gap) {
+        continue;
+      }
       final Color color;
       if (overrides != null && i < overrides.length) {
         color = overrides[i];
@@ -74,7 +94,7 @@ class LapLinePainter extends CustomPainter {
       }
       canvas.drawLine(
         toCanvas(points[i]),
-        toCanvas(points[i + 1]),
+        toCanvas(points[(i + 1) % points.length]),
         Paint()
           ..color = color
           ..strokeWidth = _lineWidth
@@ -108,5 +128,7 @@ class LapLinePainter extends CustomPainter {
       oldDelegate.points != points ||
       oldDelegate.liveElapsedS != liveElapsedS ||
       oldDelegate.tones != tones ||
+      oldDelegate.closed != closed ||
+      oldDelegate.maxGapS != maxGapS ||
       !identical(oldDelegate.pointColors, pointColors);
 }

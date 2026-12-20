@@ -18,6 +18,18 @@ class PlaybackChannel {
     this.decimals = 1,
   });
 
+  /// An engine channel, keyed by its name as the adapter recorded it.
+  const PlaybackChannel.engine(String name)
+    : this(
+        id: name,
+        label: name,
+        // The name already carries the unit for a standard channel, 'Coolant
+        // Temp (C)', so repeating it in the readout would read as a stutter.
+        unit: '',
+        isBuiltIn: false,
+        decimals: 0,
+      );
+
   /// Stable across builds, because it is what the selection is persisted by.
   /// For an engine channel this is the channel's name, which is also its
   /// exported column header.
@@ -44,14 +56,39 @@ class PlaybackChannel {
       longitudinalGId => sample.accelX,
       lateralGId => sample.accelY,
       altitudeId => sample.altitudeM,
+      verticalGId => sample.accelZ,
       _ => sample.obd?[id],
     };
   }
+
+  /// This channel's id on the trace endpoint.
+  String get traceId => switch (id) {
+    speedId => 'speed',
+    lateralGId => 'lat_g',
+    longitudinalGId => 'long_g',
+    altitudeId => 'altitude',
+    verticalGId => 'accel_z',
+    _ => '$_obdPrefix$id',
+  };
+
+  /// The channel a trace id names, or null for one this build cannot read.
+  static PlaybackChannel? fromTraceId(String traceId) {
+    for (final PlaybackChannel channel in builtIns) {
+      if (channel.traceId == traceId) return channel;
+    }
+    if (traceId.startsWith(_obdPrefix) && traceId.length > _obdPrefix.length) {
+      return PlaybackChannel.engine(traceId.substring(_obdPrefix.length));
+    }
+    return null;
+  }
+
+  static const String _obdPrefix = 'obd:';
 
   static const String speedId = 'speed';
   static const String longitudinalGId = 'accelX';
   static const String lateralGId = 'accelY';
   static const String altitudeId = 'altitudeM';
+  static const String verticalGId = 'accelZ';
 
   /// Recorded on every session, with or without an adapter, so a lap driven
   /// before any OBD work still has something worth plotting.
@@ -81,6 +118,13 @@ class PlaybackChannel {
       unit: 'm',
       isBuiltIn: true,
       decimals: 0,
+    ),
+    PlaybackChannel(
+      id: verticalGId,
+      label: 'Vertical G',
+      unit: 'g',
+      isBuiltIn: true,
+      decimals: 2,
     ),
   ];
 
@@ -198,16 +242,7 @@ List<PlaybackChannel> channelsForLap(List<StoredSample> samples) {
   final List<String> sorted = engine.toList()..sort();
   return <PlaybackChannel>[
     ...PlaybackChannel.builtIns,
-    for (final String name in sorted)
-      PlaybackChannel(
-        id: name,
-        label: name,
-        // The name already carries the unit for a standard channel — 'Coolant
-        // Temp (C)' — so repeating it in the readout would read as a stutter.
-        unit: '',
-        isBuiltIn: false,
-        decimals: 0,
-      ),
+    for (final String name in sorted) PlaybackChannel.engine(name),
   ];
 }
 

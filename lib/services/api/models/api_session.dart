@@ -321,10 +321,13 @@ class ApiSessionSummary {
     this.topSpeedMph,
     this.topAccelG,
     this.totalDistanceM,
+    this.durationMs,
+    this.avgSpeedMph,
     this.scoreVersion,
     this.scorePace,
     this.scoreConsistency,
     this.scoreControl,
+    this.scoreExecution,
     this.controlGripScore,
     this.controlSmoothScore,
     this.scoreImprovement,
@@ -338,6 +341,7 @@ class ApiSessionSummary {
     this.segmentCount,
     this.segmentSource,
     this.cornerCount,
+    this.traceChannels,
     this.computedAt,
   });
 
@@ -352,10 +356,13 @@ class ApiSessionSummary {
       topSpeedMph: json.doubleOrNull('top_speed_mph'),
       topAccelG: json.doubleOrNull('top_accel_g'),
       totalDistanceM: json.doubleOrNull('total_distance_m'),
+      durationMs: json.integerOrNull('duration_ms'),
+      avgSpeedMph: json.doubleOrNull('avg_speed_mph'),
       scoreVersion: json.integerOrNull('score_version'),
       scorePace: json.doubleOrNull('score_pace'),
       scoreConsistency: json.doubleOrNull('score_consistency'),
       scoreControl: json.doubleOrNull('score_control'),
+      scoreExecution: json.doubleOrNull('score_execution'),
       controlGripScore: json.doubleOrNull('control_grip_score'),
       controlSmoothScore: json.doubleOrNull('control_smooth_score'),
       scoreImprovement: json.doubleOrNull('score_improvement'),
@@ -371,6 +378,7 @@ class ApiSessionSummary {
       segmentCount: json.integerOrNull('segment_count'),
       segmentSource: SegmentSource.fromApi(json.stringOrNull('segment_source')),
       cornerCount: json.integerOrNull('corner_count'),
+      traceChannels: json.stringListOrNull('trace_channels'),
       computedAt: json.dateTimeOrNull('computed_at'),
     );
   }
@@ -396,6 +404,14 @@ class ApiSessionSummary {
   /// for a free drive, which has no lap times to report.
   final double? totalDistanceM;
 
+  /// Elapsed time from the first sample to the last. Unlike [totalTimeMs] it
+  /// exists for a free drive, which has no laps to sum.
+  final int? durationMs;
+
+  /// Distance over the time spent moving, so a red light does not drag it
+  /// down. Null when the car never moved.
+  final double? avgSpeedMph;
+
   /// Which generation of scorer produced these numbers: 1 legacy, 2 v1.5,
   /// 3 v2 (current). **Existing rows were not backfilled**, so an older
   /// session keeps its old version and its old values, and this is how a
@@ -416,6 +432,10 @@ class ApiSessionSummary {
   final double? scorePace;
   final double? scoreConsistency;
   final double? scoreControl;
+
+  /// How near the best clean lap came to the theoretical best, 0-10. Read
+  /// from the wire only; not cached or shown yet.
+  final double? scoreExecution;
   final double? scoreImprovement;
   final double? scoreOverall;
 
@@ -453,6 +473,10 @@ class ApiSessionSummary {
   final SegmentSource? segmentSource;
 
   final int? cornerCount;
+
+  /// Trace channel ids this session can be graphed by (`speed`, `lat_g`,
+  /// `obd:Engine RPM`, …). Null on a summary computed before Perseus sent it.
+  final List<String>? traceChannels;
 
   final DateTime? computedAt;
 

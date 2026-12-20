@@ -103,6 +103,12 @@ class SessionSummaryRows extends Table {
   /// Ground covered, the headline number for a free drive.
   RealColumn get totalDistanceM => real().nullable()();
 
+  /// Elapsed first-to-last sample time, and distance over moving time. Only
+  /// the detail route fills these, and only free drives carry them.
+  IntColumn get durationMs => integer().nullable()();
+
+  RealColumn get avgSpeedMph => real().nullable()();
+
   /// Which generation of scorer produced these values — 1 legacy, 2 v1.5,
   /// 3 v2. Existing server rows were never backfilled, so a synced session
   /// keeps whatever version scored it.
@@ -163,6 +169,9 @@ class SessionSummaryRows extends Table {
   TextColumn get segmentSource => text().nullable()();
 
   IntColumn get cornerCount => integer().nullable()();
+
+  /// `trace_channels` as a JSON array, NULL when the server never sent it.
+  TextColumn get traceChannels => text().nullable()();
 
   DateTimeColumn get computedAt => dateTime().nullable()();
 

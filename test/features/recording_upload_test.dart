@@ -73,11 +73,12 @@ void main() {
   Future<void> seedFinishedRecording({
     String id = 'rec-1',
     List<RecordedSample>? samples,
+    SessionType sessionType = SessionType.circuit,
   }) async {
     await store.startRecording(
       id: id,
       trackConfigId: 'summit-point-club',
-      sessionType: SessionType.circuit,
+      sessionType: sessionType,
       startedAt: at(0),
     );
     await store.appendSamples(
@@ -534,6 +535,24 @@ void main() {
         (await store.recordingById('rec-2'))!.uploadState,
         RecordingUploadState.uploaded,
       );
+    });
+
+    test('a free drive has no laps and still uploads', () async {
+      await seedFinishedRecording(
+        sessionType: SessionType.freeDrive,
+        samples: <RecordedSample>[sample(lapNumber: 0, second: 1)],
+      );
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+
+      final int uploaded = await container
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+
+      expect(uploaded, 1);
+      expect(http.paths, hasLength(1));
     });
 
     test('retrying a lapless recording drops it instead', () async {

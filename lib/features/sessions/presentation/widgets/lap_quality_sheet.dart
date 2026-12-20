@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
@@ -39,36 +37,18 @@ abstract final class LapQualityCopy {
 
 /// Why a lap isn't counted, on tap.
 ///
-/// A sheet rather than a dialog, per the house rule. The server's own
-/// `quality_reason` is shown beneath the localized copy when it exists — it is
-/// English and unlocalized, so it supports the explanation rather than being
-/// it, and a driver reading a translated build still gets a full answer
-/// without it.
+/// A sheet rather than a dialog, per the house rule. Short on purpose: the
+/// server's English `quality_reason` is left out.
 Future<void> showLapQualitySheet(BuildContext context, StoredLap lap) {
   return showRlSheet<void>(
     context: context,
     builder: (BuildContext sheetContext) {
       final AppStrings strings = sheetContext.strings;
-      final String? serverReason = lap.qualityReason;
 
       return RlSheet(
         title: strings.lapQualitySheetTitle(lap.lapNumber),
-        message:
-            '${LapQualityCopy.label(lap.quality, strings)} — '
-            '${LapQualityCopy.body(lap.quality, strings)}',
-        children: <Widget>[
-          if (serverReason != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Text(
-                serverReason,
-                textAlign: TextAlign.center,
-                style: sheetContext.typography.bodySmall?.copyWith(
-                  color: sheetContext.palette.inkFaint,
-                ),
-              ),
-            ),
-        ],
+        message: LapQualityCopy.body(lap.quality, strings),
+        children: const <Widget>[],
       );
     },
   );

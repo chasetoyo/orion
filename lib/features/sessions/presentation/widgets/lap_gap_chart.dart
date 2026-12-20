@@ -198,13 +198,17 @@ class _LapRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             SizedBox(
-              width: 56,
-              child: Text(
-                trailing,
-                textAlign: TextAlign.end,
-                style: small?.copyWith(
-                  color: isBest ? palette.success : palette.inkMuted,
-                  fontWeight: FontWeight.w600,
+              width: 68,
+              // Scales down rather than wrapping a delta onto a second line.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  trailing,
+                  style: small?.copyWith(
+                    color: isBest ? palette.success : palette.inkMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),

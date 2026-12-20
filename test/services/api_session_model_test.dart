@@ -59,6 +59,7 @@ void main() {
       expect(value.scorePace, 6.4);
       expect(value.scoreConsistency, 7.9);
       expect(value.scoreControl, 7.1);
+      expect(value.scoreExecution, 8.2);
       expect(value.scoreImprovement, 5.9);
       expect(value.scoreConfidence, 0.71);
       expect(value.paceReferenceMs, 86300);
@@ -140,6 +141,20 @@ void main() {
 
       expect(free.isFreeDrive, isTrue);
       expect(short.isFreeDrive, isFalse);
+    });
+
+    test('reads the lap-less drive stats, and leaves them null otherwise', () {
+      final ApiSessionSummary free = ApiSessionSummary.fromJson(
+        freeDriveSummaryJson(),
+      );
+      final ApiSessionSummary circuit = ApiSessionSummary.fromJson(
+        summaryJson(),
+      );
+
+      expect(free.durationMs, 1_746_500);
+      expect(free.avgSpeedMph, 53.6);
+      expect(circuit.durationMs, isNull);
+      expect(circuit.avgSpeedMph, isNull);
     });
 
     test('execution and the gap are derived, not asked for', () {

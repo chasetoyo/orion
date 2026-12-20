@@ -101,6 +101,17 @@ extension JsonReader on Map<String, Object?> {
     ];
   }
 
+  /// A flat array of strings, or null when the key is absent. Null and empty
+  /// differ for fields an older server never sent.
+  List<String>? stringListOrNull(String key) {
+    final Object? value = this[key];
+    if (value is! List<Object?>) return null;
+    return <String>[
+      for (final Object? entry in value)
+        if (entry is String) entry,
+    ];
+  }
+
   /// `[[lat, lng], …]` — the shape both driving lines arrive in. Malformed
   /// pairs are skipped individually, so one bad point costs one point rather
   /// than the whole line.

@@ -99,6 +99,7 @@ Map<String, Object?> summaryJson({
     'score_pace': 6.4,
     'score_consistency': 7.9,
     'score_control': 7.1,
+    'score_execution': 8.2,
     'control_grip_score': 6.2,
     'control_smooth_score': 8.45,
     'score_improvement': 5.9,
@@ -139,6 +140,8 @@ Map<String, Object?> freeDriveSummaryJson({String id = sessionId}) {
     'top_speed_mph': 74.2,
     'top_accel_g': 1.04,
     'total_distance_m': 41_820.0,
+    'duration_ms': 1_746_500,
+    'avg_speed_mph': 53.6,
     'score_version': 3,
     'score_control': 6.8,
     'score_confidence': 0.44,
@@ -402,6 +405,67 @@ Map<String, Object?> traceJson({String id = sessionId}) {
         'lap_number': 1,
         'value': 118.4,
       },
+    ],
+  };
+}
+
+/// A free drive's trace: no distance or lap on any point, as Perseus sends a
+/// lap-less session, and a GPS dropout between the third and fourth points.
+Map<String, Object?> driveTraceJson({
+  String id = sessionId,
+  String channel = 'speed',
+  List<double> values = const <double>[0, 40, 74, 30],
+}) {
+  const List<double> elapsed = <double>[0, 60, 120, 600];
+  return <String, Object?>{
+    'session_id': id,
+    'channel': channel,
+    'min': values.reduce((double a, double b) => a < b ? a : b),
+    'max': values.reduce((double a, double b) => a > b ? a : b),
+    'points': <Map<String, Object?>>[
+      for (int i = 0; i < values.length; i++)
+        <String, Object?>{
+          'lat': 39.1 + i * 0.002,
+          'lng': -77.9 + (i.isEven ? 0 : 0.003),
+          'elapsed_s': elapsed[i],
+          'value': values[i],
+        },
+    ],
+  };
+}
+
+/// The trace endpoint's `channels=` response for the same drive: speed and
+/// both G channels on one set of points, plus an engine channel that only
+/// reads on the last two.
+Map<String, Object?> driveMultiTraceJson({
+  List<String> channels = const <String>[
+    'speed',
+    'lat_g',
+    'long_g',
+    'obd:Engine RPM',
+  ],
+}) {
+  const List<double> elapsed = <double>[0, 60, 120, 600];
+  const Map<String, List<double?>> series = <String, List<double?>>{
+    'speed': <double?>[0, 40, 74, 30],
+    'lat_g': <double?>[0, 0.3, 0.6, 0.1],
+    'long_g': <double?>[0, 0.2, -0.4, 0],
+    'obd:Engine RPM': <double?>[null, null, 4200, 2100],
+  };
+  return <String, Object?>{
+    'session_id': sessionId,
+    'channels': <Map<String, Object?>>[
+      for (final String id in channels)
+        <String, Object?>{'id': id, 'unit': '', 'min': 0, 'max': 1},
+    ],
+    'points': <Map<String, Object?>>[
+      for (int i = 0; i < elapsed.length; i++)
+        <String, Object?>{
+          'lat': 39.1 + i * 0.002,
+          'lng': -77.9 + (i.isEven ? 0 : 0.003),
+          'elapsed_s': elapsed[i] + 30,
+          'values': <double?>[for (final String id in channels) series[id]![i]],
+        },
     ],
   };
 }

@@ -133,6 +133,30 @@ void main() {
       expect(stored.summary!.scoreOverall, 7.6);
     });
 
+    test(
+      'keeps the trace channels, and null when the server sent none',
+      () async {
+        await store.upsertSessions(<ApiSession>[session()]);
+        await store.upsertSummary(
+          sessionId,
+          ApiSessionSummary.fromJson(<String, Object?>{
+            ...summaryJson(),
+            'trace_channels': <String>['speed', 'obd:Engine RPM'],
+          }),
+        );
+        expect(
+          (await store.sessionById(sessionId))!.summary!.traceChannels,
+          <String>['speed', 'obd:Engine RPM'],
+        );
+
+        await store.upsertSummary(sessionId, summary());
+        expect(
+          (await store.sessionById(sessionId))!.summary!.traceChannels,
+          isNull,
+        );
+      },
+    );
+
     test('re-upserting a summary replaces it in place', () async {
       await store.upsertSessions(<ApiSession>[session()]);
       await store.upsertSummary(sessionId, summary());

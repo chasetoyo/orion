@@ -29,7 +29,7 @@ import 'widgets/playback_channel_sheet.dart';
 
 /// Which picture the playback area shows. One playhead drives both, so
 /// switching mid-lap changes what you see and never where you are.
-enum PlaybackView { map, graph }
+enum _PlaybackView { map, graph }
 
 /// A single lap's racing line, played back over its own recorded position.
 ///
@@ -74,7 +74,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   List<Map<String, double>> _filledObd = const <Map<String, double>>[];
   List<PlaybackChannel> _available = const <PlaybackChannel>[];
 
-  PlaybackView _view = PlaybackView.map;
+  _PlaybackView _view = _PlaybackView.map;
 
   @override
   void dispose() {
@@ -164,24 +164,24 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         actions: <Widget>[
           RlIconButton(
             icon: Icon(
-              _view == PlaybackView.map
+              _view == _PlaybackView.map
                   ? Icons.show_chart_rounded
                   : Icons.map_outlined,
               size: 20,
             ),
-            semanticLabel: _view == PlaybackView.map
+            semanticLabel: _view == _PlaybackView.map
                 ? strings.lapPlaybackShowGraph
                 : strings.lapPlaybackShowMap,
             onPressed: () => setState(
-              () => _view = _view == PlaybackView.map
-                  ? PlaybackView.graph
-                  : PlaybackView.map,
+              () => _view = _view == _PlaybackView.map
+                  ? _PlaybackView.graph
+                  : _PlaybackView.map,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
           RlIconButton(
             icon: const Icon(Icons.tune_rounded, size: 20),
-            semanticLabel: strings.lapPlaybackChannels,
+            semanticLabel: strings.playbackDisplayTitle,
             onPressed: _available.isEmpty
                 ? null
                 : () => showPlaybackChannelSheet(
@@ -207,19 +207,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           strings: strings,
           units: units,
           samples: samples,
-          lap: _findLap(lapsAsync.valueOrNull, widget.lapNumber),
+          lap: lapsAsync.valueOrNull
+              ?.where((StoredLap l) => l.lapNumber == widget.lapNumber)
+              .firstOrNull,
           analysis: analysisAsync.valueOrNull,
         ),
       },
     );
-  }
-
-  StoredLap? _findLap(List<StoredLap>? laps, int lapNumber) {
-    if (laps == null) return null;
-    for (final StoredLap lap in laps) {
-      if (lap.lapNumber == lapNumber) return lap;
-    }
-    return null;
   }
 
   Widget _buildPlayback({
@@ -271,9 +265,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           playbackChannelsControllerProvider,
         );
         final String? mapChannelId = ref.watch(playbackMapChannelProvider);
+        // In the driver's order: the sheet lets them stack the graphs.
         final List<PlaybackChannel> selected = <PlaybackChannel>[
-          for (final PlaybackChannel channel in _available)
-            if (selectedIds.contains(channel.id)) channel,
+          for (final String id in selectedIds)
+            ..._available.where((PlaybackChannel c) => c.id == id),
         ];
 
         return SingleChildScrollView(
@@ -297,7 +292,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       ),
                       border: Border.all(color: palette.hairline),
                     ),
-                    child: _view == PlaybackView.map
+                    child: _view == _PlaybackView.map
                         ? CustomPaint(
                             painter: LapLinePainter(
                               points: _points,
@@ -306,6 +301,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                               tones:
                                   analysis?.tones ?? const <MiniSectorTone>[],
                               liveElapsedS: liveElapsedS,
+                              closed: lap?.isClosed ?? false,
                               lineColorFor: (MiniSectorTone tone) =>
                                   switch (tone) {
                                     MiniSectorTone.faster => palette.success,
@@ -429,7 +425,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         RlChannelSeries(
           label: selected[i].label,
           values: seriesFor(selected[i], samples, _filledObd),
-          color: palette.channelSeries[i % palette.channelSeries.length],
+          color: lapChannelColor(palette, i),
           decimals: selected[i].decimals,
         ),
     ];
@@ -500,7 +496,6 @@ class _ChannelReadouts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
 
     return Wrap(
@@ -510,13 +505,12 @@ class _ChannelReadouts extends StatelessWidget {
         for (int i = 0; i < channels.length; i++)
           _ChannelReadout(
             channel: channels[i],
-            color: palette.channelSeries[i % palette.channelSeries.length],
+            color: lapChannelColor(palette, i),
             // A built-in reads off the sample; an engine channel reads the
             // forward-filled value, which is what the graph plots too.
             value: channels[i].isBuiltIn
                 ? channels[i].valueFor(sample)
                 : filled[channels[i].id],
-            strings: strings,
           ),
       ],
     );
@@ -528,16 +522,15 @@ class _ChannelReadout extends StatelessWidget {
     required this.channel,
     required this.color,
     required this.value,
-    required this.strings,
   });
 
   final PlaybackChannel channel;
   final Color color;
   final double? value;
-  final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? reading = value;
 

@@ -108,6 +108,8 @@ class FakeSessionStore implements SessionStore {
         topSpeedMph: summary.topSpeedMph,
         topAccelG: summary.topAccelG,
         totalDistanceM: summary.totalDistanceM,
+        durationMs: summary.durationMs,
+        avgSpeedMph: summary.avgSpeedMph,
         scoreVersion: summary.scoreVersion,
         scorePace: summary.scorePace,
         scoreConsistency: summary.scoreConsistency,
@@ -125,6 +127,7 @@ class FakeSessionStore implements SessionStore {
         segmentCount: summary.segmentCount,
         segmentSource: summary.segmentSource,
         cornerCount: summary.cornerCount,
+        traceChannels: summary.traceChannels,
         computedAt: summary.computedAt,
       ),
     );

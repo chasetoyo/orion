@@ -164,7 +164,8 @@ class _TraceMap extends ConsumerWidget {
     TraceChannel.speed => Speed.fromMph(value).label(units, strings),
     // Lateral G is a ratio, not a length, so it is the one channel here that
     // does not go through the unit system at all.
-    TraceChannel.latG => strings.cornerGForce(value.toStringAsFixed(2)),
+    TraceChannel.latG ||
+    TraceChannel.longG => strings.cornerGForce(value.toStringAsFixed(2)),
     null => value.toStringAsFixed(1),
   };
 }

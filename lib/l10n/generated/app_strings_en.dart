@@ -827,16 +827,37 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackShowGraph => 'Show the graph';
 
   @override
-  String get lapPlaybackChannels => 'Channels';
+  String get playbackDisplayTitle => 'Display';
 
   @override
-  String get lapPlaybackChannelsTitle => 'Channels';
+  String get playbackTabMap => 'Map';
 
   @override
-  String get lapPlaybackChannelsMap => 'Paint the map line';
+  String get playbackTabGraph => 'Graph';
 
   @override
-  String get lapPlaybackPresets => 'Presets';
+  String get playbackMapColourBy => 'Colour the map by';
+
+  @override
+  String get playbackGraphsShown => 'Shown, top to bottom';
+
+  @override
+  String get playbackGraphsMore => 'More graphs';
+
+  @override
+  String playbackNotRecorded(String channels) {
+    return 'Not recorded: $channels';
+  }
+
+  @override
+  String playbackHideChannel(String channel) {
+    return 'Hide $channel';
+  }
+
+  @override
+  String playbackMoveChannel(String channel) {
+    return 'Drag to reorder $channel';
+  }
 
   @override
   String get lapPlaybackPresetHandling => 'Handling';
@@ -849,16 +870,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapPlaybackPresetTemperatures => 'Temperatures';
-
-  @override
-  String get lapPlaybackPresetUnavailable => 'Not recorded';
-
-  @override
-  String get lapPlaybackChannelsCustom => 'Custom';
-
-  @override
-  String get lapPlaybackChannelsCap =>
-      'Up to three at a time, so the traces stay readable.';
 
   @override
   String get lapPlaybackChannelsFull =>
@@ -1810,7 +1821,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get freeDriveBody =>
-      'No laps to time, so there is nothing to score against. Here is the drive.';
+      'No laps on a free drive, so there is no driver score. Average speed counts only time spent moving.';
 
   @override
   String get freeDriveDistance => 'Distance';
@@ -1819,7 +1830,45 @@ class AppStringsEn extends AppStrings {
   String get freeDriveDuration => 'Duration';
 
   @override
-  String get freeDrivePeakG => 'Peak G';
+  String get freeDriveAverageSpeed => 'Avg moving';
+
+  @override
+  String get freeDriveReplay => 'Replay drive';
+
+  @override
+  String get freeDriveReplayTitle => 'Replay';
+
+  @override
+  String get freeDriveReplayTimelineLabel => 'Drive timeline';
+
+  @override
+  String get freeDriveReplayEmptyTitle => 'Nothing to replay';
+
+  @override
+  String get freeDriveReplayEmptyBody =>
+      'This drive has no recorded position data.';
+
+  @override
+  String get freeDriveMapNone => 'Off';
+
+  @override
+  String get freeDriveDriven => 'driven';
+
+  @override
+  String freeDriveChannelCount(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String freeDriveTimeRange(String start, String end) {
+    return '$start to $end';
+  }
+
+  @override
+  String get unitMilesShort => 'mi';
+
+  @override
+  String get unitKilometresShort => 'km';
 
   @override
   String get opportunitiesSection => 'Where the time is';
@@ -1908,27 +1957,23 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get lapQualityCleanBody =>
-      'A representative flying lap. Everything comparative is measured on these.';
+  String get lapQualityCleanBody => 'A normal lap. Comparisons use these.';
 
   @override
-  String get lapQualityOutBody => 'Lap 0, or a lap that started from rest.';
+  String get lapQualityOutBody => 'Started from rest.';
 
   @override
-  String get lapQualityInBody =>
-      'Never closed by a finish-line crossing — whatever happened between the last crossing and the timer stopping.';
+  String get lapQualityInBody => 'Never crossed the finish line.';
 
   @override
   String get lapQualityTrafficBody =>
-      'Slow in one or two segments and normal elsewhere: lost to something other than the driving.';
+      'Slowed by something other than your driving.';
 
   @override
-  String get lapQualityIncidentBody =>
-      'A segment far slower than the rest, with a speed collapse inside it — a spin or an off.';
+  String get lapQualityIncidentBody => 'A spin or an off.';
 
   @override
-  String get lapQualityInvalidBody =>
-      'The telemetry on this lap can\'t be trusted.';
+  String get lapQualityInvalidBody => 'The data on this lap can\'t be trusted.';
 
   @override
   String get lapQualityUnclassifiedBody => 'Not judged yet.';

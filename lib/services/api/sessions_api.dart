@@ -210,6 +210,9 @@ class SessionsApi {
 
   /// Every sample in a session, walked page by page.
   ///
+  /// Pass [lap] to walk one lap: a lap sampled fast enough runs past a single
+  /// page, and a trace cut short mid-lap reads as a broken lap.
+  ///
   /// The deliberate exception to [samples]' rule that nothing pulls a whole
   /// session eagerly: an export has to, because a data file with a gap in the
   /// middle is worse than no file. Bounded by [maxExportSamples] so a runaway
@@ -220,6 +223,7 @@ class SessionsApi {
   /// `TrackSyncController` uses for the track catalog.
   Future<Result<List<ApiTelemetrySample>>> allSamples(
     String sessionId, {
+    int? lap,
     void Function(int fetched)? onProgress,
   }) async {
     final List<ApiTelemetrySample> collected = <ApiTelemetrySample>[];
@@ -227,6 +231,7 @@ class SessionsApi {
     while (collected.length < maxExportSamples) {
       final Result<List<ApiTelemetrySample>> page = await samples(
         sessionId,
+        lap: lap,
         offset: collected.length,
       );
 
@@ -344,6 +349,29 @@ class SessionsApi {
       Decode.object<ApiSessionTrace>(ApiSessionTrace.fromJson),
       query: <String, Object?>{
         'channel': channel.apiValue,
+        'lap': lap,
+        'points': points,
+      },
+    );
+  }
+
+  /// The same endpoint's `channels=` form: up to four channels on one set of
+  /// positions, so a replay makes one request for every lane and the map.
+  ///
+  /// Ids are the server's (`speed`, `lat_g`, `obd:Engine RPM`). A channel the
+  /// session never recorded is a 400, so ask only for what its summary's
+  /// `trace_channels` lists.
+  Future<Result<ApiMultiTrace>> multiTrace(
+    String sessionId, {
+    required List<String> channels,
+    int? lap,
+    int? points,
+  }) {
+    return _analysis<ApiMultiTrace>(
+      ApiEndpoints.sessionTrace(sessionId),
+      Decode.object<ApiMultiTrace>(ApiMultiTrace.fromJson),
+      query: <String, Object?>{
+        'channels': channels.join(','),
         'lap': lap,
         'points': points,
       },

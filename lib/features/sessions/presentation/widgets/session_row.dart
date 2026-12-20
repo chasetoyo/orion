@@ -70,7 +70,7 @@ class SessionRow extends ConsumerWidget {
       padding: EdgeInsets.only(
         left: AppSpacing.gutter,
         right: AppSpacing.gutter,
-        bottom: filled ? AppSpacing.sm : 0,
+        bottom: filled ? AppSpacing.md : 0,
       ),
       child: RlPressable(
         onPressed: onTap,
@@ -79,7 +79,7 @@ class SessionRow extends ConsumerWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: _minHeight),
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutter,
+            horizontal: AppSpacing.md,
             vertical: AppSpacing.lg + AppSpacing.xs,
           ),
           decoration: filled
@@ -101,13 +101,13 @@ class SessionRow extends ConsumerWidget {
                 // and the accent is kept for the things that can be tapped.
                 TrackLayoutMark(
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 84,
+                  size: 72,
                   height: 64,
                   strokeWidth: 2.6,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,
                 ),
-              if (pending || showLayout) const SizedBox(width: AppSpacing.lg),
+              if (pending || showLayout) const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,7 +122,7 @@ class SessionRow extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.lg),
+              const SizedBox(width: AppSpacing.md),
               _Trailing(listing: listing, bestLap: _bestLap),
             ],
           ),
@@ -252,7 +252,7 @@ class _PendingMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Container(
-      width: 84,
+      width: 72,
       height: 64,
       decoration: BoxDecoration(
         color: palette.surfaceRaised,
@@ -286,6 +286,9 @@ class _Status extends StatelessWidget {
         );
 
       case SyncedSessionListing(:final StoredSession session):
+        // A drive with no laps is never scored, so it has nothing to wait for
+        // and nothing to show here; its discipline is already the title.
+        if (!session.timesLaps) return const SizedBox.shrink();
         // A session with no summary yet reads as "scoring" rather than a
         // zero — Perseus computes summaries asynchronously, and a session
         // this sync just learned about may not have one yet.

@@ -196,6 +196,30 @@ void main() {
       expect(find.text('Not scored'), findsOneWidget);
     });
 
+    testWidgets('a free drive never shows a scoring state', (
+      WidgetTester tester,
+    ) async {
+      _tall(tester);
+      await tester.pumpWidget(
+        _host(
+          sessions: <StoredSession>[
+            storedSession(
+              id: 'free-drive-session',
+              trackName: null,
+              configName: null,
+              startedAt: DateTime.utc(2026, 12, 19),
+              sessionType: SessionType.freeDrive,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Free drive'), findsOneWidget);
+      expect(find.text('Scoring…'), findsNothing);
+      expect(find.text('Not scored'), findsNothing);
+    });
+
     testWidgets('the score chip is the accent until the score needs work', (
       WidgetTester tester,
     ) async {
