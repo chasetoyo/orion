@@ -301,12 +301,45 @@ List<double?> seriesFor(
   List<Map<String, double>> filled,
 ) {
   if (channel.isBuiltIn) {
-    return <double?>[
+    final List<double?> raw = <double?>[
       for (final StoredSample sample in samples) channel.valueFor(sample),
     ];
+    return channel.id == PlaybackChannel.speedId ||
+            channel.id == PlaybackChannel.altitudeId
+        ? _betweenFixes(raw, samples)
+        : raw;
   }
   return <double?>[
     for (int i = 0; i < samples.length; i++)
       i < filled.length ? filled[i][channel.id] : null,
   ];
+}
+
+/// [raw] drawn as straight lines between GPS fixes.
+///
+/// Samples arrive at the accelerometer's rate, around 25 Hz, but a GPS
+/// channel only changes on a fix, about once a second, so every row between
+/// two fixes repeats the last one and the plot draws a staircase. Each fix is
+/// kept and the rows between are interpolated by time. Rows before the first
+/// fix and after the last keep their recorded value. A lap with no fixes
+/// flagged (older uploads) is returned as recorded.
+List<double?> _betweenFixes(List<double?> raw, List<StoredSample> samples) {
+  final List<int> fixes = <int>[
+    for (int i = 0; i < samples.length; i++)
+      if (samples[i].gpsUpdate && raw[i] != null) i,
+  ];
+  if (fixes.length < 2) return raw;
+  final List<double?> out = List<double?>.of(raw);
+  for (int f = 0; f < fixes.length - 1; f++) {
+    final int a = fixes[f];
+    final int b = fixes[f + 1];
+    final double t0 = samples[a].elapsedS;
+    final double span = samples[b].elapsedS - t0;
+    if (span <= 0) continue;
+    for (int i = a + 1; i < b; i++) {
+      final double t = (samples[i].elapsedS - t0) / span;
+      out[i] = raw[a]! + (raw[b]! - raw[a]!) * t;
+    }
+  }
+  return out;
 }

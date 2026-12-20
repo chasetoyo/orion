@@ -8,6 +8,7 @@ StoredSample sampleAt(
   Map<String, double>? obd,
   double speedMph = 80,
   double accelY = 0.5,
+  bool gpsUpdate = false,
 }) {
   return StoredSample(
     id: 'sample-$elapsedS',
@@ -19,6 +20,7 @@ StoredSample sampleAt(
     accelY: accelY,
     obd: obd,
     obdUpdate: obd != null,
+    gpsUpdate: gpsUpdate,
   );
 }
 
@@ -148,6 +150,27 @@ void main() {
   });
 
   group('seriesFor', () {
+    test('speed runs straight between GPS fixes instead of stepping', () {
+      final List<double?> series =
+          seriesFor(PlaybackChannel.builtIns.first, <StoredSample>[
+            sampleAt(0, speedMph: 60, gpsUpdate: true),
+            sampleAt(0.25, speedMph: 60),
+            sampleAt(0.5, speedMph: 60),
+            sampleAt(1, speedMph: 70, gpsUpdate: true),
+            sampleAt(1.5, speedMph: 70),
+          ], const <Map<String, double>>[]);
+      expect(series, <double>[60, 62.5, 65, 70, 70]);
+    });
+
+    test('a lap with no fixes flagged plots as recorded', () {
+      final List<double?> series = seriesFor(
+        PlaybackChannel.builtIns.first,
+        <StoredSample>[sampleAt(0, speedMph: 60), sampleAt(1, speedMph: 70)],
+        const <Map<String, double>>[],
+      );
+      expect(series, <double>[60, 70]);
+    });
+
     final List<StoredSample> samples = <StoredSample>[
       sampleAt(0, speedMph: 60, obd: <String, double>{'Engine RPM': 3200}),
       sampleAt(0.04, speedMph: 65),
