@@ -28,6 +28,7 @@ import '../application/playback_channels_controller.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/drive_route_mark.dart';
 import 'widgets/playback_channel_sheet.dart';
+import 'widgets/playback_lanes.dart';
 import 'widgets/session_title.dart';
 
 /// A whole lap-less drive played back: the route with the car on it, and up
@@ -361,9 +362,10 @@ class _ReplayState extends ConsumerState<_Replay>
                 tone: RlNoticeTone.info,
               )
             else
-              _Lanes(
-                trace: trace,
+              PlaybackLanes(
                 channels: selected,
+                values: trace.values,
+                elapsedS: trace.elapsedS,
                 gapS: _gapS,
                 progress: _controller.value,
                 index: index,
@@ -399,24 +401,9 @@ class _ReplayState extends ConsumerState<_Replay>
   }
 }
 
-/// Speed in whole units, as everywhere else in the app: a tenth of a mph is
-/// noise at road speed.
-int _decimals(PlaybackChannel channel) =>
-    channel.id == PlaybackChannel.speedId ? 0 : channel.decimals;
-
 double _lerp(List<double> values, int index, double fraction) {
   final int next = index + 1 < values.length ? index + 1 : index;
   return values[index] + (values[next] - values[index]) * fraction;
-}
-
-/// A channel's value at the playhead; across a missing reading, the nearer
-/// side, or null when neither has one.
-double? _valueAt(List<double?> values, int index, double fraction) {
-  final int next = index + 1 < values.length ? index + 1 : index;
-  final double? a = values[index];
-  final double? b = values[next];
-  if (a == null || b == null) return fraction < 0.5 ? a ?? b : b ?? a;
-  return a + (b - a) * fraction;
 }
 
 /// The route with the car on it, painted by the overlay channel, and that
@@ -537,7 +524,7 @@ class _Legend extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.sm),
         Text(
-          '${peak.toStringAsFixed(_decimals(channel))} ${channel.unit}',
+          '${peak.toStringAsFixed(playbackDecimals(channel))} ${channel.unit}',
           style: figure,
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -551,219 +538,4 @@ class _Legend extends StatelessWidget {
       ],
     );
   }
-}
-
-/// One lane per channel, stacked, under a playhead that runs through all of
-/// them. Separate lanes rather than one shared chart: each channel keeps its
-/// own scale, and three lines in one box tangle into one.
-class _Lanes extends StatelessWidget {
-  const _Lanes({
-    required this.trace,
-    required this.channels,
-    required this.gapS,
-    required this.progress,
-    required this.index,
-    required this.fraction,
-    required this.onScrub,
-  });
-
-  final DriveTrace trace;
-  final List<PlaybackChannel> channels;
-  final double gapS;
-  final double progress;
-  final int index;
-  final double fraction;
-  final ValueChanged<double> onScrub;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final double width = constraints.maxWidth;
-        void scrub(Offset local) => onScrub(local.dx / width);
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (TapDownDetails d) => scrub(d.localPosition),
-          onHorizontalDragStart: (DragStartDetails d) => scrub(d.localPosition),
-          onHorizontalDragUpdate: (DragUpdateDetails d) =>
-              scrub(d.localPosition),
-          child: Stack(
-            children: <Widget>[
-              Column(
-                children: <Widget>[
-                  for (final PlaybackChannel channel in channels)
-                    _Lane(
-                      key: ValueKey<String>(channel.id),
-                      channel: channel,
-                      values: trace.values[channel.id]!,
-                      elapsedS: trace.elapsedS,
-                      gapS: gapS,
-                      now: _valueAt(trace.values[channel.id]!, index, fraction),
-                    ),
-                ],
-              ),
-              Positioned(
-                top: 0,
-                bottom: 0,
-                left: (progress.clamp(0.0, 1.0) * width).clamp(0, width - 1),
-                child: Container(width: 1, color: palette.accent),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _Lane extends StatelessWidget {
-  const _Lane({
-    required this.channel,
-    required this.values,
-    required this.elapsedS,
-    required this.gapS,
-    required this.now,
-    super.key,
-  });
-
-  final PlaybackChannel channel;
-  final List<double?> values;
-  final List<double> elapsedS;
-  final double gapS;
-  final double? now;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final Color color = driveChannelColor(palette, channel.id);
-    final TextStyle small = context.typography.bodySmall!.copyWith(
-      fontSize: 13,
-      height: 1.3,
-    );
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: AppSpacing.xs + AppSpacing.xxs,
-      ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: palette.surfaceRaised)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
-              Expanded(
-                child: Text(
-                  channel.label,
-                  style: small.copyWith(color: palette.inkMuted),
-                ),
-              ),
-              Text.rich(
-                TextSpan(
-                  text:
-                      now?.toStringAsFixed(_decimals(channel)) ??
-                      context.strings.gpsValueUnknown,
-                  style: AppTypography.numeric(
-                    size: 13,
-                    color: palette.ink,
-                    weight: FontWeight.w400,
-                  ).copyWith(letterSpacing: 0, height: 1.3),
-                  children: <InlineSpan>[
-                    TextSpan(
-                      text: ' ${channel.unit}',
-                      style: small.copyWith(color: palette.inkMuted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          SizedBox(
-            height: 44,
-            child: CustomPaint(
-              painter: _LanePainter(
-                values: values,
-                elapsedS: elapsedS,
-                gapS: gapS,
-                color: color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A channel against time on its own scale, broken at dropouts.
-class _LanePainter extends CustomPainter {
-  const _LanePainter({
-    required this.values,
-    required this.elapsedS,
-    required this.gapS,
-    required this.color,
-  });
-
-  final List<double?> values;
-  final List<double> elapsedS;
-  final double gapS;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (values.length < 2) return;
-    double lo = double.infinity;
-    double hi = double.negativeInfinity;
-    for (final double? v in values) {
-      if (v == null) continue;
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
-    }
-    if (lo > hi) return;
-    final double span = hi - lo == 0 ? 1 : hi - lo;
-    final double total = elapsedS.last == 0 ? 1 : elapsedS.last;
-    final Path path = Path();
-    // Broken at dropouts and wherever the channel has no reading.
-    bool pen = false;
-    for (int i = 0; i < values.length; i++) {
-      final double? v = values[i];
-      if (v == null) {
-        pen = false;
-        continue;
-      }
-      final Offset p = Offset(
-        elapsedS[i] / total * size.width,
-        size.height - 2 - (v - lo) / span * (size.height - 4),
-      );
-      if (pen && elapsedS[i] - elapsedS[i - 1] <= gapS) {
-        path.lineTo(p.dx, p.dy);
-      } else {
-        path.moveTo(p.dx, p.dy);
-      }
-      pen = true;
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_LanePainter old) =>
-      old.values != values || old.color != color;
 }

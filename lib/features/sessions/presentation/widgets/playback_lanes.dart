@@ -1,0 +1,292 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/localization/strings_context.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/generated/app_strings.dart';
+import '../../../../widgets/rl_glyph.dart';
+import '../../application/playback_channel.dart';
+import '../../application/playback_channels_controller.dart';
+import 'playback_channel_sheet.dart';
+
+/// Speed in whole units, as everywhere else in the app: a tenth of a mph is
+/// noise at road speed.
+int playbackDecimals(PlaybackChannel channel) =>
+    channel.id == PlaybackChannel.speedId ? 0 : channel.decimals;
+
+/// One lane per channel, stacked, under a playhead that runs through all of
+/// them. Shared by lap playback and drive replay.
+///
+/// Separate lanes rather than one shared chart: each channel keeps its own
+/// scale, and three lines in one box tangle into one. The stack is reordered
+/// here, by each lane's grip, because this is where the order is seen.
+class PlaybackLanes extends ConsumerWidget {
+  const PlaybackLanes({
+    required this.channels,
+    required this.values,
+    required this.elapsedS,
+    required this.gapS,
+    required this.progress,
+    required this.index,
+    required this.fraction,
+    required this.onScrub,
+    super.key,
+  });
+
+  /// In the driver's order, each with an entry in [values].
+  final List<PlaybackChannel> channels;
+  final Map<String, List<double?>> values;
+  final List<double> elapsedS;
+  final double gapS;
+  final double progress;
+  final int index;
+  final double fraction;
+  final ValueChanged<double> onScrub;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppPalette palette = context.palette;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double width = constraints.maxWidth;
+        return Stack(
+          children: <Widget>[
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              padding: EdgeInsets.zero,
+              proxyDecorator:
+                  (Widget child, int index, Animation<double> animation) =>
+                      ColoredBox(color: palette.surfaceRaised, child: child),
+              onReorderItem: (int from, int to) {
+                final List<String> order = <String>[
+                  for (final PlaybackChannel c in channels) c.id,
+                ];
+                order.insert(to, order.removeAt(from));
+                ref
+                    .read(playbackChannelsControllerProvider.notifier)
+                    .reorder(order);
+              },
+              children: <Widget>[
+                for (int i = 0; i < channels.length; i++)
+                  _Lane(
+                    key: ValueKey<String>(channels[i].id),
+                    position: i,
+                    channel: channels[i],
+                    values: values[channels[i].id]!,
+                    elapsedS: elapsedS,
+                    gapS: gapS,
+                    now: _valueAt(values[channels[i].id]!, index, fraction),
+                    onScrub: (double dx) => onScrub(dx / width),
+                  ),
+              ],
+            ),
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: (progress.clamp(0.0, 1.0) * width).clamp(0, width - 1),
+              child: IgnorePointer(
+                child: Container(width: 1, color: palette.accent),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A channel's value at the playhead; across a missing reading, the nearer
+/// side, or null when neither has one.
+double? _valueAt(List<double?> values, int index, double fraction) {
+  final int next = index + 1 < values.length ? index + 1 : index;
+  final double? a = values[index];
+  final double? b = values[next];
+  if (a == null || b == null) return fraction < 0.5 ? a ?? b : b ?? a;
+  return a + (b - a) * fraction;
+}
+
+class _Lane extends StatelessWidget {
+  const _Lane({
+    required this.position,
+    required this.channel,
+    required this.values,
+    required this.elapsedS,
+    required this.gapS,
+    required this.now,
+    required this.onScrub,
+    super.key,
+  });
+
+  final int position;
+  final PlaybackChannel channel;
+  final List<double?> values;
+  final List<double> elapsedS;
+  final double gapS;
+  final double? now;
+
+  /// Called with the touch's x in the lane. Only the plot scrubs, so a press
+  /// on the grip never moves the playhead.
+  final ValueChanged<double> onScrub;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final Color color = playbackChannelColor(palette, channel.id);
+    final TextStyle small = context.typography.bodySmall!.copyWith(
+      fontSize: 13,
+      height: 1.3,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.xs + AppSpacing.xxs,
+      ),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: palette.surfaceRaised)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: const BorderRadius.all(Radius.circular(2)),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs + AppSpacing.xxs),
+              Expanded(
+                child: Text(
+                  channel.label,
+                  style: small.copyWith(color: palette.inkMuted),
+                ),
+              ),
+              Text.rich(
+                TextSpan(
+                  text:
+                      now?.toStringAsFixed(playbackDecimals(channel)) ??
+                      strings.gpsValueUnknown,
+                  style: AppTypography.numeric(
+                    size: 13,
+                    color: palette.ink,
+                    weight: FontWeight.w400,
+                  ).copyWith(letterSpacing: 0, height: 1.3),
+                  children: <InlineSpan>[
+                    if (channel.unit.isNotEmpty)
+                      TextSpan(
+                        text: ' ${channel.unit}',
+                        style: small.copyWith(color: palette.inkMuted),
+                      ),
+                  ],
+                ),
+              ),
+              ReorderableDragStartListener(
+                index: position,
+                child: Semantics(
+                  label: strings.playbackMoveChannel(channel.label),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: AppSpacing.sm),
+                    child: RlGlyph(
+                      RlGlyphs.grip,
+                      size: 16,
+                      color: palette.inkFaint,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (TapDownDetails d) => onScrub(d.localPosition.dx),
+            onHorizontalDragStart: (DragStartDetails d) =>
+                onScrub(d.localPosition.dx),
+            onHorizontalDragUpdate: (DragUpdateDetails d) =>
+                onScrub(d.localPosition.dx),
+            child: SizedBox(
+              height: 44,
+              child: CustomPaint(
+                painter: _LanePainter(
+                  values: values,
+                  elapsedS: elapsedS,
+                  gapS: gapS,
+                  color: color,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A channel against time on its own scale, broken at dropouts.
+class _LanePainter extends CustomPainter {
+  const _LanePainter({
+    required this.values,
+    required this.elapsedS,
+    required this.gapS,
+    required this.color,
+  });
+
+  final List<double?> values;
+  final List<double> elapsedS;
+  final double gapS;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    double lo = double.infinity;
+    double hi = double.negativeInfinity;
+    for (final double? v in values) {
+      if (v == null || !v.isFinite) continue;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    if (lo > hi) return;
+    final double span = hi - lo == 0 ? 1 : hi - lo;
+    final double total = elapsedS.last == 0 ? 1 : elapsedS.last;
+    final Path path = Path();
+    // Broken at dropouts and wherever the channel has no reading.
+    bool pen = false;
+    for (int i = 0; i < values.length; i++) {
+      final double? v = values[i];
+      if (v == null || !v.isFinite) {
+        pen = false;
+        continue;
+      }
+      final Offset p = Offset(
+        elapsedS[i] / total * size.width,
+        size.height - 2 - (v - lo) / span * (size.height - 4),
+      );
+      if (pen && elapsedS[i] - elapsedS[i - 1] <= gapS) {
+        path.lineTo(p.dx, p.dy);
+      } else {
+        path.moveTo(p.dx, p.dy);
+      }
+      pen = true;
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LanePainter old) =>
+      old.values != values || old.color != color;
+}

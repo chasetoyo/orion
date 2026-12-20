@@ -13,23 +13,21 @@ import '../../../core/units/track_projection.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_channel_chart.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_scrubber.dart';
 import '../../settings/application/units_controller.dart';
+import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/lap_line_painter.dart';
 import 'widgets/playback_channel_sheet.dart';
-
-/// Which picture the playback area shows. One playhead drives both, so
-/// switching mid-lap changes what you see and never where you are.
-enum _PlaybackView { map, graph }
+import 'widgets/playback_lanes.dart';
 
 /// A single lap's racing line, played back over its own recorded position.
 ///
@@ -68,13 +66,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   List<int> _miniSectorIndexForPoint = const <int>[];
   List<double> _relativeElapsedS = const <double>[];
 
-  /// Built once per lap alongside the projection — the forward fill walks
-  /// every sample, and redoing it on each of sixty frames a second would be
-  /// the most expensive thing on the screen.
-  List<Map<String, double>> _filledObd = const <Map<String, double>>[];
+  /// Every available channel's series, built once per lap alongside the
+  /// projection: the forward fill walks every sample, and redoing it on each
+  /// of sixty frames a second would be the most expensive thing on screen.
+  Map<String, List<double?>> _values = const <String, List<double?>>{};
   List<PlaybackChannel> _available = const <PlaybackChannel>[];
-
-  _PlaybackView _view = _PlaybackView.map;
+  double _gapS = driveGapS;
 
   @override
   void dispose() {
@@ -98,13 +95,18 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
               projection.project(s.position),
           ];
     _miniSectorIndexForPoint = LapAnalysis.miniSectorIndexForSamples(samples);
-    _filledObd = fillObdForward(samples);
+    final List<Map<String, double>> filled = fillObdForward(samples);
     _available = channelsForLap(samples);
+    _values = <String, List<double?>>{
+      for (final PlaybackChannel c in _available)
+        c.id: seriesFor(c, samples, filled),
+    };
 
     final double startS = samples.first.elapsedS;
     _relativeElapsedS = <double>[
       for (final StoredSample s in samples) s.elapsedS - startS,
     ];
+    _gapS = dropoutGapS(_relativeElapsedS);
 
     final Duration fromSamples = Duration(
       milliseconds: (_relativeElapsedS.last * 1000).round(),
@@ -163,24 +165,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         showBackButton: true,
         actions: <Widget>[
           RlIconButton(
-            icon: Icon(
-              _view == _PlaybackView.map
-                  ? Icons.show_chart_rounded
-                  : Icons.map_outlined,
-              size: 20,
-            ),
-            semanticLabel: _view == _PlaybackView.map
-                ? strings.lapPlaybackShowGraph
-                : strings.lapPlaybackShowMap,
-            onPressed: () => setState(
-              () => _view = _view == _PlaybackView.map
-                  ? _PlaybackView.graph
-                  : _PlaybackView.map,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          RlIconButton(
-            icon: const Icon(Icons.tune_rounded, size: 20),
+            icon: const RlGlyph(RlGlyphs.sliders, size: 18),
             semanticLabel: strings.playbackDisplayTitle,
             onPressed: _available.isEmpty
                 ? null
@@ -265,7 +250,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           playbackChannelsControllerProvider,
         );
         final String? mapChannelId = ref.watch(playbackMapChannelProvider);
-        // In the driver's order: the sheet lets them stack the graphs.
+        // In the driver's order, which they set by dragging the lanes.
         final List<PlaybackChannel> selected = <PlaybackChannel>[
           for (final String id in selectedIds)
             ..._available.where((PlaybackChannel c) => c.id == id),
@@ -292,54 +277,25 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       ),
                       border: Border.all(color: palette.hairline),
                     ),
-                    child: _view == _PlaybackView.map
-                        ? CustomPaint(
-                            painter: LapLinePainter(
-                              points: _points,
-                              relativeElapsedS: _relativeElapsedS,
-                              miniSectorIndexForPoint: _miniSectorIndexForPoint,
-                              tones:
-                                  analysis?.tones ?? const <MiniSectorTone>[],
-                              liveElapsedS: liveElapsedS,
-                              closed: lap?.isClosed ?? false,
-                              lineColorFor: (MiniSectorTone tone) =>
-                                  switch (tone) {
-                                    MiniSectorTone.faster => palette.success,
-                                    MiniSectorTone.slower => palette.danger,
-                                    MiniSectorTone.best => palette.best,
-                                    MiniSectorTone.neutral => palette.inkFaint,
-                                  },
-                              neutralColor: palette.inkFaint,
-                              carColor: palette.accent,
-                              pointColors: _mapLineColors(
-                                palette,
-                                samples,
-                                mapChannelId,
-                              ),
-                            ),
-                          )
-                        : Padding(
-                            padding: const EdgeInsets.all(AppSpacing.sm),
-                            child: selected.isEmpty
-                                ? Center(
-                                    child: RlNotice(
-                                      message: strings.lapPlaybackNoChannels,
-                                      tone: RlNoticeTone.info,
-                                    ),
-                                  )
-                                : RlChannelChart(
-                                    progress: controller.value,
-                                    series: _seriesFor(
-                                      palette,
-                                      samples,
-                                      selected,
-                                    ),
-                                    onScrub: (double value) {
-                                      controller.stop();
-                                      setState(() => controller.value = value);
-                                    },
-                                  ),
-                          ),
+                    child: CustomPaint(
+                      painter: LapLinePainter(
+                        points: _points,
+                        relativeElapsedS: _relativeElapsedS,
+                        miniSectorIndexForPoint: _miniSectorIndexForPoint,
+                        tones: analysis?.tones ?? const <MiniSectorTone>[],
+                        liveElapsedS: liveElapsedS,
+                        closed: lap?.isClosed ?? false,
+                        lineColorFor: (MiniSectorTone tone) => switch (tone) {
+                          MiniSectorTone.faster => palette.success,
+                          MiniSectorTone.slower => palette.danger,
+                          MiniSectorTone.best => palette.best,
+                          MiniSectorTone.neutral => palette.inkFaint,
+                        },
+                        neutralColor: palette.inkFaint,
+                        carColor: palette.accent,
+                        pointColors: _mapLineColors(palette, mapChannelId),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -360,16 +316,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                   ),
                 ],
               ),
-              if (selected.isNotEmpty) ...<Widget>[
-                const SizedBox(height: AppSpacing.lg),
-                _ChannelReadouts(
-                  channels: selected,
-                  sample: samples[index],
-                  filled: index < _filledObd.length
-                      ? _filledObd[index]
-                      : const <String, double>{},
-                ),
-              ],
               const SizedBox(height: AppSpacing.lg),
               _MiniSectorStrip(
                 tones: analysis?.tones ?? const <MiniSectorTone>[],
@@ -405,30 +351,31 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.md),
+              if (selected.isEmpty)
+                RlNotice(
+                  message: strings.lapPlaybackNoChannels,
+                  tone: RlNoticeTone.info,
+                )
+              else
+                PlaybackLanes(
+                  channels: selected,
+                  values: _values,
+                  elapsedS: _relativeElapsedS,
+                  gapS: _gapS,
+                  progress: controller.value,
+                  index: index,
+                  fraction: fraction,
+                  onScrub: (double value) {
+                    controller.stop();
+                    setState(() => controller.value = value.clamp(0.0, 1.0));
+                  },
+                ),
             ],
           ),
         );
       },
     );
-  }
-
-  /// Trace colours for the chosen channels, matched to their position in the
-  /// selection so a channel keeps one hue across the graph, the picker and the
-  /// readout.
-  List<RlChannelSeries> _seriesFor(
-    AppPalette palette,
-    List<StoredSample> samples,
-    List<PlaybackChannel> selected,
-  ) {
-    return <RlChannelSeries>[
-      for (int i = 0; i < selected.length; i++)
-        RlChannelSeries(
-          label: selected[i].label,
-          values: seriesFor(selected[i], samples, _filledObd),
-          color: lapChannelColor(palette, i),
-          decimals: selected[i].decimals,
-        ),
-    ];
   }
 
   /// One colour per point when a channel paints the map line, or null to leave
@@ -438,18 +385,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// absolute figure: a lap that never left third gear should still show where
   /// the revs were highest, and there is no universal "hot" for a channel a
   /// driver typed in themselves.
-  List<Color>? _mapLineColors(
-    AppPalette palette,
-    List<StoredSample> samples,
-    String? channelId,
-  ) {
-    if (channelId == null) return null;
-    final PlaybackChannel channel = _available.firstWhere(
-      (PlaybackChannel c) => c.id == channelId,
-      orElse: () => PlaybackChannel.builtIns.first,
-    );
-
-    final List<double?> values = seriesFor(channel, samples, _filledObd);
+  List<Color>? _mapLineColors(AppPalette palette, String? channelId) {
+    // A saved choice this lap never recorded falls back to the pace colours,
+    // the default, rather than quietly painting speed.
+    final List<double?>? values = _values[channelId];
+    if (values == null) return null;
     double min = double.infinity;
     double max = double.negativeInfinity;
     for (final double? v in values) {
@@ -478,85 +418,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       if (boundaryTimes[i] <= liveElapsedS) count++;
     }
     return count;
-  }
-}
-
-/// The selected channels' values at the playhead, colour-matched to their
-/// traces so the eye can pair a number with a line without a legend.
-class _ChannelReadouts extends StatelessWidget {
-  const _ChannelReadouts({
-    required this.channels,
-    required this.sample,
-    required this.filled,
-  });
-
-  final List<PlaybackChannel> channels;
-  final StoredSample sample;
-  final Map<String, double> filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-
-    return Wrap(
-      spacing: AppSpacing.lg,
-      runSpacing: AppSpacing.sm,
-      children: <Widget>[
-        for (int i = 0; i < channels.length; i++)
-          _ChannelReadout(
-            channel: channels[i],
-            color: lapChannelColor(palette, i),
-            // A built-in reads off the sample; an engine channel reads the
-            // forward-filled value, which is what the graph plots too.
-            value: channels[i].isBuiltIn
-                ? channels[i].valueFor(sample)
-                : filled[channels[i].id],
-          ),
-      ],
-    );
-  }
-}
-
-class _ChannelReadout extends StatelessWidget {
-  const _ChannelReadout({
-    required this.channel,
-    required this.color,
-    required this.value,
-  });
-
-  final PlaybackChannel channel;
-  final Color color;
-  final double? value;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final double? reading = value;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          // An em dash, not a zero: nothing was known here yet, and zero RPM
-          // is a real reading.
-          reading == null
-              ? '—'
-              : strings.lapPlaybackChannelValue(
-                  reading.toStringAsFixed(channel.decimals),
-                  channel.unit.isEmpty ? '' : ' ${channel.unit}',
-                ),
-          style: AppTypography.numeric(size: 18, color: color),
-        ),
-        Text(
-          channel.label,
-          style: context.typography.labelSmall?.copyWith(
-            color: palette.inkMuted,
-          ),
-        ),
-      ],
-    );
   }
 }
 

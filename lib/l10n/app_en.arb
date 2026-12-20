@@ -376,13 +376,11 @@
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",
   "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
-  "lapPlaybackShowMap": "Show the map",
-  "lapPlaybackShowGraph": "Show the graph",
   "playbackDisplayTitle": "Display",
   "playbackTabMap": "Map",
   "playbackTabGraph": "Graph",
   "playbackMapColourBy": "Colour the map by",
-  "playbackGraphsShown": "Shown, top to bottom",
+  "playbackGraphsShown": "Shown",
   "playbackGraphsMore": "More graphs",
   "playbackNotRecorded": "Not recorded: {channels}",
   "@playbackNotRecorded": {"placeholders": {"channels": {"type": "String"}}},
@@ -398,13 +396,6 @@
   "lapPlaybackMapNone": "Lap time",
   "lapPlaybackNoEngine": "This lap recorded no engine data. Pair an OBD-II adapter to log it.",
   "lapPlaybackNoChannels": "Pick a channel to plot it here.",
-  "lapPlaybackChannelValue": "{value}{unit}",
-  "@lapPlaybackChannelValue": {
-    "placeholders": {
-      "value": { "type": "String" },
-      "unit": { "type": "String" }
-    }
-  },
 
   "sessionTypeSection": "Discipline",
   "sessionTypeCircuit": "Circuit",
