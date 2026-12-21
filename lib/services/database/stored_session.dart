@@ -75,6 +75,11 @@ class StoredSession {
   /// yes — see [sessionType].
   bool get timesLaps => sessionType?.timesLaps ?? true;
 
+  /// The type is what the driver chose; the server's `no_laps` reason covers
+  /// rows recorded before the type existed. Either one is enough.
+  bool get isFreeDrive =>
+      sessionType == SessionType.freeDrive || (summary?.isFreeDrive ?? false);
+
   final DateTime? startedAt;
 
   /// Null while the session is still open.
