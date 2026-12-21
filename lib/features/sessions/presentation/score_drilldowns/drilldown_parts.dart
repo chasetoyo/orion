@@ -6,7 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../widgets/rl_score_chip.dart';
 
-/// The score as a large figure on its ruler, and the sentence that explains it.
+/// The score as a large figure, and the sentence that explains it.
 class DrilldownHeadline extends StatelessWidget {
   const DrilldownHeadline({
     required this.value,
@@ -34,7 +34,6 @@ class DrilldownHeadline extends StatelessWidget {
           ).copyWith(letterSpacing: -1.5, height: 1),
         ),
         const SizedBox(height: DrilldownText.headlineGap),
-        DrilldownBar(value: v, thickness: 4),
         if (caption case final String caption) ...<Widget>[
           const SizedBox(height: DrilldownText.headlineGap),
           Text(caption, style: context.typography.bodyLarge),
