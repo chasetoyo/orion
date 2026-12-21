@@ -116,6 +116,7 @@ class FakeSessionStore implements SessionStore {
         scoreControl: summary.scoreControl,
         controlGripScore: summary.controlGripScore,
         controlSmoothScore: summary.controlSmoothScore,
+        scoreExecution: summary.scoreExecution,
         scoreImprovement: summary.scoreImprovement,
         scoreOverall: summary.scoreOverall,
         scoreConfidence: summary.scoreConfidence,

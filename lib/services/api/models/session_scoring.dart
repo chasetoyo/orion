@@ -11,6 +11,7 @@ enum SessionScore {
   pace('score_pace'),
   consistency('score_consistency'),
   control('score_control'),
+  execution('score_execution'),
   improvement('score_improvement'),
   overall('score_overall');
 
@@ -19,13 +20,15 @@ enum SessionScore {
   final String jsonKey;
 
   /// The four weighted sub-scores, in the order the summary renders them.
+  /// Improvement is still a score but no longer feeds the overall (scoring v4),
+  /// so it is shown as a trend rather than listed here.
   /// [overall] is deliberately excluded — it is the headline the others feed,
   /// not a fifth peer.
   static const List<SessionScore> subScores = <SessionScore>[
     pace,
     consistency,
     control,
-    improvement,
+    execution,
   ];
 
   /// The bottom of the score's genuinely reachable range.
@@ -50,6 +53,7 @@ enum SessionScore {
   /// always needed 4 to fit a trend through.
   int? get minimumCleanLaps => switch (this) {
     SessionScore.consistency => 3,
+    SessionScore.execution => 3,
     SessionScore.improvement => 4,
     _ => null,
   };
@@ -78,7 +82,7 @@ enum ScoreReason {
   /// whether it is drawing a scorecard or a free-drive card.
   noLaps('no_laps'),
 
-  /// Too few clean laps. Consistency needs 3, Improvement 4.
+  /// Too few clean laps. Consistency and Execution need 3, Improvement 4.
   insufficientLaps('insufficient_laps'),
 
   /// Too few usable telemetry samples.
@@ -94,6 +98,10 @@ enum ScoreReason {
   /// number. Only ever appears against [SessionScore.overall], and is **not**
   /// an error state: the sub-scores are still real and still shown.
   lowConfidence('low_confidence'),
+
+  /// The layout has neither authored split lines nor corners, so there is
+  /// nothing to take a best-sector sum over. Execution only.
+  noSegments('no_segments'),
 
   /// Every sub-score was null, so the weighted overall had no inputs.
   noSubscores('no_subscores');

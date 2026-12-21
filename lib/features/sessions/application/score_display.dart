@@ -15,6 +15,7 @@ abstract final class ScoreDisplay {
         SessionScore.pace => strings.scorePace,
         SessionScore.consistency => strings.scoreConsistency,
         SessionScore.control => strings.scoreControl,
+        SessionScore.execution => strings.scoreExecution,
         SessionScore.improvement => strings.scoreImprovement,
         SessionScore.overall => strings.scoreOverall,
       };
@@ -26,6 +27,7 @@ abstract final class ScoreDisplay {
         SessionScore.pace => strings.scoresInfoPaceBody,
         SessionScore.consistency => strings.scoresInfoConsistencyBody,
         SessionScore.control => strings.scoresInfoControlBody,
+        SessionScore.execution => strings.scoresInfoExecutionBody,
         SessionScore.improvement => strings.scoresInfoImprovementBody,
         SessionScore.overall => strings.scoresInfoBody,
       };
@@ -57,6 +59,7 @@ abstract final class ScoreDisplay {
         null => strings.scoreReasonInsufficientLapsGeneric,
       },
       ScoreReason.insufficientSamples => strings.scoreReasonInsufficientSamples,
+      ScoreReason.noSegments => strings.scoreReasonNoSegments,
       ScoreReason.noReference => strings.scoreReasonNoReference,
       ScoreReason.noGripEnvelope => strings.scoreReasonNoGripEnvelope,
       ScoreReason.lowConfidence => strings.scoreReasonLowConfidence,

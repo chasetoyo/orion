@@ -486,6 +486,7 @@ class ApiSessionSummary {
     SessionScore.pace => scorePace,
     SessionScore.consistency => scoreConsistency,
     SessionScore.control => scoreControl,
+    SessionScore.execution => scoreExecution,
     SessionScore.improvement => scoreImprovement,
     SessionScore.overall => scoreOverall,
   };

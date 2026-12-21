@@ -1746,6 +1746,9 @@ class AppStringsEn extends AppStrings {
   String get scoreControl => 'Control';
 
   @override
+  String get scoreExecution => 'Execution';
+
+  @override
   String get scoreImprovement => 'Improvement';
 
   @override
@@ -1770,6 +1773,10 @@ class AppStringsEn extends AppStrings {
       'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.';
 
   @override
+  String get scoresInfoExecutionBody =>
+      'How much of your own best driving you put on a single lap. 10 means your best lap matches your best sectors combined.';
+
+  @override
   String get scoresInfoImprovementBody =>
       'Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.';
 
@@ -1786,6 +1793,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreReasonInsufficientSamples => 'Not enough telemetry';
+
+  @override
+  String get scoreReasonNoSegments => 'This layout has no sectors to compare';
 
   @override
   String get scoreReasonNoReference => 'No personal best here yet';
@@ -2397,6 +2407,9 @@ class AppStringsEn extends AppStrings {
   String get scoreTraitControl => 'smooth';
 
   @override
+  String get scoreTraitExecution => 'assembled';
+
+  @override
   String get scoreTraitImprovement => 'improving';
 
   @override
@@ -2479,6 +2492,53 @@ class AppStringsEn extends AppStrings {
   @override
   String scoreLegendPeak(String g) {
     return 'Peak ${g}g';
+  }
+
+  @override
+  String scoreNoteExecution(String seconds, String percent) {
+    return '${seconds}s ($percent) off your best sectors';
+  }
+
+  @override
+  String get scoreExecutionChart => 'Best lap and best sectors';
+
+  @override
+  String get scoreExecutionBestLap => 'Best clean lap';
+
+  @override
+  String get scoreExecutionBestSectors => 'Best sectors combined';
+
+  @override
+  String get scoreExecutionLost => 'Where it is lost';
+
+  @override
+  String scoreExecutionRowBest(String time, int lap) {
+    return 'Best $time on lap $lap';
+  }
+
+  @override
+  String get scoreExecutionOnBest => 'On best';
+
+  @override
+  String scoreExecutionBasisSplits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return '$_temp0 · Your sector lines';
+  }
+
+  @override
+  String scoreExecutionBasisCorners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return '$_temp0 · Derived from corners';
   }
 
   @override

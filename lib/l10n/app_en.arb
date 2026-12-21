@@ -821,6 +821,7 @@
   "scorePace": "Pace",
   "scoreConsistency": "Consistency",
   "scoreControl": "Control",
+  "scoreExecution": "Execution",
   "scoreImprovement": "Improvement",
   "scoreOverall": "Overall",
   "scoreUnavailable": "Not scored",
@@ -828,6 +829,7 @@
   "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",
   "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
   "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.",
+  "scoresInfoExecutionBody": "How much of your own best driving you put on a single lap. 10 means your best lap matches your best sectors combined.",
   "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
 
   "scoreReasonNoLaps": "Not applicable to a free drive",
@@ -838,6 +840,7 @@
   },
   "scoreReasonInsufficientLapsGeneric": "Not enough clean laps",
   "scoreReasonInsufficientSamples": "Not enough telemetry",
+  "scoreReasonNoSegments": "This layout has no sectors to compare",
   "scoreReasonNoReference": "No personal best here yet",
   "scoreReasonNoGripEnvelope": "Not enough cornering data",
   "scoreReasonLowConfidence": "Recording quality too low for an overall score",
@@ -1138,6 +1141,7 @@
   "scoreTraitPace": "quick",
   "scoreTraitConsistency": "consistent",
   "scoreTraitControl": "smooth",
+  "scoreTraitExecution": "assembled",
   "scoreTraitImprovement": "improving",
   "scoreNotePaceOff": "Best lap is {percent} off the track reference.",
   "@scoreNotePaceOff": {
@@ -1225,6 +1229,33 @@
         "type": "String"
       }
     }
+  },
+  "scoreNoteExecution": "{seconds}s ({percent}) off your best sectors",
+  "@scoreNoteExecution": {
+    "placeholders": {
+      "seconds": { "type": "String", "example": "0.88" },
+      "percent": { "type": "String", "example": "0.9%" }
+    }
+  },
+  "scoreExecutionChart": "Best lap and best sectors",
+  "scoreExecutionBestLap": "Best clean lap",
+  "scoreExecutionBestSectors": "Best sectors combined",
+  "scoreExecutionLost": "Where it is lost",
+  "scoreExecutionRowBest": "Best {time} on lap {lap}",
+  "@scoreExecutionRowBest": {
+    "placeholders": {
+      "time": { "type": "String", "example": "21.07" },
+      "lap": { "type": "int", "example": "6" }
+    }
+  },
+  "scoreExecutionOnBest": "On best",
+  "scoreExecutionBasisSplits": "{count, plural, =1{1 clean lap} other{{count} clean laps}} · Your sector lines",
+  "@scoreExecutionBasisSplits": {
+    "placeholders": { "count": { "type": "int", "example": "8" } }
+  },
+  "scoreExecutionBasisCorners": "{count, plural, =1{1 clean lap} other{{count} clean laps}} · Derived from corners",
+  "@scoreExecutionBasisCorners": {
+    "placeholders": { "count": { "type": "int", "example": "8" } }
   },
   "scoreLeastConsistent": "Least consistent",
   "scoreNoLaps": "Not enough clean laps to chart.",

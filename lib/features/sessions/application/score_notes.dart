@@ -49,6 +49,14 @@ abstract final class ScoreNotes {
           ),
           null => strings.scoreNoteControl(peak),
         };
+      case SessionScore.execution:
+        final int? gap = summary.timeLeftOnTableMs;
+        final int? theoretical = summary.theoreticalBestMs;
+        if (gap == null || theoretical == null || theoretical <= 0) return null;
+        return strings.scoreNoteExecution(
+          (gap / 1000).toStringAsFixed(2),
+          _percent(gap / theoretical),
+        );
       case SessionScore.improvement:
         final double? slope = facts.slopeMsPerLap;
         final double? end = facts.endChangeFraction;

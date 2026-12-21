@@ -82,7 +82,12 @@ class ScoreSummaryCard extends StatelessWidget {
                         headline: scoreHeadline(strings, summary),
                       ),
               ),
-              for (final SessionScore score in SessionScore.subScores)
+              // Improvement no longer feeds the overall (scoring v4), so it
+              // follows the weighted four as the trend.
+              for (final SessionScore score in <SessionScore>[
+                ...SessionScore.subScores,
+                SessionScore.improvement,
+              ])
                 _SubScoreRow(
                   label: ScoreDisplay.label(score, strings),
                   value: summary.score(score),
@@ -181,6 +186,7 @@ String scoreHeadline(AppStrings strings, StoredSessionSummary summary) {
     SessionScore.pace => strings.scoreTraitPace,
     SessionScore.consistency => strings.scoreTraitConsistency,
     SessionScore.control => strings.scoreTraitControl,
+    SessionScore.execution => strings.scoreTraitExecution,
     SessionScore.improvement => strings.scoreTraitImprovement,
     SessionScore.overall => '',
   };
