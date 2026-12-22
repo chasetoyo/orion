@@ -12,7 +12,6 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../services/database/stored_track.dart';
 import '../../../../widgets/rl_button.dart';
-import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
@@ -109,10 +108,6 @@ class _Identity extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(track.track.name, style: context.typography.titleMedium),
-              if (timerTrack.isSuggestion) ...<Widget>[
-                const SizedBox(height: AppSpacing.xs),
-                RlChip.static(label: strings.timerTrackSuggested),
-              ],
               const SizedBox(height: AppSpacing.xxs),
               Text(
                 <String>[
@@ -123,6 +118,27 @@ class _Identity extends ConsumerWidget {
                   color: palette.inkMuted,
                 ),
               ),
+              if (timerTrack.isSuggestion) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.near_me_outlined,
+                      size: 12,
+                      color: palette.inkMuted,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Flexible(
+                      child: Text(
+                        strings.timerTrackSuggested,
+                        style: context.typography.labelSmall?.copyWith(
+                          color: palette.inkMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
