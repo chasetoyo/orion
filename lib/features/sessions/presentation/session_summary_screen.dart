@@ -495,7 +495,7 @@ class _KeyFigures extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? mph = summary.topSpeedMph;
-    final double? avgMph = _avgSpeedMph(summary);
+    final double? avgMph = summary.avgSpeedMph;
     final ({double lat, double long})? peaks = _peaks(
       ref.watch(sessionGgProvider(sessionId)).valueOrNull,
     );
@@ -580,15 +580,6 @@ class _KeyFigures extends ConsumerWidget {
     }
     return (lat: lat, long: long);
   }
-}
-
-/// Distance over time, because the server sends no average of its own.
-double? _avgSpeedMph(StoredSessionSummary s) {
-  final double? metres = s.totalDistanceM;
-  final int? ms = s.totalTimeMs;
-  if (metres == null || ms == null || ms <= 0) return null;
-  const double metresPerSecondToMph = 2.2369362920544;
-  return metres / (ms / 1000) * metresPerSecondToMph;
 }
 
 class _Stat {

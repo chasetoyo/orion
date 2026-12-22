@@ -143,7 +143,7 @@ void main() {
       expect(short.isFreeDrive, isFalse);
     });
 
-    test('reads the lap-less drive stats, and leaves them null otherwise', () {
+    test('reads the drive stats with or without laps', () {
       final ApiSessionSummary free = ApiSessionSummary.fromJson(
         freeDriveSummaryJson(),
       );
@@ -153,8 +153,8 @@ void main() {
 
       expect(free.durationMs, 1_746_500);
       expect(free.avgSpeedMph, 53.6);
-      expect(circuit.durationMs, isNull);
-      expect(circuit.avgSpeedMph, isNull);
+      expect(circuit.durationMs, 1_502_300);
+      expect(circuit.avgSpeedMph, 68.2);
     });
 
     test('execution and the gap are derived, not asked for', () {

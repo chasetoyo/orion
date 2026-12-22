@@ -96,6 +96,8 @@ void main() {
     expect(find.textContaining('Best lap'), findsOneWidget);
     expect(find.text('12:01.840'), findsOneWidget); // total time
     expect(find.text('118 mph'), findsOneWidget); // top speed
+    // The server's figure, not total distance over clean-lap time (75 mph).
+    expect(find.text('68 mph'), findsOneWidget);
     expect(find.text('Avg speed'), findsOneWidget);
     expect(find.text('Max G'), findsOneWidget);
 

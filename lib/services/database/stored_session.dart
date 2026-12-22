@@ -201,8 +201,8 @@ class StoredSessionSummary {
   /// Ground covered. The headline a free drive has instead of a lap time.
   final double? totalDistanceM;
 
-  /// First-to-last sample time, and distance over moving time. Free-drive
-  /// figures, so null for any session that has laps.
+  /// First-to-last sample time, and distance over moving time. Null on
+  /// summaries computed before the server sent them.
   final int? durationMs;
   final double? avgSpeedMph;
 

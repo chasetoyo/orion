@@ -94,6 +94,8 @@ Map<String, Object?> summaryJson({
     'top_speed_mph': 118.4,
     'top_accel_g': 1.32,
     'total_distance_m': 24310.5,
+    'duration_ms': 1_502_300,
+    'avg_speed_mph': 68.2,
     'sector_times_ms': null, // never populated server-side; must be ignored
     'score_version': 3,
     'score_pace': 6.4,

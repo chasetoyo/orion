@@ -104,7 +104,7 @@ class SessionSummaryRows extends Table {
   RealColumn get totalDistanceM => real().nullable()();
 
   /// Elapsed first-to-last sample time, and distance over moving time. Only
-  /// the detail route fills these, and only free drives carry them.
+  /// the detail route fills these.
   IntColumn get durationMs => integer().nullable()();
 
   RealColumn get avgSpeedMph => real().nullable()();

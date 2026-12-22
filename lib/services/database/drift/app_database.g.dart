@@ -3073,7 +3073,7 @@ class SessionSummaryRow extends DataClass
   final double? totalDistanceM;
 
   /// Elapsed first-to-last sample time, and distance over moving time. Only
-  /// the detail route fills these, and only free drives carry them.
+  /// the detail route fills these.
   final int? durationMs;
   final double? avgSpeedMph;
 
