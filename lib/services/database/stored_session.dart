@@ -75,6 +75,11 @@ class StoredSession {
   /// yes — see [sessionType].
   bool get timesLaps => sessionType?.timesLaps ?? true;
 
+  /// The type is what the driver chose; the server's `no_laps` reason covers
+  /// rows recorded before the type existed. Either one is enough.
+  bool get isFreeDrive =>
+      sessionType == SessionType.freeDrive || (summary?.isFreeDrive ?? false);
+
   final DateTime? startedAt;
 
   /// Null while the session is still open.
@@ -160,6 +165,7 @@ class StoredSessionSummary {
     this.scorePace,
     this.scoreConsistency,
     this.scoreControl,
+    this.scoreExecution,
     this.controlGripScore,
     this.controlSmoothScore,
     this.scoreImprovement,
@@ -208,6 +214,7 @@ class StoredSessionSummary {
   final double? scorePace;
   final double? scoreConsistency;
   final double? scoreControl;
+  final double? scoreExecution;
 
   /// The halves of [scoreControl] as Perseus computed them. See
   /// [ApiSessionSummary.controlGripScore].
@@ -259,6 +266,7 @@ class StoredSessionSummary {
     SessionScore.pace => scorePace,
     SessionScore.consistency => scoreConsistency,
     SessionScore.control => scoreControl,
+    SessionScore.execution => scoreExecution,
     SessionScore.improvement => scoreImprovement,
     SessionScore.overall => scoreOverall,
   };

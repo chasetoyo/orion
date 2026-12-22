@@ -82,10 +82,18 @@ class HomeShell extends ConsumerWidget {
         bottom: false,
         child: IndexedStack(
           index: current.index,
-          children: const <Widget>[
-            SessionsScreen(),
-            LapTimerScreen(),
-            TracksScreen(),
+          children: <Widget>[
+            for (final ShellTab tab in ShellTab.values)
+              // The screens' vertical scroll views adopt this by default, which
+              // is how a re-tap on the tab reaches them.
+              PrimaryScrollController(
+                controller: ref.watch(shellTabScrollProvider(tab)),
+                child: switch (tab) {
+                  ShellTab.sessions => const SessionsScreen(),
+                  ShellTab.lapTimer => const LapTimerScreen(),
+                  ShellTab.tracks => const TracksScreen(),
+                },
+              ),
           ],
         ),
       ),

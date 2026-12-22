@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../l10n/generated/app_strings.dart';
 import '../../widgets/rl_glyph.dart';
 
@@ -54,11 +57,31 @@ class ShellTabController extends Notifier<ShellTab> {
   @override
   ShellTab build() => ShellTab.lapTimer;
 
+  /// Re-tapping the tab already shown takes its list back to the top.
   void select(ShellTab tab) {
-    if (tab == state) return;
-    state = tab;
+    if (tab != state) {
+      state = tab;
+      return;
+    }
+    final ScrollController scroll = ref.read(shellTabScrollProvider(tab));
+    if (scroll.hasClients) {
+      scroll.animateTo(
+        0,
+        duration: AppDurations.standard,
+        curve: AppCurves.standard,
+      );
+    }
   }
 }
+
+/// Each tab's scroll position, handed to its body as the
+/// [PrimaryScrollController] so the screens need no controller of their own.
+final ProviderFamily<ScrollController, ShellTab> shellTabScrollProvider =
+    Provider.family<ScrollController, ShellTab>((Ref ref, ShellTab _) {
+      final ScrollController controller = ScrollController();
+      ref.onDispose(controller.dispose);
+      return controller;
+    }, name: 'shellTabScroll');
 
 final NotifierProvider<ShellTabController, ShellTab> shellTabProvider =
     NotifierProvider<ShellTabController, ShellTab>(

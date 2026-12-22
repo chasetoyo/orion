@@ -2414,6 +2414,17 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _scoreExecutionMeta = const VerificationMeta(
+    'scoreExecution',
+  );
+  @override
+  late final GeneratedColumn<double> scoreExecution = GeneratedColumn<double>(
+    'score_execution',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _controlGripScoreMeta = const VerificationMeta(
     'controlGripScore',
   );
@@ -2597,6 +2608,7 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     scorePace,
     scoreConsistency,
     scoreControl,
+    scoreExecution,
     controlGripScore,
     controlSmoothScore,
     scoreImprovement,
@@ -2738,6 +2750,15 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         scoreControl.isAcceptableOrUnknown(
           data['score_control']!,
           _scoreControlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('score_execution')) {
+      context.handle(
+        _scoreExecutionMeta,
+        scoreExecution.isAcceptableOrUnknown(
+          data['score_execution']!,
+          _scoreExecutionMeta,
         ),
       );
     }
@@ -2946,6 +2967,10 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         DriftSqlType.double,
         data['${effectivePrefix}score_control'],
       ),
+      scoreExecution: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}score_execution'],
+      ),
       controlGripScore: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}control_grip_score'],
@@ -3069,6 +3094,7 @@ class SessionSummaryRow extends DataClass
   final double? scorePace;
   final double? scoreConsistency;
   final double? scoreControl;
+  final double? scoreExecution;
 
   /// The two halves of [scoreControl], as the scorer sent them.
   final double? controlGripScore;
@@ -3124,6 +3150,7 @@ class SessionSummaryRow extends DataClass
     this.scorePace,
     this.scoreConsistency,
     this.scoreControl,
+    this.scoreExecution,
     this.controlGripScore,
     this.controlSmoothScore,
     this.scoreImprovement,
@@ -3186,6 +3213,9 @@ class SessionSummaryRow extends DataClass
     }
     if (!nullToAbsent || scoreControl != null) {
       map['score_control'] = Variable<double>(scoreControl);
+    }
+    if (!nullToAbsent || scoreExecution != null) {
+      map['score_execution'] = Variable<double>(scoreExecution);
     }
     if (!nullToAbsent || controlGripScore != null) {
       map['control_grip_score'] = Variable<double>(controlGripScore);
@@ -3279,6 +3309,9 @@ class SessionSummaryRow extends DataClass
       scoreControl: scoreControl == null && nullToAbsent
           ? const Value.absent()
           : Value(scoreControl),
+      scoreExecution: scoreExecution == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scoreExecution),
       controlGripScore: controlGripScore == null && nullToAbsent
           ? const Value.absent()
           : Value(controlGripScore),
@@ -3349,6 +3382,7 @@ class SessionSummaryRow extends DataClass
       scorePace: serializer.fromJson<double?>(json['scorePace']),
       scoreConsistency: serializer.fromJson<double?>(json['scoreConsistency']),
       scoreControl: serializer.fromJson<double?>(json['scoreControl']),
+      scoreExecution: serializer.fromJson<double?>(json['scoreExecution']),
       controlGripScore: serializer.fromJson<double?>(json['controlGripScore']),
       controlSmoothScore: serializer.fromJson<double?>(
         json['controlSmoothScore'],
@@ -3390,6 +3424,7 @@ class SessionSummaryRow extends DataClass
       'scorePace': serializer.toJson<double?>(scorePace),
       'scoreConsistency': serializer.toJson<double?>(scoreConsistency),
       'scoreControl': serializer.toJson<double?>(scoreControl),
+      'scoreExecution': serializer.toJson<double?>(scoreExecution),
       'controlGripScore': serializer.toJson<double?>(controlGripScore),
       'controlSmoothScore': serializer.toJson<double?>(controlSmoothScore),
       'scoreImprovement': serializer.toJson<double?>(scoreImprovement),
@@ -3425,6 +3460,7 @@ class SessionSummaryRow extends DataClass
     Value<double?> scorePace = const Value.absent(),
     Value<double?> scoreConsistency = const Value.absent(),
     Value<double?> scoreControl = const Value.absent(),
+    Value<double?> scoreExecution = const Value.absent(),
     Value<double?> controlGripScore = const Value.absent(),
     Value<double?> controlSmoothScore = const Value.absent(),
     Value<double?> scoreImprovement = const Value.absent(),
@@ -3461,6 +3497,9 @@ class SessionSummaryRow extends DataClass
         ? scoreConsistency.value
         : this.scoreConsistency,
     scoreControl: scoreControl.present ? scoreControl.value : this.scoreControl,
+    scoreExecution: scoreExecution.present
+        ? scoreExecution.value
+        : this.scoreExecution,
     controlGripScore: controlGripScore.present
         ? controlGripScore.value
         : this.controlGripScore,
@@ -3531,6 +3570,9 @@ class SessionSummaryRow extends DataClass
       scoreControl: data.scoreControl.present
           ? data.scoreControl.value
           : this.scoreControl,
+      scoreExecution: data.scoreExecution.present
+          ? data.scoreExecution.value
+          : this.scoreExecution,
       controlGripScore: data.controlGripScore.present
           ? data.controlGripScore.value
           : this.controlGripScore,
@@ -3598,6 +3640,7 @@ class SessionSummaryRow extends DataClass
           ..write('scorePace: $scorePace, ')
           ..write('scoreConsistency: $scoreConsistency, ')
           ..write('scoreControl: $scoreControl, ')
+          ..write('scoreExecution: $scoreExecution, ')
           ..write('controlGripScore: $controlGripScore, ')
           ..write('controlSmoothScore: $controlSmoothScore, ')
           ..write('scoreImprovement: $scoreImprovement, ')
@@ -3635,6 +3678,7 @@ class SessionSummaryRow extends DataClass
     scorePace,
     scoreConsistency,
     scoreControl,
+    scoreExecution,
     controlGripScore,
     controlSmoothScore,
     scoreImprovement,
@@ -3671,6 +3715,7 @@ class SessionSummaryRow extends DataClass
           other.scorePace == this.scorePace &&
           other.scoreConsistency == this.scoreConsistency &&
           other.scoreControl == this.scoreControl &&
+          other.scoreExecution == this.scoreExecution &&
           other.controlGripScore == this.controlGripScore &&
           other.controlSmoothScore == this.controlSmoothScore &&
           other.scoreImprovement == this.scoreImprovement &&
@@ -3705,6 +3750,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
   final Value<double?> scorePace;
   final Value<double?> scoreConsistency;
   final Value<double?> scoreControl;
+  final Value<double?> scoreExecution;
   final Value<double?> controlGripScore;
   final Value<double?> controlSmoothScore;
   final Value<double?> scoreImprovement;
@@ -3738,6 +3784,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.scorePace = const Value.absent(),
     this.scoreConsistency = const Value.absent(),
     this.scoreControl = const Value.absent(),
+    this.scoreExecution = const Value.absent(),
     this.controlGripScore = const Value.absent(),
     this.controlSmoothScore = const Value.absent(),
     this.scoreImprovement = const Value.absent(),
@@ -3772,6 +3819,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.scorePace = const Value.absent(),
     this.scoreConsistency = const Value.absent(),
     this.scoreControl = const Value.absent(),
+    this.scoreExecution = const Value.absent(),
     this.controlGripScore = const Value.absent(),
     this.controlSmoothScore = const Value.absent(),
     this.scoreImprovement = const Value.absent(),
@@ -3806,6 +3854,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Expression<double>? scorePace,
     Expression<double>? scoreConsistency,
     Expression<double>? scoreControl,
+    Expression<double>? scoreExecution,
     Expression<double>? controlGripScore,
     Expression<double>? controlSmoothScore,
     Expression<double>? scoreImprovement,
@@ -3840,6 +3889,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       if (scorePace != null) 'score_pace': scorePace,
       if (scoreConsistency != null) 'score_consistency': scoreConsistency,
       if (scoreControl != null) 'score_control': scoreControl,
+      if (scoreExecution != null) 'score_execution': scoreExecution,
       if (controlGripScore != null) 'control_grip_score': controlGripScore,
       if (controlSmoothScore != null)
         'control_smooth_score': controlSmoothScore,
@@ -3878,6 +3928,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Value<double?>? scorePace,
     Value<double?>? scoreConsistency,
     Value<double?>? scoreControl,
+    Value<double?>? scoreExecution,
     Value<double?>? controlGripScore,
     Value<double?>? controlSmoothScore,
     Value<double?>? scoreImprovement,
@@ -3912,6 +3963,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       scorePace: scorePace ?? this.scorePace,
       scoreConsistency: scoreConsistency ?? this.scoreConsistency,
       scoreControl: scoreControl ?? this.scoreControl,
+      scoreExecution: scoreExecution ?? this.scoreExecution,
       controlGripScore: controlGripScore ?? this.controlGripScore,
       controlSmoothScore: controlSmoothScore ?? this.controlSmoothScore,
       scoreImprovement: scoreImprovement ?? this.scoreImprovement,
@@ -3981,6 +4033,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     }
     if (scoreControl.present) {
       map['score_control'] = Variable<double>(scoreControl.value);
+    }
+    if (scoreExecution.present) {
+      map['score_execution'] = Variable<double>(scoreExecution.value);
     }
     if (controlGripScore.present) {
       map['control_grip_score'] = Variable<double>(controlGripScore.value);
@@ -4054,6 +4109,7 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
           ..write('scorePace: $scorePace, ')
           ..write('scoreConsistency: $scoreConsistency, ')
           ..write('scoreControl: $scoreControl, ')
+          ..write('scoreExecution: $scoreExecution, ')
           ..write('controlGripScore: $controlGripScore, ')
           ..write('controlSmoothScore: $controlSmoothScore, ')
           ..write('scoreImprovement: $scoreImprovement, ')
@@ -9246,6 +9302,7 @@ typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
       Value<double?> scorePace,
       Value<double?> scoreConsistency,
       Value<double?> scoreControl,
+      Value<double?> scoreExecution,
       Value<double?> controlGripScore,
       Value<double?> controlSmoothScore,
       Value<double?> scoreImprovement,
@@ -9281,6 +9338,7 @@ typedef $$SessionSummaryRowsTableUpdateCompanionBuilder =
       Value<double?> scorePace,
       Value<double?> scoreConsistency,
       Value<double?> scoreControl,
+      Value<double?> scoreExecution,
       Value<double?> controlGripScore,
       Value<double?> controlSmoothScore,
       Value<double?> scoreImprovement,
@@ -9411,6 +9469,11 @@ class $$SessionSummaryRowsTableFilterComposer
 
   ColumnFilters<double> get scoreControl => $composableBuilder(
     column: $table.scoreControl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get scoreExecution => $composableBuilder(
+    column: $table.scoreExecution,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9597,6 +9660,11 @@ class $$SessionSummaryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get scoreExecution => $composableBuilder(
+    column: $table.scoreExecution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get controlGripScore => $composableBuilder(
     column: $table.controlGripScore,
     builder: (column) => ColumnOrderings(column),
@@ -9766,6 +9834,11 @@ class $$SessionSummaryRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get scoreExecution => $composableBuilder(
+    column: $table.scoreExecution,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<double> get controlGripScore => $composableBuilder(
     column: $table.controlGripScore,
     builder: (column) => column,
@@ -9914,6 +9987,7 @@ class $$SessionSummaryRowsTableTableManager
                 Value<double?> scorePace = const Value.absent(),
                 Value<double?> scoreConsistency = const Value.absent(),
                 Value<double?> scoreControl = const Value.absent(),
+                Value<double?> scoreExecution = const Value.absent(),
                 Value<double?> controlGripScore = const Value.absent(),
                 Value<double?> controlSmoothScore = const Value.absent(),
                 Value<double?> scoreImprovement = const Value.absent(),
@@ -9947,6 +10021,7 @@ class $$SessionSummaryRowsTableTableManager
                 scorePace: scorePace,
                 scoreConsistency: scoreConsistency,
                 scoreControl: scoreControl,
+                scoreExecution: scoreExecution,
                 controlGripScore: controlGripScore,
                 controlSmoothScore: controlSmoothScore,
                 scoreImprovement: scoreImprovement,
@@ -9982,6 +10057,7 @@ class $$SessionSummaryRowsTableTableManager
                 Value<double?> scorePace = const Value.absent(),
                 Value<double?> scoreConsistency = const Value.absent(),
                 Value<double?> scoreControl = const Value.absent(),
+                Value<double?> scoreExecution = const Value.absent(),
                 Value<double?> controlGripScore = const Value.absent(),
                 Value<double?> controlSmoothScore = const Value.absent(),
                 Value<double?> scoreImprovement = const Value.absent(),
@@ -10015,6 +10091,7 @@ class $$SessionSummaryRowsTableTableManager
                 scorePace: scorePace,
                 scoreConsistency: scoreConsistency,
                 scoreControl: scoreControl,
+                scoreExecution: scoreExecution,
                 controlGripScore: controlGripScore,
                 controlSmoothScore: controlSmoothScore,
                 scoreImprovement: scoreImprovement,

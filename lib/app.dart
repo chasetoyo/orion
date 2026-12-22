@@ -6,9 +6,6 @@ import 'core/theme/color_safe_controller.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/auth/presentation/auth_gate.dart';
 import 'l10n/generated/app_strings.dart';
-import 'services/glass/glass_providers.dart';
-import 'services/glass/native_glass.dart';
-import 'widgets/rl_glass.dart';
 
 /// The root widget.
 ///
@@ -21,7 +18,6 @@ class OrionApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool colorSafe = ref.watch(colorSafeProvider);
-    final NativeGlass glass = ref.watch(nativeGlassProvider);
     return MaterialApp(
       onGenerateTitle: (BuildContext context) => AppStrings.of(context).appName,
       debugShowCheckedModeBanner: false,
@@ -30,11 +26,7 @@ class OrionApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
-      // Above the navigator, so pushed screens find it too.
-      builder: (BuildContext context, Widget? child) => RlGlassScope(
-        native: glass,
-        child: _applyTextScaleBounds(context, child),
-      ),
+      builder: _applyTextScaleBounds,
       home: const AuthGate(),
     );
   }

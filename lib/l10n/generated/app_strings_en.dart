@@ -428,6 +428,9 @@ class AppStringsEn extends AppStrings {
   String get trackMapSelect => 'Use this layout';
 
   @override
+  String get trackMapDeselect => 'Stop using';
+
+  @override
   String trackMapOpenSemantics(String name) {
     return 'Preview $name on the map';
   }
@@ -808,6 +811,23 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackGap => 'Gap';
 
   @override
+  String get lapPlaybackTime => 'Lap time';
+
+  @override
+  String playbackSpeed(String speed) {
+    return '${speed}x';
+  }
+
+  @override
+  String get playbackSpeedLabel => 'Playback speed';
+
+  @override
+  String get playbackMapToggle => 'Map';
+
+  @override
+  String get playbackMapRecentre => 'Frame the route again';
+
+  @override
   String get lapPlaybackTimelineLabel => 'Lap timeline';
 
   @override
@@ -842,7 +862,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String playbackMoveChannel(String channel) {
-    return 'Drag to reorder $channel';
+    return 'Hold and drag to reorder $channel';
   }
 
   @override
@@ -978,6 +998,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerTrackSuggested => 'Nearest track';
+
+  @override
+  String get timerTrackUseNearest => 'Use nearest';
 
   @override
   String get timerTrackBestLap => 'Best lap';
@@ -1746,6 +1769,9 @@ class AppStringsEn extends AppStrings {
   String get scoreControl => 'Control';
 
   @override
+  String get scoreExecution => 'Execution';
+
+  @override
   String get scoreImprovement => 'Improvement';
 
   @override
@@ -1753,6 +1779,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreUnavailable => 'Not scored';
+
+  @override
+  String get scoreOutOfHundred => '/100';
 
   @override
   String get scoresInfoBody => 'What each score measures.';
@@ -1768,6 +1797,10 @@ class AppStringsEn extends AppStrings {
   @override
   String get scoresInfoControlBody =>
       'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.';
+
+  @override
+  String get scoresInfoExecutionBody =>
+      'How much of your own best driving you put on a single lap. 10 means your best lap matches your best sectors combined.';
 
   @override
   String get scoresInfoImprovementBody =>
@@ -1786,6 +1819,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreReasonInsufficientSamples => 'Not enough telemetry';
+
+  @override
+  String get scoreReasonNoSegments => 'This layout has no sectors to compare';
 
   @override
   String get scoreReasonNoReference => 'No personal best here yet';
@@ -2397,6 +2433,9 @@ class AppStringsEn extends AppStrings {
   String get scoreTraitControl => 'smooth';
 
   @override
+  String get scoreTraitExecution => 'assembled';
+
+  @override
   String get scoreTraitImprovement => 'improving';
 
   @override
@@ -2479,6 +2518,53 @@ class AppStringsEn extends AppStrings {
   @override
   String scoreLegendPeak(String g) {
     return 'Peak ${g}g';
+  }
+
+  @override
+  String scoreNoteExecution(String seconds, String percent) {
+    return '${seconds}s ($percent) off your best sectors';
+  }
+
+  @override
+  String get scoreExecutionChart => 'Best lap and best sectors';
+
+  @override
+  String get scoreExecutionBestLap => 'Best clean lap';
+
+  @override
+  String get scoreExecutionBestSectors => 'Best sectors combined';
+
+  @override
+  String get scoreExecutionLost => 'Where it is lost';
+
+  @override
+  String scoreExecutionRowBest(String time, int lap) {
+    return 'Best $time on lap $lap';
+  }
+
+  @override
+  String get scoreExecutionOnBest => 'On best';
+
+  @override
+  String scoreExecutionBasisSplits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return '$_temp0 · Your sector lines';
+  }
+
+  @override
+  String scoreExecutionBasisCorners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clean laps',
+      one: '1 clean lap',
+    );
+    return '$_temp0 · Derived from corners';
   }
 
   @override

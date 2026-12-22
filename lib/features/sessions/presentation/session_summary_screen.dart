@@ -167,7 +167,7 @@ class _SummaryBody extends ConsumerWidget {
       sessionExportControllerProvider(sessionId),
     );
     final StoredSessionSummary? summary = session.summary;
-    final bool scored = summary != null && !summary.isFreeDrive;
+    final bool scored = summary != null && !session.isFreeDrive;
 
     // Back and the menu sit on the map and scroll away with it. Pinned, they
     // floated over every card below with nothing behind them.
@@ -199,7 +199,7 @@ class _SummaryBody extends ConsumerWidget {
                 // the session type: the reason is what the scorer actually
                 // concluded, and a session recorded before the type column
                 // existed still has one.
-                final StoredSessionSummary s when s.isFreeDrive =>
+                final StoredSessionSummary s when session.isFreeDrive =>
                   FreeDriveCard(
                     sessionId: sessionId,
                     summary: s,
@@ -335,7 +335,7 @@ class _Hero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
-    final bool freeDrive = session.summary?.isFreeDrive ?? false;
+    final bool freeDrive = session.isFreeDrive;
     return SizedBox(
       height: freeDrive ? _driveHeight : _height,
       child: Stack(
@@ -434,7 +434,7 @@ class _Heading extends StatelessWidget {
     final AppPalette palette = context.palette;
     final DateTime? started = session.startedAt;
     // A free drive has no layout; when it ran is what tells one from another.
-    final String? layout = (session.summary?.isFreeDrive ?? false)
+    final String? layout = session.isFreeDrive
         ? _timeRange(session, strings)
         : session.configName;
     final String? date = started == null

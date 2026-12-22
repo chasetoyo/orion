@@ -17,6 +17,7 @@ import '../application/sessions_providers.dart';
 import 'score_drilldowns/consistency_drilldown.dart';
 import 'score_drilldowns/control_drilldown.dart';
 import 'score_drilldowns/drilldown_parts.dart';
+import 'score_drilldowns/execution_drilldown.dart';
 import 'score_drilldowns/improvement_drilldown.dart';
 import 'score_drilldowns/pace_drilldown.dart';
 import 'widgets/session_title.dart';
@@ -128,6 +129,11 @@ class _Body extends ConsumerWidget {
               summary: summary,
             ),
             SessionScore.consistency => ConsistencyDrilldown(
+              sessionId: sessionId,
+              summary: summary,
+              facts: facts,
+            ),
+            SessionScore.execution => ExecutionDrilldown(
               sessionId: sessionId,
               summary: summary,
               facts: facts,

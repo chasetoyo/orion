@@ -43,9 +43,13 @@ class SessionRow extends ConsumerWidget {
   /// for a list that already lives on the page.
   final bool filled;
 
-  /// The height of a row whose subtitle wraps. Every row takes it so the list
-  /// doesn't alternate between two card sizes depending on the date's width.
-  static const double _minHeight = 122;
+  /// The mark sets the card's height. Tall enough to hold a wrapped name over
+  /// a wrapped subtitle, so the list doesn't alternate between card sizes.
+  static const double _markWidth = 96;
+  static const double _markHeight = 88;
+
+  /// Rows with no mark keep the same height.
+  static const double _minHeight = _markHeight + AppSpacing.sm * 2;
 
   final SessionListing listing;
   final VoidCallback onTap;
@@ -80,7 +84,7 @@ class SessionRow extends ConsumerWidget {
           constraints: const BoxConstraints(minHeight: _minHeight),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
-            vertical: AppSpacing.lg + AppSpacing.xs,
+            vertical: AppSpacing.sm,
           ),
           decoration: filled
               ? BoxDecoration(
@@ -101,8 +105,8 @@ class SessionRow extends ConsumerWidget {
                 // and the accent is kept for the things that can be tapped.
                 TrackLayoutMark(
                   config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: 72,
-                  height: 64,
+                  size: _markWidth,
+                  height: _markHeight,
                   strokeWidth: 2.6,
                   padding: AppSpacing.xs,
                   color: palette.inkMuted,
@@ -257,8 +261,8 @@ class _PendingMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Container(
-      width: 72,
-      height: 64,
+      width: SessionRow._markWidth,
+      height: SessionRow._markHeight,
       decoration: BoxDecoration(
         color: palette.surfaceRaised,
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md + 2)),

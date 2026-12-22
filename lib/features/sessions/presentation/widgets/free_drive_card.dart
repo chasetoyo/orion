@@ -2,20 +2,16 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
-import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
-import '../../application/score_display.dart';
 import '../drive_replay_screen.dart';
-import '../score_drilldown_screen.dart';
 
 /// What a session with no laps gets instead of a scorecard.
 ///
@@ -24,8 +20,8 @@ import '../score_drilldown_screen.dart';
 /// rendering it as four score slots with three empty would report a defect
 /// where there is none. Distance leads, because it is what a drive is
 /// measured by; then duration, average moving speed and top speed; then the
-/// way in to Control, the one score a drive with no laps still earns, and to
-/// the replay.
+/// way in to the replay. There is no score row: with no laps there is nothing
+/// to grade, and Control over a whole drive says little about driving style.
 class FreeDriveCard extends StatelessWidget {
   const FreeDriveCard({
     required this.sessionId,
@@ -48,7 +44,6 @@ class FreeDriveCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final double? control = summary.scoreControl;
     final double? metres = summary.totalDistanceM;
 
     return Column(
@@ -86,15 +81,6 @@ class FreeDriveCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
-        RlListRow(
-          glyph: RlGlyphs.crosshair,
-          label: ScoreDisplay.label(SessionScore.control, strings),
-          value: control == null ? '—' : '${ScoreScale.shown(control)}',
-          onTap: () => Navigator.of(
-            context,
-          ).push(ScoreDrilldownScreen.route(sessionId, SessionScore.control)),
-        ),
-        Divider(height: 1, color: palette.hairline),
         RlListRow(
           glyph: RlGlyphs.playOutline,
           label: strings.freeDriveReplay,

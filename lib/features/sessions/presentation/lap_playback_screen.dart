@@ -29,6 +29,7 @@ import '../application/session_delta_controller.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/lap_line_painter.dart';
 import 'widgets/playback_channel_sheet.dart';
+import 'widgets/playback_controls.dart';
 import 'widgets/playback_lanes.dart';
 
 /// A single lap's racing line, played back over its own recorded position.
@@ -78,6 +79,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   Map<String, List<double?>> _values = const <String, List<double?>>{};
   List<PlaybackChannel> _available = const <PlaybackChannel>[];
   double _gapS = driveGapS;
+  List<GeoPoint> _positions = const <GeoPoint>[];
+  Duration _realTime = Duration.zero;
+  double _speed = playbackSpeeds.first;
+  bool _onMap = false;
 
   @override
   void dispose() {
@@ -94,6 +99,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final TrackProjection? projection = TrackProjection.forPoints(<GeoPoint>[
       for (final StoredSample s in samples) s.position,
     ]);
+    _positions = <GeoPoint>[for (final StoredSample s in samples) s.position];
     _points = projection == null
         ? const <Offset>[]
         : <Offset>[
@@ -129,11 +135,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       milliseconds: (_relativeElapsedS.last * 1000).round(),
     );
     final Duration total = lap?.duration?.duration ?? fromSamples;
+    _realTime = total > Duration.zero ? total : const Duration(seconds: 1);
 
-    _controller = AnimationController(
-      vsync: this,
-      duration: total > Duration.zero ? total : const Duration(seconds: 1),
-    )..forward();
+    _controller = AnimationController(vsync: this, duration: _realTime)
+      ..forward();
   }
 
   void _togglePlayback() {
@@ -238,7 +243,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       animation: controller,
       builder: (BuildContext context, Widget? _) {
         final AppPalette palette = context.palette;
-        final double totalSeconds = controller.duration!.inMicroseconds / 1e6;
+        // Real time, not the controller's duration, which shrinks with speed.
+        final double totalSeconds = _realTime.inMicroseconds / 1e6;
         final double liveElapsedS = controller.value * totalSeconds;
 
         final (int index, double fraction) = LapAnalysis.bracketFor(
@@ -286,19 +292,39 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
             ..._available.where((PlaybackChannel c) => c.id == id),
         ];
 
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.gutter),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              ConstrainedBox(
-                // Capped rather than a bare `AspectRatio(aspectRatio: 1)`
-                // filling the width — on a wide viewport that would make the
-                // square taller than the screen, pushing the transport
-                // controls below the fold.
-                constraints: const BoxConstraints(maxHeight: 340),
-                child: AspectRatio(
-                  aspectRatio: 1,
+        LapLinePainter linePainter({
+          required List<Offset> points,
+          required bool fit,
+        }) => LapLinePainter(
+          points: points,
+          fit: fit,
+
+          relativeElapsedS: _relativeElapsedS,
+          miniSectorIndexForPoint: _miniSectorIndexForPoint,
+          tones: analysis?.tones ?? const <MiniSectorTone>[],
+          liveElapsedS: liveElapsedS,
+          closed: lap?.isClosed ?? false,
+          widenSlower: palette.colorSafe,
+          lineColorFor: (MiniSectorTone tone) => switch (tone) {
+            MiniSectorTone.faster => palette.success,
+            MiniSectorTone.slower => palette.danger,
+            MiniSectorTone.best => palette.best,
+            MiniSectorTone.neutral => palette.inkFaint,
+          },
+          neutralColor: palette.inkFaint,
+          carColor: palette.accent,
+          pointColors: _mapLineColors(palette, mapChannelId),
+        );
+
+        return PlaybackViewport(
+          builder: (BuildContext context, double height) => Padding(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // The map takes whatever the lanes leave, so the page never
+                // scrolls and a pan on the map is only ever a pan.
+                Expanded(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: palette.surface,
@@ -307,101 +333,139 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       ),
                       border: Border.all(color: palette.hairline),
                     ),
-                    child: CustomPaint(
-                      painter: LapLinePainter(
-                        points: _points,
-                        relativeElapsedS: _relativeElapsedS,
-                        miniSectorIndexForPoint: _miniSectorIndexForPoint,
-                        tones: analysis?.tones ?? const <MiniSectorTone>[],
-                        liveElapsedS: liveElapsedS,
-                        closed: lap?.isClosed ?? false,
-                        widenSlower: palette.colorSafe,
-                        lineColorFor: (MiniSectorTone tone) => switch (tone) {
-                          MiniSectorTone.faster => palette.success,
-                          MiniSectorTone.slower => palette.danger,
-                          MiniSectorTone.best => palette.best,
-                          MiniSectorTone.neutral => palette.inkFaint,
-                        },
-                        neutralColor: palette.inkFaint,
-                        carColor: palette.accent,
-                        pointColors: _mapLineColors(palette, mapChannelId),
-                      ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        if (_onMap)
+                          ClipRRect(
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(AppRadii.lg),
+                            ),
+                            child: PlaybackGroundMap(
+                              positions: _positions,
+                              painterFor: (List<Offset> screen) =>
+                                  linePainter(points: screen, fit: false),
+                            ),
+                          )
+                        else
+                          CustomPaint(
+                            painter: linePainter(points: _points, fit: true),
+                          ),
+                        Positioned(
+                          top: AppSpacing.sm,
+                          right: AppSpacing.sm,
+                          child: PlaybackMapToggle(
+                            onMap: _onMap,
+                            onChanged: (bool onMap) =>
+                                setState(() => _onMap = onMap),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (gapMs != null) ...<Widget>[
-                _Readout(
-                  label: strings.lapPlaybackGap,
-                  value: LapTime.fromMilliseconds(
-                    gapMs.round(),
-                  ).deltaLabel(const LapTime.zero()),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-              // All neutral means nothing to compare yet: show nothing rather
-              // than an empty strip.
-              if (analysis?.tones.any(
-                    (MiniSectorTone t) => t != MiniSectorTone.neutral,
-                  ) ??
-                  false) ...<Widget>[
-                _MiniSectorStrip(
-                  tones: analysis!.tones,
-                  activeIndex: activeMiniSector,
                 ),
                 const SizedBox(height: AppSpacing.md),
-              ],
-              Row(
-                children: <Widget>[
-                  RlIconButton(
-                    icon: Icon(
-                      controller.isAnimating
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      color: palette.ink,
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _Readout(
+                        label: strings.lapPlaybackTime,
+                        value: LapTime.fromMilliseconds(
+                          (liveElapsedS * 1000).round(),
+                        ).label,
+                      ),
                     ),
-                    semanticLabel: controller.isAnimating
-                        ? strings.lapPlaybackPause
-                        : strings.lapPlaybackPlay,
-                    onPressed: _togglePlayback,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: RlScrubber(
-                      progress: controller.value,
-                      onScrubStart: controller.stop,
-                      onScrub: (double value) =>
-                          setState(() => controller.value = value),
-                      onScrubEnd: () {
-                        if (controller.value < 1) controller.forward();
-                      },
-                      semanticLabel: strings.lapPlaybackTimelineLabel,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (selected.isEmpty)
-                RlNotice(
-                  message: strings.lapPlaybackNoChannels,
-                  tone: RlNoticeTone.info,
-                )
-              else
-                PlaybackLanes(
-                  channels: selected,
-                  values: _values,
-                  elapsedS: _relativeElapsedS,
-                  gapS: _gapS,
-                  progress: controller.value,
-                  index: index,
-                  fraction: fraction,
-                  onScrub: (double value) {
-                    controller.stop();
-                    setState(() => controller.value = value.clamp(0.0, 1.0));
-                  },
+                    if (gapMs != null)
+                      Expanded(
+                        child: _Readout(
+                          label: strings.lapPlaybackGap,
+                          value: LapTime.fromMilliseconds(
+                            gapMs.round(),
+                          ).deltaLabel(const LapTime.zero()),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
+                const SizedBox(height: AppSpacing.md),
+                // All neutral means nothing to compare yet: show nothing rather
+                // than an empty strip. Hidden too while a channel paints the
+                // line, since then the strip's colours match nothing above it.
+                if (_mapLineColors(palette, mapChannelId) == null &&
+                    (analysis?.tones.any(
+                          (MiniSectorTone t) => t != MiniSectorTone.neutral,
+                        ) ??
+                        false)) ...<Widget>[
+                  _MiniSectorStrip(
+                    tones: analysis!.tones,
+                    activeIndex: activeMiniSector,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                Row(
+                  children: <Widget>[
+                    RlIconButton(
+                      icon: Icon(
+                        controller.isAnimating
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: palette.ink,
+                      ),
+                      semanticLabel: controller.isAnimating
+                          ? strings.lapPlaybackPause
+                          : strings.lapPlaybackPlay,
+                      onPressed: _togglePlayback,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: RlScrubber(
+                        progress: controller.value,
+                        onScrubStart: controller.stop,
+                        onScrub: (double value) =>
+                            setState(() => controller.value = value),
+                        onScrubEnd: () {
+                          if (controller.value < 1) controller.forward();
+                        },
+                        semanticLabel: strings.lapPlaybackTimelineLabel,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    PlaybackSpeedChip(
+                      speed: _speed,
+                      onChanged: (double speed) => setState(() {
+                        _speed = speed;
+                        setPlaybackRate(controller, _realTime, speed);
+                      }),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                // Capped so the map keeps most of the height; the lanes
+                // shrink inside it before they scroll.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: height * 0.4),
+                  child: selected.isEmpty
+                      ? RlNotice(
+                          message: strings.lapPlaybackNoChannels,
+                          tone: RlNoticeTone.info,
+                        )
+                      : PlaybackLanes(
+                          channels: selected,
+                          values: _values,
+                          elapsedS: _relativeElapsedS,
+                          gapS: _gapS,
+                          progress: controller.value,
+                          index: index,
+                          fraction: fraction,
+                          onScrub: (double value) {
+                            controller.stop();
+                            setState(
+                              () => controller.value = value.clamp(0.0, 1.0),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
         );
       },

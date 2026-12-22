@@ -297,9 +297,9 @@ void main() {
     // The server's first-to-last-sample duration, not end minus start, to
     // the second: milliseconds are noise on a half-hour drive.
     expect(find.text('29:06'), findsOneWidget);
-    // Control is the one score a drive earns, shown on the app's 0-100 scale.
-    expect(find.text('Control'), findsOneWidget);
-    expect(find.text('68'), findsOneWidget);
+    // No score row: a drive with no laps is not graded.
+    expect(find.text('Control'), findsNothing);
+    expect(find.text('68'), findsNothing);
     expect(find.text('Replay drive'), findsOneWidget);
     expect(find.text('Not applicable to a free drive'), findsNothing);
   });

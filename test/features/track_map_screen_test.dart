@@ -199,6 +199,26 @@ void main() {
     expect(find.byType(TrackDetailScreen), findsNothing);
   });
 
+  testWidgets('the layout in use can be let go, staying on the map', (
+    WidgetTester tester,
+  ) async {
+    final FakeMapTileSource tiles = FakeMapTileSource();
+    await tester.pumpWidget(_host(tiles: tiles));
+    await _openMap(tester);
+    final ProviderContainer container = _container(tester);
+    await container
+        .read(selectedTrackConfigIdProvider.notifier)
+        .select('summit-Default');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Stop using'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(selectedTrackConfigIdProvider), isNull);
+    expect(find.byType(TrackMapScreen), findsOneWidget);
+    expect(find.text('Use this layout'), findsOneWidget);
+  });
+
   testWidgets('going back leaves the selection alone', (
     WidgetTester tester,
   ) async {

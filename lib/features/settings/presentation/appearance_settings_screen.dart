@@ -54,12 +54,16 @@ class AppearanceSettingsScreen extends ConsumerWidget {
             ],
           ),
           RlSectionHeader(label: strings.settingsColors),
-          RlSwitchRow(
-            label: strings.settingsColorSafe,
-            subtitle: strings.settingsColorSafeDetail,
-            value: ref.watch(colorSafeProvider),
-            onChanged: (bool enabled) =>
-                ref.read(colorSafeProvider.notifier).set(enabled: enabled),
+          RlGroup(
+            children: <Widget>[
+              RlSwitchRow(
+                label: strings.settingsColorSafe,
+                subtitle: strings.settingsColorSafeDetail,
+                value: ref.watch(colorSafeProvider),
+                onChanged: (bool enabled) =>
+                    ref.read(colorSafeProvider.notifier).set(enabled: enabled),
+              ),
+            ],
           ),
           RlSectionHeader(label: strings.settingsUnits),
           RlGroup(

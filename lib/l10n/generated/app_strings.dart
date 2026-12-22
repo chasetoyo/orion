@@ -865,6 +865,12 @@ abstract class AppStrings {
   /// **'Use this layout'**
   String get trackMapSelect;
 
+  /// No description provided for @trackMapDeselect.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop using'**
+  String get trackMapDeselect;
+
   /// No description provided for @trackMapOpenSemantics.
   ///
   /// In en, this message translates to:
@@ -1483,6 +1489,36 @@ abstract class AppStrings {
   /// **'Gap'**
   String get lapPlaybackGap;
 
+  /// No description provided for @lapPlaybackTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap time'**
+  String get lapPlaybackTime;
+
+  /// No description provided for @playbackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed}x'**
+  String playbackSpeed(String speed);
+
+  /// No description provided for @playbackSpeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get playbackSpeedLabel;
+
+  /// No description provided for @playbackMapToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get playbackMapToggle;
+
+  /// No description provided for @playbackMapRecentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame the route again'**
+  String get playbackMapRecentre;
+
   /// No description provided for @lapPlaybackTimelineLabel.
   ///
   /// In en, this message translates to:
@@ -1546,7 +1582,7 @@ abstract class AppStrings {
   /// No description provided for @playbackMoveChannel.
   ///
   /// In en, this message translates to:
-  /// **'Drag to reorder {channel}'**
+  /// **'Hold and drag to reorder {channel}'**
   String playbackMoveChannel(String channel);
 
   /// No description provided for @lapPlaybackPresetHandling.
@@ -1788,6 +1824,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Nearest track'**
   String get timerTrackSuggested;
+
+  /// No description provided for @timerTrackUseNearest.
+  ///
+  /// In en, this message translates to:
+  /// **'Use nearest'**
+  String get timerTrackUseNearest;
 
   /// No description provided for @timerTrackBestLap.
   ///
@@ -3175,6 +3217,12 @@ abstract class AppStrings {
   /// **'Control'**
   String get scoreControl;
 
+  /// No description provided for @scoreExecution.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution'**
+  String get scoreExecution;
+
   /// No description provided for @scoreImprovement.
   ///
   /// In en, this message translates to:
@@ -3192,6 +3240,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not scored'**
   String get scoreUnavailable;
+
+  /// No description provided for @scoreOutOfHundred.
+  ///
+  /// In en, this message translates to:
+  /// **'/100'**
+  String get scoreOutOfHundred;
 
   /// No description provided for @scoresInfoBody.
   ///
@@ -3216,6 +3270,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.'**
   String get scoresInfoControlBody;
+
+  /// No description provided for @scoresInfoExecutionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of your own best driving you put on a single lap. 10 means your best lap matches your best sectors combined.'**
+  String get scoresInfoExecutionBody;
 
   /// No description provided for @scoresInfoImprovementBody.
   ///
@@ -3246,6 +3306,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not enough telemetry'**
   String get scoreReasonInsufficientSamples;
+
+  /// No description provided for @scoreReasonNoSegments.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout has no sectors to compare'**
+  String get scoreReasonNoSegments;
 
   /// No description provided for @scoreReasonNoReference.
   ///
@@ -4237,6 +4303,12 @@ abstract class AppStrings {
   /// **'smooth'**
   String get scoreTraitControl;
 
+  /// No description provided for @scoreTraitExecution.
+  ///
+  /// In en, this message translates to:
+  /// **'assembled'**
+  String get scoreTraitExecution;
+
   /// No description provided for @scoreTraitImprovement.
   ///
   /// In en, this message translates to:
@@ -4374,6 +4446,60 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Peak {g}g'**
   String scoreLegendPeak(String g);
+
+  /// No description provided for @scoreNoteExecution.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s ({percent}) off your best sectors'**
+  String scoreNoteExecution(String seconds, String percent);
+
+  /// No description provided for @scoreExecutionChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap and best sectors'**
+  String get scoreExecutionChart;
+
+  /// No description provided for @scoreExecutionBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best clean lap'**
+  String get scoreExecutionBestLap;
+
+  /// No description provided for @scoreExecutionBestSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sectors combined'**
+  String get scoreExecutionBestSectors;
+
+  /// No description provided for @scoreExecutionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it is lost'**
+  String get scoreExecutionLost;
+
+  /// No description provided for @scoreExecutionRowBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best {time} on lap {lap}'**
+  String scoreExecutionRowBest(String time, int lap);
+
+  /// No description provided for @scoreExecutionOnBest.
+  ///
+  /// In en, this message translates to:
+  /// **'On best'**
+  String get scoreExecutionOnBest;
+
+  /// No description provided for @scoreExecutionBasisSplits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clean lap} other{{count} clean laps}} · Your sector lines'**
+  String scoreExecutionBasisSplits(int count);
+
+  /// No description provided for @scoreExecutionBasisCorners.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clean lap} other{{count} clean laps}} · Derived from corners'**
+  String scoreExecutionBasisCorners(int count);
 
   /// No description provided for @scoreLeastConsistent.
   ///
