@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/theme/color_safe_controller.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/auth/presentation/auth_gate.dart';
 import 'l10n/generated/app_strings.dart';
@@ -16,11 +17,12 @@ class OrionApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final bool colorSafe = ref.watch(colorSafeProvider);
     return MaterialApp(
       onGenerateTitle: (BuildContext context) => AppStrings.of(context).appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(colorSafe: colorSafe),
+      darkTheme: AppTheme.dark(colorSafe: colorSafe),
       themeMode: ref.watch(themeModeProvider),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,

@@ -177,6 +177,15 @@ abstract final class AppColors {
   /// far enough up the ramp to clear 3:1 on all four fills, which is the bar
   /// for type this large.
   static const Color timerBestInk = Color(0xFFD4C8FF);
+
+  // The colorblind-friendly set: blue against orange, with no red, green,
+  // purple or yellow. The pairs are close in brightness, so anything painted
+  // with them also needs a sign, a word or a shape.
+  static const Color safeBlueBright = Color(0xFF56B4E9);
+  static const Color safeBlueDeep = Color(0xFF005A8F);
+  static const Color safeOrangeBright = Color(0xFFE69F00);
+  static const Color safeOrangeDeep = Color(0xFF8F4E00);
+  static const Color black = Color(0xFF000000);
 }
 
 /// Semantic colours resolved per brightness.
@@ -184,6 +193,8 @@ abstract final class AppColors {
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
     required this.brightness,
+    required this.colorSafe,
+    required this.dataNeutral,
     required this.accent,
     required this.onAccent,
     required this.canvas,
@@ -228,8 +239,28 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.sectorTones,
   });
 
-  factory AppPalette.light() => const AppPalette(
+  factory AppPalette.light({bool colorSafe = false}) =>
+      colorSafe ? _light._toColorSafe() : _light;
+
+  factory AppPalette.dark({bool colorSafe = false}) =>
+      colorSafe ? _dark._toColorSafe() : _dark;
+
+  /// The splash surface, in either theme.
+  ///
+  /// Deliberately not a third theme: it is the dark palette with the canvas
+  /// dropped to carbon, so every ink, accent and hairline on it is already
+  /// calibrated for a near-black background.
+  factory AppPalette.carbon({bool colorSafe = false}) =>
+      AppPalette.dark(colorSafe: colorSafe).copyWith(
+        canvas: AppColors.carbon900,
+        surface: AppColors.carbon800,
+        surfaceRaised: AppColors.carbon800,
+      );
+
+  static const AppPalette _light = AppPalette(
     brightness: Brightness.light,
+    colorSafe: false,
+    dataNeutral: AppColors.azure,
     accent: AppColors.azure,
     onAccent: AppColors.white,
     canvas: AppColors.paper100,
@@ -281,8 +312,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     ],
   );
 
-  factory AppPalette.dark() => const AppPalette(
+  static const AppPalette _dark = AppPalette(
     brightness: Brightness.dark,
+    colorSafe: false,
+    dataNeutral: AppColors.azureBright,
     accent: AppColors.azureBright,
     onAccent: AppColors.azureInk,
     canvas: AppColors.asphalt900,
@@ -334,18 +367,93 @@ class AppPalette extends ThemeExtension<AppPalette> {
     ],
   );
 
-  /// The splash surface, in either theme.
-  ///
-  /// Deliberately not a third theme: it is the dark palette with the canvas
-  /// dropped to carbon, so every ink, accent and hairline on it is already
-  /// calibrated for a near-black background.
-  factory AppPalette.carbon() => AppPalette.dark().copyWith(
-    canvas: AppColors.carbon900,
-    surface: AppColors.carbon800,
-    surfaceRaised: AppColors.carbon800,
-  );
+  /// The same surfaces and type, with every colour that carries meaning moved
+  /// onto blue, orange and neutrals.
+  AppPalette _toColorSafe() {
+    final Color blue = isDark
+        ? AppColors.safeBlueBright
+        : AppColors.safeBlueDeep;
+    final Color orange = isDark
+        ? AppColors.safeOrangeBright
+        : AppColors.safeOrangeDeep;
+
+    return copyWith(
+      colorSafe: true,
+      // The accent is already blue, so data that sits beside "faster" steps
+      // back to grey.
+      dataNeutral: inkFaint,
+      success: blue,
+      danger: orange,
+      // Neither hue: the strongest neutral there is, paired with a star where
+      // it could be taken for ordinary type.
+      best: isDark ? AppColors.white : AppColors.black,
+      warning: orange,
+      chargeCritical: orange,
+      scoreHigh: blue,
+      scoreMid: inkMuted,
+      scoreLow: orange,
+      linkUp: blue,
+      linkPending: orange,
+      destructive: orange,
+      errorWash: orange.withValues(alpha: 0.12),
+      errorInk: orange,
+      timerAhead: AppColors.safeBlueDeep,
+      timerBehind: AppColors.safeOrangeDeep,
+      timerBest: AppColors.black,
+      timerBestInk: AppColors.white,
+      channelSeries: isDark
+          ? const <Color>[
+              Color(0xFFE69F00),
+              Color(0xFF56B4E9),
+              Color(0xFFE8EEF4),
+              Color(0xFF2F7FC1),
+              Color(0xFF8B97A4),
+              Color(0xFFB8C4D0),
+            ]
+          : const <Color>[
+              Color(0xFFA85C00),
+              Color(0xFF0072B2),
+              Color(0xFF0B0F14),
+              Color(0xFF004466),
+              Color(0xFF7B8794),
+              Color(0xFF5C3A00),
+            ],
+      // One hue, so speed reads by brightness alone.
+      channelRampCool: isDark
+          ? const Color(0xFF2F5D9B)
+          : const Color(0xFF9CCBEA),
+      channelRampHot: isDark
+          ? const Color(0xFFE8F6FF)
+          : const Color(0xFF00325A),
+      sectorTones: isDark
+          ? const <Color>[
+              Color(0xFF6FC3F2),
+              Color(0xFFE8EEF4),
+              Color(0xFF4C8FD0),
+              Color(0xFF8B97A4),
+              Color(0xFFA9D8F7),
+              Color(0xFFB8C4D0),
+            ]
+          : const <Color>[
+              Color(0xFF0E74AF),
+              Color(0xFF0B0F14),
+              Color(0xFF3B6FB0),
+              Color(0xFF5F6B79),
+              Color(0xFF0A3F66),
+              Color(0xFF7B8794),
+            ],
+    );
+  }
 
   final Brightness brightness;
+
+  /// True when the driver has asked for colorblind-friendly colours. Widgets
+  /// read it to add the non-colour cue that goes with them.
+  final bool colorSafe;
+
+  /// Ordinary data drawn beside a delta colour. The accent, except where that
+  /// would be mistaken for "faster".
+  final Color dataNeutral;
 
   /// Brand accent — CTAs, active tab, focus rings.
   final Color accent;
@@ -465,6 +573,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   @override
   AppPalette copyWith({
     Brightness? brightness,
+    bool? colorSafe,
+    Color? dataNeutral,
     Color? accent,
     Color? onAccent,
     Color? canvas,
@@ -510,6 +620,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   }) {
     return AppPalette(
       brightness: brightness ?? this.brightness,
+      colorSafe: colorSafe ?? this.colorSafe,
+      dataNeutral: dataNeutral ?? this.dataNeutral,
       accent: accent ?? this.accent,
       onAccent: onAccent ?? this.onAccent,
       canvas: canvas ?? this.canvas,
@@ -560,6 +672,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     if (other == null) return this;
     return AppPalette(
       brightness: t < 0.5 ? brightness : other.brightness,
+      colorSafe: t < 0.5 ? colorSafe : other.colorSafe,
+      dataNeutral: Color.lerp(dataNeutral, other.dataNeutral, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       canvas: Color.lerp(canvas, other.canvas, t)!,

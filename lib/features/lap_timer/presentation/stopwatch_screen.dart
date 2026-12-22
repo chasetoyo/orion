@@ -13,6 +13,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/color_safe_controller.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
@@ -59,6 +60,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
   /// Built once. [ThemeData] is expensive enough that rebuilding it on every
   /// tick — which is every frame — would cost more than the screen does.
   static final ThemeData _carbon = AppTheme.carbon();
+  static final ThemeData _carbonSafe = AppTheme.carbon(colorSafe: true);
 
   /// Recomputed from wall time on every tick, so this doesn't hold — and
   /// can't drift from — anything the recorder itself owns.
@@ -145,7 +147,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       // so it is dressed in carbon here too rather than opening a white panel
       // over a black screen at 90 mph.
       builder: (BuildContext sheetContext) => Theme(
-        data: _carbon,
+        data: ref.read(colorSafeProvider) ? _carbonSafe : _carbon,
         child: RlSheet(
           title: strings.stopwatchEndConfirmTitle,
           message: strings.stopwatchEndConfirmBody,
@@ -233,7 +235,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       // back gesture must not silently drop a running session.
       canPop: false,
       child: Theme(
-        data: _carbon,
+        data: ref.watch(colorSafeProvider) ? _carbonSafe : _carbon,
         // Carbon is near-black in either theme, so the status bar always wants
         // light icons — the app bar theme that would normally say so doesn't
         // apply to a screen with no app bar.
@@ -561,7 +563,13 @@ class _ReadoutArea extends StatelessWidget {
           if (status != null)
             _StatusLine(text: status)
           else if (tone == _TimerTone.best)
-            _BestBadge(label: strings.stopwatchSessionBest),
+            _BestBadge(label: strings.stopwatchSessionBest)
+          // Blue and orange fills are alike in brightness, so the verdict
+          // is also spelled out.
+          else if (palette.colorSafe && tone == _TimerTone.ahead)
+            _Verdict(text: strings.stopwatchFaster)
+          else if (palette.colorSafe && tone == _TimerTone.behind)
+            _Verdict(text: strings.stopwatchSlower),
           const SizedBox(height: AppSpacing.md),
           _GiantNumber(
             // A receiver that has gone quiet leaves a delta projected from a
@@ -701,6 +709,24 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
+/// Which way the lap is going, in words, for colorblind-friendly colors.
+class _Verdict extends StatelessWidget {
+  const _Verdict({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.toUpperCase(),
+      style: context.typography.headlineMedium?.copyWith(
+        color: context.palette.ink,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+  }
+}
+
 /// "Session best", for the few seconds that is news.
 class _BestBadge extends StatelessWidget {
   const _BestBadge({required this.label});
@@ -722,12 +748,21 @@ class _BestBadge extends StatelessWidget {
           horizontal: AppSpacing.md,
           vertical: AppSpacing.xs,
         ),
-        child: Text(
-          label,
-          style: context.typography.labelMedium?.copyWith(
-            color: palette.timerBest,
-            fontWeight: FontWeight.w700,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (palette.colorSafe) ...<Widget>[
+              Icon(Icons.star_rounded, size: 16, color: palette.timerBest),
+              const SizedBox(width: AppSpacing.xs),
+            ],
+            Text(
+              label,
+              style: context.typography.labelMedium?.copyWith(
+                color: palette.timerBest,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
       ),
     );

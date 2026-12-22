@@ -15,6 +15,7 @@ import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/database/stored_track.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_best_mark.dart';
 import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_list_row.dart';
@@ -465,6 +466,7 @@ class _LapRow extends StatelessWidget {
               ),
             ),
           ),
+          if (isBest) const RlBestMark(),
           Text(
             switch (corner.minSpeedMph) {
               final double mph => Speed.fromMph(mph).label(units, strings),

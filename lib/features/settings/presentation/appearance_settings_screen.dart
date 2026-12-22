@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/color_safe_controller.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_switch_row.dart';
 import '../application/units_controller.dart';
 import 'widgets/settings_choice_row.dart';
 
@@ -50,6 +52,14 @@ class AppearanceSettingsScreen extends ConsumerWidget {
                   onTap: () => ref.read(themeModeProvider.notifier).set(mode),
                 ),
             ],
+          ),
+          RlSectionHeader(label: strings.settingsColors),
+          RlSwitchRow(
+            label: strings.settingsColorSafe,
+            subtitle: strings.settingsColorSafeDetail,
+            value: ref.watch(colorSafeProvider),
+            onChanged: (bool enabled) =>
+                ref.read(colorSafeProvider.notifier).set(enabled: enabled),
           ),
           RlSectionHeader(label: strings.settingsUnits),
           RlGroup(

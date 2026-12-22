@@ -2359,6 +2359,24 @@ abstract class AppStrings {
   /// **'Dark'**
   String get settingsThemeDark;
 
+  /// No description provided for @settingsColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get settingsColors;
+
+  /// No description provided for @settingsColorSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Colorblind-friendly colors'**
+  String get settingsColorSafe;
+
+  /// No description provided for @settingsColorSafeDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue and orange, with extra labels and shapes'**
+  String get settingsColorSafeDetail;
+
   /// No description provided for @settingsUnits.
   ///
   /// In en, this message translates to:
@@ -4638,6 +4656,18 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'km/h, cm, kg'**
   String get settingsUnitsMetricDetail;
+
+  /// No description provided for @stopwatchFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster'**
+  String get stopwatchFaster;
+
+  /// No description provided for @stopwatchSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower'**
+  String get stopwatchSlower;
 
   /// No description provided for @stopwatchGapToLast.
   ///

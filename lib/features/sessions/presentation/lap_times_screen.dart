@@ -10,6 +10,7 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_best_mark.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_pressable.dart';
@@ -198,9 +199,15 @@ class _LapRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  lap.duration?.label ?? '—',
-                  style: AppTypography.numeric(size: 16, color: textTone),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (isBest) const RlBestMark(),
+                    Text(
+                      lap.duration?.label ?? '—',
+                      style: AppTypography.numeric(size: 16, color: textTone),
+                    ),
+                  ],
                 ),
                 if (!isClean)
                   Text(

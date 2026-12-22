@@ -315,6 +315,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                         tones: analysis?.tones ?? const <MiniSectorTone>[],
                         liveElapsedS: liveElapsedS,
                         closed: lap?.isClosed ?? false,
+                        widenSlower: palette.colorSafe,
                         lineColorFor: (MiniSectorTone tone) => switch (tone) {
                           MiniSectorTone.faster => palette.success,
                           MiniSectorTone.slower => palette.danger,
@@ -494,20 +495,30 @@ class _MiniSectorStrip extends StatelessWidget {
           for (int i = 0; i < LapAnalysis.miniSectorDivisions; i++) ...<Widget>[
             if (i > 0) const SizedBox(width: 2),
             Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: tones.isEmpty
-                      ? palette.hairline
-                      : switch (tones[i]) {
-                          MiniSectorTone.faster => palette.success,
-                          MiniSectorTone.slower => palette.danger,
-                          MiniSectorTone.best => palette.best,
-                          MiniSectorTone.neutral => palette.hairline,
-                        },
-                  borderRadius: const BorderRadius.all(Radius.circular(2)),
-                  border: i == activeIndex
-                      ? Border.all(color: palette.ink, width: 1.5)
-                      : null,
+              child: FractionallySizedBox(
+                alignment: Alignment.bottomCenter,
+                // Slower drops to the lower half, so it reads without colour.
+                heightFactor:
+                    palette.colorSafe &&
+                        tones.isNotEmpty &&
+                        tones[i] == MiniSectorTone.slower
+                    ? 0.5
+                    : 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: tones.isEmpty
+                        ? palette.hairline
+                        : switch (tones[i]) {
+                            MiniSectorTone.faster => palette.success,
+                            MiniSectorTone.slower => palette.danger,
+                            MiniSectorTone.best => palette.best,
+                            MiniSectorTone.neutral => palette.hairline,
+                          },
+                    borderRadius: const BorderRadius.all(Radius.circular(2)),
+                    border: i == activeIndex
+                        ? Border.all(color: palette.ink, width: 1.5)
+                        : null,
+                  ),
                 ),
               ),
             ),

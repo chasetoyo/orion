@@ -12,6 +12,7 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/driver_history.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_best_mark.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../application/history_providers.dart';
@@ -208,6 +209,7 @@ class _PointRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.md),
+          if (isBest) const RlBestMark(),
           Text(
             LapTime.fromMilliseconds(point.bestLapMs).label,
             style: AppTypography.numeric(

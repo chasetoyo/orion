@@ -17,12 +17,15 @@ export 'app_colors.dart' show AppColors, AppPalette;
 /// ripples are turned down so the custom widgets in `lib/widgets` define the
 /// look rather than inheriting Material's.
 abstract final class AppTheme {
-  static ThemeData light() => _build(AppPalette.light());
+  static ThemeData light({bool colorSafe = false}) =>
+      _build(AppPalette.light(colorSafe: colorSafe));
 
-  static ThemeData dark() => _build(AppPalette.dark());
+  static ThemeData dark({bool colorSafe = false}) =>
+      _build(AppPalette.dark(colorSafe: colorSafe));
 
   /// The splash's own theme. Not offered to the user — see [AppPalette.carbon].
-  static ThemeData carbon() => _build(AppPalette.carbon());
+  static ThemeData carbon({bool colorSafe = false}) =>
+      _build(AppPalette.carbon(colorSafe: colorSafe));
 
   static ThemeData _build(AppPalette palette) {
     final TextTheme textTheme = AppTypography.textTheme(palette);
