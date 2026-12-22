@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/localization/strings_context.dart';
 import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -25,15 +26,35 @@ class DrilldownHeadline extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          v == null ? '—' : '${ScoreScale.shown(v)}',
-          style: AppTypography.numeric(
-            size: 56,
-            color: palette.ink,
-            weight: FontWeight.w300,
-          ).copyWith(letterSpacing: -1.5, height: 1),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: <Widget>[
+            Text(
+              v == null ? '—' : '${ScoreScale.shown(v)}',
+              style: AppTypography.numeric(
+                size: 56,
+                color: palette.ink,
+                weight: FontWeight.w600,
+              ).copyWith(letterSpacing: -1.5, height: 1),
+            ),
+            const SizedBox(width: AppSpacing.xxs),
+            Text(
+              context.strings.scoreOutOfHundred,
+              style: AppTypography.numeric(
+                size: 20,
+                color: palette.inkMuted,
+                weight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: DrilldownText.headlineGap),
+        DrilldownBar(
+          value: v,
+          thickness: DrilldownText.headlineBar,
+          radius: DrilldownText.headlineBar / 2,
+        ),
         if (caption case final String caption) ...<Widget>[
           const SizedBox(height: DrilldownText.headlineGap),
           Text(caption, style: context.typography.bodyLarge),
@@ -45,17 +66,27 @@ class DrilldownHeadline extends StatelessWidget {
 
 /// A 0–10 figure as a filled bar, toned the way the score chip tones it.
 class DrilldownBar extends StatelessWidget {
-  const DrilldownBar({required this.value, this.thickness = 3, super.key});
+  const DrilldownBar({
+    required this.value,
+    this.thickness = 3,
+    this.radius = AppRadii.xs,
+    super.key,
+  });
 
   final double? value;
   final double thickness;
+
+  /// Rounds both the track and the fill's leading edge, so a thick bar ends
+  /// in a cap rather than a cut.
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final double? v = value;
+    final BorderRadius corners = BorderRadius.all(Radius.circular(radius));
     return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xs)),
+      borderRadius: corners,
       child: SizedBox(
         height: thickness,
         child: Stack(
@@ -65,10 +96,13 @@ class DrilldownBar extends StatelessWidget {
               child: FractionallySizedBox(
                 alignment: AlignmentDirectional.centerStart,
                 widthFactor: v == null ? 0 : (v / 10).clamp(0.0, 1.0),
-                child: ColoredBox(
-                  color: v == null
-                      ? palette.hairline
-                      : RlScoreChip.tone(palette, v),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: v == null
+                        ? palette.hairline
+                        : RlScoreChip.tone(palette, v),
+                    borderRadius: corners,
+                  ),
                 ),
               ),
             ),
@@ -196,6 +230,10 @@ class DrilldownNote extends StatelessWidget {
 abstract final class DrilldownText {
   /// Between the score, its bar and its caption.
   static const double headlineGap = AppSpacing.sm + AppSpacing.xxs;
+
+  /// The headline's bar: heavy enough to read as the score's own gauge
+  /// rather than a rule under it.
+  static const double headlineBar = 8;
 
   /// Above and below a figure row, and inside a note.
   static const double rowPad = AppSpacing.md + AppSpacing.xxs;
