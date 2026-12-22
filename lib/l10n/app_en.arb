@@ -584,6 +584,9 @@
   "settingsThemeSystem": "Match system",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
+  "settingsColors": "Color",
+  "settingsColorSafe": "Colorblind-friendly colors",
+  "settingsColorSafeDetail": "Blue and orange, with extra labels and shapes",
   "settingsUnits": "Units",
   "settingsUnitsImperial": "Imperial · mph, ft, lb",
   "settingsUnitsMetric": "Metric · km/h, cm, kg",
@@ -1327,6 +1330,8 @@
   "settingsUnitsMetricName": "Metric",
   "settingsUnitsMetricDetail": "km/h, cm, kg",
 
+  "stopwatchFaster": "Faster",
+  "stopwatchSlower": "Slower",
   "stopwatchGapToLast": "Gap to last lap",
   "stopwatchGapToBest": "Gap to personal best",
   "stopwatchBestLap": "Best lap",

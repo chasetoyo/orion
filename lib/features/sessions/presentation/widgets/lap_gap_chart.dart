@@ -136,7 +136,7 @@ class _LapRow extends StatelessWidget {
         ? palette.success
         : edge
         ? palette.inkMuted.withValues(alpha: 0.35)
-        : palette.accent;
+        : palette.dataNeutral;
 
     final String trailing = isBest
         ? strings.lapTimesLegendBest

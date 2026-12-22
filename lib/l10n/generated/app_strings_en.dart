@@ -1287,6 +1287,16 @@ class AppStringsEn extends AppStrings {
   String get settingsThemeDark => 'Dark';
 
   @override
+  String get settingsColors => 'Color';
+
+  @override
+  String get settingsColorSafe => 'Colorblind-friendly colors';
+
+  @override
+  String get settingsColorSafeDetail =>
+      'Blue and orange, with extra labels and shapes';
+
+  @override
   String get settingsUnits => 'Units';
 
   @override
@@ -2645,6 +2655,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsUnitsMetricDetail => 'km/h, cm, kg';
+
+  @override
+  String get stopwatchFaster => 'Faster';
+
+  @override
+  String get stopwatchSlower => 'Slower';
 
   @override
   String get stopwatchGapToLast => 'Gap to last lap';

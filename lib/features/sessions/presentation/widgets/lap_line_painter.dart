@@ -22,6 +22,7 @@ class LapLinePainter extends CustomPainter {
     required this.carColor,
     this.pointColors,
     this.closed = false,
+    this.widenSlower = false,
     this.maxGapS,
   });
 
@@ -34,6 +35,9 @@ class LapLinePainter extends CustomPainter {
   /// them is the stretch the line itself crosses; without it the loop shows a
   /// gap exactly there. An open in-lap has no such chord to draw.
   final bool closed;
+
+  /// Draws slower mini-sectors thicker, so they stand out without colour.
+  final bool widenSlower;
 
   /// Projected sample positions, normalised 0..1.
   final List<Offset> points;
@@ -63,6 +67,7 @@ class LapLinePainter extends CustomPainter {
 
   static const double _padding = 28;
   static const double _lineWidth = 4;
+  static const double _wideLineWidth = 8;
   static const double _carRadius = 8;
 
   @override
@@ -83,21 +88,25 @@ class LapLinePainter extends CustomPainter {
         continue;
       }
       final Color color;
+      double width = _lineWidth;
       if (overrides != null && i < overrides.length) {
         color = overrides[i];
       } else if (tones.isEmpty) {
         color = neutralColor;
       } else {
-        color = lineColorFor(
-          tones[miniSectorIndexForPoint[i].clamp(0, tones.length - 1)],
-        );
+        final MiniSectorTone tone =
+            tones[miniSectorIndexForPoint[i].clamp(0, tones.length - 1)];
+        color = lineColorFor(tone);
+        if (widenSlower && tone == MiniSectorTone.slower) {
+          width = _wideLineWidth;
+        }
       }
       canvas.drawLine(
         toCanvas(points[i]),
         toCanvas(points[(i + 1) % points.length]),
         Paint()
           ..color = color
-          ..strokeWidth = _lineWidth
+          ..strokeWidth = width
           ..strokeCap = StrokeCap.round,
       );
     }
@@ -129,6 +138,7 @@ class LapLinePainter extends CustomPainter {
       oldDelegate.liveElapsedS != liveElapsedS ||
       oldDelegate.tones != tones ||
       oldDelegate.closed != closed ||
+      oldDelegate.widenSlower != widenSlower ||
       oldDelegate.maxGapS != maxGapS ||
       !identical(oldDelegate.pointColors, pointColors);
 }
