@@ -1693,6 +1693,12 @@ abstract class AppStrings {
   /// **'Pick a track and layout from the Tracks tab to start timing laps.'**
   String get lapTimerEmptyBody;
 
+  /// No description provided for @lapTimerEmptyNoLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find your location. Try again, or pick a track from the Tracks tab.'**
+  String get lapTimerEmptyNoLocationBody;
+
   /// No description provided for @lapTimerNoStartLineTitle.
   ///
   /// In en, this message translates to:
@@ -1824,6 +1830,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Use nearest'**
   String get timerTrackUseNearest;
+
+  /// No description provided for @timerTrackNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find your location'**
+  String get timerTrackNoLocation;
 
   /// No description provided for @timerTrackBestLap.
   ///

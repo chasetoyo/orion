@@ -414,6 +414,7 @@
   "lapTimerEmptyTitle": "No track selected",
   "lapTimerEmptyLocate": "Find nearest track",
   "lapTimerEmptyBody": "Pick a track and layout from the Tracks tab to start timing laps.",
+  "lapTimerEmptyNoLocationBody": "Couldn't find your location. Try again, or pick a track from the Tracks tab.",
   "lapTimerNoStartLineTitle": "This layout can't be timed",
   "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
   "lapTimerStart": "Start session",
@@ -453,6 +454,7 @@
   "timerTrackSwitch": "Switch",
   "timerTrackSuggested": "Nearest track",
   "timerTrackUseNearest": "Use nearest",
+  "timerTrackNoLocation": "Couldn't find your location",
   "timerTrackBestLap": "Best lap",
 
   "timerFarTitle": "Location warning",

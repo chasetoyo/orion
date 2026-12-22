@@ -8,10 +8,10 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
+import '../../../core/units/position_fix.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/location/location_providers.dart';
-import '../../../services/location/location_service.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
@@ -25,6 +25,7 @@ import '../../settings/presentation/gps_source_settings_screen.dart';
 import '../../shell/presentation/widgets/tab_header.dart';
 import '../../shell/shell_tab.dart';
 import '../../tracks/application/location_access_controller.dart';
+import '../application/gps_preview.dart';
 import '../application/nearest_track.dart';
 import '../application/personal_best.dart';
 import '../application/selected_track_controller.dart';
@@ -52,6 +53,18 @@ class LapTimerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final SessionType sessionType = ref.watch(sessionTypeProvider);
     final bool circuit = sessionType.timesLaps;
+
+    // The position is read once and a miss is remembered, so a launch with no
+    // signal would never find the nearest track. The first live fix is proof
+    // that asking again can work.
+    ref.listen<bool>(
+      gpsPreviewProvider.select((AsyncValue<PositionFix> fix) => fix.hasValue),
+      (_, bool hasFix) {
+        if (hasFix && ref.read(currentPositionProvider).valueOrNull == null) {
+          ref.invalidate(currentPositionProvider);
+        }
+      },
+    );
 
     // No Scaffold of its own: the shell's owns the drawer the header opens, and
     // a nested one would swallow the request.
@@ -258,11 +271,10 @@ class _NoTrack extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
 
-    // Location is asked for here, where the driver can see what it buys,
-    // and only while asking can still change the answer.
-    final bool canAsk =
-        ref.watch(locationAvailabilityProvider).valueOrNull ==
-        LocationAvailability.denied;
+    // With a position there is always a closest track, so a missing one is
+    // worth another look: the request prompts, opens settings or just reads
+    // again, whichever can help.
+    final bool canAsk = ref.watch(currentPositionProvider).valueOrNull == null;
 
     // Offset by a share of the screen rather than centred: the page scrolls and
     // sits under the mode chooser, so true centring has nothing to centre in.
@@ -271,7 +283,9 @@ class _NoTrack extends ConsumerWidget {
       child: RlEmptyState(
         icon: Icons.timer_outlined,
         title: strings.lapTimerEmptyTitle,
-        message: strings.lapTimerEmptyBody,
+        message: canAsk
+            ? strings.lapTimerEmptyNoLocationBody
+            : strings.lapTimerEmptyBody,
         actionLabel: strings.tabTracks,
         onAction: () =>
             ref.read(shellTabProvider.notifier).select(ShellTab.tracks),

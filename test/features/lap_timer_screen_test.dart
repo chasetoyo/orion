@@ -495,6 +495,92 @@ void main() {
     expect(find.text('Nearest track'), findsOneWidget);
   });
 
+  group('with no location', () {
+    const GeoPoint pits = GeoPoint(latitude: 39.1, longitude: -77.9);
+    final StoredTrack summit = storedTrack(
+      id: 'summit',
+      name: 'Summit Point',
+      center: pits,
+      configs: <StoredTrackConfig>[_config()],
+    );
+
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(LapTimerScreen)));
+
+    void locate(WidgetTester tester) =>
+        (containerOf(tester).read(locationServiceProvider)
+                    as FakeLocationService)
+                .position =
+            pits;
+
+    testWidgets('use nearest keeps the picked track and says why', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(overrideTrack: summit));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Use nearest'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Summit Point'), findsOneWidget);
+      expect(find.text("Couldn't find your location"), findsOneWidget);
+      expect(
+        containerOf(tester).read(selectedTrackConfigIdProvider),
+        'summit-club',
+      );
+
+      // The next tap asks again rather than repeating the first answer.
+      locate(tester);
+      await tester.tap(find.text('Use nearest'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nearest track'), findsOneWidget);
+    });
+
+    testWidgets('deselecting explains itself and can look again', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(overrideTrack: summit));
+      await tester.pumpAndSettle();
+      await containerOf(
+        tester,
+      ).read(selectedTrackConfigIdProvider.notifier).clear();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining("Couldn't find your location"),
+        findsOneWidget,
+      );
+
+      locate(tester);
+      await tester.tap(find.text('Find nearest track'));
+      await tester.pumpAndSettle();
+      expect(find.text('Summit Point'), findsOneWidget);
+    });
+
+    testWidgets('the first GPS fix finds the nearest track by itself', (
+      WidgetTester tester,
+    ) async {
+      final StreamController<PositionFix> fixes =
+          StreamController<PositionFix>();
+      addTearDown(fixes.close);
+      await tester.pumpWidget(
+        _host(
+          withTrack: false,
+          catalogue: <StoredTrack>[summit],
+          fixes: fixes.stream,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('No track selected'), findsOneWidget);
+
+      locate(tester);
+      fixes.add(_fix);
+      await tester.pumpAndSettle();
+      expect(find.text('Summit Point'), findsOneWidget);
+    });
+  });
+
   testWidgets('tapping the track card opens the layout screen', (
     WidgetTester tester,
   ) async {

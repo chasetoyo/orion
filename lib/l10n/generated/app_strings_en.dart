@@ -922,6 +922,10 @@ class AppStringsEn extends AppStrings {
       'Pick a track and layout from the Tracks tab to start timing laps.';
 
   @override
+  String get lapTimerEmptyNoLocationBody =>
+      'Couldn\'t find your location. Try again, or pick a track from the Tracks tab.';
+
+  @override
   String get lapTimerNoStartLineTitle => 'This layout can\'t be timed';
 
   @override
@@ -998,6 +1002,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerTrackUseNearest => 'Use nearest';
+
+  @override
+  String get timerTrackNoLocation => 'Couldn\'t find your location';
 
   @override
   String get timerTrackBestLap => 'Best lap';
