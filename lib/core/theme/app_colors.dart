@@ -228,6 +228,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.errorWash,
     required this.errorInk,
     required this.glassFill,
+    required this.nativeGlassFill,
     required this.glassRim,
     required this.glassHighlight,
     required this.glassShadow,
@@ -294,6 +295,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     errorWash: AppColors.errorWash,
     errorInk: AppColors.errorInkLight,
     glassFill: Color(0x9EFFFFFF),
+    nativeGlassFill: Color(0x66FFFFFF),
     glassRim: Color(0x120B0F14),
     glassHighlight: Color(0x380B0F14),
     glassShadow: Color(0x1F0B0F14),
@@ -349,6 +351,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     errorWash: AppColors.errorWash,
     errorInk: AppColors.errorInkDark,
     glassFill: Color(0x7A222D3A),
+    nativeGlassFill: Color(0x66222D3A),
     glassRim: Color(0x12FFFFFF),
     glassHighlight: Color(0x38FFFFFF),
     glassShadow: Color(0x66000000),
@@ -537,6 +540,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Translucent so content scrolling beneath shows through the blur.
   final Color glassFill;
 
+  /// Behind the system's own glass on iOS 26+. Lighter than [glassFill],
+  /// because that material brings its own density; this only holds it to the
+  /// app's theme and stops it flipping tone as content scrolls beneath.
+  final Color nativeGlassFill;
+
   /// The 1px edge drawn inside glass chrome.
   final Color glassRim;
 
@@ -608,6 +616,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? errorWash,
     Color? errorInk,
     Color? glassFill,
+    Color? nativeGlassFill,
     Color? glassRim,
     Color? glassHighlight,
     Color? glassShadow,
@@ -655,6 +664,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       errorWash: errorWash ?? this.errorWash,
       errorInk: errorInk ?? this.errorInk,
       glassFill: glassFill ?? this.glassFill,
+      nativeGlassFill: nativeGlassFill ?? this.nativeGlassFill,
       glassRim: glassRim ?? this.glassRim,
       glassHighlight: glassHighlight ?? this.glassHighlight,
       glassShadow: glassShadow ?? this.glassShadow,
@@ -718,6 +728,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       errorWash: Color.lerp(errorWash, other.errorWash, t)!,
       errorInk: Color.lerp(errorInk, other.errorInk, t)!,
       glassFill: Color.lerp(glassFill, other.glassFill, t)!,
+      nativeGlassFill: Color.lerp(nativeGlassFill, other.nativeGlassFill, t)!,
       glassRim: Color.lerp(glassRim, other.glassRim, t)!,
       glassHighlight: Color.lerp(glassHighlight, other.glassHighlight, t)!,
       glassShadow: Color.lerp(glassShadow, other.glassShadow, t)!,

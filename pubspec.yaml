@@ -84,6 +84,12 @@ dependencies:
       ref: main
       path: packages/racebox_ble
 
+  # Apple's Liquid Glass on iOS 26+. Confined to lib/services/glass — nothing
+  # else imports it. Only RlGlass asks for it, and only on iOS 26+: it draws
+  # nothing on Android, so a widget taken from it directly disappears there.
+  # Building it needs Xcode 26 or later.
+  native_liquid_glass: ^0.3.2
+
   # Hands an exported file to the OS share sheet. Confined to
   # lib/services/export — nothing else imports it.
   share_plus: ^13.3.0
