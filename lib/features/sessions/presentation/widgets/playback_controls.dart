@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/geo_bounds.dart';
 import '../../../../core/units/geo_point.dart';
 import '../../../../l10n/generated/app_strings.dart';
@@ -10,6 +10,7 @@ import '../../../../services/links/link_providers.dart';
 import '../../../../services/maps/map_providers.dart';
 import '../../../../services/maps/map_tile_source.dart';
 import '../../../../widgets/rl_chip.dart';
+import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_map.dart';
 
 /// Playback rates a driver can cycle through. Real time comes first because
@@ -35,48 +36,94 @@ void setPlaybackRate(
   if (controller.isAnimating) controller.forward();
 }
 
-/// Speed and map toggles that sit under a replay's transport.
-class PlaybackOptions extends StatelessWidget {
-  const PlaybackOptions({
+/// The playback rate, cycled by tapping. Sits at the end of the transport row.
+class PlaybackSpeedChip extends StatelessWidget {
+  const PlaybackSpeedChip({
     required this.speed,
-    required this.onMap,
-    required this.onSpeedChanged,
-    required this.onMapChanged,
+    required this.onChanged,
     super.key,
   });
 
   final double speed;
-  final bool onMap;
-  final ValueChanged<double> onSpeedChanged;
-  final ValueChanged<bool> onMapChanged;
+  final ValueChanged<double> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    return Wrap(
-      spacing: AppSpacing.sm,
-      children: <Widget>[
-        Semantics(
-          label: strings.playbackSpeedLabel,
-          child: RlChip(
-            label: strings.playbackSpeed(_format(speed)),
-            selected: speed != playbackSpeeds.first,
-            onTap: () => onSpeedChanged(nextPlaybackSpeed(speed)),
-          ),
-        ),
-        RlChip(
-          label: strings.playbackMapToggle,
-          icon: Icons.map_outlined,
-          selected: onMap,
-          onTap: () => onMapChanged(!onMap),
-        ),
-      ],
+    return Semantics(
+      label: strings.playbackSpeedLabel,
+      child: RlChip(
+        label: strings.playbackSpeed(_format(speed)),
+        selected: speed != playbackSpeeds.first,
+        onTap: () => onChanged(nextPlaybackSpeed(speed)),
+      ),
     );
   }
 
   static String _format(double speed) => speed == speed.roundToDouble()
       ? speed.toInt().toString()
       : speed.toString();
+}
+
+/// Swaps the drawn outline for map tiles. Floats in the map card's top
+/// corner, so it reads as a property of the picture rather than of playback.
+class PlaybackMapToggle extends StatelessWidget {
+  const PlaybackMapToggle({
+    required this.onMap,
+    required this.onChanged,
+    super.key,
+  });
+
+  final bool onMap;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Semantics(
+      toggled: onMap,
+      child: RlIconButton(
+        icon: Icon(
+          Icons.map_outlined,
+          color: onMap ? palette.accent : palette.ink,
+        ),
+        semanticLabel: context.strings.playbackMapToggle,
+        onPressed: () => onChanged(!onMap),
+      ),
+    );
+  }
+}
+
+/// Fills the viewport so the map pans without fighting a page scroll.
+/// Below [minHeight] (a short phone at a large text size) the same layout
+/// scrolls instead, so nothing overflows.
+class PlaybackViewport extends StatelessWidget {
+  const PlaybackViewport({required this.builder, super.key});
+
+  static const double minHeight = 480;
+
+  /// Gets the height the layout has to fill.
+  final Widget Function(BuildContext context, double height) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          if (constraints.maxHeight >= minHeight) {
+            return builder(context, constraints.maxHeight);
+          }
+          return SingleChildScrollView(
+            child: SizedBox(
+              height: minHeight,
+              child: builder(context, minHeight),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// A route drawn over real map tiles. [painterFor] gets the route already in

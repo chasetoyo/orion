@@ -55,11 +55,24 @@ class PlaybackLanes extends ConsumerWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
+        // Each lane gives up plot height before the stack has to scroll, so
+        // a few channels fit on a short screen without moving anything.
+        final double chrome = _LaneBody.chromeHeight(
+          MediaQuery.textScalerOf(context),
+        );
+        final double fitted = constraints.hasBoundedHeight
+            ? constraints.maxHeight / channels.length - chrome
+            : _LaneBody.maxPlotHeight;
+        final double plotHeight = fitted.clamp(
+          _LaneBody.minPlotHeight,
+          _LaneBody.maxPlotHeight,
+        );
+        final bool overflows = fitted < _LaneBody.minPlotHeight;
         return Stack(
           children: <Widget>[
             ReorderableListView(
               shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
+              physics: overflows ? null : const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               padding: EdgeInsets.zero,
               onReorderStart: (_) => AppHaptics.action(),
@@ -85,6 +98,7 @@ class PlaybackLanes extends ConsumerWidget {
                     elapsedS: elapsedS,
                     gapS: gapS,
                     units: units,
+                    plotHeight: plotHeight,
                     now: _valueAt(values[channels[i].id]!, index, fraction),
                     onScrub: (double dx) => onScrub(dx / width),
                   ),
@@ -123,12 +137,14 @@ class _Lane extends StatelessWidget {
     required this.elapsedS,
     required this.gapS,
     required this.units,
+    required this.plotHeight,
     required this.now,
     required this.onScrub,
     super.key,
   });
 
   final int position;
+  final double plotHeight;
   final PlaybackChannel channel;
   final List<double?> values;
   final List<double> elapsedS;
@@ -156,6 +172,7 @@ class _Lane extends StatelessWidget {
           elapsedS: elapsedS,
           gapS: gapS,
           units: units,
+          plotHeight: plotHeight,
           now: now,
           onScrub: onScrub,
         ),
@@ -171,10 +188,25 @@ class _LaneBody extends StatelessWidget {
     required this.elapsedS,
     required this.gapS,
     required this.units,
+    required this.plotHeight,
     required this.now,
     required this.onScrub,
   });
 
+  static const double minPlotHeight = 28;
+  static const double maxPlotHeight = 44;
+  static const double _labelSize = 13;
+  static const double _labelLineHeight = 1.3;
+  static const double _padding = AppSpacing.xs + AppSpacing.xxs;
+
+  /// Everything in a lane but its plot: padding, label row, gap, divider.
+  static double chromeHeight(TextScaler scaler) =>
+      _padding * 2 +
+      scaler.scale(_labelSize) * _labelLineHeight +
+      AppSpacing.xxs +
+      1;
+
+  final double plotHeight;
   final PlaybackChannel channel;
   final List<double?> values;
   final List<double> elapsedS;
@@ -189,13 +221,11 @@ class _LaneBody extends StatelessWidget {
     final AppPalette palette = context.palette;
     final Color color = playbackChannelColor(palette, channel.id);
     final TextStyle small = context.typography.bodySmall!.copyWith(
-      fontSize: 13,
-      height: 1.3,
+      fontSize: _labelSize,
+      height: _labelLineHeight,
     );
     return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: AppSpacing.xs + AppSpacing.xxs,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: _padding),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: palette.surfaceRaised)),
       ),
@@ -227,10 +257,10 @@ class _LaneBody extends StatelessWidget {
                             .displayValue(now!, units)
                             .toStringAsFixed(playbackDecimals(channel)),
                   style: AppTypography.numeric(
-                    size: 13,
+                    size: _labelSize,
                     color: palette.ink,
                     weight: FontWeight.w400,
-                  ).copyWith(letterSpacing: 0, height: 1.3),
+                  ).copyWith(letterSpacing: 0, height: _labelLineHeight),
                   children: <InlineSpan>[
                     if (channel.unitFor(units).isNotEmpty)
                       TextSpan(
@@ -251,7 +281,7 @@ class _LaneBody extends StatelessWidget {
             onHorizontalDragUpdate: (DragUpdateDetails d) =>
                 onScrub(d.localPosition.dx),
             child: SizedBox(
-              height: 44,
+              height: plotHeight,
               child: CustomPaint(
                 painter: _LanePainter(
                   values: values,

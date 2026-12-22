@@ -10,6 +10,7 @@ import 'package:orion/features/sessions/application/playback_channels_controller
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -280,6 +281,30 @@ void main() {
       );
       // Speed is on by default, so there is something to draw immediately.
       expect(find.byType(PlaybackLanes), findsOneWidget);
+    });
+
+    testWidgets('fits a small phone without the page scrolling', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 667));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await seedWithObd(tester);
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(tester.takeException(), isNull);
+      // A page scroll would steal the map's pans.
+      expect(
+        find.ancestor(
+          of: find.byType(PlaybackLanes),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsNothing,
+      );
+      // The map toggle floats on the map; speed rides the transport row.
+      expect(find.byType(PlaybackMapToggle), findsOneWidget);
+      expect(find.byType(PlaybackSpeedChip), findsOneWidget);
     });
 
     testWidgets('scrubbing a lane moves the playhead', (

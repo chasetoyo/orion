@@ -275,126 +275,145 @@ class _ReplayState extends ConsumerState<_Replay>
         final double metresNow = _lerp(_metres, index, fraction);
         final Distance distance = Distance.fromMetres(metresNow);
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.md - AppSpacing.xxs,
-            AppSpacing.page,
-            AppSpacing.xxl,
-          ),
-          children: <Widget>[
-            _Map(
-              points: _points,
-              trace: trace,
-              gapS: _gapS,
-              overlay: overlay,
-              units: units,
-              index: index,
-              fraction: fraction,
-              onMap: _onMap,
+        return PlaybackViewport(
+          builder: (BuildContext context, double height) => Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.md - AppSpacing.xxs,
+              AppSpacing.page,
+              AppSpacing.md,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                RlPressable(
-                  onPressed: _togglePlayback,
-                  semanticLabel: _controller.isAnimating
-                      ? strings.lapPlaybackPause
-                      : strings.lapPlaybackPlay,
-                  highlightRadius: 20,
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: palette.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: RlGlyph(
-                      _controller.isAnimating ? RlGlyphs.pause : RlGlyphs.play,
-                      size: 14,
-                      color: palette.onAccent,
-                    ),
+                // The map takes whatever the lanes leave, so the page never
+                // scrolls and a pan on the map is only ever a pan.
+                Expanded(
+                  child: _Map(
+                    points: _points,
+                    trace: trace,
+                    gapS: _gapS,
+                    overlay: overlay,
+                    units: units,
+                    index: index,
+                    fraction: fraction,
+                    onMap: _onMap,
+                    onMapChanged: (bool onMap) =>
+                        setState(() => _onMap = onMap),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    children: <Widget>[
-                      DefaultTextStyle(
-                        style: AppTypography.numeric(
-                          size: 12,
-                          color: palette.inkMuted,
-                          weight: FontWeight.w400,
-                        ).copyWith(letterSpacing: 0),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: <Widget>[
-                            Text(_clock(liveS)),
-                            Text(
-                              '${NumberFormat.decimalPatternDigits(locale: strings.localeName, decimalDigits: 2).format(units == UnitSystem.imperial ? distance.miles : distance.kilometres)} ${units == UnitSystem.imperial ? strings.unitMilesShort : strings.unitKilometresShort}',
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: <Widget>[
+                    RlPressable(
+                      onPressed: _togglePlayback,
+                      semanticLabel: _controller.isAnimating
+                          ? strings.lapPlaybackPause
+                          : strings.lapPlaybackPlay,
+                      highlightRadius: 20,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: palette.accent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: RlGlyph(
+                          _controller.isAnimating
+                              ? RlGlyphs.pause
+                              : RlGlyphs.play,
+                          size: 14,
+                          color: palette.onAccent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        children: <Widget>[
+                          DefaultTextStyle(
+                            style: AppTypography.numeric(
+                              size: 12,
+                              color: palette.inkMuted,
+                              weight: FontWeight.w400,
+                            ).copyWith(letterSpacing: 0),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: <Widget>[
+                                Text(_clock(liveS)),
+                                Text(
+                                  '${NumberFormat.decimalPatternDigits(locale: strings.localeName, decimalDigits: 2).format(units == UnitSystem.imperial ? distance.miles : distance.kilometres)} ${units == UnitSystem.imperial ? strings.unitMilesShort : strings.unitKilometresShort}',
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        height: 28,
-                        child: OverflowBox(
-                          maxHeight: 36,
-                          child: RlScrubber(
-                            progress: _controller.value,
-                            onScrubStart: _controller.stop,
-                            onScrub: _scrubTo,
-                            onScrubEnd: () {},
-                            semanticLabel: strings.freeDriveReplayTimelineLabel,
                           ),
-                        ),
+                          SizedBox(
+                            height: 28,
+                            child: OverflowBox(
+                              maxHeight: 36,
+                              child: RlScrubber(
+                                progress: _controller.value,
+                                onScrubStart: _controller.stop,
+                                onScrub: _scrubTo,
+                                onScrubEnd: () {},
+                                semanticLabel:
+                                    strings.freeDriveReplayTimelineLabel,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    PlaybackSpeedChip(
+                      speed: _speed,
+                      onChanged: (double speed) => setState(() {
+                        _speed = speed;
+                        setPlaybackRate(_controller, _realTime(), speed);
+                      }),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                // Capped so the map keeps most of the height; the lanes shrink
+                // inside it before they scroll.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: height * 0.4),
+                  child: selected.isEmpty
+                      ? RlNotice(
+                          message: strings.lapPlaybackNoChannels,
+                          tone: RlNoticeTone.info,
+                        )
+                      : PlaybackLanes(
+                          channels: selected,
+                          values: trace.values,
+                          elapsedS: trace.elapsedS,
+                          gapS: _gapS,
+                          progress: _controller.value,
+                          index: index,
+                          fraction: fraction,
+                          onScrub: _scrubTo,
+                        ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                DefaultTextStyle(
+                  style: AppTypography.numeric(
+                    size: 11,
+                    color: palette.inkMuted,
+                    weight: FontWeight.w400,
+                  ).copyWith(letterSpacing: 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(_endClock(0)),
+                      Text(_endClock(totalS)),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            PlaybackOptions(
-              speed: _speed,
-              onMap: _onMap,
-              onSpeedChanged: (double speed) => setState(() {
-                _speed = speed;
-                setPlaybackRate(_controller, _realTime(), speed);
-              }),
-              onMapChanged: (bool onMap) => setState(() => _onMap = onMap),
-            ),
-            const SizedBox(height: AppSpacing.md - AppSpacing.xxs),
-            if (selected.isEmpty)
-              RlNotice(
-                message: strings.lapPlaybackNoChannels,
-                tone: RlNoticeTone.info,
-              )
-            else
-              PlaybackLanes(
-                channels: selected,
-                values: trace.values,
-                elapsedS: trace.elapsedS,
-                gapS: _gapS,
-                progress: _controller.value,
-                index: index,
-                fraction: fraction,
-                onScrub: _scrubTo,
-              ),
-            const SizedBox(height: AppSpacing.xs),
-            DefaultTextStyle(
-              style: AppTypography.numeric(
-                size: 11,
-                color: palette.inkMuted,
-                weight: FontWeight.w400,
-              ).copyWith(letterSpacing: 0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[Text(_endClock(0)), Text(_endClock(totalS))],
-              ),
-            ),
-          ],
+          ),
         );
       },
     );
@@ -428,9 +447,11 @@ class _Map extends StatelessWidget {
     required this.index,
     required this.fraction,
     required this.onMap,
+    required this.onMapChanged,
   });
 
   final bool onMap;
+  final ValueChanged<bool> onMapChanged;
   final List<Offset> points;
   final DriveTrace trace;
   final double gapS;
@@ -480,36 +501,38 @@ class _Map extends StatelessWidget {
           car: palette.accent,
         );
 
-    return SizedBox(
-      height: 300,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-        child: ColoredBox(
-          color: palette.surface,
-          child: Stack(
-            children: <Widget>[
-              Positioned.fill(
-                child: onMap
-                    ? PlaybackGroundMap(
-                        positions: trace.positions,
-                        // The legend sits along the bottom edge.
-                        controlsInset: overlay == null
-                            ? EdgeInsets.zero
-                            : const EdgeInsets.only(bottom: AppSpacing.xxl),
-                        painterFor: (List<Offset> screen) =>
-                            painter(screen, fit: false),
-                      )
-                    : CustomPaint(painter: painter(points, fit: true)),
+    return ClipRRect(
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+      child: ColoredBox(
+        color: palette.surface,
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: onMap
+                  ? PlaybackGroundMap(
+                      positions: trace.positions,
+                      // The legend sits along the bottom edge.
+                      controlsInset: overlay == null
+                          ? EdgeInsets.zero
+                          : const EdgeInsets.only(bottom: AppSpacing.xxl),
+                      painterFor: (List<Offset> screen) =>
+                          painter(screen, fit: false),
+                    )
+                  : CustomPaint(painter: painter(points, fit: true)),
+            ),
+            if (overlay case final PlaybackChannel channel)
+              Positioned(
+                left: AppSpacing.md,
+                right: AppSpacing.md,
+                bottom: AppSpacing.md - AppSpacing.xxs,
+                child: _Legend(channel: channel, peak: peak, units: units),
               ),
-              if (overlay case final PlaybackChannel channel)
-                Positioned(
-                  left: AppSpacing.md,
-                  right: AppSpacing.md,
-                  bottom: AppSpacing.md - AppSpacing.xxs,
-                  child: _Legend(channel: channel, peak: peak, units: units),
-                ),
-            ],
-          ),
+            Positioned(
+              top: AppSpacing.sm,
+              right: AppSpacing.sm,
+              child: PlaybackMapToggle(onMap: onMap, onChanged: onMapChanged),
+            ),
+          ],
         ),
       ),
     );
