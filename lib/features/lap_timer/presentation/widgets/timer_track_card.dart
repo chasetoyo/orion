@@ -11,6 +11,7 @@ import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../services/database/stored_track.dart';
+import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
@@ -111,14 +112,6 @@ class _Identity extends ConsumerWidget {
               if (timerTrack.isSuggestion) ...<Widget>[
                 const SizedBox(height: AppSpacing.xs),
                 RlChip.static(label: strings.timerTrackSuggested),
-              ] else ...<Widget>[
-                const SizedBox(height: AppSpacing.xs),
-                RlChip(
-                  label: strings.timerTrackUseNearest,
-                  icon: Icons.near_me_outlined,
-                  onTap: () =>
-                      ref.read(selectedTrackConfigIdProvider.notifier).clear(),
-                ),
               ],
               const SizedBox(height: AppSpacing.xxs),
               Text(
@@ -203,6 +196,30 @@ class TimerTrackHint extends StatelessWidget {
         style: context.typography.labelSmall?.copyWith(
           color: context.palette.inkFaint,
         ),
+      ),
+    );
+  }
+}
+
+/// Hands the timer back to the nearest track after a driver picked one.
+///
+/// Sits under the card rather than in it, so it reads as a way out of the
+/// choice instead of part of the track's identity.
+class TimerUseNearestLink extends ConsumerWidget {
+  const TimerUseNearestLink({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: RlButton(
+        label: context.strings.timerTrackUseNearest,
+        icon: Icons.near_me_outlined,
+        variant: RlButtonVariant.ghost,
+        size: RlButtonSize.compact,
+        expand: false,
+        onPressed: () =>
+            ref.read(selectedTrackConfigIdProvider.notifier).clear(),
       ),
     );
   }

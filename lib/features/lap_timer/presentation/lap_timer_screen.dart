@@ -311,6 +311,10 @@ class _TrackReady extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         ),
         TimerTrackCard(timerTrack: timerTrack),
+        if (!timerTrack.isSuggestion) ...<Widget>[
+          const SizedBox(height: AppSpacing.xs),
+          const TimerUseNearestLink(),
+        ],
         if (nearby != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           TrackSwitchNudge(nearby: nearby),
