@@ -227,7 +227,7 @@ class TimerUseNearestLink extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: Alignment.centerRight,
       child: RlButton(
         label: context.strings.timerTrackUseNearest,
         icon: Icons.near_me_outlined,
