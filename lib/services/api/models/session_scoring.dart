@@ -76,10 +76,12 @@ enum SessionScore {
 /// is that it stopped. Every null carries one of these, and the UI shows the
 /// reason rather than a dash.
 enum ScoreReason {
-  /// No laps at all — the defining shape of a free drive, not a defect.
-  /// **Deliberately distinct from [insufficientLaps]**, which is a circuit
-  /// session that went wrong; the summary branches on exactly this to decide
-  /// whether it is drawing a scorecard or a free-drive card.
+  /// A free drive, which is measured and never scored.
+  notScoredFreeDrive('not_scored_free_drive'),
+
+  /// No laps at all. How a free drive was reported before
+  /// [notScoredFreeDrive]. **Deliberately distinct from [insufficientLaps]**,
+  /// which is a circuit session that went wrong.
   noLaps('no_laps'),
 
   /// Too few clean laps. Consistency and Execution need 3, Improvement 4.
@@ -154,13 +156,26 @@ class ScoreReasons {
 
   bool get isEmpty => _raw.isEmpty;
 
-  /// Whether this session recorded no laps at all — a free drive, which gets
-  /// its own card rather than a scorecard with three empty slots.
+  /// These reasons with the overall's brought up to date from the session
+  /// list, which carries only that one. A null [reason] beside a missing
+  /// [overall] is an older Perseus saying nothing, so what is known stays.
+  ScoreReasons withOverall({double? overall, String? reason}) {
+    if (overall == null && reason == null) return this;
+    return ScoreReasons(<String, String>{
+      for (final MapEntry<String, String> e in _raw.entries)
+        if (e.key != SessionScore.overall.jsonKey) e.key: e.value,
+      SessionScore.overall.jsonKey: ?reason,
+    });
+  }
+
+  /// Whether this is a free drive, which gets its own card rather than a
+  /// scorecard of empty slots.
   ///
-  /// Read off Pace because Pace, Consistency and Improvement all carry
-  /// [ScoreReason.noLaps] together; any one of them would answer the same
-  /// question, and Pace is the one the summary leads with.
-  bool get isFreeDrive => reasonFor(SessionScore.pace) == ScoreReason.noLaps;
+  /// The list only sends the overall's reason, so that is read first. Pace
+  /// covers summaries from before [ScoreReason.notScoredFreeDrive].
+  bool get isFreeDrive =>
+      reasonFor(SessionScore.overall) == ScoreReason.notScoredFreeDrive ||
+      reasonFor(SessionScore.pace) == ScoreReason.noLaps;
 
   @override
   bool operator ==(Object other) =>

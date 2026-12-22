@@ -291,8 +291,7 @@ void main() {
     // The route, drawn from the trace, stands in for a layout outline.
     expect(find.byType(DriveRouteMark), findsOneWidget);
     // Distance leads; duration, average moving and top speed follow. No
-    // scorecard: four score slots with three empty is exactly what `no_laps`
-    // exists to avoid.
+    // scorecard: a free drive is never scored.
     expect(find.text('driven'), findsOneWidget);
     expect(find.text('Avg moving'), findsOneWidget);
     expect(find.byType(ScoreSummaryCard), findsNothing);

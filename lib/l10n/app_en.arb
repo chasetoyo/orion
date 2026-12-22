@@ -233,6 +233,8 @@
 
   "sessionsUnknownTrack": "Unknown track",
   "sessionsScoring": "Scoring…",
+  "sessionsLowConfidence": "Low confidence",
+  "sessionsNotEnoughData": "Not enough data",
   "sessionsScoringStalled": "Not scored",
   "@sessionsScoringStalled": {
     "description": "The sessions list's stand-in for a score when the server has given up scoring that session. The summary screen carries the explanation."
@@ -841,7 +843,7 @@
   "scoresInfoBody": "What each score measures.",
   "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",
   "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
-  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.",
+  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.",
   "scoresInfoExecutionBody": "How much of your own best driving you put on a single lap. 10 means your best lap matches your best sectors combined.",
   "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
 

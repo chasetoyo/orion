@@ -195,7 +195,7 @@ class _SummaryBody extends ConsumerWidget {
               ],
               switch (summary) {
                 null => _Unscored(session: session),
-                // Decided by the server's own `no_laps` reason rather than
+                // Decided by the server's own reason rather than
                 // the session type: the reason is what the scorer actually
                 // concluded, and a session recorded before the type column
                 // existed still has one.

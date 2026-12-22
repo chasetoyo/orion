@@ -10,6 +10,7 @@ import 'package:orion/features/shell/presentation/widgets/tab_header.dart';
 import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
+import 'package:orion/services/api/models/session_scoring.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
@@ -194,6 +195,40 @@ void main() {
       // Both have no summary; only the one the server gave up on says so.
       expect(find.text('Scoring…'), findsOneWidget);
       expect(find.text('Not scored'), findsOneWidget);
+    });
+
+    testWidgets('an analysed session with no score says why', (
+      WidgetTester tester,
+    ) async {
+      _tall(tester);
+      StoredSession unscored(String id, String? reason) => storedSession(
+        id: id,
+        startedAt: DateTime.utc(2026, 7, 20),
+        summary: StoredSessionSummary(
+          bestLapMs: 88412,
+          scoreReasons: ScoreReasons(<String, String>{
+            'score_overall': ?reason,
+          }),
+        ),
+      );
+      await tester.pumpWidget(
+        _host(
+          sessions: <StoredSession>[
+            unscored('low', 'low_confidence'),
+            unscored('none', 'no_subscores'),
+            unscored('new', 'a_new_reason'),
+            unscored('older-server', null),
+            // Says free drive even where the type did not come through.
+            unscored('free', 'not_scored_free_drive'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Low confidence'), findsOneWidget);
+      expect(find.text('Not enough data'), findsOneWidget);
+      expect(find.text('Not scored'), findsNWidgets(2));
+      expect(find.text('Scoring…'), findsNothing);
     });
 
     testWidgets('a free drive never shows a scoring state', (

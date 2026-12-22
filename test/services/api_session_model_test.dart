@@ -128,7 +128,7 @@ void main() {
       expect(value.scoreReasons.hasReasonFor(SessionScore.control), isTrue);
     });
 
-    test('no_laps identifies a free drive, apart from a short session', () {
+    test('the reasons identify a free drive, apart from a short session', () {
       final ApiSessionSummary free = ApiSessionSummary.fromJson(
         freeDriveSummaryJson(),
       );
@@ -139,7 +139,13 @@ void main() {
         ),
       );
 
+      // Summaries scored before free drives had a reason of their own.
+      const ScoreReasons older = ScoreReasons(<String, String>{
+        'score_pace': 'no_laps',
+      });
+
       expect(free.isFreeDrive, isTrue);
+      expect(older.isFreeDrive, isTrue);
       expect(short.isFreeDrive, isFalse);
     });
 

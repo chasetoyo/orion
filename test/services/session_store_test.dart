@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/api_track.dart';
+import 'package:orion/services/api/models/session_scoring.dart';
 import 'package:orion/services/database/drift/app_database.dart';
 import 'package:orion/services/database/drift/drift_session_store.dart';
 import 'package:orion/services/database/drift/drift_track_store.dart';
@@ -354,6 +355,44 @@ void main() {
       expect(stored.scoreConsistency, 7.9);
       expect(stored.paceReferenceMs, 86_300);
       expect(stored.cornerCount, 11);
+    });
+
+    test('keeps the overall reason in step, and the others alone', () async {
+      Future<ScoreReasons> sync(Map<String, Object?> brief) async {
+        await store.upsertSessions(<ApiSession>[
+          ApiSession.fromJson(sessionJson(summary: brief)),
+        ]);
+        return (await store.sessionById(sessionId))!.summary!.scoreReasons;
+      }
+
+      final Map<String, Object?> withheld = summaryBriefJson(
+        scoreOverall: null,
+        scoreOverallReason: 'low_confidence',
+      );
+
+      // A row cached before the list sent a reason picks it up.
+      await sync(summaryBriefJson(scoreOverall: null));
+      expect(
+        (await sync(withheld)).reasonFor(SessionScore.overall),
+        ScoreReason.lowConfidence,
+      );
+
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(
+          summaryJson(
+            scoreReasons: <String, String>{'score_pace': 'no_reference'},
+          ),
+        ),
+      );
+      final ScoreReasons both = await sync(withheld);
+      expect(both.reasonFor(SessionScore.overall), ScoreReason.lowConfidence);
+      expect(both.reasonFor(SessionScore.pace), ScoreReason.noReference);
+
+      // Scored now, so nothing is left to explain.
+      final ScoreReasons scored = await sync(summaryBriefJson());
+      expect(scored.hasReasonFor(SessionScore.overall), isFalse);
+      expect(scored.reasonFor(SessionScore.pace), ScoreReason.noReference);
     });
 
     test('a later detailed fetch upgrades a projection in place', () async {

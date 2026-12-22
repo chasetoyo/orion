@@ -1129,6 +1129,18 @@ abstract class AppStrings {
   /// **'Scoring…'**
   String get sessionsScoring;
 
+  /// No description provided for @sessionsLowConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence'**
+  String get sessionsLowConfidence;
+
+  /// No description provided for @sessionsNotEnoughData.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough data'**
+  String get sessionsNotEnoughData;
+
   /// The sessions list's stand-in for a score when the server has given up scoring that session. The summary screen carries the explanation.
   ///
   /// In en, this message translates to:
@@ -3268,7 +3280,7 @@ abstract class AppStrings {
   /// No description provided for @scoresInfoControlBody.
   ///
   /// In en, this message translates to:
-  /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.'**
+  /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.'**
   String get scoresInfoControlBody;
 
   /// No description provided for @scoresInfoExecutionBody.

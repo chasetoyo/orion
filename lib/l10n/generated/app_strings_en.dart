@@ -580,6 +580,12 @@ class AppStringsEn extends AppStrings {
   String get sessionsScoring => 'Scoring…';
 
   @override
+  String get sessionsLowConfidence => 'Low confidence';
+
+  @override
+  String get sessionsNotEnoughData => 'Not enough data';
+
+  @override
   String get sessionsScoringStalled => 'Not scored';
 
   @override
@@ -1796,7 +1802,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoresInfoControlBody =>
-      'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.';
+      'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.';
 
   @override
   String get scoresInfoExecutionBody =>

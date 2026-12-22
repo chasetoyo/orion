@@ -10,6 +10,7 @@ import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_session.dart';
+import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/recorded_session.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_chip.dart';
@@ -19,6 +20,7 @@ import '../../../../widgets/rl_score_chip.dart';
 import '../../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
+import '../../application/score_display.dart';
 import '../../application/session_filters.dart';
 import '../../application/session_listing.dart';
 
@@ -295,17 +297,23 @@ class _Status extends StatelessWidget {
         );
 
       case SyncedSessionListing(:final StoredSession session):
-        // A drive with no laps is never scored, so it has nothing to wait for
-        // and nothing to show here; its discipline is already the title.
-        if (!session.timesLaps) return const SizedBox.shrink();
-        // A session with no summary yet reads as "scoring" rather than a
-        // zero — Perseus computes summaries asynchronously, and a session
-        // this sync just learned about may not have one yet.
-        if (session.summary?.scoreOverall case final double score) {
+        final StoredSessionSummary? summary = session.summary;
+        // A free drive is never scored, so it has nothing to wait for and
+        // nothing to show here; its discipline is already the title.
+        if (!session.timesLaps ||
+            summary?.scoreReasons.reasonFor(SessionScore.overall) ==
+                ScoreReason.notScoredFreeDrive) {
+          return const SizedBox.shrink();
+        }
+        if (summary?.scoreOverall case final double score) {
           return RlScoreChip(score: score);
         }
         return Text(
-          session.analysisStalled
+          // Only a session with no summary is still being scored. One with a
+          // summary and no overall is finished, and the server says why.
+          summary != null
+              ? ScoreDisplay.cardReason(summary.scoreReasons, strings)
+              : session.analysisStalled
               ? strings.sessionsScoringStalled
               : strings.sessionsScoring,
           style: context.typography.bodySmall,
