@@ -54,8 +54,8 @@ class LapTimerScreen extends ConsumerWidget {
     final SessionType sessionType = ref.watch(sessionTypeProvider);
     final bool circuit = sessionType.timesLaps;
 
-    // The position is read once and a miss is remembered, so a launch with no
-    // signal would never find the nearest track. The first live fix is proof
+    // A missed position is remembered until the next resume, so a launch with
+    // no signal would sit without a nearest track. The first live fix is proof
     // that asking again can work.
     ref.listen<bool>(
       gpsPreviewProvider.select((AsyncValue<PositionFix> fix) => fix.hasValue),
@@ -325,14 +325,9 @@ class _TrackReady extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         ),
         TimerTrackCard(timerTrack: timerTrack),
-        // One or the other: both lead to the nearest track, and the nudge names
-        // it.
         if (nearby != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           TrackSwitchNudge(nearby: nearby),
-        ] else if (!timerTrack.isSuggestion) ...<Widget>[
-          const SizedBox(height: AppSpacing.xs),
-          const TimerUseNearestLink(),
         ],
         const SizedBox(height: AppSpacing.lg),
         RlSectionHeader(label: strings.timerReadySection),

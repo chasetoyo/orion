@@ -453,8 +453,6 @@
   },
   "timerTrackSwitch": "Switch",
   "timerTrackSuggested": "Nearest track",
-  "timerTrackUseNearest": "Use nearest",
-  "timerTrackNoLocation": "Couldn't find your location",
   "timerTrackBestLap": "Best lap",
 
   "timerFarTitle": "Location warning",

@@ -19,6 +19,9 @@ class GeolocatorLocationService implements LocationService {
     timeLimit: Duration(seconds: 10),
   );
 
+  /// How old a cached position can be and still say where the driver is now.
+  static const Duration _cacheLifetime = Duration(minutes: 5);
+
   /// Metres per second to miles per hour. Geolocator reports SI; the API and
   /// the backend's scoring both work in mph.
   static const double _mphPerMetrePerSecond = 2.236936;
@@ -41,13 +44,18 @@ class GeolocatorLocationService implements LocationService {
 
   @override
   Future<GeoPoint?> current() async {
+    geo.Position? cached;
     try {
       if (!(await availability()).isGranted) return null;
 
       // A recent cached fix is worth more than a fresh one here: it is instant,
       // costs no battery, and the answer barely differs at this scale.
-      final geo.Position? cached = await geo.Geolocator.getLastKnownPosition();
-      if (cached != null) return _toGeoPoint(cached);
+      // Only a recent one, though: an old one is wherever the last drive ended.
+      cached = await geo.Geolocator.getLastKnownPosition();
+      if (cached != null &&
+          DateTime.now().difference(cached.timestamp) < _cacheLifetime) {
+        return _toGeoPoint(cached);
+      }
 
       return _toGeoPoint(
         await geo.Geolocator.getCurrentPosition(
@@ -56,9 +64,10 @@ class GeolocatorLocationService implements LocationService {
       );
     } catch (error) {
       // Timeouts, a revoked permission mid-call, an emulator with no fix. None
-      // of it is worth surfacing — the list just sorts alphabetically instead.
+      // of it is worth surfacing: an old position is still a fair guess, and
+      // without one the list just sorts alphabetically instead.
       debugPrint('Orion: could not read device location: $error');
-      return null;
+      return cached == null ? null : _toGeoPoint(cached);
     }
   }
 

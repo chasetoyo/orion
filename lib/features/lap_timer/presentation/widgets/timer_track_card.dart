@@ -11,10 +11,7 @@ import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../services/database/stored_track.dart';
-import '../../../../services/location/location_providers.dart';
-import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_glyph.dart';
-import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
 import '../../../settings/application/units_controller.dart';
@@ -215,68 +212,6 @@ class TimerTrackHint extends StatelessWidget {
           color: context.palette.inkFaint,
         ),
       ),
-    );
-  }
-}
-
-/// Hands the timer back to the nearest track after a driver picked one.
-///
-/// Sits under the card rather than in it, so it reads as a way out of the
-/// choice instead of part of the track's identity.
-class TimerUseNearestLink extends ConsumerStatefulWidget {
-  const TimerUseNearestLink({super.key});
-
-  @override
-  ConsumerState<TimerUseNearestLink> createState() =>
-      _TimerUseNearestLinkState();
-}
-
-class _TimerUseNearestLinkState extends ConsumerState<TimerUseNearestLink> {
-  bool _looking = false;
-  bool _failed = false;
-
-  /// Lets go of the picked track only once there is a nearest one to take its
-  /// place. Without a position there is none, and the driver would lose the
-  /// track they had.
-  Future<void> _useNearest() async {
-    setState(() {
-      _looking = true;
-      _failed = false;
-    });
-    if (ref.read(currentPositionProvider).valueOrNull == null) {
-      ref.invalidate(currentPositionProvider);
-    }
-    await ref.read(currentPositionProvider.future);
-    if (!mounted) return;
-
-    final bool found =
-        ref.read(closestTrackProvider)?.track.defaultConfig != null;
-    setState(() {
-      _looking = false;
-      _failed = !found;
-    });
-    if (found) await ref.read(selectedTrackConfigIdProvider.notifier).clear();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        RlButton(
-          label: context.strings.timerTrackUseNearest,
-          icon: Icons.near_me_outlined,
-          variant: RlButtonVariant.ghost,
-          size: RlButtonSize.compact,
-          expand: false,
-          isBusy: _looking,
-          onPressed: _useNearest,
-        ),
-        if (_failed) ...<Widget>[
-          const SizedBox(height: AppSpacing.xs),
-          RlNotice(message: context.strings.timerTrackNoLocation),
-        ],
-      ],
     );
   }
 }

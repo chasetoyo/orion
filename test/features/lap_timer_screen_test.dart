@@ -467,55 +467,46 @@ void main() {
     );
   });
 
-  testWidgets('a hand-picked track can go back to the nearest one', (
+  testWidgets('coming back to the app offers the track driven to', (
     WidgetTester tester,
   ) async {
-    const GeoPoint pits = GeoPoint(latitude: 39.1, longitude: -77.9);
-    await tester.pumpWidget(
-      _host(
-        overrideTrack: storedTrack(
-          id: 'summit',
-          name: 'Summit Point',
-          center: pits,
-          configs: <StoredTrackConfig>[_config()],
-        ),
-        here: pits,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Use nearest'));
-    await tester.pumpAndSettle();
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    expect(container.read(selectedTrackConfigIdProvider), isNull);
-    expect(find.text('Use nearest'), findsNothing);
-    expect(find.text('Nearest track'), findsOneWidget);
-  });
-
-  testWidgets('at another track, only the offer to switch is shown', (
-    WidgetTester tester,
-  ) async {
-    const GeoPoint here = GeoPoint(latitude: 20.87, longitude: -156.45);
+    const GeoPoint home = GeoPoint(latitude: 21.3, longitude: -157.85);
+    const GeoPoint pits = GeoPoint(latitude: 20.87, longitude: -156.45);
     await tester.pumpWidget(
       _host(
         catalogue: <StoredTrack>[
           storedTrack(
             id: 'puunene',
             name: 'Puunene',
-            center: here,
+            center: pits,
             configs: <StoredTrackConfig>[_config(trackId: 'puunene')],
           ),
         ],
-        here: here,
+        here: home,
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text("You're at Puunene"), findsNothing);
+
+    (ProviderScope.containerOf(
+                  tester.element(find.byType(LapTimerScreen)),
+                ).read(locationServiceProvider)
+                as FakeLocationService)
+            .position =
+        pits;
+    for (final AppLifecycleState state in <AppLifecycleState>[
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
 
     expect(find.text("You're at Puunene"), findsOneWidget);
-    expect(find.text('Use nearest'), findsNothing);
   });
 
   group('with no location', () {
@@ -535,29 +526,6 @@ void main() {
                     as FakeLocationService)
                 .position =
             pits;
-
-    testWidgets('use nearest keeps the picked track and says why', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(_host(overrideTrack: summit));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Use nearest'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Summit Point'), findsOneWidget);
-      expect(find.text("Couldn't find your location"), findsOneWidget);
-      expect(
-        containerOf(tester).read(selectedTrackConfigIdProvider),
-        'summit-club',
-      );
-
-      // The next tap asks again rather than repeating the first answer.
-      locate(tester);
-      await tester.tap(find.text('Use nearest'));
-      await tester.pumpAndSettle();
-      expect(find.text('Nearest track'), findsOneWidget);
-    });
 
     testWidgets('deselecting explains itself and can look again', (
       WidgetTester tester,
