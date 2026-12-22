@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/units/position_fix.dart';
@@ -20,7 +23,16 @@ import 'session_recorder.dart';
 ///
 /// `autoDispose` so the radio is released the moment nothing is watching: this
 /// wakes the phone's GNSS, which is not something to leave running because a
-/// tab happens to exist in an `IndexedStack`.
+/// tab happens to exist in an `IndexedStack`. That only works while everything
+/// between here and the screen is `autoDispose` too, and while the timer stops
+/// watching when it is covered.
+///
+/// **The phone's receiver also stops when the app is hidden.** The stream
+/// carries the background flags a recording needs, so left alone it would keep
+/// tracking a driver who had only pocketed the phone. The preview shares those
+/// settings rather than asking for weaker ones: geolocator hands every caller
+/// the stream that is already open, so a session started over a foreground-only
+/// preview would record foreground-only and lose its laps at screen lock.
 ///
 /// **Rides a standby link; never opens one.** [BluetoothService.raceBoxFixes]
 /// will scan and connect on its own when there is nothing to ride, and that
@@ -49,28 +61,52 @@ import 'session_recorder.dart';
 /// without this the provider kept its old subscription — dead the moment the
 /// stream ended — and `whenOrNull(data: ...)` in `session_readiness.dart` kept
 /// answering with the fix that was live right before the disconnect, forever.
-final AutoDisposeStreamProvider<PositionFix> gpsPreviewProvider =
-    StreamProvider.autoDispose<PositionFix>((Ref ref) {
-      final LapTimerPhase phase = ref.watch(
-        sessionRecorderProvider.select((LapTimerState state) => state.phase),
-      );
-      if (phase.isRecording) return const Stream<PositionFix>.empty();
+final AutoDisposeStreamProvider<PositionFix>
+gpsPreviewProvider = StreamProvider.autoDispose<PositionFix>((Ref ref) {
+  final LapTimerPhase phase = ref.watch(
+    sessionRecorderProvider.select((LapTimerState state) => state.phase),
+  );
+  if (phase.isRecording) return const Stream<PositionFix>.empty();
 
-      final String? raceBoxId = ref.watch(activeRaceBoxIdProvider);
-      if (raceBoxId != null) {
-        final DeviceLinkState? link = ref.watch(
-          deviceLinkStatesProvider.select(
-            (AsyncValue<Map<String, DeviceLinkState>> links) =>
-                links.valueOrNull?[raceBoxId],
-          ),
-        );
-        if (link != DeviceLinkState.connected) {
-          return const Stream<PositionFix>.empty();
-        }
-      }
+  final String? raceBoxId = ref.watch(activeRaceBoxIdProvider);
+  if (raceBoxId != null) {
+    final DeviceLinkState? link = ref.watch(
+      deviceLinkStatesProvider.select(
+        (AsyncValue<Map<String, DeviceLinkState>> links) =>
+            links.valueOrNull?[raceBoxId],
+      ),
+    );
+    if (link != DeviceLinkState.connected) {
+      return const Stream<PositionFix>.empty();
+    }
+  } else {
+    // Invalidating cancels the stream there and then. A watched flag would
+    // wait for the next frame, and a hidden app does not draw one.
+    final AppLifecycleListener listener = AppLifecycleListener(
+      onHide: ref.invalidateSelf,
+      onShow: ref.invalidateSelf,
+    );
+    ref.onDispose(listener.dispose);
+    final AppLifecycleState? app = WidgetsBinding.instance.lifecycleState;
+    if (app == AppLifecycleState.hidden || app == AppLifecycleState.paused) {
+      return const Stream<PositionFix>.empty();
+    }
+  }
 
-      return ref.watch(telemetrySourceProvider).watch();
-    }, name: 'gpsPreview');
+  // Piped through a controller so disposal really cancels. Riverpod keeps a
+  // provider's own subscription open until its first value, so leaving the
+  // tab indoors, before any fix, would leave the GPS searching.
+  final StreamController<PositionFix> fixes = StreamController<PositionFix>();
+  final StreamSubscription<PositionFix> source = ref
+      .watch(telemetrySourceProvider)
+      .watch()
+      .listen(fixes.add, onError: fixes.addError, onDone: fixes.close);
+  ref.onDispose(() {
+    unawaited(source.cancel());
+    unawaited(fixes.close());
+  });
+  return fixes.stream;
+}, name: 'gpsPreview');
 
 /// The kind of source the preview is coming from, so a tile can say whether it
 /// is describing a logger or the handset.

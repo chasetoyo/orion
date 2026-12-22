@@ -89,6 +89,7 @@ Widget _host({
   ScriptedHttpService? http,
   bool hasFix = true,
   Stream<PositionFix>? fixes,
+  Stream<PositionFix>? phoneFixes,
   String? pairedObdAdapter,
   String? pairedRaceBox,
   GpsSourcePreference? gpsSourcePreference,
@@ -141,7 +142,11 @@ Widget _host({
       ),
       sessionStoreProvider.overrideWithValue(FakeSessionStore(history)),
       locationServiceProvider.overrideWithValue(
-        FakeLocationService(state: availability, position: here),
+        FakeLocationService(
+          state: availability,
+          position: here,
+          fixes: phoneFixes,
+        ),
       ),
       httpServiceProvider.overrideWithValue(
         http ?? ScriptedHttpService(<Object?>[]),
@@ -150,13 +155,15 @@ Widget _host({
       // Without this the link-state stream reaches a platform channel and
       // the readiness tiles never resolve.
       bluetoothServiceProvider.overrideWithValue(bluetooth),
-      gpsPreviewProvider.overrideWith(
-        (Ref ref) =>
-            fixes ??
-            (hasFix
-                ? Stream<PositionFix>.value(_fix)
-                : const Stream<PositionFix>.empty()),
-      ),
+      // [phoneFixes] is for the tests about the real preview's lifetime.
+      if (phoneFixes == null)
+        gpsPreviewProvider.overrideWith(
+          (Ref ref) =>
+              fixes ??
+              (hasFix
+                  ? Stream<PositionFix>.value(_fix)
+                  : const Stream<PositionFix>.empty()),
+        ),
       keyValueStoreProvider.overrideWithValue(keyValueStore),
     ],
     child: MaterialApp(
@@ -569,6 +576,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(StopwatchScreen, skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('GPS runs only while the timer is what is on screen', (
+    WidgetTester tester,
+  ) async {
+    // The complaint: browsing laps lit the GPS radio, because the shell keeps
+    // this screen built behind every other tab and route.
+    final StreamController<PositionFix> fixes =
+        StreamController<PositionFix>.broadcast();
+    addTearDown(fixes.close);
+    // Not pumpAndSettle: the tile animates for as long as it has no fix.
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+    }
+
+    await tester.pumpWidget(_host(phoneFixes: fixes.stream));
+    await settle();
+    expect(fixes.hasListener, isTrue);
+
+    final BuildContext context = tester.element(find.byType(LapTimerScreen));
+    // Left before any fix has arrived, which is the case indoors.
+    final ShellTabController tabs = ProviderScope.containerOf(
+      context,
+    ).read(shellTabProvider.notifier)..select(ShellTab.sessions);
+    await settle();
+    expect(fixes.hasListener, isFalse);
+
+    tabs.select(ShellTab.lapTimer);
+    await settle();
+    expect(fixes.hasListener, isTrue);
+
+    // A session summary opens over the timer without changing tab.
+    unawaited(
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const SizedBox())),
+    );
+    await settle();
+    expect(fixes.hasListener, isFalse);
+
+    await tester.binding.handlePopRoute();
+    await settle();
+    expect(fixes.hasListener, isTrue);
   });
 
   testWidgets('a logger that will not answer offers the phone instead', (

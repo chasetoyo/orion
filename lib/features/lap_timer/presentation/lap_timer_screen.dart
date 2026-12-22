@@ -194,18 +194,20 @@ class _Footer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final SessionType sessionType = ref.watch(sessionTypeProvider);
-    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
 
     if (!sessionType.timesLaps) {
-      return _UntimedStartFooter(
-        sessionType: sessionType,
-        readiness: readiness,
+      return _WhileOnScreen(
+        builder: (SessionReadiness readiness) =>
+            _UntimedStartFooter(sessionType: sessionType, readiness: readiness),
       );
     }
 
     final TimerTrack? track = ref.watch(timerTrackProvider).valueOrNull;
     if (track == null) return const SizedBox.shrink();
-    return _StartFooter(timerTrack: track, readiness: readiness);
+    return _WhileOnScreen(
+      builder: (SessionReadiness readiness) =>
+          _StartFooter(timerTrack: track, readiness: readiness),
+    );
   }
 }
 
@@ -295,7 +297,6 @@ class _TrackReady extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final SelectedTrack track = timerTrack.track;
     final NearbyTrack? nearby = ref.watch(trackSwitchSuggestionProvider);
-    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
 
     // Warms the all-time reference lap while the driver is still looking at
     // this screen, so it's already cached by the time Start is pressed. Only
@@ -321,7 +322,7 @@ class _TrackReady extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.lg),
         RlSectionHeader(label: strings.timerReadySection),
-        _ReadyRow(readiness: readiness),
+        const _ReadyRow(),
         if (!track.canTimeLaps) ...<Widget>[
           const SizedBox(height: AppSpacing.xl),
           _InlineExplainer(
@@ -347,7 +348,6 @@ class _UntimedBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -358,7 +358,7 @@ class _UntimedBody extends ConsumerWidget {
           label: strings.timerReadySection,
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         ),
-        _ReadyRow(readiness: readiness),
+        const _ReadyRow(),
       ],
     );
   }
@@ -466,11 +466,40 @@ Future<void> _openSlot(BuildContext context, ReadySlot slot) async {
   });
 }
 
+/// Readiness, watched only while the timer is what the driver is looking at.
+///
+/// Watching it runs the phone's GPS, and this screen stays built behind the
+/// other tabs and under every route pushed over it. Covered, it keeps showing
+/// the last answer instead of unmounting: a sheet leaves the screen visible,
+/// and the start flow needs the footer's context to survive one.
+class _WhileOnScreen extends ConsumerStatefulWidget {
+  const _WhileOnScreen({required this.builder});
+
+  final Widget Function(SessionReadiness readiness) builder;
+
+  @override
+  ConsumerState<_WhileOnScreen> createState() => _WhileOnScreenState();
+}
+
+class _WhileOnScreenState extends ConsumerState<_WhileOnScreen> {
+  SessionReadiness? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool onScreen =
+        ref.watch(shellTabProvider) == ShellTab.lapTimer &&
+        (ModalRoute.isCurrentOf(context) ?? true);
+    final SessionReadiness readiness = onScreen
+        ? ref.watch(sessionReadinessProvider)
+        : _last ?? ref.read(sessionReadinessProvider);
+    _last = readiness;
+    return widget.builder(readiness);
+  }
+}
+
 /// The two things a session records from, side by side.
 class _ReadyRow extends ConsumerWidget {
-  const _ReadyRow({required this.readiness});
-
-  final SessionReadiness readiness;
+  const _ReadyRow();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -480,17 +509,19 @@ class _ReadyRow extends ConsumerWidget {
     // itself.
     ref.watch(deviceConnectionControllerProvider);
 
-    return RlGroup(
-      children: <Widget>[
-        ReadyTile(
-          slot: readiness.gps,
-          onTap: () => _openSlot(context, readiness.gps),
-        ),
-        ReadyTile(
-          slot: readiness.vehicle,
-          onTap: () => _openSlot(context, readiness.vehicle),
-        ),
-      ],
+    return _WhileOnScreen(
+      builder: (SessionReadiness readiness) => RlGroup(
+        children: <Widget>[
+          ReadyTile(
+            slot: readiness.gps,
+            onTap: () => _openSlot(context, readiness.gps),
+          ),
+          ReadyTile(
+            slot: readiness.vehicle,
+            onTap: () => _openSlot(context, readiness.vehicle),
+          ),
+        ],
+      ),
     );
   }
 }

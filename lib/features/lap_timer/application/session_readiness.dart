@@ -410,8 +410,11 @@ ReadyBlocker? _radioBlocker(BluetoothAvailability? bluetooth) =>
 /// The link and battery streams are read best-effort. Neither has emitted on
 /// the first frame, and a tile that waited for them would show nothing at the
 /// one moment the driver is looking at it.
-final Provider<SessionReadiness> sessionReadinessProvider =
-    Provider<SessionReadiness>((Ref ref) {
+///
+/// `autoDispose` because it holds [gpsPreviewProvider] open, and with it the
+/// phone's GPS.
+final AutoDisposeProvider<SessionReadiness> sessionReadinessProvider =
+    Provider.autoDispose<SessionReadiness>((Ref ref) {
       // Through the providers, never `store.getString` directly. The store is
       // mutated in place, so a bare read is never told that a device has just
       // been paired — which is exactly how a fresh RaceBox stayed invisible
@@ -430,6 +433,10 @@ final Provider<SessionReadiness> sessionReadinessProvider =
         usePhoneGps:
             ref.watch(phoneGpsOverrideProvider) ||
             ref.watch(gpsSourcePreferenceProvider) == GpsSourcePreference.phone,
-        quality: ref.watch(gpsPreviewProvider).whenOrNull(data: GpsQuality.of),
+        // A restarted preview still carries its last fix, which may be from
+        // before the phone was pocketed.
+        quality: ref
+            .watch(gpsPreviewProvider)
+            .whenOrNull(skipLoadingOnRefresh: false, data: GpsQuality.of),
       );
     }, name: 'sessionReadiness');

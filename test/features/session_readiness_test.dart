@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/storage/key_value_store.dart';
@@ -391,7 +394,7 @@ void main() {
       // Establishes the watch, the way a widget's first build would — the
       // link map itself resolves a tick later, which is one more legitimate
       // rebuild this settles out before the part under test starts.
-      container.read(sessionReadinessProvider);
+      container.listen(sessionReadinessProvider, (_, _) {});
       await pumpEventQueue();
       await pumpEventQueue();
       expect(
@@ -456,7 +459,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      container.read(sessionReadinessProvider);
+      container.listen(sessionReadinessProvider, (_, _) {});
       await pumpEventQueue();
       await pumpEventQueue();
       expect(
@@ -541,7 +544,7 @@ void main() {
         );
         addTearDown(container.dispose);
 
-        container.read(sessionReadinessProvider);
+        container.listen(sessionReadinessProvider, (_, _) {});
         await pumpEventQueue();
         await pumpEventQueue();
 
@@ -564,5 +567,60 @@ void main() {
         );
       },
     );
+
+    testWidgets('phone GPS stops the moment the app is hidden, and an old fix '
+        'does not count as a new one on return', (WidgetTester tester) async {
+      final StreamController<PositionFix> fixes =
+          StreamController<PositionFix>.broadcast();
+      addTearDown(fixes.close);
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+          locationServiceProvider.overrideWithValue(
+            FakeLocationService(fixes: fixes.stream),
+          ),
+          bluetoothServiceProvider.overrideWithValue(FakeBluetoothService()),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(sessionReadinessProvider, (_, _) {});
+      await tester.pump();
+      fixes.add(
+        PositionFix(
+          position: const GeoPoint(latitude: 45, longitude: -122),
+          timestamp: DateTime.utc(2026, 8, 6),
+          accuracyM: 4,
+        ),
+      );
+      await tester.pump();
+      expect(
+        container.read(sessionReadinessProvider).gps.state,
+        ReadySlotState.ready,
+      );
+
+      // A permission prompt or Control Centre is not leaving the app.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(fixes.hasListener, isTrue);
+
+      // No pump before the check: a hidden app draws no frames.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      expect(fixes.hasListener, isFalse);
+      // Something asking while hidden must not light it again.
+      container.read(sessionReadinessProvider);
+      expect(fixes.hasListener, isFalse);
+
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(
+        container.read(sessionReadinessProvider).gps.state,
+        ReadySlotState.acquiring,
+      );
+      expect(fixes.hasListener, isTrue);
+      // Lets Riverpod's own zero-length timer run out.
+      await tester.pump(const Duration(milliseconds: 1));
+    });
   });
 }
