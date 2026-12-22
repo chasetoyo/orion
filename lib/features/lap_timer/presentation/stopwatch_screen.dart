@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_haptics.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -31,6 +32,7 @@ import '../application/lap_crossing_detector.dart';
 import '../application/lap_timer_state.dart';
 import '../application/personal_best.dart';
 import '../application/session_recorder.dart';
+import 'session_saved_screen.dart';
 import 'widgets/session_type_display.dart';
 
 /// The running session, full screen.
@@ -107,7 +109,8 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
   }
 
   /// Guards against a second teardown once one is already under way —
-  /// whether that is a second tap of Stop, or [_handleAutoEnd] racing it.
+  /// whether that is a second tap of Stop, or the recorder ending
+  /// the session itself.
   ///
   /// Ending is not instantaneous — it flushes buffered samples and closes the
   /// recording — and the button stays on screen throughout. Two taps used to
@@ -115,32 +118,73 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
   /// take and brought the app down with it.
   bool _ending = false;
 
-  /// Leaves the screen when the recorder stops itself — the car left the
-  /// track's bounds for good — rather than from the driver pressing Stop.
+  /// Closes the recording, then hands over to [SessionSavedScreen].
   ///
-  /// Without this, [LapTimerPhase.finished] had no listener at all: the
-  /// readout went blank (`SizedBox.shrink()`) and the driver was stranded on
-  /// a screen `PopScope` had already told not to accept a back gesture,
-  /// nothing was ever reset, and nothing tried to upload. Stop already
-  /// happened by the time this runs — [SessionRecorder._onFix] called it
-  /// before setting the phase — so this only does what [_confirmEnd] does
-  /// after its own `stop()` completes: reset, try an upload, leave.
-  void _handleAutoEnd() {
+  /// Shared by Stop and by the recorder ending the session itself when the car
+  /// leaves the track. In the second case `stop()` is already under way and
+  /// this waits for it: before the recording is closed there is nothing to
+  /// upload.
+  Future<void> _finish({required bool autoEnded}) async {
     if (_ending) return;
     _ending = true;
 
-    ref.read(sessionRecorderProvider.notifier).reset();
-    unawaited(ref.read(uploadSchedulerProvider.notifier).uploadNow());
+    // Captured before any await: after the teardown this element may be on its
+    // way out, and looking either up would be reading a dead tree.
+    final NavigatorState navigator = Navigator.of(context);
+    final ModalRoute<Object?>? route = ModalRoute.of(context);
+    final SessionRecorder recorder = ref.read(sessionRecorderProvider.notifier);
+    final UploadScheduler uploads = ref.read(uploadSchedulerProvider.notifier);
 
-    if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+    await recorder.stop();
+    if (!mounted) {
+      unawaited(uploads.uploadNow());
+      return;
+    }
+    final LapTimerState ended = ref.read(sessionRecorderProvider);
+    recorder.reset();
+
+    // `canPop` as well as `mounted`: the stopwatch is normally a pushed route,
+    // but it must not take the whole app down with it if it ever isn't.
+    if (!navigator.canPop()) {
+      unawaited(uploads.uploadNow());
+      return;
+    }
+    // The car can leave the track with the End sheet open, and it is the
+    // stopwatch that has to go, not the sheet.
+    if (route != null) {
+      navigator.popUntil((Route<Object?> r) => r == route);
+    }
+
+    final String? recordingId = ended.recordingId;
+    if (recordingId == null || !_wasKept(ended)) {
+      unawaited(uploads.uploadNow());
+      navigator.pop();
+      return;
+    }
+    // The saved screen starts the upload itself, because it reports on it.
+    unawaited(
+      navigator.pushReplacement(
+        SessionSavedScreen.route(
+          recordingId: recordingId,
+          setup: widget.setup,
+          bestLap: ended.bestLap,
+          lapCount: ended.completedLaps,
+          autoEnded: autoEnded,
+        ),
+      ),
+    );
   }
+
+  /// Whether there is a session to call saved. The upload queue deletes a
+  /// recording with no samples, and a circuit one that never crossed the line.
+  bool _wasKept(LapTimerState ended) =>
+      ended.failure is! StorageFailure &&
+      ended.sampleCount > 0 &&
+      (!widget.setup.timesLaps || ended.currentLapNumber > 0);
 
   Future<void> _confirmEnd() async {
     if (_ending) return;
     final AppStrings strings = context.strings;
-    // Captured before any await: after the teardown this element may be on its
-    // way out, and `Navigator.of(context)` would be looking up a dead tree.
-    final NavigatorState navigator = Navigator.of(context);
     final bool? confirmed = await showRlSheet<bool>(
       context: context,
       // The sheet is a page of its own and inherits nothing from this screen,
@@ -169,24 +213,8 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
         ),
       ),
     );
-    if (confirmed != true) return;
-
-    // Set after the sheet, not before: a driver who cancels must be able to
-    // press Stop again.
-    _ending = true;
-
-    await ref.read(sessionRecorderProvider.notifier).stop();
-    ref.read(sessionRecorderProvider.notifier).reset();
-
-    // Try immediately rather than waiting for a scheduled trigger. Plenty of
-    // tracks have signal in the paddock, and a session that uploads before the
-    // driver has taken their helmet off never needs explaining. Unawaited: the
-    // upload is minutes of work and nothing here should block on it.
-    unawaited(ref.read(uploadSchedulerProvider.notifier).uploadNow());
-
-    // `canPop` as well as `mounted`: the stopwatch is normally a pushed route,
-    // but it must not take the whole app down with it if it ever isn't.
-    if (mounted && navigator.canPop()) navigator.pop();
+    if (confirmed != true || !mounted) return;
+    await _finish(autoEnded: false);
   }
 
   @override
@@ -204,7 +232,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
         AppHaptics.event();
       }
       if (previous.phase.isRecording && next.phase == LapTimerPhase.finished) {
-        _handleAutoEnd();
+        unawaited(_finish(autoEnded: true));
       }
     });
 

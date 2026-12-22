@@ -4855,6 +4855,48 @@ abstract class AppStrings {
   /// **'Acquiring GPS…'**
   String get stopwatchGpsAcquiringLong;
 
+  /// No description provided for @sessionSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session saved'**
+  String get sessionSavedTitle;
+
+  /// No description provided for @sessionSavedAutoEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended when you left the track.'**
+  String get sessionSavedAutoEnded;
+
+  /// No description provided for @sessionSavedBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'best lap'**
+  String get sessionSavedBestLap;
+
+  /// No description provided for @sessionSavedUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get sessionSavedUploading;
+
+  /// No description provided for @sessionSavedUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get sessionSavedUploaded;
+
+  /// No description provided for @sessionSavedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploads when you have signal'**
+  String get sessionSavedWaiting;
+
+  /// No description provided for @sessionSavedViewSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'View summary'**
+  String get sessionSavedViewSummary;
+
   /// No description provided for @trackLockedFailure.
   ///
   /// In en, this message translates to:

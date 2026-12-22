@@ -2779,6 +2779,27 @@ class AppStringsEn extends AppStrings {
   String get stopwatchGpsAcquiringLong => 'Acquiring GPS…';
 
   @override
+  String get sessionSavedTitle => 'Session saved';
+
+  @override
+  String get sessionSavedAutoEnded => 'Ended when you left the track.';
+
+  @override
+  String get sessionSavedBestLap => 'best lap';
+
+  @override
+  String get sessionSavedUploading => 'Uploading…';
+
+  @override
+  String get sessionSavedUploaded => 'Uploaded';
+
+  @override
+  String get sessionSavedWaiting => 'Uploads when you have signal';
+
+  @override
+  String get sessionSavedViewSummary => 'View summary';
+
+  @override
   String get trackLockedFailure =>
       'Sessions have been recorded on this layout, so it can\'t be changed. Copy it and edit the copy instead.';
 

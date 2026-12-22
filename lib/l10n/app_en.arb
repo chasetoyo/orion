@@ -1387,6 +1387,14 @@
   "stopwatchGpsSignalLost": "GPS signal lost",
   "stopwatchGpsAcquiringLong": "Acquiring GPS…",
 
+  "sessionSavedTitle": "Session saved",
+  "sessionSavedAutoEnded": "Ended when you left the track.",
+  "sessionSavedBestLap": "best lap",
+  "sessionSavedUploading": "Uploading…",
+  "sessionSavedUploaded": "Uploaded",
+  "sessionSavedWaiting": "Uploads when you have signal",
+  "sessionSavedViewSummary": "View summary",
+
   "trackLockedFailure": "Sessions have been recorded on this layout, so it can't be changed. Copy it and edit the copy instead.",
   "wizardStepOf": "{step} of {count}",
   "@wizardStepOf": {"placeholders": {"step": {"type": "int"}, "count": {"type": "int"}}},
