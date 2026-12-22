@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -304,6 +305,36 @@ void main() {
       );
     });
 
+    testWidgets('a quick sideways drag on a lane scrubs, not lifts', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.ensureVisible(find.byType(PlaybackLanes));
+      await tester.pumpAndSettle();
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(LapPlaybackScreen)),
+      );
+      final List<String> before = container.read(
+        playbackChannelsControllerProvider,
+      );
+      final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
+      await tester.dragFrom(
+        Offset(lanes.left + lanes.width * 0.2, lanes.top + 45),
+        Offset(lanes.width * 0.5, 0),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
+        closeTo(0.7, 0.02),
+      );
+      expect(container.read(playbackChannelsControllerProvider), before);
+    });
+
     testWidgets('a lap with no engine data still plots speed', (
       WidgetTester tester,
     ) async {
@@ -397,7 +428,7 @@ void main() {
       expect(find.textContaining('5400'), findsWidgets);
     });
 
-    testWidgets('dragging a lane by its grip restacks the graphs', (
+    testWidgets('holding a lane lifts it, and dragging restacks the graphs', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
@@ -411,13 +442,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Handling'));
       await tester.pumpAndSettle();
-      // The sheet has no grips: the stack is ordered where it is drawn.
+      // Nothing draws a grip: a held lane is its own handle.
       expect(
-        find.descendant(
-          of: find.byType(PlaybackDisplaySheet),
-          matching: find.byWidgetPredicate(
-            (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
-          ),
+        find.byWidgetPredicate(
+          (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
         ),
         findsNothing,
       );
@@ -432,20 +460,18 @@ void main() {
       );
       expect(before.first, PlaybackChannel.speedId);
 
-      final Finder grips = find.byWidgetPredicate(
-        (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.grip,
-      );
-      await tester.ensureVisible(grips.first);
+      final Finder lanes = find.byType(ReorderableDelayedDragStartListener);
+      await tester.ensureVisible(lanes.first);
       await tester.pumpAndSettle();
       final double scrubbedTo = tester
           .widget<RlScrubber>(find.byType(RlScrubber))
           .progress;
 
-      // Pull the top lane down past the next one.
+      // Hold the top lane until it lifts, then pull it past the next one.
       final TestGesture drag = await tester.startGesture(
-        tester.getCenter(grips.first),
+        tester.getCenter(lanes.first),
       );
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
       for (int i = 0; i < 6; i++) {
         await drag.moveBy(const Offset(0, 20));
         await tester.pump(const Duration(milliseconds: 16));
@@ -458,7 +484,7 @@ void main() {
       );
       expect(after.first, isNot(PlaybackChannel.speedId));
       expect(after.toSet(), before.toSet());
-      // A press on the grip is a reorder, never a scrub.
+      // A hold is a reorder, never a scrub.
       expect(
         tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
         scrubbedTo,

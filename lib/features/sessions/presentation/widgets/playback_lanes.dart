@@ -2,12 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../widgets/rl_glyph.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/playback_channel.dart';
 import '../../application/playback_channels_controller.dart';
@@ -23,7 +23,8 @@ int playbackDecimals(PlaybackChannel channel) =>
 ///
 /// Separate lanes rather than one shared chart: each channel keeps its own
 /// scale, and three lines in one box tangle into one. The stack is reordered
-/// here, by each lane's grip, because this is where the order is seen.
+/// here, by holding a lane until it lifts, because this is where the order is
+/// seen.
 class PlaybackLanes extends ConsumerWidget {
   const PlaybackLanes({
     required this.channels,
@@ -61,9 +62,10 @@ class PlaybackLanes extends ConsumerWidget {
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
               padding: EdgeInsets.zero,
+              onReorderStart: (_) => AppHaptics.action(),
               proxyDecorator:
                   (Widget child, int index, Animation<double> animation) =>
-                      ColoredBox(color: palette.surfaceRaised, child: child),
+                      _LiftedLane(animation: animation, child: child),
               onReorderItem: (int from, int to) {
                 final List<String> order = <String>[
                   for (final PlaybackChannel c in channels) c.id,
@@ -134,8 +136,51 @@ class _Lane extends StatelessWidget {
   final UnitSystem units;
   final double? now;
 
-  /// Called with the touch's x in the lane. Only the plot scrubs, so a press
-  /// on the grip never moves the playhead.
+  /// Called with the touch's x in the lane. Only the plot scrubs, and only on
+  /// a tap's release or a horizontal drag, so holding a lane to lift it never
+  /// moves the playhead.
+  final ValueChanged<double> onScrub;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    // A hold anywhere lifts the lane. The delay is what lets a quick
+    // horizontal drag on the plot claim the gesture first and scrub.
+    return ReorderableDelayedDragStartListener(
+      index: position,
+      child: Semantics(
+        hint: strings.playbackMoveChannel(channel.label),
+        child: _LaneBody(
+          channel: channel,
+          values: values,
+          elapsedS: elapsedS,
+          gapS: gapS,
+          units: units,
+          now: now,
+          onScrub: onScrub,
+        ),
+      ),
+    );
+  }
+}
+
+class _LaneBody extends StatelessWidget {
+  const _LaneBody({
+    required this.channel,
+    required this.values,
+    required this.elapsedS,
+    required this.gapS,
+    required this.units,
+    required this.now,
+    required this.onScrub,
+  });
+
+  final PlaybackChannel channel;
+  final List<double?> values;
+  final List<double> elapsedS;
+  final double gapS;
+  final UnitSystem units;
+  final double? now;
   final ValueChanged<double> onScrub;
 
   @override
@@ -195,26 +240,12 @@ class _Lane extends StatelessWidget {
                   ],
                 ),
               ),
-              ReorderableDragStartListener(
-                index: position,
-                child: Semantics(
-                  label: strings.playbackMoveChannel(channel.label),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: AppSpacing.sm),
-                    child: RlGlyph(
-                      RlGlyphs.grip,
-                      size: 16,
-                      color: palette.inkFaint,
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: AppSpacing.xxs),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapDown: (TapDownDetails d) => onScrub(d.localPosition.dx),
+            onTapUp: (TapUpDetails d) => onScrub(d.localPosition.dx),
             onHorizontalDragStart: (DragStartDetails d) =>
                 onScrub(d.localPosition.dx),
             onHorizontalDragUpdate: (DragUpdateDetails d) =>
@@ -233,6 +264,48 @@ class _Lane extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The lane while it is held: lifted off the stack, a touch larger and
+/// shadowed, the way a held row lifts on iOS.
+class _LiftedLane extends StatelessWidget {
+  const _LiftedLane({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (BuildContext context, Widget? child) {
+        final double t = Curves.easeOut.transform(animation.value);
+        return Transform.scale(
+          scale: 1 + 0.03 * t,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: palette.surfaceRaised,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(AppRadii.md),
+              ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: palette.glassShadow.withValues(
+                    alpha: palette.glassShadow.a * t,
+                  ),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }
