@@ -325,13 +325,14 @@ class _TrackReady extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         ),
         TimerTrackCard(timerTrack: timerTrack),
-        if (!timerTrack.isSuggestion) ...<Widget>[
-          const SizedBox(height: AppSpacing.xs),
-          const TimerUseNearestLink(),
-        ],
+        // One or the other: both lead to the nearest track, and the nudge names
+        // it.
         if (nearby != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           TrackSwitchNudge(nearby: nearby),
+        ] else if (!timerTrack.isSuggestion) ...<Widget>[
+          const SizedBox(height: AppSpacing.xs),
+          const TimerUseNearestLink(),
         ],
         const SizedBox(height: AppSpacing.lg),
         RlSectionHeader(label: strings.timerReadySection),

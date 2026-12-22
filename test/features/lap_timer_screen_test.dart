@@ -495,6 +495,29 @@ void main() {
     expect(find.text('Nearest track'), findsOneWidget);
   });
 
+  testWidgets('at another track, only the offer to switch is shown', (
+    WidgetTester tester,
+  ) async {
+    const GeoPoint here = GeoPoint(latitude: 20.87, longitude: -156.45);
+    await tester.pumpWidget(
+      _host(
+        catalogue: <StoredTrack>[
+          storedTrack(
+            id: 'puunene',
+            name: 'Puunene',
+            center: here,
+            configs: <StoredTrackConfig>[_config(trackId: 'puunene')],
+          ),
+        ],
+        here: here,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text("You're at Puunene"), findsOneWidget);
+    expect(find.text('Use nearest'), findsNothing);
+  });
+
   group('with no location', () {
     const GeoPoint pits = GeoPoint(latitude: 39.1, longitude: -77.9);
     final StoredTrack summit = storedTrack(
