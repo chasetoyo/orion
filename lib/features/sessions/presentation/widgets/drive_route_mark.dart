@@ -72,7 +72,12 @@ class DriveRoutePainter extends CustomPainter {
     this.carIndex,
     this.carFraction = 0,
     this.car,
+    this.fit = true,
   });
+
+  /// False when [points] are already screen positions, as over a map tile
+  /// layer, so the route sits on the ground rather than filling the box.
+  final bool fit;
 
   final List<Offset> points;
   final List<double> elapsedS;
@@ -93,8 +98,13 @@ class DriveRoutePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (points.length < 2) return;
     // Fit the route's own bounds to the box rather than the projection's unit
     // square, so a long, flat drive uses the box's full width.
+    if (!fit) {
+      _paintAt(canvas, (Offset p) => p);
+      return;
+    }
     double minX = double.infinity;
     double minY = double.infinity;
     double maxX = double.negativeInfinity;
@@ -115,8 +125,10 @@ class DriveRoutePainter extends CustomPainter {
       (size.width - spanX * scale) / 2 - minX * scale,
       (size.height - spanY * scale) / 2 - minY * scale,
     );
-    Offset at(Offset p) => origin + p * scale;
+    _paintAt(canvas, (Offset p) => origin + p * scale);
+  }
 
+  void _paintAt(Canvas canvas, Offset Function(Offset p) at) {
     Path pathTo(int last, [Offset? end]) {
       final Path path = Path()
         ..moveTo(at(points.first).dx, at(points.first).dy);
@@ -183,5 +195,6 @@ class DriveRoutePainter extends CustomPainter {
       old.mark != mark ||
       old.pointColors != pointColors ||
       old.carIndex != carIndex ||
-      old.carFraction != carFraction;
+      old.carFraction != carFraction ||
+      old.fit != fit;
 }

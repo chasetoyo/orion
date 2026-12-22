@@ -865,6 +865,12 @@ abstract class AppStrings {
   /// **'Use this layout'**
   String get trackMapSelect;
 
+  /// No description provided for @trackMapDeselect.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop using'**
+  String get trackMapDeselect;
+
   /// No description provided for @trackMapOpenSemantics.
   ///
   /// In en, this message translates to:
@@ -1483,6 +1489,36 @@ abstract class AppStrings {
   /// **'Gap'**
   String get lapPlaybackGap;
 
+  /// No description provided for @lapPlaybackTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap time'**
+  String get lapPlaybackTime;
+
+  /// No description provided for @playbackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed}x'**
+  String playbackSpeed(String speed);
+
+  /// No description provided for @playbackSpeedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get playbackSpeedLabel;
+
+  /// No description provided for @playbackMapToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get playbackMapToggle;
+
+  /// No description provided for @playbackMapRecentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame the route again'**
+  String get playbackMapRecentre;
+
   /// No description provided for @lapPlaybackTimelineLabel.
   ///
   /// In en, this message translates to:
@@ -1546,7 +1582,7 @@ abstract class AppStrings {
   /// No description provided for @playbackMoveChannel.
   ///
   /// In en, this message translates to:
-  /// **'Drag to reorder {channel}'**
+  /// **'Hold and drag to reorder {channel}'**
   String playbackMoveChannel(String channel);
 
   /// No description provided for @lapPlaybackPresetHandling.
@@ -1788,6 +1824,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Nearest track'**
   String get timerTrackSuggested;
+
+  /// No description provided for @timerTrackUseNearest.
+  ///
+  /// In en, this message translates to:
+  /// **'Use nearest'**
+  String get timerTrackUseNearest;
 
   /// No description provided for @timerTrackBestLap.
   ///
@@ -3198,6 +3240,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Not scored'**
   String get scoreUnavailable;
+
+  /// No description provided for @scoreOutOfHundred.
+  ///
+  /// In en, this message translates to:
+  /// **'/100'**
+  String get scoreOutOfHundred;
 
   /// No description provided for @scoresInfoBody.
   ///

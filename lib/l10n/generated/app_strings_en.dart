@@ -428,6 +428,9 @@ class AppStringsEn extends AppStrings {
   String get trackMapSelect => 'Use this layout';
 
   @override
+  String get trackMapDeselect => 'Stop using';
+
+  @override
   String trackMapOpenSemantics(String name) {
     return 'Preview $name on the map';
   }
@@ -808,6 +811,23 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackGap => 'Gap';
 
   @override
+  String get lapPlaybackTime => 'Lap time';
+
+  @override
+  String playbackSpeed(String speed) {
+    return '${speed}x';
+  }
+
+  @override
+  String get playbackSpeedLabel => 'Playback speed';
+
+  @override
+  String get playbackMapToggle => 'Map';
+
+  @override
+  String get playbackMapRecentre => 'Frame the route again';
+
+  @override
   String get lapPlaybackTimelineLabel => 'Lap timeline';
 
   @override
@@ -842,7 +862,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String playbackMoveChannel(String channel) {
-    return 'Drag to reorder $channel';
+    return 'Hold and drag to reorder $channel';
   }
 
   @override
@@ -978,6 +998,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerTrackSuggested => 'Nearest track';
+
+  @override
+  String get timerTrackUseNearest => 'Use nearest';
 
   @override
   String get timerTrackBestLap => 'Best lap';
@@ -1756,6 +1779,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreUnavailable => 'Not scored';
+
+  @override
+  String get scoreOutOfHundred => '/100';
 
   @override
   String get scoresInfoBody => 'What each score measures.';

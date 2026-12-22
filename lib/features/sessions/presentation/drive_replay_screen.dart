@@ -28,6 +28,7 @@ import '../application/playback_channels_controller.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/drive_route_mark.dart';
 import 'widgets/playback_channel_sheet.dart';
+import 'widgets/playback_controls.dart';
 import 'widgets/playback_lanes.dart';
 import 'widgets/session_title.dart';
 
@@ -152,9 +153,8 @@ class _Replay extends ConsumerStatefulWidget {
 
 class _ReplayState extends ConsumerState<_Replay>
     with SingleTickerProviderStateMixin {
-  /// Played this many times faster than it was driven, so half an hour on
-  /// the road takes a minute and a half to watch rather than half an hour.
-  static const double _speedUp = 20;
+  double _speed = playbackSpeeds.first;
+  bool _onMap = false;
 
   late final AnimationController _controller;
   late List<Offset> _points;
@@ -168,7 +168,7 @@ class _ReplayState extends ConsumerState<_Replay>
   void initState() {
     super.initState();
     _derive();
-    _controller = AnimationController(vsync: this, duration: _duration());
+    _controller = AnimationController(vsync: this, duration: _realTime());
   }
 
   /// A refetch for a changed selection is a new downsample with its own
@@ -179,15 +179,13 @@ class _ReplayState extends ConsumerState<_Replay>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.trace != widget.trace) {
       _derive();
-      _controller.duration = _duration();
+      setPlaybackRate(_controller, _realTime(), _speed);
     }
   }
 
-  Duration _duration() {
+  Duration _realTime() {
     final double total = widget.trace.elapsedS.last;
-    return Duration(
-      milliseconds: total <= 0 ? 1000 : (total * 1000 / _speedUp).round(),
-    );
+    return Duration(milliseconds: total <= 0 ? 1000 : (total * 1000).round());
   }
 
   void _derive() {
@@ -293,6 +291,7 @@ class _ReplayState extends ConsumerState<_Replay>
               units: units,
               index: index,
               fraction: fraction,
+              onMap: _onMap,
             ),
             const SizedBox(height: AppSpacing.sm),
             Row(
@@ -356,6 +355,16 @@ class _ReplayState extends ConsumerState<_Replay>
                 ),
               ],
             ),
+            const SizedBox(height: AppSpacing.sm),
+            PlaybackOptions(
+              speed: _speed,
+              onMap: _onMap,
+              onSpeedChanged: (double speed) => setState(() {
+                _speed = speed;
+                setPlaybackRate(_controller, _realTime(), speed);
+              }),
+              onMapChanged: (bool onMap) => setState(() => _onMap = onMap),
+            ),
             const SizedBox(height: AppSpacing.md - AppSpacing.xxs),
             if (selected.isEmpty)
               RlNotice(
@@ -418,8 +427,10 @@ class _Map extends StatelessWidget {
     required this.units,
     required this.index,
     required this.fraction,
+    required this.onMap,
   });
 
+  final bool onMap;
   final List<Offset> points;
   final DriveTrace trace;
   final double gapS;
@@ -451,6 +462,24 @@ class _Map extends StatelessWidget {
                     )!,
           ];
 
+    DriveRoutePainter painter(List<Offset> at, {required bool fit}) =>
+        DriveRoutePainter(
+          points: at,
+          fit: fit,
+          elapsedS: trace.elapsedS,
+          maxGapS: gapS,
+          padding: 30,
+          halo: palette.surfaceRaised,
+          line: palette.inkFaint.withValues(alpha: 0.45),
+          lineWidth: 3,
+          mark: palette.ink,
+          background: palette.surface,
+          pointColors: colors,
+          carIndex: index,
+          carFraction: fraction,
+          car: palette.accent,
+        );
+
     return SizedBox(
       height: 300,
       child: ClipRRect(
@@ -460,23 +489,17 @@ class _Map extends StatelessWidget {
           child: Stack(
             children: <Widget>[
               Positioned.fill(
-                child: CustomPaint(
-                  painter: DriveRoutePainter(
-                    points: points,
-                    elapsedS: trace.elapsedS,
-                    maxGapS: gapS,
-                    padding: 30,
-                    halo: palette.surfaceRaised,
-                    line: palette.inkFaint.withValues(alpha: 0.45),
-                    lineWidth: 3,
-                    mark: palette.ink,
-                    background: palette.surface,
-                    pointColors: colors,
-                    carIndex: index,
-                    carFraction: fraction,
-                    car: palette.accent,
-                  ),
-                ),
+                child: onMap
+                    ? PlaybackGroundMap(
+                        positions: trace.positions,
+                        // The legend sits along the bottom edge.
+                        controlsInset: overlay == null
+                            ? EdgeInsets.zero
+                            : const EdgeInsets.only(bottom: AppSpacing.xxl),
+                        painterFor: (List<Offset> screen) =>
+                            painter(screen, fit: false),
+                      )
+                    : CustomPaint(painter: painter(points, fit: true)),
               ),
               if (overlay case final PlaybackChannel channel)
                 Positioned(

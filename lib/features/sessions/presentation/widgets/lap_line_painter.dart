@@ -24,7 +24,12 @@ class LapLinePainter extends CustomPainter {
     this.closed = false,
     this.widenSlower = false,
     this.maxGapS,
+    this.fit = true,
   });
+
+  /// False when [points] are already screen positions, as over a map tile
+  /// layer, rather than normalised 0..1.
+  final bool fit;
 
   /// Points further apart in time than this are a GPS dropout, and no line is
   /// drawn between them. Null draws every segment, as a lap always has.
@@ -75,7 +80,7 @@ class LapLinePainter extends CustomPainter {
     if (points.length < 2) return;
     final double side = size.shortestSide - _padding * 2;
     Offset toCanvas(Offset p) =>
-        Offset(_padding + p.dx * side, _padding + p.dy * side);
+        fit ? Offset(_padding + p.dx * side, _padding + p.dy * side) : p;
 
     final List<Color>? overrides = pointColors;
     // The closing chord, when there is one, takes the last point's colour.

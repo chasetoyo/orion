@@ -160,6 +160,7 @@
   },
   "trackSessionsShowLatest": "Show only the latest",
   "trackMapSelect": "Use this layout",
+  "trackMapDeselect": "Stop using",
   "trackMapOpenSemantics": "Preview {name} on the map",
   "@trackMapOpenSemantics": {
     "placeholders": { "name": { "type": "String" } }
@@ -372,6 +373,16 @@
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
   "lapPlaybackGap": "Gap",
+  "lapPlaybackTime": "Lap time",
+  "playbackSpeed": "{speed}x",
+  "@playbackSpeed": {
+    "placeholders": {
+      "speed": { "type": "String" }
+    }
+  },
+  "playbackSpeedLabel": "Playback speed",
+  "playbackMapToggle": "Map",
+  "playbackMapRecentre": "Frame the route again",
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",
   "lapPlaybackEmptyBody": "This lap doesn't have recorded position data to play back.",
@@ -383,7 +394,7 @@
   "playbackGraphsMore": "More graphs",
   "playbackHideChannel": "Hide {channel}",
   "@playbackHideChannel": {"placeholders": {"channel": {"type": "String"}}},
-  "playbackMoveChannel": "Drag to reorder {channel}",
+  "playbackMoveChannel": "Hold and drag to reorder {channel}",
   "@playbackMoveChannel": {"placeholders": {"channel": {"type": "String"}}},
   "lapPlaybackPresetHandling": "Handling",
   "lapPlaybackPresetPower": "Power",
@@ -445,6 +456,7 @@
   },
   "timerTrackSwitch": "Switch",
   "timerTrackSuggested": "Nearest track",
+  "timerTrackUseNearest": "Use nearest",
   "timerTrackBestLap": "Best lap",
 
   "timerFarTitle": "Location warning",
@@ -825,6 +837,7 @@
   "scoreImprovement": "Improvement",
   "scoreOverall": "Overall",
   "scoreUnavailable": "Not scored",
+  "scoreOutOfHundred": "/100",
   "scoresInfoBody": "What each score measures.",
   "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",
   "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
