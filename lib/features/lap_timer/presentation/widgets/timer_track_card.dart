@@ -111,6 +111,14 @@ class _Identity extends ConsumerWidget {
               if (timerTrack.isSuggestion) ...<Widget>[
                 const SizedBox(height: AppSpacing.xs),
                 RlChip.static(label: strings.timerTrackSuggested),
+              ] else ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                RlChip(
+                  label: strings.timerTrackUseNearest,
+                  icon: Icons.near_me_outlined,
+                  onTap: () =>
+                      ref.read(selectedTrackConfigIdProvider.notifier).clear(),
+                ),
               ],
               const SizedBox(height: AppSpacing.xxs),
               Text(

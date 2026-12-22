@@ -385,21 +385,27 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
             ),
           ),
           if (config != null)
-            _UseTrackBar(onPressed: () => _startTiming(config)),
+            _UseTrackBar(
+              configId: config.id,
+              onPressed: () => _startTiming(config),
+            ),
         ],
       ),
     );
   }
 }
 
-class _UseTrackBar extends StatelessWidget {
-  const _UseTrackBar({required this.onPressed});
+class _UseTrackBar extends ConsumerWidget {
+  const _UseTrackBar({required this.configId, required this.onPressed});
 
+  final String configId;
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppPalette palette = context.palette;
+    final bool isSelected =
+        ref.watch(selectedTrackConfigIdProvider) == configId;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.canvas,
@@ -409,10 +415,17 @@ class _UseTrackBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.gutter),
-          child: RlButton(
-            label: context.strings.trackMapSelect,
-            onPressed: onPressed,
-          ),
+          child: isSelected
+              ? RlButton(
+                  label: context.strings.trackMapDeselect,
+                  variant: RlButtonVariant.secondary,
+                  onPressed: () =>
+                      ref.read(selectedTrackConfigIdProvider.notifier).clear(),
+                )
+              : RlButton(
+                  label: context.strings.trackMapSelect,
+                  onPressed: onPressed,
+                ),
         ),
       ),
     );

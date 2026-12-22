@@ -5,6 +5,7 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -81,6 +82,26 @@ Future<void> _openMenu(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('the layout in use offers to stop using it', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(_seededTrack()));
+    await tester.pumpAndSettle();
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(TrackDetailScreen)),
+    );
+    await container
+        .read(selectedTrackConfigIdProvider.notifier)
+        .select('config-1');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Stop using'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(selectedTrackConfigIdProvider), isNull);
+    expect(find.text('Use this layout'), findsOneWidget);
+  });
+
   testWidgets('a track I made offers edit and delete', (
     WidgetTester tester,
   ) async {

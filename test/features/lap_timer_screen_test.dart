@@ -11,6 +11,7 @@ import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
+import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
@@ -464,6 +465,34 @@ void main() {
       tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
       isNull,
     );
+  });
+
+  testWidgets('a hand-picked track can go back to the nearest one', (
+    WidgetTester tester,
+  ) async {
+    const GeoPoint pits = GeoPoint(latitude: 39.1, longitude: -77.9);
+    await tester.pumpWidget(
+      _host(
+        overrideTrack: storedTrack(
+          id: 'summit',
+          name: 'Summit Point',
+          center: pits,
+          configs: <StoredTrackConfig>[_config()],
+        ),
+        here: pits,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Use nearest'));
+    await tester.pumpAndSettle();
+
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    expect(container.read(selectedTrackConfigIdProvider), isNull);
+    expect(find.text('Use nearest'), findsNothing);
+    expect(find.text('Nearest track'), findsOneWidget);
   });
 
   testWidgets('tapping the track card opens the layout screen', (

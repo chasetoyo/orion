@@ -348,6 +348,8 @@ class _Actions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
+    final bool isSelected =
+        ref.watch(selectedTrackConfigIdProvider) == configId;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -374,10 +376,18 @@ class _Actions extends ConsumerWidget {
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: RlButton(
-                  label: strings.trackMapSelect,
-                  onPressed: () => _select(context, ref),
-                ),
+                child: isSelected
+                    ? RlButton(
+                        label: strings.trackMapDeselect,
+                        variant: RlButtonVariant.secondary,
+                        onPressed: () => ref
+                            .read(selectedTrackConfigIdProvider.notifier)
+                            .clear(),
+                      )
+                    : RlButton(
+                        label: strings.trackMapSelect,
+                        onPressed: () => _select(context, ref),
+                      ),
               ),
             ],
           ),
