@@ -207,7 +207,7 @@ void main() {
       expect(find.text('No personal best here yet'), findsOneWidget);
       // Improvement needs four clean laps; the copy names its own threshold
       // rather than quoting Consistency's three.
-      expect(find.text('Needs at least 4 clean laps'), findsOneWidget);
+      expect(find.text('Not enough clean laps'), findsOneWidget);
 
       // The two present scores still read; the two missing ones show a dash.
       expect(find.text('—'), findsNWidgets(2));

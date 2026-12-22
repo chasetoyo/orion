@@ -1129,24 +1129,6 @@ abstract class AppStrings {
   /// **'Scoring…'**
   String get sessionsScoring;
 
-  /// No description provided for @sessionsLowConfidence.
-  ///
-  /// In en, this message translates to:
-  /// **'Low confidence'**
-  String get sessionsLowConfidence;
-
-  /// No description provided for @sessionsNotEnoughData.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough data'**
-  String get sessionsNotEnoughData;
-
-  /// The sessions list's stand-in for a score when the server has given up scoring that session. The summary screen carries the explanation.
-  ///
-  /// In en, this message translates to:
-  /// **'Not scored'**
-  String get sessionsScoringStalled;
-
   /// No description provided for @sessionsGroupPending.
   ///
   /// In en, this message translates to:
@@ -3301,17 +3283,11 @@ abstract class AppStrings {
   /// **'Not applicable to a free drive'**
   String get scoreReasonNoLaps;
 
-  /// Consistency needs 3, Improvement 4.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs at least {count} clean laps'**
-  String scoreReasonInsufficientLaps(int count);
-
-  /// No description provided for @scoreReasonInsufficientLapsGeneric.
+  /// No description provided for @scoreReasonInsufficientLaps.
   ///
   /// In en, this message translates to:
   /// **'Not enough clean laps'**
-  String get scoreReasonInsufficientLapsGeneric;
+  String get scoreReasonInsufficientLaps;
 
   /// No description provided for @scoreReasonInsufficientSamples.
   ///

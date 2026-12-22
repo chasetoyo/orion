@@ -127,6 +127,11 @@ Color _scoreChipColor(WidgetTester tester, Finder chip) {
   return text.style!.color!;
 }
 
+/// The grey chip on a session that has no score.
+final Finder _dashChip = find.byWidgetPredicate(
+  (Widget w) => w is RlScoreChip && w.score == null,
+);
+
 void _tall(WidgetTester tester) {
   tester.view
     ..physicalSize = const Size(800, 2400)
@@ -192,12 +197,12 @@ void main() {
       await tester.pumpWidget(_host());
       await tester.pumpAndSettle();
 
-      // Both have no summary; only the one the server gave up on says so.
+      // Both have no summary; only the one the server gave up on gets a dash.
       expect(find.text('Scoring…'), findsOneWidget);
-      expect(find.text('Not scored'), findsOneWidget);
+      expect(_dashChip, findsOneWidget);
     });
 
-    testWidgets('an analysed session with no score says why', (
+    testWidgets('an analysed session with no score gets a dash', (
       WidgetTester tester,
     ) async {
       _tall(tester);
@@ -225,9 +230,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Low confidence'), findsOneWidget);
-      expect(find.text('Not enough data'), findsOneWidget);
-      expect(find.text('Not scored'), findsNWidgets(2));
+      // Every one but the free drive, whatever the reason.
+      expect(_dashChip, findsNWidgets(4));
       expect(find.text('Scoring…'), findsNothing);
     });
 
@@ -252,7 +256,7 @@ void main() {
 
       expect(find.text('Free drive'), findsOneWidget);
       expect(find.text('Scoring…'), findsNothing);
-      expect(find.text('Not scored'), findsNothing);
+      expect(find.byType(RlScoreChip), findsNothing);
     });
 
     testWidgets('the score chip is the accent until the score needs work', (
@@ -265,7 +269,8 @@ void main() {
       final List<RlScoreChip> chips = tester
           .widgetList<RlScoreChip>(find.byType(RlScoreChip))
           .toList();
-      expect(chips, hasLength(3));
+      // Three scores, and the dash on the session the server gave up on.
+      expect(chips, hasLength(4));
 
       Color colorFor(double score) => _scoreChipColor(
         tester,

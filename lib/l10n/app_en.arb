@@ -233,12 +233,6 @@
 
   "sessionsUnknownTrack": "Unknown track",
   "sessionsScoring": "Scoring…",
-  "sessionsLowConfidence": "Low confidence",
-  "sessionsNotEnoughData": "Not enough data",
-  "sessionsScoringStalled": "Not scored",
-  "@sessionsScoringStalled": {
-    "description": "The sessions list's stand-in for a score when the server has given up scoring that session. The summary screen carries the explanation."
-  },
 
   "sessionsGroupPending": "Not uploaded yet",
   "sessionsGroupUndated": "No date",
@@ -848,12 +842,7 @@
   "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
 
   "scoreReasonNoLaps": "Not applicable to a free drive",
-  "scoreReasonInsufficientLaps": "Needs at least {count} clean laps",
-  "@scoreReasonInsufficientLaps": {
-    "description": "Consistency needs 3, Improvement 4.",
-    "placeholders": { "count": { "type": "int" } }
-  },
-  "scoreReasonInsufficientLapsGeneric": "Not enough clean laps",
+  "scoreReasonInsufficientLaps": "Not enough clean laps",
   "scoreReasonInsufficientSamples": "Not enough telemetry",
   "scoreReasonNoSegments": "This layout has no sectors to compare",
   "scoreReasonNoReference": "No personal best here yet",

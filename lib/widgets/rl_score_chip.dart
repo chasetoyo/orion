@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/localization/strings_context.dart';
 import '../core/scoring/score_band.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
@@ -11,7 +12,8 @@ class RlScoreChip extends StatelessWidget {
   const RlScoreChip({required this.score, super.key});
 
   /// 0.0–10.0 as the server sends it, shown as a whole number out of 100.
-  final double score;
+  /// Null is a session that has no score: a grey chip with a dash.
+  final double? score;
 
   /// The brand accent, and coral only for a score that needs work. The same
   /// [ScoreBand] decides the word and the colour, so they never disagree.
@@ -23,7 +25,8 @@ class RlScoreChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color band = tone(palette, score);
+    final double? score = this.score;
+    final Color band = score == null ? palette.inkMuted : tone(palette, score);
 
     return Container(
       height: 22,
@@ -34,7 +37,8 @@ class RlScoreChip extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
       ),
       child: Text(
-        '${ScoreScale.shown(score)}',
+        score == null ? '—' : '${ScoreScale.shown(score)}',
+        semanticsLabel: score == null ? context.strings.scoreUnavailable : null,
         style: AppTypography.numeric(
           size: 13,
           color: band,

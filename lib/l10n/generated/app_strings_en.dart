@@ -580,15 +580,6 @@ class AppStringsEn extends AppStrings {
   String get sessionsScoring => 'Scoring…';
 
   @override
-  String get sessionsLowConfidence => 'Low confidence';
-
-  @override
-  String get sessionsNotEnoughData => 'Not enough data';
-
-  @override
-  String get sessionsScoringStalled => 'Not scored';
-
-  @override
   String get sessionsGroupPending => 'Not uploaded yet';
 
   @override
@@ -1816,12 +1807,7 @@ class AppStringsEn extends AppStrings {
   String get scoreReasonNoLaps => 'Not applicable to a free drive';
 
   @override
-  String scoreReasonInsufficientLaps(int count) {
-    return 'Needs at least $count clean laps';
-  }
-
-  @override
-  String get scoreReasonInsufficientLapsGeneric => 'Not enough clean laps';
+  String get scoreReasonInsufficientLaps => 'Not enough clean laps';
 
   @override
   String get scoreReasonInsufficientSamples => 'Not enough telemetry';

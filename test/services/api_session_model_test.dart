@@ -199,14 +199,6 @@ void main() {
       expect(SessionScore.subScores, hasLength(4));
       expect(SessionScore.subScores, isNot(contains(SessionScore.overall)));
     });
-
-    test('each score names its own clean-lap threshold', () {
-      // Consistency went from 2 to 3 in v2; Improvement needs 4 to fit a
-      // trend. Quoting one number at both would be wrong for one of them.
-      expect(SessionScore.consistency.minimumCleanLaps, 3);
-      expect(SessionScore.improvement.minimumCleanLaps, 4);
-      expect(SessionScore.pace.minimumCleanLaps, isNull);
-    });
   });
 
   group('ApiLap.fromJson', () {

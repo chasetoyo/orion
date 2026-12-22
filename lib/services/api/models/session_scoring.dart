@@ -45,19 +45,6 @@ enum SessionScore {
   /// The top of the reachable range. See [floor] — Control tops out below 10.
   double get ceiling => this == SessionScore.control ? 9.7 : 10.0;
 
-  /// How many clean laps this score needs before it can be computed at all.
-  ///
-  /// Null for Pace, Control and the overall, which fail for other reasons.
-  /// Consistency went from 2 to 3 in scoring v2 — a two-lap session that used
-  /// to report a consistency figure now reports null — and Improvement has
-  /// always needed 4 to fit a trend through.
-  int? get minimumCleanLaps => switch (this) {
-    SessionScore.consistency => 3,
-    SessionScore.execution => 3,
-    SessionScore.improvement => 4,
-    _ => null,
-  };
-
   /// Where [value] sits in this score's *own* range, 0–1, for a bar's fill.
   ///
   /// Never the raw `value / 10`. A Control of 7.1 is a little over halfway up

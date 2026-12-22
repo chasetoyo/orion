@@ -20,7 +20,6 @@ import '../../../../widgets/rl_score_chip.dart';
 import '../../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
-import '../../application/score_display.dart';
 import '../../application/session_filters.dart';
 import '../../application/session_listing.dart';
 
@@ -305,19 +304,16 @@ class _Status extends StatelessWidget {
                 ScoreReason.notScoredFreeDrive) {
           return const SizedBox.shrink();
         }
-        if (summary?.scoreOverall case final double score) {
-          return RlScoreChip(score: score);
+        // Only a session with no summary is still being scored. One with a
+        // summary and no overall is finished, and one the server gave up on
+        // will never have one.
+        if (summary == null && !session.analysisStalled) {
+          return Text(
+            strings.sessionsScoring,
+            style: context.typography.bodySmall,
+          );
         }
-        return Text(
-          // Only a session with no summary is still being scored. One with a
-          // summary and no overall is finished, and the server says why.
-          summary != null
-              ? ScoreDisplay.cardReason(summary.scoreReasons, strings)
-              : session.analysisStalled
-              ? strings.sessionsScoringStalled
-              : strings.sessionsScoring,
-          style: context.typography.bodySmall,
-        );
+        return RlScoreChip(score: summary?.scoreOverall);
     }
   }
 
