@@ -1822,8 +1822,7 @@ class AppStringsEn extends AppStrings {
   String get scoreReasonNoGripEnvelope => 'Not enough cornering data';
 
   @override
-  String get scoreReasonLowConfidence =>
-      'Recording quality too low for an overall score';
+  String get scoreReasonLowConfidence => 'Not enough data for an overall score';
 
   @override
   String get scoreReasonNoSubscores => 'Not enough data to score this session';

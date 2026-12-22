@@ -847,7 +847,7 @@
   "scoreReasonNoSegments": "This layout has no sectors to compare",
   "scoreReasonNoReference": "No personal best here yet",
   "scoreReasonNoGripEnvelope": "Not enough cornering data",
-  "scoreReasonLowConfidence": "Recording quality too low for an overall score",
+  "scoreReasonLowConfidence": "Not enough data for an overall score",
   "scoreReasonNoSubscores": "Not enough data to score this session",
   "scoreReasonUnknown": "Not enough data for this one",
 

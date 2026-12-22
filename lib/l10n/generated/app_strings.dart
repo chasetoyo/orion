@@ -3316,7 +3316,7 @@ abstract class AppStrings {
   /// No description provided for @scoreReasonLowConfidence.
   ///
   /// In en, this message translates to:
-  /// **'Recording quality too low for an overall score'**
+  /// **'Not enough data for an overall score'**
   String get scoreReasonLowConfidence;
 
   /// No description provided for @scoreReasonNoSubscores.

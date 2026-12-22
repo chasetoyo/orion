@@ -248,10 +248,7 @@ void main() {
 
     // Not an error state: a confidence floor withheld the headline, and the
     // four sub-scores underneath it are real.
-    expect(
-      find.text('Recording quality too low for an overall score'),
-      findsOneWidget,
-    );
+    expect(find.text('Not enough data for an overall score'), findsOneWidget);
     // The headline gives its reason, but the four sub-scores are unaffected.
     expect(find.text('—'), findsNothing);
     expect(find.text('64'), findsOneWidget);
