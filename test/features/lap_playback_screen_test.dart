@@ -19,6 +19,7 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
+import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
 import '../support/fake_session_store.dart';
@@ -178,6 +179,141 @@ void main() {
         .whereType<LapLinePainter>()
         .single;
     expect(painter.pointColors, isNull);
+  });
+
+  group('the lap trace', () {
+    LapLinePainter painter(WidgetTester tester) => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((CustomPaint c) => c.painter)
+        .whereType<LapLinePainter>()
+        .single;
+
+    double span(WidgetTester tester) =>
+        (painter(tester).points.last - painter(tester).points.first).distance;
+
+    /// Paused halfway round, where the car is midway between the samples.
+    Future<void> pauseHalfway(WidgetTester tester) async {
+      await seedTwoSampleLap();
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pumpAndSettle();
+    }
+
+    Offset car(WidgetTester tester) => Offset.lerp(
+      painter(tester).points.first,
+      painter(tester).points.last,
+      painter(tester).liveElapsedS / 2,
+    )!;
+
+    testWidgets('pinches larger without the map tiles', (
+      WidgetTester tester,
+    ) async {
+      await pauseHalfway(tester);
+      expect(find.byType(Image), findsNothing);
+      final double before = span(tester);
+
+      final Offset centre = tester.getCenter(find.byType(RlMap));
+      final TestGesture a = await tester.startGesture(
+        centre - const Offset(20, 0),
+      );
+      final TestGesture b = await tester.startGesture(
+        centre + const Offset(20, 0),
+      );
+      await a.moveBy(const Offset(-60, 0));
+      await b.moveBy(const Offset(60, 0));
+      await a.up();
+      await b.up();
+      await tester.pumpAndSettle();
+
+      expect(span(tester), greaterThan(before * 1.5));
+    });
+
+    testWidgets('following zooms in on the car and stays on it', (
+      WidgetTester tester,
+    ) async {
+      await pauseHalfway(tester);
+      final double before = span(tester);
+      final Offset centre = tester
+          .getSize(find.byType(RlMap))
+          .center(Offset.zero);
+
+      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.pumpAndSettle();
+      expect(span(tester), greaterThan(before * 2));
+      expect((car(tester) - centre).distance, lessThan(1));
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(painter(tester).liveElapsedS, greaterThan(1.2));
+      expect((car(tester) - centre).distance, lessThan(1));
+
+      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.pumpAndSettle();
+      expect(span(tester), closeTo(before, 0.5));
+    });
+
+    testWidgets('a drag lets go of the car and leaves the zoom', (
+      WidgetTester tester,
+    ) async {
+      await pauseHalfway(tester);
+      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.pumpAndSettle();
+      final double zoomed = span(tester);
+
+      await tester.drag(find.byType(RlMap), const Offset(0, 100));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<PlaybackFollowToggle>(find.byType(PlaybackFollowToggle))
+            .following,
+        isFalse,
+      );
+      expect(span(tester), closeTo(zoomed, 0.5));
+    });
+  });
+
+  testWidgets('the strip frames and names the mini-sector being driven', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 20000)),
+      ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 10000)),
+    ]);
+    for (final (int lap, double seconds) in <(int, double)>[(1, 20), (2, 10)]) {
+      await store.upsertSamples(sessionId, lap, <ApiTelemetrySample>[
+        ApiTelemetrySample.fromJson(
+          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: lap),
+        ),
+        ApiTelemetrySample.fromJson(
+          sampleJson(
+            elapsedS: seconds,
+            lat: 39.24,
+            lng: -77.96,
+            lapNumber: lap,
+          ),
+        ),
+      ]);
+    }
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Mini-sector 1 of 20'), findsOneWidget);
+    expect(find.text('Slower than best'), findsOneWidget);
+    final Finder frame = find.byKey(
+      const ValueKey<String>('mini-sector-frame'),
+    );
+    final double left = tester.getTopLeft(frame).dx;
+
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Mini-sector 11 of 20'), findsOneWidget);
+    expect(tester.getTopLeft(frame).dx, greaterThan(left + 100));
   });
 
   testWidgets('tapping play/pause pauses and resumes playback', (

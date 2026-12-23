@@ -13,6 +13,13 @@ import 'measurements.dart';
 class GeoPoint {
   const GeoPoint({required this.latitude, required this.longitude});
 
+  /// The point [t] of the way from [a] to [b], straight in degrees. For
+  /// neighbouring GPS samples, where the earth's curve is nothing.
+  static GeoPoint lerp(GeoPoint a, GeoPoint b, double t) => GeoPoint(
+    latitude: a.latitude + (b.latitude - a.latitude) * t,
+    longitude: a.longitude + (b.longitude - a.longitude) * t,
+  );
+
   final double latitude;
   final double longitude;
 

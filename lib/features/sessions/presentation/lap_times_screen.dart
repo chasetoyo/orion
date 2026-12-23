@@ -5,7 +5,6 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/stored_session.dart';
@@ -38,7 +37,6 @@ class LapTimesScreen extends ConsumerWidget {
     final AsyncValue<List<StoredLap>> laps = ref.watch(
       sessionLapsProvider(sessionId),
     );
-    final LapTime? optimalLap = ref.watch(sessionOptimalLapProvider(sessionId));
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.lapTimesTitle, showBackButton: true),
@@ -58,12 +56,11 @@ class LapTimesScreen extends ConsumerWidget {
             );
           }
           final BestAndWorstLap bestWorst = LapAnalysis.bestAndWorstLap(value);
-          final int count = value.length + (optimalLap != null ? 1 : 0);
           return ListView(
             padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
             children: <Widget>[
               const _TableHead(),
-              for (int index = 0; index < count; index++) ...<Widget>[
+              for (int index = 0; index < value.length; index++) ...<Widget>[
                 if (index > 0)
                   Divider(
                     height: 1,
@@ -71,23 +68,20 @@ class LapTimesScreen extends ConsumerWidget {
                     endIndent: AppSpacing.page,
                     color: context.palette.hairline,
                   ),
-                if (index == value.length)
-                  _OptimalLapRow(optimalLap: optimalLap!)
-                else
-                  _LapRow(
-                    lap: value[index],
-                    isBest: value[index].id == bestWorst.best?.id,
-                    isWorst: value[index].id == bestWorst.worst?.id,
-                    best: bestWorst.best,
-                    onTap: value[index].isClosed
-                        ? () => Navigator.of(context).push(
-                            LapPlaybackScreen.route(
-                              sessionId: sessionId,
-                              lapNumber: value[index].lapNumber,
-                            ),
-                          )
-                        : null,
-                  ),
+                _LapRow(
+                  lap: value[index],
+                  isBest: value[index].id == bestWorst.best?.id,
+                  isWorst: value[index].id == bestWorst.worst?.id,
+                  best: bestWorst.best,
+                  onTap: value[index].isClosed
+                      ? () => Navigator.of(context).push(
+                          LapPlaybackScreen.route(
+                            sessionId: sessionId,
+                            lapNumber: value[index].lapNumber,
+                          ),
+                        )
+                      : null,
+                ),
               ],
             ],
           );
@@ -158,11 +152,11 @@ class _LapRow extends StatelessWidget {
     // information.
     final int? lapMs = lap.duration?.milliseconds;
     final int? bestMs = best?.durationMs;
-    // Not for the out lap, which starts from rest, nor for a lap quicker than
+    // Not for an out or in lap, which no one races, nor for a lap quicker than
     // the best clean one, which cut the course: that gap is noise.
     final String? delta =
         (!isBest &&
-            !lap.isOutLap &&
+            !lap.isEdge &&
             lapMs != null &&
             bestMs != null &&
             lapMs >= bestMs)
@@ -227,7 +221,9 @@ class _LapRow extends StatelessWidget {
             delta ?? '—',
             style: AppTypography.numeric(
               size: 16,
-              color: slow ? palette.danger : palette.ink,
+              color: delta == null
+                  ? palette.inkMuted
+                  : (slow ? palette.danger : palette.ink),
             ),
           ),
         ],
@@ -246,42 +242,6 @@ class _LapRow extends StatelessWidget {
       scale: 0.99,
       semanticLabel: label,
       child: content,
-    );
-  }
-}
-
-class _OptimalLapRow extends StatelessWidget {
-  const _OptimalLapRow({required this.optimalLap});
-
-  final LapTime optimalLap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.page,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              strings.sessionSummaryOptimalLap,
-              style: context.typography.bodyLarge?.copyWith(
-                color: palette.accent,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          ),
-          Text(
-            optimalLap.label,
-            style: AppTypography.numeric(size: 16, color: palette.accent),
-          ),
-        ],
-      ),
     );
   }
 }

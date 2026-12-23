@@ -24,12 +24,7 @@ class LapLinePainter extends CustomPainter {
     this.closed = false,
     this.widenSlower = false,
     this.maxGapS,
-    this.fit = true,
   });
-
-  /// False when [points] are already screen positions, as over a map tile
-  /// layer, rather than normalised 0..1.
-  final bool fit;
 
   /// Points further apart in time than this are a GPS dropout, and no line is
   /// drawn between them. Null draws every segment, as a lap always has.
@@ -44,7 +39,7 @@ class LapLinePainter extends CustomPainter {
   /// Draws slower mini-sectors thicker, so they stand out without colour.
   final bool widenSlower;
 
-  /// Projected sample positions, normalised 0..1.
+  /// Sample positions in screen space, placed by the map's camera.
   final List<Offset> points;
 
   /// Seconds since the start of this lap, one per [points] entry.
@@ -70,7 +65,6 @@ class LapLinePainter extends CustomPainter {
   /// was doing — and a driver should be able to go back to the first.
   final List<Color>? pointColors;
 
-  static const double _padding = 28;
   static const double _lineWidth = 4;
   static const double _wideLineWidth = 8;
   static const double _carRadius = 8;
@@ -78,13 +72,6 @@ class LapLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
-    final double side = size.shortestSide - _padding * 2;
-    final Offset origin = Offset(
-      (size.width - side) / 2,
-      (size.height - side) / 2,
-    );
-    Offset toCanvas(Offset p) => fit ? origin + p * side : p;
-
     final List<Color>? overrides = pointColors;
     // The closing chord, when there is one, takes the last point's colour.
     final int segments = closed ? points.length : points.length - 1;
@@ -110,8 +97,8 @@ class LapLinePainter extends CustomPainter {
         }
       }
       canvas.drawLine(
-        toCanvas(points[i]),
-        toCanvas(points[(i + 1) % points.length]),
+        points[i],
+        points[(i + 1) % points.length],
         Paint()
           ..color = color
           ..strokeWidth = width
@@ -119,7 +106,7 @@ class LapLinePainter extends CustomPainter {
       );
     }
 
-    final Offset car = toCanvas(_interpolatedPosition());
+    final Offset car = _interpolatedPosition();
     canvas
       ..drawCircle(car, _carRadius, Paint()..color = carColor)
       ..drawCircle(
