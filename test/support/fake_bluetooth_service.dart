@@ -75,9 +75,14 @@ class FakeBluetoothService implements BluetoothService {
   @override
   Future<void> openAppSettings() async => openSettingsCount++;
 
+  /// Completed by the test to end an in-flight [scan], so a widget test can
+  /// assert on what a live scan looks like.
+  Completer<void>? scanGate;
+
   @override
   Stream<DiscoveredDevice> scan(ApiDeviceType type) async* {
     scanCount++;
+    await scanGate?.future;
     for (final DiscoveredDevice device in scanResults) {
       if (device.type != type) continue;
       yield device;

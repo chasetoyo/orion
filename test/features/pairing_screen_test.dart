@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -110,6 +112,51 @@ void main() {
     expect(find.byType(PairingScreen), findsOneWidget);
     expect(find.text('OBDII'), findsOneWidget);
   });
+
+  // Widths and text sizes at which the two states' copy wraps differently.
+  for (final double width in <double>[320, 390, 430]) {
+    for (final double textScale in <double>[1, 1.5]) {
+      testWidgets('the empty state holds still when the scan ends '
+          '(${width.toInt()} wide, text x$textScale)', (
+        WidgetTester tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 2000);
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final FakeBluetoothService bluetooth = FakeBluetoothService()
+          ..scanGate = Completer<void>();
+
+        await tester.pumpWidget(_host(bluetooth: bluetooth));
+        await tester.tap(find.text('go'));
+        // Not pumpAndSettle: the activity dots never settle while scanning.
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        double top(String text) =>
+            tester.getTopLeft(find.text(text).hitTestable()).dy;
+        final Finder icon = find.byIcon(Icons.bluetooth_searching_rounded);
+        final double iconTop = tester.getTopLeft(icon).dy;
+        final double titleTop = top('Looking for devices');
+        final double bodyTop = top(
+          'Keep the device powered on and within a few meters.',
+        );
+        expect(find.text('Scan again').hitTestable(), findsNothing);
+
+        bluetooth.scanGate!.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.getTopLeft(icon).dy, iconTop);
+        expect(top('No devices found'), titleTop);
+        expect(
+          top('Check if the device is powered on and nearby, then scan again.'),
+          bodyTop,
+        );
+        expect(find.text('Scan again').hitTestable(), findsOneWidget);
+      });
+    }
+  }
 
   testWidgets('scanning again re-checks the radio it needs', (
     WidgetTester tester,
