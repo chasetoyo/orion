@@ -24,7 +24,7 @@ dependencies:
   dio: ^5.11.1
 
   intl: any
-  shared_preferences: ^2.3.3
+  shared_preferences: ^2.5.6
 
   # Photo capture and on-device storage. Confined to
   # lib/services/media — nothing else imports them.
