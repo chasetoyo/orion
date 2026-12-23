@@ -164,6 +164,8 @@ void main() {
 
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
       expect(find.text('Lateral G'), findsWidgets);
       // Channels the drive never recorded are simply absent, not apologised for.
       expect(find.text('Altitude'), findsNothing);
@@ -195,8 +197,12 @@ void main() {
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
 
-      expect(find.text('MORE GRAPHS'), findsOneWidget);
+      expect(find.text('Speed, Engine RPM'), findsOneWidget);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
       expect(find.text('Engine RPM'), findsOneWidget);
+      await tester.ensureVisible(find.text('Engine RPM'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Engine RPM'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));

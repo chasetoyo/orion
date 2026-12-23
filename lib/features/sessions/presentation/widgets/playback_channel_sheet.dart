@@ -6,12 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_button.dart';
-import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_glyph.dart';
-import '../../../../widgets/rl_notice.dart';
+import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_radio_mark.dart';
 import '../../../../widgets/rl_segmented.dart';
@@ -39,7 +39,7 @@ Future<void> showPlaybackChannelSheet({
   );
 }
 
-class PlaybackDisplaySheet extends StatefulWidget {
+class PlaybackDisplaySheet extends ConsumerStatefulWidget {
   const PlaybackDisplaySheet({
     required this.available,
     required this.forLap,
@@ -54,91 +54,179 @@ class PlaybackDisplaySheet extends StatefulWidget {
   final bool forLap;
 
   @override
-  State<PlaybackDisplaySheet> createState() => _PlaybackDisplaySheetState();
+  ConsumerState<PlaybackDisplaySheet> createState() =>
+      _PlaybackDisplaySheetState();
 }
 
-class _PlaybackDisplaySheetState extends State<PlaybackDisplaySheet> {
+class _PlaybackDisplaySheetState extends ConsumerState<PlaybackDisplaySheet> {
   int _tab = 0;
+
+  /// The custom menu's picks, or null while the main list is up. Nothing is
+  /// plotted until Done, so going back leaves the graphs as they were.
+  List<String>? _picks;
+
+  /// Whether the custom menu opened with picks already in it. Only then does
+  /// an empty Done mean "take them down" rather than "I chose nothing".
+  bool _hadPicks = false;
+
+  void _openCustom(List<PlaybackChannel> current) => setState(() {
+    _picks = <String>[for (final PlaybackChannel c in current) c.id];
+    _hadPicks = current.isNotEmpty;
+  });
+
+  void _closeCustom() => setState(() => _picks = null);
+
+  /// Applies and closes the whole sheet, not just the menu: the driver is
+  /// done choosing, and the graphs are behind it.
+  Future<void> _applyCustom(List<String> picks) async {
+    final NavigatorState navigator = Navigator.of(context);
+    await ref
+        .read(playbackChannelsControllerProvider.notifier)
+        .show(picks, widget.available);
+    if (mounted) navigator.pop();
+  }
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final MediaQueryData media = MediaQuery.of(context);
+    final List<String>? picks = _picks;
 
     // Taller than the route allows, so the sheet is clamped to full height
     // under the status bar whatever the tab holds.
-    return SizedBox(
-      height: media.size.height,
-      // Opaque, unlike the shorter sheets: at full height the blur turned the
-      // replay's lanes behind it into a mottled texture under every row.
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadii.sheet),
+    return PopScope(
+      // The system back button leaves the custom menu before the sheet.
+      canPop: picks == null,
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (!didPop) _closeCustom();
+      },
+      child: SizedBox(
+        height: media.size.height,
+        // Opaque, unlike the shorter sheets: at full height the blur turned the
+        // replay's lanes behind it into a mottled texture under every row.
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadii.sheet),
+            ),
           ),
-        ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm + AppSpacing.xxs,
-            AppSpacing.lg,
-            math.max(AppSpacing.lg, AppSpacing.sm + media.padding.bottom),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: palette.ink.withValues(alpha: 0.25),
-                    borderRadius: const BorderRadius.all(
-                      Radius.circular(AppRadii.xs + 1),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm + AppSpacing.xxs,
+              AppSpacing.lg,
+              math.max(AppSpacing.lg, AppSpacing.sm + media.padding.bottom),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: palette.ink.withValues(alpha: 0.25),
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(AppRadii.xs + 1),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Semantics(
-                header: true,
-                child: Text(
-                  strings.playbackDisplayTitle,
-                  textAlign: TextAlign.center,
-                  style: context.typography.titleLarge?.copyWith(
-                    fontSize: 20,
-                    letterSpacing: -0.3,
-                  ),
+                const SizedBox(height: AppSpacing.sm),
+                _SheetTitle(
+                  title: picks == null
+                      ? strings.playbackDisplayTitle
+                      : strings.playbackGraphsCustom,
+                  onBack: picks == null ? null : _closeCustom,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              RlSegmented(
-                segments: <RlSegment>[
-                  RlSegment(label: strings.playbackTabMap),
-                  RlSegment(label: strings.playbackTabGraph),
+                const SizedBox(height: AppSpacing.sm),
+                if (picks == null) ...<Widget>[
+                  RlSegmented(
+                    segments: <RlSegment>[
+                      RlSegment(label: strings.playbackTabMap),
+                      RlSegment(label: strings.playbackTabGraph),
+                    ],
+                    selectedIndex: _tab,
+                    onSelected: (int index) => setState(() => _tab = index),
+                  ),
+                  const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
                 ],
-                selectedIndex: _tab,
-                onSelected: (int index) => setState(() => _tab = index),
-              ),
-              const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
-              Expanded(
-                child: _tab == 0
-                    ? _MapTab(
-                        available: widget.available,
-                        forLap: widget.forLap,
-                      )
-                    : _GraphTab(available: widget.available),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              RlButton(
-                label: strings.actionDone,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
+                Expanded(
+                  child: picks != null
+                      ? _CustomMenu(
+                          available: widget.available,
+                          picks: picks,
+                          onChanged: (List<String> next) =>
+                              setState(() => _picks = next),
+                        )
+                      : _tab == 0
+                      ? _MapTab(
+                          available: widget.available,
+                          forLap: widget.forLap,
+                        )
+                      : _GraphTab(
+                          available: widget.available,
+                          onCustom: _openCustom,
+                        ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                RlButton(
+                  label: strings.actionDone,
+                  onPressed: picks == null
+                      ? () => Navigator.of(context).pop()
+                      : picks.isEmpty && !_hadPicks
+                      ? null
+                      : () => _applyCustom(picks),
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The sheet's title, with a way back when it is showing a menu within it.
+class _SheetTitle extends StatelessWidget {
+  const _SheetTitle({required this.title, required this.onBack});
+
+  final String title;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: RlIconButton.extent,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: context.typography.titleLarge?.copyWith(
+                fontSize: 20,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+          if (onBack != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: RlIconButton.plain(
+                icon: RlGlyph(
+                  RlGlyphs.chevronLeft,
+                  color: context.palette.ink,
+                  strokeWidth: 2.2,
+                ),
+                semanticLabel: context.strings.actionBack,
+                onPressed: onBack,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -220,140 +308,206 @@ class _MapTab extends ConsumerWidget {
 /// One radio row: the channel it selects, null for the screen's default.
 typedef _MapOption = ({String? id, String label});
 
-class _GraphTab extends ConsumerStatefulWidget {
-  const _GraphTab({required this.available});
+/// One row per preset, and one that opens the full channel list.
+///
+/// One row is selected at a time, like the map tab beside it. Which channels
+/// a preset plots is said on its own row and nowhere else.
+class _GraphTab extends ConsumerWidget {
+  const _GraphTab({required this.available, required this.onCustom});
 
   final List<PlaybackChannel> available;
 
-  @override
-  ConsumerState<_GraphTab> createState() => _GraphTabState();
-}
-
-class _GraphTabState extends ConsumerState<_GraphTab> {
-  /// Shown only after a refused tap. Standing copy explaining the limits would
-  /// be read once and then ignored; the note that answers "why did nothing
-  /// happen" has to arrive at the moment nothing happened.
-  String? _refusal;
+  /// Opens the custom menu, given the custom graphs already up. Empty when a
+  /// preset is: its channels are not the driver's picks.
+  final ValueChanged<List<PlaybackChannel>> onCustom;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final List<String> selectedIds = ref.watch(
-      playbackChannelsControllerProvider,
+    final List<PlaybackChannel> shown = shownChannels(
+      ref.watch(playbackChannelsControllerProvider),
+      available,
     );
     final PlaybackChannelsController controller = ref.read(
       playbackChannelsControllerProvider.notifier,
     );
-    final UnitSystem units = ref.watch(unitsProvider);
-
-    final List<PlaybackChannel> shown = shownChannels(
-      selectedIds,
-      widget.available,
-    );
-    final List<PlaybackChannel> more = <PlaybackChannel>[
-      for (final PlaybackChannel channel in widget.available)
-        if (!shown.contains(channel)) channel,
+    final List<PlaybackPreset> presets = <PlaybackPreset>[
+      for (final PlaybackPreset preset in PlaybackPreset.all)
+        if (preset.resolve(available).isNotEmpty) preset,
     ];
-    final bool full = shown.length >= PlaybackChannel.maxSelected;
+    final List<PlaybackChannel> custom =
+        presets.any((PlaybackPreset p) => controller.matches(p, available))
+        ? const <PlaybackChannel>[]
+        : shown;
+
     return ListView(
       padding: EdgeInsets.zero,
       children: <Widget>[
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
+        _Group(
           children: <Widget>[
-            for (final PlaybackPreset preset in PlaybackPreset.all)
-              if (preset.isAvailableIn(widget.available))
-                RlChip(
-                  label: _presetLabel(strings, preset),
-                  selected: controller.matches(preset),
-                  onTap: () {
-                    setState(() => _refusal = null);
-                    controller.applyPreset(preset, widget.available);
-                  },
-                ),
+            for (final PlaybackPreset preset in presets)
+              _GraphOption(
+                label: _presetLabel(strings, preset),
+                detail: _names(preset.resolve(available)),
+                selected: controller.matches(preset, available),
+                onTap: () => controller.togglePreset(preset, available),
+              ),
+            _GraphOption(
+              label: strings.playbackGraphsCustom,
+              detail: custom.isEmpty
+                  ? strings.playbackGraphsCustomHint(
+                      PlaybackChannel.maxSelected,
+                    )
+                  : _names(custom),
+              selected: custom.isNotEmpty,
+              opensMenu: true,
+              onTap: () => onCustom(custom),
+            ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
-        _GroupHeader(
-          label: strings.playbackGraphsShown,
-          trailing: strings.freeDriveChannelCount(
-            shown.length,
-            PlaybackChannel.maxSelected,
-          ),
-          trailingStrong: full,
-        ),
-        if (_refusal case final String refusal) ...<Widget>[
-          RlNotice(message: refusal, tone: RlNoticeTone.info),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        if (shown.isNotEmpty)
-          _Group(
-            padding: const EdgeInsets.only(left: AppSpacing.xs),
-            children: <Widget>[
-              for (int i = 0; i < shown.length; i++)
-                _ShownRow(
-                  channel: shown[i],
-                  units: units,
-                  color: playbackChannelColor(palette, shown[i].id),
-                  isLast: i == shown.length - 1,
-                  onHide: () => _toggle(
-                    controller,
-                    shown[i],
-                    refusal: strings.lapPlaybackLastChannel,
-                  ),
-                ),
-            ],
-          ),
-        if (more.isNotEmpty) ...<Widget>[
-          _GroupHeader(
-            label: strings.playbackGraphsMore,
-            top: AppSpacing.xl - AppSpacing.xxs,
-          ),
-          _Group(
-            children: <Widget>[
-              for (int i = 0; i < more.length; i++)
-                _MoreRow(
-                  channel: more[i],
-                  units: units,
-                  dimmed: full,
-                  isLast: i == more.length - 1,
-                  onTap: () => _toggle(
-                    controller,
-                    more[i],
-                    refusal: strings.lapPlaybackChannelsFull,
-                  ),
-                ),
-            ],
-          ),
-        ],
       ],
     );
   }
 
-  Future<void> _toggle(
-    PlaybackChannelsController controller,
-    PlaybackChannel channel, {
-    required String refusal,
-  }) async {
-    final bool applied = await controller.toggle(channel, widget.available);
-    if (!mounted) return;
-    setState(() => _refusal = applied ? null : refusal);
-  }
+  /// Channel names on one line, without the units an engine channel carries
+  /// in its name: 'Coolant Temp (C)' is a column heading, not prose.
+  static String _names(List<PlaybackChannel> channels) => <String>[
+    for (final PlaybackChannel channel in channels)
+      channel.label.replaceAll(RegExp(r'\s*\([^)]*\)'), ''),
+  ].join(', ');
 
   static String _presetLabel(AppStrings strings, PlaybackPreset preset) {
     return switch (preset.id) {
       PlaybackPreset.handlingId => strings.lapPlaybackPresetHandling,
+      PlaybackPreset.shiftingId => strings.lapPlaybackPresetShifting,
+      PlaybackPreset.inputsId => strings.lapPlaybackPresetInputs,
       PlaybackPreset.powerId => strings.lapPlaybackPresetPower,
-      PlaybackPreset.effortId => strings.lapPlaybackPresetEffort,
-      _ => strings.lapPlaybackPresetTemperatures,
+      PlaybackPreset.temperaturesId => strings.lapPlaybackPresetTemperatures,
+      _ => strings.lapPlaybackPresetElevation,
     };
   }
 }
 
+class _GraphOption extends StatelessWidget {
+  const _GraphOption({
+    required this.label,
+    required this.detail,
+    required this.selected,
+    required this.onTap,
+    this.opensMenu = false,
+  });
+
+  final String label;
+  final String detail;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// Ends on a chevron and closes the list, so it carries no rule beneath.
+  final bool opensMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return _Rule(
+      show: !opensMenu,
+      child: MergeSemantics(
+        child: Semantics(
+          selected: selected,
+          child: RlPressable(
+            onPressed: onTap,
+            scale: 0.99,
+            highlightRadius: AppRadii.lg,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Row(
+                children: <Widget>[
+                  RlRadioMark(selected: selected),
+                  const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(label, style: context.typography.bodyLarge),
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          detail,
+                          style: context.typography.bodySmall?.copyWith(
+                            color: palette.inkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (opensMenu)
+                    RlGlyph(
+                      RlGlyphs.chevronRight,
+                      size: 18,
+                      color: palette.inkMuted,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Every channel the recording has, to pick up to three from.
+///
+/// The number on a row is its place in the stack. That is also what explains
+/// a fourth pick: the 3 moves from the old row to the new one.
+class _CustomMenu extends ConsumerWidget {
+  const _CustomMenu({
+    required this.available,
+    required this.picks,
+    required this.onChanged,
+  });
+
+  final List<PlaybackChannel> available;
+  final List<String> picks;
+  final ValueChanged<List<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final UnitSystem units = ref.watch(unitsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _PickCount(
+          count: picks.length,
+          onClear: picks.isEmpty ? null : () => onChanged(const <String>[]),
+        ),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: <Widget>[
+              _Group(
+                children: <Widget>[
+                  for (int i = 0; i < available.length; i++)
+                    _ChannelRow(
+                      channel: available[i],
+                      units: units,
+                      place: picks.contains(available[i].id)
+                          ? picks.indexOf(available[i].id) + 1
+                          : null,
+                      isLast: i == available.length - 1,
+                      onTap: () =>
+                          onChanged(toggledGraphs(picks, available[i].id)),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A channel's colour on lap playback and drive replay, wherever it appears:
-/// lane, swatch and tick. Fixed per channel rather than per slot, so a graph
+/// lane line and readout. Fixed per channel rather than per slot, so a graph
 /// keeps its colour when the stack is reordered.
 Color playbackChannelColor(AppPalette palette, String channelId) {
   return switch (channelId) {
@@ -361,14 +515,28 @@ Color playbackChannelColor(AppPalette palette, String channelId) {
     PlaybackChannel.longitudinalGId => palette.channelSeries[2],
     PlaybackChannel.lateralGId => palette.channelSeries[0],
     PlaybackChannel.altitudeId => palette.inkMuted,
-    PlaybackChannel.verticalGId => palette.channelSeries[4],
-    // Engine channels share the remaining hues, picked by name so a channel
-    // keeps its colour from one drive to the next.
-    _ =>
-      palette.channelSeries[_engineHues[_nameHash(channelId) %
-          _engineHues.length]],
+    // Not the grey at 4: the elevation preset stacks this under altitude.
+    PlaybackChannel.verticalGId => palette.channelSeries[5],
+    _ => palette.channelSeries[_engineHue(channelId)],
   };
 }
+
+/// Engine channels share the hues the built-ins leave. The known ones are
+/// dealt out so no two in a preset match; the rest are picked by name, so a
+/// channel keeps its colour from one drive to the next.
+int _engineHue(String channelId) =>
+    switch (PlaybackSignal.ofEngineChannel(channelId)) {
+      PlaybackSignal.rpm ||
+      PlaybackSignal.brake ||
+      PlaybackSignal.coolantTemp => _engineHues[0],
+      PlaybackSignal.throttle || PlaybackSignal.oilTemp => _engineHues[1],
+      PlaybackSignal.gear ||
+      PlaybackSignal.steering ||
+      PlaybackSignal.boost ||
+      PlaybackSignal.engineLoad ||
+      PlaybackSignal.intakeTemp => _engineHues[2],
+      _ => _engineHues[_nameHash(channelId) % _engineHues.length],
+    };
 
 const List<int> _engineHues = <int>[1, 3, 5];
 
@@ -376,55 +544,79 @@ int _nameHash(String name) =>
     name.codeUnits.fold(0, (int sum, int unit) => sum + unit);
 
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({
-    required this.label,
-    this.trailing,
-    this.trailingStrong = false,
-    this.top = 0,
-  });
+  const _GroupHeader({required this.label});
 
   final String label;
-  final String? trailing;
-  final bool trailingStrong;
-  final double top;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
+      padding: const EdgeInsets.fromLTRB(
         AppSpacing.xs,
-        top,
+        0,
         AppSpacing.xs,
         AppSpacing.sm,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: <Widget>[
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                label.toUpperCase(),
-                style: context.typography.labelMedium?.copyWith(
-                  fontSize: 13,
-                  letterSpacing: 0.4,
-                  color: palette.inkMuted,
-                ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label.toUpperCase(),
+          style: context.typography.labelMedium?.copyWith(
+            fontSize: 13,
+            letterSpacing: 0.4,
+            color: context.palette.inkMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How many of the three are picked, and the way to start over.
+class _PickCount extends StatelessWidget {
+  const _PickCount({required this.count, required this.onClear});
+
+  final int count;
+
+  /// Null when nothing is picked. Clear stays in place, dimmed, so the row
+  /// does not shift as the last pick goes.
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    return Row(
+      children: <Widget>[
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            strings.freeDriveChannelCount(count, PlaybackChannel.maxSelected),
+            style: context.typography.bodySmall?.copyWith(
+              color: palette.inkMuted,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        RlPressable(
+          onPressed: onClear,
+          highlightRadius: AppRadii.sm,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.xs,
+              AppSpacing.md,
+            ),
+            child: Text(
+              strings.playbackGraphsClear,
+              style: context.typography.labelLarge?.copyWith(
+                color: palette.accent,
               ),
             ),
           ),
-          if (trailing != null)
-            Text(
-              trailing!,
-              style: context.typography.bodySmall?.copyWith(
-                color: trailingStrong ? palette.ink : palette.inkMuted,
-                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-              ),
-            ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -432,18 +624,14 @@ class _GroupHeader extends StatelessWidget {
 /// One group of rows. Plain on the sheet: the Map and Graph switch is the
 /// only glass here, so it reads as the control that changes the page.
 class _Group extends StatelessWidget {
-  const _Group({
-    required this.children,
-    this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-  });
+  const _Group({required this.children});
 
   final List<Widget> children;
-  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: padding,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -452,60 +640,11 @@ class _Group extends StatelessWidget {
   }
 }
 
-class _ShownRow extends StatelessWidget {
-  const _ShownRow({
+class _ChannelRow extends StatelessWidget {
+  const _ChannelRow({
     required this.channel,
     required this.units,
-    required this.color,
-    required this.isLast,
-    required this.onHide,
-  });
-
-  final PlaybackChannel channel;
-  final UnitSystem units;
-  final Color color;
-  final bool isLast;
-  final VoidCallback onHide;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    return _Rule(
-      show: !isLast,
-      child: SizedBox(
-        height: 52,
-        child: Row(
-          children: <Widget>[
-            RlPressable(
-              onPressed: onHide,
-              semanticLabel: strings.playbackHideChannel(channel.label),
-              highlightRadius: AppRadii.sm,
-              child: _Box(color: color),
-            ),
-            const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
-            Expanded(
-              child: Text(channel.label, style: context.typography.bodyLarge),
-            ),
-            if (channel.unitFor(units).isNotEmpty)
-              Text(
-                channel.unitFor(units),
-                style: context.typography.bodySmall?.copyWith(
-                  color: palette.inkMuted,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MoreRow extends StatelessWidget {
-  const _MoreRow({
-    required this.channel,
-    required this.units,
-    required this.dimmed,
+    required this.place,
     required this.isLast,
     required this.onTap,
   });
@@ -513,42 +652,46 @@ class _MoreRow extends StatelessWidget {
   final PlaybackChannel channel;
   final UnitSystem units;
 
-  /// The plot is full. Still tappable, so the refusal can say why.
-  final bool dimmed;
+  /// Its place in the stack, counting from 1 at the top; null when off.
+  final int? place;
   final bool isLast;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
+    final String unit = channel.unitFor(units);
     return _Rule(
       show: !isLast,
-      child: RlPressable(
-        onPressed: onTap,
-        scale: 0.99,
-        highlightRadius: AppRadii.lg,
-        child: Opacity(
-          opacity: dimmed ? 0.45 : 1,
-          child: SizedBox(
-            height: 52,
-            child: Row(
-              children: <Widget>[
-                const _Box(),
-                const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
-                Expanded(
-                  child: Text(
-                    channel.label,
-                    style: context.typography.bodyLarge,
-                  ),
-                ),
-                if (channel.unitFor(units).isNotEmpty)
-                  Text(
-                    channel.unitFor(units),
-                    style: context.typography.bodySmall?.copyWith(
-                      color: palette.inkMuted,
+      child: MergeSemantics(
+        child: Semantics(
+          checked: place != null,
+          child: RlPressable(
+            onPressed: onTap,
+            scale: 0.99,
+            highlightRadius: AppRadii.lg,
+            child: SizedBox(
+              height: 52,
+              child: Row(
+                children: <Widget>[
+                  _PlaceMark(place: place),
+                  const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
+                  Expanded(
+                    child: Text(
+                      channel.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.typography.bodyLarge,
                     ),
                   ),
-              ],
+                  if (unit.isNotEmpty)
+                    Text(
+                      unit,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: context.palette.inkMuted,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -557,35 +700,35 @@ class _MoreRow extends StatelessWidget {
   }
 }
 
-/// The check mark. Filled in the graph's own colour when shown, so the sheet
-/// doubles as the legend.
-class _Box extends StatelessWidget {
-  const _Box({this.color});
+/// The check mark, carrying the pick's place in the stack.
+class _PlaceMark extends StatelessWidget {
+  const _PlaceMark({required this.place});
 
-  final Color? color;
+  final int? place;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final Color? fill = color;
-    return Container(
-      width: 22,
-      height: 22,
+    final int? place = this.place;
+    return AnimatedContainer(
+      duration: AppDurations.instant,
+      width: 24,
+      height: 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: fill,
+        color: palette.accent.withValues(alpha: place == null ? 0 : 1),
         shape: BoxShape.circle,
-        border: fill == null
-            ? Border.all(color: palette.hairline, width: 2)
-            : null,
+        border: Border.all(
+          color: place == null ? palette.hairline : palette.accent,
+          width: 2,
+        ),
       ),
-      child: fill == null
+      child: place == null
           ? null
-          : RlGlyph(
-              RlGlyphs.check,
-              size: 14,
-              strokeWidth: 3,
-              color: palette.canvas,
+          : Text(
+              '$place',
+              textScaler: TextScaler.noScaling,
+              style: AppTypography.numeric(size: 12, color: palette.onAccent),
             ),
     );
   }

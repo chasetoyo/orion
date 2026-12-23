@@ -36,6 +36,24 @@ void main() {
     return container;
   }
 
+  /// What the custom menu does: edit the graphs on screen, then apply them.
+  Future<void> toggle(
+    ProviderContainer container,
+    PlaybackChannel channel,
+    List<PlaybackChannel> available,
+  ) {
+    final List<String> shown = <String>[
+      for (final PlaybackChannel c in shownChannels(
+        container.read(playbackChannelsControllerProvider),
+        available,
+      ))
+        c.id,
+    ];
+    return container
+        .read(playbackChannelsControllerProvider.notifier)
+        .show(toggledGraphs(shown, channel.id), available);
+  }
+
   group('graph selection', () {
     test('starts with speed alone', () {
       // A first open should be legible, not six traces at once.
@@ -47,9 +65,7 @@ void main() {
     test('a toggled channel is added and persisted', () async {
       final ProviderContainer container = makeContainer();
 
-      await container
-          .read(playbackChannelsControllerProvider.notifier)
-          .toggle(rpm, available);
+      await toggle(container, rpm, available);
 
       expect(
         container.read(playbackChannelsControllerProvider),
@@ -63,12 +79,9 @@ void main() {
 
     test('toggling twice removes it again', () async {
       final ProviderContainer container = makeContainer();
-      final PlaybackChannelsController controller = container.read(
-        playbackChannelsControllerProvider.notifier,
-      );
 
-      await controller.toggle(rpm, available);
-      await controller.toggle(rpm, available);
+      await toggle(container, rpm, available);
+      await toggle(container, rpm, available);
 
       expect(
         container.read(playbackChannelsControllerProvider),
@@ -78,12 +91,9 @@ void main() {
 
     test('a new channel goes to the bottom of the graphs', () async {
       final ProviderContainer container = makeContainer();
-      final PlaybackChannelsController controller = container.read(
-        playbackChannelsControllerProvider.notifier,
-      );
 
-      await controller.toggle(rpm, available);
-      await controller.toggle(PlaybackChannel.builtIns[2], available);
+      await toggle(container, rpm, available);
+      await toggle(container, PlaybackChannel.builtIns[2], available);
 
       // The graphs already up keep their places.
       expect(container.read(playbackChannelsControllerProvider), <String>[
@@ -98,7 +108,7 @@ void main() {
       final PlaybackChannelsController controller = container.read(
         playbackChannelsControllerProvider.notifier,
       );
-      await controller.toggle(rpm, available);
+      await toggle(container, rpm, available);
 
       await controller.reorder(<String>['Engine RPM', PlaybackChannel.speedId]);
 
@@ -113,9 +123,7 @@ void main() {
     });
 
     test('a selection survives a reload', () async {
-      await makeContainer()
-          .read(playbackChannelsControllerProvider.notifier)
-          .toggle(rpm, available);
+      await toggle(makeContainer(), rpm, available);
 
       // A fresh container over the same store, as reopening the screen does.
       expect(
@@ -132,9 +140,7 @@ void main() {
         PlaybackChannel.speedId,
       ]);
 
-      await container
-          .read(playbackChannelsControllerProvider.notifier)
-          .toggle(rpm, available);
+      await toggle(container, rpm, available);
 
       expect(
         container.read(playbackChannelIdsProvider),
@@ -142,92 +148,93 @@ void main() {
       );
     });
 
-    test('a fourth channel is refused rather than dropping one', () async {
+    test('a fourth channel takes the bottom lane', () async {
       final ProviderContainer container = makeContainer();
-      final PlaybackChannelsController controller = container.read(
-        playbackChannelsControllerProvider.notifier,
-      );
 
       // Speed is already on, so these two fill the plot.
-      await controller.toggle(PlaybackChannel.builtIns[1], available);
-      await controller.toggle(PlaybackChannel.builtIns[2], available);
-      final bool applied = await controller.toggle(rpm, available);
+      await toggle(container, PlaybackChannel.builtIns[1], available);
+      await toggle(container, PlaybackChannel.builtIns[2], available);
+      await toggle(container, rpm, available);
 
-      // Silently dropping one would leave the driver reading a graph that no
-      // longer says what they think it does.
-      expect(applied, isFalse);
-      expect(
-        container.read(playbackChannelsControllerProvider),
-        isNot(contains('Engine RPM')),
-      );
-    });
-
-    test('a full plot still lets a channel be turned off', () async {
-      final ProviderContainer container = makeContainer();
-      final PlaybackChannelsController controller = container.read(
-        playbackChannelsControllerProvider.notifier,
-      );
-      await controller.toggle(PlaybackChannel.builtIns[1], available);
-      await controller.toggle(PlaybackChannel.builtIns[2], available);
-
-      expect(
-        await controller.toggle(PlaybackChannel.builtIns[1], available),
-        isTrue,
-      );
-      expect(
-        container.read(playbackChannelsControllerProvider),
-        isNot(contains(PlaybackChannel.longitudinalGId)),
-      );
-    });
-
-    test('the last graph cannot be turned off', () async {
-      final ProviderContainer container = makeContainer();
-
-      final bool applied = await container
-          .read(playbackChannelsControllerProvider.notifier)
-          .toggle(PlaybackChannel.builtIns.first, available);
-
-      expect(applied, isFalse);
       expect(container.read(playbackChannelsControllerProvider), <String>[
         PlaybackChannel.speedId,
+        PlaybackChannel.longitudinalGId,
+        'Engine RPM',
       ]);
     });
 
-    test('the last graph this lap can plot cannot be turned off', () async {
+    test('the last graph can be turned off, and stays off', () async {
+      // RPM is not on this lap. Left in the list, it would bring speed back.
       await prefs.setString(playbackChannelsKey, '["speed","Engine RPM"]');
       final ProviderContainer container = makeContainer();
 
-      // No adapter on this lap, so speed is the only graph on screen.
-      final bool applied = await container
-          .read(playbackChannelsControllerProvider.notifier)
-          .toggle(PlaybackChannel.builtIns.first, PlaybackChannel.builtIns);
+      await toggle(
+        container,
+        PlaybackChannel.builtIns.first,
+        PlaybackChannel.builtIns,
+      );
 
-      expect(applied, isFalse);
+      expect(container.read(playbackChannelsControllerProvider), isEmpty);
+      expect(makeContainer().read(playbackChannelsControllerProvider), isEmpty);
+      expect(shownChannels(const <String>[], available), isEmpty);
+    });
+
+    test('showing nothing takes every graph down', () async {
+      final ProviderContainer container = makeContainer();
+      final PlaybackChannelsController controller = container.read(
+        playbackChannelsControllerProvider.notifier,
+      );
+      await toggle(container, rpm, available);
+
+      await controller.show(const <String>[], available);
+
+      expect(container.read(playbackChannelsControllerProvider), isEmpty);
+    });
+
+    test('channels this lap lacks never block a pick or get lost', () async {
+      await prefs.setString(
+        playbackChannelsKey,
+        '["speed","Engine RPM","Throttle (%)"]',
+      );
+      final ProviderContainer container = makeContainer();
+
+      // One graph on screen, though three are stored.
+      await toggle(
+        container,
+        PlaybackChannel.builtIns[2],
+        PlaybackChannel.builtIns,
+      );
+
+      expect(container.read(playbackChannelsControllerProvider), <String>[
+        PlaybackChannel.speedId,
+        PlaybackChannel.lateralGId,
+        'Engine RPM',
+      ]);
     });
 
     test('a selection this lap cannot plot shows speed instead', () async {
-      for (final String stored in <String>['[]', '["Engine RPM"]']) {
-        await prefs.setString(playbackChannelsKey, stored);
-        final ProviderContainer container = makeContainer();
+      await prefs.setString(playbackChannelsKey, '["Engine RPM"]');
+      final ProviderContainer container = makeContainer();
 
-        expect(
-          shownChannels(
-            container.read(playbackChannelsControllerProvider),
-            PlaybackChannel.builtIns,
-          ).map((PlaybackChannel c) => c.id),
-          <String>[PlaybackChannel.speedId],
-          reason: stored,
-        );
+      expect(
+        shownChannels(
+          container.read(playbackChannelsControllerProvider),
+          PlaybackChannel.builtIns,
+        ).map((PlaybackChannel c) => c.id),
+        <String>[PlaybackChannel.speedId],
+      );
 
-        // Adding a graph keeps the one already on screen.
-        await container
-            .read(playbackChannelsControllerProvider.notifier)
-            .toggle(PlaybackChannel.builtIns[2], PlaybackChannel.builtIns);
-        expect(container.read(playbackChannelsControllerProvider), <String>[
-          PlaybackChannel.speedId,
-          PlaybackChannel.lateralGId,
-        ], reason: stored);
-      }
+      // Adding a graph keeps the one already on screen.
+      await toggle(
+        container,
+        PlaybackChannel.builtIns[2],
+        PlaybackChannel.builtIns,
+      );
+      expect(container.read(playbackChannelsControllerProvider), <String>[
+        PlaybackChannel.speedId,
+        PlaybackChannel.lateralGId,
+        'Engine RPM',
+      ]);
     });
 
     test('a corrupt stored list falls back to the default', () async {
@@ -240,44 +247,120 @@ void main() {
   });
 
   group('presets', () {
-    test('handling works on a lap with no engine data at all', () {
-      // The one preset made entirely of built-ins, which is most laps.
+    PlaybackPreset preset(String id) =>
+        PlaybackPreset.all.firstWhere((PlaybackPreset p) => p.id == id);
+
+    List<String> resolve(String id, List<String> engine) => <String>[
+      for (final PlaybackChannel c in preset(id).resolve(<PlaybackChannel>[
+        ...PlaybackChannel.builtIns,
+        for (final String name in engine) PlaybackChannel.engine(name),
+      ]))
+        c.id,
+    ];
+
+    test('a lap with no engine data offers handling and elevation', () {
       expect(
-        PlaybackPreset.all.first.isAvailableIn(PlaybackChannel.builtIns),
-        isTrue,
+        <String>[
+          for (final PlaybackPreset p in PlaybackPreset.all)
+            if (p.resolve(PlaybackChannel.builtIns).isNotEmpty) p.id,
+        ],
+        <String>[PlaybackPreset.handlingId, PlaybackPreset.elevationId],
+      );
+    });
+
+    test('a signal is found under any logger\'s name for it', () {
+      for (final String name in <String>[
+        'Engine RPM',
+        'Engine RPM (rpm)',
+        'Engine Speed (RPM)',
+        'Engine_Speed',
+      ]) {
+        expect(resolve(PlaybackPreset.shiftingId, <String>[name]), <String>[
+          PlaybackChannel.speedId,
+          name,
+        ]);
+      }
+      expect(
+        resolve(PlaybackPreset.temperaturesId, <String>[
+          'Engine coolant temperature (\u2109)',
+          'Engine oil temperature (\u2109)',
+          'Intake air temperature (\u2109)',
+        ]),
+        <String>[
+          'Engine oil temperature (\u2109)',
+          'Engine coolant temperature (\u2109)',
+          'Intake air temperature (\u2109)',
+        ],
+      );
+    });
+
+    test('a unit or a near miss is not mistaken for the signal', () {
+      expect(
+        resolve(PlaybackPreset.shiftingId, <String>[
+          'Power (from Torque and RPM) (hp)',
+        ]),
+        isEmpty,
+      );
+      expect(
+        resolve(PlaybackPreset.shiftingId, <String>[
+          'Engine RPM',
+          'Gear Oil Temp (C)',
+        ]),
+        <String>[PlaybackChannel.speedId, 'Engine RPM'],
+      );
+      // One temperature is not a comparison.
+      expect(
+        resolve(PlaybackPreset.temperaturesId, <String>[
+          'Coolant Temp (C)',
+          'Brake Temp (C)',
+          'Intake Manifold Pressure (kPa)',
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('inputs fall back to speed and braking G without a pedal sensor', () {
+      expect(
+        resolve(PlaybackPreset.inputsId, <String>['Throttle (%)']),
+        <String>[
+          'Throttle (%)',
+          PlaybackChannel.speedId,
+          PlaybackChannel.longitudinalGId,
+        ],
+      );
+      expect(
+        resolve(PlaybackPreset.inputsId, <String>[
+          'Brake_Pressure',
+          'Steering_Angle',
+          'Throttle_Position',
+        ]),
+        <String>['Throttle_Position', 'Brake_Pressure', 'Steering_Angle'],
       );
     });
 
     test(
-      'a preset needing a channel the lap never recorded is unavailable',
-      () {
-        final PlaybackPreset power = PlaybackPreset.all.firstWhere(
-          (PlaybackPreset preset) => preset.id == PlaybackPreset.powerId,
-        );
-
-        // Throttle is missing, so plotting it would draw a gap the driver would
-        // read as the car doing nothing.
-        expect(power.isAvailableIn(available), isFalse);
-      },
-    );
-
-    test(
-      'applying a preset replaces the selection rather than adding',
+      'a preset replaces the selection, and a second tap clears it',
       () async {
         final ProviderContainer container = makeContainer();
         final PlaybackChannelsController controller = container.read(
           playbackChannelsControllerProvider.notifier,
         );
-        await controller.toggle(rpm, available);
+        final PlaybackPreset handling = preset(PlaybackPreset.handlingId);
+        await toggle(container, rpm, available);
 
-        await controller.applyPreset(PlaybackPreset.all.first, available);
+        await controller.togglePreset(handling, available);
 
         expect(container.read(playbackChannelsControllerProvider), <String>[
           PlaybackChannel.speedId,
-          PlaybackChannel.longitudinalGId,
           PlaybackChannel.lateralGId,
+          PlaybackChannel.longitudinalGId,
         ]);
-        expect(controller.matches(PlaybackPreset.all.first), isTrue);
+        expect(controller.matches(handling, available), isTrue);
+
+        await controller.togglePreset(handling, available);
+
+        expect(container.read(playbackChannelsControllerProvider), isEmpty);
+        expect(controller.matches(handling, available), isFalse);
       },
     );
 
@@ -286,11 +369,12 @@ void main() {
       final PlaybackChannelsController controller = container.read(
         playbackChannelsControllerProvider.notifier,
       );
-      await controller.applyPreset(PlaybackPreset.all.first, available);
+      final PlaybackPreset handling = preset(PlaybackPreset.handlingId);
+      await controller.togglePreset(handling, available);
 
-      await controller.toggle(PlaybackChannel.builtIns[1], available);
+      await toggle(container, PlaybackChannel.builtIns[1], available);
 
-      expect(controller.matches(PlaybackPreset.all.first), isFalse);
+      expect(controller.matches(handling, available), isFalse);
     });
   });
 
