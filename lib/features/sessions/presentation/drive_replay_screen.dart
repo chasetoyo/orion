@@ -155,9 +155,9 @@ class _ReplayState extends ConsumerState<_Replay>
     with SingleTickerProviderStateMixin {
   double _speed = playbackSpeeds.first;
   bool _onMap = false;
+  bool _following = false;
 
   late final AnimationController _controller;
-  late List<Offset> _points;
   late double _gapS;
 
   /// Metres driven by each point, for the distance over the scrubber. The
@@ -190,7 +190,6 @@ class _ReplayState extends ConsumerState<_Replay>
 
   void _derive() {
     _gapS = dropoutGapS(widget.trace.elapsedS);
-    _points = projectRoute(widget.trace.positions) ?? const <Offset>[];
     final List<GeoPoint> positions = widget.trace.positions;
     final List<double> metres = <double>[0];
     for (int i = 1; i < positions.length; i++) {
@@ -287,7 +286,6 @@ class _ReplayState extends ConsumerState<_Replay>
                 // scrolls and a pan on the map is only ever a pan.
                 Expanded(
                   child: _Map(
-                    points: _points,
                     trace: trace,
                     gapS: _gapS,
                     overlay: overlay,
@@ -297,6 +295,9 @@ class _ReplayState extends ConsumerState<_Replay>
                     onMap: _onMap,
                     onMapChanged: (bool onMap) =>
                         setState(() => _onMap = onMap),
+                    following: _following,
+                    onFollowingChanged: (bool following) =>
+                        setState(() => _following = following),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -433,7 +434,6 @@ double _lerp(List<double> values, int index, double fraction) {
 /// channel's scale along the bottom.
 class _Map extends StatelessWidget {
   const _Map({
-    required this.points,
     required this.trace,
     required this.gapS,
     required this.overlay,
@@ -442,11 +442,14 @@ class _Map extends StatelessWidget {
     required this.fraction,
     required this.onMap,
     required this.onMapChanged,
+    required this.following,
+    required this.onFollowingChanged,
   });
 
   final bool onMap;
   final ValueChanged<bool> onMapChanged;
-  final List<Offset> points;
+  final bool following;
+  final ValueChanged<bool> onFollowingChanged;
   final DriveTrace trace;
   final double gapS;
   final PlaybackChannel? overlay;
@@ -477,23 +480,22 @@ class _Map extends StatelessWidget {
                     )!,
           ];
 
-    DriveRoutePainter painter(List<Offset> at, {required bool fit}) =>
-        DriveRoutePainter(
-          points: at,
-          fit: fit,
-          elapsedS: trace.elapsedS,
-          maxGapS: gapS,
-          padding: 30,
-          halo: palette.surfaceRaised,
-          line: palette.inkFaint.withValues(alpha: 0.45),
-          lineWidth: 3,
-          mark: palette.ink,
-          background: palette.surface,
-          pointColors: colors,
-          carIndex: index,
-          carFraction: fraction,
-          car: palette.accent,
-        );
+    DriveRoutePainter painter(List<Offset> screen) => DriveRoutePainter(
+      points: screen,
+      fit: false,
+      elapsedS: trace.elapsedS,
+      maxGapS: gapS,
+      padding: 0,
+      halo: palette.surfaceRaised,
+      line: palette.inkFaint.withValues(alpha: 0.45),
+      lineWidth: 3,
+      mark: palette.ink,
+      background: palette.surface,
+      pointColors: colors,
+      carIndex: index,
+      carFraction: fraction,
+      car: palette.accent,
+    );
 
     return ClipRRect(
       borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
@@ -502,17 +504,25 @@ class _Map extends StatelessWidget {
         child: Stack(
           children: <Widget>[
             Positioned.fill(
-              child: onMap
-                  ? PlaybackGroundMap(
-                      positions: trace.positions,
-                      // The legend sits along the bottom edge.
-                      controlsInset: overlay == null
-                          ? EdgeInsets.zero
-                          : const EdgeInsets.only(bottom: AppSpacing.xxl),
-                      painterFor: (List<Offset> screen) =>
-                          painter(screen, fit: false),
-                    )
-                  : CustomPaint(painter: painter(points, fit: true)),
+              // One map for both looks, so switching the tiles on keeps the
+              // zoom and the place.
+              child: PlaybackGroundMap(
+                positions: trace.positions,
+                showTiles: onMap,
+                follow: following
+                    ? GeoPoint.lerp(
+                        trace.positions[index],
+                        trace.positions[index + 1],
+                        fraction,
+                      )
+                    : null,
+                onFollowReleased: () => onFollowingChanged(false),
+                // The legend sits along the bottom edge.
+                controlsInset: overlay == null
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.only(bottom: AppSpacing.xxl),
+                painterFor: painter,
+              ),
             ),
             if (overlay case final PlaybackChannel channel)
               Positioned(
@@ -524,7 +534,16 @@ class _Map extends StatelessWidget {
             Positioned(
               top: AppSpacing.sm,
               right: AppSpacing.sm,
-              child: PlaybackMapToggle(onMap: onMap, onChanged: onMapChanged),
+              child: Row(
+                children: <Widget>[
+                  PlaybackFollowToggle(
+                    following: following,
+                    onChanged: onFollowingChanged,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  PlaybackMapToggle(onMap: onMap, onChanged: onMapChanged),
+                ],
+              ),
             ),
           ],
         ),

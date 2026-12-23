@@ -1507,6 +1507,42 @@ abstract class AppStrings {
   /// **'Map'**
   String get playbackMapToggle;
 
+  /// No description provided for @playbackFollowToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the car'**
+  String get playbackFollowToggle;
+
+  /// No description provided for @lapPlaybackMiniSector.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini-sector {number} of {total}'**
+  String lapPlaybackMiniSector(int number, int total);
+
+  /// No description provided for @lapPlaybackMiniSectorBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Session best'**
+  String get lapPlaybackMiniSectorBest;
+
+  /// No description provided for @lapPlaybackMiniSectorFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster than best'**
+  String get lapPlaybackMiniSectorFaster;
+
+  /// No description provided for @lapPlaybackMiniSectorSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower than best'**
+  String get lapPlaybackMiniSectorSlower;
+
+  /// No description provided for @lapPlaybackMiniSectorLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level with best'**
+  String get lapPlaybackMiniSectorLevel;
+
   /// No description provided for @playbackMapRecentre.
   ///
   /// In en, this message translates to:

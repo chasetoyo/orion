@@ -445,6 +445,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('back and the menu stay put and work once scrolled', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(sessionId, summary());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    final Finder back = find.bySemanticsLabel('Back');
+    final Finder more = find.bySemanticsLabel('More options');
+    final Offset backAt = tester.getCenter(back);
+    final Offset moreAt = tester.getCenter(more);
+    final double paceAt = tester.getTopLeft(find.text('Pace')).dy;
+
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Pace')).dy, lessThan(paceAt));
+    expect(tester.getCenter(back), backAt);
+    expect(tester.getCenter(more), moreAt);
+
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Export data'), findsOneWidget);
+  });
+
   testWidgets('the lap chart gives the fastest lap the longest bar', (
     WidgetTester tester,
   ) async {
@@ -631,7 +654,7 @@ void main() {
     );
   });
 
-  testWidgets('both screens show the same optimal lap, from the summary', (
+  testWidgets('the optimal lap is on the summary, not in the lap times table', (
     WidgetTester tester,
   ) async {
     await store.upsertSummary(
@@ -658,8 +681,8 @@ void main() {
 
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
-    expect(find.text('Optimal lap'), findsOneWidget);
-    expect(find.text('1:27.100'), findsOneWidget);
+    expect(find.text('Optimal lap'), findsNothing);
+    expect(find.text('1:27.100'), findsNothing);
 
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
@@ -667,25 +690,31 @@ void main() {
     expect(find.text('1:27.100'), findsOneWidget);
   });
 
-  testWidgets('the optimal lap is absent when the summary has none', (
+  testWidgets('out, in and best laps show a muted dash, never a red gap', (
     WidgetTester tester,
   ) async {
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(overrides: <String, Object?>{'theoretical_best_ms': null}),
-      ),
-    );
     await store.upsertLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
-        lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000, quality: 'clean'),
+        lapJson(lapNumber: 0, id: 'l0', durationMs: 243030, quality: 'out'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 1, id: 'l1', durationMs: 144253, quality: 'clean'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 2, id: 'l2', durationMs: 282283, quality: 'in'),
       ),
     ]);
 
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Optimal lap'), findsNothing);
+    expect(find.text('+138.030'), findsNothing);
+    final Finder dashes = find.text('\u2014');
+    expect(dashes, findsNWidgets(3));
+    final AppPalette palette = tester.element(dashes.first).palette;
+    for (final Text dash in tester.widgetList<Text>(dashes)) {
+      expect(dash.style?.color, palette.inkMuted);
+    }
   });
 
   testWidgets('the best lap card shows a dash when there is no optimal lap', (

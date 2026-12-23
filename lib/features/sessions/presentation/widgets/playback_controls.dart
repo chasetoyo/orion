@@ -14,8 +14,10 @@ import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_map.dart';
 
 /// Playback rates a driver can cycle through. Real time comes first because
-/// replay is read against the clock; the rest are for skimming.
-const List<double> playbackSpeeds = <double>[1, 2, 5, 10];
+/// replay is read against the clock. Half speed is one tap away, since
+/// reaching it through 10x would run the playhead off the corner being
+/// studied; the rest are for skimming.
+const List<double> playbackSpeeds = <double>[1, 0.5, 2, 5, 10];
 
 /// The rate after [speed], wrapping back to real time.
 double nextPlaybackSpeed(double speed) {
@@ -78,17 +80,57 @@ class PlaybackMapToggle extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
+  Widget build(BuildContext context) => _MapCardToggle(
+    icon: Icons.map_outlined,
+    semanticLabel: context.strings.playbackMapToggle,
+    on: onMap,
+    onChanged: onChanged,
+  );
+}
+
+/// Zooms in on the car and keeps it centred, so the line reads corner by
+/// corner instead of as a dot on the whole circuit.
+class PlaybackFollowToggle extends StatelessWidget {
+  const PlaybackFollowToggle({
+    required this.following,
+    required this.onChanged,
+    super.key,
+  });
+
+  final bool following;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => _MapCardToggle(
+    icon: Icons.directions_car_outlined,
+    semanticLabel: context.strings.playbackFollowToggle,
+    on: following,
+    onChanged: onChanged,
+  );
+}
+
+class _MapCardToggle extends StatelessWidget {
+  const _MapCardToggle({
+    required this.icon,
+    required this.semanticLabel,
+    required this.on,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String semanticLabel;
+  final bool on;
+  final ValueChanged<bool> onChanged;
+
+  @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Semantics(
-      toggled: onMap,
+      toggled: on,
       child: RlIconButton(
-        icon: Icon(
-          Icons.map_outlined,
-          color: onMap ? palette.accent : palette.ink,
-        ),
-        semanticLabel: context.strings.playbackMapToggle,
-        onPressed: () => onChanged(!onMap),
+        icon: Icon(icon, color: on ? palette.accent : palette.ink),
+        semanticLabel: semanticLabel,
+        onPressed: () => onChanged(!on),
       ),
     );
   }
@@ -126,15 +168,24 @@ class PlaybackViewport extends StatelessWidget {
   }
 }
 
-/// A route drawn over real map tiles. [painterFor] gets the route already in
-/// screen space, so the same painter that draws the outline draws it here.
+/// A route that pans and pinches, over real map tiles or, with [showTiles]
+/// off, on its own. [painterFor] gets the route already in screen space.
 class PlaybackGroundMap extends ConsumerWidget {
   const PlaybackGroundMap({
     required this.positions,
     required this.painterFor,
     this.controlsInset = EdgeInsets.zero,
+    this.showTiles = true,
+    this.follow,
+    this.onFollowReleased,
     super.key,
   });
+
+  final bool showTiles;
+
+  /// See [RlMap.follow].
+  final GeoPoint? follow;
+  final VoidCallback? onFollowReleased;
 
   /// Room for anything the caller floats over the map, such as a legend.
   final EdgeInsets controlsInset;
@@ -155,6 +206,9 @@ class PlaybackGroundMap extends ConsumerWidget {
       attributionSemanticLabel: strings.mapAttributionSemantics,
       recentreSemanticLabel: strings.playbackMapRecentre,
       controlsInset: controlsInset,
+      showTiles: showTiles,
+      follow: follow,
+      onFollowReleased: onFollowReleased,
       onAttributionTap: () =>
           ref.read(linkServiceProvider).open(tiles.copyright),
       overlayBuilder: (BuildContext context, MapCamera camera) => CustomPaint(

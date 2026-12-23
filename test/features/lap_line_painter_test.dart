@@ -3,14 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/features/sessions/application/lap_analysis.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 
-Widget _lap({required bool closed, double? maxGapS, double width = 200}) {
+Widget _lap({required bool closed, double? maxGapS}) {
   return Center(
     child: SizedBox(
-      width: width,
+      width: 200,
       height: 200,
       child: CustomPaint(
         painter: LapLinePainter(
-          points: const <Offset>[Offset(0, 0), Offset(1, 0), Offset(1, 1)],
+          points: const <Offset>[
+            Offset(28, 28),
+            Offset(172, 28),
+            Offset(172, 172),
+          ],
           relativeElapsedS: const <double>[0, 1, 2],
           miniSectorIndexForPoint: const <int>[0, 0, 0],
           tones: const <MiniSectorTone>[],
@@ -72,19 +76,5 @@ void main() {
     await tester.pumpWidget(_lap(closed: false, maxGapS: 0.5));
 
     expect(render(tester), isNot(paints..line()));
-  });
-
-  testWidgets('the lap sits in the middle of a box wider than it is tall', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_lap(closed: false, width: 400));
-
-    // A 200 tall box leaves a 144 square after padding, centred in 400.
-    expect(
-      render(tester),
-      paints
-        ..line(p1: const Offset(128, 28), p2: const Offset(272, 28))
-        ..line(p1: const Offset(272, 28), p2: const Offset(272, 172)),
-    );
   });
 }

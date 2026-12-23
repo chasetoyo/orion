@@ -356,6 +356,10 @@ class StoredLap {
   /// is only one of six ways a lap fails to be clean.
   bool get isOutLap => lapNumber == 0;
 
+  /// Out and in laps, which no one races against.
+  bool get isEdge =>
+      isOutLap || quality == LapQuality.out || quality == LapQuality.in_;
+
   /// Whether the lap has a time. Zero is not one: a recording that stops just
   /// past the line leaves a last lap of a single fix, stored as 0 ms.
   bool get isClosed => (durationMs ?? 0) > 0;

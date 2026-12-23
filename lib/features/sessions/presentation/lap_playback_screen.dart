@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -9,7 +10,6 @@ import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
-import '../../../core/units/track_projection.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
@@ -64,7 +64,6 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
 class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     with SingleTickerProviderStateMixin {
   AnimationController? _controller;
-  List<Offset> _points = const <Offset>[];
   List<int> _miniSectorIndexForPoint = const <int>[];
   List<double> _relativeElapsedS = const <double>[];
 
@@ -82,6 +81,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   Duration _realTime = Duration.zero;
   double _speed = playbackSpeeds.first;
   bool _onMap = false;
+  bool _following = false;
 
   @override
   void dispose() {
@@ -95,16 +95,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   void _ensureController(List<StoredSample> samples, StoredLap? lap) {
     if (_controller != null || samples.length < 2) return;
 
-    final TrackProjection? projection = TrackProjection.forPoints(<GeoPoint>[
-      for (final StoredSample s in samples) s.position,
-    ]);
     _positions = <GeoPoint>[for (final StoredSample s in samples) s.position];
-    _points = projection == null
-        ? const <Offset>[]
-        : <Offset>[
-            for (final StoredSample s in samples)
-              projection.project(s.position),
-          ];
     _miniSectorIndexForPoint = LapAnalysis.miniSectorIndexForSamples(samples);
     final List<Map<String, double>> filled = fillObdForward(samples);
     _available = channelsForLap(samples);
@@ -291,13 +282,14 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           _available,
         );
 
-        LapLinePainter linePainter({
-          required List<Offset> points,
-          required bool fit,
-        }) => LapLinePainter(
-          points: points,
-          fit: fit,
+        final GeoPoint car = GeoPoint.lerp(
+          _positions[index],
+          _positions[index + 1],
+          fraction,
+        );
 
+        LapLinePainter linePainter(List<Offset> points) => LapLinePainter(
+          points: points,
           relativeElapsedS: _relativeElapsedS,
           miniSectorIndexForPoint: _miniSectorIndexForPoint,
           tones: analysis?.tones ?? const <MiniSectorTone>[],
@@ -335,28 +327,38 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     child: Stack(
                       fit: StackFit.expand,
                       children: <Widget>[
-                        if (_onMap)
-                          ClipRRect(
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(AppRadii.lg),
-                            ),
-                            child: PlaybackGroundMap(
-                              positions: _positions,
-                              painterFor: (List<Offset> screen) =>
-                                  linePainter(points: screen, fit: false),
-                            ),
-                          )
-                        else
-                          CustomPaint(
-                            painter: linePainter(points: _points, fit: true),
+                        // One map for both looks, so switching the tiles on
+                        // keeps the zoom and the place.
+                        ClipRRect(
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(AppRadii.lg),
                           ),
+                          child: PlaybackGroundMap(
+                            positions: _positions,
+                            showTiles: _onMap,
+                            follow: _following ? car : null,
+                            onFollowReleased: () =>
+                                setState(() => _following = false),
+                            painterFor: linePainter,
+                          ),
+                        ),
                         Positioned(
                           top: AppSpacing.sm,
                           right: AppSpacing.sm,
-                          child: PlaybackMapToggle(
-                            onMap: _onMap,
-                            onChanged: (bool onMap) =>
-                                setState(() => _onMap = onMap),
+                          child: Row(
+                            children: <Widget>[
+                              PlaybackFollowToggle(
+                                following: _following,
+                                onChanged: (bool following) =>
+                                    setState(() => _following = following),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              PlaybackMapToggle(
+                                onMap: _onMap,
+                                onChanged: (bool onMap) =>
+                                    setState(() => _onMap = onMap),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -535,55 +537,128 @@ class _Readout extends StatelessWidget {
   }
 }
 
-/// The mini-sector strip beneath the map — the same 20 divisions and colours
-/// as the line above, with the currently active mini-sector picked out so a
-/// glance confirms which stretch of track the car is on right now.
+/// The lap as a strip of mini-sectors, in the colours of the line above. A
+/// frame sits on the one being driven and glides to the next as the car
+/// crosses into it, and the caption says what that box means.
 class _MiniSectorStrip extends StatelessWidget {
   const _MiniSectorStrip({required this.tones, required this.activeIndex});
 
   final List<MiniSectorTone> tones;
   final int activeIndex;
 
+  static const double _gap = 2;
+  static const double _boxHeight = 10;
+
+  /// How far the frame stands outside its box, so it reads as laid over the
+  /// strip rather than as one box's own border.
+  static const double _frameOutset = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final TextStyle? caption = context.typography.labelSmall;
+    final (String verdict, Color verdictColor) = switch (tones[activeIndex]) {
+      MiniSectorTone.best => (strings.lapPlaybackMiniSectorBest, palette.best),
+      MiniSectorTone.faster => (
+        strings.lapPlaybackMiniSectorFaster,
+        palette.success,
+      ),
+      MiniSectorTone.slower => (
+        strings.lapPlaybackMiniSectorSlower,
+        palette.danger,
+      ),
+      MiniSectorTone.neutral => (
+        strings.lapPlaybackMiniSectorLevel,
+        palette.inkMuted,
+      ),
+    };
+
+    return Column(
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                strings.lapPlaybackMiniSector(activeIndex + 1, tones.length),
+                style: caption,
+              ),
+            ),
+            Text(verdict, style: caption?.copyWith(color: verdictColor)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        SizedBox(
+          height: _boxHeight + _frameOutset * 2,
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double step = (constraints.maxWidth + _gap) / tones.length;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Positioned.fill(
+                    top: _frameOutset,
+                    bottom: _frameOutset,
+                    child: Row(
+                      children: <Widget>[
+                        for (int i = 0; i < tones.length; i++) ...<Widget>[
+                          if (i > 0) const SizedBox(width: _gap),
+                          Expanded(child: _MiniSectorBox(tone: tones[i])),
+                        ],
+                      ],
+                    ),
+                  ),
+                  AnimatedPositioned(
+                    duration: AppDurations.quick,
+                    curve: AppCurves.standard,
+                    left: step * activeIndex - _frameOutset,
+                    top: 0,
+                    bottom: 0,
+                    width: step - _gap + _frameOutset * 2,
+                    child: DecoratedBox(
+                      key: const ValueKey<String>('mini-sector-frame'),
+                      decoration: BoxDecoration(
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(AppRadii.xs),
+                        ),
+                        border: Border.all(color: palette.ink, width: 2),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniSectorBox extends StatelessWidget {
+  const _MiniSectorBox({required this.tone});
+
+  final MiniSectorTone tone;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-
-    return SizedBox(
-      height: 10,
-      child: Row(
-        children: <Widget>[
-          for (int i = 0; i < LapAnalysis.miniSectorDivisions; i++) ...<Widget>[
-            if (i > 0) const SizedBox(width: 2),
-            Expanded(
-              child: FractionallySizedBox(
-                alignment: Alignment.bottomCenter,
-                // Slower drops to the lower half, so it reads without colour.
-                heightFactor:
-                    palette.colorSafe &&
-                        tones.isNotEmpty &&
-                        tones[i] == MiniSectorTone.slower
-                    ? 0.5
-                    : 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: tones.isEmpty
-                        ? palette.hairline
-                        : switch (tones[i]) {
-                            MiniSectorTone.faster => palette.success,
-                            MiniSectorTone.slower => palette.danger,
-                            MiniSectorTone.best => palette.best,
-                            MiniSectorTone.neutral => palette.hairline,
-                          },
-                    borderRadius: const BorderRadius.all(Radius.circular(2)),
-                    border: i == activeIndex
-                        ? Border.all(color: palette.ink, width: 1.5)
-                        : null,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+    return FractionallySizedBox(
+      alignment: Alignment.bottomCenter,
+      // Slower drops to the lower half, so it reads without colour.
+      heightFactor: palette.colorSafe && tone == MiniSectorTone.slower
+          ? 0.5
+          : 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: switch (tone) {
+            MiniSectorTone.faster => palette.success,
+            MiniSectorTone.slower => palette.danger,
+            MiniSectorTone.best => palette.best,
+            MiniSectorTone.neutral => palette.hairline,
+          },
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xs)),
+        ),
       ),
     );
   }
