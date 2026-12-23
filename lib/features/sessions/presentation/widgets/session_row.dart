@@ -17,6 +17,7 @@ import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
+import '../../../lap_timer/application/personal_best.dart';
 import '../../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
@@ -52,6 +53,9 @@ class SessionRow extends ConsumerWidget {
   /// Rows with no mark keep the same height.
   static const double _minHeight = _markHeight + AppSpacing.sm * 2;
 
+  /// The mark on a personal best, in the card's top right corner.
+  static const double _trophySize = 16;
+
   final SessionListing listing;
   final VoidCallback onTap;
 
@@ -70,6 +74,11 @@ class SessionRow extends ConsumerWidget {
     final AppPalette palette = context.palette;
     final String trackName = _title(strings);
     final bool pending = listing is PendingSessionListing;
+    final bool isPersonalBest = ref.watch(
+      personalBestSessionIdsProvider.select(
+        (Set<String> ids) => ids.contains(listing.id),
+      ),
+    );
 
     return Padding(
       padding: EdgeInsets.only(
@@ -97,38 +106,64 @@ class SessionRow extends ConsumerWidget {
               : BoxDecoration(
                   border: Border(bottom: BorderSide(color: palette.hairline)),
                 ),
-          child: Row(
+          child: Stack(
+            // The row still fills the card's minimum height and centres in it.
+            fit: StackFit.passthrough,
             children: <Widget>[
-              if (pending)
-                const _PendingMark()
-              else if (showLayout)
-                // Quiet on purpose: the outline says which circuit at a glance,
-                // and the accent is kept for the things that can be tapped.
-                TrackLayoutMark(
-                  config: ref.watch(trackConfigsByIdProvider)[_trackConfigId],
-                  size: _markWidth,
-                  height: _markHeight,
-                  strokeWidth: 2.6,
-                  padding: AppSpacing.xs,
-                  color: palette.inkMuted,
-                ),
-              if (pending || showLayout) const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(trackName, style: context.typography.titleMedium),
-                    const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
-                    Text(
-                      _subtitle(strings),
-                      style: context.typography.bodySmall,
+              Row(
+                children: <Widget>[
+                  if (pending)
+                    const _PendingMark()
+                  else if (showLayout)
+                    // Quiet on purpose: the outline says which circuit at a glance,
+                    // and the accent is kept for the things that can be tapped.
+                    TrackLayoutMark(
+                      config: ref.watch(
+                        trackConfigsByIdProvider,
+                      )[_trackConfigId],
+                      size: _markWidth,
+                      height: _markHeight,
+                      strokeWidth: 2.6,
+                      padding: AppSpacing.xs,
+                      color: palette.inkMuted,
                     ),
-                  ],
-                ),
+                  if (pending || showLayout)
+                    const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(trackName, style: context.typography.titleMedium),
+                        const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+                        Text(
+                          _subtitle(strings),
+                          style: context.typography.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  _Trailing(
+                    listing: listing,
+                    bestLap: _bestLap,
+                    isPersonalBest: isPersonalBest,
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.md),
-              _Trailing(listing: listing, bestLap: _bestLap),
+              if (isPersonalBest)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Semantics(
+                    label: strings.progressPersonalBest,
+                    child: RlGlyph(
+                      RlGlyphs.trophySolid,
+                      size: _trophySize,
+                      color: palette.inkMuted,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -220,17 +255,24 @@ class SessionRow extends ConsumerWidget {
 /// The right-hand edge: the best lap over its score, or why there isn't one
 /// yet.
 class _Trailing extends StatelessWidget {
-  const _Trailing({required this.listing, required this.bestLap});
+  const _Trailing({
+    required this.listing,
+    required this.bestLap,
+    required this.isPersonalBest,
+  });
 
   final SessionListing listing;
 
   /// Absent on a pending row, and on a synced one Perseus hasn't summarised.
   final LapTime? bestLap;
 
+  /// Leaves the corner above the time free for the trophy.
+  final bool isPersonalBest;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    return Column(
+    final Widget figures = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
@@ -249,6 +291,13 @@ class _Trailing extends StatelessWidget {
         ],
         _Status(listing: listing),
       ],
+    );
+    if (!isPersonalBest) return figures;
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: SessionRow._trophySize + AppSpacing.xxs,
+      ),
+      child: figures,
     );
   }
 }

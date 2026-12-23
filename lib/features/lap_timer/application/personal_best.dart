@@ -32,6 +32,41 @@ final AutoDisposeProviderFamily<LapTime?, String> personalBestLapProvider =
       return best == null ? null : LapTime.fromMilliseconds(best);
     }, name: 'personalBestLap');
 
+/// The sessions holding the best lap at their track configuration, for marking
+/// them in a list.
+///
+/// A configuration with one timed session is left out: there is nothing it
+/// beat. On a tie the earlier session keeps the mark, because matching a best
+/// is not beating it.
+final AutoDisposeProvider<Set<String>> personalBestSessionIdsProvider =
+    Provider.autoDispose<Set<String>>((Ref ref) {
+      final List<StoredSession> sessions =
+          ref.watch(storedSessionsProvider).valueOrNull ??
+          const <StoredSession>[];
+
+      final Map<String, List<StoredSession>> timed =
+          <String, List<StoredSession>>{};
+      for (final StoredSession session in sessions) {
+        final String? configId = session.trackConfigId;
+        if (configId == null || session.summary?.bestLapMs == null) continue;
+        (timed[configId] ??= <StoredSession>[]).add(session);
+      }
+
+      return <String>{
+        for (final List<StoredSession> group in timed.values)
+          if (group.length > 1) group.reduce(_quicker).id,
+      };
+    }, name: 'personalBestSessionIds');
+
+StoredSession _quicker(StoredSession a, StoredSession b) {
+  final int byLap = a.summary!.bestLapMs!.compareTo(b.summary!.bestLapMs!);
+  if (byLap != 0) return byLap < 0 ? a : b;
+  final DateTime? aStart = a.startedAt;
+  final DateTime? bStart = b.startedAt;
+  if (aStart == null) return b;
+  return bStart == null || !bStart.isBefore(aStart) ? a : b;
+}
+
 /// Which lap owns the all-time best on one track configuration.
 ///
 /// Found by walking every session's laps rather than trusting a session

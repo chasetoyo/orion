@@ -19,8 +19,9 @@ class RlScoreChip extends StatelessWidget {
   /// Null is a session that has no score: a grey chip with a dash.
   final double? score;
 
-  /// Drops the band colour and says so underneath: the figure is there, but
-  /// too thin to read as good or bad. Ignored when there is no [score].
+  /// Drops the band colour: the figure is there, but too thin to read as good
+  /// or bad. Said aloud to a screen reader, which can't see the dimming.
+  /// Ignored when there is no [score].
   final bool lowConfidence;
 
   /// The brand accent, and coral only for a score that needs work. The same
@@ -39,7 +40,7 @@ class RlScoreChip extends StatelessWidget {
         ? palette.inkMuted
         : tone(palette, score);
 
-    final Widget chip = Container(
+    return Container(
       height: 22,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm + 1),
       alignment: Alignment.center,
@@ -49,29 +50,17 @@ class RlScoreChip extends StatelessWidget {
       ),
       child: Text(
         score == null ? '—' : '${ScoreScale.shown(score)}',
-        semanticsLabel: score == null ? context.strings.scoreUnavailable : null,
+        semanticsLabel: score == null
+            ? context.strings.scoreUnavailable
+            : dimmed
+            ? '${ScoreScale.shown(score)}, ${context.strings.scoreLowConfidence}'
+            : null,
         style: AppTypography.numeric(
           size: 13,
           color: band,
           weight: FontWeight.w600,
         ).copyWith(letterSpacing: 0),
       ),
-    );
-    if (!dimmed) return chip;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        chip,
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          context.strings.scoreLowConfidence,
-          style: context.typography.bodySmall?.copyWith(
-            color: palette.inkMuted,
-          ),
-        ),
-      ],
     );
   }
 }
