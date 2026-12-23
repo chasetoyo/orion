@@ -21,7 +21,7 @@ dependencies:
   firebase_core: ^4.13.0
 
   # Transport. Confined to lib/services/http/dio — nothing else imports it.
-  dio: ^5.7.0
+  dio: ^5.11.1
 
   intl: any
   shared_preferences: ^2.3.3
