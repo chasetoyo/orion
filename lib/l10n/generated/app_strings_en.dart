@@ -2451,6 +2451,9 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get scoreNoteImprovementNone => 'No clear trend from lap to lap';
+
+  @override
   String scoreNoteImprovementSlower(String perLap, String percent) {
     return '${perLap}s slower each lap · $percent slower by the end';
   }

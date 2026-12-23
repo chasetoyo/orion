@@ -13,11 +13,17 @@ import 'lap_dots.dart';
 /// session got quicker as it went on.
 ///
 /// The line is the same fit the caption above it quotes — one implementation,
-/// so the slope printed and the slope drawn cannot disagree.
+/// so the slope printed and the slope drawn cannot disagree. It is left out
+/// when the score found no clear trend, or found one the other way.
 class ImprovementDrilldown extends StatelessWidget {
-  const ImprovementDrilldown({required this.facts, super.key});
+  const ImprovementDrilldown({
+    required this.facts,
+    required this.score,
+    super.key,
+  });
 
   final ScoreFacts facts;
+  final double score;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +45,10 @@ class ImprovementDrilldown extends StatelessWidget {
                 colorOf: (StoredLap _, bool isBest) =>
                     isBest ? palette.success : palette.ink,
               ),
-              trend: slope == null || intercept == null
+              trend:
+                  slope == null ||
+                      intercept == null ||
+                      !facts.trendMatches(score)
                   ? null
                   : (
                       startMs: intercept,

@@ -105,6 +105,19 @@ class ScoreFacts {
   /// is faster by the end.
   final double? endChangeFraction;
 
+  /// Whether [score] is the midpoint as the app shows it: no trend that stands
+  /// out from the lap-to-lap variation.
+  static bool isNoTrend(double score) => (score * 10).round() == 50;
+
+  /// Whether the fitted line says the same thing as the Improvement [score].
+  /// The server fits its own trend and discounts one that could be chance, so
+  /// this line may only be quoted or drawn when the two agree.
+  bool trendMatches(double? score) {
+    final double? slope = slopeMsPerLap;
+    if (score == null || slope == null || isNoTrend(score)) return false;
+    return score > 5 ? slope < 0 : slope > 0;
+  }
+
   /// Whether [durationMs] falls outside one standard deviation of the mean —
   /// the band the Consistency chart shades. False when there is no spread to
   /// measure against.

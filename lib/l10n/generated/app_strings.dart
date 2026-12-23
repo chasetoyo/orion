@@ -4327,6 +4327,12 @@ abstract class AppStrings {
   /// **'Peak {g}g'**
   String scoreNoteControl(String g);
 
+  /// No description provided for @scoreNoteImprovementNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear trend from lap to lap'**
+  String get scoreNoteImprovementNone;
+
   /// No description provided for @scoreNoteImprovementSlower.
   ///
   /// In en, this message translates to:
