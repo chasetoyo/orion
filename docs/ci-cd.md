@@ -38,6 +38,27 @@ plugin isn't applied.
 
 ---
 
+## Dependabot auto-merge
+
+`.github/workflows/dependabot-auto-merge.yml` turns on auto-merge for **patch
+updates of pub packages** only. Minor and major bumps, Gradle and GitHub
+Actions updates need a human, because PR checks never build the native apps.
+
+* The ruleset on `main` does the gating. The workflow refuses to run if the
+  three required checks are missing from it.
+* New versions wait 7 days before Dependabot proposes them. Security updates
+  do not wait.
+* A merge made this way does not start workflows on `main`, so it does not
+  trigger a TestFlight build. The update ships with the next ordinary merge.
+* Dependabot runs cannot read Actions secrets. `SPRING_DEPLOY_KEY` must also
+  exist as a Dependabot secret, or CI fails and nothing merges. Use a
+  read-only deploy key.
+
+To stop one PR, run `gh pr merge --disable-auto <number>`. To stop them all,
+disable the workflow in the Actions tab.
+
+---
+
 ## What's not automated yet, and why
 
 Both real store distribution paths need secrets this repo doesn't have yet.
