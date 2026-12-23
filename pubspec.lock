@@ -47,7 +47,7 @@ packages:
       path: "packages/ble_core"
       ref: d06c1d0857a85207eb4b1a64c4b6b9e50be52d64
       resolved-ref: d06c1d0857a85207eb4b1a64c4b6b9e50be52d64
-      url: "git@github.com:chasetoyo/spring.git"
+      url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
   bluez:
@@ -280,7 +280,7 @@ packages:
       path: "packages/elm327_obd"
       ref: d06c1d0857a85207eb4b1a64c4b6b9e50be52d64
       resolved-ref: d06c1d0857a85207eb4b1a64c4b6b9e50be52d64
-      url: "git@github.com:chasetoyo/spring.git"
+      url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
   elm327_obd_bluetooth:
@@ -289,7 +289,7 @@ packages:
       path: "packages/elm327_obd_bluetooth"
       ref: main
       resolved-ref: d06c1d0857a85207eb4b1a64c4b6b9e50be52d64
-      url: "git@github.com:chasetoyo/spring.git"
+      url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.2.0"
   fake_async:
@@ -1061,7 +1061,7 @@ packages:
       path: "packages/racebox_ble"
       ref: main
       resolved-ref: d06c1d0857a85207eb4b1a64c4b6b9e50be52d64
-      url: "git@github.com:chasetoyo/spring.git"
+      url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
   recase:
