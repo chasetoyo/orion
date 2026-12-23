@@ -9,7 +9,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 
 /// The g-g diagram as the Control screen draws it: rings at fixed g, the
-/// samples as a cloud, and the hardest moment marked.
+/// samples as a cloud, and the peak the score is measured by as its own ring.
 ///
 /// Rings at round numbers rather than scaled to the car, so 1.0g means the
 /// same here on every session and a driver can see how far they reached
@@ -24,9 +24,9 @@ class ControlGgDiagram extends StatelessWidget {
 
   final List<ApiGgPoint> points;
 
-  /// The figure the legend quotes — the session's top acceleration, so it
-  /// matches the caption above.
-  final double peakG;
+  /// The 95th-percentile load, so dots outside its ring are expected. Null
+  /// when the session has no figure; the diagram is then drawn without one.
+  final double? peakG;
 
   static const double _width = 250;
   static const double _height = 262;
@@ -35,7 +35,7 @@ class ControlGgDiagram extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final String peak = peakG.toStringAsFixed(2);
+    final String? peak = peakG?.toStringAsFixed(2);
     final TextStyle legend = context.typography.bodySmall!.copyWith(
       color: palette.inkMuted,
     );
@@ -44,11 +44,14 @@ class ControlGgDiagram extends StatelessWidget {
       children: <Widget>[
         Semantics(
           image: true,
-          label: strings.scoreGgDiagramLabel(peak),
+          label: peak == null
+              ? strings.scoreGgDiagramLabelNoPeak
+              : strings.scoreGgDiagramLabel(peak),
           child: CustomPaint(
             size: const Size(_width, _height),
             painter: _GgPainter(
               points: points,
+              peakG: peakG,
               palette: palette,
               labelStyle: context.typography.labelSmall!.copyWith(
                 fontSize: 10,
@@ -69,11 +72,12 @@ class ControlGgDiagram extends StatelessWidget {
               label: strings.scoreLegendSamples,
               style: legend,
             ),
-            _Key(
-              color: palette.accent,
-              label: strings.scoreLegendPeak(peak),
-              style: legend,
-            ),
+            if (peak != null)
+              _Key(
+                color: palette.accent,
+                label: strings.scoreLegendPeak(peak),
+                style: legend,
+              ),
           ],
         ),
       ],
@@ -107,6 +111,7 @@ class _Key extends StatelessWidget {
 class _GgPainter extends CustomPainter {
   const _GgPainter({
     required this.points,
+    required this.peakG,
     required this.palette,
     required this.labelStyle,
     required this.strings,
@@ -114,6 +119,7 @@ class _GgPainter extends CustomPainter {
   });
 
   final List<ApiGgPoint> points;
+  final double? peakG;
   final AppPalette palette;
   final TextStyle labelStyle;
   final AppStrings strings;
@@ -126,14 +132,10 @@ class _GgPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    double reach = 0;
-    ApiGgPoint? hardest;
+    // The points are a thinned set, so the peak can lie beyond all of them.
+    double reach = peakG ?? 0;
     for (final ApiGgPoint p in points) {
-      final double g = math.sqrt(p.latG * p.latG + p.longG * p.longG);
-      if (g > reach) {
-        reach = g;
-        hardest = p;
-      }
+      reach = math.max(reach, math.sqrt(p.latG * p.latG + p.longG * p.longG));
     }
     // 0.5g a ring, unless the car went further — then the next half-g up.
     final double outerG = math.max(1.5, (reach * 2).ceil() / 2);
@@ -170,8 +172,15 @@ class _GgPainter extends CustomPainter {
     for (final ApiGgPoint p in points) {
       canvas.drawCircle(place(p), 2.4, sample);
     }
-    if (hardest != null) {
-      canvas.drawCircle(place(hardest), 6, Paint()..color = palette.accent);
+    if (peakG case final double peak) {
+      canvas.drawCircle(
+        _centre,
+        peak * perG,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = palette.accent,
+      );
     }
 
     for (int i = 1; i <= _rings; i++) {
@@ -236,6 +245,7 @@ class _GgPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GgPainter old) =>
       old.points != points ||
+      old.peakG != peakG ||
       old.palette != palette ||
       old.labelStyle != labelStyle;
 }

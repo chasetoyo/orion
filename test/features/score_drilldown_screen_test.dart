@@ -25,6 +25,7 @@ void main() {
     isDetailed: true,
     bestLapMs: 88_412,
     topAccelG: 1.32,
+    peakG: 1.18,
     scorePace: 6.4,
     scoreConsistency: 7.9,
     scoreControl: 7.0,
@@ -228,7 +229,10 @@ void main() {
 
     expect(find.byType(ControlGgDiagram), findsOneWidget);
     // The caption reads the grip half straight off the summary.
-    expect(find.text('Peak 1.32g · 62% of the circle'), findsOneWidget);
+    // The same figure the Grip screen shows, never the one with gravity in it.
+    expect(find.text('Peak 1.18g · 62% of the circle'), findsOneWidget);
+    expect(find.text('Peak 1.18g'), findsOneWidget);
+    expect(find.textContaining('1.32g'), findsNothing);
     await tester.scrollUntilVisible(find.text('Smoothness'), 200);
     // Both halves as Perseus sent them — nothing here re-derives them.
     expect(find.text('62'), findsOneWidget);
@@ -269,6 +273,7 @@ void main() {
       current: const StoredSessionSummary(
         isDetailed: true,
         topAccelG: 1.32,
+        peakG: 1.18,
         scoreControl: 7.0,
       ),
     );
@@ -276,8 +281,41 @@ void main() {
     // Only the total arrived, and nothing here splits it.
     expect(find.text('Breakdown'), findsNothing);
     // The caption falls back to the peak alone; the legend repeats it.
-    expect(find.text('Peak 1.32g'), findsNWidgets(2));
+    expect(find.text('Peak 1.18g'), findsNWidgets(2));
   });
+
+  for (final (double ggPeak, Matcher legend) in <(double, Matcher)>[
+    (1.18, findsOneWidget),
+    (0, findsNothing),
+  ]) {
+    testWidgets('a summary without peak_g has no caption, g-g peak $ggPeak', (
+      WidgetTester tester,
+    ) async {
+      await pump(
+        tester,
+        const ScoreDrilldownScreen(
+          sessionId: sessionId,
+          score: SessionScore.control,
+        ),
+        routes: <String, Object?>{
+          '/analysis/gg': ggJson()..['peak_g'] = ggPeak,
+        },
+        current: const StoredSessionSummary(
+          isDetailed: true,
+          topAccelG: 1.32,
+          scoreControl: 7.0,
+          controlGripScore: 6.2,
+          controlSmoothScore: 8.2,
+        ),
+      );
+
+      // The legend alone can borrow the g-g figure, and only a real one.
+      expect(find.byType(ControlGgDiagram), findsOneWidget);
+      expect(find.textContaining('of the circle'), findsNothing);
+      expect(find.textContaining('Peak'), legend);
+      expect(find.textContaining('1.32g'), findsNothing);
+    });
+  }
 
   test('signed seconds keep a true minus and the sign on a tie', () {
     expect(ScoreNotes.signedSeconds(-960), '−0.96');

@@ -1087,7 +1087,6 @@
 
   "summaryAvgSpeed": "Avg speed",
   "summaryAvgLap": "Avg lap",
-  "summaryMaxG": "Max G",
   "summaryMaxGAxes": "Max G · lat / long",
   "summaryGForceAxes": "{lat} / {long}g",
   "@summaryGForceAxes": {
@@ -1096,14 +1095,6 @@
         "type": "String"
       },
       "long": {
-        "type": "String"
-      }
-    }
-  },
-  "summaryGForce": "{g}g",
-  "@summaryGForce": {
-    "placeholders": {
-      "g": {
         "type": "String"
       }
     }
@@ -1329,6 +1320,7 @@
       "g": { "type": "String", "example": "1.24" }
     }
   },
+  "scoreGgDiagramLabelNoPeak": "Lateral against braking and acceleration",
   "scoreControlUsingCar": "Using the car",
   "scoreControlUsingCarNote": "How much of the available grip you reached.",
   "scoreControlSmoothness": "Smoothness",

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -207,7 +205,6 @@ class _SummaryBody extends ConsumerWidget {
                     wallClock: _wallClockOf(session),
                   ),
                 final StoredSessionSummary s => _KeyFigures(
-                  sessionId: sessionId,
                   summary: s,
                   units: units,
                 ),
@@ -479,27 +476,20 @@ String? _timeRange(StoredSession session, AppStrings strings) {
 
 /// The session's six figures, as a filled card of two columns,
 /// hairline-divided, matching the cards above and below it.
-class _KeyFigures extends ConsumerWidget {
-  const _KeyFigures({
-    required this.sessionId,
-    required this.summary,
-    required this.units,
-  });
+class _KeyFigures extends StatelessWidget {
+  const _KeyFigures({required this.summary, required this.units});
 
-  final String sessionId;
   final StoredSessionSummary summary;
   final UnitSystem units;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? mph = summary.topSpeedMph;
     final double? avgMph = summary.avgSpeedMph;
-    final ({double lat, double long})? peaks = _peaks(
-      ref.watch(sessionGgProvider(sessionId)).valueOrNull,
-    );
-    final double? g = summary.topAccelG;
+    final double? lat = summary.maxLatG;
+    final double? long = summary.maxLongG;
     final List<_Stat> stats = <_Stat>[
       _Stat(
         RlGlyphs.stopwatch,
@@ -526,24 +516,18 @@ class _KeyFigures extends ConsumerWidget {
         summary.avgLap?.label ?? '—',
         strings.summaryAvgLap,
       ),
-      // Lateral and longitudinal apart when the phone's axes were turned into
-      // the car's. Unaligned, they are the phone's axes, so only the combined
-      // figure is honest.
-      if (peaks != null)
-        _Stat(
-          RlGlyphs.crosshair,
-          strings.summaryGForceAxes(
-            peaks.lat.toStringAsFixed(1),
-            peaks.long.toStringAsFixed(1),
-          ),
-          strings.summaryMaxGAxes,
-        )
-      else
-        _Stat(
-          RlGlyphs.crosshair,
-          g == null ? '—' : strings.summaryGForce(g.toStringAsFixed(1)),
-          strings.summaryMaxG,
-        ),
+      // Never `topAccelG` as a stand-in: it includes gravity, so it is not a
+      // lesser version of this figure but a different one.
+      _Stat(
+        RlGlyphs.crosshair,
+        lat == null && long == null
+            ? '—'
+            : strings.summaryGForceAxes(
+                lat?.toStringAsFixed(1) ?? '—',
+                long?.toStringAsFixed(1) ?? '—',
+              ),
+        strings.summaryMaxGAxes,
+      ),
     ];
 
     return ClipRRect(
@@ -568,17 +552,6 @@ class _KeyFigures extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  static ({double lat, double long})? _peaks(ApiSessionGg? gg) {
-    if (gg == null || !gg.aligned || gg.points.isEmpty) return null;
-    double lat = 0;
-    double long = 0;
-    for (final ApiGgPoint p in gg.points) {
-      lat = math.max(lat, p.latG.abs());
-      long = math.max(long, p.longG.abs());
-    }
-    return (lat: lat, long: long);
   }
 }
 

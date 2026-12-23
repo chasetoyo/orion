@@ -328,6 +328,9 @@ class ApiSessionSummary {
     this.totalDistanceM,
     this.durationMs,
     this.avgSpeedMph,
+    this.maxLatG,
+    this.maxLongG,
+    this.peakG,
     this.scoreVersion,
     this.scorePace,
     this.scoreConsistency,
@@ -363,6 +366,9 @@ class ApiSessionSummary {
       totalDistanceM: json.doubleOrNull('total_distance_m'),
       durationMs: json.integerOrNull('duration_ms'),
       avgSpeedMph: json.doubleOrNull('avg_speed_mph'),
+      maxLatG: json.doubleOrNull('max_lat_g'),
+      maxLongG: json.doubleOrNull('max_long_g'),
+      peakG: json.doubleOrNull('peak_g'),
       scoreVersion: json.integerOrNull('score_version'),
       scorePace: json.doubleOrNull('score_pace'),
       scoreConsistency: json.doubleOrNull('score_consistency'),
@@ -416,6 +422,18 @@ class ApiSessionSummary {
   /// Distance over the time spent moving, so a red light does not drag it
   /// down. Null when the car never moved.
   final double? avgSpeedMph;
+
+  /// Peak load sideways and fore-and-aft while moving, in the car's own axes
+  /// and without gravity. Both null when the phone's axes could not be turned
+  /// into the car's; one alone is null when that axis was not recorded.
+  final double? maxLatG;
+  final double? maxLongG;
+
+  /// The 95th-percentile combined load while moving, without gravity — the
+  /// same number the g-g endpoint sends. Single samples can exceed it. Null
+  /// when there was too little data for a grip envelope, and on summaries not
+  /// recomputed since the server added it.
+  final double? peakG;
 
   /// Which generation of scorer produced these numbers: 1 legacy, 2 v1.5,
   /// 3 v2 (current). **Existing rows were not backfilled**, so an older
