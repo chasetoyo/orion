@@ -8,6 +8,7 @@ StoredSample sampleAt(
   Map<String, double>? obd,
   double speedMph = 80,
   double accelY = 0.5,
+  double accelZ = 1,
   bool gpsUpdate = false,
 }) {
   return StoredSample(
@@ -18,6 +19,7 @@ StoredSample sampleAt(
     lng: -77.968,
     speedMph: speedMph,
     accelY: accelY,
+    accelZ: accelZ,
     obd: obd,
     obdUpdate: obd != null,
     gpsUpdate: gpsUpdate,
@@ -110,11 +112,33 @@ void main() {
     test('offers the built-ins for a lap with no engine data', () {
       final List<PlaybackChannel> channels = channelsForLap(<StoredSample>[
         sampleAt(0),
-        sampleAt(0.04),
+        sampleAt(0.04, accelZ: 1.1),
       ]);
 
       // A lap driven without an adapter still has something worth plotting.
       expect(channels, PlaybackChannel.builtIns);
+    });
+
+    test('leaves out vertical G when nothing measured it', () {
+      // Phone GPS has no accelerometer, so every sample carries the default.
+      final List<PlaybackChannel> channels = channelsForLap(<StoredSample>[
+        sampleAt(0),
+        sampleAt(0.04),
+      ]);
+
+      expect(
+        channels.map((PlaybackChannel c) => c.id),
+        isNot(contains(PlaybackChannel.verticalGId)),
+      );
+      expect(
+        PlaybackPreset.all
+            .firstWhere(
+              (PlaybackPreset p) => p.id == PlaybackPreset.elevationId,
+            )
+            .resolve(channels)
+            .map((PlaybackChannel c) => c.id),
+        <String>[PlaybackChannel.speedId, PlaybackChannel.altitudeId],
+      );
     });
 
     test('adds the union of engine channels the lap actually captured', () {
