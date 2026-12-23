@@ -512,6 +512,34 @@ void main() {
     expect(barWidth('1:30.000'), greaterThan(barWidth('2:00.000')));
   });
 
+  testWidgets('a long lap time or number stays on one line in the lap chart', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(
+        lapJson(
+          lapNumber: 100,
+          id: 'lap-100',
+          durationMs: 720985,
+          quality: 'clean',
+        ),
+      ),
+    ]);
+
+    await store.upsertSummary(sessionId, summary());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    final Finder chart = find.byType(LapGapChart);
+    for (final String text in <String>['12:00.985', '100']) {
+      final Finder label = find.descendant(
+        of: chart,
+        matching: find.text(text),
+      );
+      expect(tester.getSize(label).height, lessThan(20), reason: text);
+    }
+  });
+
   testWidgets('a zero-time last lap is neither best nor a reference', (
     WidgetTester tester,
   ) async {
