@@ -21,10 +21,10 @@ dependencies:
   firebase_core: ^4.13.0
 
   # Transport. Confined to lib/services/http/dio — nothing else imports it.
-  dio: ^5.7.0
+  dio: ^5.11.1
 
   intl: any
-  shared_preferences: ^2.3.3
+  shared_preferences: ^2.5.6
 
   # Photo capture and on-device storage. Confined to
   # lib/services/media — nothing else imports them.
@@ -49,7 +49,7 @@ dependencies:
 
   # Reads the installed app's version for the About section. Confined to
   # lib/services/app_info — nothing else imports it.
-  package_info_plus: ^10.2.1
+  package_info_plus: ^10.2.2
   connectivity_plus: ^7.3.1
 
   # Bluetooth, from the sibling Spring repo. Confined to
@@ -58,10 +58,8 @@ dependencies:
   # adds the OBD-II adapter's GATT profile on top. Per CLAUDE.md the OBD2
   # layer is not reimplemented here.
   #
-  # Spring is private, so this resolves over SSH and needs a key with read
-  # access — a developer's own for local work, a deploy key on CI. Switch the
-  # url to https://github.com/chasetoyo/spring.git to use a token through a git
-  # credential helper instead.
+  # Spring is public, so this resolves over HTTPS and needs no key, on CI or
+  # locally.
   #
   # ble_core is deliberately *not* listed separately even though the app uses
   # its types. Both packages below already depend on it by relative path, and
@@ -75,12 +73,12 @@ dependencies:
   # branch merges. pubspec.lock pins the exact commit either way.
   elm327_obd_bluetooth:
     git:
-      url: git@github.com:chasetoyo/spring.git
+      url: https://github.com/chasetoyo/spring.git
       ref: main
       path: packages/elm327_obd_bluetooth
   racebox_ble:
     git:
-      url: git@github.com:chasetoyo/spring.git
+      url: https://github.com/chasetoyo/spring.git
       ref: main
       path: packages/racebox_ble
 
