@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
@@ -163,23 +164,31 @@ class _LapRow extends StatelessWidget {
           children: <Widget>[
             SizedBox(
               width: 22,
-              child: Text(
-                '${lap.lapNumber}',
-                textAlign: TextAlign.end,
-                style: small?.copyWith(
-                  color: isBest ? palette.ink : palette.inkMuted,
-                  fontWeight: FontWeight.w600,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${lap.lapNumber}',
+                  style: small?.copyWith(
+                    color: isBest ? palette.ink : palette.inkMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             SizedBox(
               width: 68,
-              child: Text(
-                LapTime.fromMilliseconds(duration).label,
-                style: context.typography.labelMedium?.copyWith(
-                  color: edge ? palette.inkMuted : palette.ink,
-                  fontWeight: isBest ? FontWeight.w700 : FontWeight.w500,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  LapTime.fromMilliseconds(duration).label,
+                  style: AppTypography.numeric(
+                    size: 13,
+                    color: edge ? palette.inkMuted : palette.ink,
+                    weight: isBest ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ),
             ),
