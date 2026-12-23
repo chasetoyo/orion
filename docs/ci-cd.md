@@ -46,6 +46,8 @@ Actions updates need a human, because PR checks never build the native apps.
 
 * The ruleset on `main` does the gating. The workflow refuses to run if the
   three required checks are missing from it.
+* The PR must hold exactly one commit, from Dependabot and signed by GitHub.
+  A pushed extra commit turns auto-merge off for that PR.
 * New versions wait 7 days before Dependabot proposes them. Security updates
   do not wait.
 * A merge made this way does not start workflows on `main`, so it does not
