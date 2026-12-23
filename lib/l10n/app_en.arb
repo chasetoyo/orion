@@ -398,7 +398,7 @@
   "lapPlaybackPresetTemperatures": "Temperatures",
   "lapPlaybackChannelsFull": "That's three already. Turn one off to plot another.",
   "lapPlaybackMapNone": "Lap time",
-  "lapPlaybackNoChannels": "Pick a channel to plot it here.",
+  "lapPlaybackLastChannel": "At least one graph stays on.",
 
   "sessionTypeSection": "Discipline",
   "sessionTypeCircuit": "Circuit",

@@ -18,6 +18,8 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_glyph.dart';
+import 'package:orion/widgets/rl_icon_button.dart';
+import 'package:orion/widgets/rl_pressable.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
 import '../support/fake_session_store.dart';
@@ -382,6 +384,55 @@ void main() {
       // before any adapter existed is not an empty screen.
       expect(find.byType(PlaybackLanes), findsOneWidget);
       expect(find.text('Speed'), findsWidgets);
+    });
+
+    testWidgets('a lap with nothing selected still plots speed', (
+      WidgetTester tester,
+    ) async {
+      await seedTwoSampleLap();
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setString(playbackChannelsKey, '[]');
+      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PlaybackLanes), findsOneWidget);
+      expect(find.text('Speed'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
+      final Finder hideSpeed = find.byWidgetPredicate(
+        (Widget w) => w is RlPressable && w.semanticLabel == 'Hide Speed',
+      );
+      await tester.tap(hideSpeed);
+      await tester.pumpAndSettle();
+
+      expect(find.text('At least one graph stays on.'), findsOneWidget);
+      expect(hideSpeed, findsOneWidget);
+    });
+
+    testWidgets('the display button works from the first frame of the lap', (
+      WidgetTester tester,
+    ) async {
+      await seedTwoSampleLap();
+      await tester.pumpWidget(host());
+      for (int i = 0; i < 10; i++) {
+        await tester.pump();
+        if (find.byType(PlaybackLanes).evaluate().isNotEmpty) break;
+      }
+
+      expect(
+        tester
+            .widget<RlIconButton>(
+              find.byWidgetPredicate(
+                (Widget w) => w is RlIconButton && w.semanticLabel == 'Display',
+              ),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the picker lists the engine channels the lap captured', (

@@ -808,9 +808,9 @@ class _LapTimesSection extends ConsumerWidget {
 
   final String sessionId;
 
-  /// Enough to read a session at a glance; the table behind "All laps" is the
+  /// Enough to read a session at a glance; the table behind "See all" is the
   /// whole of it.
-  static const int _chartRows = 15;
+  static const int _chartRows = 10;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

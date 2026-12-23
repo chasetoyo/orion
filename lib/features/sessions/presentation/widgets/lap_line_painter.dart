@@ -79,8 +79,11 @@ class LapLinePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
     final double side = size.shortestSide - _padding * 2;
-    Offset toCanvas(Offset p) =>
-        fit ? Offset(_padding + p.dx * side, _padding + p.dy * side) : p;
+    final Offset origin = Offset(
+      (size.width - side) / 2,
+      (size.height - side) / 2,
+    );
+    Offset toCanvas(Offset p) => fit ? origin + p * side : p;
 
     final List<Color>? overrides = pointColors;
     // The closing chord, when there is one, takes the last point's colour.

@@ -84,7 +84,9 @@ abstract final class TrackGeometry {
     // Two points is the minimum that describes anything drawable.
     if (points.length < 2) return null;
 
-    return TrackPath(points: points, closed: decoded['closed'] == true);
+    // Perseus leaves the key off the lines it derives from laps, which are
+    // always loops, so only an explicit false is an open road.
+    return TrackPath(points: points, closed: decoded['closed'] != false);
   }
 
   static TrackPathPoint? _parsePathPoint(Object? raw) {

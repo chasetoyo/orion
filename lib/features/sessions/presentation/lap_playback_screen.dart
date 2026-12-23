@@ -17,7 +17,6 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
-import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_scrubber.dart';
 import '../../settings/application/units_controller.dart';
@@ -181,6 +180,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
     final StoredSession? sessionValue = session.valueOrNull;
     final List<StoredSample>? samples = samplesAsync.valueOrNull;
+    final StoredLap? lap = lapsAsync.valueOrNull
+        ?.where((StoredLap l) => l.lapNumber == widget.lapNumber)
+        .firstOrNull;
+    // Before the app bar, whose Display button needs the lap's channels.
+    if (samples != null) _ensureController(samples, lap);
 
     return RlScaffold(
       appBar: RlAppBar(
@@ -216,10 +220,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         _ => _buildPlayback(
           strings: strings,
           units: units,
-          samples: samples,
-          lap: lapsAsync.valueOrNull
-              ?.where((StoredLap l) => l.lapNumber == widget.lapNumber)
-              .firstOrNull,
+          lap: lap,
           analysis: analysisAsync.valueOrNull,
           gapDelta: gapDelta,
         ),
@@ -230,12 +231,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   Widget _buildPlayback({
     required AppStrings strings,
     required UnitSystem units,
-    required List<StoredSample> samples,
     required StoredLap? lap,
     required LapPlaybackAnalysis? analysis,
     required ApiSessionDelta? gapDelta,
   }) {
-    _ensureController(samples, lap);
     final AnimationController? controller = _controller;
     if (controller == null) return const SizedBox.shrink();
 
@@ -287,10 +286,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         );
         final String? mapChannelId = ref.watch(playbackMapChannelProvider);
         // In the driver's order, which they set by dragging the lanes.
-        final List<PlaybackChannel> selected = <PlaybackChannel>[
-          for (final String id in selectedIds)
-            ..._available.where((PlaybackChannel c) => c.id == id),
-        ];
+        final List<PlaybackChannel> selected = shownChannels(
+          selectedIds,
+          _available,
+        );
 
         LapLinePainter linePainter({
           required List<Offset> points,
@@ -443,26 +442,19 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 // shrink inside it before they scroll.
                 ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: height * 0.4),
-                  child: selected.isEmpty
-                      ? RlNotice(
-                          message: strings.lapPlaybackNoChannels,
-                          tone: RlNoticeTone.info,
-                        )
-                      : PlaybackLanes(
-                          channels: selected,
-                          values: _values,
-                          elapsedS: _relativeElapsedS,
-                          gapS: _gapS,
-                          progress: controller.value,
-                          index: index,
-                          fraction: fraction,
-                          onScrub: (double value) {
-                            controller.stop();
-                            setState(
-                              () => controller.value = value.clamp(0.0, 1.0),
-                            );
-                          },
-                        ),
+                  child: PlaybackLanes(
+                    channels: selected,
+                    values: _values,
+                    elapsedS: _relativeElapsedS,
+                    gapS: _gapS,
+                    progress: controller.value,
+                    index: index,
+                    fraction: fraction,
+                    onScrub: (double value) {
+                      controller.stop();
+                      setState(() => controller.value = value.clamp(0.0, 1.0));
+                    },
+                  ),
                 ),
               ],
             ),

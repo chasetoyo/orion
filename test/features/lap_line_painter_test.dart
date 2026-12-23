@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/features/sessions/application/lap_analysis.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 
-Widget _lap({required bool closed, double? maxGapS}) {
+Widget _lap({required bool closed, double? maxGapS, double width = 200}) {
   return Center(
     child: SizedBox(
-      width: 200,
+      width: width,
       height: 200,
       child: CustomPaint(
         painter: LapLinePainter(
@@ -72,5 +72,19 @@ void main() {
     await tester.pumpWidget(_lap(closed: false, maxGapS: 0.5));
 
     expect(render(tester), isNot(paints..line()));
+  });
+
+  testWidgets('the lap sits in the middle of a box wider than it is tall', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_lap(closed: false, width: 400));
+
+    // A 200 tall box leaves a 144 square after padding, centred in 400.
+    expect(
+      render(tester),
+      paints
+        ..line(p1: const Offset(128, 28), p2: const Offset(272, 28))
+        ..line(p1: const Offset(272, 28), p2: const Offset(272, 172)),
+    );
   });
 }

@@ -1615,11 +1615,11 @@ abstract class AppStrings {
   /// **'Lap time'**
   String get lapPlaybackMapNone;
 
-  /// No description provided for @lapPlaybackNoChannels.
+  /// No description provided for @lapPlaybackLastChannel.
   ///
   /// In en, this message translates to:
-  /// **'Pick a channel to plot it here.'**
-  String get lapPlaybackNoChannels;
+  /// **'At least one graph stays on.'**
+  String get lapPlaybackLastChannel;
 
   /// No description provided for @sessionTypeSection.
   ///

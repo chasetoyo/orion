@@ -16,7 +16,6 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
-import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_scrubber.dart';
@@ -75,9 +74,10 @@ class _DriveReplayScreenState extends ConsumerState<DriveReplayScreen> {
 
     // Only what is on screen: the lanes, then the map's colour channel.
     final List<String> traceIds = <String>{
-      for (final String id in <String>[...selectedIds, ?mapChannelId])
-        for (final PlaybackChannel c in available)
-          if (c.id == id) c.traceId,
+      for (final PlaybackChannel c in shownChannels(selectedIds, available))
+        c.traceId,
+      for (final PlaybackChannel c in available)
+        if (c.id == mapChannelId) c.traceId,
     }.take(4).toList();
 
     final AsyncValue<DriveTrace>? trace = sessionAsync.isLoading
@@ -254,10 +254,7 @@ class _ReplayState extends ConsumerState<_Replay>
       for (final PlaybackChannel c in widget.available)
         if (trace.values.containsKey(c.id)) c,
     ];
-    final List<PlaybackChannel> selected = <PlaybackChannel>[
-      for (final String id in selectedIds)
-        ...plotted.where((PlaybackChannel c) => c.id == id),
-    ];
+    final List<PlaybackChannel> selected = shownChannels(selectedIds, plotted);
     final PlaybackChannel? overlay = plotted
         .where((PlaybackChannel c) => c.id == mapChannelId)
         .firstOrNull;
@@ -381,10 +378,7 @@ class _ReplayState extends ConsumerState<_Replay>
                 ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: height * 0.4),
                   child: selected.isEmpty
-                      ? RlNotice(
-                          message: strings.lapPlaybackNoChannels,
-                          tone: RlNoticeTone.info,
-                        )
+                      ? const SizedBox.shrink()
                       : PlaybackLanes(
                           channels: selected,
                           values: trace.values,

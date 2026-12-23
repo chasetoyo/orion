@@ -64,24 +64,29 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
   @override
   List<String> build() => ref.watch(playbackChannelIdsProvider);
 
-  /// Whether the plot is full. Adding a fourth trace is refused rather than
-  /// dropping one silently: a driver who does not notice which trace vanished
-  /// is reading a graph that no longer says what they think it does.
-  bool get isFull => state.length >= PlaybackChannel.maxSelected;
-
   /// Adds or removes a channel. A new one goes to the bottom, so the graphs
   /// already up keep their places and the driver's order is never undone.
   ///
-  /// Returns false when the plot was already full, so the caller can say so.
+  /// Returns false, so the caller can say so, in two cases. The last graph on
+  /// screen stays on. And a full plot takes no more: dropping one silently
+  /// would leave a driver who did not notice reading a graph that no longer
+  /// says what they think it does.
   Future<bool> toggle(
     PlaybackChannel channel,
     List<PlaybackChannel> available,
   ) async {
-    final bool isOn = state.contains(channel.id);
-    if (!isOn && isFull) return false;
+    final List<String> shown = <String>[
+      for (final PlaybackChannel c in shownChannels(state, available)) c.id,
+    ];
+    // When none of the selection can be plotted here, the graph standing in
+    // for it is what the driver is editing.
+    final List<String> current = state.any(shown.contains) ? state : shown;
+    final bool isOn = current.contains(channel.id);
+    if (isOn && shown.length == 1) return false;
+    if (!isOn && current.length >= PlaybackChannel.maxSelected) return false;
 
     await _write(<String>[
-      for (final String id in state)
+      for (final String id in current)
         if (id != channel.id) id,
       if (!isOn) channel.id,
     ]);
