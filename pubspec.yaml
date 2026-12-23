@@ -41,7 +41,7 @@ dependencies:
 
   # Keeps the screen lit while the lap timer is up. Confined to
   # lib/services/screen — nothing else imports it.
-  wakelock_plus: ^1.2.10
+  wakelock_plus: ^1.8.0
 
   # Opens external URLs (About section links). Confined to
   # lib/services/links — nothing else imports it.
