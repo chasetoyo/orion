@@ -15,7 +15,8 @@ import '../../../../services/api/models/session_analysis.dart';
 /// to the lap's recorded duration rather than to the sum of whichever samples
 /// happened to fall inside each stretch. That is what makes a stacked bar
 /// honest here — every bar's total *is* the lap time, and comparing two bars
-/// compares two laps.
+/// compares two laps. A lap can lack a segment, when it was cut short or its GPS
+/// dropped out at a boundary; its bar is short and no total is shown.
 ///
 /// The driver's quickest time in each segment is marked, because that is the
 /// lap the theoretical best is assembled from: seeing the marks scattered
@@ -52,6 +53,7 @@ class SegmentMatrix extends StatelessWidget {
           _LapBar(
             lapNumber: lapNumber,
             lapSegments: byLap[lapNumber]!,
+            segmentCount: segments.segmentCount,
             longestMs: longest,
             bestBySegment: bestBySegment,
           ),
@@ -79,12 +81,14 @@ class _LapBar extends StatelessWidget {
   const _LapBar({
     required this.lapNumber,
     required this.lapSegments,
+    required this.segmentCount,
     required this.longestMs,
     required this.bestBySegment,
   });
 
   final int lapNumber;
   final List<ApiLapSegment> lapSegments;
+  final int segmentCount;
   final int longestMs;
   final Map<int, int> bestBySegment;
 
@@ -148,7 +152,9 @@ class _LapBar extends StatelessWidget {
           SizedBox(
             width: 64,
             child: Text(
-              LapTime.fromMilliseconds(total).label,
+              lapSegments.length < segmentCount
+                  ? '—'
+                  : LapTime.fromMilliseconds(total).label,
               textAlign: TextAlign.right,
               style: AppTypography.numeric(size: 12, color: palette.inkMuted),
             ),
