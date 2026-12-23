@@ -64,33 +64,22 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
   @override
   List<String> build() => ref.watch(playbackChannelIdsProvider);
 
-  /// Adds or removes a channel. A new one goes to the bottom, so the graphs
-  /// already up keep their places and the driver's order is never undone.
+  /// Plots exactly [ids], top lane first; none of them is a fair answer.
   ///
-  /// Returns false, so the caller can say so, in two cases. The last graph on
-  /// screen stays on. And a full plot takes no more: dropping one silently
-  /// would leave a driver who did not notice reading a graph that no longer
-  /// says what they think it does.
-  Future<bool> toggle(
-    PlaybackChannel channel,
-    List<PlaybackChannel> available,
-  ) async {
-    final List<String> shown = <String>[
-      for (final PlaybackChannel c in shownChannels(state, available)) c.id,
-    ];
-    // When none of the selection can be plotted here, the graph standing in
-    // for it is what the driver is editing.
-    final List<String> current = state.any(shown.contains) ? state : shown;
-    final bool isOn = current.contains(channel.id);
-    if (isOn && shown.length == 1) return false;
-    if (!isOn && current.length >= PlaybackChannel.maxSelected) return false;
-
-    await _write(<String>[
-      for (final String id in current)
-        if (id != channel.id) id,
-      if (!isOn) channel.id,
-    ]);
-    return true;
+  /// Channels this lap cannot plot keep whatever room is left, so an edit
+  /// here does not drop an engine channel another lap has. Taking every graph
+  /// down drops those too: left behind, they would bring speed straight back
+  /// as their stand-in.
+  Future<void> show(List<String> ids, List<PlaybackChannel> available) {
+    return _write(
+      ids.isEmpty
+          ? const <String>[]
+          : <String>[
+              ...ids,
+              for (final String id in state)
+                if (!available.any((PlaybackChannel c) => c.id == id)) id,
+            ].take(PlaybackChannel.maxSelected).toList(),
+    );
   }
 
   /// Restacks the graphs in [order], top first. Ids the current screen
@@ -105,25 +94,33 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
     ]);
   }
 
-  /// Replaces the selection with a preset's channels.
+  /// Plots a preset's channels, or clears them when they are already up.
   ///
   /// A replacement, not a merge: a preset is a whole question — "how is it
   /// handling", "where is the power" — and adding its traces to whatever was
   /// already up would answer neither.
-  Future<void> applyPreset(
+  Future<void> togglePreset(
     PlaybackPreset preset,
     List<PlaybackChannel> available,
   ) async {
+    if (matches(preset, available)) return _write(const <String>[]);
     await _write(<String>[
-      for (final PlaybackChannel candidate in available)
-        if (preset.channelIds.contains(candidate.id)) candidate.id,
+      for (final PlaybackChannel channel in preset.resolve(available))
+        channel.id,
     ]);
   }
 
-  /// Whether [preset] is exactly what is plotted now.
-  bool matches(PlaybackPreset preset) {
-    if (state.length != preset.channelIds.length) return false;
-    return state.every(preset.channelIds.contains);
+  /// Whether [preset] is exactly what is plotted now, in any order.
+  bool matches(PlaybackPreset preset, List<PlaybackChannel> available) {
+    final List<PlaybackChannel> channels = preset.resolve(available);
+    return channels.isNotEmpty &&
+        setEquals(
+          <String>{for (final PlaybackChannel c in channels) c.id},
+          <String>{
+            for (final PlaybackChannel c in shownChannels(state, available))
+              c.id,
+          },
+        );
   }
 
   /// Chooses which channel paints the map line; null restores the mini-sector

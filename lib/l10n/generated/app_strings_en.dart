@@ -847,15 +847,15 @@ class AppStringsEn extends AppStrings {
   String get playbackMapColourBy => 'Colour the map by';
 
   @override
-  String get playbackGraphsShown => 'Shown';
+  String get playbackGraphsCustom => 'Custom';
 
   @override
-  String get playbackGraphsMore => 'More graphs';
-
-  @override
-  String playbackHideChannel(String channel) {
-    return 'Hide $channel';
+  String playbackGraphsCustomHint(int max) {
+    return 'Pick up to $max channels';
   }
+
+  @override
+  String get playbackGraphsClear => 'Clear';
 
   @override
   String playbackMoveChannel(String channel) {
@@ -866,23 +866,22 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackPresetHandling => 'Handling';
 
   @override
-  String get lapPlaybackPresetPower => 'Power';
+  String get lapPlaybackPresetShifting => 'Shifting';
 
   @override
-  String get lapPlaybackPresetEffort => 'Engine effort';
+  String get lapPlaybackPresetInputs => 'Inputs';
+
+  @override
+  String get lapPlaybackPresetPower => 'Power';
 
   @override
   String get lapPlaybackPresetTemperatures => 'Temperatures';
 
   @override
-  String get lapPlaybackChannelsFull =>
-      'That\'s three already. Turn one off to plot another.';
+  String get lapPlaybackPresetElevation => 'Elevation';
 
   @override
   String get lapPlaybackMapNone => 'Lap time';
-
-  @override
-  String get lapPlaybackLastChannel => 'At least one graph stays on.';
 
   @override
   String get sessionTypeSection => 'Discipline';

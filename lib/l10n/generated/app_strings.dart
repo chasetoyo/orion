@@ -1555,23 +1555,23 @@ abstract class AppStrings {
   /// **'Colour the map by'**
   String get playbackMapColourBy;
 
-  /// No description provided for @playbackGraphsShown.
+  /// No description provided for @playbackGraphsCustom.
   ///
   /// In en, this message translates to:
-  /// **'Shown'**
-  String get playbackGraphsShown;
+  /// **'Custom'**
+  String get playbackGraphsCustom;
 
-  /// No description provided for @playbackGraphsMore.
+  /// No description provided for @playbackGraphsCustomHint.
   ///
   /// In en, this message translates to:
-  /// **'More graphs'**
-  String get playbackGraphsMore;
+  /// **'Pick up to {max} channels'**
+  String playbackGraphsCustomHint(int max);
 
-  /// No description provided for @playbackHideChannel.
+  /// No description provided for @playbackGraphsClear.
   ///
   /// In en, this message translates to:
-  /// **'Hide {channel}'**
-  String playbackHideChannel(String channel);
+  /// **'Clear'**
+  String get playbackGraphsClear;
 
   /// No description provided for @playbackMoveChannel.
   ///
@@ -1585,17 +1585,23 @@ abstract class AppStrings {
   /// **'Handling'**
   String get lapPlaybackPresetHandling;
 
+  /// No description provided for @lapPlaybackPresetShifting.
+  ///
+  /// In en, this message translates to:
+  /// **'Shifting'**
+  String get lapPlaybackPresetShifting;
+
+  /// No description provided for @lapPlaybackPresetInputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Inputs'**
+  String get lapPlaybackPresetInputs;
+
   /// No description provided for @lapPlaybackPresetPower.
   ///
   /// In en, this message translates to:
   /// **'Power'**
   String get lapPlaybackPresetPower;
-
-  /// No description provided for @lapPlaybackPresetEffort.
-  ///
-  /// In en, this message translates to:
-  /// **'Engine effort'**
-  String get lapPlaybackPresetEffort;
 
   /// No description provided for @lapPlaybackPresetTemperatures.
   ///
@@ -1603,23 +1609,17 @@ abstract class AppStrings {
   /// **'Temperatures'**
   String get lapPlaybackPresetTemperatures;
 
-  /// No description provided for @lapPlaybackChannelsFull.
+  /// No description provided for @lapPlaybackPresetElevation.
   ///
   /// In en, this message translates to:
-  /// **'That\'s three already. Turn one off to plot another.'**
-  String get lapPlaybackChannelsFull;
+  /// **'Elevation'**
+  String get lapPlaybackPresetElevation;
 
   /// No description provided for @lapPlaybackMapNone.
   ///
   /// In en, this message translates to:
   /// **'Lap time'**
   String get lapPlaybackMapNone;
-
-  /// No description provided for @lapPlaybackLastChannel.
-  ///
-  /// In en, this message translates to:
-  /// **'At least one graph stays on.'**
-  String get lapPlaybackLastChannel;
 
   /// No description provided for @sessionTypeSection.
   ///

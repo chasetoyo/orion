@@ -19,7 +19,6 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
-import 'package:orion/widgets/rl_pressable.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
 import '../support/fake_session_store.dart';
@@ -386,30 +385,97 @@ void main() {
       expect(find.text('Speed'), findsWidgets);
     });
 
-    testWidgets('a lap with nothing selected still plots speed', (
-      WidgetTester tester,
-    ) async {
-      await seedTwoSampleLap();
-      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
-      await prefs.setString(playbackChannelsKey, '[]');
-      await tester.pumpWidget(host(prefs: prefs));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(PlaybackLanes), findsOneWidget);
-      expect(find.text('Speed'), findsOneWidget);
-
+    Future<void> openGraphs(WidgetTester tester) async {
       await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
-      final Finder hideSpeed = find.byWidgetPredicate(
-        (Widget w) => w is RlPressable && w.semanticLabel == 'Hide Speed',
-      );
-      await tester.tap(hideSpeed);
+    }
+
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(PlaybackDisplaySheet),
+      matching: find.text(text),
+    );
+
+    List<String> plotted(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(LapPlaybackScreen)),
+    ).read(playbackChannelsControllerProvider);
+
+    testWidgets('a preset is one row, and a second tap takes it down', (
+      WidgetTester tester,
+    ) async {
+      await seedTwoSampleLap();
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await openGraphs(tester);
+
+      await tester.tap(find.text('Handling'));
       await tester.pumpAndSettle();
 
-      expect(find.text('At least one graph stays on.'), findsOneWidget);
-      expect(hideSpeed, findsOneWidget);
+      expect(inSheet('Speed, Lateral G, Longitudinal G'), findsOneWidget);
+      // Its channels are not also ticked off somewhere else.
+      expect(inSheet('Speed'), findsNothing);
+      expect(inSheet('Pick up to 3 channels'), findsOneWidget);
+      expect(plotted(tester), hasLength(3));
+
+      await tester.tap(find.text('Handling'));
+      await tester.pumpAndSettle();
+
+      // No graphs: the map has the room to itself.
+      expect(plotted(tester), isEmpty);
+      expect(find.byType(PlaybackLanes), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('custom picks apply on Done, which closes the sheet', (
+      WidgetTester tester,
+    ) async {
+      await seedTwoSampleLap();
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await openGraphs(tester);
+      await tester.tap(find.text('Handling'));
+      await tester.pumpAndSettle();
+      final List<String> handling = plotted(tester);
+
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      // A preset's channels are not the driver's picks.
+      expect(find.text('0 of 3'), findsOneWidget);
+      // Nothing chosen, so there is nothing for Done to apply.
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PlaybackDisplaySheet), findsOneWidget);
+
+      await tester.tap(inSheet('Altitude'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 of 3'), findsOneWidget);
+      expect(plotted(tester), handling);
+
+      // Back leaves the graphs alone, and so does the system back button.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PlaybackDisplaySheet),
+          matching: find.bySemanticsLabel('Back'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(plotted(tester), handling);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Handling'), findsOneWidget);
+
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet('Altitude'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PlaybackDisplaySheet), findsNothing);
+      expect(plotted(tester), <String>[PlaybackChannel.altitudeId]);
     });
 
     testWidgets('the display button works from the first frame of the lap', (
@@ -448,12 +514,15 @@ void main() {
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PlaybackDisplaySheet), findsOneWidget);
-      expect(find.text('Engine RPM'), findsWidgets);
-      // And the built-ins, which every lap has.
-      expect(find.text('Lateral G'), findsWidgets);
       // Handling is all built-ins, so it is offered on every lap.
       expect(find.text('Handling'), findsOneWidget);
+      expect(inSheet('Speed, Engine RPM'), findsOneWidget);
+
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      expect(inSheet('Engine RPM'), findsOneWidget);
+      // And the built-ins, which every lap has.
+      expect(inSheet('Lateral G'), findsOneWidget);
     });
 
     testWidgets('toggling a channel adds its readout', (
@@ -469,32 +538,13 @@ void main() {
       await tester.tap(find.text('Graph'));
       await tester.pumpAndSettle();
 
-      // Engine RPM sits under More graphs, which can be below the fold on a
-      // short viewport.
-      final Finder engineRow = find
-          .descendant(
-            of: find.byType(PlaybackDisplaySheet),
-            matching: find.text('Engine RPM'),
-          )
-          .first;
-      await tester.scrollUntilVisible(
-        engineRow,
-        120,
-        scrollable: find
-            .descendant(
-              of: find.byType(PlaybackDisplaySheet),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.ensureVisible(engineRow);
+      await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
-      await tester.tap(engineRow);
+      await tester.ensureVisible(inSheet('Engine RPM'));
       await tester.pumpAndSettle();
-
-      // The sheet stays open while toggling — comparing two traces should not
-      // mean reopening it between each one — so dismiss it by the barrier.
-      await tester.tapAt(const Offset(10, 10));
+      await tester.tap(inSheet('Engine RPM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.byType(PlaybackDisplaySheet), findsNothing);
 

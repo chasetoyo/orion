@@ -172,65 +172,165 @@ class PlaybackChannel {
   String toString() => 'PlaybackChannel($id)';
 }
 
+/// Something worth graphing, whatever the recording calls it.
+///
+/// The phone's own channels have fixed ids, but an engine channel is named by
+/// whatever logged it: 'Engine RPM' from our adapter, 'Engine Speed (RPM)' or
+/// 'Engine_Speed' from an imported file, anything at all when typed by hand.
+/// Presets ask for a signal rather than a name so they work on all of them.
+enum PlaybackSignal {
+  speed.builtIn(PlaybackChannel.speedId),
+  lateralG.builtIn(PlaybackChannel.lateralGId),
+  longitudinalG.builtIn(PlaybackChannel.longitudinalGId),
+  verticalG.builtIn(PlaybackChannel.verticalGId),
+  altitude.builtIn(PlaybackChannel.altitudeId),
+  rpm.engine(r'\brpm\b|\bengine speed\b'),
+  gear.engine(r'^(current |engaged |transmission )?gear( position)?$'),
+  throttle.engine(r'throttle|accelerator'),
+  brake.engine(r'\bbrake\b(?!.*temp)'),
+  steering.engine(r'\bsteering\b'),
+  boost.engine(r'\bboost\b|manifold.*pressure'),
+  engineLoad.engine(r'\bload\b'),
+  oilTemp.engine(r'^(engine )?oil temp'),
+  coolantTemp.engine(r'^(engine )?coolant( temp|$)|^water temp'),
+  intakeTemp.engine(r'(intake|inlet|charge).*temp|^air temp');
+
+  const PlaybackSignal.builtIn(String this._builtInId) : _pattern = null;
+  const PlaybackSignal.engine(String this._pattern) : _builtInId = null;
+
+  final String? _builtInId;
+
+  /// Matched against [_plainName].
+  final String? _pattern;
+
+  bool matches(PlaybackChannel channel) => switch (_pattern) {
+    null => channel.id == _builtInId,
+    final String pattern =>
+      !channel.isBuiltIn && RegExp(pattern).hasMatch(_plainName(channel.id)),
+  };
+
+  /// The engine signal [channelId] carries, or null for one not known here.
+  static PlaybackSignal? ofEngineChannel(String channelId) {
+    final PlaybackChannel channel = PlaybackChannel.engine(channelId);
+    return values.where((PlaybackSignal s) => s.matches(channel)).firstOrNull;
+  }
+
+  /// The name without its unit, which would otherwise match on its own:
+  /// 'Power (from Torque and RPM)' is not engine speed.
+  static String _plainName(String name) => name
+      .toLowerCase()
+      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+      .replaceAll(RegExp(r'[\s_]+'), ' ')
+      .trim();
+}
+
 /// A named combination of up to [PlaybackChannel.maxSelected] channels.
 ///
 /// Picking three traces that answer one question together is most of the work
 /// of reading a graph, and it is work a driver should not have to redo every
-/// time. The set here is chosen for what Orion can actually record — no gear,
-/// brake pressure or steering angle, which need a CAN bus rather than the
-/// OBD-II port.
+/// time. What a recording holds varies by car and logger, so a preset is a
+/// wish list: [resolve] plots the first three signals the lap really has.
 @immutable
 class PlaybackPreset {
-  const PlaybackPreset({required this.id, required this.channelIds});
+  const PlaybackPreset({
+    required this.id,
+    required this.signals,
+    this.needs = const <PlaybackSignal>[],
+  });
 
   /// Matched to a localised label at the point of display, so the copy lives
   /// in the ARB with everything else.
   final String id;
 
-  final List<String> channelIds;
+  /// Most useful first, with stand-ins at the end.
+  final List<PlaybackSignal> signals;
 
-  /// Whether every channel this preset needs was captured on the lap.
-  ///
-  /// A preset that would silently plot two of its three traces is worse than
-  /// one shown as unavailable: the driver would read the gap as the car doing
-  /// nothing rather than as data that was never logged.
-  bool isAvailableIn(List<PlaybackChannel> available) {
-    final Set<String> ids = <String>{
-      for (final PlaybackChannel channel in available) channel.id,
-    };
-    return channelIds.every(ids.contains);
+  /// Without these the preset no longer answers its question.
+  final List<PlaybackSignal> needs;
+
+  /// The channels this preset plots on a lap with [available], top lane
+  /// first. Empty when the lap cannot answer the question, which includes
+  /// having only one of the signals: a preset is a comparison.
+  List<PlaybackChannel> resolve(List<PlaybackChannel> available) {
+    PlaybackChannel? find(PlaybackSignal signal) =>
+        available.where(signal.matches).firstOrNull;
+
+    if (needs.any((PlaybackSignal s) => find(s) == null)) {
+      return const <PlaybackChannel>[];
+    }
+    final List<PlaybackChannel> found = <PlaybackChannel>[
+      for (final PlaybackSignal signal in signals) ?find(signal),
+    ];
+    if (found.length < 2) return const <PlaybackChannel>[];
+    return found.take(PlaybackChannel.maxSelected).toList();
   }
 
   static const String handlingId = 'handling';
+  static const String shiftingId = 'shifting';
+  static const String inputsId = 'inputs';
   static const String powerId = 'power';
-  static const String effortId = 'effort';
   static const String temperaturesId = 'temperatures';
+  static const String elevationId = 'elevation';
 
-  /// Ordered most generally useful first.
-  ///
-  /// [handling] leads because it is the only one made entirely of built-ins —
-  /// it works on a lap recorded before any adapter existed, which is most of
-  /// them.
+  /// Ordered most generally useful first. Handling and elevation need nothing
+  /// but the phone, so every lap has something to offer.
   static const List<PlaybackPreset> all = <PlaybackPreset>[
     PlaybackPreset(
       id: handlingId,
-      channelIds: <String>[
-        speedChannelId,
-        lateralGChannelId,
-        longitudinalGChannelId,
+      needs: <PlaybackSignal>[PlaybackSignal.lateralG],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.speed,
+        PlaybackSignal.lateralG,
+        PlaybackSignal.longitudinalG,
+      ],
+    ),
+    PlaybackPreset(
+      id: shiftingId,
+      needs: <PlaybackSignal>[PlaybackSignal.rpm],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.speed,
+        PlaybackSignal.rpm,
+        PlaybackSignal.gear,
+      ],
+    ),
+    PlaybackPreset(
+      id: inputsId,
+      needs: <PlaybackSignal>[PlaybackSignal.throttle],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.throttle,
+        PlaybackSignal.brake,
+        PlaybackSignal.steering,
+        PlaybackSignal.speed,
+        // Shows the braking on a car that logs no brake channel.
+        PlaybackSignal.longitudinalG,
       ],
     ),
     PlaybackPreset(
       id: powerId,
-      channelIds: <String>[speedChannelId, 'Engine RPM', 'Throttle (%)'],
-    ),
-    PlaybackPreset(
-      id: effortId,
-      channelIds: <String>['Engine RPM', 'Throttle (%)', 'Engine Load (%)'],
+      needs: <PlaybackSignal>[PlaybackSignal.rpm, PlaybackSignal.throttle],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.rpm,
+        PlaybackSignal.throttle,
+        PlaybackSignal.boost,
+        PlaybackSignal.engineLoad,
+      ],
     ),
     PlaybackPreset(
       id: temperaturesId,
-      channelIds: <String>['Coolant Temp (C)', 'Intake Air Temp (C)'],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.oilTemp,
+        PlaybackSignal.coolantTemp,
+        PlaybackSignal.intakeTemp,
+      ],
+    ),
+    PlaybackPreset(
+      id: elevationId,
+      needs: <PlaybackSignal>[PlaybackSignal.altitude],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.speed,
+        PlaybackSignal.altitude,
+        PlaybackSignal.verticalG,
+      ],
     ),
   ];
 
@@ -241,12 +341,6 @@ class PlaybackPreset {
   @override
   int get hashCode => id.hashCode;
 }
-
-// Aliased at top level so the const preset list above can name them; a static
-// on PlaybackChannel cannot be referenced from another class's const context.
-const String speedChannelId = PlaybackChannel.speedId;
-const String lateralGChannelId = PlaybackChannel.lateralGId;
-const String longitudinalGChannelId = PlaybackChannel.longitudinalGId;
 
 /// Every channel this lap can offer, built-ins first.
 ///
@@ -268,15 +362,30 @@ List<PlaybackChannel> channelsForLap(List<StoredSample> samples) {
   ];
 }
 
+/// [graphs] with [id] turned on or off. A new one goes to the bottom, so the
+/// graphs already picked keep their places.
+///
+/// When all [PlaybackChannel.maxSelected] are taken it replaces the bottom
+/// one. The ones above were picked first, usually speed, so tapping down a
+/// list compares each channel in turn against the same two.
+List<String> toggledGraphs(List<String> graphs, String id) =>
+    graphs.contains(id)
+    ? <String>[
+        for (final String other in graphs)
+          if (other != id) other,
+      ]
+    : <String>[...graphs.take(PlaybackChannel.maxSelected - 1), id];
+
 /// The graphs to draw for a [selection], in the driver's order.
 ///
-/// Never empty while [available] has anything: a selection this recording
+/// Empty only when the driver cleared every graph. A selection this recording
 /// cannot plot, such as engine channels on a lap driven without an adapter,
-/// shows speed instead of a blank panel.
+/// shows speed instead: that blank panel was not asked for.
 List<PlaybackChannel> shownChannels(
   List<String> selection,
   List<PlaybackChannel> available,
 ) {
+  if (selection.isEmpty) return const <PlaybackChannel>[];
   final List<PlaybackChannel> selected = <PlaybackChannel>[
     for (final String id in selection)
       ...available.where((PlaybackChannel c) => c.id == id),

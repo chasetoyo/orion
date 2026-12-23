@@ -437,25 +437,29 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                // Capped so the map keeps most of the height; the lanes
-                // shrink inside it before they scroll.
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: height * 0.4),
-                  child: PlaybackLanes(
-                    channels: selected,
-                    values: _values,
-                    elapsedS: _relativeElapsedS,
-                    gapS: _gapS,
-                    progress: controller.value,
-                    index: index,
-                    fraction: fraction,
-                    onScrub: (double value) {
-                      controller.stop();
-                      setState(() => controller.value = value.clamp(0.0, 1.0));
-                    },
+                if (selected.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  // Capped so the map keeps most of the height; the lanes
+                  // shrink inside it before they scroll.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: height * 0.4),
+                    child: PlaybackLanes(
+                      channels: selected,
+                      values: _values,
+                      elapsedS: _relativeElapsedS,
+                      gapS: _gapS,
+                      progress: controller.value,
+                      index: index,
+                      fraction: fraction,
+                      onScrub: (double value) {
+                        controller.stop();
+                        setState(
+                          () => controller.value = value.clamp(0.0, 1.0),
+                        );
+                      },
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
