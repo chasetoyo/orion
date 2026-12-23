@@ -184,7 +184,10 @@ class _BestSession extends StatelessWidget {
           ),
         const Spacer(),
         if (session.summary?.scoreOverall case final double score)
-          RlScoreChip(score: score),
+          RlScoreChip(
+            score: score,
+            lowConfidence: session.summary?.isLowConfidence ?? false,
+          ),
       ],
     );
   }

@@ -283,6 +283,27 @@ void main() {
       expect(colorFor(6.2), AppColors.azure);
       expect(colorFor(3.1), AppColors.scoreLow);
     });
+
+    testWidgets('a low-confidence chip loses its colour and says so', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppStrings.localizationsDelegates,
+          supportedLocales: AppStrings.supportedLocales,
+          home: const Center(
+            child: RlScoreChip(score: 8.4, lowConfidence: true),
+          ),
+        ),
+      );
+
+      expect(find.text('Low confidence'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('84')).style?.color,
+        isNot(AppColors.azure),
+      );
+    });
   });
 
   group('search', () {

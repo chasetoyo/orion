@@ -12,16 +12,22 @@ class DrilldownHeadline extends StatelessWidget {
   const DrilldownHeadline({
     required this.value,
     required this.caption,
+    this.lowConfidence = false,
     super.key,
   });
 
   final double? value;
   final String? caption;
 
+  /// Dims the figure and its bar and says why. See
+  /// `StoredSessionSummary.isLowConfidence`.
+  final bool lowConfidence;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final double? v = value;
+    final bool dimmed = v != null && lowConfidence;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,7 +40,7 @@ class DrilldownHeadline extends StatelessWidget {
               v == null ? '—' : '${ScoreScale.shown(v)}',
               style: AppTypography.numeric(
                 size: 56,
-                color: palette.ink,
+                color: dimmed ? palette.inkMuted : palette.ink,
                 weight: FontWeight.w600,
               ).copyWith(letterSpacing: -1.5, height: 1),
             ),
@@ -54,7 +60,17 @@ class DrilldownHeadline extends StatelessWidget {
           value: v,
           thickness: DrilldownText.headlineBar,
           radius: DrilldownText.headlineBar / 2,
+          dimmed: dimmed,
         ),
+        if (dimmed) ...<Widget>[
+          const SizedBox(height: DrilldownText.headlineGap),
+          Text(
+            context.strings.scoreLowConfidence,
+            style: context.typography.bodySmall?.copyWith(
+              color: palette.inkMuted,
+            ),
+          ),
+        ],
         if (caption case final String caption) ...<Widget>[
           const SizedBox(height: DrilldownText.headlineGap),
           Text(caption, style: context.typography.bodyLarge),
@@ -70,6 +86,7 @@ class DrilldownBar extends StatelessWidget {
     required this.value,
     this.thickness = 3,
     this.radius = AppRadii.xs,
+    this.dimmed = false,
     super.key,
   });
 
@@ -79,6 +96,9 @@ class DrilldownBar extends StatelessWidget {
   /// Rounds both the track and the fill's leading edge, so a thick bar ends
   /// in a cap rather than a cut.
   final double radius;
+
+  /// Fills in grey instead of the score's tone.
+  final bool dimmed;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +120,8 @@ class DrilldownBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: v == null
                         ? palette.hairline
+                        : dimmed
+                        ? palette.inkMuted
                         : RlScoreChip.tone(palette, v),
                     borderRadius: corners,
                   ),

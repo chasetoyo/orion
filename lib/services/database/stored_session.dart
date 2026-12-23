@@ -275,6 +275,16 @@ class StoredSessionSummary {
   /// rather than a scorecard with three empty slots.
   bool get isFreeDrive => scoreReasons.isFreeDrive;
 
+  /// Below this [scoreConfidence] a score is shown dimmed and labelled. With a
+  /// good recording, four clean laps fall under it and five clear it.
+  static const double _confidentFrom = 0.7;
+
+  /// Whether the scores rest on too little to be taken at face value. One
+  /// answer for the whole session: every score is built from the same laps. An
+  /// absent confidence is an older summary, not a doubtful one.
+  bool get isLowConfidence =>
+      scoreConfidence != null && scoreConfidence! < _confidentFrom;
+
   /// Whether anything in the score block is worth drawing. False for a summary
   /// computed before there was anything to score, where the four slots and a
   /// confidence figure would be five ways of saying nothing.

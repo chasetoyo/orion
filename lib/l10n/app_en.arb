@@ -833,6 +833,7 @@
   "scoreImprovement": "Improvement",
   "scoreOverall": "Overall",
   "scoreUnavailable": "Not scored",
+  "scoreLowConfidence": "Low confidence",
   "scoreOutOfHundred": "/100",
   "scoresInfoBody": "What each score measures.",
   "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",

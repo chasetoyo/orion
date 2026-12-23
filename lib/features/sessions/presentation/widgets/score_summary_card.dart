@@ -80,6 +80,7 @@ class ScoreSummaryCard extends StatelessWidget {
                     : _Hero(
                         overall: overall,
                         headline: scoreHeadline(strings, summary),
+                        lowConfidence: summary.isLowConfidence,
                       ),
               ),
               // Improvement no longer feeds the overall (scoring v4), so it
@@ -91,6 +92,7 @@ class ScoreSummaryCard extends StatelessWidget {
                 _SubScoreRow(
                   label: ScoreDisplay.label(score, strings),
                   value: summary.score(score),
+                  lowConfidence: summary.isLowConfidence,
                   unavailable: ScoreDisplay.explainOrDefault(
                     score,
                     summary.scoreReasons,
@@ -109,10 +111,15 @@ class ScoreSummaryCard extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.overall, required this.headline});
+  const _Hero({
+    required this.overall,
+    required this.headline,
+    required this.lowConfidence,
+  });
 
   final double overall;
   final String headline;
+  final bool lowConfidence;
 
   static const double _ringSize = 104;
   static const double _ringStroke = 9;
@@ -139,13 +146,15 @@ class _Hero extends StatelessWidget {
                   value: overall / 10,
                   size: _ringSize,
                   strokeWidth: _ringStroke,
-                  color: RlScoreChip.tone(palette, overall),
+                  color: lowConfidence
+                      ? palette.inkMuted
+                      : RlScoreChip.tone(palette, overall),
                 ),
                 Text(
                   '${ScoreScale.shown(overall)}',
                   style: AppTypography.numeric(
                     size: 34,
-                    color: palette.ink,
+                    color: lowConfidence ? palette.inkMuted : palette.ink,
                     weight: FontWeight.w800,
                   ).copyWith(height: 1),
                 ),
@@ -166,6 +175,15 @@ class _Hero extends StatelessWidget {
                     height: 1.15,
                   ),
                 ),
+                if (lowConfidence) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    context.strings.scoreLowConfidence,
+                    style: context.typography.bodySmall?.copyWith(
+                      color: palette.inkMuted,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -204,12 +222,14 @@ class _SubScoreRow extends StatelessWidget {
   const _SubScoreRow({
     required this.label,
     required this.value,
+    required this.lowConfidence,
     required this.unavailable,
     required this.onTap,
   });
 
   final String label;
   final double? value;
+  final bool lowConfidence;
   final String unavailable;
   final VoidCallback onTap;
 
@@ -253,14 +273,16 @@ class _SubScoreRow extends StatelessWidget {
                           v == null ? '—' : '${ScoreScale.shown(v)}',
                           style: AppTypography.numeric(
                             size: 17,
-                            color: palette.ink,
+                            color: lowConfidence
+                                ? palette.inkMuted
+                                : palette.ink,
                             weight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    DrilldownBar(value: v, thickness: 4),
+                    DrilldownBar(value: v, thickness: 4, dimmed: lowConfidence),
                     if (v == null) ...<Widget>[
                       const SizedBox(height: AppSpacing.sm),
                       Text(

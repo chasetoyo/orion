@@ -83,6 +83,41 @@ void main() {
     },
   );
 
+  testWidgets('a low-confidence score is dimmed and says so', (
+    WidgetTester tester,
+  ) async {
+    Future<Color?> overallColor(double confidence) async {
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(
+          summaryJson(
+            overrides: <String, Object?>{'score_confidence': confidence},
+          ),
+        ),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      return tester.widget<Text>(find.text('76')).style?.color;
+    }
+
+    // Five clean laps on a good recording, then four.
+    final Color? confident = await overallColor(0.79);
+    expect(find.text('Low confidence'), findsNothing);
+
+    final Color? thin = await overallColor(0.69);
+    expect(find.text('Low confidence'), findsOneWidget);
+    expect(thin, isNot(confident));
+
+    // The same goes for a score's own page.
+    await tester.ensureVisible(find.text('Pace'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pace'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScoreDrilldownScreen), findsOneWidget);
+    expect(find.text('Low confidence'), findsOneWidget);
+  });
+
   testWidgets('a scored session leads with its best lap and six figures', (
     WidgetTester tester,
   ) async {

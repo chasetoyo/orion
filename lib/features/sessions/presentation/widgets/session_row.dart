@@ -313,7 +313,10 @@ class _Status extends StatelessWidget {
             style: context.typography.bodySmall,
           );
         }
-        return RlScoreChip(score: summary?.scoreOverall);
+        return RlScoreChip(
+          score: summary?.scoreOverall,
+          lowConfidence: summary?.isLowConfidence ?? false,
+        );
     }
   }
 

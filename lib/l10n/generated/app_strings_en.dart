@@ -1779,6 +1779,9 @@ class AppStringsEn extends AppStrings {
   String get scoreUnavailable => 'Not scored';
 
   @override
+  String get scoreLowConfidence => 'Low confidence';
+
+  @override
   String get scoreOutOfHundred => '/100';
 
   @override

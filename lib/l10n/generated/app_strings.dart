@@ -3235,6 +3235,12 @@ abstract class AppStrings {
   /// **'Not scored'**
   String get scoreUnavailable;
 
+  /// No description provided for @scoreLowConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence'**
+  String get scoreLowConfidence;
+
   /// No description provided for @scoreOutOfHundred.
   ///
   /// In en, this message translates to:

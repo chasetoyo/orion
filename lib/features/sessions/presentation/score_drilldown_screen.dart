@@ -111,6 +111,7 @@ class _Body extends ConsumerWidget {
       children: <Widget>[
         DrilldownHeadline(
           value: value,
+          lowConfidence: summary.isLowConfidence,
           caption: value == null
               ? ScoreDisplay.explainOrDefault(
                   score,
