@@ -283,6 +283,108 @@ void main() {
       expect(colorFor(6.2), AppColors.azure);
       expect(colorFor(3.1), AppColors.scoreLow);
     });
+
+    testWidgets('a low-confidence chip loses its colour, with no extra line', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppStrings.localizationsDelegates,
+          supportedLocales: AppStrings.supportedLocales,
+          home: const Center(
+            child: RlScoreChip(score: 8.4, lowConfidence: true),
+          ),
+        ),
+      );
+
+      expect(find.text('Low confidence'), findsNothing);
+      expect(
+        tester.widget<Text>(find.text('84')).semanticsLabel,
+        '84, Low confidence',
+      );
+      expect(
+        tester.widget<Text>(find.text('84')).style?.color,
+        isNot(AppColors.azure),
+      );
+    });
+  });
+
+  group('personal best trophy', () {
+    final Finder trophy = find.byWidgetPredicate(
+      (Widget w) => w is Semantics && w.properties.label == 'Personal best',
+    );
+
+    StoredSession at(String id, int day, int? bestLapMs, {String? configId}) =>
+        storedSession(
+          id: id,
+          trackConfigId: configId ?? 'config-a',
+          startedAt: DateTime.utc(2026, 7, day),
+          summary: _summary(bestLapMs: bestLapMs, scoreOverall: 8),
+        );
+
+    testWidgets('marks only the quickest session at a layout', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          sessions: <StoredSession>[
+            at('slow', 3, 90000),
+            at('quick', 2, 88000),
+            at('untimed', 1, null),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(trophy, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('quick')),
+          matching: trophy,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a layout driven once has nothing to beat', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          sessions: <StoredSession>[
+            at('a', 2, 88000),
+            at('b', 1, 90000, configId: 'config-b'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(trophy, findsNothing);
+    });
+
+    testWidgets('a tie stays with the session that set it first', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          sessions: <StoredSession>[
+            at('later', 2, 88000),
+            at('first', 1, 88000),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('first')),
+          matching: trophy,
+        ),
+        findsOneWidget,
+      );
+      expect(trophy, findsOneWidget);
+    });
   });
 
   group('search', () {

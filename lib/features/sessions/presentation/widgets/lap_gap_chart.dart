@@ -9,6 +9,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_pressable.dart';
+import 'lap_quality_sheet.dart';
 
 /// One row per lap: number, time, a bar, and the gap to the best. The fastest
 /// lap has the longest bar, so the lap to beat is the one that stands out.
@@ -50,7 +51,7 @@ class LapGapChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final List<StoredLap> closed = laps
-        .where((StoredLap lap) => lap.durationMs != null)
+        .where((StoredLap lap) => lap.isClosed)
         .toList();
     final int cap = maxRows ?? closed.length;
     final List<StoredLap> shown = closed.length > cap
@@ -144,6 +145,8 @@ class _LapRow extends StatelessWidget {
         ? strings.lapQualityIn
         : edge
         ? strings.lapQualityOut
+        : duration < best
+        ? LapQualityCopy.label(lap.quality, strings)
         : '+${((duration - best) / 1000).toStringAsFixed(3)}';
 
     final TextStyle? small = context.typography.labelSmall;

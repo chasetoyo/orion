@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/units/geo_geometry.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
+import '../../../services/api/models/session_scoring.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/stored_session.dart';
 
@@ -53,14 +54,17 @@ abstract final class LapAnalysis {
   /// sense when they were divided the same way.
   static const int miniSectorDivisions = 20;
 
-  /// The out-lap and any unclosed lap are excluded — matching how the
-  /// backend's own summary scoring treats `lap_number == 0`. Both null when
-  /// there are no completed racing laps.
+  /// Only clean laps count, as in the server's own best lap: an in lap or a
+  /// cut-through is not a time to beat however quick it is. A session not yet
+  /// judged falls back to its unclassified laps. Both null when there are no
+  /// completed racing laps.
   static BestAndWorstLap bestAndWorstLap(List<StoredLap> laps) {
-    final List<StoredLap> racing = <StoredLap>[
+    List<StoredLap> ofQuality(LapQuality quality) => <StoredLap>[
       for (final StoredLap lap in laps)
-        if (!lap.isOutLap && lap.isClosed) lap,
+        if (!lap.isOutLap && lap.isClosed && lap.quality == quality) lap,
     ];
+    List<StoredLap> racing = ofQuality(LapQuality.clean);
+    if (racing.isEmpty) racing = ofQuality(LapQuality.unclassified);
     if (racing.isEmpty) return (best: null, worst: null);
 
     StoredLap best = racing.first;

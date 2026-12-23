@@ -180,6 +180,40 @@ void main() {
     expect(find.textContaining('Whether you got faster'), findsOneWidget);
   });
 
+  // The fixture's laps fit a line 0.17s faster each lap.
+  for (final (double value, String? note, bool drawsTrend)
+      in <(double, String?, bool)>[
+        (7.0, '0.17s faster each lap · 0.7% faster by the end', true),
+        // Shown as 50: the server found nothing beyond ordinary variation.
+        (5.04, 'No clear trend from lap to lap', false),
+        // The server's fit went the other way, so ours is not quoted.
+        (3.0, null, false),
+      ]) {
+    testWidgets('an improvement of $value only quotes a trend it agrees with', (
+      WidgetTester tester,
+    ) async {
+      await pump(
+        tester,
+        const ScoreDrilldownScreen(
+          sessionId: sessionId,
+          score: SessionScore.improvement,
+        ),
+        current: StoredSessionSummary(
+          isDetailed: true,
+          bestLapMs: 88_412,
+          scoreImprovement: value,
+        ),
+      );
+
+      expect(
+        tester.widget<ScoreDotChart>(find.byType(ScoreDotChart)).trend,
+        drawsTrend ? isNotNull : isNull,
+      );
+      if (note != null) expect(find.text(note), findsOneWidget);
+      if (!drawsTrend) expect(find.textContaining('each lap'), findsNothing);
+    });
+  }
+
   testWidgets('control splits the score into grip and smoothness', (
     WidgetTester tester,
   ) async {

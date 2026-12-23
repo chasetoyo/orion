@@ -83,6 +83,41 @@ void main() {
     },
   );
 
+  testWidgets('a low-confidence score is dimmed and says so', (
+    WidgetTester tester,
+  ) async {
+    Future<Color?> overallColor(double confidence) async {
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(
+          summaryJson(
+            overrides: <String, Object?>{'score_confidence': confidence},
+          ),
+        ),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      return tester.widget<Text>(find.text('76')).style?.color;
+    }
+
+    // Five clean laps on a good recording, then four.
+    final Color? confident = await overallColor(0.79);
+    expect(find.text('Low confidence'), findsNothing);
+
+    final Color? thin = await overallColor(0.69);
+    expect(find.text('Low confidence'), findsOneWidget);
+    expect(thin, isNot(confident));
+
+    // The same goes for a score's own page.
+    await tester.ensureVisible(find.text('Pace'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pace'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScoreDrilldownScreen), findsOneWidget);
+    expect(find.text('Low confidence'), findsOneWidget);
+  });
+
   testWidgets('a scored session leads with its best lap and six figures', (
     WidgetTester tester,
   ) async {
@@ -475,6 +510,36 @@ void main() {
     );
     expect(barWidth('1:28.412'), greaterThan(barWidth('1:30.000')));
     expect(barWidth('1:30.000'), greaterThan(barWidth('2:00.000')));
+  });
+
+  testWidgets('a zero-time last lap is neither best nor a reference', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(
+        lapJson(lapNumber: 1, id: 'l1', durationMs: 122300, quality: 'clean'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 2, id: 'l2', durationMs: 121800, quality: 'clean'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 3, id: 'l3', durationMs: 142800, quality: 'in'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 4, id: 'l4', durationMs: 0, quality: 'in'),
+      ),
+    ]);
+
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
+    await tester.pumpAndSettle();
+
+    final AppPalette palette = tester.element(find.text('2:01.800')).palette;
+    expect(
+      tester.widget<Text>(find.text('2:01.800')).style?.color,
+      palette.success,
+    );
+    expect(find.text('+0.500'), findsOneWidget);
+    expect(find.text('0.000'), findsNothing);
   });
 
   testWidgets('the fastest lap is green and the slowest is red', (

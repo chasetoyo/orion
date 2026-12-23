@@ -111,6 +111,7 @@ class _Body extends ConsumerWidget {
       children: <Widget>[
         DrilldownHeadline(
           value: value,
+          lowConfidence: summary.isLowConfidence,
           caption: value == null
               ? ScoreDisplay.explainOrDefault(
                   score,
@@ -138,7 +139,10 @@ class _Body extends ConsumerWidget {
               summary: summary,
               facts: facts,
             ),
-            SessionScore.improvement => ImprovementDrilldown(facts: facts),
+            SessionScore.improvement => ImprovementDrilldown(
+              facts: facts,
+              score: value,
+            ),
             SessionScore.control => ControlDrilldown(
               sessionId: sessionId,
               summary: summary,

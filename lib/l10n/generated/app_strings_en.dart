@@ -1779,6 +1779,9 @@ class AppStringsEn extends AppStrings {
   String get scoreUnavailable => 'Not scored';
 
   @override
+  String get scoreLowConfidence => 'Low confidence';
+
+  @override
   String get scoreOutOfHundred => '/100';
 
   @override
@@ -2449,6 +2452,9 @@ class AppStringsEn extends AppStrings {
   String scoreNoteControl(String g) {
     return 'Peak ${g}g';
   }
+
+  @override
+  String get scoreNoteImprovementNone => 'No clear trend from lap to lap';
 
   @override
   String scoreNoteImprovementSlower(String perLap, String percent) {

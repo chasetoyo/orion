@@ -3235,6 +3235,12 @@ abstract class AppStrings {
   /// **'Not scored'**
   String get scoreUnavailable;
 
+  /// No description provided for @scoreLowConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Low confidence'**
+  String get scoreLowConfidence;
+
   /// No description provided for @scoreOutOfHundred.
   ///
   /// In en, this message translates to:
@@ -4326,6 +4332,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Peak {g}g'**
   String scoreNoteControl(String g);
+
+  /// No description provided for @scoreNoteImprovementNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear trend from lap to lap'**
+  String get scoreNoteImprovementNone;
 
   /// No description provided for @scoreNoteImprovementSlower.
   ///

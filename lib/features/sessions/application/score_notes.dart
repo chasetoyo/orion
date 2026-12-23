@@ -58,9 +58,15 @@ abstract final class ScoreNotes {
           _percent(gap / theoretical),
         );
       case SessionScore.improvement:
+        final double? value = summary.scoreImprovement;
+        if (value != null && ScoreFacts.isNoTrend(value)) {
+          return strings.scoreNoteImprovementNone;
+        }
         final double? slope = facts.slopeMsPerLap;
         final double? end = facts.endChangeFraction;
-        if (slope == null || end == null) return null;
+        if (slope == null || end == null || !facts.trendMatches(value)) {
+          return null;
+        }
         final String perLap = (slope.abs() / 1000).toStringAsFixed(2);
         final String percent = _percent(end.abs());
         return slope > 0

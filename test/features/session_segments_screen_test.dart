@@ -60,6 +60,23 @@ void main() {
     expect(find.byType(SegmentMatrix), findsOneWidget);
   });
 
+  testWidgets('a lap missing a segment shows no lap time', (
+    WidgetTester tester,
+  ) async {
+    final Map<String, Object?> segments = segmentsJson();
+    (segments['segments']! as List<Map<String, Object?>>).removeWhere(
+      (Map<String, Object?> s) =>
+          s['lap_number'] == 7 && s['segment_index'] == 1,
+    );
+    await tester.pumpWidget(
+      host(opportunities: opportunitiesJson(), segments: segments),
+    );
+    await tester.pumpAndSettle();
+
+    // The sum of what is left is not a lap time.
+    expect(find.text('—'), findsOneWidget);
+  });
+
   testWidgets('an empty ranking reads as a property of the track', (
     WidgetTester tester,
   ) async {

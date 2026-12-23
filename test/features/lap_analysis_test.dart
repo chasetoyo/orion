@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/lap_time.dart';
 import 'package:orion/features/sessions/application/lap_analysis.dart';
+import 'package:orion/services/api/models/session_scoring.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/database/stored_session.dart';
 
@@ -448,6 +449,46 @@ void main() {
 
       expect(result.best!.id, 'lap-1');
       expect(result.worst!.id, 'lap-1');
+    });
+
+    // The shape an imported file leaves: a slow in lap, then a last "lap" of a
+    // single fix past the line, stored as 0 ms.
+    test('a zero-time last lap is never the best', () {
+      final BestAndWorstLap result = LapAnalysis.bestAndWorstLap(<StoredLap>[
+        _lap(lapNumber: 1, durationMs: 122300, id: 'lap-1'),
+        _lap(lapNumber: 2, durationMs: 0, id: 'tail'),
+      ]);
+
+      expect(result.best!.id, 'lap-1');
+    });
+
+    test('only clean laps count once a session is classified', () {
+      final BestAndWorstLap result = LapAnalysis.bestAndWorstLap(<StoredLap>[
+        const StoredLap(
+          id: 'clean',
+          sessionId: 's',
+          lapNumber: 1,
+          durationMs: 122300,
+          quality: LapQuality.clean,
+        ),
+        const StoredLap(
+          id: 'cut',
+          sessionId: 's',
+          lapNumber: 2,
+          durationMs: 46000,
+          quality: LapQuality.invalid,
+        ),
+        const StoredLap(
+          id: 'in',
+          sessionId: 's',
+          lapNumber: 3,
+          durationMs: 142800,
+          quality: LapQuality.in_,
+        ),
+      ]);
+
+      expect(result.best!.id, 'clean');
+      expect(result.worst!.id, 'clean');
     });
 
     test('both null with no completed racing laps', () {

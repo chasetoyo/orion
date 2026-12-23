@@ -586,7 +586,7 @@ class ApiLap {
   /// [quality]. Prefer `quality.isClean` for anything comparative.
   bool get isOutLap => lapNumber == 0;
 
-  bool get isClosed => durationMs != null;
+  bool get isClosed => (durationMs ?? 0) > 0;
 }
 
 /// `model.TelemetrySample` — one GPS/IMU fix, roughly 10 Hz.
