@@ -156,12 +156,16 @@ class _LapRow extends StatelessWidget {
     // The best lap is the reference everything else is measured against, so
     // showing its own delta ("+0.00") next to it would be noise, not
     // information.
-    final int? lapMs = lap.durationMs;
+    final int? lapMs = lap.duration?.milliseconds;
     final int? bestMs = best?.durationMs;
-    // Not for the out lap: it starts from rest, so a gap to the best is noise,
-    // and can even come out negative.
+    // Not for the out lap, which starts from rest, nor for a lap quicker than
+    // the best clean one, which cut the course: that gap is noise.
     final String? delta =
-        (!isBest && !lap.isOutLap && lapMs != null && bestMs != null)
+        (!isBest &&
+            !lap.isOutLap &&
+            lapMs != null &&
+            bestMs != null &&
+            lapMs >= bestMs)
         ? '+${((lapMs - bestMs) / 1000).toStringAsFixed(3)}'
         : null;
     // Red where the gap is 1.5% or more — the same line the chart draws —

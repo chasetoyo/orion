@@ -336,10 +336,12 @@ class StoredLap {
   /// is only one of six ways a lap fails to be clean.
   bool get isOutLap => lapNumber == 0;
 
-  bool get isClosed => durationMs != null;
+  /// Whether the lap has a time. Zero is not one: a recording that stops just
+  /// past the line leaves a last lap of a single fix, stored as 0 ms.
+  bool get isClosed => (durationMs ?? 0) > 0;
 
   LapTime? get duration =>
-      durationMs == null ? null : LapTime.fromMilliseconds(durationMs!);
+      isClosed ? LapTime.fromMilliseconds(durationMs!) : null;
 
   @override
   bool operator ==(Object other) =>

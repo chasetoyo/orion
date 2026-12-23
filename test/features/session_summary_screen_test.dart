@@ -477,6 +477,36 @@ void main() {
     expect(barWidth('1:30.000'), greaterThan(barWidth('2:00.000')));
   });
 
+  testWidgets('a zero-time last lap is neither best nor a reference', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(
+        lapJson(lapNumber: 1, id: 'l1', durationMs: 122300, quality: 'clean'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 2, id: 'l2', durationMs: 121800, quality: 'clean'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 3, id: 'l3', durationMs: 142800, quality: 'in'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 4, id: 'l4', durationMs: 0, quality: 'in'),
+      ),
+    ]);
+
+    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
+    await tester.pumpAndSettle();
+
+    final AppPalette palette = tester.element(find.text('2:01.800')).palette;
+    expect(
+      tester.widget<Text>(find.text('2:01.800')).style?.color,
+      palette.success,
+    );
+    expect(find.text('+0.500'), findsOneWidget);
+    expect(find.text('0.000'), findsNothing);
+  });
+
   testWidgets('the fastest lap is green and the slowest is red', (
     WidgetTester tester,
   ) async {

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/units/lap_time.dart';
 import '../../../services/database/stored_session.dart';
+import '../../sessions/application/lap_analysis.dart';
 import '../../sessions/application/sessions_providers.dart';
 import 'live_delta.dart';
 
@@ -58,13 +59,12 @@ personalBestLapLocationProvider = FutureProvider.autoDispose
         final List<StoredLap> laps = await ref.watch(
           sessionLapsProvider(session.id).future,
         );
-        for (final StoredLap lap in laps) {
-          final int? ms = lap.durationMs;
-          if (lap.isOutLap || ms == null) continue;
-          if (bestMs == null || ms < bestMs) {
-            bestMs = ms;
-            bestKey = (sessionId: session.id, lapNumber: lap.lapNumber);
-          }
+        final StoredLap? lap = LapAnalysis.bestAndWorstLap(laps).best;
+        if (lap == null) continue;
+        final int ms = lap.durationMs!;
+        if (bestMs == null || ms < bestMs) {
+          bestMs = ms;
+          bestKey = (sessionId: session.id, lapNumber: lap.lapNumber);
         }
       }
       return bestKey;
