@@ -1160,10 +1160,6 @@ class AppStringsEn extends AppStrings {
   String get profilePhotoRemove => 'Remove photo';
 
   @override
-  String get profilePhotoDeviceOnlyNotice =>
-      'Saved on this device. It won\'t sync until photo hosting is set up.';
-
-  @override
   String get profilePhotoFailed =>
       'That photo couldn\'t be used. Check the app\'s camera and photo permissions.';
 

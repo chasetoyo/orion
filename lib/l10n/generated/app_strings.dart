@@ -2125,12 +2125,6 @@ abstract class AppStrings {
   /// **'Remove photo'**
   String get profilePhotoRemove;
 
-  /// No description provided for @profilePhotoDeviceOnlyNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved on this device. It won\'t sync until photo hosting is set up.'**
-  String get profilePhotoDeviceOnlyNotice;
-
   /// No description provided for @profilePhotoFailed.
   ///
   /// In en, this message translates to:

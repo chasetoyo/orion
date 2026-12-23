@@ -521,7 +521,6 @@
   "profilePhotoTakePhoto": "Take a photo",
   "profilePhotoChooseFromLibrary": "Choose from library",
   "profilePhotoRemove": "Remove photo",
-  "profilePhotoDeviceOnlyNotice": "Saved on this device. It won't sync until photo hosting is set up.",
   "profilePhotoFailed": "That photo couldn't be used. Check the app's camera and photo permissions.",
 
   "profileGenderMale": "Male",
