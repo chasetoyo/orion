@@ -92,7 +92,6 @@ class _AboutHeader extends StatelessWidget {
 
     return Column(
       children: <Widget>[
-        const SizedBox(height: AppSpacing.lg),
         const RlLogoMark(size: 56),
         const SizedBox(height: AppSpacing.md),
         Text(strings.appName, style: context.typography.titleLarge),
