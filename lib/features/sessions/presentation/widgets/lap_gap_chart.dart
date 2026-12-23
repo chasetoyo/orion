@@ -37,8 +37,8 @@ class LapGapChart extends StatelessWidget {
   /// Opens a lap. Rows are inert without it.
   final ValueChanged<int>? onLapTap;
 
-  /// Shows only the latest laps past this many. The table behind "All laps"
-  /// has the rest.
+  /// Shows only the first this many laps, not counting the out lap. The table
+  /// behind "See all" has the rest.
   final int? maxRows;
 
   /// Where the slowest regular lap's bar ends, as a share of the track. The
@@ -54,14 +54,14 @@ class LapGapChart extends StatelessWidget {
     final List<StoredLap> closed = laps
         .where((StoredLap lap) => lap.isClosed)
         .toList();
-    final int cap = maxRows ?? closed.length;
-    final List<StoredLap> shown = closed.length > cap
-        ? closed.sublist(closed.length - cap)
-        : closed;
+    final int outLaps = closed.where((StoredLap lap) => lap.isOutLap).length;
+    final List<StoredLap> shown = closed
+        .take(outLaps + (maxRows ?? closed.length))
+        .toList();
 
     final int? bestMs = best?.durationMs;
     final List<int> regular = <int>[
-      for (final StoredLap lap in closed)
+      for (final StoredLap lap in shown)
         if (!_isEdge(lap)) lap.durationMs!,
     ];
     final int slowMs = regular.isEmpty

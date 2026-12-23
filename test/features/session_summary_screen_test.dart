@@ -512,6 +512,49 @@ void main() {
     expect(barWidth('1:30.000'), greaterThan(barWidth('2:00.000')));
   });
 
+  testWidgets('the lap chart starts at lap 1 and stops after ten', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertLaps(sessionId, <ApiLap>[
+      for (int n = 0; n <= 20; n++)
+        ApiLap.fromJson(
+          lapJson(
+            lapNumber: n,
+            id: 'lap-$n',
+            // The last lap is a cool-down that must not flatten the bars.
+            durationMs: n == 20 ? 177720 : 88000 + n * 100,
+            quality: n == 0 ? 'out' : 'clean',
+          ),
+        ),
+    ]);
+    await store.upsertSummary(sessionId, summary());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    Finder inChart(String text) => find.descendant(
+      of: find.byType(LapGapChart),
+      matching: find.text(text),
+    );
+    expect(inChart('0'), findsOneWidget);
+    expect(inChart('1'), findsOneWidget);
+    expect(inChart('10'), findsOneWidget);
+    expect(inChart('11'), findsNothing);
+    expect(inChart('20'), findsNothing);
+
+    double share(String time) => tester
+        .widget<FractionallySizedBox>(
+          find.descendant(
+            of: find
+                .ancestor(of: inChart(time), matching: find.byType(Row))
+                .first,
+            matching: find.byType(FractionallySizedBox),
+          ),
+        )
+        .widthFactor!;
+    expect(share('1:28.100'), 1);
+    expect(share('1:29.000'), closeTo(0.28, 0.001));
+  });
+
   testWidgets('a long lap time or number stays on one line in the lap chart', (
     WidgetTester tester,
   ) async {

@@ -230,10 +230,10 @@ class _GraphTab extends ConsumerStatefulWidget {
 }
 
 class _GraphTabState extends ConsumerState<_GraphTab> {
-  /// Shown only after a refused tap. Standing copy explaining the cap would be
-  /// read once and then ignored; the note that answers "why did nothing
+  /// Shown only after a refused tap. Standing copy explaining the limits would
+  /// be read once and then ignored; the note that answers "why did nothing
   /// happen" has to arrive at the moment nothing happened.
-  bool _refused = false;
+  String? _refusal;
 
   @override
   Widget build(BuildContext context) {
@@ -247,13 +247,13 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
     );
     final UnitSystem units = ref.watch(unitsProvider);
 
-    final List<PlaybackChannel> shown = <PlaybackChannel>[
-      for (final String id in selectedIds)
-        ...widget.available.where((PlaybackChannel c) => c.id == id),
-    ];
+    final List<PlaybackChannel> shown = shownChannels(
+      selectedIds,
+      widget.available,
+    );
     final List<PlaybackChannel> more = <PlaybackChannel>[
       for (final PlaybackChannel channel in widget.available)
-        if (!selectedIds.contains(channel.id)) channel,
+        if (!shown.contains(channel)) channel,
     ];
     final bool full = shown.length >= PlaybackChannel.maxSelected;
     return ListView(
@@ -269,7 +269,7 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
                   label: _presetLabel(strings, preset),
                   selected: controller.matches(preset),
                   onTap: () {
-                    setState(() => _refused = false);
+                    setState(() => _refusal = null);
                     controller.applyPreset(preset, widget.available);
                   },
                 ),
@@ -284,11 +284,8 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
           ),
           trailingStrong: full,
         ),
-        if (_refused) ...<Widget>[
-          RlNotice(
-            message: strings.lapPlaybackChannelsFull,
-            tone: RlNoticeTone.info,
-          ),
+        if (_refusal case final String refusal) ...<Widget>[
+          RlNotice(message: refusal, tone: RlNoticeTone.info),
           const SizedBox(height: AppSpacing.sm),
         ],
         if (shown.isNotEmpty)
@@ -301,7 +298,11 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
                   units: units,
                   color: playbackChannelColor(palette, shown[i].id),
                   isLast: i == shown.length - 1,
-                  onHide: () => _toggle(controller, shown[i]),
+                  onHide: () => _toggle(
+                    controller,
+                    shown[i],
+                    refusal: strings.lapPlaybackLastChannel,
+                  ),
                 ),
             ],
           ),
@@ -318,7 +319,11 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
                   units: units,
                   dimmed: full,
                   isLast: i == more.length - 1,
-                  onTap: () => _toggle(controller, more[i]),
+                  onTap: () => _toggle(
+                    controller,
+                    more[i],
+                    refusal: strings.lapPlaybackChannelsFull,
+                  ),
                 ),
             ],
           ),
@@ -329,11 +334,12 @@ class _GraphTabState extends ConsumerState<_GraphTab> {
 
   Future<void> _toggle(
     PlaybackChannelsController controller,
-    PlaybackChannel channel,
-  ) async {
+    PlaybackChannel channel, {
+    required String refusal,
+  }) async {
     final bool applied = await controller.toggle(channel, widget.available);
     if (!mounted) return;
-    setState(() => _refused = !applied);
+    setState(() => _refusal = applied ? null : refusal);
   }
 
   static String _presetLabel(AppStrings strings, PlaybackPreset preset) {

@@ -180,6 +180,56 @@ void main() {
       );
     });
 
+    test('the last graph cannot be turned off', () async {
+      final ProviderContainer container = makeContainer();
+
+      final bool applied = await container
+          .read(playbackChannelsControllerProvider.notifier)
+          .toggle(PlaybackChannel.builtIns.first, available);
+
+      expect(applied, isFalse);
+      expect(container.read(playbackChannelsControllerProvider), <String>[
+        PlaybackChannel.speedId,
+      ]);
+    });
+
+    test('the last graph this lap can plot cannot be turned off', () async {
+      await prefs.setString(playbackChannelsKey, '["speed","Engine RPM"]');
+      final ProviderContainer container = makeContainer();
+
+      // No adapter on this lap, so speed is the only graph on screen.
+      final bool applied = await container
+          .read(playbackChannelsControllerProvider.notifier)
+          .toggle(PlaybackChannel.builtIns.first, PlaybackChannel.builtIns);
+
+      expect(applied, isFalse);
+    });
+
+    test('a selection this lap cannot plot shows speed instead', () async {
+      for (final String stored in <String>['[]', '["Engine RPM"]']) {
+        await prefs.setString(playbackChannelsKey, stored);
+        final ProviderContainer container = makeContainer();
+
+        expect(
+          shownChannels(
+            container.read(playbackChannelsControllerProvider),
+            PlaybackChannel.builtIns,
+          ).map((PlaybackChannel c) => c.id),
+          <String>[PlaybackChannel.speedId],
+          reason: stored,
+        );
+
+        // Adding a graph keeps the one already on screen.
+        await container
+            .read(playbackChannelsControllerProvider.notifier)
+            .toggle(PlaybackChannel.builtIns[2], PlaybackChannel.builtIns);
+        expect(container.read(playbackChannelsControllerProvider), <String>[
+          PlaybackChannel.speedId,
+          PlaybackChannel.lateralGId,
+        ], reason: stored);
+      }
+    });
+
     test('a corrupt stored list falls back to the default', () async {
       await prefs.setString(playbackChannelsKey, 'not json at all');
 

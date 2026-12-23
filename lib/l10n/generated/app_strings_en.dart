@@ -882,7 +882,7 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackMapNone => 'Lap time';
 
   @override
-  String get lapPlaybackNoChannels => 'Pick a channel to plot it here.';
+  String get lapPlaybackLastChannel => 'At least one graph stays on.';
 
   @override
   String get sessionTypeSection => 'Discipline';

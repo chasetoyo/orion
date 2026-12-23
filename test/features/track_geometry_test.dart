@@ -103,6 +103,18 @@ void main() {
       expect(path.closed, isFalse);
     });
 
+    test('a line with no closed key is a loop, as an import writes it', () {
+      final TrackPath? path = TrackGeometry.parsePath(<String, Object?>{
+        'points': <Map<String, Object?>>[
+          <String, Object?>{'lat': 49.1840, 'lng': -123.1450},
+          <String, Object?>{'lat': 49.1842, 'lng': -123.1445},
+          <String, Object?>{'lat': 49.1838, 'lng': -123.1442},
+        ],
+      });
+
+      expect(path!.closed, isTrue);
+    });
+
     test('returns null when there is nothing drawable', () {
       expect(TrackGeometry.parsePath(null), isNull);
       expect(TrackGeometry.parsePath('garbage'), isNull);

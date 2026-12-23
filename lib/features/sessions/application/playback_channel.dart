@@ -268,6 +268,26 @@ List<PlaybackChannel> channelsForLap(List<StoredSample> samples) {
   ];
 }
 
+/// The graphs to draw for a [selection], in the driver's order.
+///
+/// Never empty while [available] has anything: a selection this recording
+/// cannot plot, such as engine channels on a lap driven without an adapter,
+/// shows speed instead of a blank panel.
+List<PlaybackChannel> shownChannels(
+  List<String> selection,
+  List<PlaybackChannel> available,
+) {
+  final List<PlaybackChannel> selected = <PlaybackChannel>[
+    for (final String id in selection)
+      ...available.where((PlaybackChannel c) => c.id == id),
+  ];
+  if (selected.isNotEmpty) return selected;
+  final List<PlaybackChannel> fallback = available
+      .where((PlaybackChannel c) => c.id == PlaybackChannel.speedId)
+      .toList();
+  return fallback.isNotEmpty ? fallback : available.take(1).toList();
+}
+
 /// Engine values at every sample, with each channel's last reading carried
 /// forward into the samples that follow it.
 ///
