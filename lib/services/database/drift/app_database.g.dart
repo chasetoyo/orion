@@ -2370,6 +2370,37 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _maxLatGMeta = const VerificationMeta(
+    'maxLatG',
+  );
+  @override
+  late final GeneratedColumn<double> maxLatG = GeneratedColumn<double>(
+    'max_lat_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxLongGMeta = const VerificationMeta(
+    'maxLongG',
+  );
+  @override
+  late final GeneratedColumn<double> maxLongG = GeneratedColumn<double>(
+    'max_long_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _peakGMeta = const VerificationMeta('peakG');
+  @override
+  late final GeneratedColumn<double> peakG = GeneratedColumn<double>(
+    'peak_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _scoreVersionMeta = const VerificationMeta(
     'scoreVersion',
   );
@@ -2604,6 +2635,9 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
     totalDistanceM,
     durationMs,
     avgSpeedMph,
+    maxLatG,
+    maxLongG,
+    peakG,
     scoreVersion,
     scorePace,
     scoreConsistency,
@@ -2718,6 +2752,24 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
           data['avg_speed_mph']!,
           _avgSpeedMphMeta,
         ),
+      );
+    }
+    if (data.containsKey('max_lat_g')) {
+      context.handle(
+        _maxLatGMeta,
+        maxLatG.isAcceptableOrUnknown(data['max_lat_g']!, _maxLatGMeta),
+      );
+    }
+    if (data.containsKey('max_long_g')) {
+      context.handle(
+        _maxLongGMeta,
+        maxLongG.isAcceptableOrUnknown(data['max_long_g']!, _maxLongGMeta),
+      );
+    }
+    if (data.containsKey('peak_g')) {
+      context.handle(
+        _peakGMeta,
+        peakG.isAcceptableOrUnknown(data['peak_g']!, _peakGMeta),
       );
     }
     if (data.containsKey('score_version')) {
@@ -2951,6 +3003,18 @@ class $SessionSummaryRowsTable extends SessionSummaryRows
         DriftSqlType.double,
         data['${effectivePrefix}avg_speed_mph'],
       ),
+      maxLatG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}max_lat_g'],
+      ),
+      maxLongG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}max_long_g'],
+      ),
+      peakG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}peak_g'],
+      ),
       scoreVersion: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}score_version'],
@@ -3077,6 +3141,13 @@ class SessionSummaryRow extends DataClass
   final int? durationMs;
   final double? avgSpeedMph;
 
+  /// Peak load in the car's axes — see `ApiSessionSummary.maxLatG`.
+  final double? maxLatG;
+  final double? maxLongG;
+
+  /// 95th-percentile load — see `ApiSessionSummary.peakG`.
+  final double? peakG;
+
   /// Which generation of scorer produced these values — 1 legacy, 2 v1.5,
   /// 3 v2. Existing server rows were never backfilled, so a synced session
   /// keeps whatever version scored it.
@@ -3146,6 +3217,9 @@ class SessionSummaryRow extends DataClass
     this.totalDistanceM,
     this.durationMs,
     this.avgSpeedMph,
+    this.maxLatG,
+    this.maxLongG,
+    this.peakG,
     this.scoreVersion,
     this.scorePace,
     this.scoreConsistency,
@@ -3201,6 +3275,15 @@ class SessionSummaryRow extends DataClass
     }
     if (!nullToAbsent || avgSpeedMph != null) {
       map['avg_speed_mph'] = Variable<double>(avgSpeedMph);
+    }
+    if (!nullToAbsent || maxLatG != null) {
+      map['max_lat_g'] = Variable<double>(maxLatG);
+    }
+    if (!nullToAbsent || maxLongG != null) {
+      map['max_long_g'] = Variable<double>(maxLongG);
+    }
+    if (!nullToAbsent || peakG != null) {
+      map['peak_g'] = Variable<double>(peakG);
     }
     if (!nullToAbsent || scoreVersion != null) {
       map['score_version'] = Variable<int>(scoreVersion);
@@ -3297,6 +3380,15 @@ class SessionSummaryRow extends DataClass
       avgSpeedMph: avgSpeedMph == null && nullToAbsent
           ? const Value.absent()
           : Value(avgSpeedMph),
+      maxLatG: maxLatG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxLatG),
+      maxLongG: maxLongG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxLongG),
+      peakG: peakG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(peakG),
       scoreVersion: scoreVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(scoreVersion),
@@ -3378,6 +3470,9 @@ class SessionSummaryRow extends DataClass
       totalDistanceM: serializer.fromJson<double?>(json['totalDistanceM']),
       durationMs: serializer.fromJson<int?>(json['durationMs']),
       avgSpeedMph: serializer.fromJson<double?>(json['avgSpeedMph']),
+      maxLatG: serializer.fromJson<double?>(json['maxLatG']),
+      maxLongG: serializer.fromJson<double?>(json['maxLongG']),
+      peakG: serializer.fromJson<double?>(json['peakG']),
       scoreVersion: serializer.fromJson<int?>(json['scoreVersion']),
       scorePace: serializer.fromJson<double?>(json['scorePace']),
       scoreConsistency: serializer.fromJson<double?>(json['scoreConsistency']),
@@ -3420,6 +3515,9 @@ class SessionSummaryRow extends DataClass
       'totalDistanceM': serializer.toJson<double?>(totalDistanceM),
       'durationMs': serializer.toJson<int?>(durationMs),
       'avgSpeedMph': serializer.toJson<double?>(avgSpeedMph),
+      'maxLatG': serializer.toJson<double?>(maxLatG),
+      'maxLongG': serializer.toJson<double?>(maxLongG),
+      'peakG': serializer.toJson<double?>(peakG),
       'scoreVersion': serializer.toJson<int?>(scoreVersion),
       'scorePace': serializer.toJson<double?>(scorePace),
       'scoreConsistency': serializer.toJson<double?>(scoreConsistency),
@@ -3456,6 +3554,9 @@ class SessionSummaryRow extends DataClass
     Value<double?> totalDistanceM = const Value.absent(),
     Value<int?> durationMs = const Value.absent(),
     Value<double?> avgSpeedMph = const Value.absent(),
+    Value<double?> maxLatG = const Value.absent(),
+    Value<double?> maxLongG = const Value.absent(),
+    Value<double?> peakG = const Value.absent(),
     Value<int?> scoreVersion = const Value.absent(),
     Value<double?> scorePace = const Value.absent(),
     Value<double?> scoreConsistency = const Value.absent(),
@@ -3491,6 +3592,9 @@ class SessionSummaryRow extends DataClass
         : this.totalDistanceM,
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
     avgSpeedMph: avgSpeedMph.present ? avgSpeedMph.value : this.avgSpeedMph,
+    maxLatG: maxLatG.present ? maxLatG.value : this.maxLatG,
+    maxLongG: maxLongG.present ? maxLongG.value : this.maxLongG,
+    peakG: peakG.present ? peakG.value : this.peakG,
     scoreVersion: scoreVersion.present ? scoreVersion.value : this.scoreVersion,
     scorePace: scorePace.present ? scorePace.value : this.scorePace,
     scoreConsistency: scoreConsistency.present
@@ -3560,6 +3664,9 @@ class SessionSummaryRow extends DataClass
       avgSpeedMph: data.avgSpeedMph.present
           ? data.avgSpeedMph.value
           : this.avgSpeedMph,
+      maxLatG: data.maxLatG.present ? data.maxLatG.value : this.maxLatG,
+      maxLongG: data.maxLongG.present ? data.maxLongG.value : this.maxLongG,
+      peakG: data.peakG.present ? data.peakG.value : this.peakG,
       scoreVersion: data.scoreVersion.present
           ? data.scoreVersion.value
           : this.scoreVersion,
@@ -3636,6 +3743,9 @@ class SessionSummaryRow extends DataClass
           ..write('totalDistanceM: $totalDistanceM, ')
           ..write('durationMs: $durationMs, ')
           ..write('avgSpeedMph: $avgSpeedMph, ')
+          ..write('maxLatG: $maxLatG, ')
+          ..write('maxLongG: $maxLongG, ')
+          ..write('peakG: $peakG, ')
           ..write('scoreVersion: $scoreVersion, ')
           ..write('scorePace: $scorePace, ')
           ..write('scoreConsistency: $scoreConsistency, ')
@@ -3674,6 +3784,9 @@ class SessionSummaryRow extends DataClass
     totalDistanceM,
     durationMs,
     avgSpeedMph,
+    maxLatG,
+    maxLongG,
+    peakG,
     scoreVersion,
     scorePace,
     scoreConsistency,
@@ -3711,6 +3824,9 @@ class SessionSummaryRow extends DataClass
           other.totalDistanceM == this.totalDistanceM &&
           other.durationMs == this.durationMs &&
           other.avgSpeedMph == this.avgSpeedMph &&
+          other.maxLatG == this.maxLatG &&
+          other.maxLongG == this.maxLongG &&
+          other.peakG == this.peakG &&
           other.scoreVersion == this.scoreVersion &&
           other.scorePace == this.scorePace &&
           other.scoreConsistency == this.scoreConsistency &&
@@ -3746,6 +3862,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
   final Value<double?> totalDistanceM;
   final Value<int?> durationMs;
   final Value<double?> avgSpeedMph;
+  final Value<double?> maxLatG;
+  final Value<double?> maxLongG;
+  final Value<double?> peakG;
   final Value<int?> scoreVersion;
   final Value<double?> scorePace;
   final Value<double?> scoreConsistency;
@@ -3780,6 +3899,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.totalDistanceM = const Value.absent(),
     this.durationMs = const Value.absent(),
     this.avgSpeedMph = const Value.absent(),
+    this.maxLatG = const Value.absent(),
+    this.maxLongG = const Value.absent(),
+    this.peakG = const Value.absent(),
     this.scoreVersion = const Value.absent(),
     this.scorePace = const Value.absent(),
     this.scoreConsistency = const Value.absent(),
@@ -3815,6 +3937,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     this.totalDistanceM = const Value.absent(),
     this.durationMs = const Value.absent(),
     this.avgSpeedMph = const Value.absent(),
+    this.maxLatG = const Value.absent(),
+    this.maxLongG = const Value.absent(),
+    this.peakG = const Value.absent(),
     this.scoreVersion = const Value.absent(),
     this.scorePace = const Value.absent(),
     this.scoreConsistency = const Value.absent(),
@@ -3850,6 +3975,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Expression<double>? totalDistanceM,
     Expression<int>? durationMs,
     Expression<double>? avgSpeedMph,
+    Expression<double>? maxLatG,
+    Expression<double>? maxLongG,
+    Expression<double>? peakG,
     Expression<int>? scoreVersion,
     Expression<double>? scorePace,
     Expression<double>? scoreConsistency,
@@ -3885,6 +4013,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       if (totalDistanceM != null) 'total_distance_m': totalDistanceM,
       if (durationMs != null) 'duration_ms': durationMs,
       if (avgSpeedMph != null) 'avg_speed_mph': avgSpeedMph,
+      if (maxLatG != null) 'max_lat_g': maxLatG,
+      if (maxLongG != null) 'max_long_g': maxLongG,
+      if (peakG != null) 'peak_g': peakG,
       if (scoreVersion != null) 'score_version': scoreVersion,
       if (scorePace != null) 'score_pace': scorePace,
       if (scoreConsistency != null) 'score_consistency': scoreConsistency,
@@ -3924,6 +4055,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     Value<double?>? totalDistanceM,
     Value<int?>? durationMs,
     Value<double?>? avgSpeedMph,
+    Value<double?>? maxLatG,
+    Value<double?>? maxLongG,
+    Value<double?>? peakG,
     Value<int?>? scoreVersion,
     Value<double?>? scorePace,
     Value<double?>? scoreConsistency,
@@ -3959,6 +4093,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
       totalDistanceM: totalDistanceM ?? this.totalDistanceM,
       durationMs: durationMs ?? this.durationMs,
       avgSpeedMph: avgSpeedMph ?? this.avgSpeedMph,
+      maxLatG: maxLatG ?? this.maxLatG,
+      maxLongG: maxLongG ?? this.maxLongG,
+      peakG: peakG ?? this.peakG,
       scoreVersion: scoreVersion ?? this.scoreVersion,
       scorePace: scorePace ?? this.scorePace,
       scoreConsistency: scoreConsistency ?? this.scoreConsistency,
@@ -4021,6 +4158,15 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
     }
     if (avgSpeedMph.present) {
       map['avg_speed_mph'] = Variable<double>(avgSpeedMph.value);
+    }
+    if (maxLatG.present) {
+      map['max_lat_g'] = Variable<double>(maxLatG.value);
+    }
+    if (maxLongG.present) {
+      map['max_long_g'] = Variable<double>(maxLongG.value);
+    }
+    if (peakG.present) {
+      map['peak_g'] = Variable<double>(peakG.value);
     }
     if (scoreVersion.present) {
       map['score_version'] = Variable<int>(scoreVersion.value);
@@ -4105,6 +4251,9 @@ class SessionSummaryRowsCompanion extends UpdateCompanion<SessionSummaryRow> {
           ..write('totalDistanceM: $totalDistanceM, ')
           ..write('durationMs: $durationMs, ')
           ..write('avgSpeedMph: $avgSpeedMph, ')
+          ..write('maxLatG: $maxLatG, ')
+          ..write('maxLongG: $maxLongG, ')
+          ..write('peakG: $peakG, ')
           ..write('scoreVersion: $scoreVersion, ')
           ..write('scorePace: $scorePace, ')
           ..write('scoreConsistency: $scoreConsistency, ')
@@ -9298,6 +9447,9 @@ typedef $$SessionSummaryRowsTableCreateCompanionBuilder =
       Value<double?> totalDistanceM,
       Value<int?> durationMs,
       Value<double?> avgSpeedMph,
+      Value<double?> maxLatG,
+      Value<double?> maxLongG,
+      Value<double?> peakG,
       Value<int?> scoreVersion,
       Value<double?> scorePace,
       Value<double?> scoreConsistency,
@@ -9334,6 +9486,9 @@ typedef $$SessionSummaryRowsTableUpdateCompanionBuilder =
       Value<double?> totalDistanceM,
       Value<int?> durationMs,
       Value<double?> avgSpeedMph,
+      Value<double?> maxLatG,
+      Value<double?> maxLongG,
+      Value<double?> peakG,
       Value<int?> scoreVersion,
       Value<double?> scorePace,
       Value<double?> scoreConsistency,
@@ -9449,6 +9604,21 @@ class $$SessionSummaryRowsTableFilterComposer
 
   ColumnFilters<double> get avgSpeedMph => $composableBuilder(
     column: $table.avgSpeedMph,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maxLatG => $composableBuilder(
+    column: $table.maxLatG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maxLongG => $composableBuilder(
+    column: $table.maxLongG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get peakG => $composableBuilder(
+    column: $table.peakG,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9640,6 +9810,21 @@ class $$SessionSummaryRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get maxLatG => $composableBuilder(
+    column: $table.maxLatG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get maxLongG => $composableBuilder(
+    column: $table.maxLongG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get peakG => $composableBuilder(
+    column: $table.peakG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get scoreVersion => $composableBuilder(
     column: $table.scoreVersion,
     builder: (column) => ColumnOrderings(column),
@@ -9816,6 +10001,15 @@ class $$SessionSummaryRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get maxLatG =>
+      $composableBuilder(column: $table.maxLatG, builder: (column) => column);
+
+  GeneratedColumn<double> get maxLongG =>
+      $composableBuilder(column: $table.maxLongG, builder: (column) => column);
+
+  GeneratedColumn<double> get peakG =>
+      $composableBuilder(column: $table.peakG, builder: (column) => column);
+
   GeneratedColumn<int> get scoreVersion => $composableBuilder(
     column: $table.scoreVersion,
     builder: (column) => column,
@@ -9983,6 +10177,9 @@ class $$SessionSummaryRowsTableTableManager
                 Value<double?> totalDistanceM = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
                 Value<double?> avgSpeedMph = const Value.absent(),
+                Value<double?> maxLatG = const Value.absent(),
+                Value<double?> maxLongG = const Value.absent(),
+                Value<double?> peakG = const Value.absent(),
                 Value<int?> scoreVersion = const Value.absent(),
                 Value<double?> scorePace = const Value.absent(),
                 Value<double?> scoreConsistency = const Value.absent(),
@@ -10017,6 +10214,9 @@ class $$SessionSummaryRowsTableTableManager
                 totalDistanceM: totalDistanceM,
                 durationMs: durationMs,
                 avgSpeedMph: avgSpeedMph,
+                maxLatG: maxLatG,
+                maxLongG: maxLongG,
+                peakG: peakG,
                 scoreVersion: scoreVersion,
                 scorePace: scorePace,
                 scoreConsistency: scoreConsistency,
@@ -10053,6 +10253,9 @@ class $$SessionSummaryRowsTableTableManager
                 Value<double?> totalDistanceM = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
                 Value<double?> avgSpeedMph = const Value.absent(),
+                Value<double?> maxLatG = const Value.absent(),
+                Value<double?> maxLongG = const Value.absent(),
+                Value<double?> peakG = const Value.absent(),
                 Value<int?> scoreVersion = const Value.absent(),
                 Value<double?> scorePace = const Value.absent(),
                 Value<double?> scoreConsistency = const Value.absent(),
@@ -10087,6 +10290,9 @@ class $$SessionSummaryRowsTableTableManager
                 totalDistanceM: totalDistanceM,
                 durationMs: durationMs,
                 avgSpeedMph: avgSpeedMph,
+                maxLatG: maxLatG,
+                maxLongG: maxLongG,
+                peakG: peakG,
                 scoreVersion: scoreVersion,
                 scorePace: scorePace,
                 scoreConsistency: scoreConsistency,

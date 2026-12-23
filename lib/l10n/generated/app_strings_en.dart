@@ -2341,19 +2341,11 @@ class AppStringsEn extends AppStrings {
   String get summaryAvgLap => 'Avg lap';
 
   @override
-  String get summaryMaxG => 'Max G';
-
-  @override
   String get summaryMaxGAxes => 'Max G · lat / long';
 
   @override
   String summaryGForceAxes(String lat, String long) {
     return '$lat / ${long}g';
-  }
-
-  @override
-  String summaryGForce(String g) {
-    return '${g}g';
   }
 
   @override
@@ -2655,6 +2647,10 @@ class AppStringsEn extends AppStrings {
   String scoreGgDiagramLabel(String g) {
     return 'Lateral against braking and acceleration, peak ${g}g';
   }
+
+  @override
+  String get scoreGgDiagramLabelNoPeak =>
+      'Lateral against braking and acceleration';
 
   @override
   String get scoreControlUsingCar => 'Using the car';

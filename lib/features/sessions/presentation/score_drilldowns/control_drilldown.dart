@@ -59,7 +59,7 @@ class ControlDrilldown extends ConsumerWidget {
                 ],
                 ControlGgDiagram(
                   points: gg.points,
-                  peakG: summary.topAccelG ?? gg.peakG,
+                  peakG: summary.peakG ?? gg.measuredPeakG,
                 ),
               ],
             ),

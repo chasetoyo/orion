@@ -134,7 +134,8 @@ void main() {
     // The server's figure, not total distance over clean-lap time (75 mph).
     expect(find.text('68 mph'), findsOneWidget);
     expect(find.text('Avg speed'), findsOneWidget);
-    expect(find.text('Max G'), findsOneWidget);
+    expect(find.text('1.1 / 0.9g'), findsOneWidget);
+    expect(find.text('Max G · lat / long'), findsOneWidget);
 
     // The score card, then the lap chart, all on the one page.
     expect(find.text('Driver score'), findsOneWidget);
@@ -148,48 +149,30 @@ void main() {
     expect(find.text('Good'), findsNothing);
   });
 
-  testWidgets('Max G splits into lateral and longitudinal when aligned', (
+  testWidgets('Max G is a dash, not the gravity figure, when unaligned', (
     WidgetTester tester,
   ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(
-      host(
-        http: ScriptedHttpService(
-          <Object?>[summaryComputingJson()],
-          routes: <String, Object?>{
-            '/opportunities': emptyOpportunitiesJson(),
-            '/gg': ggJson(),
-          },
-        ),
+    await store.upsertSummary(
+      sessionId,
+      ApiSessionSummary.fromJson(
+        summaryJson()
+          ..remove('max_lat_g')
+          ..remove('max_long_g'),
       ),
     );
+
+    final ScriptedHttpService http = ScriptedHttpService(
+      <Object?>[summaryComputingJson()],
+      routes: <String, Object?>{'/opportunities': emptyOpportunitiesJson()},
+    );
+    await tester.pumpWidget(host(http: http));
     await tester.pumpAndSettle();
 
-    expect(find.text('0.9 / 0.4g'), findsOneWidget);
+    // A second request for this figure is what made the tile change on screen.
+    expect(http.paths.where((String p) => p.endsWith('/gg')), isEmpty);
     expect(find.text('Max G · lat / long'), findsOneWidget);
-  });
-
-  testWidgets('an unaligned phone keeps the single Max G figure', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(
-      host(
-        http: ScriptedHttpService(
-          <Object?>[summaryComputingJson()],
-          routes: <String, Object?>{
-            '/opportunities': emptyOpportunitiesJson(),
-            '/gg': ggJson(aligned: false),
-          },
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Max G'), findsOneWidget);
-    expect(find.text('Max G · lat / long'), findsNothing);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('1.3g'), findsNothing);
   });
 
   testWidgets(

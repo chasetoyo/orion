@@ -132,6 +132,9 @@ void main() {
       expect(stored!.hasSummary, isTrue);
       expect(stored.summary!.bestLap!.milliseconds, 88412);
       expect(stored.summary!.scoreOverall, 7.6);
+      expect(stored.summary!.maxLatG, 1.12);
+      expect(stored.summary!.maxLongG, 0.87);
+      expect(stored.summary!.peakG, 1.18);
     });
 
     test(

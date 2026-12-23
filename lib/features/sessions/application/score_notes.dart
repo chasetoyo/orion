@@ -37,7 +37,7 @@ abstract final class ScoreNotes {
           LapTime.fromMilliseconds(mean.round()).shortLabel,
         );
       case SessionScore.control:
-        final double? g = summary.topAccelG;
+        final double? g = summary.peakG;
         if (g == null) return null;
         final String peak = g.toStringAsFixed(2);
         // The grip half is 10 × the friction circle's roundness, so "% of the
