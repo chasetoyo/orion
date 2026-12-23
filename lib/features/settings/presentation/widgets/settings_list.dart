@@ -31,9 +31,13 @@ class SettingsList extends StatelessWidget {
   Widget build(BuildContext context) {
     return RlPageWidth(
       child: ListView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.page,
-          vertical: AppSpacing.sm,
+        // The top matches the gap RlSectionHeader reserves, so a page that opens
+        // on a card starts level with one that opens on a label.
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.section,
+          AppSpacing.page,
+          AppSpacing.sm,
         ),
         children: <Widget>[
           if (header != null) ...<Widget>[
