@@ -355,9 +355,16 @@ List<PlaybackChannel> channelsForLap(List<StoredSample> samples) {
     if (obd != null) engine.addAll(obd.keys);
   }
 
+  // Phone GPS has no accelerometer, so its samples all carry the same default
+  // vertical G. Offering that would plot a flat line that means nothing.
+  final bool hasVerticalG = samples.any(
+    (StoredSample s) => s.accelZ != samples.first.accelZ,
+  );
+
   final List<String> sorted = engine.toList()..sort();
   return <PlaybackChannel>[
-    ...PlaybackChannel.builtIns,
+    for (final PlaybackChannel channel in PlaybackChannel.builtIns)
+      if (channel.id != PlaybackChannel.verticalGId || hasVerticalG) channel,
     for (final String name in sorted) PlaybackChannel.engine(name),
   ];
 }
