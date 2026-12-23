@@ -161,6 +161,9 @@ class StoredSessionSummary {
     this.totalDistanceM,
     this.durationMs,
     this.avgSpeedMph,
+    this.maxLatG,
+    this.maxLongG,
+    this.peakG,
     this.scoreVersion,
     this.scorePace,
     this.scoreConsistency,
@@ -205,6 +208,13 @@ class StoredSessionSummary {
   /// summaries computed before the server sent them.
   final int? durationMs;
   final double? avgSpeedMph;
+
+  /// Peak load in the car's axes — see `ApiSessionSummary.maxLatG`.
+  final double? maxLatG;
+  final double? maxLongG;
+
+  /// 95th-percentile load — see `ApiSessionSummary.peakG`.
+  final double? peakG;
 
   /// 1 legacy · 2 v1.5 · 3 v2. Older rows keep their generation — they were
   /// never backfilled — so this is how a screen tells a v2 null-with-a-reason

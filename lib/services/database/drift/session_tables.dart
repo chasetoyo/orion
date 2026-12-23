@@ -109,6 +109,14 @@ class SessionSummaryRows extends Table {
 
   RealColumn get avgSpeedMph => real().nullable()();
 
+  /// Peak load in the car's axes — see `ApiSessionSummary.maxLatG`.
+  RealColumn get maxLatG => real().nullable()();
+
+  RealColumn get maxLongG => real().nullable()();
+
+  /// 95th-percentile load — see `ApiSessionSummary.peakG`.
+  RealColumn get peakG => real().nullable()();
+
   /// Which generation of scorer produced these values — 1 legacy, 2 v1.5,
   /// 3 v2. Existing server rows were never backfilled, so a synced session
   /// keeps whatever version scored it.

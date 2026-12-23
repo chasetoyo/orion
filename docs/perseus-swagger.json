@@ -4045,12 +4045,23 @@
                 "lap_count": {
                     "type": "integer"
                 },
+                "max_lat_g": {
+                    "description": "MaxLatG and MaxLongG are the hardest the car was loaded sideways and\nfore-and-aft while moving, as magnitudes in G over every sample. Unlike\nTopAccelG they exclude gravity. Both null when the accelerometer frame\ncould not be aligned to the car, since the axes are then the device's;\none alone is null when the recording had no data on that axis.",
+                    "type": "number"
+                },
+                "max_long_g": {
+                    "type": "number"
+                },
                 "pace_reference_ms": {
                     "description": "PaceReferenceMS is the lap time Pace was measured against and\nPaceReferenceSource which rung of the ladder produced it. Carried so the\napp can say \"2.1s off your Laguna PB in the Miata\" rather than showing a\nbare score.",
                     "type": "integer"
                 },
                 "pace_reference_source": {
                     "type": "string"
+                },
+                "peak_g": {
+                    "description": "PeakG is the 95th-percentile combined lateral and longitudinal load in G\nwhile moving, over every sample: the same number the g-g endpoint returns\nas peak_g. It excludes gravity, unlike TopAccelG, which is the single\nlargest reading with gravity included. A measurement, not a score, so it is\nset for free drives and when Control is withheld. Null, never 0, when there\nwas too little acceleration data to describe a grip envelope, and on rows\ncomputed before it existed.",
+                    "type": "number"
                 },
                 "score_confidence": {
                     "description": "ScoreConfidence is 0–1 and says how much the rest of the scores should\nbe trusted, from clean lap count, GPS accuracy and sample rate. Below\nthe floor ScoreOverall is null however many sub-scores survived.",

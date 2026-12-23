@@ -76,6 +76,18 @@ void main() {
     expect(find.textContaining('Axes aligned to the car'), findsNothing);
   });
 
+  testWidgets('points without an envelope show no peak rather than 0.00g', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(host(ggJson()..['peak_g'] = 0.0));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GgPlot), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Peak'), 200);
+    expect(find.text('0.00g'), findsNothing);
+    expect(find.text('—'), findsOneWidget);
+  });
+
   testWidgets('no usable friction circle is an empty state, not an error', (
     WidgetTester tester,
   ) async {

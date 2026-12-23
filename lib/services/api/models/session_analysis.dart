@@ -608,6 +608,9 @@ class ApiSessionGg {
   /// against, rather than a fixed axis that would flatten a slow car.
   final double peakG;
 
+  /// [peakG], or null when there was no envelope: this endpoint sends that as 0.
+  double? get measuredPeakG => peakG > 0 ? peakG : null;
+
   /// The same 0–1 figure the Control score reads: the endpoint and the scorer
   /// call the same function, so the picture and the number cannot disagree.
   /// An X-shaped plot *is* the low score.

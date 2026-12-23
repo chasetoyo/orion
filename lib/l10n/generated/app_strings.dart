@@ -4147,12 +4147,6 @@ abstract class AppStrings {
   /// **'Avg lap'**
   String get summaryAvgLap;
 
-  /// No description provided for @summaryMaxG.
-  ///
-  /// In en, this message translates to:
-  /// **'Max G'**
-  String get summaryMaxG;
-
   /// No description provided for @summaryMaxGAxes.
   ///
   /// In en, this message translates to:
@@ -4164,12 +4158,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{lat} / {long}g'**
   String summaryGForceAxes(String lat, String long);
-
-  /// No description provided for @summaryGForce.
-  ///
-  /// In en, this message translates to:
-  /// **'{g}g'**
-  String summaryGForce(String g);
 
   /// No description provided for @summaryDriverScore.
   ///
@@ -4644,6 +4632,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Lateral against braking and acceleration, peak {g}g'**
   String scoreGgDiagramLabel(String g);
+
+  /// No description provided for @scoreGgDiagramLabelNoPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Lateral against braking and acceleration'**
+  String get scoreGgDiagramLabelNoPeak;
 
   /// No description provided for @scoreControlUsingCar.
   ///

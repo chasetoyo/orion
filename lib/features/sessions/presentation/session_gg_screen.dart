@@ -105,7 +105,12 @@ class _Body extends StatelessWidget {
             Expanded(
               child: RlStatTile(
                 icon: Icons.speed_outlined,
-                value: strings.cornerGForce(gg.peakG.toStringAsFixed(2)),
+                value: switch (gg.measuredPeakG) {
+                  final double peak => strings.cornerGForce(
+                    peak.toStringAsFixed(2),
+                  ),
+                  null => '—',
+                },
                 label: strings.ggPeakG,
               ),
             ),
