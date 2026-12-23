@@ -75,12 +75,19 @@ class DriftSessionStore implements SessionStore {
       final bool stale =
           cached != null && _recomputed(cached.computedAt, brief.computedAt);
 
+      final ScoreReasons reasons = decodeScoreReasons(cached?.scoreReasons)
+          .withOverall(
+            overall: brief.scoreOverall,
+            reason: brief.scoreOverallReason,
+          );
+
       await _db
           .into(_db.sessionSummaryRows)
           .insert(
             _briefCompanion(
               session.id,
               brief,
+              reasons,
               detailed: false,
             ).copyWith(computedAt: Value<DateTime?>(brief.computedAt)),
             onConflict: DoUpdate<$SessionSummaryRowsTable, SessionSummaryRow>(
@@ -92,9 +99,10 @@ class DriftSessionStore implements SessionStore {
                   ? _briefCompanion(
                       session.id,
                       brief,
+                      reasons,
                       detailed: false,
                     ).copyWith(computedAt: Value<DateTime?>(brief.computedAt))
-                  : _briefCompanion(session.id, brief),
+                  : _briefCompanion(session.id, brief, reasons),
             ),
           );
 
@@ -416,16 +424,18 @@ class DriftSessionStore implements SessionStore {
     );
   }
 
-  /// The card projection's six columns, and nothing else.
+  /// The card projection's six columns and the merged [reasons], and nothing
+  /// else.
   ///
   /// Every other field is left [Value.absent], which is what keeps a brief
   /// write additive: drift names only the present columns in both the INSERT
-  /// and the ON CONFLICT clause, so the sub-scores, reasons and pace reference
+  /// and the ON CONFLICT clause, so the sub-scores and pace reference
   /// of a detailed row survive untouched. [detailed] is passed only on the
   /// insert path — omitting it from the update is the whole trick.
   SessionSummaryRowsCompanion _briefCompanion(
     String sessionId,
-    ApiSessionSummaryBrief brief, {
+    ApiSessionSummaryBrief brief,
+    ScoreReasons reasons, {
     bool? detailed,
   }) {
     return SessionSummaryRowsCompanion(
@@ -439,6 +449,7 @@ class DriftSessionStore implements SessionStore {
       topSpeedMph: Value<double?>(brief.topSpeedMph),
       scoreOverall: Value<double?>(brief.scoreOverall),
       scoreConfidence: Value<double?>(brief.scoreConfidence),
+      scoreReasons: Value<String?>(encodeScoreReasons(reasons)),
     );
   }
 

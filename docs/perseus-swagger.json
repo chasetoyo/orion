@@ -3770,6 +3770,7 @@
                     "type": "string"
                 },
                 "total_count": {
+                    "description": "TotalCount is set on the first page and on the last; a page between\nomits it rather than count the whole session again.",
                     "type": "integer"
                 }
             }
@@ -4141,6 +4142,10 @@
                 },
                 "score_overall": {
                     "type": "number"
+                },
+                "score_overall_reason": {
+                    "description": "ScoreOverallReason says why ScoreOverall is absent: one of the Reason\nconstants. Absent when there is an overall score.",
+                    "type": "string"
                 },
                 "top_speed_mph": {
                     "type": "number"

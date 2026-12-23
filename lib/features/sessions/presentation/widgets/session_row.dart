@@ -10,6 +10,7 @@ import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_session.dart';
+import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/recorded_session.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_chip.dart';
@@ -295,21 +296,24 @@ class _Status extends StatelessWidget {
         );
 
       case SyncedSessionListing(:final StoredSession session):
-        // A drive with no laps is never scored, so it has nothing to wait for
-        // and nothing to show here; its discipline is already the title.
-        if (!session.timesLaps) return const SizedBox.shrink();
-        // A session with no summary yet reads as "scoring" rather than a
-        // zero — Perseus computes summaries asynchronously, and a session
-        // this sync just learned about may not have one yet.
-        if (session.summary?.scoreOverall case final double score) {
-          return RlScoreChip(score: score);
+        final StoredSessionSummary? summary = session.summary;
+        // A free drive is never scored, so it has nothing to wait for and
+        // nothing to show here; its discipline is already the title.
+        if (!session.timesLaps ||
+            summary?.scoreReasons.reasonFor(SessionScore.overall) ==
+                ScoreReason.notScoredFreeDrive) {
+          return const SizedBox.shrink();
         }
-        return Text(
-          session.analysisStalled
-              ? strings.sessionsScoringStalled
-              : strings.sessionsScoring,
-          style: context.typography.bodySmall,
-        );
+        // Only a session with no summary is still being scored. One with a
+        // summary and no overall is finished, and one the server gave up on
+        // will never have one.
+        if (summary == null && !session.analysisStalled) {
+          return Text(
+            strings.sessionsScoring,
+            style: context.typography.bodySmall,
+          );
+        }
+        return RlScoreChip(score: summary?.scoreOverall);
     }
   }
 

@@ -175,7 +175,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Needs at least 4 clean laps'), findsOneWidget);
+    expect(find.text('Not enough clean laps'), findsOneWidget);
     expect(find.byType(ScoreDotChart), findsNothing);
     expect(find.textContaining('Whether you got faster'), findsOneWidget);
   });

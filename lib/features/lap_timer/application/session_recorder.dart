@@ -164,6 +164,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
   DateTime? _lastFixAt;
   double? _lastFixSpeedMps;
 
+  /// The teardown in flight, or the last one to finish.
+  Future<void>? _stopping;
+
   bool _disposed = false;
 
   RecordingStore get _store => ref.read(recordingStoreProvider);
@@ -346,9 +349,24 @@ class SessionRecorder extends Notifier<LapTimerState> {
   }
 
   /// Ends the session, flushes what's left and closes the recording.
+  ///
+  /// Called again while a stop is under way, it waits for that one. The phase
+  /// turns [LapTimerPhase.finished] before the recording is closed, and until
+  /// it is closed there is nothing to upload.
   Future<void> stop({DateTime? now}) async {
-    if (!state.phase.isRecording) return;
+    if (!state.phase.isRecording) return _stopping;
 
+    // Set before the phase changes: a listener calls back in synchronously.
+    final Completer<void> stopped = Completer<void>();
+    _stopping = stopped.future;
+    try {
+      await _stop(now);
+    } finally {
+      stopped.complete();
+    }
+  }
+
+  Future<void> _stop(DateTime? now) async {
     // Phase first, and the source let go without waiting on it.
     //
     // Awaiting the cancel is what made "End session" hang. A RaceBox stream

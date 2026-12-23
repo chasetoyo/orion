@@ -580,9 +580,6 @@ class AppStringsEn extends AppStrings {
   String get sessionsScoring => 'Scoring…';
 
   @override
-  String get sessionsScoringStalled => 'Not scored';
-
-  @override
   String get sessionsGroupPending => 'Not uploaded yet';
 
   @override
@@ -925,6 +922,10 @@ class AppStringsEn extends AppStrings {
       'Pick a track and layout from the Tracks tab to start timing laps.';
 
   @override
+  String get lapTimerEmptyNoLocationBody =>
+      'Couldn\'t find your location. Try again, or pick a track from the Tracks tab.';
+
+  @override
   String get lapTimerNoStartLineTitle => 'This layout can\'t be timed';
 
   @override
@@ -998,9 +999,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerTrackSuggested => 'Nearest track';
-
-  @override
-  String get timerTrackUseNearest => 'Use nearest';
 
   @override
   String get timerTrackBestLap => 'Best lap';
@@ -1796,7 +1794,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoresInfoControlBody =>
-      'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.';
+      'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.';
 
   @override
   String get scoresInfoExecutionBody =>
@@ -1810,12 +1808,7 @@ class AppStringsEn extends AppStrings {
   String get scoreReasonNoLaps => 'Not applicable to a free drive';
 
   @override
-  String scoreReasonInsufficientLaps(int count) {
-    return 'Needs at least $count clean laps';
-  }
-
-  @override
-  String get scoreReasonInsufficientLapsGeneric => 'Not enough clean laps';
+  String get scoreReasonInsufficientLaps => 'Not enough clean laps';
 
   @override
   String get scoreReasonInsufficientSamples => 'Not enough telemetry';
@@ -1830,8 +1823,7 @@ class AppStringsEn extends AppStrings {
   String get scoreReasonNoGripEnvelope => 'Not enough cornering data';
 
   @override
-  String get scoreReasonLowConfidence =>
-      'Recording quality too low for an overall score';
+  String get scoreReasonLowConfidence => 'Not enough data for an overall score';
 
   @override
   String get scoreReasonNoSubscores => 'Not enough data to score this session';
@@ -2777,6 +2769,27 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get stopwatchGpsAcquiringLong => 'Acquiring GPS…';
+
+  @override
+  String get sessionSavedTitle => 'Session saved';
+
+  @override
+  String get sessionSavedAutoEnded => 'Ended when you left the track.';
+
+  @override
+  String get sessionSavedBestLap => 'best lap';
+
+  @override
+  String get sessionSavedUploading => 'Uploading…';
+
+  @override
+  String get sessionSavedUploaded => 'Uploaded';
+
+  @override
+  String get sessionSavedWaiting => 'Uploads when you have signal';
+
+  @override
+  String get sessionSavedViewSummary => 'View summary';
 
   @override
   String get trackLockedFailure =>

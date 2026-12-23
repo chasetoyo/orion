@@ -1129,12 +1129,6 @@ abstract class AppStrings {
   /// **'Scoring…'**
   String get sessionsScoring;
 
-  /// The sessions list's stand-in for a score when the server has given up scoring that session. The summary screen carries the explanation.
-  ///
-  /// In en, this message translates to:
-  /// **'Not scored'**
-  String get sessionsScoringStalled;
-
   /// No description provided for @sessionsGroupPending.
   ///
   /// In en, this message translates to:
@@ -1699,6 +1693,12 @@ abstract class AppStrings {
   /// **'Pick a track and layout from the Tracks tab to start timing laps.'**
   String get lapTimerEmptyBody;
 
+  /// No description provided for @lapTimerEmptyNoLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find your location. Try again, or pick a track from the Tracks tab.'**
+  String get lapTimerEmptyNoLocationBody;
+
   /// No description provided for @lapTimerNoStartLineTitle.
   ///
   /// In en, this message translates to:
@@ -1824,12 +1824,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Nearest track'**
   String get timerTrackSuggested;
-
-  /// No description provided for @timerTrackUseNearest.
-  ///
-  /// In en, this message translates to:
-  /// **'Use nearest'**
-  String get timerTrackUseNearest;
 
   /// No description provided for @timerTrackBestLap.
   ///
@@ -3268,7 +3262,7 @@ abstract class AppStrings {
   /// No description provided for @scoresInfoControlBody.
   ///
   /// In en, this message translates to:
-  /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones. The only score a free drive can earn.'**
+  /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.'**
   String get scoresInfoControlBody;
 
   /// No description provided for @scoresInfoExecutionBody.
@@ -3289,17 +3283,11 @@ abstract class AppStrings {
   /// **'Not applicable to a free drive'**
   String get scoreReasonNoLaps;
 
-  /// Consistency needs 3, Improvement 4.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs at least {count} clean laps'**
-  String scoreReasonInsufficientLaps(int count);
-
-  /// No description provided for @scoreReasonInsufficientLapsGeneric.
+  /// No description provided for @scoreReasonInsufficientLaps.
   ///
   /// In en, this message translates to:
   /// **'Not enough clean laps'**
-  String get scoreReasonInsufficientLapsGeneric;
+  String get scoreReasonInsufficientLaps;
 
   /// No description provided for @scoreReasonInsufficientSamples.
   ///
@@ -3328,7 +3316,7 @@ abstract class AppStrings {
   /// No description provided for @scoreReasonLowConfidence.
   ///
   /// In en, this message translates to:
-  /// **'Recording quality too low for an overall score'**
+  /// **'Not enough data for an overall score'**
   String get scoreReasonLowConfidence;
 
   /// No description provided for @scoreReasonNoSubscores.
@@ -4854,6 +4842,48 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Acquiring GPS…'**
   String get stopwatchGpsAcquiringLong;
+
+  /// No description provided for @sessionSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Session saved'**
+  String get sessionSavedTitle;
+
+  /// No description provided for @sessionSavedAutoEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended when you left the track.'**
+  String get sessionSavedAutoEnded;
+
+  /// No description provided for @sessionSavedBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'best lap'**
+  String get sessionSavedBestLap;
+
+  /// No description provided for @sessionSavedUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading…'**
+  String get sessionSavedUploading;
+
+  /// No description provided for @sessionSavedUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get sessionSavedUploaded;
+
+  /// No description provided for @sessionSavedWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploads when you have signal'**
+  String get sessionSavedWaiting;
+
+  /// No description provided for @sessionSavedViewSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'View summary'**
+  String get sessionSavedViewSummary;
 
   /// No description provided for @trackLockedFailure.
   ///

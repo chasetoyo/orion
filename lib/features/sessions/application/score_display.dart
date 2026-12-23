@@ -50,14 +50,9 @@ abstract final class ScoreDisplay {
     }
 
     return switch (reason) {
+      ScoreReason.notScoredFreeDrive ||
       ScoreReason.noLaps => strings.scoreReasonNoLaps,
-      // The threshold differs per score — Consistency needs 3, Improvement 4 —
-      // so the sentence names the number when the score knows it rather than
-      // quoting one figure at a driver whose score needed the other.
-      ScoreReason.insufficientLaps => switch (score.minimumCleanLaps) {
-        final int minimum => strings.scoreReasonInsufficientLaps(minimum),
-        null => strings.scoreReasonInsufficientLapsGeneric,
-      },
+      ScoreReason.insufficientLaps => strings.scoreReasonInsufficientLaps,
       ScoreReason.insufficientSamples => strings.scoreReasonInsufficientSamples,
       ScoreReason.noSegments => strings.scoreReasonNoSegments,
       ScoreReason.noReference => strings.scoreReasonNoReference,

@@ -75,8 +75,8 @@ class StoredSession {
   /// yes — see [sessionType].
   bool get timesLaps => sessionType?.timesLaps ?? true;
 
-  /// The type is what the driver chose; the server's `no_laps` reason covers
-  /// rows recorded before the type existed. Either one is enough.
+  /// The type is what the driver chose; the server's reasons cover rows
+  /// recorded before the type existed. Either one is enough.
   bool get isFreeDrive =>
       sessionType == SessionType.freeDrive || (summary?.isFreeDrive ?? false);
 
@@ -143,7 +143,7 @@ class StoredSession {
 ///
 /// **Two things fill this in, and [isDetailed] says which.** The session list
 /// embeds a card projection on every row — best lap, lap count, total time, top
-/// speed, the headline score and its confidence — and the detail route carries
+/// speed, the headline score, its confidence and why it is missing — and the detail route carries
 /// the whole analysis. Everything a projection cannot know reads as null here,
 /// exactly like a genuinely absent field, so nothing but that flag can tell a
 /// summary that has not been fetched in full from one that simply has little to
@@ -201,8 +201,8 @@ class StoredSessionSummary {
   /// Ground covered. The headline a free drive has instead of a lap time.
   final double? totalDistanceM;
 
-  /// First-to-last sample time, and distance over moving time. Free-drive
-  /// figures, so null for any session that has laps.
+  /// First-to-last sample time, and distance over moving time. Null on
+  /// summaries computed before the server sent them.
   final int? durationMs;
   final double? avgSpeedMph;
 

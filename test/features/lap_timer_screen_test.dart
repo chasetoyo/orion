@@ -467,32 +467,109 @@ void main() {
     );
   });
 
-  testWidgets('a hand-picked track can go back to the nearest one', (
+  testWidgets('coming back to the app offers the track driven to', (
     WidgetTester tester,
   ) async {
-    const GeoPoint pits = GeoPoint(latitude: 39.1, longitude: -77.9);
+    const GeoPoint home = GeoPoint(latitude: 21.3, longitude: -157.85);
+    const GeoPoint pits = GeoPoint(latitude: 20.87, longitude: -156.45);
     await tester.pumpWidget(
       _host(
-        overrideTrack: storedTrack(
-          id: 'summit',
-          name: 'Summit Point',
-          center: pits,
-          configs: <StoredTrackConfig>[_config()],
-        ),
-        here: pits,
+        catalogue: <StoredTrack>[
+          storedTrack(
+            id: 'puunene',
+            name: 'Puunene',
+            center: pits,
+            configs: <StoredTrackConfig>[_config(trackId: 'puunene')],
+          ),
+        ],
+        here: home,
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text("You're at Puunene"), findsNothing);
 
-    await tester.tap(find.text('Use nearest'));
+    (ProviderScope.containerOf(
+                  tester.element(find.byType(LapTimerScreen)),
+                ).read(locationServiceProvider)
+                as FakeLocationService)
+            .position =
+        pits;
+    for (final AppLifecycleState state in <AppLifecycleState>[
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
     await tester.pumpAndSettle();
 
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
+    expect(find.text("You're at Puunene"), findsOneWidget);
+  });
+
+  group('with no location', () {
+    const GeoPoint pits = GeoPoint(latitude: 39.1, longitude: -77.9);
+    final StoredTrack summit = storedTrack(
+      id: 'summit',
+      name: 'Summit Point',
+      center: pits,
+      configs: <StoredTrackConfig>[_config()],
     );
-    expect(container.read(selectedTrackConfigIdProvider), isNull);
-    expect(find.text('Use nearest'), findsNothing);
-    expect(find.text('Nearest track'), findsOneWidget);
+
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(LapTimerScreen)));
+
+    void locate(WidgetTester tester) =>
+        (containerOf(tester).read(locationServiceProvider)
+                    as FakeLocationService)
+                .position =
+            pits;
+
+    testWidgets('deselecting explains itself and can look again', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(overrideTrack: summit));
+      await tester.pumpAndSettle();
+      await containerOf(
+        tester,
+      ).read(selectedTrackConfigIdProvider.notifier).clear();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining("Couldn't find your location"),
+        findsOneWidget,
+      );
+
+      locate(tester);
+      await tester.tap(find.text('Find nearest track'));
+      await tester.pumpAndSettle();
+      expect(find.text('Summit Point'), findsOneWidget);
+    });
+
+    testWidgets('the first GPS fix finds the nearest track by itself', (
+      WidgetTester tester,
+    ) async {
+      final StreamController<PositionFix> fixes =
+          StreamController<PositionFix>();
+      addTearDown(fixes.close);
+      await tester.pumpWidget(
+        _host(
+          withTrack: false,
+          catalogue: <StoredTrack>[summit],
+          fixes: fixes.stream,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('No track selected'), findsOneWidget);
+
+      locate(tester);
+      fixes.add(_fix);
+      await tester.pumpAndSettle();
+      expect(find.text('Summit Point'), findsOneWidget);
+    });
   });
 
   testWidgets('tapping the track card opens the layout screen', (

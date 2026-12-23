@@ -96,6 +96,8 @@ void main() {
     expect(find.textContaining('Best lap'), findsOneWidget);
     expect(find.text('12:01.840'), findsOneWidget); // total time
     expect(find.text('118 mph'), findsOneWidget); // top speed
+    // The server's figure, not total distance over clean-lap time (75 mph).
+    expect(find.text('68 mph'), findsOneWidget);
     expect(find.text('Avg speed'), findsOneWidget);
     expect(find.text('Max G'), findsOneWidget);
 
@@ -205,7 +207,7 @@ void main() {
       expect(find.text('No personal best here yet'), findsOneWidget);
       // Improvement needs four clean laps; the copy names its own threshold
       // rather than quoting Consistency's three.
-      expect(find.text('Needs at least 4 clean laps'), findsOneWidget);
+      expect(find.text('Not enough clean laps'), findsOneWidget);
 
       // The two present scores still read; the two missing ones show a dash.
       expect(find.text('—'), findsNWidgets(2));
@@ -246,10 +248,7 @@ void main() {
 
     // Not an error state: a confidence floor withheld the headline, and the
     // four sub-scores underneath it are real.
-    expect(
-      find.text('Recording quality too low for an overall score'),
-      findsOneWidget,
-    );
+    expect(find.text('Not enough data for an overall score'), findsOneWidget);
     // The headline gives its reason, but the four sub-scores are unaffected.
     expect(find.text('—'), findsNothing);
     expect(find.text('64'), findsOneWidget);
@@ -289,8 +288,7 @@ void main() {
     // The route, drawn from the trace, stands in for a layout outline.
     expect(find.byType(DriveRouteMark), findsOneWidget);
     // Distance leads; duration, average moving and top speed follow. No
-    // scorecard: four score slots with three empty is exactly what `no_laps`
-    // exists to avoid.
+    // scorecard: a free drive is never scored.
     expect(find.text('driven'), findsOneWidget);
     expect(find.text('Avg moving'), findsOneWidget);
     expect(find.byType(ScoreSummaryCard), findsNothing);

@@ -148,7 +148,7 @@ enum SummaryStatus {
 /// `model.SessionSummaryBrief` — the part of a summary a session card renders,
 /// embedded on every element of `GET /api/v1/sessions`.
 ///
-/// Deliberately not the whole [ApiSessionSummary]. Sector times, score reasons,
+/// Deliberately not the whole [ApiSessionSummary]. Sector times, sub-scores,
 /// the segment matrix and the pace reference are none of a list's business and
 /// would be paid for on every page; they stay on the detail route. This
 /// projection is what turned a page of twenty sessions from twenty-one
@@ -156,9 +156,8 @@ enum SummaryStatus {
 ///
 /// **A null [scoreOverall] here does not mean "still computing".** Perseus
 /// withholds the headline whenever [scoreConfidence] falls under its floor, on
-/// a summary that is otherwise complete. The confidence travels alongside it
-/// for exactly that reason: the pair is what lets a card say *not scored*
-/// instead of *scoring*, and `ApiSession.summaryStatus` is what says which.
+/// a summary that is otherwise complete, and never scores a free drive.
+/// [scoreOverallReason] says which, so a card can explain the gap.
 @immutable
 class ApiSessionSummaryBrief {
   const ApiSessionSummaryBrief({
@@ -168,6 +167,7 @@ class ApiSessionSummaryBrief {
     this.topSpeedMph,
     this.scoreOverall,
     this.scoreConfidence,
+    this.scoreOverallReason,
     this.computedAt,
   });
 
@@ -179,6 +179,7 @@ class ApiSessionSummaryBrief {
       topSpeedMph: json.doubleOrNull('top_speed_mph'),
       scoreOverall: json.doubleOrNull('score_overall'),
       scoreConfidence: json.doubleOrNull('score_confidence'),
+      scoreOverallReason: json.stringOrNull('score_overall_reason'),
       computedAt: json.dateTimeOrNull('computed_at'),
     );
   }
@@ -189,6 +190,10 @@ class ApiSessionSummaryBrief {
   final double? topSpeedMph;
   final double? scoreOverall;
   final double? scoreConfidence;
+
+  /// Why [scoreOverall] is missing. The raw string, so a reason this build
+  /// does not know still round-trips through the cache.
+  final String? scoreOverallReason;
 
   /// When the figures behind this brief were last computed. A cached summary
   /// stamped differently is stale — the session was re-scored on the server,

@@ -128,7 +128,7 @@ void main() {
       expect(value.scoreReasons.hasReasonFor(SessionScore.control), isTrue);
     });
 
-    test('no_laps identifies a free drive, apart from a short session', () {
+    test('the reasons identify a free drive, apart from a short session', () {
       final ApiSessionSummary free = ApiSessionSummary.fromJson(
         freeDriveSummaryJson(),
       );
@@ -139,11 +139,17 @@ void main() {
         ),
       );
 
+      // Summaries scored before free drives had a reason of their own.
+      const ScoreReasons older = ScoreReasons(<String, String>{
+        'score_pace': 'no_laps',
+      });
+
       expect(free.isFreeDrive, isTrue);
+      expect(older.isFreeDrive, isTrue);
       expect(short.isFreeDrive, isFalse);
     });
 
-    test('reads the lap-less drive stats, and leaves them null otherwise', () {
+    test('reads the drive stats with or without laps', () {
       final ApiSessionSummary free = ApiSessionSummary.fromJson(
         freeDriveSummaryJson(),
       );
@@ -153,8 +159,8 @@ void main() {
 
       expect(free.durationMs, 1_746_500);
       expect(free.avgSpeedMph, 53.6);
-      expect(circuit.durationMs, isNull);
-      expect(circuit.avgSpeedMph, isNull);
+      expect(circuit.durationMs, 1_502_300);
+      expect(circuit.avgSpeedMph, 68.2);
     });
 
     test('execution and the gap are derived, not asked for', () {
@@ -192,14 +198,6 @@ void main() {
     test('the overall is never one of the four sub-scores', () {
       expect(SessionScore.subScores, hasLength(4));
       expect(SessionScore.subScores, isNot(contains(SessionScore.overall)));
-    });
-
-    test('each score names its own clean-lap threshold', () {
-      // Consistency went from 2 to 3 in v2; Improvement needs 4 to fit a
-      // trend. Quoting one number at both would be wrong for one of them.
-      expect(SessionScore.consistency.minimumCleanLaps, 3);
-      expect(SessionScore.improvement.minimumCleanLaps, 4);
-      expect(SessionScore.pace.minimumCleanLaps, isNull);
     });
   });
 

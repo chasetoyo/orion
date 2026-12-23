@@ -19,8 +19,15 @@ final Provider<LocationService> locationServiceProvider =
 /// can be missing for half a dozen ordinary reasons — permission not asked for
 /// yet, denied, services off, no fix indoors — and every one of them means the
 /// same thing to the caller, which is "sort alphabetically instead".
+///
+/// Re-read on every resume: an app opened at home is still running when its
+/// driver reaches the track.
 final FutureProvider<GeoPoint?> currentPositionProvider =
     FutureProvider<GeoPoint?>((Ref ref) async {
+      final AppLifecycleListener listener = AppLifecycleListener(
+        onResume: ref.invalidateSelf,
+      );
+      ref.onDispose(listener.dispose);
       return ref.watch(locationServiceProvider).current();
     }, name: 'currentPosition');
 

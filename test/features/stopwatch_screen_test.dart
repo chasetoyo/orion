@@ -6,15 +6,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/geo_bounds.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/features/lap_timer/presentation/session_saved_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
@@ -85,6 +88,8 @@ Widget _host(
     overrides: <Override>[
       recordingStoreProvider.overrideWithValue(FakeRecordingStore()),
       sessionStoreProvider.overrideWithValue(FakeSessionStore(history)),
+      // The saved screen names the track the session was on.
+      trackStoreProvider.overrideWithValue(FakeTrackStore()),
       // No RaceBox remembered, so the recorder chooses the phone.
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       locationServiceProvider.overrideWithValue(
@@ -515,6 +520,106 @@ void main() {
     // One pop, not two. A second would have taken the host route with it.
     expect(find.byType(StopwatchScreen), findsNothing);
     expect(find.text('Open'), findsOneWidget);
+  });
+
+  group('hands over to the saved screen', () {
+    const LapTimerSetup bounded = LapTimerSetup(
+      trackConfigId: 'summit-club',
+      startLine: gate,
+      bounds: GeoBounds(south: -0.01, north: 0.01, west: -0.01, east: 0.01),
+    );
+
+    Future<ProviderContainer> open(
+      WidgetTester tester,
+      LapTimerSetup running,
+    ) async {
+      await tester.pumpWidget(_host(fixes, pushed: true, running: running));
+      await _settle(tester);
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await _settle(tester);
+      return ProviderScope.containerOf(
+        tester.element(find.byType(StopwatchScreen)),
+      );
+    }
+
+    Future<void> drive(WidgetTester tester, List<PositionFix> route) async {
+      for (final PositionFix fix in route) {
+        fixes.add(fix);
+        await _settle(tester, 1);
+      }
+      await _settle(tester);
+    }
+
+    Future<void> confirmEnd(WidgetTester tester) async {
+      await tester.tap(find.text('End session').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('End session').last);
+      await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settle(tester);
+    }
+
+    testWidgets('after Stop, and Done goes back to the timer', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, setup);
+      await drive(tester, _passAt(DateTime.now().toUtc(), 3));
+      await confirmEnd(tester);
+
+      expect(find.byType(StopwatchScreen), findsNothing);
+      expect(find.byType(SessionSavedScreen), findsOneWidget);
+      expect(find.text('Ended when you left the track.'), findsNothing);
+
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsOneWidget);
+    });
+
+    testWidgets('but not when the line was never crossed', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, setup);
+      await drive(tester, <PositionFix>[
+        _fixAt(DateTime.now().toUtc(), lng: 0.003, seconds: 1),
+      ]);
+      await confirmEnd(tester);
+
+      expect(find.byType(SessionSavedScreen), findsNothing);
+      expect(find.text('Open'), findsOneWidget);
+    });
+
+    testWidgets('when the car leaves, even under the End sheet', (
+      WidgetTester tester,
+    ) async {
+      final ProviderContainer container = await open(tester, bounded);
+      final String recordingId = container
+          .read(sessionRecorderProvider)
+          .recordingId!;
+      final DateTime origin = DateTime.now().toUtc();
+      await drive(tester, _passAt(origin, 3));
+      await tester.tap(find.text('End session').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await drive(tester, <PositionFix>[
+        _fixAt(origin, lng: 1, seconds: 20),
+        _fixAt(origin, lng: 1, seconds: 120),
+      ]);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settle(tester);
+
+      expect(find.byType(StopwatchScreen), findsNothing);
+      expect(find.byType(RlSheet), findsNothing);
+      expect(find.text('Ended when you left the track.'), findsOneWidget);
+      // Closed before the hand-over, or the upload would find nothing to send.
+      final RecordedSession? saved = await container
+          .read(recordingStoreProvider)
+          .recordingById(recordingId);
+      expect(saved?.uploadState, RecordingUploadState.pending);
+    });
   });
 
   testWidgets('holds the screen awake while the stopwatch is mounted', (

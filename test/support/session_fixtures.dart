@@ -47,8 +47,8 @@ Map<String, Object?> sessionJson({
 
 /// The card projection embedded on a listed session — `model.SessionSummaryBrief`.
 ///
-/// Six fields and the stamp: no more. A fixture that carried sub-scores or score reasons
-/// would let a parser reading the full summary's shape pass a test the real
+/// Six fields, the overall's reason and the stamp: no more. A fixture that
+/// carried sub-scores or the full reasons map would let a parser reading the full summary's shape pass a test the real
 /// list response would fail.
 Map<String, Object?> summaryBriefJson({
   int? bestLapMs = 88_412,
@@ -57,6 +57,7 @@ Map<String, Object?> summaryBriefJson({
   double? topSpeedMph = 118.4,
   double? scoreOverall = 7.6,
   double? scoreConfidence = 0.71,
+  String? scoreOverallReason,
   DateTime? computedAt,
 }) {
   return <String, Object?>{
@@ -70,6 +71,7 @@ Map<String, Object?> summaryBriefJson({
     // "analysed, no verdict".
     'score_overall': ?scoreOverall,
     'score_confidence': ?scoreConfidence,
+    'score_overall_reason': ?scoreOverallReason,
   };
 }
 
@@ -94,6 +96,8 @@ Map<String, Object?> summaryJson({
     'top_speed_mph': 118.4,
     'top_accel_g': 1.32,
     'total_distance_m': 24310.5,
+    'duration_ms': 1_502_300,
+    'avg_speed_mph': 68.2,
     'sector_times_ms': null, // never populated server-side; must be ignored
     'score_version': 3,
     'score_pace': 6.4,
@@ -131,8 +135,8 @@ Map<String, Object?> lowConfidenceSummaryJson({String id = sessionId}) {
   return json;
 }
 
-/// A free drive: no laps at all, so Pace, Consistency and Improvement are null
-/// with `no_laps` and Control is the only score there is.
+/// A free drive: measured, never scored, so every score is null with
+/// `not_scored_free_drive`.
 Map<String, Object?> freeDriveSummaryJson({String id = sessionId}) {
   return <String, Object?>{
     'id': 'summary-$id',
@@ -142,14 +146,14 @@ Map<String, Object?> freeDriveSummaryJson({String id = sessionId}) {
     'total_distance_m': 41_820.0,
     'duration_ms': 1_746_500,
     'avg_speed_mph': 53.6,
-    'score_version': 3,
-    'score_control': 6.8,
-    'score_confidence': 0.44,
+    'score_version': 4,
     'score_reasons': <String, String>{
-      'score_pace': 'no_laps',
-      'score_consistency': 'no_laps',
-      'score_improvement': 'no_laps',
-      'score_overall': 'no_subscores',
+      'score_overall': 'not_scored_free_drive',
+      'score_pace': 'not_scored_free_drive',
+      'score_consistency': 'not_scored_free_drive',
+      'score_execution': 'not_scored_free_drive',
+      'score_improvement': 'not_scored_free_drive',
+      'score_control': 'not_scored_free_drive',
     },
     'computed_at': DateTime.utc(2026, 7, 20, 14, 30).toIso8601String(),
   };

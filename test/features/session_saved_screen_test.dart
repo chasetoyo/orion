@@ -1,0 +1,224 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/geo_point.dart';
+import 'package:orion/core/units/lap_time.dart';
+import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/features/lap_timer/presentation/session_saved_screen.dart';
+import 'package:orion/features/shell/application/upload_scheduler.dart';
+import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/models/api_session.dart';
+import 'package:orion/services/api/models/api_track.dart';
+import 'package:orion/services/api/models/track_geometry.dart';
+import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/recorded_session.dart';
+import 'package:orion/services/database/stored_session.dart';
+import 'package:orion/services/database/stored_track.dart';
+import 'package:orion/widgets/rl_button.dart';
+
+import '../support/fake_recording_store.dart';
+import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
+
+const String _id = 'rec-1';
+
+const LapTimerSetup _circuit = LapTimerSetup(
+  trackConfigId: 'full',
+  startLine: GeoSegment(
+    a: GeoPoint(latitude: -0.002, longitude: 0),
+    b: GeoPoint(latitude: 0.002, longitude: 0),
+  ),
+);
+
+const StoredTrack _track = StoredTrack(
+  id: 'ridgeline',
+  name: 'Ridgeline Raceway',
+  official: true,
+  types: <TrackType>[],
+  configs: <StoredTrackConfig>[
+    StoredTrackConfig(
+      id: 'full',
+      trackId: 'ridgeline',
+      name: 'Full Course',
+      isDefault: true,
+      official: true,
+    ),
+  ],
+);
+
+/// An upload attempt the test finishes by hand.
+class _HeldScheduler extends UploadScheduler {
+  _HeldScheduler(this.attempt);
+
+  final Future<void> attempt;
+
+  @override
+  void build() {}
+
+  @override
+  Future<void> uploadNow() => attempt;
+}
+
+void main() {
+  late FakeRecordingStore recordings;
+  late Completer<void> attempt;
+
+  setUp(() {
+    recordings = FakeRecordingStore();
+  });
+
+  Future<void> pump(
+    WidgetTester tester, {
+    LapTimerSetup setup = _circuit,
+    LapTime? bestLap = const LapTime.fromMilliseconds(101470),
+    bool autoEnded = false,
+    List<StoredSession> synced = const <StoredSession>[],
+  }) async {
+    // Made here rather than in setUp, so it completes in the test's own zone.
+    attempt = Completer<void>();
+    final DateTime start = DateTime.utc(2026, 9, 12, 9);
+    await recordings.startRecording(
+      id: _id,
+      trackConfigId: setup.trackConfigId,
+      sessionType: setup.sessionType,
+      startedAt: start,
+    );
+    await recordings.finishRecording(
+      _id,
+      start.add(const Duration(minutes: 23, seconds: 58)),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          recordingStoreProvider.overrideWithValue(recordings),
+          sessionStoreProvider.overrideWithValue(FakeSessionStore(synced)),
+          trackStoreProvider.overrideWithValue(
+            FakeTrackStore(const <StoredTrack>[_track]),
+          ),
+          uploadSchedulerProvider.overrideWith(
+            () => _HeldScheduler(attempt.future),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          localizationsDelegates: AppStrings.localizationsDelegates,
+          supportedLocales: AppStrings.supportedLocales,
+          home: SessionSavedScreen(
+            recordingId: _id,
+            setup: setup,
+            bestLap: bestLap,
+            lapCount: 14,
+            autoEnded: autoEnded,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  bool canViewSummary(WidgetTester tester) =>
+      tester
+          .widget<RlButton>(find.widgetWithText(RlButton, 'View summary'))
+          .onPressed !=
+      null;
+
+  testWidgets('shows the session, and uploading while the attempt runs', (
+    WidgetTester tester,
+  ) async {
+    await pump(tester);
+
+    expect(find.text('Ridgeline Raceway · Full Course'), findsOneWidget);
+    expect(find.text('Session saved'), findsOneWidget);
+    expect(find.text('1:41.470'), findsOneWidget);
+    expect(find.text('14'), findsOneWidget);
+    expect(find.text('23:58'), findsOneWidget);
+    expect(find.text('Uploading…'), findsOneWidget);
+    expect(find.text('Ended when you left the track.'), findsNothing);
+    expect(canViewSummary(tester), isFalse);
+  });
+
+  testWidgets('says it is waiting once the attempt gave up', (
+    WidgetTester tester,
+  ) async {
+    await pump(tester);
+    attempt.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Uploads when you have signal'), findsOneWidget);
+    expect(canViewSummary(tester), isFalse);
+  });
+
+  testWidgets('stays uploaded, with the summary open, once the copy is gone', (
+    WidgetTester tester,
+  ) async {
+    await pump(
+      tester,
+      synced: const <StoredSession>[
+        StoredSession(id: 'server-1', userId: 'user-1'),
+      ],
+    );
+    await recordings.setUploadState(
+      _id,
+      RecordingUploadState.uploaded,
+      remoteSessionId: 'server-1',
+    );
+    await tester.pumpAndSettle();
+    await recordings.deleteRecording(_id);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Uploaded'), findsOneWidget);
+    expect(find.text('23:58'), findsOneWidget);
+    expect(canViewSummary(tester), isTrue);
+  });
+
+  testWidgets('keeps the summary shut until the session has synced', (
+    WidgetTester tester,
+  ) async {
+    await pump(tester);
+    await recordings.setUploadState(
+      _id,
+      RecordingUploadState.uploaded,
+      remoteSessionId: 'server-1',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Uploaded'), findsOneWidget);
+    expect(canViewSummary(tester), isFalse);
+  });
+
+  testWidgets('says so when the server refused it', (
+    WidgetTester tester,
+  ) async {
+    await pump(tester);
+    await recordings.setUploadState(_id, RecordingUploadState.failed);
+    await tester.pumpAndSettle();
+
+    expect(find.text("This session couldn't be uploaded."), findsOneWidget);
+  });
+
+  testWidgets('says why a session ended by itself', (
+    WidgetTester tester,
+  ) async {
+    await pump(tester, autoEnded: true);
+
+    expect(find.text('Ended when you left the track.'), findsOneWidget);
+  });
+
+  testWidgets('a free drive has no laps to report', (
+    WidgetTester tester,
+  ) async {
+    await pump(
+      tester,
+      setup: const LapTimerSetup.untimed(sessionType: SessionType.freeDrive),
+      bestLap: null,
+    );
+
+    expect(find.text('Free drive'), findsOneWidget);
+    expect(find.text('Laps'), findsNothing);
+    expect(find.text('best lap'), findsNothing);
+    expect(find.text('23:58'), findsOneWidget);
+  });
+}
