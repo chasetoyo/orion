@@ -42,6 +42,8 @@ class RlEmptyState extends StatelessWidget {
     this.onAction,
     this.secondaryActionLabel,
     this.onSecondaryAction,
+    this.reserveTitle,
+    this.reserveMessage,
     super.key,
   });
 
@@ -52,6 +54,9 @@ class RlEmptyState extends StatelessWidget {
   /// A drawn mark; preferred over [icon].
   final RlGlyphs? glyph;
   final String? actionLabel;
+
+  /// Null with an [actionLabel] set hides the button but keeps its space, so
+  /// the state doesn't jump when the action becomes available.
   final VoidCallback? onAction;
 
   /// A second way out, for the empty states that genuinely have two.
@@ -61,6 +66,11 @@ class RlEmptyState extends StatelessWidget {
   /// state should be an answer with a footnote.
   final String? secondaryActionLabel;
   final VoidCallback? onSecondaryAction;
+
+  /// The copy this state will swap to in place. Room is kept for whichever
+  /// wraps to more lines, so the swap doesn't move anything.
+  final String? reserveTitle;
+  final String? reserveMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -90,20 +100,30 @@ class RlEmptyState extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
             ],
-            Text(
+            _ReservedText(
               title,
-              textAlign: TextAlign.center,
+              reserve: reserveTitle,
               style: context.typography.titleLarge,
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(
+            _ReservedText(
               message,
-              textAlign: TextAlign.center,
+              reserve: reserveMessage,
               style: context.typography.bodyMedium,
             ),
-            if (actionLabel != null && onAction != null) ...<Widget>[
+            if (actionLabel != null) ...<Widget>[
               const SizedBox(height: AppSpacing.xl),
-              RlButton(label: actionLabel!, onPressed: onAction, expand: false),
+              Visibility(
+                visible: onAction != null,
+                maintainState: true,
+                maintainAnimation: true,
+                maintainSize: true,
+                child: RlButton(
+                  label: actionLabel!,
+                  onPressed: onAction,
+                  expand: false,
+                ),
+              ),
             ],
             if (secondaryActionLabel != null &&
                 onSecondaryAction != null) ...<Widget>[
@@ -118,6 +138,39 @@ class RlEmptyState extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Centred text that is as tall as the taller of itself and [reserve].
+class _ReservedText extends StatelessWidget {
+  const _ReservedText(this.text, {required this.reserve, required this.style});
+
+  final String text;
+  final String? reserve;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget visible = Text(
+      text,
+      textAlign: TextAlign.center,
+      style: style,
+    );
+    if (reserve == null) return visible;
+
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: <Widget>[
+        Visibility(
+          visible: false,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: Text(reserve!, textAlign: TextAlign.center, style: style),
+        ),
+        visible,
+      ],
     );
   }
 }

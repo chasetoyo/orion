@@ -146,6 +146,12 @@ class _ScanBody extends ConsumerWidget {
                   message: scanOver
                       ? strings.pairingNoDevicesBody
                       : strings.pairingSearchingBody,
+                  reserveTitle: scanOver
+                      ? strings.pairingSearchingTitle
+                      : strings.pairingNoDevicesTitle,
+                  reserveMessage: scanOver
+                      ? strings.pairingSearchingBody
+                      : strings.pairingNoDevicesBody,
                   actionLabel: strings.pairingRescanAction,
                   onAction: scanOver ? () => _rescan(context, ref) : null,
                 )
