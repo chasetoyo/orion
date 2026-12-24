@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_motion.dart';
@@ -114,8 +115,14 @@ class RlMap extends StatefulWidget {
     this.controlsInset = EdgeInsets.zero,
     this.onAttributionTap,
     this.overlayBuilder,
+    this.showTiles = true,
+    this.follow,
+    this.onFollowReleased,
     super.key,
-  });
+  }) : assert(
+         follow == null || onFollowReleased != null,
+         'a drag lets go of the followed point, so the caller must hear it',
+       );
 
   final MapTileSource tiles;
 
@@ -147,6 +154,16 @@ class RlMap extends StatefulWidget {
   final VoidCallback? onAttributionTap;
   final RlMapOverlayBuilder? overlayBuilder;
 
+  /// False leaves only the overlay on a plain surface, with the same camera
+  /// and gestures. The attribution goes with the tiles it credits.
+  final bool showTiles;
+
+  /// A moving point to keep centred, zoomed in close. A pinch still zooms
+  /// around it; a drag or the recentre control lets go of it and calls
+  /// [onFollowReleased]. Clearing it from outside returns to the framing.
+  final GeoPoint? follow;
+  final VoidCallback? onFollowReleased;
+
   /// Breathing room between the framed bounds and the edge of the viewport.
   static const double framePadding = AppSpacing.xxl;
 
@@ -154,6 +171,9 @@ class RlMap extends StatefulWidget {
   /// around the circuit — the access road, the paddock — and not so far that
   /// a stray fling leaves the driver looking at an empty field.
   static const Distance panMargin = Distance.fromKilometres(2);
+
+  /// How close [follow] looks: a corner and its approach on a phone.
+  static const double followZoom = 17.5;
 
   @override
   State<RlMap> createState() => _RlMapState();
@@ -170,6 +190,11 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
   double _gestureZoom = 0;
   GeoPoint? _gestureAnchor;
+  Offset _gestureStart = Offset.zero;
+
+  /// The driver let go of the followed point from in here, so the camera
+  /// stays where they put it when the caller clears [RlMap.follow].
+  bool _released = false;
 
   /// Built in [initState] rather than lazily. A `late final` here would be
   /// created by the first thing that touched it — and on a map nobody zoomed,
@@ -185,6 +210,27 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
     super.initState();
     _stepper = AnimationController(vsync: this, duration: AppDurations.quick)
       ..addListener(_onStep);
+  }
+
+  /// The point to hold in the middle, or null when the camera is free.
+  GeoPoint? get _followed => _released ? null : widget.follow;
+
+  @override
+  void didUpdateWidget(RlMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final GeoPoint? follow = widget.follow;
+    final MapCamera? camera = _camera;
+    if (follow == null) {
+      if (oldWidget.follow != null && !_released && camera != null) {
+        _frame();
+      }
+      _released = false;
+      return;
+    }
+    if (_released || camera == null) return;
+    _camera = _placed(centre: follow, zoom: camera.zoom, size: camera.size);
+    _moved = true;
+    if (oldWidget.follow == null) _animateZoom(_followZoom, around: follow);
   }
 
   @override
@@ -213,31 +259,32 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                 // paddock with no signal — reads as an empty map rather than
                 // as whatever was behind the screen.
                 ColoredBox(color: palette.surface),
-                RepaintBoundary(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: <Widget>[
-                      // A coarser level held under the sharp one. Crossing a
-                      // level boundary replaces every tile at once, and the
-                      // replacements are not decoded yet — without something
-                      // beneath them the map blinks to empty on every pinch.
-                      // This level was already fetched on the way here, so it
-                      // paints on the same frame and the blink becomes a
-                      // half-second of softness.
-                      _TileLayer(
-                        camera: camera,
-                        tiles: widget.tiles,
-                        levelsBack: _TileLayer.backdropLevels,
-                      ),
-                      _TileLayer(camera: camera, tiles: widget.tiles),
-                    ],
+                if (widget.showTiles)
+                  RepaintBoundary(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        // A coarser level held under the sharp one. Crossing a
+                        // level boundary replaces every tile at once, and the
+                        // replacements are not decoded yet — without something
+                        // beneath them the map blinks to empty on every pinch.
+                        // This level was already fetched on the way here, so it
+                        // paints on the same frame and the blink becomes a
+                        // half-second of softness.
+                        _TileLayer(
+                          camera: camera,
+                          tiles: widget.tiles,
+                          levelsBack: _TileLayer.backdropLevels,
+                        ),
+                        _TileLayer(camera: camera, tiles: widget.tiles),
+                      ],
+                    ),
                   ),
-                ),
                 // Raster tiles are drawn for a light background. Dimming them
                 // in the dark theme is what keeps a bright rectangle from
                 // being the loudest thing on a night pit wall, and it pushes
                 // the drawn layout forward at the same time.
-                if (palette.isDark)
+                if (widget.showTiles && palette.isDark)
                   ColoredBox(color: palette.canvas.withValues(alpha: 0.42)),
                 if (widget.overlayBuilder case final RlMapOverlayBuilder build)
                   build(context, camera),
@@ -275,11 +322,14 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                               // grew the stack under whatever finger had just
                               // pressed zoom, and the second press of a pair
                               // landed on the wrong button.
-                              _MapControl(
-                                icon: Icons.filter_center_focus_rounded,
-                                semanticLabel: widget.recentreSemanticLabel,
-                                onPressed: _moved ? _recentre : null,
-                              ),
+                              // Without tiles it would sit on the bare drawing,
+                              // so there it waits until it has something to do.
+                              if (_moved || widget.showTiles)
+                                _MapControl(
+                                  icon: Icons.filter_center_focus_rounded,
+                                  semanticLabel: widget.recentreSemanticLabel,
+                                  onPressed: _moved ? _recentre : null,
+                                ),
                             ],
                           ),
                         ),
@@ -287,15 +337,16 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                     ),
                   ),
                 ),
-                Positioned(
-                  right: AppSpacing.sm + widget.controlsInset.right,
-                  bottom: AppSpacing.sm + widget.controlsInset.bottom,
-                  child: _Attribution(
-                    label: widget.attribution,
-                    semanticLabel: widget.attributionSemanticLabel,
-                    onTap: widget.onAttributionTap,
+                if (widget.showTiles)
+                  Positioned(
+                    right: AppSpacing.sm + widget.controlsInset.right,
+                    bottom: AppSpacing.sm + widget.controlsInset.bottom,
+                    child: _Attribution(
+                      label: widget.attribution,
+                      semanticLabel: widget.attributionSemanticLabel,
+                      onTap: widget.onAttributionTap,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -314,8 +365,15 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
     _size = size;
     _framed = widget.bounds;
-    _moved = false;
-    return _camera = _fit(size);
+    final GeoPoint? followed = _followed;
+    _moved = followed != null;
+    return _camera = followed == null
+        ? _fit(size)
+        : _placed(
+            centre: followed,
+            zoom: camera?.zoom ?? _followZoom,
+            size: size,
+          );
   }
 
   MapCamera _fit(Size size) => MapCamera.fitting(
@@ -327,12 +385,25 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
   );
 
   void _recentre() {
-    _stepper.stop();
-    setState(() {
-      _camera = _fit(_size);
-      _moved = false;
-    });
+    setState(_frame);
+    if (_followed != null) _release();
   }
+
+  void _frame() {
+    _stepper.stop();
+    _camera = _fit(_size);
+    _moved = false;
+  }
+
+  void _release() {
+    _released = true;
+    widget.onFollowReleased?.call();
+  }
+
+  /// Always closer than the framing, even on a kart track that opens tight.
+  double get _followZoom => math
+      .max(RlMap.followZoom, _fit(_size).zoom + 1)
+      .clamp(_minZoom, _maxZoom);
 
   double get _maxZoom => widget.tiles.maxZoom.toDouble();
 
@@ -377,10 +448,13 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
     final double target = (camera.zoom + levels).clamp(_minZoom, _maxZoom);
     if ((target - camera.zoom).abs() < 1e-6) return;
+    _animateZoom(target, around: camera.centre);
+  }
 
-    _stepFrom = camera.zoom;
+  void _animateZoom(double target, {required GeoPoint around}) {
+    _stepFrom = _camera!.zoom;
     _stepTo = target;
-    _stepAround = camera.centre;
+    _stepAround = around;
     _stepper
       ..stop()
       ..forward(from: 0);
@@ -388,7 +462,7 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
   void _onStep() {
     final MapCamera? camera = _camera;
-    final GeoPoint? around = _stepAround;
+    final GeoPoint? around = _followed ?? _stepAround;
     if (camera == null || around == null) return;
 
     final double t = AppCurves.standard.transform(_stepper.value);
@@ -408,6 +482,7 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
     _stepper.stop();
     _gestureZoom = camera.zoom;
+    _gestureStart = details.localFocalPoint;
     // Remembered as a coordinate rather than a pixel: the pixel moves when the
     // zoom changes, and the whole point is that this spot doesn't.
     _gestureAnchor = camera.toGeo(details.localFocalPoint);
@@ -415,13 +490,28 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
     final MapCamera? camera = _camera;
-    final GeoPoint? anchor = _gestureAnchor;
-    if (camera == null || anchor == null) return;
+    if (camera == null || _gestureAnchor == null) return;
 
     // A one-finger drag reports a scale of exactly 1, so panning falls out of
     // the same arithmetic as pinching rather than needing its own branch.
     final double zoom = (_gestureZoom + math.log(details.scale) / math.ln2)
         .clamp(_minZoom, _maxZoom);
+
+    if (_followed case final GeoPoint followed) {
+      // Past the slop, so the finger left behind by a pinch doesn't let go.
+      final bool dragged =
+          details.pointerCount == 1 &&
+          (details.localFocalPoint - _gestureStart).distance > kTouchSlop;
+      if (!dragged) {
+        setState(() {
+          _camera = _placed(centre: followed, zoom: zoom, size: camera.size);
+        });
+        return;
+      }
+      _gestureAnchor = camera.toGeo(details.localFocalPoint);
+      _release();
+    }
+    final GeoPoint anchor = _gestureAnchor!;
 
     // Put the centre wherever it has to be for the grabbed coordinate to stay
     // under the fingers.

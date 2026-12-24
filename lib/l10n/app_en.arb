@@ -381,6 +381,18 @@
   },
   "playbackSpeedLabel": "Playback speed",
   "playbackMapToggle": "Map",
+  "playbackFollowToggle": "Follow the car",
+  "lapPlaybackMiniSector": "Mini-sector {number} of {total}",
+  "@lapPlaybackMiniSector": {
+    "placeholders": {
+      "number": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "lapPlaybackMiniSectorBest": "Session best",
+  "lapPlaybackMiniSectorFaster": "Faster than best",
+  "lapPlaybackMiniSectorSlower": "Slower than best",
+  "lapPlaybackMiniSectorLevel": "Level with best",
   "playbackMapRecentre": "Frame the route again",
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",
@@ -523,7 +535,6 @@
   "profilePhotoTakePhoto": "Take a photo",
   "profilePhotoChooseFromLibrary": "Choose from library",
   "profilePhotoRemove": "Remove photo",
-  "profilePhotoDeviceOnlyNotice": "Saved on this device. It won't sync until photo hosting is set up.",
   "profilePhotoFailed": "That photo couldn't be used. Check the app's camera and photo permissions.",
 
   "profileGenderMale": "Male",

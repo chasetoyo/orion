@@ -5,6 +5,7 @@ import 'package:orion/features/sessions/presentation/widgets/playback_controls.d
 void main() {
   test('speeds start at real time and wrap back to it', () {
     expect(playbackSpeeds.first, 1);
+    expect(nextPlaybackSpeed(1), 0.5);
     double speed = playbackSpeeds.first;
     for (int i = 0; i < playbackSpeeds.length; i++) {
       speed = nextPlaybackSpeed(speed);

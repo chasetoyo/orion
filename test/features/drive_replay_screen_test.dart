@@ -7,6 +7,8 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/drive_trace.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/session_analysis.dart';
@@ -15,6 +17,7 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_glyph.dart';
+import 'package:orion/widgets/rl_map.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
@@ -148,6 +151,59 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the plain route follows the car, and a drag lets go', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(host(driveMultiTraceJson()));
+      await tester.pumpAndSettle();
+      expect(find.byType(Image), findsNothing);
+
+      DriveRoutePainter painter() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((CustomPaint c) => c.painter)
+          .whereType<DriveRoutePainter>()
+          .single;
+      double span() => (painter().points[1] - painter().points[0]).distance;
+      Offset car() {
+        final DriveRoutePainter p = painter();
+        return Offset.lerp(
+          p.points[p.carIndex!],
+          p.points[p.carIndex! + 1],
+          p.carFraction,
+        )!;
+      }
+
+      final Offset centre = tester
+          .getSize(find.byType(RlMap))
+          .center(Offset.zero);
+      final double framed = span();
+
+      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.pumpAndSettle();
+      expect(span(), greaterThan(framed * 1.5));
+      expect((car() - centre).distance, lessThan(1));
+
+      final Finder play = find.byWidgetPredicate(
+        (Widget w) => w is RlGlyph && w.glyph == RlGlyphs.play,
+      );
+      await tester.tap(play);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 30));
+      expect(painter().carFraction, greaterThan(0.3));
+      expect((car() - centre).distance, lessThan(1));
+
+      final double zoomed = span();
+      await tester.drag(find.byType(RlMap), const Offset(0, 100));
+      await tester.pump();
+      expect(
+        tester
+            .widget<PlaybackFollowToggle>(find.byType(PlaybackFollowToggle))
+            .following,
+        isFalse,
+      );
+      expect(span(), closeTo(zoomed, 0.5));
     });
 
     testWidgets('the channel sheet offers only what the trace carries', (

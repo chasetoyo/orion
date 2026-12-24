@@ -62,7 +62,7 @@ class LapGapChart extends StatelessWidget {
     final int? bestMs = best?.durationMs;
     final List<int> regular = <int>[
       for (final StoredLap lap in shown)
-        if (!_isEdge(lap)) lap.durationMs!,
+        if (!lap.isEdge) lap.durationMs!,
     ];
     final int slowMs = regular.isEmpty
         ? (bestMs ?? 0)
@@ -96,12 +96,6 @@ class LapGapChart extends StatelessWidget {
   }
 }
 
-/// Out and in laps, which no one races against.
-bool _isEdge(StoredLap lap) =>
-    lap.isOutLap ||
-    lap.quality == LapQuality.out ||
-    lap.quality == LapQuality.in_;
-
 class _LapRow extends StatelessWidget {
   const _LapRow({
     required this.lap,
@@ -123,7 +117,7 @@ class _LapRow extends StatelessWidget {
     final AppPalette palette = context.palette;
     final int duration = lap.durationMs!;
     final int best = bestMs ?? duration;
-    final bool edge = _isEdge(lap);
+    final bool edge = lap.isEdge;
 
     final int range = slowMs - best;
     final double share = edge
@@ -178,14 +172,15 @@ class _LapRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             SizedBox(
-              width: 68,
+              // Fits a bold 9:59.999 at full size; only longer times shrink.
+              width: 72,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
                   LapTime.fromMilliseconds(duration).label,
                   style: AppTypography.numeric(
-                    size: 13,
+                    size: 16,
                     color: edge ? palette.inkMuted : palette.ink,
                     weight: isBest ? FontWeight.w700 : FontWeight.w500,
                   ),

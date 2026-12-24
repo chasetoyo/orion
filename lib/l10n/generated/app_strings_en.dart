@@ -832,6 +832,26 @@ class AppStringsEn extends AppStrings {
   String get playbackMapToggle => 'Map';
 
   @override
+  String get playbackFollowToggle => 'Follow the car';
+
+  @override
+  String lapPlaybackMiniSector(int number, int total) {
+    return 'Mini-sector $number of $total';
+  }
+
+  @override
+  String get lapPlaybackMiniSectorBest => 'Session best';
+
+  @override
+  String get lapPlaybackMiniSectorFaster => 'Faster than best';
+
+  @override
+  String get lapPlaybackMiniSectorSlower => 'Slower than best';
+
+  @override
+  String get lapPlaybackMiniSectorLevel => 'Level with best';
+
+  @override
   String get playbackMapRecentre => 'Frame the route again';
 
   @override
@@ -1165,10 +1185,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profilePhotoRemove => 'Remove photo';
-
-  @override
-  String get profilePhotoDeviceOnlyNotice =>
-      'Saved on this device. It won\'t sync until photo hosting is set up.';
 
   @override
   String get profilePhotoFailed =>

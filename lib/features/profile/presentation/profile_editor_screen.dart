@@ -190,12 +190,6 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
           if (state.photoFailed) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
             RlNotice(message: strings.profilePhotoFailed),
-          ] else if (state.photoPath != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
-            RlNotice(
-              message: strings.profilePhotoDeviceOnlyNotice,
-              tone: RlNoticeTone.info,
-            ),
           ],
 
           RlSectionHeader(label: strings.profileDetailsSection),

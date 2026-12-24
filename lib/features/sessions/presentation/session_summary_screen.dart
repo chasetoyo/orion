@@ -167,15 +167,11 @@ class _SummaryBody extends ConsumerWidget {
     final StoredSessionSummary? summary = session.summary;
     final bool scored = summary != null && !session.isFreeDrive;
 
-    // Back and the menu sit on the map and scroll away with it. Pinned, they
-    // floated over every card below with nothing behind them.
-    return ListView(
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top,
-        bottom: AppSpacing.xxl,
-      ),
+    final double inset = MediaQuery.paddingOf(context).top;
+    final Widget page = ListView(
+      padding: EdgeInsets.only(top: inset, bottom: AppSpacing.xxl),
       children: <Widget>[
-        _Hero(session: session, onMore: () => _showMenu(context, ref)),
+        _Hero(session: session),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
           child: Column(
@@ -228,6 +224,46 @@ class _SummaryBody extends ConsumerWidget {
                 _LapTimesSection(sessionId: sessionId),
                 CoachingTeaser(sessionId: sessionId),
               ],
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return Stack(
+      children: <Widget>[
+        // The page dissolves behind the pinned buttons, so cards never run
+        // through them or the status bar. A mask, because the backdrop is a
+        // gradient no single colour would match. The hero's map starts below
+        // the fade, so nothing is dimmed at rest.
+        Positioned.fill(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (Rect bounds) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: const <Color>[Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+              stops: <double>[
+                inset / bounds.height,
+                (inset + AppSpacing.sm + RlIconButton.extent) / bounds.height,
+              ],
+            ).createShader(bounds),
+            child: page,
+          ),
+        ),
+        Positioned(
+          top: inset + AppSpacing.sm,
+          left: AppSpacing.md,
+          right: AppSpacing.md,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              const _BackButton(),
+              RlIconButton(
+                icon: const RlGlyph(RlGlyphs.more),
+                semanticLabel: strings.summaryMoreOptions,
+                onPressed: () => _showMenu(context, ref),
+              ),
             ],
           ),
         ),
@@ -315,10 +351,9 @@ enum _MenuChoice { export, delete }
 /// The layout's outline, large, with the start point marked. The track list
 /// draws its layouts the same way, so the page reads as one family.
 class _Hero extends ConsumerWidget {
-  const _Hero({required this.session, required this.onMore});
+  const _Hero({required this.session});
 
   final StoredSession session;
-  final VoidCallback onMore;
 
   static const double _height = 230;
   static const double _mapWidth = 360;
@@ -359,26 +394,6 @@ class _Hero extends ConsumerWidget {
                       dot: palette.ink,
                     ),
                   ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.md,
-              0,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const _BackButton(),
-                RlIconButton(
-                  icon: const RlGlyph(RlGlyphs.more),
-                  semanticLabel: context.strings.summaryMoreOptions,
-                  onPressed: onMore,
-                ),
-              ],
-            ),
           ),
         ],
       ),
