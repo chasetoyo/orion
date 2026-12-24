@@ -7,6 +7,7 @@ import '../../../core/units/geo_point.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/api/sessions_api.dart';
 import 'playback_channel.dart';
+import 'session_sync_controller.dart';
 
 /// A time gap between two samples longer than this is a GPS dropout, so the
 /// line breaks there instead of drawing a straight chord across it. The
@@ -121,6 +122,45 @@ driveTraceProvider = FutureProvider.autoDispose
         Err<ApiMultiTrace>(:final AppFailure failure) => throw failure,
       };
     }, name: 'driveTrace');
+
+/// Plenty for a route drawn about a hundred pixels wide.
+const int _thumbnailPoints = 150;
+
+/// A free drive's route at list-row size, by session id.
+///
+/// Kept once fetched, since a finished drive never changes and rows are torn
+/// down as they scroll off. A failure is not kept, and is asked again after
+/// the next good sync, so a list opened offline fills in once back online.
+///
+/// shortcut: held in memory only, so a cold start offline has no routes; store
+/// them in drift if that matters.
+final AutoDisposeFutureProviderFamily<ApiSessionTrace, String>
+driveThumbnailProvider = FutureProvider.autoDispose
+    .family<ApiSessionTrace, String>((Ref ref, String sessionId) async {
+      final KeepAliveLink link = ref.keepAlive();
+      bool failed = false;
+      ref.listen(sessionSyncControllerProvider, (
+        SessionSyncState? previous,
+        SessionSyncState next,
+      ) {
+        final bool synced =
+            (previous?.isSyncing ?? false) &&
+            !next.isSyncing &&
+            next.failure == null;
+        if (failed && synced) ref.invalidateSelf();
+      });
+      final Result<ApiSessionTrace> result = await ref
+          .watch(sessionsApiProvider)
+          .trace(sessionId, points: _thumbnailPoints);
+      switch (result) {
+        case Ok<ApiSessionTrace>(:final ApiSessionTrace value):
+          return value;
+        case Err<ApiSessionTrace>(:final AppFailure failure):
+          failed = true;
+          link.close();
+          throw failure;
+      }
+    }, name: 'driveThumbnail');
 
 @visibleForTesting
 DriveTrace driveTraceFrom(ApiMultiTrace trace) {

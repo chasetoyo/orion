@@ -7,6 +7,7 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_channels_controller.dart';
+import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
@@ -194,7 +195,10 @@ void main() {
     /// Paused halfway round, where the car is midway between the samples.
     Future<void> pauseHalfway(WidgetTester tester) async {
       await seedTwoSampleLap();
-      await tester.pumpWidget(host());
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setBool(PlaybackViewController.onMapKey, value: false);
+      await prefs.setBool(PlaybackViewController.followingKey, value: false);
+      await tester.pumpWidget(host(prefs: prefs));
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -275,6 +279,42 @@ void main() {
       );
       expect(span(tester), closeTo(zoomed, 0.5));
     });
+  });
+
+  testWidgets('opens on the map following the car, and remembers a change', (
+    WidgetTester tester,
+  ) async {
+    bool onMap() =>
+        tester.widget<PlaybackMapToggle>(find.byType(PlaybackMapToggle)).onMap;
+    bool following() => tester
+        .widget<PlaybackFollowToggle>(find.byType(PlaybackFollowToggle))
+        .following;
+    Future<void> open(InMemoryKeyValueStore prefs) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await seedTwoSampleLap();
+    final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+    await open(prefs);
+    expect(onMap(), isTrue);
+    expect(following(), isTrue);
+
+    // Dragging looks around this once; it is not a saved choice.
+    await tester.drag(find.byType(RlMap), const Offset(0, 100));
+    await tester.pump();
+    expect(following(), isFalse);
+    await open(prefs);
+    expect(following(), isTrue);
+
+    await tester.tap(find.byType(PlaybackMapToggle));
+    await tester.tap(find.byType(PlaybackFollowToggle));
+    await tester.pump();
+    await open(prefs);
+    expect(onMap(), isFalse);
+    expect(following(), isFalse);
   });
 
   testWidgets('the strip frames and names the mini-sector being driven', (

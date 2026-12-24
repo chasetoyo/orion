@@ -544,16 +544,13 @@ class AppStringsEn extends AppStrings {
   String get sessionsSortTrackNameDescending => 'Track name (Z–A)';
 
   @override
-  String get sessionsShowSection => 'Show';
-
-  @override
   String get sessionsPersonalBestsOnly => 'Personal bests';
 
   @override
   String get sessionsPersonalBest => 'Personal best';
 
   @override
-  String get sessionsDateRangeSection => 'Date';
+  String get sessionsFilterSection => 'Filter by';
 
   @override
   String get sessionsDateRangeAny => 'All time';

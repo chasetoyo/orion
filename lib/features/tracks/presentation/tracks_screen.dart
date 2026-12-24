@@ -113,6 +113,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
         ),
         slivers: <Widget>[
           RlRefreshControl(
+            topInset: RlRevealHeader.band(48),
             onRefresh: () => ref
                 .read(trackSyncControllerProvider.notifier)
                 .refreshManually(),

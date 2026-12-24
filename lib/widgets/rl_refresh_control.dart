@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../core/theme/app_theme.dart';
+import 'rl_reveal_header.dart';
 
 /// Pull-to-refresh, painted in the app's own palette instead of the stock
 /// Material/Cupertino spinner.
@@ -26,9 +27,18 @@ import '../core/theme/app_theme.dart';
 /// visual bug, it never fires at all. iOS already bounces by default, so
 /// this is only invisible there.
 class RlRefreshControl extends StatelessWidget {
-  const RlRefreshControl({required this.onRefresh, super.key});
+  const RlRefreshControl({
+    required this.onRefresh,
+    this.topInset = 0,
+    super.key,
+  });
 
   final Future<void> Function() onRefresh;
+
+  /// Height of anything laid over the top of the list, such as
+  /// [RlRevealHeader]'s controls. The arc is drawn this much lower so it opens
+  /// beneath them; the list itself moves exactly as it would without it.
+  final double topInset;
 
   @override
   Widget build(BuildContext context) {
@@ -42,10 +52,13 @@ class RlRefreshControl extends StatelessWidget {
             double refreshTriggerPullDistance,
             double refreshIndicatorExtent,
           ) {
-            return _RefreshArc(
-              refreshState: refreshState,
-              pulledExtent: pulledExtent,
-              refreshTriggerPullDistance: refreshTriggerPullDistance,
+            return Transform.translate(
+              offset: Offset(0, topInset),
+              child: _RefreshArc(
+                refreshState: refreshState,
+                pulledExtent: pulledExtent,
+                refreshTriggerPullDistance: refreshTriggerPullDistance,
+              ),
             );
           },
     );

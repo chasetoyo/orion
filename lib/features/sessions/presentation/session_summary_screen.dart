@@ -447,11 +447,15 @@ class _Heading extends StatelessWidget {
     final DateTime? started = session.startedAt;
     // A free drive has no layout; when it ran is what tells one from another.
     final String? layout = session.isFreeDrive
-        ? _timeRange(session, strings)
+        ? _timeRange(
+            session,
+            strings,
+            use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
+          )
         : session.configName;
     final String? date = started == null
         ? null
-        : DateFormatting.dayOfWeekDate(started.toLocal(), strings.localeName);
+        : DateFormatting.sessionDate(started.toLocal(), strings.localeName);
     final String context_ = <String>[?date, ?layout].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,13 +483,25 @@ class _Heading extends StatelessWidget {
   }
 }
 
-String? _timeRange(StoredSession session, AppStrings strings) {
+String? _timeRange(
+  StoredSession session,
+  AppStrings strings, {
+  required bool use24Hour,
+}) {
   final DateTime? start = session.startedAt;
   final DateTime? end = session.endedAt;
   if (start == null || end == null) return null;
   return strings.freeDriveTimeRange(
-    DateFormatting.clockTime(start.toLocal(), strings.localeName),
-    DateFormatting.clockTime(end.toLocal(), strings.localeName),
+    DateFormatting.clockTime(
+      start.toLocal(),
+      strings.localeName,
+      use24Hour: use24Hour,
+    ),
+    DateFormatting.clockTime(
+      end.toLocal(),
+      strings.localeName,
+      use24Hour: use24Hour,
+    ),
   );
 }
 

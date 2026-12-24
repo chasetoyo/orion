@@ -1057,12 +1057,6 @@ abstract class AppStrings {
   /// **'Track name (Z–A)'**
   String get sessionsSortTrackNameDescending;
 
-  /// No description provided for @sessionsShowSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Show'**
-  String get sessionsShowSection;
-
   /// No description provided for @sessionsPersonalBestsOnly.
   ///
   /// In en, this message translates to:
@@ -1075,11 +1069,11 @@ abstract class AppStrings {
   /// **'Personal best'**
   String get sessionsPersonalBest;
 
-  /// No description provided for @sessionsDateRangeSection.
+  /// No description provided for @sessionsFilterSection.
   ///
   /// In en, this message translates to:
-  /// **'Date'**
-  String get sessionsDateRangeSection;
+  /// **'Filter by'**
+  String get sessionsFilterSection;
 
   /// No description provided for @sessionsDateRangeAny.
   ///

@@ -24,6 +24,7 @@ import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
+import '../application/playback_view_controller.dart';
 import '../application/session_delta_controller.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/lap_line_painter.dart';
@@ -80,8 +81,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   List<GeoPoint> _positions = const <GeoPoint>[];
   Duration _realTime = Duration.zero;
   double _speed = playbackSpeeds.first;
-  bool _onMap = false;
-  bool _following = false;
+
+  /// The driver dragged the map off the car. Lasts for this replay only: a
+  /// look around is not a change of the saved preference.
+  bool _letGo = false;
 
   @override
   void dispose() {
@@ -129,6 +132,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
     _controller = AnimationController(vsync: this, duration: _realTime)
       ..forward();
+  }
+
+  void _setFollowing(bool following) {
+    setState(() => _letGo = false);
+    ref.read(playbackViewProvider.notifier).setFollowing(following: following);
   }
 
   void _togglePlayback() {
@@ -228,6 +236,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }) {
     final AnimationController? controller = _controller;
     if (controller == null) return const SizedBox.shrink();
+    final PlaybackView view = ref.watch(playbackViewProvider);
+    final bool following = view.following && !_letGo;
 
     return AnimatedBuilder(
       animation: controller,
@@ -335,10 +345,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           ),
                           child: PlaybackGroundMap(
                             positions: _positions,
-                            showTiles: _onMap,
-                            follow: _following ? car : null,
+                            showTiles: view.onMap,
+                            follow: following ? car : null,
                             onFollowReleased: () =>
-                                setState(() => _following = false),
+                                setState(() => _letGo = true),
                             painterFor: linePainter,
                           ),
                         ),
@@ -348,15 +358,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           child: Row(
                             children: <Widget>[
                               PlaybackFollowToggle(
-                                following: _following,
-                                onChanged: (bool following) =>
-                                    setState(() => _following = following),
+                                following: following,
+                                onChanged: _setFollowing,
                               ),
                               const SizedBox(width: AppSpacing.sm),
                               PlaybackMapToggle(
-                                onMap: _onMap,
-                                onChanged: (bool onMap) =>
-                                    setState(() => _onMap = onMap),
+                                onMap: view.onMap,
+                                onChanged: (bool onMap) => ref
+                                    .read(playbackViewProvider.notifier)
+                                    .setOnMap(onMap: onMap),
                               ),
                             ],
                           ),

@@ -6,6 +6,7 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/sessions_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
 import 'package:orion/features/shell/presentation/widgets/tab_header.dart';
 import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -17,6 +18,7 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_list_row.dart';
+import 'package:orion/widgets/rl_refresh_control.dart';
 import 'package:orion/widgets/rl_score_chip.dart';
 import 'package:orion/widgets/rl_search_field.dart';
 import 'package:orion/widgets/rl_sheet.dart';
@@ -24,6 +26,7 @@ import 'package:orion/widgets/rl_sheet.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
+import '../support/session_fixtures.dart';
 
 StoredSessionSummary _summary({int? bestLapMs, double? scoreOverall}) {
   return StoredSessionSummary(bestLapMs: bestLapMs, scoreOverall: scoreOverall);
@@ -257,6 +260,65 @@ void main() {
       expect(find.text('Free drive'), findsOneWidget);
       expect(find.text('Scoring…'), findsNothing);
       expect(find.byType(RlScoreChip), findsNothing);
+    });
+
+    testWidgets('a free drive draws its route, not the undriven ring', (
+      WidgetTester tester,
+    ) async {
+      _tall(tester);
+      await tester.pumpWidget(
+        _host(
+          http: ScriptedHttpService(
+            <Object?>[
+              <String, Object?>{'sessions': <Object?>[]},
+            ],
+            routes: <String, Object?>{'/analysis/trace': driveTraceJson()},
+          ),
+          sessions: <StoredSession>[
+            storedSession(
+              id: 'free-drive-session',
+              trackName: null,
+              configName: null,
+              startedAt: DateTime(2026, 12, 23, 12),
+              sessionType: SessionType.freeDrive,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DriveRouteMark), findsOneWidget);
+      expect(find.byType(TrackLayoutMark), findsNothing);
+      // The month heading carries the rest of the date.
+      expect(find.text('23\u00a0Dec'), findsOneWidget);
+    });
+
+    testWidgets('the refresh arc opens below the search field', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+      final Rect search = tester.getRect(find.byType(RlSearchField));
+
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(find.byType(CustomScrollView)),
+      );
+      for (int i = 0; i < 4; i++) {
+        await gesture.moveBy(const Offset(0, 40));
+        await tester.pump();
+      }
+
+      final Rect arc = tester.getRect(
+        find.descendant(
+          of: find.byType(RlRefreshControl),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      expect(arc.top, greaterThanOrEqualTo(search.bottom));
+      expect(tester.getRect(find.byType(RlSearchField)), search);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the score chip is the accent until the score needs work', (

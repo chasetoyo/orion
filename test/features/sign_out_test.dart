@@ -7,6 +7,7 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/theme_controller.dart';
 import 'package:orion/features/auth/application/sign_out_controller.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
+import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/settings/application/units_controller.dart';
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -80,6 +81,7 @@ void main() {
     await prefs.setString('tracks.lastSyncedAt', '2026-08-01T00:00:00Z');
     await prefs.setString(ThemeModeController.storageKey, 'dark');
     await prefs.setString(UnitsController.storageKey, 'metric');
+    await prefs.setBool(PlaybackViewController.onMapKey, value: false);
     photos.photosByUser['uid-1'] = '/tmp/uid-1.jpg';
   }
 
@@ -112,6 +114,7 @@ void main() {
 
     expect(prefs.getString(ThemeModeController.storageKey), 'dark');
     expect(prefs.getString(UnitsController.storageKey), 'metric');
+    expect(prefs.getBool(PlaybackViewController.onMapKey), isFalse);
   });
 
   test('takes a preference no one remembered to name', () async {

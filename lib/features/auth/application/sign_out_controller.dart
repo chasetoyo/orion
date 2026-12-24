@@ -18,6 +18,7 @@ import '../../devices/application/manual_disconnects.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
 import '../../lap_timer/application/session_recorder.dart';
 import '../../sessions/application/playback_channels_controller.dart';
+import '../../sessions/application/playback_view_controller.dart';
 import '../../sessions/application/session_sync_controller.dart';
 import '../../sessions/application/sessions_providers.dart';
 import '../../settings/application/units_controller.dart';
@@ -43,7 +44,7 @@ import '../../tracks/application/tracks_providers.dart';
 ///   so a *different* account signing in on the same phone would upload it.
 ///   Deleting a drive to close that hole is the worse trade; stamping the
 ///   recording with the account that made it is the right fix when it comes.
-/// * **Theme, colors and units.** They describe the phone in the cradle, not the
+/// * **Theme, colors, units and the replay's map view.** They describe the phone in the cradle, not the
 ///   account that was signed into it. Everything else in [KeyValueStore] goes.
 class SignOutController extends Notifier<bool> {
   /// The preferences a sign-out leaves behind. Everything else is account
@@ -53,6 +54,8 @@ class SignOutController extends Notifier<bool> {
     ThemeModeController.storageKey,
     UnitsController.storageKey,
     ColorSafeController.storageKey,
+    PlaybackViewController.onMapKey,
+    PlaybackViewController.followingKey,
   };
 
   /// Whether a sign-out is running. Every entry point reads it to refuse a
