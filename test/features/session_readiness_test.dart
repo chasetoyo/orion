@@ -185,7 +185,7 @@ void main() {
       expect(_resolve(location: null).gps.state, ReadySlotState.connecting);
     });
 
-    test('the phone override stands a paired RaceBox down', () {
+    test('choosing the phone stands a paired RaceBox down', () {
       final ReadySlot gps = _resolve(raceBoxId: 'rb-1', usePhoneGps: true).gps;
       expect(gps.state, ReadySlotState.ready);
       expect(gps.usesPhone, isTrue);

@@ -2389,6 +2389,18 @@ abstract class AppStrings {
   /// **'25 Hz'**
   String get gpsSourceRaceBoxRate;
 
+  /// Under the name of the GPS receiver sessions record from.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} · In use'**
+  String gpsSourceInUse(String rate);
+
+  /// Button that makes a receiver the one sessions record from.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {name}'**
+  String gpsSourceUse(String name);
+
   /// No description provided for @gpsStatusAcquiring.
   ///
   /// In en, this message translates to:

@@ -10,8 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// within the second by whichever of them saw the link go first. The device
 /// dropped and came straight back, and there was no way to say otherwise.
 ///
-/// **Deliberately not persisted**, and for the same reason
-/// `phoneGpsOverrideProvider` is not: the reasons a driver disconnects — moving
+/// **Deliberately not persisted**: the reasons a driver disconnects — moving
 /// the logger to another car, saving its charge between sessions, quieting one
 /// that is misbehaving — last the afternoon, and a relaunch is a clear enough
 /// statement of fresh intent.

@@ -591,6 +591,16 @@
   "gpsSourceNoRaceBoxBody": "Pair one to improve GPS accuracy.",
   "gpsSourcePhoneRate": "1 Hz",
   "gpsSourceRaceBoxRate": "25 Hz",
+  "gpsSourceInUse": "{rate} · In use",
+  "@gpsSourceInUse": {
+    "description": "Under the name of the GPS receiver sessions record from.",
+    "placeholders": { "rate": { "type": "String" } }
+  },
+  "gpsSourceUse": "Use {name}",
+  "@gpsSourceUse": {
+    "description": "Button that makes a receiver the one sessions record from.",
+    "placeholders": { "name": { "type": "String" } }
+  },
   "gpsStatusAcquiring": "Acquiring",
   "gpsStatusWeakFix": "Weak fix",
   "gpsStatusNotConnected": "Not connected",

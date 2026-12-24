@@ -48,7 +48,7 @@ class RlOptionTile extends StatelessWidget {
       // on top of that reads as the tile going out rather than lighting up.
       darkenOnPress: false,
       highlight: palette.ink.withValues(alpha: 0.05),
-      semanticLabel: label,
+      semanticLabel: detail == null ? label : '$label, $detail',
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(

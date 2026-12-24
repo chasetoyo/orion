@@ -1303,6 +1303,16 @@ class AppStringsEn extends AppStrings {
   String get gpsSourceRaceBoxRate => '25 Hz';
 
   @override
+  String gpsSourceInUse(String rate) {
+    return '$rate · In use';
+  }
+
+  @override
+  String gpsSourceUse(String name) {
+    return 'Use $name';
+  }
+
+  @override
   String get gpsStatusAcquiring => 'Acquiring';
 
   @override

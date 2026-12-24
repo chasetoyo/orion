@@ -13,6 +13,7 @@ import '../../../services/location/location_service.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_notice.dart';
@@ -33,35 +34,53 @@ import '../application/units_controller.dart';
 
 /// Where a session's GPS comes from, and whether that choice is a live one.
 ///
-/// Two tiles at the top, and below them the whole of whichever one is chosen.
-/// The tiles are the only thing on the page that does not change: picking a
-/// receiver takes a second and is done rarely, while "is this good enough to go
-/// out on" is the question a driver comes back to before every session, so the
-/// card answering it gets the room.
+/// Two tabs at the top, and below them the whole of whichever one is open.
+/// **Opening a tab only looks.** A receiver that is not in use carries a button
+/// that switches to it, and the tab of the one in use says so, so checking on a
+/// RaceBox can never quietly change what a session records from.
 ///
-/// Choosing the RaceBox brings the device with it — its charge, its link, and
-/// the rows that reach it, inspect it or unpair it, which is everything the
-/// devices tab used to offer for this receiver. Choosing the phone takes all of
-/// that away again, because a logger's battery is not a fact about the handset
-/// that is recording. With nothing paired the tile is still selectable, and the
-/// body becomes the offer to pair one.
+/// The RaceBox tab brings the device with it — its charge, its link, and the
+/// rows that reach it, inspect it or unpair it. With nothing paired its body
+/// becomes the offer to pair one.
 ///
-/// Everything it reads comes off [SessionReadiness], the same value the lap
-/// timer's pre-flight tile reads, because this screen is where that tile sends
-/// a driver and the two must never disagree about what ready looks like.
-class GpsSourceSettingsScreen extends ConsumerWidget {
+/// The figures come off [gpsSlotOfProvider], which for the receiver in use is
+/// the same slot the lap timer's pre-flight tile reads: this screen is where
+/// that tile sends a driver, and the two must never disagree about ready.
+class GpsSourceSettingsScreen extends ConsumerStatefulWidget {
   const GpsSourceSettingsScreen({super.key});
 
   static Route<void> route() =>
       MaterialPageRoute<void>(builder: (_) => const GpsSourceSettingsScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GpsSourceSettingsScreen> createState() =>
+      _GpsSourceSettingsScreenState();
+}
+
+class _GpsSourceSettingsScreenState
+    extends ConsumerState<GpsSourceSettingsScreen> {
+  /// The tab the driver opened, or null to stay on the receiver in use.
+  GpsSourcePreference? _opened;
+
+  /// Choosing the phone is the one place location permission is asked for as a
+  /// direct result of a driver's decision, rather than discovered later on a
+  /// blocked pre-flight tile.
+  Future<void> _use(GpsSourcePreference source) async {
+    await ref.read(gpsSourcePreferenceProvider.notifier).set(source);
+    if (source != GpsSourcePreference.phone || !mounted) return;
+
+    final LocationService service = ref.read(locationServiceProvider);
+    final LocationAvailability availability = await service.availability();
+    if (availability.isRequestable) await service.request();
+    if (mounted) ref.invalidate(locationAvailabilityProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final GpsSourcePreference preference = ref.watch(
-      gpsSourcePreferenceProvider,
-    );
-    final ReadySlot gps = ref.watch(sessionReadinessProvider).gps;
+    final GpsSourcePreference inUse = ref.watch(gpsSourceInUseProvider);
+    final GpsSourcePreference opened = _opened ?? inUse;
+    final ReadySlot gps = ref.watch(gpsSlotOfProvider(opened));
     final bool paired = ref.watch(pairedRaceBoxProvider) != null;
 
     // Held for the screen's lifetime, not the RaceBox tab's. The device list is
@@ -76,17 +95,21 @@ class GpsSourceSettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.gutter,
-            AppSpacing.xs,
+            AppSpacing.section,
             AppSpacing.gutter,
             AppSpacing.xxl,
           ),
           children: <Widget>[
-            _SourceTiles(preference: preference, paired: paired),
-            // Everything below the tiles belongs to the source above them. A
-            // RaceBox's charge and its Remove button have no business on screen
-            // while the phone is the thing recording, and the phone's
-            // permission notice has none while the logger is.
-            if (preference == GpsSourcePreference.raceBox && !paired)
+            _SourceTabs(
+              opened: opened,
+              inUse: inUse,
+              paired: paired,
+              onOpen: (GpsSourcePreference source) =>
+                  setState(() => _opened = source),
+            ),
+            // Everything below the tabs belongs to the open one: a RaceBox's
+            // Remove button has no business under the phone's figures.
+            if (opened == GpsSourcePreference.raceBox && !paired)
               const _NoRaceBox()
             else ...<Widget>[
               // The notice sits directly under the choice it is about, and
@@ -95,7 +118,21 @@ class GpsSourceSettingsScreen extends ConsumerWidget {
               _LocationBlockerNotice(gps: gps),
               const SizedBox(height: AppSpacing.xl),
               _LiveCard(gps: gps),
-              if (preference == GpsSourcePreference.raceBox) ...<Widget>[
+              if (opened != inUse) ...<Widget>[
+                const SizedBox(height: AppSpacing.xl),
+                RlButton(
+                  label: opened == GpsSourcePreference.phone
+                      ? strings.timerPhoneGpsConfirm
+                      : strings.gpsSourceUse(
+                          DeviceCard.typeLabel(
+                            strings,
+                            ApiDeviceType.raceBoxMini,
+                          ),
+                        ),
+                  onPressed: () => _use(opened),
+                ),
+              ],
+              if (opened == GpsSourcePreference.raceBox) ...<Widget>[
                 const SizedBox(height: AppSpacing.xl),
                 const PairedDeviceActions(type: ApiDeviceType.raceBoxMini),
               ],
@@ -107,32 +144,26 @@ class GpsSourceSettingsScreen extends ConsumerWidget {
   }
 }
 
-/// The choice itself: two tiles, side by side, the whole of each one a target.
-class _SourceTiles extends ConsumerWidget {
-  const _SourceTiles({required this.preference, required this.paired});
+/// One tab per receiver, side by side, with the one in use marked.
+class _SourceTabs extends StatelessWidget {
+  const _SourceTabs({
+    required this.opened,
+    required this.inUse,
+    required this.paired,
+    required this.onOpen,
+  });
 
-  final GpsSourcePreference preference;
+  final GpsSourcePreference opened;
+  final GpsSourcePreference inUse;
   final bool paired;
-
-  /// Choosing the phone is the one place location permission is asked for as a
-  /// direct result of a driver's decision, rather than discovered later on a
-  /// blocked pre-flight tile.
-  Future<void> _selectPhone(WidgetRef ref) async {
-    await ref
-        .read(gpsSourcePreferenceProvider.notifier)
-        .set(GpsSourcePreference.phone);
-
-    final LocationService service = ref.read(locationServiceProvider);
-    final LocationAvailability availability = await service.availability();
-    if (availability.isRequestable) {
-      await service.request();
-    }
-    ref.invalidate(locationAvailabilityProvider);
-  }
+  final ValueChanged<GpsSourcePreference> onOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
+
+    String detail(GpsSourcePreference source, String rate) =>
+        source == inUse ? strings.gpsSourceInUse(rate) : rate;
 
     return IntrinsicHeight(
       child: Row(
@@ -142,9 +173,12 @@ class _SourceTiles extends ConsumerWidget {
             child: RlOptionTile(
               icon: Icons.smartphone_rounded,
               label: strings.timerReadyPhoneGps,
-              detail: strings.gpsSourcePhoneRate,
-              selected: preference == GpsSourcePreference.phone,
-              onTap: () => _selectPhone(ref),
+              detail: detail(
+                GpsSourcePreference.phone,
+                strings.gpsSourcePhoneRate,
+              ),
+              selected: opened == GpsSourcePreference.phone,
+              onTap: () => onOpen(GpsSourcePreference.phone),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -153,20 +187,15 @@ class _SourceTiles extends ConsumerWidget {
               icon: Icons.satellite_alt_rounded,
               label: DeviceCard.typeLabel(strings, ApiDeviceType.raceBoxMini),
               // The rate is a promise about data that will arrive; with
-              // nothing paired there is no device to make it, so the tile
-              // says what is actually true instead.
+              // nothing paired there is no device to make it.
               detail: paired
-                  ? strings.gpsSourceRaceBoxRate
+                  ? detail(
+                      GpsSourcePreference.raceBox,
+                      strings.gpsSourceRaceBoxRate,
+                    )
                   : strings.timerReadyNotPaired,
-              selected: preference == GpsSourcePreference.raceBox,
-              // Selectable with nothing paired, which used to be forbidden. The
-              // tile is a question about what a driver wants to record from,
-              // and "the logger I am about to pair" is a real answer — the body
-              // below then offers the pairing rather than the tile swallowing
-              // the tap and doing nothing.
-              onTap: () => ref
-                  .read(gpsSourcePreferenceProvider.notifier)
-                  .set(GpsSourcePreference.raceBox),
+              selected: opened == GpsSourcePreference.raceBox,
+              onTap: () => onOpen(GpsSourcePreference.raceBox),
             ),
           ),
         ],

@@ -4,6 +4,8 @@ import '../../../core/units/position_fix.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/device_link.dart';
+import '../../../services/location/location_providers.dart';
+import '../../../services/location/location_service.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import 'lap_timer_state.dart';
@@ -50,27 +52,53 @@ import 'session_recorder.dart';
 /// stream ended — and `whenOrNull(data: ...)` in `session_readiness.dart` kept
 /// answering with the fix that was live right before the disconnect, forever.
 final AutoDisposeStreamProvider<PositionFix> gpsPreviewProvider =
-    StreamProvider.autoDispose<PositionFix>((Ref ref) {
-      final LapTimerPhase phase = ref.watch(
-        sessionRecorderProvider.select((LapTimerState state) => state.phase),
-      );
-      if (phase.isRecording) return const Stream<PositionFix>.empty();
+    StreamProvider.autoDispose<PositionFix>(
+      (Ref ref) => _fixes(ref, ref.watch(activeRaceBoxIdProvider)),
+      name: 'gpsPreview',
+    );
 
-      final String? raceBoxId = ref.watch(activeRaceBoxIdProvider);
-      if (raceBoxId != null) {
-        final DeviceLinkState? link = ref.watch(
-          deviceLinkStatesProvider.select(
-            (AsyncValue<Map<String, DeviceLinkState>> links) =>
-                links.valueOrNull?[raceBoxId],
-          ),
-        );
-        if (link != DeviceLinkState.connected) {
-          return const Stream<PositionFix>.empty();
-        }
-      }
+/// The same, for the receiver a session would *not* use, so the GPS screen can
+/// show what it would get before the driver switches to it.
+final AutoDisposeStreamProviderFamily<PositionFix, GpsSourcePreference>
+gpsPreviewOfProvider = StreamProvider.autoDispose
+    .family<PositionFix, GpsSourcePreference>(
+      (Ref ref, GpsSourcePreference source) => _fixes(ref, switch (source) {
+        GpsSourcePreference.phone => null,
+        GpsSourcePreference.raceBox => ref.watch(pairedRaceBoxProvider),
+      }),
+      name: 'gpsPreviewOf',
+    );
 
-      return ref.watch(telemetrySourceProvider).watch();
-    }, name: 'gpsPreview');
+Stream<PositionFix> _fixes(Ref ref, String? raceBoxId) {
+  final LapTimerPhase phase = ref.watch(
+    sessionRecorderProvider.select((LapTimerState state) => state.phase),
+  );
+  if (phase.isRecording) return const Stream<PositionFix>.empty();
+
+  if (raceBoxId != null) {
+    final DeviceLinkState? link = ref.watch(
+      deviceLinkStatesProvider.select(
+        (AsyncValue<Map<String, DeviceLinkState>> links) =>
+            links.valueOrNull?[raceBoxId],
+      ),
+    );
+    if (link != DeviceLinkState.connected) {
+      return const Stream<PositionFix>.empty();
+    }
+  } else {
+    // Watched so that granting permission asks again: a position stream opened
+    // without it fails once and never recovers.
+    final bool? granted = ref.watch(
+      locationAvailabilityProvider.select(
+        (AsyncValue<LocationAvailability> location) =>
+            location.valueOrNull?.isGranted,
+      ),
+    );
+    if (granted == false) return const Stream<PositionFix>.empty();
+  }
+
+  return ref.watch(telemetrySourceForProvider(raceBoxId)).watch();
+}
 
 /// The kind of source the preview is coming from, so a tile can say whether it
 /// is describing a logger or the handset.

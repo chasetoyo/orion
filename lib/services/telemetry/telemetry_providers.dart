@@ -46,40 +46,14 @@ final Provider<String?> pairedRaceBoxProvider = Provider<String?>((Ref ref) {
   return id == null || id.isEmpty ? null : id;
 }, name: 'pairedRaceBox');
 
-/// Records from the phone even though a RaceBox is paired.
-///
-/// The driver's escape hatch, not a preference: a logger that is flat, asleep
-/// or left in the other car would otherwise block every session behind hardware
-/// that is not going to answer today. Deliberately **not persisted** — the
-/// choice is about this afternoon, and a phone that quietly kept recording at
-/// 1 Hz next weekend because of a decision made a month ago would be far worse
-/// than asking again.
-///
-/// Resets whenever the paired logger changes, since pairing a different device
-/// is a fresh decision about a different piece of hardware.
-class PhoneGpsOverride extends Notifier<bool> {
-  @override
-  bool build() {
-    ref.watch(pairedRaceBoxProvider);
-    return false;
-  }
-
-  void set({required bool value}) {
-    if (value == state) return;
-    state = value;
-  }
-}
-
-final NotifierProvider<PhoneGpsOverride, bool> phoneGpsOverrideProvider =
-    NotifierProvider<PhoneGpsOverride, bool>(
-      PhoneGpsOverride.new,
-      name: 'phoneGpsOverride',
-    );
-
 /// Where the driver's standing GPS source choice is remembered.
 const String gpsSourcePreferenceKey = 'devices.gpsSourcePreference';
 
 /// The driver's persisted choice between the phone and a paired RaceBox.
+///
+/// **The only say in which receiver is used.** The start sheet's "Use phone
+/// GPS" writes this too. It used to set a separate override that outranked
+/// this one, so choosing the RaceBox again changed nothing.
 ///
 /// With nothing ever chosen it follows the hardware: the logger if one is
 /// paired — every driver who already had a RaceBox before this preference
@@ -122,30 +96,32 @@ gpsSourcePreferenceProvider =
     );
 
 /// The RaceBox [telemetrySourceProvider] would actually hand a session, or
-/// null while the phone is covering GPS — pairing cleared or the driver's own
-/// override.
+/// null while the phone is covering GPS: nothing paired, or the driver
+/// chose the phone.
 ///
 /// Split out so [gpsPreviewProvider] can watch the same hardware id
 /// [telemetrySourceProvider] resolved to without duplicating the
-/// pairing/override rule in a second place.
+/// pairing/preference rule in a second place.
 final Provider<String?> activeRaceBoxIdProvider = Provider<String?>((Ref ref) {
-  if (ref.watch(phoneGpsOverrideProvider)) return null;
   if (ref.watch(gpsSourcePreferenceProvider) != GpsSourcePreference.raceBox) {
     return null;
   }
   return ref.watch(pairedRaceBoxProvider);
 }, name: 'activeRaceBoxId');
 
-/// The source the next session will record from.
-///
-/// **A RaceBox if one is paired, the phone otherwise.** No merging and no
-/// mid-session switching: the two differ by 25× in rate and by measured
-/// versus differentiated load, so a file stitched from both would carry two
-/// incompatible halves with nothing to distinguish them.
-final Provider<TelemetrySource> telemetrySourceProvider =
-    Provider<TelemetrySource>((Ref ref) {
-      final String? raceBox = ref.watch(activeRaceBoxIdProvider);
+/// The receiver the next session will record from, as a choice to compare
+/// against: the preference, corrected for a RaceBox nobody has paired.
+final Provider<GpsSourcePreference> gpsSourceInUseProvider =
+    Provider<GpsSourcePreference>(
+      (Ref ref) => ref.watch(activeRaceBoxIdProvider) == null
+          ? GpsSourcePreference.phone
+          : GpsSourcePreference.raceBox,
+      name: 'gpsSourceInUse',
+    );
 
+/// The source behind one RaceBox, or the phone for null.
+final ProviderFamily<TelemetrySource, String?> telemetrySourceForProvider =
+    Provider.family<TelemetrySource, String?>((Ref ref, String? raceBox) {
       if (raceBox == null) {
         return PhoneTelemetrySource(ref.watch(locationServiceProvider));
       }
@@ -153,4 +129,18 @@ final Provider<TelemetrySource> telemetrySourceProvider =
         bluetooth: ref.watch(bluetoothServiceProvider),
         hardwareId: raceBox,
       );
-    }, name: 'telemetrySource');
+    }, name: 'telemetrySourceFor');
+
+/// The source the next session will record from.
+///
+/// **A RaceBox if one is paired and chosen, the phone otherwise.** No merging and no
+/// mid-session switching: the two differ by 25× in rate and by measured
+/// versus differentiated load, so a file stitched from both would carry two
+/// incompatible halves with nothing to distinguish them.
+final Provider<TelemetrySource> telemetrySourceProvider =
+    Provider<TelemetrySource>(
+      (Ref ref) => ref.watch(
+        telemetrySourceForProvider(ref.watch(activeRaceBoxIdProvider)),
+      ),
+      name: 'telemetrySource',
+    );

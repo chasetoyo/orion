@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,13 +47,15 @@ Widget _host({
   bool raceBoxUnreachable = false,
   LocationAvailability availability = LocationAvailability.grantedAlways,
   PositionFix? fix,
+  List<PositionFix> raceBoxFixes = const <PositionFix>[],
 }) {
   final InMemoryKeyValueStore store = InMemoryKeyValueStore();
   if (pairedRaceBox != null) {
     store.setString(pairedRaceBoxKey, pairedRaceBox);
   }
 
-  final FakeBluetoothService bluetooth = FakeBluetoothService();
+  final FakeBluetoothService bluetooth = FakeBluetoothService()
+    ..raceBoxFixes_ = raceBoxFixes;
   if (pairedRaceBox != null && raceBoxLink != DeviceLinkState.disconnected) {
     bluetooth.setLink(pairedRaceBox, raceBoxLink);
   }
@@ -69,7 +73,13 @@ Widget _host({
       keyValueStoreProvider.overrideWithValue(store),
       bluetoothServiceProvider.overrideWithValue(bluetooth),
       locationServiceProvider.overrideWithValue(
-        FakeLocationService(state: availability),
+        FakeLocationService(
+          state: availability,
+          // Every listener gets its own, since a tab can be opened twice.
+          fixes: Stream<PositionFix>.multi(
+            (MultiStreamController<PositionFix> c) => c.add(_fix),
+          ),
+        ),
       ),
       gpsPreviewProvider.overrideWith(
         (Ref ref) => Stream<PositionFix>.value(fix ?? _fix),
@@ -126,7 +136,7 @@ void main() {
     expect(find.text('Accuracy'), findsNothing);
   });
 
-  testWidgets('selecting the phone persists the preference', (
+  testWidgets('opening a tab only looks, and its button makes the switch', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
@@ -140,19 +150,47 @@ void main() {
       GpsSourcePreference.raceBox,
     );
 
+    expect(find.text('25 Hz · In use'), findsOneWidget);
+
     await tester.tap(find.text('Phone GPS'));
     await tester.pumpAndSettle();
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.raceBox,
+    );
+    // The phone's own reading, before anyone has switched to it.
+    expect(find.text('Connected'), findsOneWidget);
 
+    await tester.tap(find.text('Use phone GPS'));
+    await tester.pumpAndSettle();
     expect(
       container.read(gpsSourcePreferenceProvider),
       GpsSourcePreference.phone,
     );
+    expect(
+      container.read(keyValueStoreProvider).getString(gpsSourcePreferenceKey),
+      'phone',
+    );
+    expect(find.text('1 Hz · In use'), findsOneWidget);
+    expect(find.text('Use phone GPS'), findsNothing);
   });
 
-  testWidgets('selecting a paired RaceBox persists the preference', (
+  testWidgets('a RaceBox not in use shows its own fix', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_host(pairedRaceBox: 'RB-123456'));
+    await tester.pumpWidget(
+      _host(
+        pairedRaceBox: 'RB-123456',
+        raceBoxFixes: <PositionFix>[
+          PositionFix(
+            position: const GeoPoint(latitude: 39.1, longitude: -77.9),
+            timestamp: DateTime.utc(2026, 7, 20, 10),
+            accuracyM: 1,
+            satellites: 21,
+          ),
+        ],
+      ),
+    );
     await tester.pumpAndSettle();
 
     final ProviderContainer container = ProviderScope.containerOf(
@@ -163,9 +201,15 @@ void main() {
         .set(GpsSourcePreference.phone);
     await tester.pumpAndSettle();
 
+    expect(find.text('±13 ft'), findsOneWidget);
+
     await tester.tap(find.text('RaceBox Mini'));
     await tester.pumpAndSettle();
+    expect(find.text('21'), findsOneWidget);
+    expect(find.text('±13 ft'), findsNothing);
 
+    await tester.tap(find.text('Use RaceBox Mini'));
+    await tester.pumpAndSettle();
     expect(
       container.read(gpsSourcePreferenceProvider),
       GpsSourcePreference.raceBox,
