@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
@@ -52,12 +54,19 @@ class SessionRemovalController extends AutoDisposeNotifier<AppFailure?> {
             return false;
           case Ok<void>():
             await _store.deleteSession(listing.session.id);
-            // Perseus has already recomputed the personal bests inside the
-            // delete, but the views that fetch them live only refetch when
+            // Perseus has already recomputed the progress inside the
+            // delete, but the views that fetch it live only refetch when
             // this moves. Without it this device is the one that keeps showing
             // the deleted drive's best until some later sync happens to change
             // something.
             ref.read(sessionDataVersionProvider.notifier).state++;
+            // The flag has passed to another session, which only a sync can
+            // name. Not awaited: the delete itself is already done.
+            if (listing.isPersonalBest) {
+              unawaited(
+                ref.read(sessionSyncControllerProvider.notifier).sync(),
+              );
+            }
             return true;
         }
     }

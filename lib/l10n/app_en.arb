@@ -220,6 +220,9 @@
   "sessionsSortDateAscending": "Oldest first",
   "sessionsSortTrackName": "Track name (A–Z)",
   "sessionsSortTrackNameDescending": "Track name (Z–A)",
+  "sessionsShowSection": "Show",
+  "sessionsPersonalBestsOnly": "Personal bests",
+  "sessionsPersonalBest": "Personal best",
   "sessionsDateRangeSection": "Date",
   "sessionsDateRangeAny": "All time",
   "sessionsDateRangeLast7Days": "Last 7 days",
@@ -505,7 +508,6 @@
   "profileEditTitle": "Edit profile",
   "profileDetailsSection": "Details",
   "profileMeasurementsSection": "Demographics",
-  "profileDrivingSection": "Driving",
 
   "profileUsernameLabel": "Username",
   "profileUsernameHint": "How other drivers see you",
@@ -1026,32 +1028,6 @@
   "segmentsLapLabel": "Lap {number}",
   "@segmentsLapLabel": {
     "placeholders": { "number": { "type": "int" } }
-  },
-
-  "historyTitle": "Your bests",
-  "menuHistory": "Your bests",
-  "historyEmptyTitle": "No personal bests yet",
-  "historyEmptyBody": "A clean lap at any layout becomes your record there. Record a session and this fills in.",
-  "historyAchieved": "Set {date}",
-  "@historyAchieved": {
-    "placeholders": { "date": { "type": "String" } }
-  },
-  "progressTitle": "Progress",
-  "progressEmptyTitle": "Nothing to plot yet",
-  "progressEmptyBody": "Sessions with a clean lap appear here.",
-  "progressPersonalBest": "Personal best",
-  "progressImprovedBy": "{delta}s faster than your first session here",
-  "@progressImprovedBy": {
-    "placeholders": { "delta": { "type": "String" } }
-  },
-  "progressSlowerBy": "{delta}s off your first session here",
-  "@progressSlowerBy": {
-    "placeholders": { "delta": { "type": "String" } }
-  },
-  "progressSingleSession": "One session so far. A second one gives this a direction.",
-  "progressSessionCount": "{count, plural, =1{1 session} other{{count} sessions}}",
-  "@progressSessionCount": {
-    "placeholders": { "count": { "type": "int" } }
   },
 
   "ggTitle": "Grip",

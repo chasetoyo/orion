@@ -71,10 +71,11 @@ List<PositionFix> _passAt(DateTime origin, double crossesAt) {
 
 /// A closed session on this configuration, so the screen has an all-time best
 /// to offer.
-StoredSession _past(int bestLapMs) => StoredSession(
+StoredSession _past(int bestLapMs, {bool best = false}) => StoredSession(
   id: 'past-$bestLapMs',
   userId: 'user-1',
   trackConfigId: setup.trackConfigId,
+  isPersonalBest: best,
   summary: StoredSessionSummary(bestLapMs: bestLapMs),
 );
 
@@ -379,7 +380,10 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      _host(fixes, history: <StoredSession>[_past(94_120), _past(92_480)]),
+      _host(
+        fixes,
+        history: <StoredSession>[_past(94_120), _past(92_480, best: true)],
+      ),
     );
     await _settle(tester);
 
@@ -389,7 +393,7 @@ void main() {
     await tester.tap(find.text('Best lap'));
     await _settle(tester);
 
-    // The quickest of the two stored sessions, not the most recent.
+    // The session the server flagged.
     expect(find.text('Personal best'), findsOneWidget);
     expect(find.text('1:32.48'), findsOneWidget);
 

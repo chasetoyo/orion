@@ -218,6 +218,7 @@ class ApiSession {
     this.trackConfigId,
     this.status,
     this.sessionType,
+    this.isPersonalBest = false,
     this.summaryStatus,
     this.summaryAttempts,
     this.summary,
@@ -234,6 +235,7 @@ class ApiSession {
       trackConfigId: json.stringOrNull('track_config_id'),
       status: SessionStatus.fromApi(json.stringOrNull('status')),
       sessionType: SessionType.fromApi(json.stringOrNull('session_type')),
+      isPersonalBest: json.boolean('is_personal_best'),
       summaryStatus: SummaryStatus.fromApi(json.stringOrNull('summary_status')),
       summaryAttempts: json.integerOrNull('summary_attempts'),
       summary: switch (json.objectOrNull('summary')) {
@@ -277,6 +279,13 @@ class ApiSession {
   /// the column, and an unrecognised discipline reads as absent rather than
   /// throwing.
   final SessionType? sessionType;
+
+  /// Whether this is the driver's best session at its layout, in any vehicle.
+  ///
+  /// Perseus decides it: the quickest clean lap, or the earliest session when
+  /// none has one, so a layout driven once still has a best. Never worked out
+  /// here — when the flag moves, both sessions come down in the next sync.
+  final bool isPersonalBest;
 
   /// `started_at`/`created_at`/`updated_at` have no `omitempty` on the wire —
   /// they are always sent — but are modelled nullable anyway, matching the

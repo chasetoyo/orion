@@ -17,7 +17,6 @@ import '../../../../widgets/rl_chip.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
-import '../../../lap_timer/application/personal_best.dart';
 import '../../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
@@ -54,7 +53,7 @@ class SessionRow extends ConsumerWidget {
   static const double _minHeight = _markHeight + AppSpacing.sm * 2;
 
   /// The mark on a personal best, in the card's top right corner.
-  static const double _trophySize = 16;
+  static const double _starSize = 20;
 
   final SessionListing listing;
   final VoidCallback onTap;
@@ -74,11 +73,7 @@ class SessionRow extends ConsumerWidget {
     final AppPalette palette = context.palette;
     final String trackName = _title(strings);
     final bool pending = listing is PendingSessionListing;
-    final bool isPersonalBest = ref.watch(
-      personalBestSessionIdsProvider.select(
-        (Set<String> ids) => ids.contains(listing.id),
-      ),
-    );
+    final bool isPersonalBest = listing.isPersonalBest;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -156,11 +151,11 @@ class SessionRow extends ConsumerWidget {
                   top: 0,
                   right: 0,
                   child: Semantics(
-                    label: strings.progressPersonalBest,
+                    label: strings.sessionsPersonalBest,
                     child: RlGlyph(
-                      RlGlyphs.trophySolid,
-                      size: _trophySize,
-                      color: palette.inkMuted,
+                      RlGlyphs.star,
+                      size: _starSize,
+                      color: palette.accent,
                     ),
                   ),
                 ),
@@ -266,7 +261,7 @@ class _Trailing extends StatelessWidget {
   /// Absent on a pending row, and on a synced one Perseus hasn't summarised.
   final LapTime? bestLap;
 
-  /// Leaves the corner above the time free for the trophy.
+  /// Leaves the corner above the time free for the star.
   final bool isPersonalBest;
 
   @override
@@ -295,7 +290,7 @@ class _Trailing extends StatelessWidget {
     if (!isPersonalBest) return figures;
     return Padding(
       padding: const EdgeInsets.only(
-        top: SessionRow._trophySize + AppSpacing.xxs,
+        top: SessionRow._starSize + AppSpacing.xxs,
       ),
       child: figures,
     );

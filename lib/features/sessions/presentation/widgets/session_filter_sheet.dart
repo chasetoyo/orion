@@ -90,6 +90,17 @@ class _SessionFilterSheet extends ConsumerWidget {
           ],
         ),
         RlSheetSection(
+          label: strings.sessionsShowSection,
+          children: <Widget>[
+            RlChip(
+              label: strings.sessionsPersonalBestsOnly,
+              icon: Icons.emoji_events_outlined,
+              selected: filters.personalBestsOnly,
+              onTap: controller.togglePersonalBestsOnly,
+            ),
+          ],
+        ),
+        RlSheetSection(
           label: strings.sessionsDateRangeSection,
           children: <Widget>[
             Wrap(

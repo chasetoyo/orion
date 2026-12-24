@@ -71,6 +71,10 @@ class SessionFiltersController extends Notifier<SessionFilters> {
     await _prefs.setString(_sortKey, sort.name);
   }
 
+  void togglePersonalBestsOnly() {
+    state = state.copyWith(personalBestsOnly: !state.personalBestsOnly);
+  }
+
   /// A preset from the sheet's chip row. Picking anything other than
   /// [SessionDateRange.custom] drops whatever custom bounds were set — they'd
   /// otherwise linger, inert, until custom was picked again.
@@ -81,6 +85,7 @@ class SessionFiltersController extends Notifier<SessionFilters> {
       range: range,
       from: range == SessionDateRange.custom ? state.from : null,
       to: range == SessionDateRange.custom ? state.to : null,
+      personalBestsOnly: state.personalBestsOnly,
       sort: state.sort,
     );
   }
@@ -94,6 +99,7 @@ class SessionFiltersController extends Notifier<SessionFilters> {
       range: SessionDateRange.custom,
       from: from,
       to: to,
+      personalBestsOnly: state.personalBestsOnly,
       sort: state.sort,
     );
   }

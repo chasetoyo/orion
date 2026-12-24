@@ -21,6 +21,7 @@ Map<String, Object?> sessionJson({
   String status = 'closed',
   String? summaryStatus,
   int? summaryAttempts,
+  bool isPersonalBest = false,
   Map<String, Object?>? summary,
   DateTime? startedAt,
   DateTime? endedAt,
@@ -32,6 +33,7 @@ Map<String, Object?> sessionJson({
     'user_id': 'user-1',
     'track_config_id': ?trackConfigId,
     'status': status,
+    'is_personal_best': isPersonalBest,
     'summary_status': summaryStatus ?? (summary == null ? 'pending' : 'ready'),
     'summary_attempts': summaryAttempts ?? 0,
     'summary': ?summary,
@@ -474,30 +476,6 @@ Map<String, Object?> driveMultiTraceJson({
           'values': <double?>[for (final String id in channels) series[id]![i]],
         },
     ],
-  };
-}
-
-/// One personal best, with the names joined in the way `/me/bests` sends them.
-Map<String, Object?> personalBestJson({
-  String id = 'pb-1',
-  bool withVehicle = true,
-}) {
-  return <String, Object?>{
-    'id': id,
-    'user_id': 'user-1',
-    'track_config_id': trackConfigId,
-    if (withVehicle) ...<String, Object?>{
-      'vehicle_id': 'vehicle-1',
-      'vehicle_name': 'Miata',
-    },
-    'lap_id': 'lap-7',
-    'session_id': sessionId,
-    'duration_ms': 88_412,
-    'lap_number': 7,
-    'achieved_at': DateTime.utc(2026, 8, 14, 15, 2).toIso8601String(),
-    'track_id': 'track-1',
-    'track_name': 'Summit Point',
-    'config_name': 'Main Circuit',
   };
 }
 

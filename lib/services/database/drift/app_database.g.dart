@@ -1572,6 +1572,21 @@ class $SessionRowsTable extends SessionRows
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isPersonalBestMeta = const VerificationMeta(
+    'isPersonalBest',
+  );
+  @override
+  late final GeneratedColumn<bool> isPersonalBest = GeneratedColumn<bool>(
+    'is_personal_best',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_personal_best" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _summaryStatusMeta = const VerificationMeta(
     'summaryStatus',
   );
@@ -1645,6 +1660,7 @@ class $SessionRowsTable extends SessionRows
     trackConfigId,
     status,
     sessionType,
+    isPersonalBest,
     summaryStatus,
     summaryAttempts,
     startedAt,
@@ -1698,6 +1714,15 @@ class $SessionRowsTable extends SessionRows
         sessionType.isAcceptableOrUnknown(
           data['session_type']!,
           _sessionTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_personal_best')) {
+      context.handle(
+        _isPersonalBestMeta,
+        isPersonalBest.isAcceptableOrUnknown(
+          data['is_personal_best']!,
+          _isPersonalBestMeta,
         ),
       );
     }
@@ -1772,6 +1797,10 @@ class $SessionRowsTable extends SessionRows
         DriftSqlType.string,
         data['${effectivePrefix}session_type'],
       ),
+      isPersonalBest: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_personal_best'],
+      )!,
       summaryStatus: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}summary_status'],
@@ -1824,6 +1853,10 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   /// before Perseus grew the column has none, and the next full sync fills it.
   final String? sessionType;
 
+  /// The server's flag for the best session at its layout — see
+  /// `ApiSession.isPersonalBest`.
+  final bool isPersonalBest;
+
   /// `pending` / `processing` / `ready` / `failed`, denormalised for the same
   /// reason as [status]. This is what separates a session whose analysis is on
   /// its way from one that has none and never will — an absent summary alone
@@ -1846,6 +1879,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     this.trackConfigId,
     this.status,
     this.sessionType,
+    required this.isPersonalBest,
     this.summaryStatus,
     this.summaryAttempts,
     this.startedAt,
@@ -1867,6 +1901,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     if (!nullToAbsent || sessionType != null) {
       map['session_type'] = Variable<String>(sessionType);
     }
+    map['is_personal_best'] = Variable<bool>(isPersonalBest);
     if (!nullToAbsent || summaryStatus != null) {
       map['summary_status'] = Variable<String>(summaryStatus);
     }
@@ -1901,6 +1936,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       sessionType: sessionType == null && nullToAbsent
           ? const Value.absent()
           : Value(sessionType),
+      isPersonalBest: Value(isPersonalBest),
       summaryStatus: summaryStatus == null && nullToAbsent
           ? const Value.absent()
           : Value(summaryStatus),
@@ -1933,6 +1969,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       trackConfigId: serializer.fromJson<String?>(json['trackConfigId']),
       status: serializer.fromJson<String?>(json['status']),
       sessionType: serializer.fromJson<String?>(json['sessionType']),
+      isPersonalBest: serializer.fromJson<bool>(json['isPersonalBest']),
       summaryStatus: serializer.fromJson<String?>(json['summaryStatus']),
       summaryAttempts: serializer.fromJson<int?>(json['summaryAttempts']),
       startedAt: serializer.fromJson<DateTime?>(json['startedAt']),
@@ -1950,6 +1987,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       'trackConfigId': serializer.toJson<String?>(trackConfigId),
       'status': serializer.toJson<String?>(status),
       'sessionType': serializer.toJson<String?>(sessionType),
+      'isPersonalBest': serializer.toJson<bool>(isPersonalBest),
       'summaryStatus': serializer.toJson<String?>(summaryStatus),
       'summaryAttempts': serializer.toJson<int?>(summaryAttempts),
       'startedAt': serializer.toJson<DateTime?>(startedAt),
@@ -1965,6 +2003,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     Value<String?> trackConfigId = const Value.absent(),
     Value<String?> status = const Value.absent(),
     Value<String?> sessionType = const Value.absent(),
+    bool? isPersonalBest,
     Value<String?> summaryStatus = const Value.absent(),
     Value<int?> summaryAttempts = const Value.absent(),
     Value<DateTime?> startedAt = const Value.absent(),
@@ -1979,6 +2018,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
         : this.trackConfigId,
     status: status.present ? status.value : this.status,
     sessionType: sessionType.present ? sessionType.value : this.sessionType,
+    isPersonalBest: isPersonalBest ?? this.isPersonalBest,
     summaryStatus: summaryStatus.present
         ? summaryStatus.value
         : this.summaryStatus,
@@ -2001,6 +2041,9 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       sessionType: data.sessionType.present
           ? data.sessionType.value
           : this.sessionType,
+      isPersonalBest: data.isPersonalBest.present
+          ? data.isPersonalBest.value
+          : this.isPersonalBest,
       summaryStatus: data.summaryStatus.present
           ? data.summaryStatus.value
           : this.summaryStatus,
@@ -2022,6 +2065,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           ..write('trackConfigId: $trackConfigId, ')
           ..write('status: $status, ')
           ..write('sessionType: $sessionType, ')
+          ..write('isPersonalBest: $isPersonalBest, ')
           ..write('summaryStatus: $summaryStatus, ')
           ..write('summaryAttempts: $summaryAttempts, ')
           ..write('startedAt: $startedAt, ')
@@ -2039,6 +2083,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     trackConfigId,
     status,
     sessionType,
+    isPersonalBest,
     summaryStatus,
     summaryAttempts,
     startedAt,
@@ -2055,6 +2100,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
           other.trackConfigId == this.trackConfigId &&
           other.status == this.status &&
           other.sessionType == this.sessionType &&
+          other.isPersonalBest == this.isPersonalBest &&
           other.summaryStatus == this.summaryStatus &&
           other.summaryAttempts == this.summaryAttempts &&
           other.startedAt == this.startedAt &&
@@ -2069,6 +2115,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String?> trackConfigId;
   final Value<String?> status;
   final Value<String?> sessionType;
+  final Value<bool> isPersonalBest;
   final Value<String?> summaryStatus;
   final Value<int?> summaryAttempts;
   final Value<DateTime?> startedAt;
@@ -2082,6 +2129,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     this.trackConfigId = const Value.absent(),
     this.status = const Value.absent(),
     this.sessionType = const Value.absent(),
+    this.isPersonalBest = const Value.absent(),
     this.summaryStatus = const Value.absent(),
     this.summaryAttempts = const Value.absent(),
     this.startedAt = const Value.absent(),
@@ -2096,6 +2144,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     this.trackConfigId = const Value.absent(),
     this.status = const Value.absent(),
     this.sessionType = const Value.absent(),
+    this.isPersonalBest = const Value.absent(),
     this.summaryStatus = const Value.absent(),
     this.summaryAttempts = const Value.absent(),
     this.startedAt = const Value.absent(),
@@ -2111,6 +2160,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Expression<String>? trackConfigId,
     Expression<String>? status,
     Expression<String>? sessionType,
+    Expression<bool>? isPersonalBest,
     Expression<String>? summaryStatus,
     Expression<int>? summaryAttempts,
     Expression<DateTime>? startedAt,
@@ -2125,6 +2175,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       if (trackConfigId != null) 'track_config_id': trackConfigId,
       if (status != null) 'status': status,
       if (sessionType != null) 'session_type': sessionType,
+      if (isPersonalBest != null) 'is_personal_best': isPersonalBest,
       if (summaryStatus != null) 'summary_status': summaryStatus,
       if (summaryAttempts != null) 'summary_attempts': summaryAttempts,
       if (startedAt != null) 'started_at': startedAt,
@@ -2141,6 +2192,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     Value<String?>? trackConfigId,
     Value<String?>? status,
     Value<String?>? sessionType,
+    Value<bool>? isPersonalBest,
     Value<String?>? summaryStatus,
     Value<int?>? summaryAttempts,
     Value<DateTime?>? startedAt,
@@ -2155,6 +2207,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
       trackConfigId: trackConfigId ?? this.trackConfigId,
       status: status ?? this.status,
       sessionType: sessionType ?? this.sessionType,
+      isPersonalBest: isPersonalBest ?? this.isPersonalBest,
       summaryStatus: summaryStatus ?? this.summaryStatus,
       summaryAttempts: summaryAttempts ?? this.summaryAttempts,
       startedAt: startedAt ?? this.startedAt,
@@ -2182,6 +2235,9 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
     }
     if (sessionType.present) {
       map['session_type'] = Variable<String>(sessionType.value);
+    }
+    if (isPersonalBest.present) {
+      map['is_personal_best'] = Variable<bool>(isPersonalBest.value);
     }
     if (summaryStatus.present) {
       map['summary_status'] = Variable<String>(summaryStatus.value);
@@ -2215,6 +2271,7 @@ class SessionRowsCompanion extends UpdateCompanion<SessionRow> {
           ..write('trackConfigId: $trackConfigId, ')
           ..write('status: $status, ')
           ..write('sessionType: $sessionType, ')
+          ..write('isPersonalBest: $isPersonalBest, ')
           ..write('summaryStatus: $summaryStatus, ')
           ..write('summaryAttempts: $summaryAttempts, ')
           ..write('startedAt: $startedAt, ')
@@ -8815,6 +8872,7 @@ typedef $$SessionRowsTableCreateCompanionBuilder =
       Value<String?> trackConfigId,
       Value<String?> status,
       Value<String?> sessionType,
+      Value<bool> isPersonalBest,
       Value<String?> summaryStatus,
       Value<int?> summaryAttempts,
       Value<DateTime?> startedAt,
@@ -8830,6 +8888,7 @@ typedef $$SessionRowsTableUpdateCompanionBuilder =
       Value<String?> trackConfigId,
       Value<String?> status,
       Value<String?> sessionType,
+      Value<bool> isPersonalBest,
       Value<String?> summaryStatus,
       Value<int?> summaryAttempts,
       Value<DateTime?> startedAt,
@@ -8933,6 +8992,11 @@ class $$SessionRowsTableFilterComposer
 
   ColumnFilters<String> get sessionType => $composableBuilder(
     column: $table.sessionType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPersonalBest => $composableBuilder(
+    column: $table.isPersonalBest,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9076,6 +9140,11 @@ class $$SessionRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isPersonalBest => $composableBuilder(
+    column: $table.isPersonalBest,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get summaryStatus => $composableBuilder(
     column: $table.summaryStatus,
     builder: (column) => ColumnOrderings(column),
@@ -9132,6 +9201,11 @@ class $$SessionRowsTableAnnotationComposer
 
   GeneratedColumn<String> get sessionType => $composableBuilder(
     column: $table.sessionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isPersonalBest => $composableBuilder(
+    column: $table.isPersonalBest,
     builder: (column) => column,
   );
 
@@ -9271,6 +9345,7 @@ class $$SessionRowsTableTableManager
                 Value<String?> trackConfigId = const Value.absent(),
                 Value<String?> status = const Value.absent(),
                 Value<String?> sessionType = const Value.absent(),
+                Value<bool> isPersonalBest = const Value.absent(),
                 Value<String?> summaryStatus = const Value.absent(),
                 Value<int?> summaryAttempts = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
@@ -9284,6 +9359,7 @@ class $$SessionRowsTableTableManager
                 trackConfigId: trackConfigId,
                 status: status,
                 sessionType: sessionType,
+                isPersonalBest: isPersonalBest,
                 summaryStatus: summaryStatus,
                 summaryAttempts: summaryAttempts,
                 startedAt: startedAt,
@@ -9299,6 +9375,7 @@ class $$SessionRowsTableTableManager
                 Value<String?> trackConfigId = const Value.absent(),
                 Value<String?> status = const Value.absent(),
                 Value<String?> sessionType = const Value.absent(),
+                Value<bool> isPersonalBest = const Value.absent(),
                 Value<String?> summaryStatus = const Value.absent(),
                 Value<int?> summaryAttempts = const Value.absent(),
                 Value<DateTime?> startedAt = const Value.absent(),
@@ -9312,6 +9389,7 @@ class $$SessionRowsTableTableManager
                 trackConfigId: trackConfigId,
                 status: status,
                 sessionType: sessionType,
+                isPersonalBest: isPersonalBest,
                 summaryStatus: summaryStatus,
                 summaryAttempts: summaryAttempts,
                 startedAt: startedAt,

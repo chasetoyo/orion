@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/storage/key_value_store.dart';
+import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/sessions/application/session_listing.dart';
 import 'package:orion/features/sessions/application/session_removal_controller.dart';
 import 'package:orion/features/sessions/application/session_sync_controller.dart';
@@ -13,6 +15,7 @@ import 'package:orion/services/http/http_providers.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
+import '../support/session_fixtures.dart';
 
 StoredSession storedSession({required String id}) => StoredSession(
   id: id,
@@ -69,8 +72,8 @@ void main() {
   });
 
   test('a delete moves the data version so live views refetch', () async {
-    // Personal bests and progress are fetched, not cached; this is the only
-    // thing that tells them the deleted drive's figures are gone.
+    // Progress is fetched, not cached; this is the only thing that tells it
+    // the deleted drive's figures are gone.
     final StoredSession session = storedSession(id: 'session-1');
     final ProviderContainer container = _container(
       script: <Object?>[null],
@@ -84,6 +87,43 @@ void main() {
 
     expect(container.read(sessionDataVersionProvider), before + 1);
   });
+
+  test(
+    'deleting a personal best syncs to learn which session took it',
+    () async {
+      final StoredSession best = StoredSession(
+        id: 'session-1',
+        userId: 'user-1',
+        trackConfigId: 'summit-point-club',
+        isPersonalBest: true,
+      );
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        null,
+        sessionChangesJson(),
+      ]);
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          httpServiceProvider.overrideWithValue(http),
+          sessionStoreProvider.overrideWithValue(
+            FakeSessionStore(<StoredSession>[best]),
+          ),
+          recordingStoreProvider.overrideWithValue(FakeRecordingStore()),
+          keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(sessionRemovalControllerProvider.notifier)
+          .remove(SyncedSessionListing(session: best));
+      await pumpEventQueue();
+
+      expect(http.paths, <String>[
+        '/api/v1/sessions/session-1',
+        '/api/v1/sessions/changes',
+      ]);
+    },
+  );
 
   test('a refused delete does not move the data version', () async {
     final StoredSession session = storedSession(id: 'session-1');

@@ -39,6 +39,7 @@ class StoredSession {
     this.trackConfigId,
     this.status,
     this.sessionType,
+    this.isPersonalBest = false,
     this.summaryStatus,
     this.summaryAttempts,
     this.startedAt,
@@ -70,6 +71,10 @@ class StoredSession {
   /// screen reading this treats null as "assume laps", which is how every
   /// session behaved before the field existed.
   final SessionType? sessionType;
+
+  /// The server's flag for the driver's best session at this layout — see
+  /// `ApiSession.isPersonalBest`.
+  final bool isPersonalBest;
 
   /// Whether this session was driven with lap timing at all. Null reads as
   /// yes — see [sessionType].

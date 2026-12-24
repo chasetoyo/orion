@@ -288,33 +288,6 @@ void main() {
   });
 
   group('history', () {
-    test('a best without a vehicle is a category, not missing data', () async {
-      final SessionsApi api = SessionsApi(
-        ScriptedHttpService(<Object?>[
-          <String, Object?>{
-            'bests': <Map<String, Object?>>[
-              personalBestJson(),
-              personalBestJson(id: 'pb-2', withVehicle: false),
-            ],
-          },
-        ]),
-      );
-
-      final List<ApiPersonalBest> bests =
-          (await api.personalBests()).valueOrNull!;
-
-      expect(bests, hasLength(2));
-      expect(bests.first.vehicleName, 'Miata');
-      expect(bests.first.hasNoVehicle, isFalse);
-      // A lap in an unknown car isn't comparable to one in a known car, and
-      // the server's uniqueness rule treats the absence as its own value.
-      expect(bests.last.hasNoVehicle, isTrue);
-      expect(bests.last.vehicleName, isNull);
-      // The names are joined in, so a row renders without four more requests.
-      expect(bests.last.trackName, 'Summit Point');
-      expect(bests.last.configName, 'Main Circuit');
-    });
-
     test('one session means no trend, which is not zero improvement', () async {
       final Map<String, Object?> single = progressJson()
         ..remove('improvement_ms')

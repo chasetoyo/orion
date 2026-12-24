@@ -79,6 +79,5 @@ abstract final class ApiEndpoints {
       '$_v1/sessions/$sessionId/analysis/trace';
 
   // Driver history.
-  static const String myBests = '$_v1/me/bests';
   static const String myProgress = '$_v1/me/progress';
 }

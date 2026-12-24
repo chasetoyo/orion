@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_strings.dart';
 
 // ignore_for_file: type=lint
@@ -542,6 +543,15 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsSortTrackNameDescending => 'Track name (Z–A)';
+
+  @override
+  String get sessionsShowSection => 'Show';
+
+  @override
+  String get sessionsPersonalBestsOnly => 'Personal bests';
+
+  @override
+  String get sessionsPersonalBest => 'Personal best';
 
   @override
   String get sessionsDateRangeSection => 'Date';
@@ -1116,9 +1126,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profileMeasurementsSection => 'Demographics';
-
-  @override
-  String get profileDrivingSection => 'Driving';
 
   @override
   String get profileUsernameLabel => 'Username';
@@ -2199,61 +2206,6 @@ class AppStringsEn extends AppStrings {
   @override
   String segmentsLapLabel(int number) {
     return 'Lap $number';
-  }
-
-  @override
-  String get historyTitle => 'Your bests';
-
-  @override
-  String get menuHistory => 'Your bests';
-
-  @override
-  String get historyEmptyTitle => 'No personal bests yet';
-
-  @override
-  String get historyEmptyBody =>
-      'A clean lap at any layout becomes your record there. Record a session and this fills in.';
-
-  @override
-  String historyAchieved(String date) {
-    return 'Set $date';
-  }
-
-  @override
-  String get progressTitle => 'Progress';
-
-  @override
-  String get progressEmptyTitle => 'Nothing to plot yet';
-
-  @override
-  String get progressEmptyBody => 'Sessions with a clean lap appear here.';
-
-  @override
-  String get progressPersonalBest => 'Personal best';
-
-  @override
-  String progressImprovedBy(String delta) {
-    return '${delta}s faster than your first session here';
-  }
-
-  @override
-  String progressSlowerBy(String delta) {
-    return '${delta}s off your first session here';
-  }
-
-  @override
-  String get progressSingleSession =>
-      'One session so far. A second one gives this a direction.';
-
-  @override
-  String progressSessionCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count sessions',
-      one: '1 session',
-    );
-    return '$_temp0';
   }
 
   @override

@@ -1057,6 +1057,24 @@ abstract class AppStrings {
   /// **'Track name (Z–A)'**
   String get sessionsSortTrackNameDescending;
 
+  /// No description provided for @sessionsShowSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get sessionsShowSection;
+
+  /// No description provided for @sessionsPersonalBestsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal bests'**
+  String get sessionsPersonalBestsOnly;
+
+  /// No description provided for @sessionsPersonalBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal best'**
+  String get sessionsPersonalBest;
+
   /// No description provided for @sessionsDateRangeSection.
   ///
   /// In en, this message translates to:
@@ -2040,12 +2058,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Demographics'**
   String get profileMeasurementsSection;
-
-  /// No description provided for @profileDrivingSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Driving'**
-  String get profileDrivingSection;
 
   /// No description provided for @profileUsernameLabel.
   ///
@@ -3906,84 +3918,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Lap {number}'**
   String segmentsLapLabel(int number);
-
-  /// No description provided for @historyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your bests'**
-  String get historyTitle;
-
-  /// No description provided for @menuHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'Your bests'**
-  String get menuHistory;
-
-  /// No description provided for @historyEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No personal bests yet'**
-  String get historyEmptyTitle;
-
-  /// No description provided for @historyEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'A clean lap at any layout becomes your record there. Record a session and this fills in.'**
-  String get historyEmptyBody;
-
-  /// No description provided for @historyAchieved.
-  ///
-  /// In en, this message translates to:
-  /// **'Set {date}'**
-  String historyAchieved(String date);
-
-  /// No description provided for @progressTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Progress'**
-  String get progressTitle;
-
-  /// No description provided for @progressEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to plot yet'**
-  String get progressEmptyTitle;
-
-  /// No description provided for @progressEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Sessions with a clean lap appear here.'**
-  String get progressEmptyBody;
-
-  /// No description provided for @progressPersonalBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Personal best'**
-  String get progressPersonalBest;
-
-  /// No description provided for @progressImprovedBy.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta}s faster than your first session here'**
-  String progressImprovedBy(String delta);
-
-  /// No description provided for @progressSlowerBy.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta}s off your first session here'**
-  String progressSlowerBy(String delta);
-
-  /// No description provided for @progressSingleSession.
-  ///
-  /// In en, this message translates to:
-  /// **'One session so far. A second one gives this a direction.'**
-  String get progressSingleSession;
-
-  /// No description provided for @progressSessionCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 session} other{{count} sessions}}'**
-  String progressSessionCount(int count);
 
   /// No description provided for @ggTitle.
   ///
