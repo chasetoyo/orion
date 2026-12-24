@@ -53,7 +53,7 @@ dependencies:
   connectivity_plus: ^7.3.1
 
   # Bluetooth, from the sibling Spring repo. Confined to
-  # lib/services/bluetooth/spring — nothing else imports either package.
+  # lib/services/bluetooth/spring — nothing else imports these packages.
   # ble_core owns scanning, permissions and connections; elm327_obd_bluetooth
   # adds the OBD-II adapter's GATT profile on top. Per CLAUDE.md the OBD2
   # layer is not reimplemented here.
@@ -76,6 +76,13 @@ dependencies:
       url: https://github.com/chasetoyo/spring.git
       ref: main
       path: packages/elm327_obd_bluetooth
+  # Manufacturer-specific channels, per car. Upgrade all three together: they
+  # must resolve to one Spring commit or version solving fails.
+  elm327_obd_vehicle_pids:
+    git:
+      url: https://github.com/chasetoyo/spring.git
+      ref: main
+      path: packages/elm327_obd_vehicle_pids
   racebox_ble:
     git:
       url: https://github.com/chasetoyo/spring.git

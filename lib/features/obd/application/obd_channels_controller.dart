@@ -15,6 +15,7 @@ class ObdChannelsState {
   const ObdChannelsState({
     this.selected = const <ObdChannel>[],
     this.catalogue = const <ObdChannel>[],
+    this.vehicleGroups = const <ObdChannelGroup>[],
     this.retired = const <String>[],
     this.testing,
     this.reading,
@@ -26,6 +27,10 @@ class ObdChannelsState {
 
   /// Every standard channel this build knows how to decode.
   final List<ObdChannel> catalogue;
+
+  /// Manufacturer-specific channels, one group per car platform. Off until the
+  /// driver switches one on.
+  final List<ObdChannelGroup> vehicleGroups;
 
   /// Channels the car refused during the last session, by name.
   ///
@@ -46,7 +51,7 @@ class ObdChannelsState {
 
   bool isRetired(ObdChannel channel) => retired.contains(channel.name);
 
-  /// Selected channels that are not in the standard catalogue.
+  /// Selected channels the driver entered by hand.
   List<ObdChannel> get custom => <ObdChannel>[
     for (final ObdChannel channel in selected)
       if (!channel.isStandard) channel,
@@ -55,6 +60,7 @@ class ObdChannelsState {
   ObdChannelsState copyWith({
     List<ObdChannel>? selected,
     List<ObdChannel>? catalogue,
+    List<ObdChannelGroup>? vehicleGroups,
     List<String>? retired,
     String? testing,
     ({String name, double value})? reading,
@@ -66,6 +72,7 @@ class ObdChannelsState {
     return ObdChannelsState(
       selected: selected ?? this.selected,
       catalogue: catalogue ?? this.catalogue,
+      vehicleGroups: vehicleGroups ?? this.vehicleGroups,
       retired: retired ?? this.retired,
       testing: clearTesting ? null : (testing ?? this.testing),
       reading: clearReading ? null : (reading ?? this.reading),
@@ -79,6 +86,7 @@ class ObdChannelsState {
       other is ObdChannelsState &&
           listEquals(other.selected, selected) &&
           listEquals(other.catalogue, catalogue) &&
+          listEquals(other.vehicleGroups, vehicleGroups) &&
           listEquals(other.retired, retired) &&
           other.testing == testing &&
           other.reading == reading &&
@@ -88,6 +96,7 @@ class ObdChannelsState {
   int get hashCode => Object.hash(
     Object.hashAll(selected),
     Object.hashAll(catalogue),
+    Object.hashAll(vehicleGroups),
     Object.hashAll(retired),
     testing,
     reading,
@@ -115,11 +124,12 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
     return ObdChannelsState(
       selected: ref.watch(obdChannelsProvider),
       catalogue: ref.watch(bluetoothServiceProvider).standardObdChannels,
+      vehicleGroups: ref.watch(bluetoothServiceProvider).vehicleObdChannels,
       retired: readRetiredObdChannels(ref.watch(keyValueStoreProvider)),
     );
   }
 
-  /// Adds or removes a standard channel, keeping the catalogue's own order so
+  /// Adds or removes a built-in channel, keeping the catalogue's own order so
   /// the list does not reshuffle itself under the driver's finger.
   Future<void> toggle(ObdChannel channel) async {
     final bool isOn = state.isSelected(channel);
@@ -253,12 +263,21 @@ class ObdChannelsController extends AutoDisposeNotifier<ObdChannelsState> {
     ref.invalidate(obdChannelsProvider);
   }
 
-  /// Standard channels in catalogue order, then custom ones in the order they
-  /// were added.
+  /// Standard channels in catalogue order, then vehicle ones in theirs, then
+  /// custom ones in the order they were added.
   List<ObdChannel> _inCatalogueOrder(List<ObdChannel> channels) {
     return <ObdChannel>[
-      for (final ObdChannel known in state.catalogue)
-        if (channels.any((ObdChannel c) => c.name == known.name)) known,
+      for (final ObdChannel known in <ObdChannel>[
+        ...state.catalogue,
+        for (final ObdChannelGroup group in state.vehicleGroups)
+          ...group.channels,
+      ])
+        // A custom channel may already use a built-in name, and is kept below;
+        // matching it here too would put the name in the list twice.
+        if (channels.any(
+          (ObdChannel c) => c.isStandard && c.name == known.name,
+        ))
+          known,
       for (final ObdChannel channel in channels)
         if (!channel.isStandard) channel,
     ];

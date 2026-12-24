@@ -41,6 +41,30 @@ FakeBleBackend _backendWithAdapter() {
 }
 
 void main() {
+  test('the GR86 and BRZ share one vehicle group', () {
+    final SpringBluetoothService service = SpringBluetoothService(
+      FakeBleBackend(),
+    );
+    addTearDown(service.dispose);
+
+    final ObdChannel oil = service.vehicleObdChannels
+        .singleWhere((ObdChannelGroup g) => g.name.contains('GR86'))
+        .channels
+        .single;
+    expect(oil.name, 'Engine Oil Temperature');
+    expect(oil.requestHex, '2101');
+    expect(oil.offset, -40);
+    // Without the header the wrong ECU is asked; without the interval the two
+    // extra commands per read come out of RPM.
+    expect(oil.header, '7E0');
+    expect(oil.minInterval, const Duration(seconds: 5));
+    expect(oil.isStandard, isTrue);
+    expect(
+      service.standardObdChannels.map((ObdChannel c) => c.name),
+      isNot(contains(oil.name)),
+    );
+  });
+
   group('SpringBluetoothService.obdReadings', () {
     test('rides the standby link instead of dropping it', () async {
       // The bug this exists for: pressing Start disconnected the adapter the

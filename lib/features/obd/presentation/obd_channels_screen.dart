@@ -133,6 +133,16 @@ class ObdChannelsScreen extends ConsumerWidget {
                     row(channel, custom: false),
                 ],
               ),
+              for (final ObdChannelGroup group
+                  in state.vehicleGroups) ...<Widget>[
+                RlSectionHeader(label: group.name),
+                _ChannelCard(
+                  rows: <Widget>[
+                    for (final ObdChannel channel in group.channels)
+                      row(channel, custom: false),
+                  ],
+                ),
+              ],
               if (state.custom.isNotEmpty) ...<Widget>[
                 RlSectionHeader(label: strings.obdChannelsCustom),
                 _ChannelCard(

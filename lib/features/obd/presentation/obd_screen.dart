@@ -109,7 +109,10 @@ class _Adapter extends ConsumerWidget {
             // they go over one wire, one at a time.
             value: strings.obdChannelsOnValue(
               channels.selected.length,
-              channels.catalogue.length + channels.custom.length,
+              offeredObdChannelCount(
+                selected: channels.selected,
+                catalogue: channels.catalogue,
+              ),
             ),
             onTap: () => Navigator.of(context).push(ObdChannelsScreen.route()),
           ),

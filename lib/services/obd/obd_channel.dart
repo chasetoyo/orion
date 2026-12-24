@@ -134,3 +134,24 @@ class ObdChannel {
     isStandard,
   );
 }
+
+/// The manufacturer-specific channels of one car platform.
+@immutable
+class ObdChannelGroup {
+  const ObdChannelGroup({required this.name, required this.channels});
+
+  /// The platform's own name, which the editor shows as the section title.
+  final String name;
+
+  final List<ObdChannel> channels;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ObdChannelGroup &&
+          other.name == name &&
+          listEquals(other.channels, channels);
+
+  @override
+  int get hashCode => Object.hash(name, Object.hashAll(channels));
+}

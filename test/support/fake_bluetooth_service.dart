@@ -199,6 +199,25 @@ class FakeBluetoothService implements BluetoothService {
   ];
 
   @override
+  List<ObdChannelGroup> get vehicleObdChannels => const <ObdChannelGroup>[
+    ObdChannelGroup(
+      name: 'Toyota GR86 / Subaru BRZ',
+      channels: <ObdChannel>[
+        ObdChannel(
+          name: 'Engine Oil Temperature',
+          unit: 'C',
+          mode: 0x21,
+          pidHex: '01',
+          offset: -40,
+          header: '7E0',
+          minInterval: Duration(seconds: 5),
+          isStandard: true,
+        ),
+      ],
+    ),
+  ];
+
+  @override
   Stream<ObdSnapshot> obdReadings(
     String hardwareId,
     List<ObdChannel> channels,

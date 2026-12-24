@@ -86,9 +86,10 @@ class _ObdRow extends ConsumerWidget {
     final List<ObdChannel> catalogue = ref
         .watch(bluetoothServiceProvider)
         .standardObdChannels;
-    final int total =
-        catalogue.length +
-        selected.where((ObdChannel c) => !c.isStandard).length;
+    final int total = offeredObdChannelCount(
+      selected: selected,
+      catalogue: catalogue,
+    );
 
     return RlListRow(
       label: strings.obdTitle,

@@ -117,6 +117,19 @@ List<ObdChannel> defaultObdChannels(List<ObdChannel> catalogue) => <ObdChannel>[
     if (!channel.name.startsWith('Vehicle Speed')) channel,
 ];
 
+/// The "of M" beside how many channels are on: the standard catalogue plus
+/// whatever is selected from outside it, so M is never the smaller number.
+int offeredObdChannelCount({
+  required List<ObdChannel> selected,
+  required List<ObdChannel> catalogue,
+}) {
+  final Set<String> standard = <String>{
+    for (final ObdChannel channel in catalogue) channel.name,
+  };
+  return standard.length +
+      selected.where((ObdChannel c) => !standard.contains(c.name)).length;
+}
+
 /// Parses a stored channel list, or null if it cannot be read at all.
 List<ObdChannel>? decodeObdChannels(String stored) {
   try {
