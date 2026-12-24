@@ -639,8 +639,20 @@ class _ReadoutArea extends StatelessWidget {
       elapsedMs < 0 ? 0 : elapsedMs,
     );
 
+    // The clock runs from Start whether or not anything is being recorded, so
+    // without this a drive with no fixes looks exactly like a good one.
+    final String? status = switch (state.gpsLink) {
+      GpsLinkState.live => null,
+      GpsLinkState.lost => strings.stopwatchGpsSignalLost,
+      GpsLinkState.acquiring => strings.stopwatchWaitingForGps,
+    };
+
     return _Centred(
       children: <Widget>[
+        if (status != null) ...<Widget>[
+          _StatusLine(text: status),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         Text(
           setup.sessionType.label(strings),
           style: context.typography.titleMedium?.copyWith(

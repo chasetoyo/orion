@@ -672,6 +672,21 @@ void main() {
       );
     });
 
+    testWidgets('says when there is no GPS, and stops once there is', (
+      WidgetTester tester,
+    ) async {
+      final StreamController<PositionFix> fixes =
+          StreamController<PositionFix>.broadcast();
+      addTearDown(fixes.close);
+      await tester.pumpWidget(_host(fixes, running: freeDrive));
+      await _settle(tester);
+      expect(find.text('Waiting for GPS…'), findsOneWidget);
+
+      fixes.add(_fixAt(DateTime.now().toUtc(), lng: 0, seconds: 1));
+      await _settle(tester);
+      expect(find.text('Waiting for GPS…'), findsNothing);
+    });
+
     testWidgets('crossing a line changes nothing on screen', (
       WidgetTester tester,
     ) async {

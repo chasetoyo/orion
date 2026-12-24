@@ -116,6 +116,7 @@ class _Body extends ConsumerWidget {
     );
 
     final String detail = <String?>[
+      readySlotStatusLine(strings, slot),
       charge,
       quality,
     ].whereType<String>().join(' · ');
@@ -186,6 +187,8 @@ class _Body extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(width: AppSpacing.sm),
+          RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
         ],
       ),
     );
@@ -216,11 +219,29 @@ String readySlotTitle(AppStrings strings, ReadySlot slot) {
   return DeviceCard.typeLabel(strings, slot.type);
 }
 
-/// Charge, for hardware that reports it and is actually ready — the one
-/// reading worth a line of its own now that the tile no longer spells out
-/// "Connecting", "Acquiring…" or a blocker in words. The border and icon
-/// carry that; a number the driver would act on (a RaceBox at 8%) still gets
-/// printed.
+/// What is missing, in words, or null when nothing is.
+///
+/// The dot alone was not enough: drivers started sessions without noticing
+/// that an input was not there.
+String? readySlotStatusLine(AppStrings strings, ReadySlot slot) =>
+    switch (slot.state) {
+      ReadySlotState.ready => null,
+      ReadySlotState.connecting => strings.timerReadyConnecting,
+      ReadySlotState.acquiring => strings.timerReadyNoFix,
+      ReadySlotState.absent => strings.timerReadyNoEngineData,
+      ReadySlotState.blocked => switch (slot.blocker) {
+        ReadyBlocker.bluetoothOff => strings.timerReadyBluetoothOff,
+        ReadyBlocker.locationService => strings.timerReadyLocationOff,
+        ReadyBlocker.locationPermission ||
+        ReadyBlocker.locationSettings ||
+        ReadyBlocker.bluetoothPermission ||
+        ReadyBlocker.bluetoothSettings => strings.timerReadyNoPermission,
+        ReadyBlocker.deviceUnreachable ||
+        null => strings.timerReadyNotConnected,
+      },
+    };
+
+/// Charge, for hardware that reports it and is actually ready.
 String? readySlotChargeLine(AppStrings strings, ReadySlot slot) {
   if (!slot.isReady || slot.usesPhone) return null;
   final DeviceBattery? battery = slot.battery;

@@ -1819,6 +1819,48 @@ abstract class AppStrings {
   /// **'Not paired'**
   String get timerReadyNotPaired;
 
+  /// No description provided for @timerReadyNoEngineData.
+  ///
+  /// In en, this message translates to:
+  /// **'No engine data'**
+  String get timerReadyNoEngineData;
+
+  /// No description provided for @timerReadyConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get timerReadyConnecting;
+
+  /// No description provided for @timerReadyNoFix.
+  ///
+  /// In en, this message translates to:
+  /// **'No GPS fix yet'**
+  String get timerReadyNoFix;
+
+  /// No description provided for @timerReadyNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get timerReadyNotConnected;
+
+  /// No description provided for @timerReadyBluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth off'**
+  String get timerReadyBluetoothOff;
+
+  /// No description provided for @timerReadyLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location off'**
+  String get timerReadyLocationOff;
+
+  /// No description provided for @timerReadyNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission needed'**
+  String get timerReadyNoPermission;
+
   /// No description provided for @timerReadyAccuracyMetres.
   ///
   /// In en, this message translates to:

@@ -988,6 +988,27 @@ class AppStringsEn extends AppStrings {
   String get timerReadyNotPaired => 'Not paired';
 
   @override
+  String get timerReadyNoEngineData => 'No engine data';
+
+  @override
+  String get timerReadyConnecting => 'Connecting…';
+
+  @override
+  String get timerReadyNoFix => 'No GPS fix yet';
+
+  @override
+  String get timerReadyNotConnected => 'Not connected';
+
+  @override
+  String get timerReadyBluetoothOff => 'Bluetooth off';
+
+  @override
+  String get timerReadyLocationOff => 'Location off';
+
+  @override
+  String get timerReadyNoPermission => 'Permission needed';
+
+  @override
   String timerReadyAccuracyMetres(int metres) {
     return '±$metres m';
   }

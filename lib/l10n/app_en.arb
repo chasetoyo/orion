@@ -442,6 +442,13 @@
   "timerReadySection": "Device status",
   "timerReadyPhoneGps": "Phone GPS",
   "timerReadyNotPaired": "Not paired",
+  "timerReadyNoEngineData": "No engine data",
+  "timerReadyConnecting": "Connecting…",
+  "timerReadyNoFix": "No GPS fix yet",
+  "timerReadyNotConnected": "Not connected",
+  "timerReadyBluetoothOff": "Bluetooth off",
+  "timerReadyLocationOff": "Location off",
+  "timerReadyNoPermission": "Permission needed",
   "timerReadyAccuracyMetres": "±{metres} m",
   "@timerReadyAccuracyMetres": {
     "placeholders": { "metres": { "type": "int" } }
