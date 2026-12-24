@@ -196,7 +196,7 @@ class _Body extends ConsumerWidget {
 
   static RlGlyphs _glyph(ReadySlot slot) => switch (slot.kind) {
     ReadySlotKind.gps => RlGlyphs.pin,
-    ReadySlotKind.vehicle => RlGlyphs.plug,
+    ReadySlotKind.vehicle => RlGlyphs.car,
   };
 }
 

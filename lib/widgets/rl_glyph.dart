@@ -207,6 +207,13 @@ enum RlGlyphs {
     _PathPart('M6 8h12v3a6 6 0 01-12 0z'),
     _PathPart('M12 17v5'),
   ]),
+  car(<_Part>[
+    _PathPart('M5 17H2v-5l3-1 3-5h7l4 5 3 1v5h-3'),
+    _PathPart('M9 17h6'),
+    _PathPart('M5 11h14'),
+    _CirclePart(7, 17, 2),
+    _CirclePart(17, 17, 2),
+  ]),
   play(<_Part>[
     _PathPart(
       'M7 4.5v15a1 1 0 001.5.86l12-7.5a1 1 0 000-1.72l-12-7.5A1 1 0 007 4.5z',
