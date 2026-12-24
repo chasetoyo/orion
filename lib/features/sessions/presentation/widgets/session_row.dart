@@ -6,10 +6,12 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/units/geo_point.dart';
 import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_session.dart';
+import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/recorded_session.dart';
 import '../../../../services/database/stored_session.dart';
@@ -20,8 +22,10 @@ import '../../../../widgets/rl_score_chip.dart';
 import '../../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
+import '../../application/drive_trace.dart';
 import '../../application/session_filters.dart';
 import '../../application/session_listing.dart';
+import 'drive_route_mark.dart';
 
 /// One session in the list: track and layout, when it was, the best lap, and
 /// the score as a corner chip.
@@ -52,9 +56,8 @@ class SessionRow extends ConsumerWidget {
   /// Rows with no mark keep the same height.
   static const double _minHeight = _markHeight + AppSpacing.sm * 2;
 
-  /// The star on a personal best, in the card's top right corner, at
-  /// [RlGlyph]'s default size.
-  static const double _starSize = 20;
+  /// The star on a personal best, in the card's top right corner.
+  static const double _starSize = 14;
 
   final SessionListing listing;
   final VoidCallback onTap;
@@ -110,6 +113,8 @@ class SessionRow extends ConsumerWidget {
                 children: <Widget>[
                   if (pending)
                     const _PendingMark()
+                  else if (showLayout && _freeDriveId != null)
+                    _DriveMark(sessionId: _freeDriveId!)
                   else if (showLayout)
                     // Quiet on purpose: the outline says which circuit at a glance,
                     // and the accent is kept for the things that can be tapped.
@@ -153,7 +158,17 @@ class SessionRow extends ConsumerWidget {
                   right: 0,
                   child: Semantics(
                     label: strings.sessionsPersonalBest,
-                    child: RlGlyph(RlGlyphs.star, color: palette.accent),
+                    child: RlGlyph(
+                      RlGlyphs.star,
+                      size: _starSize,
+                      // Softened: a mark on the card, not its headline. Blended
+                      // rather than translucent, or the glyph's stroke would
+                      // show as a rim over its fill.
+                      color: Color.alphaBlend(
+                        palette.accent.withValues(alpha: 0.7),
+                        palette.surface,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -171,6 +186,15 @@ class SessionRow extends ConsumerWidget {
     SyncedSessionListing(:final StoredSession session) => session.trackConfigId,
     PendingSessionListing(:final RecordedSession recording) =>
       recording.trackConfigId,
+  };
+
+  /// Set for an uploaded free drive, which has a route to draw where other
+  /// sessions have a layout.
+  String? get _freeDriveId => switch (listing) {
+    SyncedSessionListing(:final StoredSession session)
+        when session.isFreeDrive =>
+      session.id,
+    _ => null,
   };
 
   LapTime? get _bestLap => switch (listing) {
@@ -228,11 +252,11 @@ class SessionRow extends ConsumerWidget {
       // Non-breaking spaces so a wrapping subtitle never splits the date.
       if (listing.startedAt != null)
         (grouping == SessionGrouping.date
-                ? DateFormatting.dayOfWeekDate(
+                ? DateFormatting.dayMonth(
                     listing.startedAt!.toLocal(),
                     strings.localeName,
                   )
-                : DateFormatting.mediumDate(
+                : DateFormatting.sessionDate(
                     listing.startedAt!.toLocal(),
                     strings.localeName,
                   ))
@@ -290,6 +314,46 @@ class _Trailing extends StatelessWidget {
         top: SessionRow._starSize + AppSpacing.xxs,
       ),
       child: figures,
+    );
+  }
+}
+
+/// Where a free drive went, in the slot a circuit's outline has.
+///
+/// Empty while the route loads, then a compass if there is none to draw: the
+/// not-driven-yet ring would be wrong for a drive that happened.
+class _DriveMark extends ConsumerWidget {
+  const _DriveMark({required this.sessionId});
+
+  final String sessionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<ApiSessionTrace> trace = ref.watch(
+      driveThumbnailProvider(sessionId),
+    );
+    final List<ApiTracePoint> points =
+        trace.valueOrNull?.points ?? const <ApiTracePoint>[];
+    final List<double> elapsed = <double>[
+      for (final ApiTracePoint p in points) p.elapsedS,
+    ];
+    return SizedBox(
+      width: SessionRow._markWidth,
+      height: SessionRow._markHeight,
+      child: points.length >= 2
+          ? RepaintBoundary(
+              child: DriveRouteMark(
+                positions: <GeoPoint>[
+                  for (final ApiTracePoint p in points) p.position,
+                ],
+                elapsedS: elapsed,
+                maxGapS: dropoutGapS(elapsed),
+                compact: true,
+              ),
+            )
+          : trace.isLoading
+          ? null
+          : Icon(SessionType.freeDrive.icon, color: context.palette.inkMuted),
     );
   }
 }

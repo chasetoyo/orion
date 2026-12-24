@@ -126,6 +126,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
         ),
         slivers: <Widget>[
           RlRefreshControl(
+            topInset: RlRevealHeader.band(48),
             // A pull means "get me up to date", which includes anything still
             // waiting to go up — so it flushes the upload queue first, and
             // bypasses the scheduler's cooldown because the user asked.

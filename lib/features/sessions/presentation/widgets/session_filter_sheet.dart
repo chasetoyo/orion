@@ -90,18 +90,7 @@ class _SessionFilterSheet extends ConsumerWidget {
           ],
         ),
         RlSheetSection(
-          label: strings.sessionsShowSection,
-          children: <Widget>[
-            RlChip(
-              label: strings.sessionsPersonalBestsOnly,
-              icon: Icons.emoji_events_outlined,
-              selected: filters.personalBestsOnly,
-              onTap: controller.togglePersonalBestsOnly,
-            ),
-          ],
-        ),
-        RlSheetSection(
-          label: strings.sessionsDateRangeSection,
+          label: strings.sessionsFilterSection,
           children: <Widget>[
             Wrap(
               spacing: AppSpacing.sm,
@@ -122,12 +111,19 @@ class _SessionFilterSheet extends ConsumerWidget {
                 filters.to != null) ...<Widget>[
               const SizedBox(height: AppSpacing.md),
               Text(
-                '${DateFormatting.mediumDate(filters.from!, strings.localeName)}'
+                '${DateFormatting.sessionDate(filters.from!, strings.localeName)}'
                 ' – '
-                '${DateFormatting.mediumDate(filters.to!, strings.localeName)}',
+                '${DateFormatting.sessionDate(filters.to!, strings.localeName)}',
                 style: context.typography.bodySmall,
               ),
             ],
+            const SizedBox(height: AppSpacing.sm),
+            RlChip(
+              label: strings.sessionsPersonalBestsOnly,
+              icon: Icons.star_outline_rounded,
+              selected: filters.personalBestsOnly,
+              onTap: controller.togglePersonalBestsOnly,
+            ),
           ],
         ),
         // Room between the last section and the buttons, which sit right under

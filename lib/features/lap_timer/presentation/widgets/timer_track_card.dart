@@ -168,7 +168,7 @@ class _BestSession extends StatelessWidget {
 
     return Row(
       children: <Widget>[
-        Icon(Icons.emoji_events_outlined, size: 15, color: palette.inkFaint),
+        Icon(Icons.star_outline_rounded, size: 15, color: palette.inkFaint),
         const SizedBox(width: AppSpacing.sm),
         Text(
           strings.timerTrackBestLap,

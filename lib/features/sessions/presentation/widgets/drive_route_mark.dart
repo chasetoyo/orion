@@ -2,11 +2,12 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/geo_point.dart';
 import '../../../../core/units/track_projection.dart';
 
-/// A free drive's route, for the summary hero.
+/// A free drive's route, for the summary hero or, [compact], a list row.
 ///
 /// Open, unlike a layout: a drive rarely ends where it began, so the start is
 /// a ring and the end a filled dot rather than one start mark on a loop. The
@@ -16,8 +17,12 @@ class DriveRouteMark extends StatelessWidget {
     required this.positions,
     required this.elapsedS,
     required this.maxGapS,
+    this.compact = false,
     super.key,
   });
+
+  /// Just the line, in the quiet ink and weight a row's layout outline has.
+  final bool compact;
 
   final List<GeoPoint> positions;
   final List<double> elapsedS;
@@ -34,11 +39,11 @@ class DriveRouteMark extends StatelessWidget {
         points: points,
         elapsedS: elapsedS,
         maxGapS: maxGapS,
-        padding: 34,
-        halo: palette.surfaceRaised,
-        line: palette.accent,
-        lineWidth: 2.5,
-        mark: palette.ink,
+        padding: compact ? AppSpacing.xs : 34,
+        halo: compact ? null : palette.surfaceRaised,
+        line: compact ? palette.inkMuted : palette.accent,
+        lineWidth: compact ? 2.6 : 2.5,
+        mark: compact ? null : palette.ink,
         background: palette.canvas,
       ),
     );
@@ -83,10 +88,14 @@ class DriveRoutePainter extends CustomPainter {
   final List<double> elapsedS;
   final double maxGapS;
   final double padding;
-  final Color halo;
+
+  /// The wide band under the line. Null draws none.
+  final Color? halo;
   final Color line;
   final double lineWidth;
-  final Color mark;
+
+  /// The start ring and end dot. Null draws neither.
+  final Color? mark;
   final Color background;
   final List<Color>? pointColors;
   final int? carIndex;
@@ -147,9 +156,9 @@ class DriveRoutePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    canvas
-      ..drawPath(pathTo(points.length - 1), stroke(halo, 14))
-      ..drawPath(pathTo(points.length - 1), stroke(line, lineWidth));
+    final Path route = pathTo(points.length - 1);
+    if (halo case final Color band) canvas.drawPath(route, stroke(band, 14));
+    canvas.drawPath(route, stroke(line, lineWidth));
 
     final List<Color>? colors = pointColors;
     if (colors != null && colors.length == points.length) {
@@ -173,12 +182,13 @@ class DriveRoutePainter extends CustomPainter {
       }
     }
 
-    final Offset start = at(points.first);
-    final Offset end = at(points.last);
-    canvas
-      ..drawCircle(start, 5, Paint()..color = background)
-      ..drawCircle(start, 5, stroke(mark, 2))
-      ..drawCircle(end, 5, Paint()..color = mark);
+    if (mark case final Color ink) {
+      final Offset start = at(points.first);
+      canvas
+        ..drawCircle(start, 5, Paint()..color = background)
+        ..drawCircle(start, 5, stroke(ink, 2))
+        ..drawCircle(at(points.last), 5, Paint()..color = ink);
+    }
 
     if (carAt != null && car != null) {
       canvas

@@ -6,6 +6,7 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/drive_trace.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
+import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
@@ -156,7 +157,10 @@ void main() {
     testWidgets('the plain route follows the car, and a drag lets go', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(host(driveMultiTraceJson()));
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setBool(PlaybackViewController.onMapKey, value: false);
+      await prefs.setBool(PlaybackViewController.followingKey, value: false);
+      await tester.pumpWidget(host(driveMultiTraceJson(), prefs: prefs));
       await tester.pumpAndSettle();
       expect(find.byType(Image), findsNothing);
 

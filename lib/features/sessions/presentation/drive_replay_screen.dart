@@ -24,6 +24,7 @@ import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
+import '../application/playback_view_controller.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/drive_route_mark.dart';
 import 'widgets/playback_channel_sheet.dart';
@@ -154,8 +155,10 @@ class _Replay extends ConsumerStatefulWidget {
 class _ReplayState extends ConsumerState<_Replay>
     with SingleTickerProviderStateMixin {
   double _speed = playbackSpeeds.first;
-  bool _onMap = false;
-  bool _following = false;
+
+  /// The driver dragged the map off the car. Lasts for this replay only: a
+  /// look around is not a change of the saved preference.
+  bool _letGo = false;
 
   late final AnimationController _controller;
   late double _gapS;
@@ -220,6 +223,11 @@ class _ReplayState extends ConsumerState<_Replay>
     setState(() {});
   }
 
+  void _setFollowing(bool following) {
+    setState(() => _letGo = false);
+    ref.read(playbackViewProvider.notifier).setFollowing(following: following);
+  }
+
   void _scrubTo(double fraction) {
     _controller.stop();
     setState(() => _controller.value = fraction.clamp(0.0, 1.0));
@@ -235,6 +243,7 @@ class _ReplayState extends ConsumerState<_Replay>
     return DateFormatting.clockTimeSeconds(
       start.add(Duration(milliseconds: (seconds * 1000).round())),
       context.strings.localeName,
+      use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
     );
   }
 
@@ -247,6 +256,7 @@ class _ReplayState extends ConsumerState<_Replay>
       playbackChannelsControllerProvider,
     );
     final String? mapChannelId = ref.watch(playbackMapChannelProvider);
+    final PlaybackView view = ref.watch(playbackViewProvider);
     // Only channels this trace carries: a lane just added has none until its
     // refetch lands.
     final List<PlaybackChannel> plotted = <PlaybackChannel>[
@@ -292,12 +302,13 @@ class _ReplayState extends ConsumerState<_Replay>
                     units: units,
                     index: index,
                     fraction: fraction,
-                    onMap: _onMap,
-                    onMapChanged: (bool onMap) =>
-                        setState(() => _onMap = onMap),
-                    following: _following,
-                    onFollowingChanged: (bool following) =>
-                        setState(() => _following = following),
+                    onMap: view.onMap,
+                    onMapChanged: (bool onMap) => ref
+                        .read(playbackViewProvider.notifier)
+                        .setOnMap(onMap: onMap),
+                    following: view.following && !_letGo,
+                    onFollowingChanged: _setFollowing,
+                    onFollowReleased: () => setState(() => _letGo = true),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -421,6 +432,7 @@ class _ReplayState extends ConsumerState<_Replay>
     return DateFormatting.clockTime(
       start.add(Duration(milliseconds: (seconds * 1000).round())),
       context.strings.localeName,
+      use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
     );
   }
 }
@@ -444,12 +456,14 @@ class _Map extends StatelessWidget {
     required this.onMapChanged,
     required this.following,
     required this.onFollowingChanged,
+    required this.onFollowReleased,
   });
 
   final bool onMap;
   final ValueChanged<bool> onMapChanged;
   final bool following;
   final ValueChanged<bool> onFollowingChanged;
+  final VoidCallback onFollowReleased;
   final DriveTrace trace;
   final double gapS;
   final PlaybackChannel? overlay;
@@ -516,7 +530,7 @@ class _Map extends StatelessWidget {
                         fraction,
                       )
                     : null,
-                onFollowReleased: () => onFollowingChanged(false),
+                onFollowReleased: onFollowReleased,
                 // The legend sits along the bottom edge.
                 controlsInset: overlay == null
                     ? EdgeInsets.zero

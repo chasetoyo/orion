@@ -78,7 +78,7 @@ class _History extends StatelessWidget {
     );
 
     String label(ApiProgressPoint p) => switch (p.sessionDate) {
-      final DateTime date => DateFormatting.monthDay(
+      final DateTime date => DateFormatting.dayMonth(
         date.toLocal(),
         strings.localeName,
       ),

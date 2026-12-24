@@ -35,9 +35,12 @@ class RlRevealHeader extends StatefulWidget {
     AppSpacing.sm,
   );
 
+  /// The strip at the top of the list that controls of [height] rest over.
+  static double band(double height) => height + padding.vertical;
+
   /// The sliver that holds the controls' place at the top of the list.
   static Widget spacer(double height) =>
-      SliverToBoxAdapter(child: SizedBox(height: height + padding.vertical));
+      SliverToBoxAdapter(child: SizedBox(height: band(height)));
 
   /// The fixed title row. Left unpainted so the screen backdrop shows through.
   final Widget header;
@@ -177,9 +180,7 @@ class _RlRevealHeaderState extends State<RlRevealHeader>
                         child: Transform.translate(
                           offset: Offset(
                             0,
-                            -(1 - t) *
-                                (widget.height +
-                                    RlRevealHeader.padding.vertical),
+                            -(1 - t) * RlRevealHeader.band(widget.height),
                           ),
                           child: controls,
                         ),

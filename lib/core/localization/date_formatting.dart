@@ -15,26 +15,35 @@ abstract final class DateFormatting {
   static String mediumDate(DateTime date, String localeName) =>
       DateFormat.yMMMd(localeName).format(date);
 
-  /// Weekday, day and month — "Sat 12 Sep". How a list names a session it
-  /// has already put under its month.
-  static String dayOfWeekDate(DateTime date, String localeName) =>
-      DateFormat('EEE d MMM', localeName).format(date);
+  /// The day a session was driven — "23 Dec 2026". Day first in every locale.
+  static String sessionDate(DateTime date, String localeName) =>
+      DateFormat('d MMM y', localeName).format(date);
 
-  /// Month and day — "Aug 17". A point on a chart whose axis is already
-  /// a run of sessions.
-  static String monthDay(DateTime date, String localeName) =>
-      DateFormat.MMMd(localeName).format(date);
+  /// [sessionDate] without the year — "23 Dec". For a session already under
+  /// its month's heading, or a point on a chart of sessions.
+  static String dayMonth(DateTime date, String localeName) =>
+      DateFormat('d MMM', localeName).format(date);
 
   /// Month and year — "September 2026". A section heading over a month of
   /// sessions.
   static String monthYear(DateTime date, String localeName) =>
       DateFormat.yMMMM(localeName).format(date);
 
-  /// Time of day to the minute — "10:41". When a drive began and ended.
-  static String clockTime(DateTime time, String localeName) =>
-      DateFormat.Hm(localeName).format(time);
+  /// Time of day to the minute — "14:41" or "2:41 PM". When a drive began and
+  /// ended. [use24Hour] is the phone's own setting, from
+  /// `MediaQuery.alwaysUse24HourFormatOf`.
+  static String clockTime(
+    DateTime time,
+    String localeName, {
+    required bool use24Hour,
+  }) => DateFormat(use24Hour ? 'HH:mm' : 'h:mm a', localeName).format(time);
 
-  /// Time of day to the second — "10:47:05". Where a replay's playhead is.
-  static String clockTimeSeconds(DateTime time, String localeName) =>
-      DateFormat.Hms(localeName).format(time);
+  /// Time of day to the second — "14:47:05" or "2:47:05 PM". Where a replay's
+  /// playhead is.
+  static String clockTimeSeconds(
+    DateTime time,
+    String localeName, {
+    required bool use24Hour,
+  }) =>
+      DateFormat(use24Hour ? 'HH:mm:ss' : 'h:mm:ss a', localeName).format(time);
 }
