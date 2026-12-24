@@ -67,7 +67,8 @@ class SpringBluetoothService implements BluetoothService {
   ///
   /// Five commands, each a round trip over BLE to a device that resets itself
   /// on the first one. Slow adapters are common and a session is already
-  /// recording by the time this runs, so the bound is loose.
+  /// recording by the time this runs, so the bound is loose. Also how long any
+  /// one command after it may go unanswered.
   final Duration _obdInitTimeout;
 
   static const Duration _defaultConnectTimeout = Duration(seconds: 30);
@@ -704,7 +705,9 @@ class SpringBluetoothService implements BluetoothService {
         throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
       }
 
-      obd = Elm327Client(_LoggedElm327Transport(connection));
+      obd = Elm327Client(
+        _ElmTransport(connection, replyTimeout: _obdInitTimeout),
+      );
       // "The radio link is open" and "the adapter session is configured" are
       // different facts, and only the second is this call. Bounded, because
       // an adapter that answers the connect and then goes quiet leaves
@@ -1283,29 +1286,47 @@ class SpringBluetoothService implements BluetoothService {
   }
 }
 
-/// The adapter's side of the conversation, written to the log.
+/// The adapter's side of the conversation: bounded, and written to the log.
 ///
+/// **Bounded** because `Elm327Client` waits for a `>` prompt with no limit. A
+/// link that drops with a command in flight, or an adapter that swallows one,
+/// left the poller waiting for the rest of the session with nothing reported.
+///
+/// **Logged** because the app only sees the outcome.
 /// A refused channel, a sleeping ECU and an adapter that never answers all
 /// reach the app as "no data". Only the raw replies tell them apart.
-class _LoggedElm327Transport extends BleElm327Transport {
-  _LoggedElm327Transport(super.connection);
+class _ElmTransport extends BleElm327Transport {
+  _ElmTransport(super.connection, {required this.replyTimeout});
+
+  final Duration replyTimeout;
+
+  Completer<void>? _prompt;
 
   /// Covers the setup and the first few rounds of polling, which is where a
   /// session is won or lost. Polling runs for hours after that.
-  static const int _maxLines = 120;
+  static const int _maxLines = 60;
 
   int _lines = 0;
 
   @override
   Stream<List<int>> get input => super.input.map((List<int> bytes) {
     _log('<', bytes);
+    final Completer<void>? prompt = _prompt;
+    if (prompt != null && !prompt.isCompleted && bytes.contains(0x3E)) {
+      prompt.complete();
+    }
     return bytes;
   });
 
   @override
-  Future<void> write(List<int> bytes) {
+  Future<void> write(List<int> bytes) async {
     _log('>', bytes);
-    return super.write(bytes);
+    // Before the write, because the reply can beat its completion.
+    final Completer<void> prompt = _prompt = Completer<void>();
+    await super.write(bytes);
+    // The client awaits this call, so a timeout here ends the poll as a link
+    // failure rather than counting against the channel being asked for.
+    await prompt.future.timeout(replyTimeout);
   }
 
   void _log(String direction, List<int> bytes) {

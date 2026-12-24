@@ -160,6 +160,22 @@ void main() {
       expect(backend.connectCount, 1);
     });
 
+    test('an adapter that stops answering mid-poll ends the stream', () async {
+      final FakeBleBackend backend = _backendWithAdapter();
+      // Through the five setup commands, then nothing for the first PID.
+      backend.connections[_adapterId]!.answersBeforeSilence = 5;
+      final SpringBluetoothService service = SpringBluetoothService(
+        backend,
+        obdInitTimeout: const Duration(milliseconds: 20),
+      );
+      addTearDown(service.dispose);
+
+      await expectLater(
+        service.obdReadings(_adapterId, _channels).toList(),
+        throwsA(isA<TimeoutException>()),
+      );
+    });
+
     test(
       'a silent adapter gives up rather than sitting on connecting',
       () async {
