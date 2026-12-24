@@ -45,8 +45,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/ble_core"
-      ref: "15a9b38e941e4cb13b0f960858e38a65f8636ea2"
-      resolved-ref: "15a9b38e941e4cb13b0f960858e38a65f8636ea2"
+      ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
+      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -278,8 +278,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/elm327_obd"
-      ref: "15a9b38e941e4cb13b0f960858e38a65f8636ea2"
-      resolved-ref: "15a9b38e941e4cb13b0f960858e38a65f8636ea2"
+      ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
+      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -288,7 +288,7 @@ packages:
     description:
       path: "packages/elm327_obd_bluetooth"
       ref: main
-      resolved-ref: "15a9b38e941e4cb13b0f960858e38a65f8636ea2"
+      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.2.0"
@@ -297,7 +297,7 @@ packages:
     description:
       path: "packages/elm327_obd_vehicle_pids"
       ref: main
-      resolved-ref: "15a9b38e941e4cb13b0f960858e38a65f8636ea2"
+      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -1069,7 +1069,7 @@ packages:
     description:
       path: "packages/racebox_ble"
       ref: main
-      resolved-ref: "15a9b38e941e4cb13b0f960858e38a65f8636ea2"
+      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
