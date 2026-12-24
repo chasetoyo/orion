@@ -8,6 +8,9 @@ import 'dart:io';
 // under a prefix so the mapping reads as the boundary crossing it is.
 import 'package:elm327_obd_bluetooth/elm327_obd_bluetooth.dart'
     hide DeviceInformation, readDeviceInformation;
+import 'package:elm327_obd_vehicle_pids/subaru.dart';
+import 'package:elm327_obd_vehicle_pids/toyota.dart';
+import 'package:elm327_obd_vehicle_pids/vehicle_profile.dart';
 import 'package:flutter/foundation.dart';
 import 'package:racebox_ble/racebox_ble.dart'
     show RaceBoxData, UbxFrame, UbxFramer, raceBoxProfile, raceBoxSerialFrom;
@@ -625,6 +628,32 @@ class SpringBluetoothService implements BluetoothService {
     for (final PidDefinition definition in PidDefinition.standardCatalogue)
       _toChannel(definition),
   ];
+
+  @override
+  List<ObdChannelGroup> get vehicleObdChannels {
+    // Keyed by name because cars on one platform share a PID set: the GR86 and
+    // the BRZ are two profiles and one section.
+    final Map<String, List<PidDefinition>> platforms =
+        <String, List<PidDefinition>>{
+          for (final VehicleProfile profile in <VehicleProfile>[
+            ...toyotaProfiles,
+            ...subaruProfiles,
+          ])
+            if (profile.pidDefinitions.isNotEmpty)
+              profile.pidSet.name: profile.pidDefinitions,
+        };
+    return <ObdChannelGroup>[
+      for (final MapEntry<String, List<PidDefinition>> platform
+          in platforms.entries)
+        ObdChannelGroup(
+          name: platform.key,
+          channels: <ObdChannel>[
+            for (final PidDefinition definition in platform.value)
+              _toChannel(definition),
+          ],
+        ),
+    ];
+  }
 
   @override
   Stream<ObdSnapshot> obdReadings(

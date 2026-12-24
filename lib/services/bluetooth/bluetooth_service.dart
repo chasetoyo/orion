@@ -105,6 +105,12 @@ abstract interface class BluetoothService {
   /// forty" to be right, and eventually one place for it to be wrong.
   List<ObdChannel> get standardObdChannels;
 
+  /// Manufacturer-specific channels, one group per car platform.
+  ///
+  /// Kept out of [standardObdChannels] because everything in that list is on
+  /// by default, and a car should not be polled for another car's PIDs.
+  List<ObdChannelGroup> get vehicleObdChannels;
+
   /// Engine readings from the OBD-II adapter recorded under [hardwareId].
   ///
   /// Every snapshot carries the latest value of every channel that has

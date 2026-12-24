@@ -26,6 +26,10 @@ const ObdChannel boost = ObdChannel(
   offset: -48,
 );
 
+/// The one vehicle channel [FakeBluetoothService] offers.
+final ObdChannel oilTemp =
+    FakeBluetoothService().vehicleObdChannels.single.channels.single;
+
 void main() {
   late FakeBluetoothService bluetooth;
   late InMemoryKeyValueStore prefs;
@@ -237,6 +241,81 @@ void main() {
     });
   });
 
+  group('vehicle channels', () {
+    test('are off until asked for', () {
+      final ObdChannelsState state = makeContainer().read(
+        obdChannelsControllerProvider,
+      );
+
+      // On by default, every car would be polled for a GR86's PID.
+      expect(state.vehicleGroups.single.channels, <ObdChannel>[oilTemp]);
+      expect(state.isSelected(oilTemp), isFalse);
+    });
+
+    test('survive a reload and a standard channel being toggled', () async {
+      final ProviderContainer container = makeContainer();
+      final ObdChannelsController controller = container.read(
+        obdChannelsControllerProvider.notifier,
+      );
+      final ObdChannel rpm = container
+          .read(obdChannelsControllerProvider)
+          .catalogue
+          .first;
+
+      await controller.toggle(oilTemp);
+      await controller.toggle(rpm);
+      await controller.toggle(rpm);
+
+      // Whole-value equality, so the header and interval are covered too.
+      final ObdChannelsState reloaded = makeContainer().read(
+        obdChannelsControllerProvider,
+      );
+      expect(reloaded.selected, contains(oilTemp));
+      expect(reloaded.custom, isEmpty);
+    });
+
+    test('do not duplicate a custom channel of the same name', () async {
+      final ProviderContainer container = makeContainer();
+      final ObdChannelsController controller = container.read(
+        obdChannelsControllerProvider.notifier,
+      );
+      final ObdChannel rpm = container
+          .read(obdChannelsControllerProvider)
+          .catalogue
+          .first;
+      final ObdChannel typedIn = ObdChannel(
+        name: oilTemp.name,
+        unit: 'C',
+        mode: 0x21,
+        pidHex: '01',
+      );
+
+      await controller.upsertCustom(typedIn);
+      await controller.toggle(rpm);
+      await controller.toggle(rpm);
+
+      expect(
+        container
+            .read(obdChannelsControllerProvider)
+            .selected
+            .where((ObdChannel c) => c.name == oilTemp.name),
+        <ObdChannel>[typedIn],
+      );
+    });
+
+    test('never make the count read more on than offered', () {
+      final List<ObdChannel> catalogue = bluetooth.standardObdChannels;
+
+      expect(
+        offeredObdChannelCount(
+          selected: <ObdChannel>[...catalogue, oilTemp],
+          catalogue: catalogue,
+        ),
+        catalogue.length + 1,
+      );
+    });
+  });
+
   group('testing a channel', () {
     test('a value comes back', () async {
       final ProviderContainer container = makeContainer();
@@ -308,7 +387,22 @@ void main() {
       expect(find.text('Engine RPM'), findsOneWidget);
       expect(find.text('Coolant Temp (C)'), findsOneWidget);
       // One switch per channel, and nothing else on the page carrying one.
-      expect(find.byType(Switch), findsNWidgets(2));
+      expect(find.byType(Switch), findsNWidgets(3));
+    });
+
+    testWidgets('a vehicle channel has its own section, not Custom', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Toyota GR86 / Subaru BRZ'), findsOneWidget);
+      await tester.tap(find.text('Engine Oil Temperature'));
+      await tester.pumpAndSettle();
+
+      expect(controllerOf(tester).state.selected, contains(oilTemp));
+      expect(find.text('Engine Oil Temperature'), findsOneWidget);
+      expect(find.text('Custom'), findsNothing);
     });
 
     testWidgets('a connected adapter puts its live value in the row', (
