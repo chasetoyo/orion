@@ -70,9 +70,86 @@ void main() {
         );
 
         expect(second, isA<Ok<void>>());
-        expect(backend.scanCount, 2);
+        expect(backend.connectCount, 2);
+        // Without a scan, which finds nothing on a locked iPhone.
+        expect(backend.scanCount, 1);
       },
     );
+
+    test(
+      'a dropped link ends the fixes, and asking again reopens it',
+      () async {
+        final FakeBleBackend backend = FakeBleBackend(
+          devices: <BleDevice>[
+            const BleDevice(
+              id: 'plat-1',
+              name: 'RaceBox Mini 3241059358',
+              rssi: -40,
+            ),
+          ],
+        );
+        final SpringBluetoothService service = SpringBluetoothService(backend);
+        addTearDown(service.dispose);
+
+        bool ended = false;
+        service
+            .raceBoxFixes('RACEBOX-3241059358')
+            .listen((_) {}, onDone: () => ended = true);
+        await pumpEventQueue();
+        backend.connections.remove('plat-1')!.drop();
+        await pumpEventQueue();
+        expect(ended, isTrue);
+
+        final StreamSubscription<PositionFix> again = service
+            .raceBoxFixes('RACEBOX-3241059358')
+            .listen((_) {});
+        addTearDown(again.cancel);
+        await pumpEventQueue();
+
+        expect(backend.connectCount, 2);
+        expect(backend.scanCount, 1);
+        expect(
+          service.currentLinkStates['RACEBOX-3241059358'],
+          DeviceLinkState.connected,
+        );
+      },
+    );
+
+    test('a device that will not reopen is scanned for', () async {
+      final FakeBleBackend backend = FakeBleBackend(
+        devices: <BleDevice>[
+          const BleDevice(
+            id: 'plat-1',
+            name: 'RaceBox Mini 3241059358',
+            rssi: -40,
+          ),
+        ],
+      );
+      final SpringBluetoothService service = SpringBluetoothService(
+        backend,
+        connectTimeout: const Duration(milliseconds: 20),
+      );
+      addTearDown(service.dispose);
+
+      await service.connect('RACEBOX-3241059358', ApiDeviceType.raceBoxMini);
+      backend.connections.remove('plat-1')!.drop();
+      await pumpEventQueue();
+      // The same device under a new handle.
+      backend.stalledConnects.add('plat-1');
+      backend.devices = <BleDevice>[
+        const BleDevice(
+          id: 'plat-2',
+          name: 'RaceBox Mini 3241059358',
+          rssi: -40,
+        ),
+      ];
+
+      expect(
+        await service.connect('RACEBOX-3241059358', ApiDeviceType.raceBoxMini),
+        isA<Ok<void>>(),
+      );
+      expect(backend.scanCount, 2);
+    });
 
     test('connect recognises a link the RaceBox feed already settled into, and '
         'does not scan for a second one', () async {

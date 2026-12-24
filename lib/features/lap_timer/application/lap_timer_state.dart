@@ -45,8 +45,8 @@ enum GpsLinkState {
 
   live,
 
-  /// The source ended. It does not come back on its own — see
-  /// `BluetoothService.raceBoxFixes`.
+  /// The source ended. The recorder keeps asking for it, so this can go back
+  /// to [live].
   lost,
 }
 

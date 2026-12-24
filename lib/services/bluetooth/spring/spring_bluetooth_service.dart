@@ -363,25 +363,18 @@ class SpringBluetoothService implements BluetoothService {
       }
 
       _setLink(hardwareId, DeviceLinkState.connecting);
-      final BleDevice? found = await _findPaired(hardwareId, type);
-      if (found == null) {
-        debugPrint(
-          'Orion: no ${type.name} answering to $hardwareId after a '
-          '${_scanTimeout.inSeconds}s scan',
-        );
-        _clearLink(hardwareId);
-        return null;
-      }
-
-      final BleConnection connection;
+      final BleConnection? connection;
       try {
-        connection = await _openLink(found.id, profile);
+        connection = await _reach(hardwareId, type, profile);
       } catch (_) {
         _clearLink(hardwareId);
         rethrow;
       }
+      if (connection == null) {
+        _clearLink(hardwareId);
+        return null;
+      }
       _connections[hardwareId] = connection;
-      _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
       _watchLink(hardwareId, connection);
       _watchBattery(hardwareId, connection, type);
@@ -393,6 +386,43 @@ class SpringBluetoothService implements BluetoothService {
       }
       done.complete();
     }
+  }
+
+  /// Opens a link to a paired device, or returns null when a scan finds
+  /// nothing answering to it.
+  ///
+  /// A device already held this run is asked for directly. iOS gives an app in
+  /// the background no results for a scan like ours, so with the phone locked
+  /// that is the only way back to a link that dropped. Anything else is
+  /// scanned for: a platform id is not stable on iOS between installs, so it
+  /// is never remembered for longer than the run.
+  Future<BleConnection?> _reach(
+    String hardwareId,
+    ApiDeviceType type,
+    DeviceProfile profile,
+  ) async {
+    final String? known = _platformIds[hardwareId];
+    if (known != null) {
+      try {
+        return await _openLink(known, profile);
+      } catch (error) {
+        debugPrint(
+          'Orion: could not reopen $hardwareId, scanning for it: $error',
+        );
+      }
+    }
+
+    final BleDevice? found = await _findPaired(hardwareId, type);
+    if (found == null) {
+      debugPrint(
+        'Orion: no ${type.name} answering to $hardwareId after a '
+        '${_scanTimeout.inSeconds}s scan',
+      );
+      return null;
+    }
+    final BleConnection connection = await _openLink(found.id, profile);
+    _platformIds[hardwareId] = found.id;
+    return connection;
   }
 
   /// Opens one link, and **gives up rather than waiting forever.**
@@ -445,8 +475,9 @@ class SpringBluetoothService implements BluetoothService {
           // closing the feed must not report the device as gone out from
           // under the watchers that are still running on it.
           if (_raceBoxOwnedLinks.remove(hardwareId)) {
+            // The platform handle stays: it is how [_reach] gets this device
+            // back without a scan.
             _links.remove(hardwareId);
-            _platformIds.remove(hardwareId);
             _publish();
           }
         },
@@ -566,27 +597,22 @@ class SpringBluetoothService implements BluetoothService {
       // simply wrong.
       _setLink(hardwareId, DeviceLinkState.connecting);
 
-      // Scan rather than reconnect by a remembered handle: the platform id is
-      // not stable on iOS, and a scan also proves the device is actually here
-      // before a session starts depending on it.
-      final BleDevice? found = await _findPaired(
-        hardwareId,
-        ApiDeviceType.raceBoxMini,
-      );
-      if (found == null) {
-        _clearLink(hardwareId);
-        throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
-      }
-
-      final BleConnection connection;
+      final BleConnection? connection;
       try {
-        connection = await _openLink(found.id, raceBoxProfile);
+        connection = await _reach(
+          hardwareId,
+          ApiDeviceType.raceBoxMini,
+          raceBoxProfile,
+        );
       } catch (_) {
         _clearLink(hardwareId);
         rethrow;
       }
+      if (connection == null) {
+        _clearLink(hardwareId);
+        throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
+      }
       _connections[hardwareId] = connection;
-      _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
       _raceBoxOwnedLinks.add(hardwareId);
       _watchLink(hardwareId, connection);
@@ -1040,6 +1066,10 @@ class SpringBluetoothService implements BluetoothService {
         _connections.remove(hardwareId);
         _links.remove(hardwareId);
         _publish();
+        // A dropped connection goes quiet but does not close its input, so the
+        // feed has to be told. Left open it would look like a receiver with
+        // nothing to say, and every later subscriber would join it.
+        unawaited(_raceBoxFeeds[hardwareId]?.close());
         return;
       }
       _setLink(hardwareId, _toLinkState(state));

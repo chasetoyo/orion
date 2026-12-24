@@ -42,6 +42,7 @@ abstract interface class TelemetrySource {
   ///
   /// **Ending the stream means the source is gone.** For the phone that never
   /// happens; for a RaceBox it means the link dropped, and the recorder is
-  /// expected to leave a gap rather than substitute another source.
+  /// expected to leave a gap rather than substitute another source. Calling
+  /// this again asks for the same device back.
   Stream<PositionFix> watch();
 }

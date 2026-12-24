@@ -329,6 +329,13 @@ class LapCrossingDetector {
     );
   }
 
+  /// Stops the next fix being joined to the last one.
+  ///
+  /// For a receiver that went away and came back. The straight line between
+  /// those two fixes is not where the car went, and a crossing found on it is
+  /// a lap time nobody drove. Missing a crossing only makes a lap long.
+  void breakTrace() => _previous = null;
+
   /// Forgets the trace so far, keeping the configured thresholds.
   void reset() {
     _previous = null;

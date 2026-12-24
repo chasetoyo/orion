@@ -126,6 +126,14 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
   static const double metresPerSecondPerMph = 0.44704;
 
+  /// How long to leave a source that ended before asking for it again.
+  ///
+  /// Short because of the lock screen: iOS allows a few seconds after a link
+  /// drops before it suspends the app, and the reconnect has to be under way
+  /// by then.
+  static const Duration sourceRetryDelay = Duration(seconds: 2);
+
+  Timer? _sourceRetry;
   StreamSubscription<PositionFix>? _subscription;
   LapCrossingDetector? _detector;
   LapTimerSetup? _setup;
@@ -186,6 +194,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
   LapTimerState build() {
     ref.onDispose(() {
       _disposed = true;
+      _sourceRetry?.cancel();
       unawaited(_subscription?.cancel());
       unawaited(_obd?.stop());
     });
@@ -344,7 +353,20 @@ class SessionRecorder extends Notifier<LapTimerState> {
       ),
     );
 
-    _subscription = _source.watch().listen(
+    _listenTo(_source);
+
+    // Last, and off the critical path: the timer is already recording by the
+    // time the adapter is even looked for.
+    _startObd();
+  }
+
+  /// Records from [source] until the session stops, asking for it again each
+  /// time it ends.
+  ///
+  /// The source is held rather than re-read, so a session never changes
+  /// receiver part way through.
+  void _listenTo(TelemetrySource source) {
+    _subscription = source.watch().listen(
       _onFix,
       onError: (Object error) {
         debugPrint('Orion: position stream failed: $error');
@@ -357,20 +379,16 @@ class SessionRecorder extends Notifier<LapTimerState> {
           ),
         );
       },
-      // **A source that ends is a source that is gone**, and it does not come
-      // back: `raceBoxFixes` closes when the link drops and never reconnects.
-      // Nothing used to say so, so a logger that went flat on the back straight
-      // left a stopwatch counting up against a lap that would never close.
+      // Said out loud as well as retried: a logger that went flat on the back
+      // straight is not coming back, and the driver should know.
       onDone: () {
         if (!state.phase.isRecording) return;
         debugPrint('Orion: position stream ended mid-session');
         _set(state.copyWith(gpsLink: GpsLinkState.lost));
+        _detector?.breakTrace();
+        _sourceRetry = Timer(sourceRetryDelay, () => _listenTo(source));
       },
     );
-
-    // Last, and off the critical path: the timer is already recording by the
-    // time the adapter is even looked for.
-    _startObd();
   }
 
   /// Ends the session, flushes what's left and closes the recording.
@@ -406,6 +424,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     // already dropped.
     final StreamSubscription<PositionFix>? fixes = _subscription;
     _subscription = null;
+    _sourceRetry?.cancel();
     final String? id = state.recordingId;
     _set(state.copyWith(phase: LapTimerPhase.finished));
     unawaited(fixes?.cancel());
@@ -464,11 +483,13 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (next.phase == LapTimerPhase.awaitingFix) {
       next = next.copyWith(phase: LapTimerPhase.armed, clearFailure: true);
     }
-    // A fix after a drop is the link coming back — which the RaceBox stream
-    // cannot do, but the phone's can, and either way the pill should stop
-    // saying it is gone.
+    // A fix after a drop is the link coming back, so stop saying it is gone.
+    // A storage failure is not about the link and stays.
     if (next.gpsLink != GpsLinkState.live) {
-      next = next.copyWith(gpsLink: GpsLinkState.live);
+      next = next.copyWith(
+        gpsLink: GpsLinkState.live,
+        clearFailure: next.failure is! StorageFailure,
+      );
     }
 
     final DateTime? crossing = _detector?.offer(fix);
