@@ -10,6 +10,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/devices/presentation/pairing_screen.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
@@ -38,6 +39,7 @@ import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_link_service.dart';
@@ -610,6 +612,51 @@ void main() {
       () => container.read(sessionRecorderProvider.notifier).stop(),
     );
     await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('tapping an adapter that is not connected connects it', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedObdAdapter: 'OBD-1'));
+    await tester.pumpAndSettle();
+    final FakeBluetoothService bluetooth =
+        ProviderScope.containerOf(
+              tester.element(find.byType(LapTimerScreen)),
+            ).read(bluetoothServiceProvider)
+            as FakeBluetoothService;
+    bluetooth.connectFailures.clear();
+
+    await tester.tap(find.text('Tap to connect'));
+    await tester.pumpAndSettle();
+
+    expect(bluetooth.connectRequests.last.hardwareId, 'OBD-1');
+    expect(find.text('Tap to connect'), findsNothing);
+    expect(find.byType(LapTimerScreen), findsOneWidget);
+  });
+
+  testWidgets('a tapped adapter that does not answer says why', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(pairedObdAdapter: 'OBD-1'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tap to connect'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RlSheet), findsOneWidget);
+  });
+
+  testWidgets('tapping a vehicle with nothing paired starts pairing', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tap to pair'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(PairingScreen), findsOneWidget);
   });
 
   testWidgets('hardware nobody owns is never warned about', (

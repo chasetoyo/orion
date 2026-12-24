@@ -207,8 +207,11 @@ class _Body extends ConsumerWidget {
 /// one every single session teaches drivers to ignore the checklist.
 Color readySlotTone(AppPalette palette, ReadySlot slot) => switch (slot.state) {
   ReadySlotState.ready => palette.linkUp,
-  ReadySlotState.connecting || ReadySlotState.acquiring => palette.linkPending,
-  ReadySlotState.blocked => palette.linkDown,
+  // Blocked shares the amber: both mean "not yet". Grey made hardware the
+  // driver owns look as optional as hardware they do not.
+  ReadySlotState.connecting ||
+  ReadySlotState.acquiring ||
+  ReadySlotState.blocked => palette.linkPending,
   ReadySlotState.absent => palette.inkFaint,
 };
 
@@ -219,16 +222,18 @@ String readySlotTitle(AppStrings strings, ReadySlot slot) {
   return DeviceCard.typeLabel(strings, slot.type);
 }
 
-/// What is missing, in words, or null when nothing is.
+/// What to do about this slot, or what it is waiting on. Null when it is
+/// ready.
 ///
 /// The dot alone was not enough: drivers started sessions without noticing
-/// that an input was not there.
+/// that an input was not there. Where it names a tap, the timer screen's tile
+/// does exactly that.
 String? readySlotStatusLine(AppStrings strings, ReadySlot slot) =>
     switch (slot.state) {
       ReadySlotState.ready => null,
       ReadySlotState.connecting => strings.timerReadyConnecting,
       ReadySlotState.acquiring => strings.timerReadyNoFix,
-      ReadySlotState.absent => strings.timerReadyNoEngineData,
+      ReadySlotState.absent => strings.timerReadyTapToPair,
       ReadySlotState.blocked => switch (slot.blocker) {
         ReadyBlocker.bluetoothOff => strings.timerReadyBluetoothOff,
         ReadyBlocker.locationService => strings.timerReadyLocationOff,
@@ -237,7 +242,7 @@ String? readySlotStatusLine(AppStrings strings, ReadySlot slot) =>
         ReadyBlocker.bluetoothPermission ||
         ReadyBlocker.bluetoothSettings => strings.timerReadyNoPermission,
         ReadyBlocker.deviceUnreachable ||
-        null => strings.timerReadyNotConnected,
+        null => strings.timerReadyTapToConnect,
       },
     };
 

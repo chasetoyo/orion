@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_haptics.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -19,9 +20,12 @@ import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../devices/application/device_connection_controller.dart';
+import '../../devices/application/device_navigation.dart';
+import '../../devices/presentation/widgets/bluetooth_gate.dart';
 import '../../obd/presentation/obd_screen.dart';
 import '../../settings/application/units_controller.dart';
 import '../../settings/presentation/gps_source_settings_screen.dart';
+import '../../settings/presentation/widgets/settings_outcome_sheet.dart';
 import '../../shell/presentation/widgets/tab_header.dart';
 import '../../shell/shell_tab.dart';
 import '../../tracks/application/location_access_controller.dart';
@@ -476,6 +480,41 @@ Future<void> _openSlot(BuildContext context, ReadySlot slot) async {
   });
 }
 
+/// Does what the tile says: pairs, connects, or opens the input's settings.
+Future<void> _tapSlot(
+  BuildContext context,
+  WidgetRef ref,
+  ReadySlot slot,
+) async {
+  if (slot.state == ReadySlotState.absent) {
+    return pairDeviceOfType(context, ref, slot.type);
+  }
+
+  final String? hardwareId = slot.hardwareId;
+  final bool needsLink =
+      slot.state == ReadySlotState.blocked && !slot.usesPhone;
+  if (!needsLink || hardwareId == null) return _openSlot(context, slot);
+
+  if (!await ensureBluetoothReady(context, ref)) return;
+  if (!context.mounted) return;
+  final bool connected = await ref
+      .read(deviceConnectionControllerProvider.notifier)
+      .connect(hardwareId, slot.type);
+  if (connected || !context.mounted) return;
+
+  // The attempt takes long enough to have opened something else, which is no
+  // place to interrupt.
+  final AppFailure? failure = ref
+      .read(deviceConnectionControllerProvider)[hardwareId]
+      ?.failure;
+  if (failure == null || ModalRoute.of(context)?.isCurrent != true) return;
+  await showSettingsOutcomeSheet(
+    context,
+    title: context.strings.errorTitle,
+    message: failure.describe(context.strings),
+  );
+}
+
 /// The two things a session records from, side by side.
 class _ReadyRow extends ConsumerWidget {
   const _ReadyRow({required this.readiness});
@@ -494,11 +533,11 @@ class _ReadyRow extends ConsumerWidget {
       children: <Widget>[
         ReadyTile(
           slot: readiness.gps,
-          onTap: () => _openSlot(context, readiness.gps),
+          onTap: () => _tapSlot(context, ref, readiness.gps),
         ),
         ReadyTile(
           slot: readiness.vehicle,
-          onTap: () => _openSlot(context, readiness.vehicle),
+          onTap: () => _tapSlot(context, ref, readiness.vehicle),
         ),
       ],
     );

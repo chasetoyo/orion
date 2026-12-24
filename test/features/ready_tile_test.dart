@@ -73,7 +73,7 @@ void main() {
     expect(find.text('Phone GPS'), findsOneWidget);
   });
 
-  testWidgets('an unpaired vehicle slot says so, and what it costs', (
+  testWidgets('an unpaired vehicle slot says so, and offers to pair', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -89,7 +89,7 @@ void main() {
 
     expect(find.text('Vehicle'), findsOneWidget);
     expect(find.text('Not paired'), findsOneWidget);
-    expect(find.text('No engine data'), findsOneWidget);
+    expect(find.text('Tap to pair'), findsOneWidget);
   });
 
   testWidgets('it reports taps', (WidgetTester tester) async {
@@ -213,7 +213,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('RaceBox Mini'), findsOneWidget);
-    expect(find.text('Bluetooth off'), findsOneWidget);
+    expect(find.text('Turn on Bluetooth'), findsOneWidget);
   });
 
   testWidgets('the vehicle tile has no GPS quality line at all', (

@@ -988,7 +988,7 @@ class AppStringsEn extends AppStrings {
   String get timerReadyNotPaired => 'Not paired';
 
   @override
-  String get timerReadyNoEngineData => 'No engine data';
+  String get timerReadyTapToPair => 'Tap to pair';
 
   @override
   String get timerReadyConnecting => 'Connecting…';
@@ -997,10 +997,10 @@ class AppStringsEn extends AppStrings {
   String get timerReadyNoFix => 'No GPS fix yet';
 
   @override
-  String get timerReadyNotConnected => 'Not connected';
+  String get timerReadyTapToConnect => 'Tap to connect';
 
   @override
-  String get timerReadyBluetoothOff => 'Bluetooth off';
+  String get timerReadyBluetoothOff => 'Turn on Bluetooth';
 
   @override
   String get timerReadyLocationOff => 'Location off';

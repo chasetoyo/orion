@@ -1819,11 +1819,11 @@ abstract class AppStrings {
   /// **'Not paired'**
   String get timerReadyNotPaired;
 
-  /// No description provided for @timerReadyNoEngineData.
+  /// No description provided for @timerReadyTapToPair.
   ///
   /// In en, this message translates to:
-  /// **'No engine data'**
-  String get timerReadyNoEngineData;
+  /// **'Tap to pair'**
+  String get timerReadyTapToPair;
 
   /// No description provided for @timerReadyConnecting.
   ///
@@ -1837,16 +1837,16 @@ abstract class AppStrings {
   /// **'No GPS fix yet'**
   String get timerReadyNoFix;
 
-  /// No description provided for @timerReadyNotConnected.
+  /// No description provided for @timerReadyTapToConnect.
   ///
   /// In en, this message translates to:
-  /// **'Not connected'**
-  String get timerReadyNotConnected;
+  /// **'Tap to connect'**
+  String get timerReadyTapToConnect;
 
   /// No description provided for @timerReadyBluetoothOff.
   ///
   /// In en, this message translates to:
-  /// **'Bluetooth off'**
+  /// **'Turn on Bluetooth'**
   String get timerReadyBluetoothOff;
 
   /// No description provided for @timerReadyLocationOff.
