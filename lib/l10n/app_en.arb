@@ -629,6 +629,7 @@
   "settingsAboutTermsOfService": "Terms of Service",
   "settingsAboutPrivacyPolicy": "Privacy Policy",
   "settingsAboutCaliforniaPrivacyNotice": "California Privacy Notice",
+  "settingsAboutShareLog": "Share App Log",
   "settingsAboutLinkFailed": "Couldn't open that link.",
   "settingsAboutVersionLabel": "Version {version} ({buildNumber})",
   "@settingsAboutVersionLabel": {

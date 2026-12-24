@@ -131,6 +131,15 @@ class SessionRecorder extends Notifier<LapTimerState> {
   LapTimerSetup? _setup;
   ObdCollector? _obd;
 
+  /// A gap between fixes long enough to be worth a line in the log.
+  static const Duration _notableGap = Duration(seconds: 5);
+
+  /// Running totals for the log, reset with each session.
+  int _samples = 0;
+  int _obdSamples = 0;
+  int _staleFixes = 0;
+  DateTime? _lastTotalsLogAt;
+
   final List<RecordedSample> _pending = <RecordedSample>[];
   DateTime? _lastFlushAt;
   bool _isFlushing = false;
@@ -194,7 +203,13 @@ class SessionRecorder extends Notifier<LapTimerState> {
   void _startObd() {
     final String? adapter = ref.read(pairedObdAdapterProvider);
     final List<ObdChannel> channels = ref.read(obdChannelsProvider);
-    if (!canCollectObd(adapter, channels)) return;
+    if (!canCollectObd(adapter, channels)) {
+      debugPrint(
+        'Orion: no OBD this session '
+        '(adapter: $adapter, channels: ${channels.length})',
+      );
+      return;
+    }
 
     final ObdCollector collector = ObdCollector(
       open: () =>
@@ -239,6 +254,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     final AppFailure? notReady = await _source.checkReady();
     if (notReady != null) {
+      debugPrint('Orion: session refused, GPS source not ready: $notReady');
       _set(state.copyWith(phase: LapTimerPhase.idle, failure: notReady));
       return;
     }
@@ -285,6 +301,14 @@ class SessionRecorder extends Notifier<LapTimerState> {
         'start line ${startLine.a} → ${startLine.b}',
       );
     }
+    debugPrint(
+      'Orion: session $id started (${setup.sessionType.name}, '
+      'GPS from ${_source.kind.name})',
+    );
+    _samples = 0;
+    _obdSamples = 0;
+    _staleFixes = 0;
+    _lastTotalsLogAt = startedAt;
     _pending.clear();
     _lastFlushAt = startedAt;
     _previousFix = null;
@@ -339,6 +363,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
       // left a stopwatch counting up against a lap that would never close.
       onDone: () {
         if (!state.phase.isRecording) return;
+        debugPrint('Orion: position stream ended mid-session');
         _set(state.copyWith(gpsLink: GpsLinkState.lost));
       },
     );
@@ -384,6 +409,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     final String? id = state.recordingId;
     _set(state.copyWith(phase: LapTimerPhase.finished));
     unawaited(fixes?.cancel());
+    _logTotals('session $id stopped');
 
     await _recordRetiredObdChannels();
     unawaited(_obd?.stop());
@@ -420,7 +446,19 @@ class SessionRecorder extends Notifier<LapTimerState> {
     // A cached fix delivered after the stream opens can predate the session.
     // Recording it would give the sample a negative elapsed_s, which the
     // backend rejects outright.
-    if (fix.timestamp.isBefore(sessionStart)) return;
+    if (fix.timestamp.isBefore(sessionStart)) {
+      _staleFixes++;
+      // Once, not per fix: a receiver whose clock runs behind the phone's
+      // sends twenty-five of these a second.
+      if (_staleFixes == 1) {
+        debugPrint(
+          'Orion: skipping fixes stamped before the session, first is '
+          '${sessionStart.difference(fix.timestamp).inMilliseconds} ms early',
+        );
+      }
+      return;
+    }
+    _logGap(fix, sessionStart);
 
     LapTimerState next = state;
     if (next.phase == LapTimerPhase.awaitingFix) {
@@ -473,6 +511,21 @@ class SessionRecorder extends Notifier<LapTimerState> {
       await stop();
     }
   }
+
+  void _logGap(PositionFix fix, DateTime sessionStart) {
+    final DateTime? previous = _previousFix?.timestamp;
+    final Duration gap = fix.timestamp.difference(previous ?? sessionStart);
+    if (previous == null) {
+      debugPrint('Orion: first fix ${gap.inMilliseconds} ms into the session');
+    } else if (gap >= _notableGap) {
+      debugPrint('Orion: ${gap.inSeconds} s without a fix');
+    }
+  }
+
+  void _logTotals(String what) => debugPrint(
+    'Orion: $what: $_samples samples, $_obdSamples with OBD, '
+    '$_staleFixes skipped',
+  );
 
   /// Writes a crossing down: the lap it finished, and the one it started.
   ///
@@ -677,6 +730,17 @@ class SessionRecorder extends Notifier<LapTimerState> {
     // constant rather than a fact. A sparse column is also what RaceRender's
     // ` *OBD` suffix is for: it interpolates those channels itself.
     final Map<String, double>? obd = _obd?.take();
+
+    _samples++;
+    if (obd != null) _obdSamples++;
+    // Once a minute, so an adapter that goes quiet without dropping its link
+    // shows up as a total that stops moving.
+    final DateTime? lastTotals = _lastTotalsLogAt;
+    if (lastTotals == null ||
+        fix.timestamp.difference(lastTotals) >= const Duration(minutes: 1)) {
+      _lastTotalsLogAt = fix.timestamp;
+      _logTotals('recording');
+    }
 
     _pending.add(
       RecordedSample(

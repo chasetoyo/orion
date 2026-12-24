@@ -2551,6 +2551,12 @@ abstract class AppStrings {
   /// **'California Privacy Notice'**
   String get settingsAboutCaliforniaPrivacyNotice;
 
+  /// No description provided for @settingsAboutShareLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Share App Log'**
+  String get settingsAboutShareLog;
+
   /// No description provided for @settingsAboutLinkFailed.
   ///
   /// In en, this message translates to:

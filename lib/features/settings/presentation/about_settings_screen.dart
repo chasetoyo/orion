@@ -3,11 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/legal_links.dart';
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
+import '../../../core/result/result.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/app_info/app_info_providers.dart';
 import '../../../services/app_info/app_info_service.dart';
+import '../../../services/diagnostics/app_log.dart';
+import '../../../services/export/export_providers.dart';
 import '../../../services/links/link_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_logo.dart';
@@ -37,6 +41,26 @@ class AboutSettingsScreen extends ConsumerWidget {
         context,
         title: strings.errorTitle,
         message: strings.settingsAboutLinkFailed,
+      );
+    }
+  }
+
+  /// [context] is the row's own, because the share sheet points at it.
+  Future<void> _shareLog(BuildContext context, WidgetRef ref) async {
+    final AppStrings strings = context.strings;
+    final RenderBox row = context.findRenderObject()! as RenderBox;
+    final Result<void> result = await ref
+        .read(fileExporterProvider)
+        .shareTextFile(
+          fileName: 'orion-log.txt',
+          contents: ref.read(appLogProvider).read(),
+          originRect: row.localToGlobal(Offset.zero) & row.size,
+        );
+    if (result case Err<void>(:final AppFailure failure) when context.mounted) {
+      await showSettingsOutcomeSheet(
+        context,
+        title: strings.errorTitle,
+        message: failure.describe(strings),
       );
     }
   }
@@ -71,6 +95,13 @@ class AboutSettingsScreen extends ConsumerWidget {
             icon: Icons.shield_outlined,
             onTap: () =>
                 _openLink(context, ref, LegalLinks.californiaPrivacyNotice),
+          ),
+          Builder(
+            builder: (BuildContext rowContext) => SettingsLinkRow(
+              label: strings.settingsAboutShareLog,
+              icon: Icons.article_outlined,
+              onTap: () => _shareLog(rowContext, ref),
+            ),
           ),
         ],
       ),

@@ -116,6 +116,10 @@ class SpringBluetoothService implements BluetoothService {
   final StreamController<Map<String, DeviceBattery>> _batteryStates =
       StreamController<Map<String, DeviceBattery>>.broadcast();
 
+  /// Whether each RaceBox's last packet carried a usable position, so the log
+  /// says when that changed rather than twenty-five times a second.
+  final Map<String, bool> _positionValid = <String, bool>{};
+
   final Map<String, DeviceGpsSignal> _gpsSignals = <String, DeviceGpsSignal>{};
   final StreamController<Map<String, DeviceGpsSignal>> _gpsSignalStates =
       StreamController<Map<String, DeviceGpsSignal>>.broadcast();
@@ -433,7 +437,9 @@ class SpringBluetoothService implements BluetoothService {
       () => SharedDeviceFeed<PositionFix>(
         open: () => _openRaceBox(hardwareId),
         onClosed: () {
+          debugPrint('Orion: RaceBox feed closed for $hardwareId');
           _raceBoxFeeds.remove(hardwareId);
+          _positionValid.remove(hardwareId);
           // A link this feed borrowed from standby is still standby's link —
           // closing the feed must not report the device as gone out from
           // under the watchers that are still running on it.
@@ -618,6 +624,16 @@ class SpringBluetoothService implements BluetoothService {
     // the battery is at 8%.
     _setBattery(hardwareId, _toBattery(reading));
     _setGpsSignal(hardwareId, toGpsSignal(reading));
+    if (_positionValid[hardwareId] != reading.hasValidPosition) {
+      _positionValid[hardwareId] = reading.hasValidPosition;
+      debugPrint(
+        'Orion: RaceBox position '
+        '${reading.hasValidPosition ? 'valid' : 'not valid'} '
+        '(${reading.fixStatus.name}, ${reading.satellites} satellites, '
+        '±${reading.horizontalAccuracyM.toStringAsFixed(1)} m, '
+        'device clock ${reading.timestampUtc?.toIso8601String()})',
+      );
+    }
     // The device's own verdict on its solution. Recording a position it has
     // disowned would put the car somewhere it never was.
     return reading.hasValidPosition ? _toPositionFix(reading) : null;
@@ -688,13 +704,14 @@ class SpringBluetoothService implements BluetoothService {
         throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
       }
 
-      obd = Elm327Client(BleElm327Transport(connection));
+      obd = Elm327Client(_LoggedElm327Transport(connection));
       // "The radio link is open" and "the adapter session is configured" are
       // different facts, and only the second is this call. Bounded, because
       // an adapter that answers the connect and then goes quiet leaves
       // `sendRaw` waiting on a `>` prompt that is never coming — and the
       // vehicle tile would read "Connecting" for the rest of the session.
       await obd.connect().timeout(_obdInitTimeout);
+      debugPrint('Orion: OBD adapter ready, polling ${channels.length}');
 
       poller = PidPoller(
         client: obd,
@@ -714,6 +731,13 @@ class SpringBluetoothService implements BluetoothService {
           ],
         );
       }
+      // The poller drops a channel after a few refusals and ends once none are
+      // left. When that happens before any answer, no snapshot carries the
+      // names out, so this line is the only account of it.
+      debugPrint(
+        'Orion: OBD polling ended, every channel refused: '
+        '${poller.retired.map((PidDefinition pid) => pid.name).join(', ')}',
+      );
     } finally {
       poller?.stop();
       // Only the OBD conversation is torn down. [Elm327Client.dispose] lets
@@ -788,7 +812,9 @@ class SpringBluetoothService implements BluetoothService {
   }
 
   void _clearLink(String hardwareId) {
-    _links.remove(hardwareId);
+    if (_links.remove(hardwareId) != null) {
+      debugPrint('Orion: link $hardwareId cleared');
+    }
     _publish();
   }
 
@@ -811,7 +837,8 @@ class SpringBluetoothService implements BluetoothService {
         )) {
           if (matches(device)) return device;
         }
-      } on BleException {
+      } on BleException catch (error) {
+        debugPrint('Orion: scan for ${profile.name} failed: $error');
         return null;
       }
       return null;
@@ -1004,6 +1031,7 @@ class SpringBluetoothService implements BluetoothService {
       BleConnectionState state,
     ) {
       if (state == BleConnectionState.disconnected) {
+        debugPrint('Orion: link $hardwareId dropped');
         _linkWatchers.remove(hardwareId)?.cancel();
         _batteryWatchers.remove(hardwareId)?.cancel();
         _connections.remove(hardwareId);
@@ -1212,6 +1240,7 @@ class SpringBluetoothService implements BluetoothService {
 
   void _setLink(String key, DeviceLinkState state) {
     if (_links[key] == state) return;
+    debugPrint('Orion: link $key ${state.name}');
     _links[key] = state;
     _publish();
   }
@@ -1251,5 +1280,40 @@ class SpringBluetoothService implements BluetoothService {
       _ => BluetoothFailureReason.unknown,
     };
     return BluetoothFailure(reason, cause: error, stackTrace: stackTrace);
+  }
+}
+
+/// The adapter's side of the conversation, written to the log.
+///
+/// A refused channel, a sleeping ECU and an adapter that never answers all
+/// reach the app as "no data". Only the raw replies tell them apart.
+class _LoggedElm327Transport extends BleElm327Transport {
+  _LoggedElm327Transport(super.connection);
+
+  /// Covers the setup and the first few rounds of polling, which is where a
+  /// session is won or lost. Polling runs for hours after that.
+  static const int _maxLines = 120;
+
+  int _lines = 0;
+
+  @override
+  Stream<List<int>> get input => super.input.map((List<int> bytes) {
+    _log('<', bytes);
+    return bytes;
+  });
+
+  @override
+  Future<void> write(List<int> bytes) {
+    _log('>', bytes);
+    return super.write(bytes);
+  }
+
+  void _log(String direction, List<int> bytes) {
+    if (_lines >= _maxLines) return;
+    _lines++;
+    final String text = String.fromCharCodes(
+      bytes,
+    ).replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+    debugPrint('Orion/obd: $direction $text');
   }
 }

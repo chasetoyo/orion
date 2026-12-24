@@ -1391,6 +1391,9 @@ class AppStringsEn extends AppStrings {
       'California Privacy Notice';
 
   @override
+  String get settingsAboutShareLog => 'Share App Log';
+
+  @override
   String get settingsAboutLinkFailed => 'Couldn\'t open that link.';
 
   @override

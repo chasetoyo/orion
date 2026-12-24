@@ -97,6 +97,7 @@ class ObdCollector {
 
   void _setState(ObdLinkState next) {
     if (_state == next) return;
+    debugPrint('Orion: OBD ${_state.name} -> ${next.name}');
     _state = next;
     _onStateChanged?.call(next);
   }
