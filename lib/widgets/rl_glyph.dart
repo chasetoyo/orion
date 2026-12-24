@@ -223,14 +223,15 @@ enum RlGlyphs {
     _PathPart('M8 21h8'),
   ]),
 
-  /// [trophy] with a filled cup, for sizes where the outline closes up.
-  trophySolid(<_Part>[
-    _PathPart('M8 4h8v5a4 4 0 01-8 0z', filled: true),
-    _PathPart('M8 4h8v5a4 4 0 01-8 0z'),
-    _PathPart('M4 5h4v2a3 3 0 01-3 3'),
-    _PathPart('M20 5h-4v2a3 3 0 003 3'),
-    _PathPart('M12 13v4'),
-    _PathPart('M8 21h8'),
+  /// Filled and stroked, so the stroke's round joins soften the points.
+  star(<_Part>[
+    _PathPart(
+      'M12 3.9L14.5 9.2L20.4 10L16.1 14L17.2 19.8L12 17L6.8 19.8L7.9 14L3.6 10L9.5 9.2z',
+      filled: true,
+    ),
+    _PathPart(
+      'M12 3.9L14.5 9.2L20.4 10L16.1 14L17.2 19.8L12 17L6.8 19.8L7.9 14L3.6 10L9.5 9.2z',
+    ),
   ]),
   warning(<_Part>[
     _PathPart('M12 3l9.5 17h-19z'),

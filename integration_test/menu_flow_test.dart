@@ -4,7 +4,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/devices/presentation/devices_screen.dart';
-import 'package:orion/features/history/presentation/history_screen.dart';
 import 'package:orion/features/profile/presentation/profile_screen.dart';
 import 'package:orion/features/settings/presentation/about_settings_screen.dart';
 import 'package:orion/features/settings/presentation/account_settings_screen.dart';
@@ -160,7 +159,7 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
-  testWidgets('profile shows the driver and reaches their bests', (
+  testWidgets('profile shows the driver and goes back to the tab', (
     WidgetTester tester,
   ) async {
     await launch(tester);
@@ -172,15 +171,7 @@ void main() {
     expect(find.text('@chasetoyo'), findsOneWidget);
     expect(find.text('Demographics'), findsOneWidget);
     expect(find.text('Male'), findsOneWidget);
-    expect(find.text('Driving'), findsOneWidget);
 
-    await tester.tap(find.text('Your bests'));
-    await tester.pumpAndSettle();
-    expect(find.byType(HistoryScreen), findsOneWidget);
-
-    // Back to the profile, then back out of it to the tab it was opened from.
-    await back(tester);
-    expect(find.byType(ProfileScreen), findsOneWidget);
     await back(tester);
     expect(find.byType(HomeShell), findsOneWidget);
   });

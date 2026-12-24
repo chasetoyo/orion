@@ -20,7 +20,6 @@ import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../history/presentation/history_screen.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/gender.dart';
 import '../application/profile_providers.dart';
@@ -225,15 +224,6 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
                         strings.localeName,
                       ),
                 onTap: edit,
-              ),
-            ],
-          ),
-          RlSectionHeader(label: strings.profileDrivingSection),
-          RlGroup(
-            children: <Widget>[
-              RlListRow(
-                label: strings.menuHistory,
-                onTap: () => Navigator.of(context).push(HistoryScreen.route()),
               ),
             ],
           ),

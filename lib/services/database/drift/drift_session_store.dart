@@ -326,6 +326,7 @@ class DriftSessionStore implements SessionStore {
       trackConfigId: session.trackConfigId,
       status: SessionStatus.fromApi(session.status),
       sessionType: SessionType.fromApi(session.sessionType),
+      isPersonalBest: session.isPersonalBest,
       summaryStatus: SummaryStatus.fromApi(session.summaryStatus),
       summaryAttempts: session.summaryAttempts,
       // SQLite has no timezone; drift hands back local time.
@@ -418,6 +419,7 @@ class DriftSessionStore implements SessionStore {
       trackConfigId: Value<String?>(session.trackConfigId),
       status: Value<String?>(session.status?.apiValue),
       sessionType: Value<String?>(session.sessionType?.apiValue),
+      isPersonalBest: Value<bool>(session.isPersonalBest),
       summaryStatus: Value<String?>(session.summaryStatus?.apiValue),
       summaryAttempts: Value<int?>(session.summaryAttempts),
       startedAt: Value<DateTime?>(session.startedAt),

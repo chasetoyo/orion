@@ -234,6 +234,34 @@ void main() {
     });
   });
 
+  test('personal bests only drops the rest, pending recordings included', () {
+    final List<SessionListing> listings = applySessionFilters(
+      listings: <SessionListing>[
+        ..._synced(<StoredSession>[
+          _summitToday,
+          const StoredSession(
+            id: 'best',
+            userId: 'user-1',
+            isPersonalBest: true,
+          ),
+        ]),
+        PendingSessionListing(
+          recording: RecordedSession(
+            id: 'rec-1',
+            sessionType: SessionType.circuit,
+            startedAt: _now,
+            uploadState: RecordingUploadState.pending,
+            createdAt: _now,
+          ),
+        ),
+      ],
+      filters: const SessionFilters(personalBestsOnly: true),
+      now: _now,
+    );
+
+    expect(_ids(listings), <String>['best']);
+  });
+
   group('search', () {
     test('matches the track name', () {
       final List<SessionListing> listings = applySessionFilters(
@@ -280,6 +308,7 @@ void main() {
     test('is default only when nothing has been set', () {
       expect(const SessionFilters().isDefault, isTrue);
       expect(const SessionFilters(query: 'x').isDefault, isFalse);
+      expect(const SessionFilters(personalBestsOnly: true).isDefault, isFalse);
       expect(
         const SessionFilters(range: SessionDateRange.last7Days).isDefault,
         isFalse,
@@ -295,6 +324,7 @@ void main() {
       () {
         expect(const SessionFilters().activeCount, 0);
         expect(const SessionFilters(query: 'x').activeCount, 0);
+        expect(const SessionFilters(personalBestsOnly: true).activeCount, 1);
         expect(
           const SessionFilters(range: SessionDateRange.last7Days).activeCount,
           1,
@@ -317,6 +347,7 @@ void main() {
       const SessionFilters filters = SessionFilters(
         query: 'barber',
         range: SessionDateRange.last7Days,
+        personalBestsOnly: true,
         sort: SessionSort.trackName,
       );
 
@@ -324,6 +355,7 @@ void main() {
 
       expect(cleared.query, 'barber');
       expect(cleared.range, SessionDateRange.any);
+      expect(cleared.personalBestsOnly, isFalse);
       expect(cleared.sort, SessionSort.date);
     });
 

@@ -38,6 +38,10 @@ sealed class SessionListing {
   /// lap time and no score is a gap or the answer.
   bool get timesLaps => sessionType?.timesLaps ?? true;
 
+  /// Whether the server flagged this as the driver's best at its layout. Never
+  /// true of a pending recording: the server hasn't seen it.
+  bool get isPersonalBest => false;
+
   /// Whether this is still on its way to the server, and so pinned to the top
   /// of the list regardless of sort.
   bool get isPending;
@@ -70,6 +74,9 @@ class SyncedSessionListing extends SessionListing {
 
   @override
   SessionType? get sessionType => session.sessionType;
+
+  @override
+  bool get isPersonalBest => session.isPersonalBest;
 
   @override
   bool get isPending => false;
@@ -128,7 +135,9 @@ List<SessionListing> applySessionFilters({
 
   final List<SessionListing> matched = <SessionListing>[
     for (final SessionListing listing in listings)
-      if (_matchesQuery(listing, needle) && _matchesRange(listing, from, to))
+      if ((!filters.personalBestsOnly || listing.isPersonalBest) &&
+          _matchesQuery(listing, needle) &&
+          _matchesRange(listing, from, to))
         listing,
   ];
 

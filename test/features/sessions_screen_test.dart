@@ -310,80 +310,42 @@ void main() {
     });
   });
 
-  group('personal best trophy', () {
-    final Finder trophy = find.byWidgetPredicate(
+  group('personal best star', () {
+    final Finder star = find.byWidgetPredicate(
       (Widget w) => w is Semantics && w.properties.label == 'Personal best',
     );
 
-    StoredSession at(String id, int day, int? bestLapMs, {String? configId}) =>
-        storedSession(
-          id: id,
-          trackConfigId: configId ?? 'config-a',
-          startedAt: DateTime.utc(2026, 7, day),
-          summary: _summary(bestLapMs: bestLapMs, scoreOverall: 8),
-        );
-
-    testWidgets('marks only the quickest session at a layout', (
+    testWidgets('marks the session the server flagged, even a lone one', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
         _host(
           sessions: <StoredSession>[
-            at('slow', 3, 90000),
-            at('quick', 2, 88000),
-            at('untimed', 1, null),
+            storedSession(
+              id: 'quicker',
+              trackConfigId: 'config-a',
+              startedAt: DateTime.utc(2026, 7, 2),
+              summary: _summary(bestLapMs: 80000),
+            ),
+            storedSession(
+              id: 'flagged',
+              trackConfigId: 'config-b',
+              startedAt: DateTime.utc(2026, 7),
+              isPersonalBest: true,
+            ),
           ],
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(trophy, findsOneWidget);
+      expect(star, findsOneWidget);
       expect(
         find.descendant(
-          of: find.byKey(const ValueKey<String>('quick')),
-          matching: trophy,
+          of: find.byKey(const ValueKey<String>('flagged')),
+          matching: star,
         ),
         findsOneWidget,
       );
-    });
-
-    testWidgets('a layout driven once has nothing to beat', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          sessions: <StoredSession>[
-            at('a', 2, 88000),
-            at('b', 1, 90000, configId: 'config-b'),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(trophy, findsNothing);
-    });
-
-    testWidgets('a tie stays with the session that set it first', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          sessions: <StoredSession>[
-            at('later', 2, 88000),
-            at('first', 1, 88000),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey<String>('first')),
-          matching: trophy,
-        ),
-        findsOneWidget,
-      );
-      expect(trophy, findsOneWidget);
     });
   });
 
@@ -479,6 +441,39 @@ void main() {
       // deterministic date-boundary behaviour is covered directly in
       // session_filters_test.dart via an injected `now`. Here the only claim
       // is that picking a preset actually activates a filter.
+      expect(
+        tester.widget<TabFilterButton>(find.byType(TabFilterButton)).active,
+        isTrue,
+      );
+    });
+
+    testWidgets('the sheet narrows the list to personal bests', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          sessions: <StoredSession>[
+            storedSession(
+              id: 'best',
+              trackName: 'Barber Motorsports Park',
+              startedAt: DateTime.utc(2026, 7, 2),
+              isPersonalBest: true,
+            ),
+            storedSession(id: 'other', startedAt: DateTime.utc(2026, 7)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(TabFilterButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Personal bests'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Barber Motorsports Park'), findsOneWidget);
+      expect(find.text('Summit Point'), findsNothing);
       expect(
         tester.widget<TabFilterButton>(find.byType(TabFilterButton)).active,
         isTrue,

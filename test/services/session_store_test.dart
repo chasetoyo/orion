@@ -412,6 +412,17 @@ void main() {
     });
   });
 
+  test('the personal best flag round-trips and moves', () async {
+    ApiSession flagged(bool best) =>
+        ApiSession.fromJson(sessionJson(isPersonalBest: best));
+
+    await store.upsertSessions(<ApiSession>[flagged(true)]);
+    expect((await store.sessionById(sessionId))!.isPersonalBest, isTrue);
+
+    await store.applyChanges(<ApiSession>[flagged(false)], const <String>[]);
+    expect((await store.sessionById(sessionId))!.isPersonalBest, isFalse);
+  });
+
   group('summary status', () {
     test('round-trips through the cache', () async {
       await store.upsertSessions(<ApiSession>[

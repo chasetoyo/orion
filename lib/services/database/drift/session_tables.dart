@@ -31,6 +31,11 @@ class SessionRows extends Table {
   /// before Perseus grew the column has none, and the next full sync fills it.
   TextColumn get sessionType => text().nullable()();
 
+  /// The server's flag for the best session at its layout — see
+  /// `ApiSession.isPersonalBest`.
+  BoolColumn get isPersonalBest =>
+      boolean().withDefault(const Constant(false))();
+
   /// `pending` / `processing` / `ready` / `failed`, denormalised for the same
   /// reason as [status]. This is what separates a session whose analysis is on
   /// its way from one that has none and never will — an absent summary alone

@@ -34,8 +34,7 @@ class SessionSyncState {
 
 /// Moves on every sync that changed the local catalog.
 ///
-/// Views fetched live rather than cached — personal bests, progress at a
-/// layout — watch it, so a session deleted or re-scored on another device
+/// Views fetched live rather than cached — progress at a layout — watch it, so a session deleted or re-scored on another device
 /// refetches them instead of leaving last visit's figures on screen.
 final StateProvider<int> sessionDataVersionProvider = StateProvider<int>(
   (Ref ref) => 0,

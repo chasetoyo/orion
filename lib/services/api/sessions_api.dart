@@ -378,15 +378,6 @@ class SessionsApi {
     );
   }
 
-  /// `GET /api/v1/me/bests` — the driver's whole shelf, newest first.
-  Future<Result<List<ApiPersonalBest>>> personalBests() {
-    return _http.get<List<ApiPersonalBest>>(
-      ApiEndpoints.myBests,
-      timeout: ApiTimeouts.bulk,
-      decode: Decode.listAt<ApiPersonalBest>('bests', ApiPersonalBest.fromJson),
-    );
-  }
-
   /// `GET /api/v1/me/progress` — one point per session at a configuration.
   ///
   /// [vehicleId] is optional and **omitting it is a different query from

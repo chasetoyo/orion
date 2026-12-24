@@ -116,6 +116,7 @@ class SessionFilters {
     this.range = SessionDateRange.any,
     this.from,
     this.to,
+    this.personalBestsOnly = false,
     this.sort = SessionSort.date,
   });
 
@@ -128,30 +129,40 @@ class SessionFilters {
   final DateTime? from;
   final DateTime? to;
 
+  /// Only the driver's best session at each layout.
+  final bool personalBestsOnly;
+
   final SessionSort sort;
 
   /// Drives the "Clear filters" action and the badge on the sort button.
   bool get isDefault =>
       query.isEmpty &&
       range == SessionDateRange.any &&
+      !personalBestsOnly &&
       sort == SessionSort.date;
 
   /// How many filters to show on the badge. The search box is visible on its
   /// own, so it doesn't count; a non-default sort does.
   int get activeCount =>
       (range == SessionDateRange.any ? 0 : 1) +
+      (personalBestsOnly ? 1 : 0) +
       (sort == SessionSort.date ? 0 : 1);
 
   /// Leaves [from]/[to] as-is. Clearing them (switching off a custom range)
   /// goes through [SessionFiltersController.setDateRange] instead, which
   /// replaces them outright — `copyWith`'s "null means keep the old value"
   /// convention can't express "set this back to null".
-  SessionFilters copyWith({String? query, SessionSort? sort}) {
+  SessionFilters copyWith({
+    String? query,
+    bool? personalBestsOnly,
+    SessionSort? sort,
+  }) {
     return SessionFilters(
       query: query ?? this.query,
       range: range,
       from: from,
       to: to,
+      personalBestsOnly: personalBestsOnly ?? this.personalBestsOnly,
       sort: sort ?? this.sort,
     );
   }
@@ -168,8 +179,10 @@ class SessionFilters {
           other.range == range &&
           other.from == from &&
           other.to == to &&
+          other.personalBestsOnly == personalBestsOnly &&
           other.sort == sort;
 
   @override
-  int get hashCode => Object.hash(query, range, from, to, sort);
+  int get hashCode =>
+      Object.hash(query, range, from, to, personalBestsOnly, sort);
 }

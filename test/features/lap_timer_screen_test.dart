@@ -230,6 +230,7 @@ void main() {
             id: 'quicker',
             userId: 'user-1',
             trackConfigId: 'summit-club',
+            isPersonalBest: true,
             summary: const StoredSessionSummary(
               bestLapMs: 88412,
               scoreOverall: 7.6,
@@ -241,6 +242,7 @@ void main() {
             id: 'other-layout',
             userId: 'user-1',
             trackConfigId: 'summit-full',
+            isPersonalBest: true,
             summary: const StoredSessionSummary(
               bestLapMs: 61000,
               scoreOverall: 9.9,
