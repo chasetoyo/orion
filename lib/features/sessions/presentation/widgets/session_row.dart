@@ -52,7 +52,8 @@ class SessionRow extends ConsumerWidget {
   /// Rows with no mark keep the same height.
   static const double _minHeight = _markHeight + AppSpacing.sm * 2;
 
-  /// The mark on a personal best, in the card's top right corner.
+  /// The star on a personal best, in the card's top right corner, at
+  /// [RlGlyph]'s default size.
   static const double _starSize = 20;
 
   final SessionListing listing;
@@ -152,11 +153,7 @@ class SessionRow extends ConsumerWidget {
                   right: 0,
                   child: Semantics(
                     label: strings.sessionsPersonalBest,
-                    child: RlGlyph(
-                      RlGlyphs.star,
-                      size: _starSize,
-                      color: palette.accent,
-                    ),
+                    child: RlGlyph(RlGlyphs.star, color: palette.accent),
                   ),
                 ),
             ],
