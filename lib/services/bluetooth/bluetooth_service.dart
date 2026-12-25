@@ -53,7 +53,11 @@ abstract interface class BluetoothService {
   /// Filtered by that device family's GATT profile, so the picker shows
   /// candidates rather than every BLE device in the paddock. Ends when the
   /// scan window closes; cancel the subscription to stop early.
-  Stream<DiscoveredDevice> scan(ApiDeviceType type);
+  ///
+  /// An OBD-II adapter has no name of its own to filter on, only the many it is
+  /// sold under. [showAll] drops that filter for one called something else;
+  /// [verify] is what keeps the wrong device out.
+  Stream<DiscoveredDevice> scan(ApiDeviceType type, {bool showAll = false});
 
   /// Opens a link to [device], confirms it really is what it advertised, and
   /// resolves the identifier the account will record it under.
@@ -68,7 +72,7 @@ abstract interface class BluetoothService {
   ///
   /// The standby connection, and deliberately not a recording one: it proves
   /// the hardware is here and makes the card say so, without starting a
-  /// session. [raceBoxFixes] and [obdReadings] **ride this link rather than
+  /// session. [gpsFixes] and [obdReadings] **ride this link rather than
   /// replacing it** when a session begins, because two links to one
   /// peripheral is how a BLE stack ends up refusing both — and because a
   /// device that was connected before Start should still be connected after
@@ -82,7 +86,7 @@ abstract interface class BluetoothService {
   /// that means the pairing may be stale rather than the device merely off.
   Future<Result<void>> connect(String hardwareId, ApiDeviceType type);
 
-  /// Live position fixes from the RaceBox recorded under [hardwareId].
+  /// Live position fixes from the GPS device recorded under [hardwareId].
   ///
   /// Scans for the device, connects, and emits only readings the receiver
   /// vouches for — a 3D fix with its OK bit set and coordinates it has not
@@ -90,12 +94,12 @@ abstract interface class BluetoothService {
   /// recorded, because a position the device disowns is worse than a gap.
   ///
   /// **Ends when the link drops.** It does not reconnect and does not fall
-  /// back to the phone: a session that silently switched from 25 Hz measured
-  /// data to 1 Hz derived data halfway through would produce one file with
+  /// back to the phone: a session that silently switched from a logger's data to
+  /// 1 Hz phone data halfway through would produce one file with
   /// two incompatible halves and nothing to say which was which.
   ///
   /// Errors with a [BluetoothFailure] if no matching device can be found.
-  Stream<PositionFix> raceBoxFixes(String hardwareId);
+  Stream<PositionFix> gpsFixes(String hardwareId, ApiDeviceType type);
 
   /// The engine channels the OBD layer already knows how to decode.
   ///
@@ -170,7 +174,7 @@ abstract interface class BluetoothService {
   /// The most recent battery levels, for a synchronous first build.
   Map<String, DeviceBattery> get currentBatteryLevels;
 
-  /// The RaceBox's GPS signal, for every connected device that reports one,
+  /// The receiver's GPS signal, for every connected device that reports one,
   /// keyed by hardware identifier.
   ///
   /// Same absence convention as [batteryLevels]: arrives inside the telemetry

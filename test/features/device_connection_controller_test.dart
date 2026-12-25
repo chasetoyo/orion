@@ -11,7 +11,7 @@ import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/obd/obd_providers.dart';
-import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 
 import '../support/fake_bluetooth_service.dart';
 

@@ -27,6 +27,7 @@ class PairingState {
     this.connectingTo,
     this.failure,
     this.paired,
+    this.showAll = false,
   });
 
   final PairingStage stage;
@@ -37,6 +38,10 @@ class PairingState {
 
   final DiscoveredDevice? connectingTo;
   final AppFailure? failure;
+
+  /// Whether the list holds every device nearby, not only the names this
+  /// family is known by.
+  final bool showAll;
 
   /// Set once the device is paired *and on disk*, and the screen's cue to pop.
   ///
@@ -50,6 +55,7 @@ class PairingState {
     DiscoveredDevice? connectingTo,
     AppFailure? failure,
     ApiDevice? paired,
+    bool? showAll,
     bool clearConnectingTo = false,
     bool clearFailure = false,
   }) {
@@ -61,6 +67,7 @@ class PairingState {
           : (connectingTo ?? this.connectingTo),
       failure: clearFailure ? null : (failure ?? this.failure),
       paired: paired ?? this.paired,
+      showAll: showAll ?? this.showAll,
     );
   }
 
@@ -72,11 +79,18 @@ class PairingState {
           listEquals(other.found, found) &&
           other.connectingTo == connectingTo &&
           other.failure == failure &&
-          other.paired == paired;
+          other.paired == paired &&
+          other.showAll == showAll;
 
   @override
-  int get hashCode =>
-      Object.hash(stage, Object.hashAll(found), connectingTo, failure, paired);
+  int get hashCode => Object.hash(
+    stage,
+    Object.hashAll(found),
+    connectingTo,
+    failure,
+    paired,
+    showAll,
+  );
 }
 
 /// Drives scan → verify → register for one device family.
@@ -114,6 +128,13 @@ class PairingController
 
   Future<void> rescan() => _beginScan();
 
+  /// Scans again without the name filter, for an adapter sold under a name
+  /// nobody has told us about.
+  Future<void> showAll() {
+    state = state.copyWith(showAll: true);
+    return _beginScan();
+  }
+
   Future<void> _beginScan() async {
     await _scan?.cancel();
     state = state.copyWith(
@@ -124,7 +145,7 @@ class PairingController
     );
 
     _scan = _bluetooth
-        .scan(arg)
+        .scan(arg, showAll: state.showAll)
         .listen(
           (DiscoveredDevice device) {
             final List<DiscoveredDevice> next =
@@ -139,6 +160,7 @@ class PairingController
             state = state.copyWith(found: next);
           },
           onDone: () {
+            _scan = null;
             if (state.stage == PairingStage.scanning) {
               state = state.copyWith(stage: PairingStage.idle);
             }

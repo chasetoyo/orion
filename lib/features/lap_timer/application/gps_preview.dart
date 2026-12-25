@@ -6,6 +6,7 @@ import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/bluetooth/device_link.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/location/location_service.dart';
+import '../../../services/telemetry/paired_gps_device.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import 'lap_timer_state.dart';
@@ -24,7 +25,7 @@ import 'session_recorder.dart';
 /// wakes the phone's GNSS, which is not something to leave running because a
 /// tab happens to exist in an `IndexedStack`.
 ///
-/// **Rides a standby link; never opens one.** [BluetoothService.raceBoxFixes]
+/// **Rides a standby link; never opens one.** [BluetoothService.gpsFixes]
 /// will scan and connect on its own when there is nothing to ride, and that
 /// is right for a session — a driver pressing Start has asked for the device.
 /// It is wrong here. This provider rebuilds every time the link state changes,
@@ -53,7 +54,7 @@ import 'session_recorder.dart';
 /// answering with the fix that was live right before the disconnect, forever.
 final AutoDisposeStreamProvider<PositionFix> gpsPreviewProvider =
     StreamProvider.autoDispose<PositionFix>(
-      (Ref ref) => _fixes(ref, ref.watch(activeRaceBoxIdProvider)),
+      (Ref ref) => _fixes(ref, ref.watch(activeGpsDeviceProvider)),
       name: 'gpsPreview',
     );
 
@@ -64,22 +65,22 @@ gpsPreviewOfProvider = StreamProvider.autoDispose
     .family<PositionFix, GpsSourcePreference>(
       (Ref ref, GpsSourcePreference source) => _fixes(ref, switch (source) {
         GpsSourcePreference.phone => null,
-        GpsSourcePreference.raceBox => ref.watch(pairedRaceBoxProvider),
+        GpsSourcePreference.device => ref.watch(pairedGpsDeviceProvider),
       }),
       name: 'gpsPreviewOf',
     );
 
-Stream<PositionFix> _fixes(Ref ref, String? raceBoxId) {
+Stream<PositionFix> _fixes(Ref ref, PairedGpsDevice? device) {
   final LapTimerPhase phase = ref.watch(
     sessionRecorderProvider.select((LapTimerState state) => state.phase),
   );
   if (phase.isRecording) return const Stream<PositionFix>.empty();
 
-  if (raceBoxId != null) {
+  if (device != null) {
     final DeviceLinkState? link = ref.watch(
       deviceLinkStatesProvider.select(
         (AsyncValue<Map<String, DeviceLinkState>> links) =>
-            links.valueOrNull?[raceBoxId],
+            links.valueOrNull?[device.hardwareId],
       ),
     );
     if (link != DeviceLinkState.connected) {
@@ -97,7 +98,7 @@ Stream<PositionFix> _fixes(Ref ref, String? raceBoxId) {
     if (granted == false) return const Stream<PositionFix>.empty();
   }
 
-  return ref.watch(telemetrySourceForProvider(raceBoxId)).watch();
+  return ref.watch(telemetrySourceForProvider(device)).watch();
 }
 
 /// The kind of source the preview is coming from, so a tile can say whether it

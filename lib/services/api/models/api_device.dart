@@ -13,8 +13,13 @@ enum ApiDeviceType {
   /// Mapping the unknown to a case rather than throwing keeps that device
   /// listed and deletable instead of breaking the whole list.
   unknown(0),
+
+  /// Every RaceBox model, not only the Mini it was named after.
   raceBoxMini(1),
-  veepeak(2);
+
+  /// Any ELM327 OBD-II adapter, not only the brand it was named after.
+  veepeak(2),
+  dragy(3);
 
   const ApiDeviceType(this.code);
 
@@ -26,6 +31,10 @@ enum ApiDeviceType {
     }
     return ApiDeviceType.unknown;
   }
+
+  /// Whether it is a position source. An account pairs one of these at a time.
+  bool get isGps =>
+      this == ApiDeviceType.raceBoxMini || this == ApiDeviceType.dragy;
 
   /// Whether this build can actually talk to the device.
   bool get isSupported => this != ApiDeviceType.unknown;

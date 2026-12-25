@@ -7,17 +7,29 @@ enum TelemetrySourceKind {
   /// cornering and braking load is differentiated from position.
   phone,
 
-  /// A paired RaceBox: 25 Hz, with load measured at the sensor.
-  raceBox,
+  /// A paired GPS device: 10 Hz or better, and from a RaceBox with load
+  /// measured at the sensor.
+  gpsDevice,
 }
 
 /// The driver's standing choice of GPS source, independent of what is
 /// actually paired or reachable right now.
 ///
 /// A driver who prefers the phone still sees [ReadyBlocker]-style trouble on their phone's
-/// own permissions rather than being offered a RaceBox fallback that was never
+/// own permissions rather than being offered a device fallback that was never
 /// wanted in the first place.
-enum GpsSourcePreference { phone, raceBox }
+enum GpsSourcePreference {
+  phone('phone'),
+
+  /// The paired GPS device, whichever make it is.
+  device('raceBox');
+
+  const GpsSourcePreference(this.stored);
+
+  /// What is written to disk. Fixed: `raceBox` predates every other device, and
+  /// changing it would drop the choice on every phone that has made one.
+  final String stored;
+}
 
 /// A stream of position fixes for the lap timer to record.
 ///
@@ -31,14 +43,14 @@ abstract interface class TelemetrySource {
   /// the source is ready.
   ///
   /// Each source owns its own precondition so the recorder does not have to
-  /// know that the phone needs location permission and a RaceBox needs a
+  /// know that the phone needs location permission and a device needs a
   /// radio — it just refuses to start on a non-null answer.
   Future<AppFailure?> checkReady();
 
   /// Fixes as fast as the source produces them.
   ///
   /// **Ending the stream means the source is gone.** For the phone that never
-  /// happens; for a RaceBox it means the link dropped, and the recorder is
+  /// happens; for a device it means the link dropped, and the recorder is
   /// expected to leave a gap rather than substitute another source. Calling
   /// this again asks for the same device back.
   Stream<PositionFix> watch();

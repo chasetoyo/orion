@@ -9,7 +9,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/bluetooth/device_battery.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
-import '../../../devices/presentation/widgets/device_card.dart';
+import '../../../devices/presentation/device_label.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/session_readiness.dart';
 
@@ -18,9 +18,8 @@ import '../../application/session_readiness.dart';
 /// Tinted from the link colours rather than the delta ones. Green-for-faster
 /// and red-for-slower belong to lap timing and mean something precise there;
 /// borrowing them for "connected" would put four different greens on a
-/// driver's screen in one session. `DeviceLinkPill` already paints connection
-/// state in these colours on the devices screen, so one fact reads the same
-/// in both places.
+/// driver's screen in one session. The GPS and OBD-II screens paint connection
+/// state in the same colours, so one fact reads the same in both places.
 class ReadyTile extends StatefulWidget {
   const ReadyTile({required this.slot, required this.onTap, super.key});
 
@@ -35,7 +34,7 @@ class _ReadyTileState extends State<ReadyTile>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    // Matches DeviceLinkPill: slow enough to read as breathing rather than
+    // Slow enough to read as breathing rather than
     // blinking, because waiting for Bluetooth is not an alarm.
     duration: const Duration(milliseconds: 900),
   );
@@ -64,8 +63,7 @@ class _ReadyTileState extends State<ReadyTile>
   ///
   /// No `MediaQuery` read here: that requires an inherited-widget lookup,
   /// which cannot run from `initState` before the element has a place in the
-  /// tree. Whether to actually animate is decided in `build` instead, same as
-  /// `DeviceLinkPill`.
+  /// tree. Whether to actually animate is decided in `build` instead.
   void _syncPulse() {
     if (widget.slot.isWorking && !_pulse.isAnimating) {
       _pulse.repeat(reverse: true);
@@ -219,7 +217,7 @@ Color readySlotTone(AppPalette palette, ReadySlot slot) => switch (slot.state) {
 String readySlotTitle(AppStrings strings, ReadySlot slot) {
   if (slot.usesPhone) return strings.timerReadyPhoneGps;
   if (!slot.isPaired) return strings.timerReadyNotPaired;
-  return DeviceCard.typeLabel(strings, slot.type);
+  return deviceLabel(strings, slot.type, slot.deviceName);
 }
 
 /// What to do about this slot, or what it is waiting on. Null when it is

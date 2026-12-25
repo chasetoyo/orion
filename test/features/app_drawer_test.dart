@@ -73,7 +73,8 @@ void main() {
     expect(find.textContaining('Signed in as'), findsNothing);
     for (final String label in <String>[
       'Profile',
-      'Devices',
+      'GPS',
+      'OBD-II',
       'Leaderboard',
       'Settings',
       'Sign out',

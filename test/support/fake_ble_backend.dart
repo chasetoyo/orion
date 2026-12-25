@@ -102,6 +102,28 @@ class FakeBleConnection implements BleConnection {
     return null;
   }
 
+  /// Everything written to a characteristic outright, in order.
+  final List<({String characteristicUuid, List<int> bytes})>
+  characteristicWrites = <({String characteristicUuid, List<int> bytes})>[];
+
+  @override
+  Future<void> writeCharacteristic({
+    required String serviceUuid,
+    required String characteristicUuid,
+    required List<int> bytes,
+  }) async {
+    if (!_currentState.isConnected) {
+      throw BleConnectionException('Link to $deviceId is not connected');
+    }
+    characteristicWrites.add((
+      characteristicUuid: characteristicUuid,
+      bytes: List<int>.unmodifiable(bytes),
+    ));
+  }
+
+  /// Delivers bytes as though the device had notified them.
+  void emit(List<int> bytes) => _input.add(bytes);
+
   @override
   Future<void> disconnect() async {
     if (_currentState == BleConnectionState.disconnected) return;
@@ -143,6 +165,10 @@ class FakeBleBackend implements BleBackend {
   /// peripheral that accepted the link and then went quiet.
   final Set<String> stalledConnects = <String>{};
 
+  /// The one service a device carries, by device id. Absent means it accepts
+  /// any profile.
+  final Map<String, String> services = <String, String>{};
+
   int scanCount = 0;
   int connectCount = 0;
 
@@ -177,6 +203,10 @@ class FakeBleBackend implements BleBackend {
     Duration timeout = const Duration(seconds: 15),
   }) async {
     connectCount++;
+    final String? service = services[deviceId];
+    if (service != null && !bleUuidEquals(service, profile.serviceUuid)) {
+      throw BleProfileException('$deviceId does not carry ${profile.name}');
+    }
     if (stalledConnects.contains(deviceId)) {
       return Completer<BleConnection>().future;
     }

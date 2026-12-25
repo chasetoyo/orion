@@ -55,8 +55,9 @@ Widget _host({
       bluetoothServiceProvider.overrideWithValue(bluetooth),
       httpServiceProvider.overrideWithValue(
         ScriptedHttpService(<Object?>[
-          if (pairedAdapter != null)
-            <Object?>[_adapterJson(hardwareId: pairedAdapter)],
+          <Object?>[
+            if (pairedAdapter != null) _adapterJson(hardwareId: pairedAdapter),
+          ],
         ]),
       ),
     ],
@@ -77,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No adapter paired'), findsOneWidget);
-    expect(find.text('Pair VEEPEAK'), findsOneWidget);
+    expect(find.text('Pair OBD-II adapter'), findsOneWidget);
     // No card of dashes about hardware that does not exist, and no way into a
     // channel list that has nothing to poll.
     expect(find.text('Engine channels'), findsNothing);
@@ -90,7 +91,7 @@ void main() {
     await tester.pumpWidget(_host(pairedAdapter: 'OBD-1'));
     await tester.pumpAndSettle();
 
-    expect(find.text('VEEPEAK'), findsOneWidget);
+    expect(find.text('OBD-II adapter'), findsOneWidget);
     expect(find.text('Engine channels'), findsOneWidget);
     expect(find.text('Device info'), findsOneWidget);
     expect(find.text('Remove device'), findsOneWidget);

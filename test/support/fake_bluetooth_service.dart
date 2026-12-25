@@ -31,6 +31,9 @@ class FakeBluetoothService implements BluetoothService {
   /// Emitted in order by [scan], then the stream closes.
   List<DiscoveredDevice> scanResults;
 
+  /// Emitted after [scanResults], and only by a scan that shows everything.
+  List<DiscoveredDevice> otherDevices = <DiscoveredDevice>[];
+
   /// Overrides what [verify] returns. Defaults to succeeding with a device
   /// identified by its platform id.
   Result<VerifiedDevice> Function(DiscoveredDevice device)? verifyResult;
@@ -80,10 +83,16 @@ class FakeBluetoothService implements BluetoothService {
   Completer<void>? scanGate;
 
   @override
-  Stream<DiscoveredDevice> scan(ApiDeviceType type) async* {
+  Stream<DiscoveredDevice> scan(
+    ApiDeviceType type, {
+    bool showAll = false,
+  }) async* {
     scanCount++;
     await scanGate?.future;
-    for (final DiscoveredDevice device in scanResults) {
+    for (final DiscoveredDevice device in <DiscoveredDevice>[
+      ...scanResults,
+      if (showAll) ...otherDevices,
+    ]) {
       if (device.type != type) continue;
       yield device;
     }
@@ -137,33 +146,34 @@ class FakeBluetoothService implements BluetoothService {
     return const Ok<void>(null);
   }
 
-  /// Fixes [raceBoxFixes] will emit, in order, before the stream ends.
+  /// Fixes [gpsFixes] will emit, in order, before the stream ends.
   ///
   /// Ending the stream is how a test says the link dropped — the real service
   /// does exactly that rather than reconnecting.
-  List<PositionFix> raceBoxFixes_ = <PositionFix>[];
+  List<PositionFix> gpsFixes_ = <PositionFix>[];
 
-  /// Set to make [raceBoxFixes] fail, standing in for a device that is not
+  /// Set to make [gpsFixes] fail, standing in for a device that is not
   /// present.
-  AppFailure? raceBoxFailure;
+  AppFailure? gpsFailure;
 
-  final List<String> raceBoxRequests = <String>[];
+  final List<({String hardwareId, ApiDeviceType type})> gpsRequests =
+      <({String hardwareId, ApiDeviceType type})>[];
 
-  /// Set to drive each [raceBoxFixes] call by hand, for a link that drops and
-  /// comes back. Takes over from [raceBoxFixes_].
-  Stream<PositionFix> Function()? raceBoxOpen;
+  /// Set to drive each [gpsFixes] call by hand, for a link that drops and
+  /// comes back. Takes over from [gpsFixes_].
+  Stream<PositionFix> Function()? gpsOpen;
 
   @override
-  Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
-    raceBoxRequests.add(hardwareId);
-    final AppFailure? failure = raceBoxFailure;
+  Stream<PositionFix> gpsFixes(String hardwareId, ApiDeviceType type) async* {
+    gpsRequests.add((hardwareId: hardwareId, type: type));
+    final AppFailure? failure = gpsFailure;
     if (failure != null) throw failure;
-    final Stream<PositionFix> Function()? open = raceBoxOpen;
+    final Stream<PositionFix> Function()? open = gpsOpen;
     if (open != null) {
       yield* open();
       return;
     }
-    for (final PositionFix fix in raceBoxFixes_) {
+    for (final PositionFix fix in gpsFixes_) {
       yield fix;
     }
   }

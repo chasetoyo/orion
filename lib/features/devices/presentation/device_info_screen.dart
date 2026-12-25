@@ -12,11 +12,11 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
-import 'widgets/device_card.dart';
+import 'device_label.dart';
 
 /// What one device says it is, as a table.
 ///
-/// Split off the detail screen deliberately. That screen answers the question a
+/// Split off the GPS and OBD-II screens deliberately. Those answer the question a
 /// driver actually arrives with — is this thing reachable, what is its charge,
 /// has it got a fix — and a dozen rows of revisions and serials underneath it
 /// buried the answer. These are still one tap away, for the times someone is
@@ -39,7 +39,7 @@ class DeviceInfoScreen extends ConsumerWidget {
     return RlScaffold(
       appBar: RlAppBar(
         title: strings.devicesInfoTitle,
-        eyebrow: DeviceCard.typeLabel(strings, device.deviceType),
+        eyebrow: deviceLabel(strings, device.deviceType, device.deviceName),
         showBackButton: true,
       ),
       body: ListView(
@@ -66,10 +66,10 @@ class DeviceInfoScreen extends ConsumerWidget {
 }
 
 /// What the device *is*, one icon-led row apiece: the name it goes by, and for
-/// a RaceBox, whatever it published about itself.
+/// a GPS device, whatever it published about itself.
 ///
-/// Nothing here is a reading. Charge, link and GPS all moved to the strip on
-/// the detail screen, which is where someone checks whether they can go out and
+/// Nothing here is a reading. Charge, link and GPS are on the screen this was
+/// opened from, which is where someone checks whether they can go out and
 /// record a lap; a serial number is never part of that question. What is left
 /// is true whether or not the device is answering right now, which is why no
 /// row on this screen changes when the link drops.
@@ -83,7 +83,7 @@ class _InfoTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final bool isRaceBox = device.deviceType == ApiDeviceType.raceBoxMini;
+    final bool isGps = device.deviceType.isGps;
 
     final List<Widget> rows = <Widget>[
       _InfoRow(
@@ -94,7 +94,7 @@ class _InfoTable extends StatelessWidget {
       ),
     ];
 
-    if (isRaceBox) {
+    if (isGps) {
       // Only what the device actually published. A row reading "--" beside
       // "Hardware revision" forever would state that we know the revision and
       // it is blank, when the truth is this unit does not carry that

@@ -7,10 +7,12 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/bluetooth_service.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 
@@ -63,7 +65,7 @@ void main() {
 
       expect(
         makeContainer().read(telemetrySourceProvider).kind,
-        TelemetrySourceKind.raceBox,
+        TelemetrySourceKind.gpsDevice,
       );
     });
 
@@ -80,7 +82,7 @@ void main() {
 
     test('forgetting the RaceBox goes back to the phone', () async {
       await prefs.setString(pairedRaceBoxKey, 'RACEBOX-123456');
-      await rememberPairedRaceBox(prefs, null);
+      await rememberPairedGpsDevice(prefs, null);
 
       expect(
         makeContainer().read(telemetrySourceProvider).kind,
@@ -143,11 +145,13 @@ void main() {
 
   test('the RaceBox source asks for the id that was paired', () async {
     await prefs.setString(pairedRaceBoxKey, 'RACEBOX-123456');
-    bluetooth.raceBoxFixes_ = <PositionFix>[fixAt(1)];
+    bluetooth.gpsFixes_ = <PositionFix>[fixAt(1)];
     final ProviderContainer container = makeContainer();
 
     await container.read(telemetrySourceProvider).watch().toList();
 
-    expect(bluetooth.raceBoxRequests, <String>['RACEBOX-123456']);
+    expect(bluetooth.gpsRequests, <({String hardwareId, ApiDeviceType type})>[
+      (hardwareId: 'RACEBOX-123456', type: ApiDeviceType.raceBoxMini),
+    ]);
   });
 }

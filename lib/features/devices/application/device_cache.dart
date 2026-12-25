@@ -18,7 +18,7 @@ import 'pending_device_op.dart';
 /// see which devices they own is worst off in exactly the place they have no
 /// signal — a paddock.
 ///
-/// **Reads are synchronous**, so the Devices screen opens on the list it had
+/// **Reads are synchronous**, so the device pages open on the list it had
 /// rather than a spinner that resolves into an error. Same contract as
 /// `ProfileCache`: nothing here is authoritative, and a miss or a shape this
 /// build no longer understands is a fetch, never an error.

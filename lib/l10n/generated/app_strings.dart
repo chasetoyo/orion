@@ -2014,7 +2014,7 @@ abstract class AppStrings {
   /// No description provided for @timerWarnPhoneGps.
   ///
   /// In en, this message translates to:
-  /// **'RaceBox isn\'t connected. Using phone GPS.'**
+  /// **'GPS device isn\'t connected. Using phone GPS.'**
   String get timerWarnPhoneGps;
 
   /// No description provided for @timerWarnNoVehicle.
@@ -2365,17 +2365,29 @@ abstract class AppStrings {
   /// **'GPS'**
   String get gpsSourceTitle;
 
-  /// No description provided for @gpsSourceNoRaceBoxTitle.
+  /// No description provided for @gpsSourceNoDeviceTitle.
   ///
   /// In en, this message translates to:
-  /// **'No RaceBox paired'**
-  String get gpsSourceNoRaceBoxTitle;
+  /// **'No GPS device paired'**
+  String get gpsSourceNoDeviceTitle;
 
-  /// No description provided for @gpsSourceNoRaceBoxBody.
+  /// No description provided for @gpsSourceNoDeviceBody.
   ///
   /// In en, this message translates to:
   /// **'Pair one to improve GPS accuracy.'**
-  String get gpsSourceNoRaceBoxBody;
+  String get gpsSourceNoDeviceBody;
+
+  /// No description provided for @gpsSourcePairAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a GPS device'**
+  String get gpsSourcePairAction;
+
+  /// No description provided for @gpsSourceDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS device'**
+  String get gpsSourceDevice;
 
   /// No description provided for @gpsSourcePhoneRate.
   ///
@@ -2388,6 +2400,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'25 Hz'**
   String get gpsSourceRaceBoxRate;
+
+  /// No description provided for @gpsSourceDragyRate.
+  ///
+  /// In en, this message translates to:
+  /// **'10 Hz'**
+  String get gpsSourceDragyRate;
 
   /// Under the name of the GPS receiver sessions record from.
   ///
@@ -2629,30 +2647,6 @@ abstract class AppStrings {
   /// **'Couldn\'t export this session.'**
   String get sessionExportFailed;
 
-  /// No description provided for @devicesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Devices'**
-  String get devicesTitle;
-
-  /// No description provided for @devicesEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No devices paired'**
-  String get devicesEmptyTitle;
-
-  /// No description provided for @devicesEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.'**
-  String get devicesEmptyBody;
-
-  /// No description provided for @devicesAddAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Add device'**
-  String get devicesAddAction;
-
   /// No description provided for @devicesStatusConnected.
   ///
   /// In en, this message translates to:
@@ -2665,12 +2659,6 @@ abstract class AppStrings {
   /// **'Connecting'**
   String get devicesStatusConnecting;
 
-  /// No description provided for @devicesStatusDisconnected.
-  ///
-  /// In en, this message translates to:
-  /// **'Not connected'**
-  String get devicesStatusDisconnected;
-
   /// No description provided for @devicesBatteryLabel.
   ///
   /// In en, this message translates to:
@@ -2682,18 +2670,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{percent}%'**
   String devicesBatteryPercent(int percent);
-
-  /// No description provided for @devicesBatteryChargingDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Charging'**
-  String get devicesBatteryChargingDetail;
-
-  /// No description provided for @devicesBatteryLowHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Charge this before your next session.'**
-  String get devicesBatteryLowHint;
 
   /// No description provided for @devicesRemoveSheetTitle.
   ///
@@ -2719,53 +2695,47 @@ abstract class AppStrings {
   /// **'Couldn\'t remove that device.'**
   String get devicesRemoveFailed;
 
-  /// No description provided for @devicesPendingSync.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting to sync'**
-  String get devicesPendingSync;
-
   /// No description provided for @devicesQueueRejected.
   ///
   /// In en, this message translates to:
   /// **'A change you made offline was refused: {reason}'**
   String devicesQueueRejected(String reason);
 
-  /// No description provided for @devicesTypeRaceBoxMini.
+  /// No description provided for @devicesBrandRaceBox.
   ///
   /// In en, this message translates to:
-  /// **'RaceBox Mini'**
-  String get devicesTypeRaceBoxMini;
+  /// **'RaceBox'**
+  String get devicesBrandRaceBox;
 
-  /// No description provided for @devicesTypeVeepeak.
+  /// No description provided for @devicesBrandRaceBoxModels.
   ///
   /// In en, this message translates to:
-  /// **'VEEPEAK'**
-  String get devicesTypeVeepeak;
+  /// **'Mini, Mini S, Micro'**
+  String get devicesBrandRaceBoxModels;
 
-  /// No description provided for @devicesTypeRaceBoxMicro.
+  /// No description provided for @devicesBrandDragy.
   ///
   /// In en, this message translates to:
-  /// **'RaceBox Micro'**
-  String get devicesTypeRaceBoxMicro;
+  /// **'Dragy'**
+  String get devicesBrandDragy;
+
+  /// No description provided for @devicesBrandDragyModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro, DRG70'**
+  String get devicesBrandDragyModels;
+
+  /// No description provided for @devicesTypeAdapter.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD-II adapter'**
+  String get devicesTypeAdapter;
 
   /// No description provided for @devicesTypeUnknown.
   ///
   /// In en, this message translates to:
   /// **'Unsupported device'**
   String get devicesTypeUnknown;
-
-  /// No description provided for @devicesRoleRaceBoxMini.
-  ///
-  /// In en, this message translates to:
-  /// **'GPS lap timer'**
-  String get devicesRoleRaceBoxMini;
-
-  /// No description provided for @devicesRoleVeepeak.
-  ///
-  /// In en, this message translates to:
-  /// **'OBD-II adapter'**
-  String get devicesRoleVeepeak;
 
   /// No description provided for @devicesConnectAction.
   ///
@@ -2808,18 +2778,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Name'**
   String get devicesNameLabel;
-
-  /// No description provided for @devicesStatusLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get devicesStatusLabel;
-
-  /// No description provided for @devicesGpsSignalLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'GPS signal'**
-  String get devicesGpsSignalLabel;
 
   /// No description provided for @devicesSerialNumberLabel.
   ///
@@ -2893,23 +2851,29 @@ abstract class AppStrings {
   /// **'Open settings'**
   String get bluetoothSettingsAction;
 
-  /// No description provided for @pairingTitle.
+  /// No description provided for @pairingGpsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Add a device'**
-  String get pairingTitle;
+  /// **'Add GPS device'**
+  String get pairingGpsTitle;
 
-  /// No description provided for @pairingScanTitle.
+  /// No description provided for @pairingShowAllHint.
   ///
   /// In en, this message translates to:
-  /// **'Pair device'**
-  String get pairingScanTitle;
+  /// **'Don’t see your adapter? Some use an unrelated Bluetooth name.'**
+  String get pairingShowAllHint;
 
-  /// No description provided for @pairingPickTypeTitle.
+  /// No description provided for @pairingShowAllAction.
   ///
   /// In en, this message translates to:
-  /// **'What are you pairing?'**
-  String get pairingPickTypeTitle;
+  /// **'Show all devices'**
+  String get pairingShowAllAction;
+
+  /// No description provided for @pairingNotAnAdapter.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn’t answer as an OBD-II adapter.'**
+  String pairingNotAnAdapter(String name);
 
   /// No description provided for @pairingScanningLabel.
   ///
@@ -2971,23 +2935,11 @@ abstract class AppStrings {
   /// **'You already have one of these paired. Remove it first.'**
   String get pairingTypeAlreadyPaired;
 
-  /// No description provided for @devicesAlreadyPaired.
-  ///
-  /// In en, this message translates to:
-  /// **'Already paired'**
-  String get devicesAlreadyPaired;
-
   /// No description provided for @pairingSignalLabel.
   ///
   /// In en, this message translates to:
   /// **'{rssi} dBm'**
   String pairingSignalLabel(int rssi);
-
-  /// No description provided for @pairingComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Support for this device is coming soon.'**
-  String get pairingComingSoon;
 
   /// No description provided for @obdTitle.
   ///
@@ -4734,12 +4686,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Best'**
   String get lapTimesLegendBest;
-
-  /// No description provided for @menuDevices.
-  ///
-  /// In en, this message translates to:
-  /// **'Devices'**
-  String get menuDevices;
 
   /// No description provided for @settingsAppearanceSubtitle.
   ///

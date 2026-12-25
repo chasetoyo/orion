@@ -1102,7 +1102,8 @@ class AppStringsEn extends AppStrings {
   String get timerWarnTitle => 'Start without your adapter?';
 
   @override
-  String get timerWarnPhoneGps => 'RaceBox isn\'t connected. Using phone GPS.';
+  String get timerWarnPhoneGps =>
+      'GPS device isn\'t connected. Using phone GPS.';
 
   @override
   String get timerWarnNoVehicle =>
@@ -1291,16 +1292,25 @@ class AppStringsEn extends AppStrings {
   String get gpsSourceTitle => 'GPS';
 
   @override
-  String get gpsSourceNoRaceBoxTitle => 'No RaceBox paired';
+  String get gpsSourceNoDeviceTitle => 'No GPS device paired';
 
   @override
-  String get gpsSourceNoRaceBoxBody => 'Pair one to improve GPS accuracy.';
+  String get gpsSourceNoDeviceBody => 'Pair one to improve GPS accuracy.';
+
+  @override
+  String get gpsSourcePairAction => 'Pair a GPS device';
+
+  @override
+  String get gpsSourceDevice => 'GPS device';
 
   @override
   String get gpsSourcePhoneRate => '1 Hz';
 
   @override
   String get gpsSourceRaceBoxRate => '25 Hz';
+
+  @override
+  String get gpsSourceDragyRate => '10 Hz';
 
   @override
   String gpsSourceInUse(String rate) {
@@ -1436,26 +1446,10 @@ class AppStringsEn extends AppStrings {
   String get sessionExportFailed => 'Couldn\'t export this session.';
 
   @override
-  String get devicesTitle => 'Devices';
-
-  @override
-  String get devicesEmptyTitle => 'No devices paired';
-
-  @override
-  String get devicesEmptyBody =>
-      'Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.';
-
-  @override
-  String get devicesAddAction => 'Add device';
-
-  @override
   String get devicesStatusConnected => 'Connected';
 
   @override
   String get devicesStatusConnecting => 'Connecting';
-
-  @override
-  String get devicesStatusDisconnected => 'Not connected';
 
   @override
   String get devicesBatteryLabel => 'Battery';
@@ -1464,12 +1458,6 @@ class AppStringsEn extends AppStrings {
   String devicesBatteryPercent(int percent) {
     return '$percent%';
   }
-
-  @override
-  String get devicesBatteryChargingDetail => 'Charging';
-
-  @override
-  String get devicesBatteryLowHint => 'Charge this before your next session.';
 
   @override
   String get devicesRemoveSheetTitle => 'Remove this device?';
@@ -1486,30 +1474,27 @@ class AppStringsEn extends AppStrings {
   String get devicesRemoveFailed => 'Couldn\'t remove that device.';
 
   @override
-  String get devicesPendingSync => 'Waiting to sync';
-
-  @override
   String devicesQueueRejected(String reason) {
     return 'A change you made offline was refused: $reason';
   }
 
   @override
-  String get devicesTypeRaceBoxMini => 'RaceBox Mini';
+  String get devicesBrandRaceBox => 'RaceBox';
 
   @override
-  String get devicesTypeVeepeak => 'VEEPEAK';
+  String get devicesBrandRaceBoxModels => 'Mini, Mini S, Micro';
 
   @override
-  String get devicesTypeRaceBoxMicro => 'RaceBox Micro';
+  String get devicesBrandDragy => 'Dragy';
+
+  @override
+  String get devicesBrandDragyModels => 'Pro, DRG70';
+
+  @override
+  String get devicesTypeAdapter => 'OBD-II adapter';
 
   @override
   String get devicesTypeUnknown => 'Unsupported device';
-
-  @override
-  String get devicesRoleRaceBoxMini => 'GPS lap timer';
-
-  @override
-  String get devicesRoleVeepeak => 'OBD-II adapter';
 
   @override
   String get devicesConnectAction => 'Connect';
@@ -1533,12 +1518,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get devicesNameLabel => 'Name';
-
-  @override
-  String get devicesStatusLabel => 'Status';
-
-  @override
-  String get devicesGpsSignalLabel => 'GPS signal';
 
   @override
   String get devicesSerialNumberLabel => 'Serial number';
@@ -1579,13 +1558,19 @@ class AppStringsEn extends AppStrings {
   String get bluetoothSettingsAction => 'Open settings';
 
   @override
-  String get pairingTitle => 'Add a device';
+  String get pairingGpsTitle => 'Add GPS device';
 
   @override
-  String get pairingScanTitle => 'Pair device';
+  String get pairingShowAllHint =>
+      'Don’t see your adapter? Some use an unrelated Bluetooth name.';
 
   @override
-  String get pairingPickTypeTitle => 'What are you pairing?';
+  String get pairingShowAllAction => 'Show all devices';
+
+  @override
+  String pairingNotAnAdapter(String name) {
+    return '$name didn’t answer as an OBD-II adapter.';
+  }
 
   @override
   String get pairingScanningLabel => 'Scanning…';
@@ -1623,15 +1608,9 @@ class AppStringsEn extends AppStrings {
       'You already have one of these paired. Remove it first.';
 
   @override
-  String get devicesAlreadyPaired => 'Already paired';
-
-  @override
   String pairingSignalLabel(int rssi) {
     return '$rssi dBm';
   }
-
-  @override
-  String get pairingComingSoon => 'Support for this device is coming soon.';
 
   @override
   String get obdTitle => 'OBD-II';
@@ -2702,9 +2681,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapTimesLegendBest => 'Best';
-
-  @override
-  String get menuDevices => 'Devices';
 
   @override
   String get settingsAppearanceSubtitle => 'Theme and units';

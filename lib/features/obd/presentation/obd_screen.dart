@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,7 +7,6 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../services/api/models/api_device.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_card.dart';
@@ -17,7 +18,7 @@ import '../../../widgets/rl_status_dot.dart';
 import '../../devices/application/device_navigation.dart';
 import '../../devices/application/devices_controller.dart';
 import '../../devices/presentation/widgets/device_actions.dart';
-import '../../devices/presentation/widgets/device_card.dart';
+import '../../devices/presentation/widgets/device_queue_notice.dart';
 import '../../lap_timer/application/session_readiness.dart';
 import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../application/obd_channels_controller.dart';
@@ -25,7 +26,7 @@ import 'obd_channels_screen.dart';
 
 /// The OBD-II end of a session: one adapter, and what it is being asked for.
 ///
-/// The mirror of the GPS screen's RaceBox tab. With nothing paired there is
+/// The mirror of the GPS screen's device tab. With nothing paired there is
 /// nothing here but the offer to pair — a panel describing an adapter that does
 /// not exist would be a page of dashes. With one paired: the card that says
 /// whether we can reach it, the way into the channel list, and the rows that
@@ -35,25 +36,39 @@ import 'obd_channels_screen.dart';
 /// a long editable list and the adapter is one line of status, so a driver
 /// checking "is the box awake" had to scroll past thirty switches to see the
 /// three rows that would wake it.
-class ObdScreen extends ConsumerWidget {
+class ObdScreen extends ConsumerStatefulWidget {
   const ObdScreen({super.key});
 
   static Route<void> route() =>
       MaterialPageRoute<void>(builder: (_) => const ObdScreen());
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final bool paired = ref.watch(pairedObdAdapterProvider) != null;
+  ConsumerState<ObdScreen> createState() => _ObdScreenState();
+}
 
-    // Held here rather than inside the actions, for the same reason the GPS
-    // screen holds it: the list is autoDispose, and a widget that comes and
-    // goes with the pairing state would re-fetch every time it returned.
-    ref.watch(devicesControllerProvider);
+class _ObdScreenState extends ConsumerState<ObdScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // On every visit, for the same reason the GPS screen does it: nowhere else
+    // would an adapter paired or removed on another phone be noticed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(devicesControllerProvider.notifier).load());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String? hardwareId = ref.watch(pairedObdAdapterProvider);
 
     return RlScaffold(
-      appBar: RlAppBar(title: strings.obdTitle, showBackButton: true),
-      body: RlPageWidth(child: paired ? const _Adapter() : const _NoAdapter()),
+      appBar: RlAppBar(title: context.strings.obdTitle, showBackButton: true),
+      body: RlPageWidth(
+        child: hardwareId == null
+            ? const _NoAdapter()
+            : _Adapter(hardwareId: hardwareId),
+      ),
     );
   }
 }
@@ -66,23 +81,36 @@ class _NoAdapter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
 
-    return RlEmptyState(
-      icon: Icons.directions_car_rounded,
-      title: strings.obdAdapterNotPaired,
-      message: strings.obdNoAdapterBody,
-      actionLabel: strings.devicesPairAction(
-        DeviceCard.typeLabel(strings, ApiDeviceType.veepeak),
-      ),
-      // Straight into the scan. There is one kind of adapter this screen could
-      // mean, so asking which would be a screen with a single row on it.
-      onAction: () => pairDeviceOfType(context, ref, ApiDeviceType.veepeak),
+    return Column(
+      children: <Widget>[
+        const Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.gutter,
+            AppSpacing.section,
+            AppSpacing.gutter,
+            0,
+          ),
+          child: DeviceQueueNotice(),
+        ),
+        Expanded(
+          child: RlEmptyState(
+            icon: Icons.directions_car_rounded,
+            title: strings.obdAdapterNotPaired,
+            message: strings.obdNoAdapterBody,
+            actionLabel: strings.devicesPairAction(strings.devicesTypeAdapter),
+            onAction: () => pairObdAdapter(context, ref),
+          ),
+        ),
+      ],
     );
   }
 }
 
 /// The adapter, the channels it polls, and what can be done about it.
 class _Adapter extends ConsumerWidget {
-  const _Adapter();
+  const _Adapter({required this.hardwareId});
+
+  final String hardwareId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -97,6 +125,7 @@ class _Adapter extends ConsumerWidget {
         AppSpacing.xxl,
       ),
       children: <Widget>[
+        const DeviceQueueNotice(),
         const _AdapterCard(),
         const SizedBox(height: AppSpacing.xl),
         RlCard(
@@ -118,7 +147,7 @@ class _Adapter extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        const PairedDeviceActions(type: ApiDeviceType.veepeak),
+        PairedDeviceActions(hardwareId: hardwareId),
       ],
     );
   }
@@ -176,7 +205,7 @@ class _AdapterCard extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
-                  DeviceCard.typeLabel(strings, ApiDeviceType.veepeak),
+                  strings.devicesTypeAdapter,
                   style: context.typography.labelLarge,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

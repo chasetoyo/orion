@@ -12,6 +12,7 @@ import 'package:orion/core/units/measured_acceleration.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
+import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
@@ -26,7 +27,7 @@ import 'package:orion/services/location/location_service.dart';
 import 'package:orion/services/obd/obd_collector.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/obd/obd_snapshot.dart';
-import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_recording_store.dart';
@@ -792,7 +793,7 @@ void main() {
 
     test('a paired RaceBox records instead of the phone', () async {
       final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..raceBoxFixes_ = <PositionFix>[
+        ..gpsFixes_ = <PositionFix>[
           measuredFixAt(
             lng: -0.004,
             seconds: 1,
@@ -815,7 +816,9 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await recorder.stop();
 
-      expect(bluetooth.raceBoxRequests, <String>['RB-123456']);
+      expect(bluetooth.gpsRequests, <({String hardwareId, ApiDeviceType type})>[
+        (hardwareId: 'RB-123456', type: ApiDeviceType.raceBoxMini),
+      ]);
       final String id = container.read(sessionRecorderProvider).recordingId!;
       final List<RecordedSample> samples = await store.samplesFor(id);
       expect(samples, hasLength(1));
@@ -823,7 +826,7 @@ void main() {
 
     test('measured load is recorded, never re-derived', () async {
       final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..raceBoxFixes_ = <PositionFix>[
+        ..gpsFixes_ = <PositionFix>[
           measuredFixAt(
             lng: -0.004,
             seconds: 1,
@@ -870,7 +873,7 @@ void main() {
 
     test('a dropped link leaves a gap rather than falling back', () async {
       final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..raceBoxFixes_ = <PositionFix>[
+        ..gpsFixes_ = <PositionFix>[
           measuredFixAt(
             lng: -0.004,
             seconds: 1,
@@ -908,7 +911,7 @@ void main() {
 
     test('a RaceBox that never answers surfaces its failure', () async {
       final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..raceBoxFailure = const BluetoothFailure(
+        ..gpsFailure = const BluetoothFailure(
           BluetoothFailureReason.connectionFailed,
         );
       final ProviderContainer container = containerWith(
@@ -939,7 +942,7 @@ void main() {
         final ProviderContainer container = containerWith(
           pairedRaceBox: 'RB-123456',
           bluetooth: FakeBluetoothService()
-            ..raceBoxOpen = () {
+            ..gpsOpen = () {
               links.add(StreamController<PositionFix>());
               return links.last.stream;
             },
@@ -1043,7 +1046,7 @@ void main() {
       expect(state.failure, isA<BluetoothFailure>());
       // Nothing was opened, so there is no empty recording to clean up.
       expect(state.recordingId, isNull);
-      expect(bluetooth.raceBoxRequests, isEmpty);
+      expect(bluetooth.gpsRequests, isEmpty);
     });
 
     test('no paired RaceBox falls back to the phone', () async {
@@ -1055,7 +1058,7 @@ void main() {
           .start(setup, now: origin);
       await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1)]);
 
-      expect(bluetooth.raceBoxRequests, isEmpty);
+      expect(bluetooth.gpsRequests, isEmpty);
       expect(
         container.read(sessionRecorderProvider).phase,
         LapTimerPhase.armed,

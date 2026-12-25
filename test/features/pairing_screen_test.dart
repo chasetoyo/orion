@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
@@ -111,6 +113,43 @@ void main() {
     expect(bluetooth.requestCount, 1);
     expect(find.byType(PairingScreen), findsOneWidget);
     expect(find.text('OBDII'), findsOneWidget);
+  });
+
+  testWidgets('an adapter under an unknown name is one tap further', (
+    WidgetTester tester,
+  ) async {
+    final FakeBluetoothService bluetooth = FakeBluetoothService()
+      ..otherDevices = <DiscoveredDevice>[
+        const DiscoveredDevice(
+          platformId: 'x',
+          name: 'HM-10',
+          rssi: -60,
+          type: ApiDeviceType.veepeak,
+        ),
+      ]
+      ..verifyResult = (DiscoveredDevice device) =>
+          Err<VerifiedDevice>(NotAnObdAdapterFailure(device.displayName));
+
+    await tester.pumpWidget(_host(bluetooth: bluetooth));
+    await _open(tester);
+
+    expect(find.text('Pair OBD-II adapter'), findsOneWidget);
+    expect(find.text('HM-10'), findsNothing);
+
+    await tester.tap(find.text('Show all devices'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('HM-10'), findsOneWidget);
+    expect(find.text('Show all devices'), findsNothing);
+
+    // Picking a wrong one is answered on this screen, by name.
+    await tester.tap(find.text('HM-10'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('HM-10 didn’t answer as an OBD-II adapter.'),
+      findsOneWidget,
+    );
+    expect(find.byType(PairingScreen), findsOneWidget);
   });
 
   // Widths and text sizes at which the two states' copy wraps differently.

@@ -10,6 +10,7 @@ import 'package:orion/features/devices/application/pairing_controller.dart';
 import 'package:orion/features/devices/application/pending_device_op.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/discovered_device.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 
@@ -85,7 +86,7 @@ void main() {
 
     final DevicesState state = container.read(devicesControllerProvider);
     expect(state.devices.single.hardwareId, '11:22:33:44:55:66');
-    expect(state.isPending(paired), isTrue);
+    expect(state.pending.single.deviceId, paired.id);
     // Survives the launch it was made in — the flush usually happens on a
     // later one, driving home.
     expect(DeviceCache(prefs).read().pending, hasLength(1));
@@ -273,10 +274,13 @@ void main() {
       // The half that actually matters at a track: the mirror a session reads
       // to decide what to record from. Without this the driver relaunches to
       // a listed RaceBox that the lap timer ignores in favour of the phone.
-      expect(relaunch.read(pairedRaceBoxProvider), '11:22:33:44:55:66');
+      expect(
+        relaunch.read(pairedGpsDeviceProvider)?.hardwareId,
+        '11:22:33:44:55:66',
+      );
       expect(
         relaunch.read(gpsSourcePreferenceProvider),
-        GpsSourcePreference.raceBox,
+        GpsSourcePreference.device,
       );
     });
 
@@ -342,7 +346,7 @@ void main() {
       expect(state.pending.single.deviceId, 'device-1');
       // Forgotten by the recorder too, or the next session would still open a
       // link to a device the driver removed.
-      expect(relaunch.read(pairedRaceBoxProvider), isNull);
+      expect(relaunch.read(pairedGpsDeviceProvider)?.hardwareId, isNull);
     });
 
     test('a queue written by the previous build is not dropped', () async {

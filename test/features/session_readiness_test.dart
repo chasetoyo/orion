@@ -14,7 +14,7 @@ import 'package:orion/services/bluetooth/device_battery.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
-import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_track_store.dart';
@@ -35,7 +35,12 @@ SessionReadiness _resolve({
   GpsQuality? quality = _fix,
 }) {
   return resolveReadiness(
-    raceBoxId: raceBoxId,
+    gpsDevice: raceBoxId == null
+        ? null
+        : PairedGpsDevice(
+            hardwareId: raceBoxId,
+            type: ApiDeviceType.raceBoxMini,
+          ),
     obdId: obdId,
     links: links,
     batteries: batteries,
@@ -156,10 +161,6 @@ void main() {
 
     test('the phone with no fix yet is acquiring', () {
       expect(_resolve(quality: null).gps.state, ReadySlotState.acquiring);
-    });
-
-    test('an empty stored id counts as unpaired', () {
-      expect(_resolve(raceBoxId: '').gps.usesPhone, isTrue);
     });
 
     test('while-in-use is enough; only a missing grant blocks the phone', () {
@@ -347,7 +348,7 @@ void main() {
       expect(container.read(sessionReadinessProvider).gps.usesPhone, isTrue);
 
       store.setString(pairedRaceBoxKey, 'rb-1');
-      container.invalidate(pairedRaceBoxProvider);
+      container.invalidate(pairedGpsDeviceProvider);
 
       final ReadySlot gps = container.read(sessionReadinessProvider).gps;
       expect(gps.hardwareId, 'rb-1');
@@ -366,7 +367,7 @@ void main() {
       // one — the card going straight to "ready" with an accuracy and
       // satellite count that were true a connection ago, not this one.
       final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..raceBoxFixes_ = <PositionFix>[
+        ..gpsFixes_ = <PositionFix>[
           PositionFix(
             position: const GeoPoint(latitude: 45, longitude: -122),
             timestamp: DateTime.utc(2026, 8, 6),
@@ -398,12 +399,12 @@ void main() {
         container.read(sessionReadinessProvider).gps.state,
         ReadySlotState.ready,
       );
-      final int settledRequests = bluetooth.raceBoxRequests.length;
+      final int settledRequests = bluetooth.gpsRequests.length;
 
       // The radio genuinely drops — not a screen handover, which never
       // touches link state at all.
       bluetooth
-        ..raceBoxFixes_ = <PositionFix>[]
+        ..gpsFixes_ = <PositionFix>[]
         ..setLink('rb-1', DeviceLinkState.disconnected);
       await pumpEventQueue();
       expect(
@@ -416,7 +417,7 @@ void main() {
       await pumpEventQueue();
 
       expect(
-        bluetooth.raceBoxRequests.length,
+        bluetooth.gpsRequests.length,
         greaterThan(settledRequests),
         reason: 'a real reconnect must ask the source for a fresh stream',
       );
@@ -434,7 +435,7 @@ void main() {
       // driver just tapped Disconnect on. Tapped it and watched it reconnect
       // on its own, in fact — this is the assertion that it does not.
       final FakeBluetoothService bluetooth = FakeBluetoothService()
-        ..raceBoxFixes_ = <PositionFix>[
+        ..gpsFixes_ = <PositionFix>[
           PositionFix(
             position: const GeoPoint(latitude: 45, longitude: -122),
             timestamp: DateTime.utc(2026, 8, 6),
@@ -463,18 +464,18 @@ void main() {
         container.read(sessionReadinessProvider).gps.state,
         ReadySlotState.ready,
       );
-      final int settledRequests = bluetooth.raceBoxRequests.length;
+      final int settledRequests = bluetooth.gpsRequests.length;
 
       // What the Disconnect button does, in the order it does it.
       container.read(manualDisconnectsProvider.notifier).hold('rb-1');
       bluetooth
-        ..raceBoxFixes_ = <PositionFix>[]
+        ..gpsFixes_ = <PositionFix>[]
         ..setLink('rb-1', DeviceLinkState.disconnected);
       await pumpEventQueue();
       await pumpEventQueue();
 
       expect(
-        bluetooth.raceBoxRequests.length,
+        bluetooth.gpsRequests.length,
         settledRequests,
         reason: 'the preview must not reopen the link the driver just closed',
       );
@@ -491,14 +492,14 @@ void main() {
       container.read(manualDisconnectsProvider.notifier).release('rb-1');
       await pumpEventQueue();
       expect(
-        bluetooth.raceBoxRequests.length,
+        bluetooth.gpsRequests.length,
         settledRequests,
         reason: 'nothing has reconnected the device yet',
       );
 
       // The link coming back is what returns the preview to it.
       bluetooth
-        ..raceBoxFixes_ = <PositionFix>[
+        ..gpsFixes_ = <PositionFix>[
           PositionFix(
             position: const GeoPoint(latitude: 45, longitude: -122),
             timestamp: DateTime.utc(2026, 8, 6),
@@ -509,7 +510,7 @@ void main() {
         ..setLink('rb-1', DeviceLinkState.connected);
       await pumpEventQueue();
 
-      expect(bluetooth.raceBoxRequests.length, greaterThan(settledRequests));
+      expect(bluetooth.gpsRequests.length, greaterThan(settledRequests));
       expect(
         container.read(sessionReadinessProvider).gps.state,
         ReadySlotState.ready,
@@ -554,7 +555,7 @@ void main() {
         }
 
         expect(
-          bluetooth.raceBoxRequests,
+          bluetooth.gpsRequests,
           isEmpty,
           reason: 'a preview that never opens links cannot loop on a failure',
         );

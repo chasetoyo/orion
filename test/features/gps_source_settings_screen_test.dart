@@ -9,6 +9,7 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/devices/presentation/add_gps_device_screen.dart';
 import 'package:orion/features/devices/presentation/device_info_screen.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
@@ -18,6 +19,7 @@ import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 
@@ -36,13 +38,15 @@ Map<String, Object?> _raceBoxJson({String hardwareId = 'RB-123456'}) {
     'id': 'device-1',
     'user_id': 'user-1',
     'device_type': 1,
-    'device_name': 'My RaceBox',
+    'device_name': 'RaceBox Mini 3241059358',
     'mac_address': hardwareId,
   };
 }
 
 Widget _host({
   String? pairedRaceBox,
+  int deviceType = 1,
+  String deviceName = 'RaceBox Mini 3241059358',
   DeviceLinkState raceBoxLink = DeviceLinkState.connected,
   bool raceBoxUnreachable = false,
   LocationAvailability availability = LocationAvailability.grantedAlways,
@@ -55,7 +59,7 @@ Widget _host({
   }
 
   final FakeBluetoothService bluetooth = FakeBluetoothService()
-    ..raceBoxFixes_ = raceBoxFixes;
+    ..gpsFixes_ = raceBoxFixes;
   if (pairedRaceBox != null && raceBoxLink != DeviceLinkState.disconnected) {
     bluetooth.setLink(pairedRaceBox, raceBoxLink);
   }
@@ -86,8 +90,14 @@ Widget _host({
       ),
       httpServiceProvider.overrideWithValue(
         ScriptedHttpService(<Object?>[
-          if (pairedRaceBox != null)
-            <Object?>[_raceBoxJson(hardwareId: pairedRaceBox)],
+          <Object?>[
+            if (pairedRaceBox != null)
+              <String, Object?>{
+                ..._raceBoxJson(hardwareId: pairedRaceBox),
+                'device_type': deviceType,
+                'device_name': deviceName,
+              },
+          ],
         ]),
       ),
     ],
@@ -117,22 +127,22 @@ void main() {
       GpsSourcePreference.phone,
     );
     expect(find.text('Not paired'), findsOneWidget);
-    expect(find.text('Pair RaceBox Mini'), findsNothing);
+    expect(find.text('Pair a GPS device'), findsNothing);
   });
 
-  testWidgets('choosing the RaceBox with none paired offers to pair one', (
+  testWidgets('opening the device tab with none paired offers to pair one', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('RaceBox Mini'));
+    await tester.tap(find.text('GPS device'));
     await tester.pumpAndSettle();
 
     // The tile takes the choice; the body then admits there is nothing behind
     // it yet, rather than a panel of dashes for a receiver that does not exist.
-    expect(find.text('No RaceBox paired'), findsOneWidget);
-    expect(find.text('Pair RaceBox Mini'), findsOneWidget);
+    expect(find.text('No GPS device paired'), findsOneWidget);
+    expect(find.text('Pair a GPS device'), findsOneWidget);
     expect(find.text('Accuracy'), findsNothing);
   });
 
@@ -147,7 +157,7 @@ void main() {
     );
     expect(
       container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.raceBox,
+      GpsSourcePreference.device,
     );
 
     expect(find.text('25 Hz · In use'), findsOneWidget);
@@ -156,7 +166,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.raceBox,
+      GpsSourcePreference.device,
     );
     // The phone's own reading, before anyone has switched to it.
     expect(find.text('Connected'), findsOneWidget);
@@ -212,7 +222,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.raceBox,
+      GpsSourcePreference.device,
     );
   });
 
@@ -318,5 +328,38 @@ void main() {
       // spending a dash on it.
       expect(find.text('—'), findsNWidgets(3));
     });
+  });
+
+  testWidgets('a paired Dragy goes by its name and its own rate', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        pairedRaceBox: 'DRAGY-123456',
+        deviceType: 3,
+        deviceName: 'DRG70-123456',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dragy'), findsWidgets);
+    expect(find.text('10 Hz · In use'), findsOneWidget);
+    expect(find.textContaining('RaceBox'), findsNothing);
+    expect(find.text('Remove device'), findsOneWidget);
+  });
+
+  testWidgets('with nothing paired the button asks whose device it is', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('GPS device'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pair a GPS device'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AddGpsDeviceScreen), findsOneWidget);
+    expect(find.text('Mini, Mini S, Micro'), findsOneWidget);
+    expect(find.text('Pro, DRG70'), findsOneWidget);
   });
 }
