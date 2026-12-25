@@ -13,6 +13,7 @@ import 'package:orion/features/settings/presentation/gps_source_settings_screen.
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/widgets/rl_nav_card.dart';
 
 import '../support/fake_bluetooth_service.dart';
@@ -61,6 +62,24 @@ void main() {
     // The switch that used to sit under them is gone: a driver cannot turn the
     // pre-start warning off any more, so there is nothing here to toggle.
     expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('the channel count waits for a paired adapter', (
+    WidgetTester tester,
+  ) async {
+    final Finder count = find.textContaining(RegExp(r'^\d+/\d+$'));
+
+    await tester.pumpWidget(_host(InMemoryKeyValueStore()));
+    await tester.pumpAndSettle();
+    expect(find.text('No adapter paired'), findsOneWidget);
+    expect(count, findsNothing);
+
+    final InMemoryKeyValueStore paired = InMemoryKeyValueStore();
+    await paired.setString(pairedObdAdapterKey, 'adapter-1');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_host(paired));
+    await tester.pump();
+    expect(count, findsOneWidget);
   });
 
   testWidgets('tapping the GPS row opens its settings screen', (

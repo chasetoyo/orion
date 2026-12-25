@@ -625,8 +625,8 @@ class _Stats extends StatelessWidget {
             ),
           (
             glyph: RlGlyphs.clockwise,
-            // The server reads corner order; a driving line's point order does
-            // not follow the lap, so it is no evidence of direction.
+            // The server derives it, from corners or a user-made outline. Never
+            // work it out here: a curated line's points do not follow the lap.
             value: switch (direction) {
               TrackDirection.clockwise => strings.wizardClockwise,
               TrackDirection.anticlockwise => strings.wizardAnticlockwise,
