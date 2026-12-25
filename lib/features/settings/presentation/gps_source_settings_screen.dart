@@ -98,53 +98,61 @@ class _GpsSourceSettingsScreenState
     final GpsSourcePreference opened = _opened ?? inUse;
     final ReadySlot gps = ref.watch(gpsSlotOfProvider(opened));
     final PairedGpsDevice? device = ref.watch(pairedGpsDeviceProvider);
+    final bool nothingPaired =
+        opened == GpsSourcePreference.device && device == null;
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.gpsSourceTitle, showBackButton: true),
       body: RlPageWidth(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.gutter,
-            AppSpacing.section,
-            AppSpacing.gutter,
-            AppSpacing.xxl,
-          ),
-          children: <Widget>[
-            const DeviceQueueNotice(),
-            _SourceTabs(
-              opened: opened,
-              inUse: inUse,
-              device: device,
-              onOpen: (GpsSourcePreference source) =>
-                  setState(() => _opened = source),
+        child: CustomScrollView(
+          slivers: <Widget>[
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.gutter,
+                AppSpacing.section,
+                AppSpacing.gutter,
+                AppSpacing.xxl,
+              ),
+              sliver: SliverList.list(
+                children: <Widget>[
+                  const DeviceQueueNotice(),
+                  _SourceTabs(
+                    opened: opened,
+                    inUse: inUse,
+                    device: device,
+                    onOpen: (GpsSourcePreference source) =>
+                        setState(() => _opened = source),
+                  ),
+                  // Everything below the tabs belongs to the open one: a device's
+                  // Remove button has no business under the phone's figures.
+                  if (!nothingPaired) ...<Widget>[
+                    // The notice sits directly under the choice it is about, and
+                    // above the card — it explains why the figures below it are
+                    // dashes, which is no use read afterwards.
+                    _LocationBlockerNotice(gps: gps),
+                    const SizedBox(height: AppSpacing.xl),
+                    _LiveCard(gps: gps),
+                    if (opened != inUse) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xl),
+                      RlButton(
+                        label: opened == GpsSourcePreference.phone
+                            ? strings.timerPhoneGpsConfirm
+                            : strings.gpsSourceUse(
+                                deviceLabel(strings, device!.type, device.name),
+                              ),
+                        onPressed: () => _use(opened),
+                      ),
+                    ],
+                    if (opened == GpsSourcePreference.device) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xl),
+                      PairedDeviceActions(hardwareId: device!.hardwareId),
+                    ],
+                  ],
+                ],
+              ),
             ),
-            // Everything below the tabs belongs to the open one: a device's
-            // Remove button has no business under the phone's figures.
-            if (opened == GpsSourcePreference.device && device == null)
-              const _NoGpsDevice()
-            else ...<Widget>[
-              // The notice sits directly under the choice it is about, and
-              // above the card — it explains why the figures below it are
-              // dashes, which is no use read afterwards.
-              _LocationBlockerNotice(gps: gps),
-              const SizedBox(height: AppSpacing.xl),
-              _LiveCard(gps: gps),
-              if (opened != inUse) ...<Widget>[
-                const SizedBox(height: AppSpacing.xl),
-                RlButton(
-                  label: opened == GpsSourcePreference.phone
-                      ? strings.timerPhoneGpsConfirm
-                      : strings.gpsSourceUse(
-                          deviceLabel(strings, device!.type, device.name),
-                        ),
-                  onPressed: () => _use(opened),
-                ),
-              ],
-              if (opened == GpsSourcePreference.device) ...<Widget>[
-                const SizedBox(height: AppSpacing.xl),
-                PairedDeviceActions(hardwareId: device!.hardwareId),
-              ],
-            ],
+            if (nothingPaired)
+              const RlSliverScreenCenter(child: _NoGpsDevice()),
           ],
         ),
       ),
@@ -231,15 +239,12 @@ class _NoGpsDevice extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xxl),
-      child: RlEmptyState(
-        icon: Icons.satellite_alt_rounded,
-        title: strings.gpsSourceNoDeviceTitle,
-        message: strings.gpsSourceNoDeviceBody,
-        actionLabel: strings.gpsSourcePairAction,
-        onAction: () => pairGpsDevice(context, ref),
-      ),
+    return RlEmptyState(
+      icon: Icons.satellite_alt_rounded,
+      title: strings.gpsSourceNoDeviceTitle,
+      message: strings.gpsSourceNoDeviceBody,
+      actionLabel: strings.gpsSourcePairAction,
+      onAction: () => pairGpsDevice(context, ref),
     );
   }
 }

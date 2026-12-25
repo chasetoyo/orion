@@ -12,6 +12,7 @@ import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
+import 'package:orion/widgets/rl_button.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/scripted_http_service.dart';
@@ -74,6 +75,9 @@ void main() {
   testWidgets('with no adapter paired it is only the offer to pair one', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
@@ -83,6 +87,17 @@ void main() {
     // channel list that has nothing to poll.
     expect(find.text('Engine channels'), findsNothing);
     expect(find.text('Remove device'), findsNothing);
+
+    // On the middle of the screen, not of the space under the header.
+    final Rect mark = tester.getRect(
+      find.byIcon(Icons.directions_car_rounded).last,
+    );
+    final Rect button = tester.getRect(find.byType(RlButton));
+    // The mark sits in a 64pt disc.
+    expect(
+      (mark.center.dy - 32 + button.bottom) / 2,
+      moreOrLessEquals(tester.view.physicalSize.height / 2, epsilon: 1),
+    );
   });
 
   testWidgets('a paired adapter brings its card and its actions', (

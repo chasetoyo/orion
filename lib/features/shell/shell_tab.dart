@@ -18,8 +18,8 @@ import '../../widgets/rl_glyph.dart';
 /// Declaration order is load-bearing twice over: it is the tab-bar order, and
 /// [index] positions each screen in the shell's `IndexedStack`. Adding a case
 /// means adding a screen at the matching position. Destinations that don't
-/// earn a tab — profile, settings, leaderboard, vehicle — live under Settings
-/// instead.
+/// earn a tab — profile, settings, vehicle — live in the menu or under
+/// Settings instead.
 ///
 /// Hardware used to be the fourth tab. It is not one any more: pairing a
 /// logger is something a driver does once, and the pre-flight tiles on the

@@ -9,7 +9,9 @@ import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/obd/obd_channel.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_glyph.dart';
+import '../../../widgets/rl_nav_card.dart';
+import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_status_dot.dart';
 import '../../lap_timer/application/session_readiness.dart';
@@ -17,7 +19,6 @@ import '../../lap_timer/presentation/widgets/ready_tile.dart';
 import '../../obd/presentation/obd_screen.dart';
 import '../application/units_controller.dart';
 import 'gps_source_settings_screen.dart';
-import 'widgets/settings_list.dart';
 
 /// What a session records from: a receiver, and an engine.
 ///
@@ -43,29 +44,43 @@ class DevicesSettingsScreen extends ConsumerWidget {
         title: context.strings.settingsRecording,
         showBackButton: true,
       ),
-      body: const SettingsList(children: <Widget>[_GpsRow(), _ObdRow()]),
+      body: RlPageWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.section,
+            AppSpacing.page,
+            AppSpacing.xxl,
+          ),
+          children: const <Widget>[
+            _GpsCard(),
+            SizedBox(height: AppSpacing.md),
+            _ObdCard(),
+          ],
+        ),
+      ),
     );
   }
 }
 
 /// The way into [GpsSourceSettingsScreen], reading the same slot that screen
 /// resolves in full.
-class _GpsRow extends ConsumerWidget {
-  const _GpsRow();
+class _GpsCard extends ConsumerWidget {
+  const _GpsCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final ReadySlot gps = ref.watch(sessionReadinessProvider).gps;
 
-    return RlListRow(
-      label: strings.timerReadyGps,
-      icon: Icons.satellite_alt_rounded,
+    return RlNavCard(
+      title: strings.timerReadyGps,
+      glyph: RlGlyphs.pin,
       subtitle: readySlotTitle(strings, gps),
       value: gpsQualityLine(strings, ref.watch(unitsProvider), gps),
-      trailing: _LinkTrailing(
-        tone: readySlotTone(context.palette, gps),
-        working: gps.isWorking,
+      status: RlStatusDot(
+        color: readySlotTone(context.palette, gps),
+        pulsing: gps.isWorking,
       ),
       onTap: () => Navigator.of(context).push(GpsSourceSettingsScreen.route()),
     );
@@ -74,8 +89,8 @@ class _GpsRow extends ConsumerWidget {
 
 /// The way into [ObdScreen], with the count that decides how often each of the
 /// channels behind it actually gets read.
-class _ObdRow extends ConsumerWidget {
-  const _ObdRow();
+class _ObdCard extends ConsumerWidget {
+  const _ObdCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,46 +106,18 @@ class _ObdRow extends ConsumerWidget {
       catalogue: catalogue,
     );
 
-    return RlListRow(
-      label: strings.obdTitle,
-      icon: Icons.data_object_rounded,
+    return RlNavCard(
+      title: strings.obdTitle,
+      glyph: RlGlyphs.car,
       subtitle: vehicle.isPaired
           ? readySlotTitle(strings, vehicle)
           : strings.obdAdapterNotPaired,
       value: strings.obdChannelsOnValue(selected.length, total),
-      trailing: _LinkTrailing(
-        tone: readySlotTone(context.palette, vehicle),
-        working: vehicle.isWorking,
+      status: RlStatusDot(
+        color: readySlotTone(context.palette, vehicle),
+        pulsing: vehicle.isWorking,
       ),
       onTap: () => Navigator.of(context).push(ObdScreen.route()),
-    );
-  }
-}
-
-/// A link dot in front of the chevron the row would have drawn anyway.
-///
-/// Supplying a trailing widget replaces [RlListRow]'s own affordance, so the
-/// chevron is put back by hand — without it the row stops looking like
-/// something that opens.
-class _LinkTrailing extends StatelessWidget {
-  const _LinkTrailing({required this.tone, required this.working});
-
-  final Color tone;
-  final bool working;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        RlStatusDot(color: tone, pulsing: working),
-        const SizedBox(width: AppSpacing.sm),
-        Icon(
-          Icons.chevron_right_rounded,
-          size: 20,
-          color: context.palette.inkFaint,
-        ),
-      ],
     );
   }
 }

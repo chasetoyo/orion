@@ -95,7 +95,6 @@
   "menuTitle": "Menu",
   "menuProfile": "Profile",
   "menuSettings": "Settings",
-  "menuLeaderboard": "Leaderboard",
   "menuSignedOutName": "Your profile",
 
   "tracksTitle": "Tracks",
@@ -1076,7 +1075,6 @@
   "traceEmptyTitle": "No trace to draw",
   "traceEmptyBody": "This session has no positioned samples for that channel.",
   "analysisMenuTitle": "Analysis",
-  "comingSoonLabel": "Coming soon",
 
   "sessionsEmptyAction": "Start timing",
   "sessionsErrorTitle": "Couldn't load sessions",

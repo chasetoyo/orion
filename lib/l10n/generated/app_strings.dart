@@ -535,12 +535,6 @@ abstract class AppStrings {
   /// **'Settings'**
   String get menuSettings;
 
-  /// No description provided for @menuLeaderboard.
-  ///
-  /// In en, this message translates to:
-  /// **'Leaderboard'**
-  String get menuLeaderboard;
-
   /// No description provided for @menuSignedOutName.
   ///
   /// In en, this message translates to:
@@ -4068,12 +4062,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Analysis'**
   String get analysisMenuTitle;
-
-  /// No description provided for @comingSoonLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get comingSoonLabel;
 
   /// No description provided for @sessionsEmptyAction.
   ///

@@ -22,6 +22,7 @@ import 'package:orion/services/location/location_service.dart';
 import 'package:orion/services/telemetry/paired_gps_device.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
+import 'package:orion/widgets/rl_button.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_track_store.dart';
@@ -133,6 +134,9 @@ void main() {
   testWidgets('opening the device tab with none paired offers to pair one', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
@@ -144,6 +148,17 @@ void main() {
     expect(find.text('No GPS device paired'), findsOneWidget);
     expect(find.text('Pair a GPS device'), findsOneWidget);
     expect(find.text('Accuracy'), findsNothing);
+
+    // On the middle of the screen, not of the space under the header.
+    final Rect mark = tester.getRect(
+      find.byIcon(Icons.satellite_alt_rounded).last,
+    );
+    final Rect button = tester.getRect(find.byType(RlButton));
+    // The mark sits in a 64pt disc.
+    expect(
+      (mark.center.dy - 32 + button.bottom) / 2,
+      moreOrLessEquals(tester.view.physicalSize.height / 2, epsilon: 1),
+    );
   });
 
   testWidgets('opening a tab only looks, and its button makes the switch', (

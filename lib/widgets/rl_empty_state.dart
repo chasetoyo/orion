@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_spacing.dart';
@@ -24,6 +25,39 @@ class RlSliverEmptyState extends StatelessWidget {
         padding: EdgeInsets.only(bottom: RlTabBar.reservedHeight(context)),
         child: child,
       ),
+    );
+  }
+}
+
+/// An empty state centred on the whole screen, whatever sits above it.
+///
+/// Centring in the space left under a header reads as low. Reserving the same
+/// height below as is taken above puts it in the middle of the phone, at the
+/// same height on every screen. For bodies that reach the bottom edge.
+class RlSliverScreenCenter extends StatelessWidget {
+  const RlSliverScreenCenter({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final double screenHeight = MediaQuery.sizeOf(context).height;
+
+    return SliverLayoutBuilder(
+      builder: (BuildContext context, SliverConstraints constraints) {
+        final double above =
+            screenHeight -
+            constraints.viewportMainAxisExtent +
+            constraints.precedingScrollExtent;
+
+        return SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: above),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }
