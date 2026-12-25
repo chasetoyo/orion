@@ -9,7 +9,6 @@ import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/obd/obd_channel.dart';
 import '../../../services/obd/obd_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_nav_card.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
@@ -75,7 +74,7 @@ class _GpsCard extends ConsumerWidget {
 
     return RlNavCard(
       title: strings.timerReadyGps,
-      glyph: RlGlyphs.pin,
+      icon: readySlotIcon(gps.kind),
       subtitle: readySlotTitle(strings, gps),
       value: gpsQualityLine(strings, ref.watch(unitsProvider), gps),
       status: RlStatusDot(
@@ -108,7 +107,7 @@ class _ObdCard extends ConsumerWidget {
 
     return RlNavCard(
       title: strings.obdTitle,
-      glyph: RlGlyphs.car,
+      icon: readySlotIcon(vehicle.kind),
       subtitle: vehicle.isPaired
           ? readySlotTitle(strings, vehicle)
           : strings.obdAdapterNotPaired,

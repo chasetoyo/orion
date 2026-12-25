@@ -141,10 +141,6 @@ enum RlGlyphs {
     _PathPart('M9 7V4h6v3'),
     _PathPart('M6 7l1 13h10l1-13'),
   ]),
-  pin(<_Part>[
-    _PathPart('M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z'),
-    _CirclePart(12, 9.5, 2.5),
-  ]),
   pinOff(<_Part>[
     _PathPart('M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z'),
     _PathPart('M9 9.5h6'),
@@ -171,7 +167,6 @@ enum RlGlyphs {
     _PathPart('M10 16l-4-4 4-4'),
     _PathPart('M6 12h10'),
   ]),
-  raceBox(<_Part>[_RectPart(4, 6, 16, 12, r: 4), _CirclePart(12, 12, 2.5)]),
   more(<_Part>[
     _CirclePart(5, 12, 1.7, filled: true),
     _CirclePart(12, 12, 1.7, filled: true),
@@ -206,13 +201,6 @@ enum RlGlyphs {
     _PathPart('M15 2v6'),
     _PathPart('M6 8h12v3a6 6 0 01-12 0z'),
     _PathPart('M12 17v5'),
-  ]),
-  car(<_Part>[
-    _PathPart('M5 17H2v-5l3-1 3-5h7l4 5 3 1v5h-3'),
-    _PathPart('M9 17h6'),
-    _PathPart('M5 11h14'),
-    _CirclePart(7, 17, 2),
-    _CirclePart(17, 17, 2),
   ]),
   play(<_Part>[
     _PathPart(

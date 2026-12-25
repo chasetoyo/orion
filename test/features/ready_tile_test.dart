@@ -89,7 +89,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Vehicle'), findsOneWidget);
+    expect(find.text('OBD-II'), findsOneWidget);
+    expect(find.byIcon(Icons.directions_car_rounded), findsOneWidget);
     expect(find.text('Not paired'), findsOneWidget);
     expect(find.text('Tap to pair'), findsOneWidget);
   });

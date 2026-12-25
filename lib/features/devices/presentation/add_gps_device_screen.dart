@@ -5,7 +5,6 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_nav_card.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
@@ -47,14 +46,14 @@ class AddGpsDeviceScreen extends StatelessWidget {
             RlNavCard(
               title: strings.devicesBrandRaceBox,
               subtitle: strings.devicesBrandRaceBoxModels,
-              glyph: RlGlyphs.raceBox,
+              icon: Icons.satellite_alt_rounded,
               onTap: () => _pair(context, ApiDeviceType.raceBoxMini),
             ),
             const SizedBox(height: AppSpacing.md),
             RlNavCard(
               title: strings.devicesBrandDragy,
               subtitle: strings.devicesBrandDragyModels,
-              glyph: RlGlyphs.raceBox,
+              icon: Icons.satellite_alt_rounded,
               onTap: () => _pair(context, ApiDeviceType.dragy),
             ),
           ],

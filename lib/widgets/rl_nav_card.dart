@@ -13,16 +13,23 @@ import 'rl_pressable.dart';
 /// list of small ones is still [RlListRow] inside an [RlGroup].
 class RlNavCard extends StatelessWidget {
   const RlNavCard({
-    required this.glyph,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.glyph,
+    this.icon,
     this.value,
     this.status,
     super.key,
-  });
+  }) : assert(
+         (glyph == null) != (icon == null),
+         'Give a card a glyph or an icon, not both',
+       );
 
-  final RlGlyphs glyph;
+  /// The card's mark: one of the app's own, or a Material [icon] where the
+  /// destination is already known by one.
+  final RlGlyphs? glyph;
+  final IconData? icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -60,7 +67,9 @@ class RlNavCard extends StatelessWidget {
                 ),
               ),
               child: Center(
-                child: RlGlyph(glyph, size: 24, color: palette.accent),
+                child: icon != null
+                    ? Icon(icon, size: 24, color: palette.accent)
+                    : RlGlyph(glyph!, size: 24, color: palette.accent),
               ),
             ),
             const SizedBox(width: AppSpacing.md + AppSpacing.xxs),

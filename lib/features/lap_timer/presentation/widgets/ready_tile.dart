@@ -126,13 +126,13 @@ class _Body extends ConsumerWidget {
       ),
       child: Row(
         children: <Widget>[
-          RlGlyph(_glyph(slot), color: palette.inkMuted),
+          Icon(readySlotIcon(slot.kind), size: 20, color: palette.inkMuted),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               switch (slot.kind) {
                 ReadySlotKind.gps => strings.timerReadyGps,
-                ReadySlotKind.vehicle => strings.timerReadyVehicle,
+                ReadySlotKind.vehicle => strings.obdTitle,
               },
               style: context.typography.bodyLarge?.copyWith(
                 fontWeight: FontWeight.w500,
@@ -191,12 +191,13 @@ class _Body extends ConsumerWidget {
       ),
     );
   }
-
-  static RlGlyphs _glyph(ReadySlot slot) => switch (slot.kind) {
-    ReadySlotKind.gps => RlGlyphs.pin,
-    ReadySlotKind.vehicle => RlGlyphs.car,
-  };
 }
+
+/// The mark for each input, the same one its own settings screen uses.
+IconData readySlotIcon(ReadySlotKind kind) => switch (kind) {
+  ReadySlotKind.gps => Icons.satellite_alt_rounded,
+  ReadySlotKind.vehicle => Icons.directions_car_rounded,
+};
 
 /// The one colour a slot's state is worth.
 ///
