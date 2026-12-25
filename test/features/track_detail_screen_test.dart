@@ -1,24 +1,36 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_spacing.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
+import 'package:orion/features/tracks/application/track_wizard_controller.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
+import 'package:orion/features/tracks/presentation/track_layout_edit_screen.dart';
+import 'package:orion/features/tracks/presentation/widgets/wizard_map.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/links/link_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
+import 'package:orion/widgets/rl_button.dart';
+import 'package:orion/widgets/rl_list_row.dart';
 
 import '../support/fake_link_service.dart';
 import '../support/fake_map_tile_source.dart';
+import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
+import '../support/track_fixtures.dart';
 
 const GeoPoint _summit = GeoPoint(latitude: 39.2360, longitude: -77.9713);
 
@@ -49,12 +61,16 @@ StoredTrack _seededTrack() => storedTrack(
   configs: <StoredTrackConfig>[_config()],
 );
 
-Widget _host(StoredTrack track) {
+Widget _host(
+  StoredTrack track, {
+  List<StoredSession> sessions = const <StoredSession>[],
+}) {
   return ProviderScope(
     overrides: <Override>[
       trackStoreProvider.overrideWithValue(
         FakeTrackStore(<StoredTrack>[track]),
       ),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore(sessions)),
       locationServiceProvider.overrideWithValue(
         FakeLocationService(position: _summit),
       ),
@@ -76,8 +92,54 @@ Widget _host(StoredTrack track) {
   );
 }
 
+/// [count] sessions a day apart; the highest number is the newest.
+List<StoredSession> _sessions(int count) => <StoredSession>[
+  for (int day = 1; day <= count; day++)
+    StoredSession(
+      id: 'session-$day',
+      userId: 'user-1',
+      trackConfigId: 'config-1',
+      trackName: 'Drive $day',
+      startedAt: DateTime.utc(2026, 5, day, 10),
+    ),
+];
+
 Future<void> _openMenu(WidgetTester tester) async {
   await tester.tap(find.bySemanticsLabel('More'));
+  await tester.pumpAndSettle();
+}
+
+/// The edit page of a layout that has an outline, so the map is on it.
+Future<void> _openDrivenLayout(WidgetTester tester) async {
+  final StoredTrack track = storedTrack(
+    id: 'track-1',
+    name: 'Airfield Sprint',
+    center: _summit,
+    userId: 'user-1',
+    configs: <StoredTrackConfig>[
+      StoredTrackConfig(
+        id: 'config-1',
+        trackId: 'track-1',
+        name: 'Club',
+        isDefault: true,
+        official: false,
+        createdBy: 'user-1',
+        sampleDrivingLine: jsonEncode(sampleDrivingLineJson),
+      ),
+    ],
+  );
+  await tester.pumpWidget(_host(track));
+  await tester.pumpAndSettle();
+  final NavigatorState navigator = tester.state<NavigatorState>(
+    find.byType(Navigator),
+  );
+  unawaited(
+    navigator.push(
+      TrackLayoutEditScreen.route(
+        const EditLayoutWizard('track-1', 'config-1'),
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -100,6 +162,65 @@ void main() {
 
     expect(container.read(selectedTrackConfigIdProvider), isNull);
     expect(find.text('Use this layout'), findsOneWidget);
+  });
+
+  for (final StoredTrack track in <StoredTrack>[
+    _ownedTrack(),
+    _seededTrack(),
+  ]) {
+    testWidgets('${track.name} with no sessions still heads the section', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(track));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('No sessions recorded on this track yet.'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+      expect(find.text('Sessions'), findsOneWidget);
+    });
+  }
+
+  testWidgets('sessions start above the bar and run on past it', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(402, 874)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(top: 62, bottom: 34);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(_seededTrack(), sessions: _sessions(3)));
+    await tester.pumpAndSettle();
+
+    // Newest first, and the second row shows, so the list reads as going on.
+    expect(
+      tester.getTopLeft(find.text('Drive 2')).dy,
+      allOf(
+        greaterThan(tester.getTopLeft(find.text('Drive 3')).dy),
+        lessThan(tester.getBottomLeft(find.byType(ListView)).dy),
+      ),
+    );
+    expect(find.text('Show more'), findsNothing);
+  });
+
+  testWidgets('sessions come ten at a time', (WidgetTester tester) async {
+    tester.view
+      ..physicalSize = const Size(402, 3000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(_seededTrack(), sessions: _sessions(12)));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Drive '), findsNWidgets(10));
+    expect(find.text('Drive 2'), findsNothing);
+
+    await tester.tap(find.text('Show more'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Drive '), findsNWidgets(12));
+    expect(find.text('Show more'), findsNothing);
   });
 
   testWidgets('a track I made offers edit and delete', (
@@ -147,6 +268,89 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Delete this track?'), findsOneWidget);
+  });
+
+  testWidgets('renaming a layout keeps Save whole above the keyboard', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(402, 874)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(top: 62)
+      ..viewInsets = const FakeViewPadding(bottom: 302);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(_ownedTrack()));
+    await tester.pumpAndSettle();
+    await _openMenu(tester);
+    await tester.tap(find.text('Edit layout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Name'));
+    await tester.pumpAndSettle();
+
+    final ScrollableState body = tester.state<ScrollableState>(
+      find
+          .ancestor(of: find.text('Save'), matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(body.position.maxScrollExtent, 0);
+    expect(
+      tester.getBottomLeft(find.byType(RlButton).last).dy,
+      lessThanOrEqualTo(874 - 302),
+    );
+  });
+
+  // (size, safe area top, safe area bottom): iPhone SE to Pro Max.
+  for (final (Size size, double top, double bottom)
+      in const <(Size, double, double)>[
+        (Size(375, 667), 20, 0),
+        (Size(402, 874), 62, 34),
+        (Size(440, 956), 62, 34),
+      ]) {
+    testWidgets('edit layout fills a $size screen without scrolling', (
+      WidgetTester tester,
+    ) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1
+        ..padding = FakeViewPadding(top: top, bottom: bottom);
+      addTearDown(tester.view.reset);
+      await _openDrivenLayout(tester);
+
+      final ScrollableState page = tester.state<ScrollableState>(
+        find
+            .ancestor(
+              of: find.text('Delete layout'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(page.position.maxScrollExtent, 0);
+      expect(
+        tester.getBottomLeft(find.byType(RlGroup).last).dy,
+        moreOrLessEquals(size.height - bottom - AppSpacing.lg),
+      );
+      expect(
+        tester.getSize(find.byType(FramedWizardMap)).height,
+        greaterThanOrEqualTo(200),
+      );
+    });
+  }
+
+  testWidgets('edit layout scrolls when large text leaves no room', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(375, 667)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _openDrivenLayout(tester);
+
+    expect(tester.getSize(find.byType(FramedWizardMap)).height, 200);
+    await tester.ensureVisible(find.text('Delete layout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete layout').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a layout with sessions is locked and offers a copy', (

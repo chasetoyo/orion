@@ -318,7 +318,7 @@ class _TrackWizardStepScreenState extends ConsumerState<TrackWizardStepScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.page,
-                    0,
+                    AppSpacing.lg + AppSpacing.xxs,
                     AppSpacing.page,
                     AppSpacing.xl,
                   ),

@@ -19,8 +19,8 @@ abstract final class DateFormatting {
   static String sessionDate(DateTime date, String localeName) =>
       DateFormat('d MMM y', localeName).format(date);
 
-  /// [sessionDate] without the year — "23 Dec". For a session already under
-  /// its month's heading, or a point on a chart of sessions.
+  /// [sessionDate] without the year — "23 Dec". For a point on a chart of
+  /// sessions.
   static String dayMonth(DateTime date, String localeName) =>
       DateFormat('d MMM', localeName).format(date);
 

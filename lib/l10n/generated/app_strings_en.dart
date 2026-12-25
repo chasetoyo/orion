@@ -414,12 +414,7 @@ class AppStringsEn extends AppStrings {
   String get trackSessionsEmpty => 'No sessions recorded on this track yet.';
 
   @override
-  String trackSessionsShowAll(int count) {
-    return 'Show all $count';
-  }
-
-  @override
-  String get trackSessionsShowLatest => 'Show only the latest';
+  String get trackSessionsShowMore => 'Show more';
 
   @override
   String get trackMapSelect => 'Use this layout';
@@ -2683,10 +2678,10 @@ class AppStringsEn extends AppStrings {
   String get settingsAboutSubtitle => 'Version and legal';
 
   @override
-  String get settingsRecording => 'Recording';
+  String get settingsDevices => 'Devices';
 
   @override
-  String get settingsRecordingSubtitle => 'GPS and OBD-II';
+  String get settingsDevicesSubtitle => 'GPS and OBD-II';
 
   @override
   String get settingsUnitsImperialName => 'Imperial';
@@ -3033,16 +3028,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get trackStatDirection => 'Direction';
-
-  @override
-  String get trackNoSessionsTitle => 'No sessions yet';
-
-  @override
-  String get trackNoSessionsBody =>
-      'Record one here and this layout locks, so your lap times always mean the same thing.';
-
-  @override
-  String get trackStartTiming => 'Start timing';
 
   @override
   String get trackLockedTitle => 'This layout is locked';

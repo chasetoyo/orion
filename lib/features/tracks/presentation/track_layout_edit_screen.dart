@@ -105,6 +105,9 @@ class TrackLayoutEditScreen extends ConsumerWidget {
         Navigator.of(context).push(TrackWizardStepScreen.route(target, step));
 
     return RlScaffold(
+      // The name sheet raises a keyboard over this page; resizing for it would
+      // re-frame the map behind the sheet on every frame of the slide.
+      resizeToAvoidBottomInset: false,
       appBar: RlAppBar(
         title: _isCopy ? strings.layoutCopyTitle : strings.layoutEditTitle,
         showBackButton: true,
@@ -115,78 +118,100 @@ class TrackLayoutEditScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          0,
-          AppSpacing.page,
-          AppSpacing.xxl,
-        ),
-        children: <Widget>[
-          if (hasOutline)
-            IgnorePointer(
-              child: FramedWizardMap(
-                state: state.copyWith(step: TrackWizardStep.review),
-                height: 200,
-              ),
-            ),
-          const SizedBox(height: AppSpacing.lg),
-          RlGroup(
-            children: <Widget>[
-              RlListRow(
-                label: strings.layoutEditName,
-                value: state.layoutName,
-                onTap: () => _rename(context, ref),
-              ),
-              RlListRow(
-                label: strings.layoutEditOutline,
-                value: outlineValue(),
-                onTap: () => open(TrackWizardStep.outline),
-              ),
-              RlListRow(
-                label: strings.layoutEditStart,
-                value: hasOutline
-                    ? directionLabel(state, strings) ??
-                          (lap == null
-                              ? '—'
-                              : Distance.fromMetres(
-                                  lap,
-                                ).lengthLabel(units, strings))
-                    : strings.layoutEditNeedsOutline,
-                onTap: hasOutline ? () => open(TrackWizardStep.start) : null,
-              ),
-              RlListRow(
-                label: strings.layoutEditSectors,
-                value: hasOutline ? '${state.sectorCount}' : '—',
-                onTap: hasOutline && state.start != null
-                    ? () => open(TrackWizardStep.sectors)
-                    : null,
-              ),
-            ],
-          ),
-          if (state.failure != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
-            RlNotice(message: state.failure!.describe(strings)),
-          ],
-          if (!_isCopy) ...<Widget>[
-            const SizedBox(height: AppSpacing.xl),
-            if (removal != null) ...<Widget>[
-              RlNotice(message: strings.trackDeleteLayoutFailed),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            RlGroup(
-              children: <Widget>[
-                RlListRow(
-                  label: strings.layoutDelete,
-                  glyph: RlGlyphs.trash,
-                  tone: palette.destructive,
-                  showChevron: false,
-                  onTap: () => _delete(context, ref),
+      // Fills the screen exactly, the map taking whatever the rows leave, and
+      // scrolls only when the rows and the smallest useful map do not fit.
+      body: SafeArea(
+        top: false,
+        child: CustomScrollView(
+          slivers: <Widget>[
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.lg + AppSpacing.xxs,
+                  AppSpacing.page,
+                  AppSpacing.lg,
                 ),
-              ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (hasOutline) ...<Widget>[
+                      Expanded(
+                        child: IgnorePointer(
+                          child: FramedWizardMap(
+                            state: state.copyWith(step: TrackWizardStep.review),
+                            // A minimum: Expanded stretches it past this.
+                            height: 200,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
+                    RlGroup(
+                      children: <Widget>[
+                        RlListRow(
+                          label: strings.layoutEditName,
+                          value: state.layoutName,
+                          onTap: () => _rename(context, ref),
+                        ),
+                        RlListRow(
+                          label: strings.layoutEditOutline,
+                          value: outlineValue(),
+                          onTap: () => open(TrackWizardStep.outline),
+                        ),
+                        RlListRow(
+                          label: strings.layoutEditStart,
+                          value: hasOutline
+                              ? directionLabel(state, strings) ??
+                                    (lap == null
+                                        ? '—'
+                                        : Distance.fromMetres(
+                                            lap,
+                                          ).lengthLabel(units, strings))
+                              : strings.layoutEditNeedsOutline,
+                          onTap: hasOutline
+                              ? () => open(TrackWizardStep.start)
+                              : null,
+                        ),
+                        RlListRow(
+                          label: strings.layoutEditSectors,
+                          value: hasOutline ? '${state.sectorCount}' : '—',
+                          onTap: hasOutline && state.start != null
+                              ? () => open(TrackWizardStep.sectors)
+                              : null,
+                        ),
+                      ],
+                    ),
+                    if (state.failure != null) ...<Widget>[
+                      const SizedBox(height: AppSpacing.lg),
+                      RlNotice(message: state.failure!.describe(strings)),
+                    ],
+                    if (!_isCopy) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xl),
+                      if (!hasOutline) const Spacer(),
+                      if (removal != null) ...<Widget>[
+                        RlNotice(message: strings.trackDeleteLayoutFailed),
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
+                      RlGroup(
+                        children: <Widget>[
+                          RlListRow(
+                            label: strings.layoutDelete,
+                            glyph: RlGlyphs.trash,
+                            tone: palette.destructive,
+                            showChevron: false,
+                            onTap: () => _delete(context, ref),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -220,22 +245,19 @@ class _NameSheetState extends State<_NameSheet> {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: RlSheet(
-        title: strings.wizardLayoutName,
-        children: <Widget>[
-          RlTextField(
-            label: strings.wizardLayoutName,
-            controller: _name,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _done(),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          RlButton(label: strings.actionSave, onPressed: _done),
-        ],
-      ),
+    return RlSheet(
+      title: strings.wizardLayoutName,
+      children: <Widget>[
+        RlTextField(
+          label: strings.wizardLayoutName,
+          controller: _name,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _done(),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        RlButton(label: strings.actionSave, onPressed: _done),
+      ],
     );
   }
 }

@@ -16,10 +16,8 @@ import '../../application/track_sessions.dart';
 
 /// What the driver has done on this circuit, at the foot of the track page.
 ///
-/// Collapsed to the latest session by default. Somebody opening a track is
-/// usually about to drive it and wants one number — what they did here last
-/// time — not a history; and on a well-used circuit the full list would be
-/// longer than everything above it put together.
+/// Newest first, [_pageSize] at a time: on a well-used circuit the full list
+/// would be longer than everything above it put together.
 ///
 /// No sorting and no filtering on purpose. Those live on the Sessions tab,
 /// where the list is the point; here it is context, and a second set of
@@ -35,7 +33,9 @@ class TrackSessionsSection extends ConsumerStatefulWidget {
 }
 
 class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
-  bool _expanded = false;
+  static const int _pageSize = 10;
+
+  int _limit = _pageSize;
 
   @override
   Widget build(BuildContext context) {
@@ -45,23 +45,20 @@ class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
       sessionsForTrackProvider(widget.trackId),
     );
 
-    final List<StoredSession> shown = _expanded
-        ? sessions
-        : sessions.take(1).toList();
+    final List<StoredSession> shown = sessions.take(_limit).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Padding(
+        RlSectionHeader(
+          label: strings.trackSessionsSection,
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.page,
             AppSpacing.xl,
             AppSpacing.page,
-            AppSpacing.sm,
+            AppSpacing.xs,
           ),
-          child: RlSectionHeader(label: strings.trackSessionsSection),
         ),
-
         if (sessions.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -81,7 +78,7 @@ class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
           for (int i = 0; i < shown.length; i++)
             RlEntrance(
               key: ValueKey<String>(shown[i].id),
-              index: i,
+              index: i % _pageSize,
               child: SessionRow(
                 listing: SyncedSessionListing(session: shown[i]),
                 // Flat rows: the list sits on the page, not in cards.
@@ -95,28 +92,20 @@ class _TrackSessionsSectionState extends ConsumerState<TrackSessionsSection> {
                 ).push(SessionSummaryScreen.route(shown[i].id)),
               ),
             ),
-
-          // Only offered when there is something behind the fold. One session
-          // on a track is the common case, and a "Show all 1" would be a
-          // control that does nothing.
-          if (sessions.length > 1)
+          if (sessions.length > _limit)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
                 AppSpacing.sm,
                 AppSpacing.page,
-                AppSpacing.xl,
+                0,
               ),
               child: RlButton(
-                label: _expanded
-                    ? strings.trackSessionsShowLatest
-                    : strings.trackSessionsShowAll(sessions.length),
+                label: strings.trackSessionsShowMore,
                 variant: RlButtonVariant.ghost,
-                onPressed: () => setState(() => _expanded = !_expanded),
+                onPressed: () => setState(() => _limit += _pageSize),
               ),
-            )
-          else
-            const SizedBox(height: AppSpacing.xl),
+            ),
         ],
       ],
     );
