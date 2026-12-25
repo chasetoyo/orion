@@ -10,6 +10,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/core/units/position_fix.dart';
+import 'package:orion/features/devices/presentation/pairing_screen.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
@@ -17,6 +18,8 @@ import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/lap_timer_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/ready_tile.dart';
+import 'package:orion/features/obd/presentation/obd_screen.dart';
+import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -612,6 +615,68 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   });
 
+  group('a device row opens its screen and starts nothing itself', () {
+    Map<String, Object?> device(int type, String hardwareId) =>
+        <String, Object?>{
+          'id': 'device-1',
+          'user_id': 'user-1',
+          'device_type': type,
+          'device_name': 'Mine',
+          'mac_address': hardwareId,
+        };
+
+    FakeBluetoothService bluetoothOf(WidgetTester tester) =>
+        ProviderScope.containerOf(
+              tester.element(find.byType(LapTimerScreen)),
+            ).read(bluetoothServiceProvider)
+            as FakeBluetoothService;
+
+    testWidgets('a disconnected RaceBox leads to its tab, where Connect is', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          pairedRaceBox: 'RACEBOX-123',
+          http: ScriptedHttpService(<Object?>[
+            <Object?>[device(1, 'RACEBOX-123')],
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final FakeBluetoothService bluetooth = bluetoothOf(tester);
+      final int attempts = bluetooth.connectRequests.length;
+
+      await tester.tap(find.text('Tap to connect'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GpsSourceSettingsScreen), findsOneWidget);
+      expect(find.text('25 Hz · In use'), findsOneWidget);
+      expect(bluetooth.connectRequests, hasLength(attempts));
+
+      await tester.ensureVisible(find.text('Connect'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Connect'));
+      await tester.pumpAndSettle();
+      expect(bluetooth.connectRequests, hasLength(attempts + 1));
+      expect(bluetooth.connectRequests.last.hardwareId, 'RACEBOX-123');
+    });
+
+    testWidgets('no adapter leads to the empty OBD-II screen', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(http: ScriptedHttpService(<Object?>[<Object?>[]])),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Tap to pair'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ObdScreen), findsOneWidget);
+      expect(find.byType(PairingScreen), findsNothing);
+      expect(find.byType(RlEmptyState), findsOneWidget);
+    });
+  });
+
   testWidgets('hardware nobody owns is never warned about', (
     WidgetTester tester,
   ) async {
@@ -669,13 +734,19 @@ void main() {
     // Asked, not assumed. Switching receivers behind a driver's back would
     // record a session at 1 Hz without ever saying so.
     expect(find.text("Use your phone's GPS?"), findsOneWidget);
-    expect(container.read(phoneGpsOverrideProvider), isFalse);
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.raceBox,
+    );
 
     await tester.tap(find.text('Use phone GPS'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(container.read(phoneGpsOverrideProvider), isTrue);
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.phone,
+    );
     expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
 
     await tester.runAsync(
@@ -724,6 +795,67 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   });
 
+  testWidgets('taking the phone is undone by choosing the RaceBox on the GPS '
+      'screen', (WidgetTester tester) async {
+    // The complaint: the sheet's choice outranked the GPS screen's, so the
+    // RaceBox tab showed the phone's fix and tapping it changed nothing.
+    final StreamController<PositionFix> fixes =
+        StreamController<PositionFix>.broadcast();
+    addTearDown(fixes.close);
+    await tester.pumpWidget(
+      _host(
+        pairedRaceBox: 'RACEBOX-123',
+        fixes: fixes.stream,
+        http: ScriptedHttpService(<Object?>[
+          <Object?>[
+            <String, Object?>{
+              'id': 'device-1',
+              'user_id': 'user-1',
+              'device_type': 1,
+              'device_name': 'My RaceBox',
+              'mac_address': 'RACEBOX-123',
+            },
+          ],
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen)),
+    );
+    Future<void> settle() async {
+      // Not `pumpAndSettle`: a receiver still searching pulses its dot.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    await tester.tap(find.text('Start session'));
+    await settle();
+    await tester.tap(find.text('Use phone GPS'));
+    await settle();
+    await tester.tap(find.text('Cancel'));
+    await settle();
+    fixes.add(_fix);
+    await settle();
+    expect(container.read(sessionReadinessProvider).gps.usesPhone, isTrue);
+
+    await tester.tap(find.byType(ReadyTile).first);
+    await settle();
+    expect(find.text('Connected'), findsOneWidget);
+    expect(find.text('Remove device'), findsNothing);
+
+    await tester.tap(find.text('RaceBox Mini'));
+    await settle();
+    expect(find.text('Connected'), findsNothing);
+
+    await tester.tap(find.text('Use RaceBox Mini'));
+    await settle();
+    expect(container.read(activeRaceBoxIdProvider), 'RACEBOX-123');
+    expect(container.read(sessionReadinessProvider).gps.isReady, isFalse);
+    expect(find.text('25 Hz · In use'), findsOneWidget);
+  });
+
   testWidgets('backing out of the fallback starts nothing', (
     WidgetTester tester,
   ) async {
@@ -739,7 +871,10 @@ void main() {
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(LapTimerScreen)),
     );
-    expect(container.read(phoneGpsOverrideProvider), isFalse);
+    expect(
+      container.read(gpsSourcePreferenceProvider),
+      GpsSourcePreference.raceBox,
+    );
   });
 
   testWidgets(

@@ -442,6 +442,13 @@
   "timerReadySection": "Device status",
   "timerReadyPhoneGps": "Phone GPS",
   "timerReadyNotPaired": "Not paired",
+  "timerReadyTapToPair": "Tap to pair",
+  "timerReadyConnecting": "Connecting…",
+  "timerReadyNoFix": "No GPS fix yet",
+  "timerReadyTapToConnect": "Tap to connect",
+  "timerReadyBluetoothOff": "Turn on Bluetooth",
+  "timerReadyLocationOff": "Location off",
+  "timerReadyNoPermission": "Permission needed",
   "timerReadyAccuracyMetres": "±{metres} m",
   "@timerReadyAccuracyMetres": {
     "placeholders": { "metres": { "type": "int" } }
@@ -584,6 +591,16 @@
   "gpsSourceNoRaceBoxBody": "Pair one to improve GPS accuracy.",
   "gpsSourcePhoneRate": "1 Hz",
   "gpsSourceRaceBoxRate": "25 Hz",
+  "gpsSourceInUse": "{rate} · In use",
+  "@gpsSourceInUse": {
+    "description": "Under the name of the GPS receiver sessions record from.",
+    "placeholders": { "rate": { "type": "String" } }
+  },
+  "gpsSourceUse": "Use {name}",
+  "@gpsSourceUse": {
+    "description": "Button that makes a receiver the one sessions record from.",
+    "placeholders": { "name": { "type": "String" } }
+  },
   "gpsStatusAcquiring": "Acquiring",
   "gpsStatusWeakFix": "Weak fix",
   "gpsStatusNotConnected": "Not connected",
@@ -629,6 +646,7 @@
   "settingsAboutTermsOfService": "Terms of Service",
   "settingsAboutPrivacyPolicy": "Privacy Policy",
   "settingsAboutCaliforniaPrivacyNotice": "California Privacy Notice",
+  "settingsAboutShareLog": "Share App Log",
   "settingsAboutLinkFailed": "Couldn't open that link.",
   "settingsAboutVersionLabel": "Version {version} ({buildNumber})",
   "@settingsAboutVersionLabel": {

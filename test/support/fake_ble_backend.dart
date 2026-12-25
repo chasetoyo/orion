@@ -51,10 +51,15 @@ class FakeBleConnection implements BleConnection {
   /// its natural completion inside a test.
   bool answersAsElm327 = false;
 
+  /// How many writes get an answer before the adapter goes quiet, or null for
+  /// all of them.
+  int? answersBeforeSilence;
+
   @override
   Future<void> write(List<int> bytes) async {
     written.add(List<int>.unmodifiable(bytes));
     if (!answersAsElm327) return;
+    if (written.length > (answersBeforeSilence ?? written.length)) return;
 
     final String command = String.fromCharCodes(bytes).trim();
     final String reply = command.toUpperCase().startsWith('AT')

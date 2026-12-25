@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/services/obd/obd_channel.dart';
@@ -163,6 +164,63 @@ void main() {
       expect(collector.state, ObdLinkState.connecting);
 
       expect(opens, 1);
+    });
+  });
+
+  group('retry', () {
+    test('a failed link is tried again and can come back', () {
+      fakeAsync((FakeAsync async) {
+        int opens = 0;
+        final ObdCollector collector = ObdCollector(
+          open: () => ++opens == 1
+              ? Stream<ObdSnapshot>.error(
+                  const BluetoothFailure(BluetoothFailureReason.deviceNotFound),
+                )
+              : readings.stream,
+        )..start();
+        async.flushMicrotasks();
+        expect(collector.state, ObdLinkState.lost);
+
+        async.elapse(collector.retryDelay);
+        readings.add(snapshot(<String, double>{'Engine RPM': 900}));
+        async.flushMicrotasks();
+
+        expect(collector.state, ObdLinkState.live);
+        expect(collector.take(), <String, double>{'Engine RPM': 900});
+      });
+    });
+
+    test('a car that refused everything is asked again', () {
+      fakeAsync((FakeAsync async) {
+        int opens = 0;
+        final ObdCollector collector = ObdCollector(
+          open: () {
+            opens++;
+            return const Stream<ObdSnapshot>.empty();
+          },
+        )..start();
+        async.elapse(collector.retryDelay * 2);
+
+        expect(opens, 3);
+        collector.stop();
+      });
+    });
+
+    test('stop ends the retries', () {
+      fakeAsync((FakeAsync async) {
+        int opens = 0;
+        final ObdCollector collector = ObdCollector(
+          open: () {
+            opens++;
+            return const Stream<ObdSnapshot>.empty();
+          },
+        )..start();
+        async.flushMicrotasks();
+        collector.stop();
+        async.elapse(collector.retryDelay * 4);
+
+        expect(opens, 1);
+      });
     });
   });
 

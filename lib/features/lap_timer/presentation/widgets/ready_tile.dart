@@ -116,6 +116,7 @@ class _Body extends ConsumerWidget {
     );
 
     final String detail = <String?>[
+      readySlotStatusLine(strings, slot),
       charge,
       quality,
     ].whereType<String>().join(' · ');
@@ -186,6 +187,8 @@ class _Body extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(width: AppSpacing.sm),
+          RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
         ],
       ),
     );
@@ -193,7 +196,7 @@ class _Body extends ConsumerWidget {
 
   static RlGlyphs _glyph(ReadySlot slot) => switch (slot.kind) {
     ReadySlotKind.gps => RlGlyphs.pin,
-    ReadySlotKind.vehicle => RlGlyphs.plug,
+    ReadySlotKind.vehicle => RlGlyphs.car,
   };
 }
 
@@ -204,8 +207,11 @@ class _Body extends ConsumerWidget {
 /// one every single session teaches drivers to ignore the checklist.
 Color readySlotTone(AppPalette palette, ReadySlot slot) => switch (slot.state) {
   ReadySlotState.ready => palette.linkUp,
-  ReadySlotState.connecting || ReadySlotState.acquiring => palette.linkPending,
-  ReadySlotState.blocked => palette.linkDown,
+  // Blocked shares the amber: both mean "not yet". Grey made hardware the
+  // driver owns look as optional as hardware they do not.
+  ReadySlotState.connecting ||
+  ReadySlotState.acquiring ||
+  ReadySlotState.blocked => palette.linkPending,
   ReadySlotState.absent => palette.inkFaint,
 };
 
@@ -216,11 +222,31 @@ String readySlotTitle(AppStrings strings, ReadySlot slot) {
   return DeviceCard.typeLabel(strings, slot.type);
 }
 
-/// Charge, for hardware that reports it and is actually ready — the one
-/// reading worth a line of its own now that the tile no longer spells out
-/// "Connecting", "Acquiring…" or a blocker in words. The border and icon
-/// carry that; a number the driver would act on (a RaceBox at 8%) still gets
-/// printed.
+/// What to do about this slot, or what it is waiting on. Null when it is
+/// ready.
+///
+/// The dot alone was not enough: drivers started sessions without noticing
+/// that an input was not there. Where it names a tap, the timer screen's tile
+/// does exactly that.
+String? readySlotStatusLine(AppStrings strings, ReadySlot slot) =>
+    switch (slot.state) {
+      ReadySlotState.ready => null,
+      ReadySlotState.connecting => strings.timerReadyConnecting,
+      ReadySlotState.acquiring => strings.timerReadyNoFix,
+      ReadySlotState.absent => strings.timerReadyTapToPair,
+      ReadySlotState.blocked => switch (slot.blocker) {
+        ReadyBlocker.bluetoothOff => strings.timerReadyBluetoothOff,
+        ReadyBlocker.locationService => strings.timerReadyLocationOff,
+        ReadyBlocker.locationPermission ||
+        ReadyBlocker.locationSettings ||
+        ReadyBlocker.bluetoothPermission ||
+        ReadyBlocker.bluetoothSettings => strings.timerReadyNoPermission,
+        ReadyBlocker.deviceUnreachable ||
+        null => strings.timerReadyTapToConnect,
+      },
+    };
+
+/// Charge, for hardware that reports it and is actually ready.
 String? readySlotChargeLine(AppStrings strings, ReadySlot slot) {
   if (!slot.isReady || slot.usesPhone) return null;
   final DeviceBattery? battery = slot.battery;

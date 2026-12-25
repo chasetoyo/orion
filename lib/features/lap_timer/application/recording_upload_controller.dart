@@ -191,6 +191,10 @@ class RecordingUploadController extends Notifier<bool> {
     // without it, on the terms they always had.
     final List<RecordedLap> laps = await _store.lapsFor(recording.id);
 
+    debugPrint(
+      'Orion: uploading ${recording.id}: ${samples.length} samples, '
+      '${samples.where((RecordedSample s) => s.obdUpdate).length} with OBD',
+    );
     final Result<ApiSession> result = await _api.backfill(
       BackfillRequest.fromRecording(
         recording: recording,
@@ -202,6 +206,7 @@ class RecordingUploadController extends Notifier<bool> {
 
     switch (result) {
       case Ok<ApiSession>(:final ApiSession value):
+        debugPrint('Orion: uploaded ${recording.id} as ${value.id}');
         // The track this was driven on may still be a set of timing lines with
         // no shape. This is the moment it can stop being one — the samples are
         // still on the device, and they are about to be reaped.

@@ -48,6 +48,7 @@ lib/
     location/            LocationService + geolocator implementation
     maps/                MapTileSource + OpenStreetMap implementation
     media/               PhotoPicker + ProfilePhotoStore
+    diagnostics/         AppLog: keeps every `debugPrint` in a shareable file
 
   features/<name>/
     application/         controllers, providers, no widgets

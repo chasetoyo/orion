@@ -67,7 +67,8 @@ class SpringBluetoothService implements BluetoothService {
   ///
   /// Five commands, each a round trip over BLE to a device that resets itself
   /// on the first one. Slow adapters are common and a session is already
-  /// recording by the time this runs, so the bound is loose.
+  /// recording by the time this runs, so the bound is loose. Also how long any
+  /// one command after it may go unanswered.
   final Duration _obdInitTimeout;
 
   static const Duration _defaultConnectTimeout = Duration(seconds: 30);
@@ -115,6 +116,10 @@ class SpringBluetoothService implements BluetoothService {
       <String, StreamSubscription<List<int>>>{};
   final StreamController<Map<String, DeviceBattery>> _batteryStates =
       StreamController<Map<String, DeviceBattery>>.broadcast();
+
+  /// Whether each RaceBox's last packet carried a usable position, so the log
+  /// says when that changed rather than twenty-five times a second.
+  final Map<String, bool> _positionValid = <String, bool>{};
 
   final Map<String, DeviceGpsSignal> _gpsSignals = <String, DeviceGpsSignal>{};
   final StreamController<Map<String, DeviceGpsSignal>> _gpsSignalStates =
@@ -358,25 +363,18 @@ class SpringBluetoothService implements BluetoothService {
       }
 
       _setLink(hardwareId, DeviceLinkState.connecting);
-      final BleDevice? found = await _findPaired(hardwareId, type);
-      if (found == null) {
-        debugPrint(
-          'Orion: no ${type.name} answering to $hardwareId after a '
-          '${_scanTimeout.inSeconds}s scan',
-        );
-        _clearLink(hardwareId);
-        return null;
-      }
-
-      final BleConnection connection;
+      final BleConnection? connection;
       try {
-        connection = await _openLink(found.id, profile);
+        connection = await _reach(hardwareId, type, profile);
       } catch (_) {
         _clearLink(hardwareId);
         rethrow;
       }
+      if (connection == null) {
+        _clearLink(hardwareId);
+        return null;
+      }
       _connections[hardwareId] = connection;
-      _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
       _watchLink(hardwareId, connection);
       _watchBattery(hardwareId, connection, type);
@@ -388,6 +386,43 @@ class SpringBluetoothService implements BluetoothService {
       }
       done.complete();
     }
+  }
+
+  /// Opens a link to a paired device, or returns null when a scan finds
+  /// nothing answering to it.
+  ///
+  /// A device already held this run is asked for directly. iOS gives an app in
+  /// the background no results for a scan like ours, so with the phone locked
+  /// that is the only way back to a link that dropped. Anything else is
+  /// scanned for: a platform id is not stable on iOS between installs, so it
+  /// is never remembered for longer than the run.
+  Future<BleConnection?> _reach(
+    String hardwareId,
+    ApiDeviceType type,
+    DeviceProfile profile,
+  ) async {
+    final String? known = _platformIds[hardwareId];
+    if (known != null) {
+      try {
+        return await _openLink(known, profile);
+      } catch (error) {
+        debugPrint(
+          'Orion: could not reopen $hardwareId, scanning for it: $error',
+        );
+      }
+    }
+
+    final BleDevice? found = await _findPaired(hardwareId, type);
+    if (found == null) {
+      debugPrint(
+        'Orion: no ${type.name} answering to $hardwareId after a '
+        '${_scanTimeout.inSeconds}s scan',
+      );
+      return null;
+    }
+    final BleConnection connection = await _openLink(found.id, profile);
+    _platformIds[hardwareId] = found.id;
+    return connection;
   }
 
   /// Opens one link, and **gives up rather than waiting forever.**
@@ -433,13 +468,16 @@ class SpringBluetoothService implements BluetoothService {
       () => SharedDeviceFeed<PositionFix>(
         open: () => _openRaceBox(hardwareId),
         onClosed: () {
+          debugPrint('Orion: RaceBox feed closed for $hardwareId');
           _raceBoxFeeds.remove(hardwareId);
+          _positionValid.remove(hardwareId);
           // A link this feed borrowed from standby is still standby's link —
           // closing the feed must not report the device as gone out from
           // under the watchers that are still running on it.
           if (_raceBoxOwnedLinks.remove(hardwareId)) {
+            // The platform handle stays: it is how [_reach] gets this device
+            // back without a scan.
             _links.remove(hardwareId);
-            _platformIds.remove(hardwareId);
             _publish();
           }
         },
@@ -559,27 +597,22 @@ class SpringBluetoothService implements BluetoothService {
       // simply wrong.
       _setLink(hardwareId, DeviceLinkState.connecting);
 
-      // Scan rather than reconnect by a remembered handle: the platform id is
-      // not stable on iOS, and a scan also proves the device is actually here
-      // before a session starts depending on it.
-      final BleDevice? found = await _findPaired(
-        hardwareId,
-        ApiDeviceType.raceBoxMini,
-      );
-      if (found == null) {
-        _clearLink(hardwareId);
-        throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
-      }
-
-      final BleConnection connection;
+      final BleConnection? connection;
       try {
-        connection = await _openLink(found.id, raceBoxProfile);
+        connection = await _reach(
+          hardwareId,
+          ApiDeviceType.raceBoxMini,
+          raceBoxProfile,
+        );
       } catch (_) {
         _clearLink(hardwareId);
         rethrow;
       }
+      if (connection == null) {
+        _clearLink(hardwareId);
+        throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
+      }
       _connections[hardwareId] = connection;
-      _platformIds[hardwareId] = found.id;
       _setLink(hardwareId, DeviceLinkState.connected);
       _raceBoxOwnedLinks.add(hardwareId);
       _watchLink(hardwareId, connection);
@@ -618,6 +651,16 @@ class SpringBluetoothService implements BluetoothService {
     // the battery is at 8%.
     _setBattery(hardwareId, _toBattery(reading));
     _setGpsSignal(hardwareId, toGpsSignal(reading));
+    if (_positionValid[hardwareId] != reading.hasValidPosition) {
+      _positionValid[hardwareId] = reading.hasValidPosition;
+      debugPrint(
+        'Orion: RaceBox position '
+        '${reading.hasValidPosition ? 'valid' : 'not valid'} '
+        '(${reading.fixStatus.name}, ${reading.satellites} satellites, '
+        '±${reading.horizontalAccuracyM.toStringAsFixed(1)} m, '
+        'device clock ${reading.timestampUtc?.toIso8601String()})',
+      );
+    }
     // The device's own verdict on its solution. Recording a position it has
     // disowned would put the car somewhere it never was.
     return reading.hasValidPosition ? _toPositionFix(reading) : null;
@@ -688,13 +731,16 @@ class SpringBluetoothService implements BluetoothService {
         throw const BluetoothFailure(BluetoothFailureReason.deviceNotFound);
       }
 
-      obd = Elm327Client(BleElm327Transport(connection));
+      obd = Elm327Client(
+        _ElmTransport(connection, replyTimeout: _obdInitTimeout),
+      );
       // "The radio link is open" and "the adapter session is configured" are
       // different facts, and only the second is this call. Bounded, because
       // an adapter that answers the connect and then goes quiet leaves
       // `sendRaw` waiting on a `>` prompt that is never coming — and the
       // vehicle tile would read "Connecting" for the rest of the session.
       await obd.connect().timeout(_obdInitTimeout);
+      debugPrint('Orion: OBD adapter ready, polling ${channels.length}');
 
       poller = PidPoller(
         client: obd,
@@ -714,6 +760,13 @@ class SpringBluetoothService implements BluetoothService {
           ],
         );
       }
+      // The poller drops a channel after a few refusals and ends once none are
+      // left. When that happens before any answer, no snapshot carries the
+      // names out, so this line is the only account of it.
+      debugPrint(
+        'Orion: OBD polling ended, every channel refused: '
+        '${poller.retired.map((PidDefinition pid) => pid.name).join(', ')}',
+      );
     } finally {
       poller?.stop();
       // Only the OBD conversation is torn down. [Elm327Client.dispose] lets
@@ -788,7 +841,9 @@ class SpringBluetoothService implements BluetoothService {
   }
 
   void _clearLink(String hardwareId) {
-    _links.remove(hardwareId);
+    if (_links.remove(hardwareId) != null) {
+      debugPrint('Orion: link $hardwareId cleared');
+    }
     _publish();
   }
 
@@ -811,7 +866,8 @@ class SpringBluetoothService implements BluetoothService {
         )) {
           if (matches(device)) return device;
         }
-      } on BleException {
+      } on BleException catch (error) {
+        debugPrint('Orion: scan for ${profile.name} failed: $error');
         return null;
       }
       return null;
@@ -1004,11 +1060,16 @@ class SpringBluetoothService implements BluetoothService {
       BleConnectionState state,
     ) {
       if (state == BleConnectionState.disconnected) {
+        debugPrint('Orion: link $hardwareId dropped');
         _linkWatchers.remove(hardwareId)?.cancel();
         _batteryWatchers.remove(hardwareId)?.cancel();
         _connections.remove(hardwareId);
         _links.remove(hardwareId);
         _publish();
+        // A dropped connection goes quiet but does not close its input, so the
+        // feed has to be told. Left open it would look like a receiver with
+        // nothing to say, and every later subscriber would join it.
+        unawaited(_raceBoxFeeds[hardwareId]?.close());
         return;
       }
       _setLink(hardwareId, _toLinkState(state));
@@ -1212,6 +1273,7 @@ class SpringBluetoothService implements BluetoothService {
 
   void _setLink(String key, DeviceLinkState state) {
     if (_links[key] == state) return;
+    debugPrint('Orion: link $key ${state.name}');
     _links[key] = state;
     _publish();
   }
@@ -1251,5 +1313,58 @@ class SpringBluetoothService implements BluetoothService {
       _ => BluetoothFailureReason.unknown,
     };
     return BluetoothFailure(reason, cause: error, stackTrace: stackTrace);
+  }
+}
+
+/// The adapter's side of the conversation: bounded, and written to the log.
+///
+/// **Bounded** because `Elm327Client` waits for a `>` prompt with no limit. A
+/// link that drops with a command in flight, or an adapter that swallows one,
+/// left the poller waiting for the rest of the session with nothing reported.
+///
+/// **Logged** because the app only sees the outcome.
+/// A refused channel, a sleeping ECU and an adapter that never answers all
+/// reach the app as "no data". Only the raw replies tell them apart.
+class _ElmTransport extends BleElm327Transport {
+  _ElmTransport(super.connection, {required this.replyTimeout});
+
+  final Duration replyTimeout;
+
+  Completer<void>? _prompt;
+
+  /// Covers the setup and the first few rounds of polling, which is where a
+  /// session is won or lost. Polling runs for hours after that.
+  static const int _maxLines = 60;
+
+  int _lines = 0;
+
+  @override
+  Stream<List<int>> get input => super.input.map((List<int> bytes) {
+    _log('<', bytes);
+    final Completer<void>? prompt = _prompt;
+    if (prompt != null && !prompt.isCompleted && bytes.contains(0x3E)) {
+      prompt.complete();
+    }
+    return bytes;
+  });
+
+  @override
+  Future<void> write(List<int> bytes) async {
+    _log('>', bytes);
+    // Before the write, because the reply can beat its completion.
+    final Completer<void> prompt = _prompt = Completer<void>();
+    await super.write(bytes);
+    // The client awaits this call, so a timeout here ends the poll as a link
+    // failure rather than counting against the channel being asked for.
+    await prompt.future.timeout(replyTimeout);
+  }
+
+  void _log(String direction, List<int> bytes) {
+    if (_lines >= _maxLines) return;
+    _lines++;
+    final String text = String.fromCharCodes(
+      bytes,
+    ).replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
+    debugPrint('Orion/obd: $direction $text');
   }
 }

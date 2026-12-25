@@ -988,6 +988,27 @@ class AppStringsEn extends AppStrings {
   String get timerReadyNotPaired => 'Not paired';
 
   @override
+  String get timerReadyTapToPair => 'Tap to pair';
+
+  @override
+  String get timerReadyConnecting => 'Connecting…';
+
+  @override
+  String get timerReadyNoFix => 'No GPS fix yet';
+
+  @override
+  String get timerReadyTapToConnect => 'Tap to connect';
+
+  @override
+  String get timerReadyBluetoothOff => 'Turn on Bluetooth';
+
+  @override
+  String get timerReadyLocationOff => 'Location off';
+
+  @override
+  String get timerReadyNoPermission => 'Permission needed';
+
+  @override
   String timerReadyAccuracyMetres(int metres) {
     return '±$metres m';
   }
@@ -1282,6 +1303,16 @@ class AppStringsEn extends AppStrings {
   String get gpsSourceRaceBoxRate => '25 Hz';
 
   @override
+  String gpsSourceInUse(String rate) {
+    return '$rate · In use';
+  }
+
+  @override
+  String gpsSourceUse(String name) {
+    return 'Use $name';
+  }
+
+  @override
   String get gpsStatusAcquiring => 'Acquiring';
 
   @override
@@ -1389,6 +1420,9 @@ class AppStringsEn extends AppStrings {
   @override
   String get settingsAboutCaliforniaPrivacyNotice =>
       'California Privacy Notice';
+
+  @override
+  String get settingsAboutShareLog => 'Share App Log';
 
   @override
   String get settingsAboutLinkFailed => 'Couldn\'t open that link.';

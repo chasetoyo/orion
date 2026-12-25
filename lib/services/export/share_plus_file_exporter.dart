@@ -41,7 +41,7 @@ class SharePlusFileExporter implements FileExporter {
 
       await SharePlus.instance.share(
         ShareParams(
-          files: <XFile>[XFile(staged.path, mimeType: 'text/csv')],
+          files: <XFile>[XFile(staged.path)],
           subject: subject,
           sharePositionOrigin: originRect,
         ),

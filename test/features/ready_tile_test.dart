@@ -73,7 +73,7 @@ void main() {
     expect(find.text('Phone GPS'), findsOneWidget);
   });
 
-  testWidgets('an unpaired vehicle slot says so, with no status wording', (
+  testWidgets('an unpaired vehicle slot says so, and offers to pair', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -89,9 +89,7 @@ void main() {
 
     expect(find.text('Vehicle'), findsOneWidget);
     expect(find.text('Not paired'), findsOneWidget);
-    // Icon and border tone carry "absent" now; no "Optional · tap to pair"
-    // spelled out beside it.
-    expect(find.textContaining('Optional'), findsNothing);
+    expect(find.text('Tap to pair'), findsOneWidget);
   });
 
   testWidgets('it reports taps', (WidgetTester tester) async {
@@ -192,12 +190,13 @@ void main() {
     // Not pumpAndSettle: acquiring pulses, and a repeating pulse never settles.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('No GPS fix yet'), findsOneWidget);
 
     expect(find.textContaining('RaceBox Mini'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a blocked slot names the hardware, without spelling out why', (
+  testWidgets('a blocked slot names the hardware and says why', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -213,10 +212,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The border colour and icon carry "blocked" now; the reason moved to
-    // the device screen a tap on the tile opens.
     expect(find.textContaining('RaceBox Mini'), findsOneWidget);
-    expect(find.text('Bluetooth off'), findsNothing);
+    expect(find.text('Turn on Bluetooth'), findsOneWidget);
   });
 
   testWidgets('the vehicle tile has no GPS quality line at all', (

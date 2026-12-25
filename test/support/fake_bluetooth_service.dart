@@ -149,11 +149,20 @@ class FakeBluetoothService implements BluetoothService {
 
   final List<String> raceBoxRequests = <String>[];
 
+  /// Set to drive each [raceBoxFixes] call by hand, for a link that drops and
+  /// comes back. Takes over from [raceBoxFixes_].
+  Stream<PositionFix> Function()? raceBoxOpen;
+
   @override
   Stream<PositionFix> raceBoxFixes(String hardwareId) async* {
     raceBoxRequests.add(hardwareId);
     final AppFailure? failure = raceBoxFailure;
     if (failure != null) throw failure;
+    final Stream<PositionFix> Function()? open = raceBoxOpen;
+    if (open != null) {
+      yield* open();
+      return;
+    }
     for (final PositionFix fix in raceBoxFixes_) {
       yield fix;
     }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_device.dart';
 import '../../../../services/location/location_providers.dart';
 import '../../../../services/telemetry/telemetry_providers.dart';
+import '../../../../services/telemetry/telemetry_source.dart';
 import '../../../../widgets/rl_activity_dots.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_sheet.dart';
@@ -46,13 +49,15 @@ class _PhoneGpsSheetState extends ConsumerState<_PhoneGpsSheet> {
 
   /// Takes the choice, then waits it out.
   ///
-  /// The override is **not** undone if the driver backs out from here. By this
-  /// point the choice has been made and the timer screen says so in a notice
-  /// carrying a one-tap way back to the logger — and without that rule a
-  /// dismissal by drag would quietly mean something different from a tap on
-  /// Cancel.
+  /// This moves the same toggle the GPS screen shows, and is **not** undone if
+  /// the driver backs out from here: the timer's GPS row names the phone, and
+  /// tapping it leads to the way back.
   void _useThePhone() {
-    ref.read(phoneGpsOverrideProvider.notifier).set(value: true);
+    unawaited(
+      ref
+          .read(gpsSourcePreferenceProvider.notifier)
+          .set(GpsSourcePreference.phone),
+    );
     setState(() => _waiting = true);
     // The listener below only fires on a change, so a phone that already has a
     // fix — a driver who pulled the logger out of the car mid-afternoon —

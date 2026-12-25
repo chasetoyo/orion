@@ -128,9 +128,8 @@ class ReadySlot {
 
   /// Whether the phone's own receiver is covering this slot.
   ///
-  /// Not the same as `hardwareId == null`: a driver whose RaceBox will not
-  /// answer can fall back to the handset for one session, and that slot still
-  /// knows which logger it is standing in for.
+  /// Not the same as `hardwareId == null`: a driver with a RaceBox paired can
+  /// still choose the handset.
   final bool usesPhone;
 
   /// Set exactly when [state] is [ReadySlotState.blocked].
@@ -411,25 +410,55 @@ ReadyBlocker? _radioBlocker(BluetoothAvailability? bluetooth) =>
 /// the first frame, and a tile that waited for them would show nothing at the
 /// one moment the driver is looking at it.
 final Provider<SessionReadiness> sessionReadinessProvider =
-    Provider<SessionReadiness>((Ref ref) {
-      // Through the providers, never `store.getString` directly. The store is
-      // mutated in place, so a bare read is never told that a device has just
-      // been paired — which is exactly how a fresh RaceBox stayed invisible
-      // here until the app was restarted.
-      return resolveReadiness(
-        raceBoxId: ref.watch(pairedRaceBoxProvider),
-        obdId: ref.watch(pairedObdAdapterProvider),
-        links:
-            ref.watch(deviceLinkStatesProvider).valueOrNull ??
-            const <String, DeviceLinkState>{},
-        batteries:
-            ref.watch(deviceBatteryProvider).valueOrNull ??
-            const <String, DeviceBattery>{},
-        location: ref.watch(locationAvailabilityProvider).valueOrNull,
-        bluetooth: ref.watch(bluetoothAvailabilityProvider).valueOrNull,
-        usePhoneGps:
-            ref.watch(phoneGpsOverrideProvider) ||
-            ref.watch(gpsSourcePreferenceProvider) == GpsSourcePreference.phone,
-        quality: ref.watch(gpsPreviewProvider).whenOrNull(data: GpsQuality.of),
-      );
-    }, name: 'sessionReadiness');
+    Provider<SessionReadiness>(
+      (Ref ref) => _readiness(
+        ref,
+        source: ref.watch(gpsSourcePreferenceProvider),
+        fix: ref.watch(gpsPreviewProvider),
+      ),
+      name: 'sessionReadiness',
+    );
+
+/// The GPS slot as it would be on one receiver, whether or not it is the one in
+/// use.
+final AutoDisposeProviderFamily<ReadySlot, GpsSourcePreference>
+gpsSlotOfProvider = Provider.autoDispose.family<ReadySlot, GpsSourcePreference>(
+  (Ref ref, GpsSourcePreference source) {
+    // The one in use already has a feed; opening a second would only ask the
+    // same receiver twice.
+    if (source == ref.watch(gpsSourceInUseProvider)) {
+      return ref.watch(sessionReadinessProvider).gps;
+    }
+    return _readiness(
+      ref,
+      source: source,
+      fix: ref.watch(gpsPreviewOfProvider(source)),
+    ).gps;
+  },
+  name: 'gpsSlotOf',
+);
+
+SessionReadiness _readiness(
+  Ref ref, {
+  required GpsSourcePreference source,
+  required AsyncValue<PositionFix> fix,
+}) {
+  // Through the providers, never `store.getString` directly. The store is
+  // mutated in place, so a bare read is never told that a device has just been
+  // paired — which is exactly how a fresh RaceBox stayed invisible here until
+  // the app was restarted.
+  return resolveReadiness(
+    raceBoxId: ref.watch(pairedRaceBoxProvider),
+    obdId: ref.watch(pairedObdAdapterProvider),
+    links:
+        ref.watch(deviceLinkStatesProvider).valueOrNull ??
+        const <String, DeviceLinkState>{},
+    batteries:
+        ref.watch(deviceBatteryProvider).valueOrNull ??
+        const <String, DeviceBattery>{},
+    location: ref.watch(locationAvailabilityProvider).valueOrNull,
+    bluetooth: ref.watch(bluetoothAvailabilityProvider).valueOrNull,
+    usePhoneGps: source == GpsSourcePreference.phone,
+    quality: fix.whenOrNull(data: GpsQuality.of),
+  );
+}

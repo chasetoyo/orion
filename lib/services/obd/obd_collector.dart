@@ -36,12 +36,17 @@ class ObdCollector {
   ObdCollector({
     required Stream<ObdSnapshot> Function() open,
     void Function(ObdLinkState)? onStateChanged,
+    this.retryDelay = const Duration(seconds: 15),
   }) : _open = open,
        _onStateChanged = onStateChanged;
 
   final Stream<ObdSnapshot> Function() _open;
   final void Function(ObdLinkState)? _onStateChanged;
 
+  /// How long to leave a failed link before trying it again.
+  final Duration retryDelay;
+
+  Timer? _retry;
   StreamSubscription<ObdSnapshot>? _subscription;
   ObdSnapshot? _latest;
   bool _fresh = false;
@@ -52,7 +57,10 @@ class ObdCollector {
   /// Channels the vehicle refused, for the editor to explain itself with.
   List<String> get retired => _latest?.retired ?? const <String>[];
 
-  /// Subscribes, and never throws.
+  /// Subscribes, never throws, and keeps trying until [stop].
+  ///
+  /// A session outlives any one attempt: the ignition can go on after Start,
+  /// and a link that drops on the first lap is worth having back for the rest.
   ///
   /// A missing or broken adapter is not a session-ending event: this is engine
   /// data riding along with a lap timer, and a driver who left the dongle at
@@ -60,6 +68,10 @@ class ObdCollector {
   /// else.
   void start() {
     if (_subscription != null) return;
+    _listen();
+  }
+
+  void _listen() {
     _setState(ObdLinkState.connecting);
     _subscription = _open().listen(
       (ObdSnapshot snapshot) {
@@ -70,11 +82,15 @@ class ObdCollector {
       onError: (Object error) {
         debugPrint('Orion: OBD readings failed: $error');
         _setState(ObdLinkState.lost);
+        _retry = Timer(retryDelay, _listen);
       },
-      onDone: () => _setState(
-        // Never having connected is not the same as having lost it.
-        _latest == null ? ObdLinkState.off : ObdLinkState.lost,
-      ),
+      onDone: () {
+        _setState(
+          // Never having connected is not the same as having lost it.
+          _latest == null ? ObdLinkState.off : ObdLinkState.lost,
+        );
+        _retry = Timer(retryDelay, _listen);
+      },
       cancelOnError: true,
     );
   }
@@ -90,6 +106,7 @@ class ObdCollector {
   }
 
   Future<void> stop() async {
+    _retry?.cancel();
     await _subscription?.cancel();
     _subscription = null;
     _setState(ObdLinkState.off);
@@ -97,6 +114,7 @@ class ObdCollector {
 
   void _setState(ObdLinkState next) {
     if (_state == next) return;
+    debugPrint('Orion: OBD ${_state.name} -> ${next.name}');
     _state = next;
     _onStateChanged?.call(next);
   }

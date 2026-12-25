@@ -92,7 +92,7 @@ class _Adapter extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.gutter,
-        AppSpacing.xs,
+        AppSpacing.section,
         AppSpacing.gutter,
         AppSpacing.xxl,
       ),

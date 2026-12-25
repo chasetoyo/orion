@@ -1819,6 +1819,48 @@ abstract class AppStrings {
   /// **'Not paired'**
   String get timerReadyNotPaired;
 
+  /// No description provided for @timerReadyTapToPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to pair'**
+  String get timerReadyTapToPair;
+
+  /// No description provided for @timerReadyConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get timerReadyConnecting;
+
+  /// No description provided for @timerReadyNoFix.
+  ///
+  /// In en, this message translates to:
+  /// **'No GPS fix yet'**
+  String get timerReadyNoFix;
+
+  /// No description provided for @timerReadyTapToConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to connect'**
+  String get timerReadyTapToConnect;
+
+  /// No description provided for @timerReadyBluetoothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Bluetooth'**
+  String get timerReadyBluetoothOff;
+
+  /// No description provided for @timerReadyLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location off'**
+  String get timerReadyLocationOff;
+
+  /// No description provided for @timerReadyNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission needed'**
+  String get timerReadyNoPermission;
+
   /// No description provided for @timerReadyAccuracyMetres.
   ///
   /// In en, this message translates to:
@@ -2347,6 +2389,18 @@ abstract class AppStrings {
   /// **'25 Hz'**
   String get gpsSourceRaceBoxRate;
 
+  /// Under the name of the GPS receiver sessions record from.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} · In use'**
+  String gpsSourceInUse(String rate);
+
+  /// Button that makes a receiver the one sessions record from.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {name}'**
+  String gpsSourceUse(String name);
+
   /// No description provided for @gpsStatusAcquiring.
   ///
   /// In en, this message translates to:
@@ -2550,6 +2604,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'California Privacy Notice'**
   String get settingsAboutCaliforniaPrivacyNotice;
+
+  /// No description provided for @settingsAboutShareLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Share App Log'**
+  String get settingsAboutShareLog;
 
   /// No description provided for @settingsAboutLinkFailed.
   ///

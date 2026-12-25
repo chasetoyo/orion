@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
@@ -28,6 +29,7 @@ import 'package:orion/services/obd/obd_snapshot.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 
 import '../support/fake_bluetooth_service.dart';
+import '../support/fake_recording_store.dart';
 import '../support/fake_track_store.dart';
 
 /// The gate the synthetic car drives through, on the prime meridian.
@@ -923,6 +925,104 @@ void main() {
       // Copy the driver can act on — "the box isn't there" — rather than a
       // timer that silently never arms.
       expect(state.failure, isA<BluetoothFailure>());
+    });
+
+    group('a link that drops', () {
+      /// Starts a session whose RaceBox link is a new controller on each open.
+      (ProviderContainer, List<StreamController<PositionFix>>) startSession(
+        FakeAsync async,
+      ) {
+        // Drift does its work outside the fake clock.
+        store = FakeRecordingStore();
+        final List<StreamController<PositionFix>> links =
+            <StreamController<PositionFix>>[];
+        final ProviderContainer container = containerWith(
+          pairedRaceBox: 'RB-123456',
+          bluetooth: FakeBluetoothService()
+            ..raceBoxOpen = () {
+              links.add(StreamController<PositionFix>());
+              return links.last.stream;
+            },
+        );
+        unawaited(
+          container
+              .read(sessionRecorderProvider.notifier)
+              .start(setup, now: origin),
+        );
+        async.flushMicrotasks();
+        return (container, links);
+      }
+
+      test('is asked for again, and recording carries on', () {
+        fakeAsync((FakeAsync async) {
+          final (
+            ProviderContainer container,
+            List<StreamController<PositionFix>> links,
+          ) = startSession(
+            async,
+          );
+          links.single.add(fixAt(lng: -0.004, seconds: 1));
+          async.flushMicrotasks();
+
+          links.single.addError(
+            const BluetoothFailure(BluetoothFailureReason.connectionFailed),
+          );
+          unawaited(links.single.close());
+          async.flushMicrotasks();
+          expect(
+            container.read(sessionRecorderProvider).gpsLink,
+            GpsLinkState.lost,
+          );
+
+          async.elapse(SessionRecorder.sourceRetryDelay);
+          expect(links, hasLength(2));
+          links.last.add(fixAt(lng: -0.003, seconds: 9));
+          async.flushMicrotasks();
+
+          final LapTimerState state = container.read(sessionRecorderProvider);
+          expect(state.gpsLink, GpsLinkState.live);
+          expect(state.failure, isNull);
+          expect(state.sampleCount, 2);
+        });
+      });
+
+      test('across the line does not invent a crossing', () {
+        fakeAsync((FakeAsync async) {
+          final (
+            ProviderContainer container,
+            List<StreamController<PositionFix>> links,
+          ) = startSession(
+            async,
+          );
+          links.single.add(fixAt(lng: -0.001, seconds: 1));
+          async.flushMicrotasks();
+          unawaited(links.single.close());
+          async.elapse(SessionRecorder.sourceRetryDelay);
+
+          links.last.add(fixAt(lng: 0.001, seconds: 60));
+          async.flushMicrotasks();
+
+          expect(container.read(sessionRecorderProvider).sampleCount, 2);
+          expect(container.read(sessionRecorderProvider).currentLapNumber, 0);
+        });
+      });
+
+      test('is left alone once the session stops', () {
+        fakeAsync((FakeAsync async) {
+          final (
+            ProviderContainer container,
+            List<StreamController<PositionFix>> links,
+          ) = startSession(
+            async,
+          );
+          unawaited(links.single.close());
+          async.flushMicrotasks();
+          unawaited(container.read(sessionRecorderProvider.notifier).stop());
+          async.elapse(SessionRecorder.sourceRetryDelay * 5);
+
+          expect(links, hasLength(1));
+        });
+      });
     });
 
     test('a radio that is off refuses to start at all', () async {
