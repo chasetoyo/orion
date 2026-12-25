@@ -3,12 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
-import 'package:orion/features/devices/presentation/devices_screen.dart';
+import 'package:orion/features/obd/presentation/obd_screen.dart';
 import 'package:orion/features/profile/presentation/profile_screen.dart';
 import 'package:orion/features/settings/presentation/about_settings_screen.dart';
 import 'package:orion/features/settings/presentation/account_settings_screen.dart';
 import 'package:orion/features/settings/presentation/appearance_settings_screen.dart';
 import 'package:orion/features/settings/presentation/devices_settings_screen.dart';
+import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
 import 'package:orion/features/settings/presentation/settings_screen.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
 import 'package:orion/services/api/api_endpoints.dart';
@@ -127,7 +128,8 @@ void main() {
     expect(find.textContaining('chase@example.com'), findsNothing);
     for (final String label in <String>[
       'Profile',
-      'Devices',
+      'GPS',
+      'OBD-II',
       'Leaderboard',
       'Settings',
       'Sign out',
@@ -136,16 +138,23 @@ void main() {
     }
     expect(find.text('Coming soon'), findsOneWidget);
 
-    // Devices opens its own screen and comes back to the tab.
-    await tester.tap(find.text('Devices'));
-    await tester.pump(const Duration(milliseconds: 900));
-    await binding.takeScreenshot('menu_00_devices');
-    expect(find.byType(DevicesScreen), findsOneWidget);
-    await tester.tap(find.byType(RlIconButton).first);
-    await tester.pump(const Duration(milliseconds: 900));
-    await tester.pumpAndSettle();
-    expect(find.byType(HomeShell), findsOneWidget);
-    await openDrawer(tester);
+    // Each device page opens on its own and comes back to the tab.
+    for (final (String label, Type screen) in <(String, Type)>[
+      ('GPS', GpsSourceSettingsScreen),
+      ('OBD-II', ObdScreen),
+    ]) {
+      await tester.tap(find.text(label));
+      // Not `pumpAndSettle`: the GPS page pulses its dot until there is a fix.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.byType(screen), findsOneWidget);
+      await tester.tap(find.byType(RlIconButton).first);
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeShell), findsOneWidget);
+      await openDrawer(tester);
+    }
 
     // Leaderboard is a placeholder: a tap changes nothing.
     await tester.tap(find.text('Leaderboard'));
@@ -226,7 +235,7 @@ void main() {
     await tester.tap(find.text('About'));
     await shot(tester, 'menu_07_about');
     expect(find.byType(AboutSettingsScreen), findsOneWidget);
-    expect(find.text('V1.2.3-45'), findsOneWidget);
+    expect(find.text('Version 1.2.3 (45)'), findsOneWidget);
     await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
     expect(links.opened, hasLength(1));

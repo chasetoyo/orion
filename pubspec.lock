@@ -45,8 +45,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/ble_core"
-      ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
-      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
+      ref: "3ac711760f990e77b13eaeae041829d448c04108"
+      resolved-ref: "3ac711760f990e77b13eaeae041829d448c04108"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -250,6 +250,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.1"
+  dragy_ble:
+    dependency: "direct main"
+    description:
+      path: "packages/dragy_ble"
+      ref: main
+      resolved-ref: "3ac711760f990e77b13eaeae041829d448c04108"
+      url: "https://github.com/chasetoyo/spring.git"
+    source: git
+    version: "0.1.0"
   drift:
     dependency: "direct main"
     description:
@@ -278,8 +287,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/elm327_obd"
-      ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
-      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
+      ref: "3ac711760f990e77b13eaeae041829d448c04108"
+      resolved-ref: "3ac711760f990e77b13eaeae041829d448c04108"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -288,7 +297,7 @@ packages:
     description:
       path: "packages/elm327_obd_bluetooth"
       ref: main
-      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
+      resolved-ref: "3ac711760f990e77b13eaeae041829d448c04108"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.2.0"
@@ -297,7 +306,7 @@ packages:
     description:
       path: "packages/elm327_obd_vehicle_pids"
       ref: main
-      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
+      resolved-ref: "3ac711760f990e77b13eaeae041829d448c04108"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -1069,7 +1078,7 @@ packages:
     description:
       path: "packages/racebox_ble"
       ref: main
-      resolved-ref: "0e0cde254965b5a8f001c7398c7de08ee12dfb12"
+      resolved-ref: "3ac711760f990e77b13eaeae041829d448c04108"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -1310,6 +1319,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.0"
+  ubx_gnss:
+    dependency: transitive
+    description:
+      path: "packages/ubx_gnss"
+      ref: "3ac711760f990e77b13eaeae041829d448c04108"
+      resolved-ref: "3ac711760f990e77b13eaeae041829d448c04108"
+      url: "https://github.com/chasetoyo/spring.git"
+    source: git
+    version: "0.1.0"
   url_launcher:
     dependency: "direct main"
     description:

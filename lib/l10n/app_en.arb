@@ -503,7 +503,7 @@
   "timerPhoneGpsSettings": "Open settings",
 
   "timerWarnTitle": "Start without your adapter?",
-  "timerWarnPhoneGps": "RaceBox isn't connected. Using phone GPS.",
+  "timerWarnPhoneGps": "GPS device isn't connected. Using phone GPS.",
   "timerWarnNoVehicle": "Adapter isn't connected. Engine channels won't be recorded.",
   "timerWarnStartAnyway": "Start anyway",
   "timerWarnFix": "Check the adapter",
@@ -587,10 +587,13 @@
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
   "gpsSourceTitle": "GPS",
-  "gpsSourceNoRaceBoxTitle": "No RaceBox paired",
-  "gpsSourceNoRaceBoxBody": "Pair one to improve GPS accuracy.",
+  "gpsSourceNoDeviceTitle": "No GPS device paired",
+  "gpsSourceNoDeviceBody": "Pair one to improve GPS accuracy.",
+  "gpsSourcePairAction": "Pair a GPS device",
+  "gpsSourceDevice": "GPS device",
   "gpsSourcePhoneRate": "1 Hz",
   "gpsSourceRaceBoxRate": "25 Hz",
+  "gpsSourceDragyRate": "10 Hz",
   "gpsSourceInUse": "{rate} · In use",
   "@gpsSourceInUse": {
     "description": "Under the name of the GPS receiver sessions record from.",
@@ -658,20 +661,13 @@
 
   "sessionExportFailed": "Couldn't export this session.",
 
-  "devicesTitle": "Devices",
-  "devicesEmptyTitle": "No devices paired",
-  "devicesEmptyBody": "Pair a RaceBox or OBD-II adapter to log more than your phone can see on its own.",
-  "devicesAddAction": "Add device",
   "devicesStatusConnected": "Connected",
   "devicesStatusConnecting": "Connecting",
-  "devicesStatusDisconnected": "Not connected",
   "devicesBatteryLabel": "Battery",
   "devicesBatteryPercent": "{percent}%",
   "@devicesBatteryPercent": {
     "placeholders": { "percent": { "type": "int" } }
   },
-  "devicesBatteryChargingDetail": "Charging",
-  "devicesBatteryLowHint": "Charge this before your next session.",
   "devicesRemoveSheetTitle": "Remove this device?",
   "devicesRemoveSheetBody": "{name} will be unpaired from your account.",
   "@devicesRemoveSheetBody": {
@@ -679,17 +675,16 @@
   },
   "devicesRemoveConfirm": "Remove",
   "devicesRemoveFailed": "Couldn't remove that device.",
-  "devicesPendingSync": "Waiting to sync",
   "devicesQueueRejected": "A change you made offline was refused: {reason}",
   "@devicesQueueRejected": {
     "placeholders": { "reason": { "type": "String" } }
   },
-  "devicesTypeRaceBoxMini": "RaceBox Mini",
-  "devicesTypeVeepeak": "VEEPEAK",
-  "devicesTypeRaceBoxMicro": "RaceBox Micro",
+  "devicesBrandRaceBox": "RaceBox",
+  "devicesBrandRaceBoxModels": "Mini, Mini S, Micro",
+  "devicesBrandDragy": "Dragy",
+  "devicesBrandDragyModels": "Pro, DRG70",
+  "devicesTypeAdapter": "OBD-II adapter",
   "devicesTypeUnknown": "Unsupported device",
-  "devicesRoleRaceBoxMini": "GPS lap timer",
-  "devicesRoleVeepeak": "OBD-II adapter",
 
   "devicesConnectAction": "Connect",
   "devicesDisconnectAction": "Disconnect",
@@ -702,8 +697,6 @@
   "devicesRemoveAction": "Remove device",
   "devicesInfoTitle": "Device Info",
   "devicesNameLabel": "Name",
-  "devicesStatusLabel": "Status",
-  "devicesGpsSignalLabel": "GPS signal",
   "devicesSerialNumberLabel": "Serial number",
   "devicesModelLabel": "Model",
   "devicesFirmwareLabel": "Firmware revision",
@@ -718,10 +711,14 @@
   "bluetoothUnsupportedSheetTitle": "No Bluetooth here",
   "bluetoothSettingsAction": "Open settings",
 
-  "pairingTitle": "Add a device",
-  "pairingScanTitle": "Pair device",
-  "pairingPickTypeTitle": "What are you pairing?",
-    "pairingScanningLabel": "Scanning…",
+  "pairingGpsTitle": "Add GPS device",
+  "pairingShowAllHint": "Don’t see your adapter? Some use an unrelated Bluetooth name.",
+  "pairingShowAllAction": "Show all devices",
+  "pairingNotAnAdapter": "{name} didn’t answer as an OBD-II adapter.",
+  "@pairingNotAnAdapter": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "pairingScanningLabel": "Scanning…",
   "pairingScanDoneLabel": "Scan finished",
   "pairingRescanAction": "Scan again",
   "pairingSearchingTitle": "Looking for devices",
@@ -734,12 +731,10 @@
   },
   "pairingAlreadyPaired": "That device is already paired.",
   "pairingTypeAlreadyPaired": "You already have one of these paired. Remove it first.",
-  "devicesAlreadyPaired": "Already paired",
   "pairingSignalLabel": "{rssi} dBm",
   "@pairingSignalLabel": {
     "placeholders": { "rssi": { "type": "int" } }
   },
-  "pairingComingSoon": "Support for this device is coming soon.",
 
   "obdTitle": "OBD-II",
   "obdChannelsTitle": "Engine channels",
@@ -1350,7 +1345,6 @@
 
   "lapTimesLegendBest": "Best",
 
-  "menuDevices": "Devices",
 
   "settingsAppearanceSubtitle": "Theme and units",
   "settingsAccountSubtitle": "Email, password and sign-out",

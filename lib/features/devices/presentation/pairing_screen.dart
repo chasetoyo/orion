@@ -21,6 +21,7 @@ import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_signal_strength.dart';
 import '../application/pairing_controller.dart';
+import 'device_label.dart';
 import 'widgets/bluetooth_gate.dart';
 
 /// Scans for one kind of device and pairs the one the driver taps.
@@ -89,7 +90,10 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     });
 
     return RlScaffold(
-      appBar: RlAppBar(title: strings.pairingScanTitle, showBackButton: true),
+      appBar: RlAppBar(
+        title: strings.devicesPairAction(deviceLabel(strings, widget.type)),
+        showBackButton: true,
+      ),
       body: RlPageWidth(
         child: _checked
             ? _ScanBody(state: pairing, type: widget.type)
@@ -119,6 +123,11 @@ class _ScanBody extends ConsumerWidget {
     // or, worse, read as the only way to make anything happen — which is what
     // an indicator that never stops moving invites.
     final bool scanOver = state.stage == PairingStage.idle;
+    // Held back until the known names have had their chance: a paddock's worth
+    // of earbuds is a poor first answer.
+    final bool offersShowAll = type == ApiDeviceType.veepeak && !state.showAll;
+    final bool canShowAll =
+        offersShowAll && !busy && (scanOver || state.found.isNotEmpty);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -192,9 +201,23 @@ class _ScanBody extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    if (canShowAll) _ShowAll(onShowAll: () => _showAll(ref)),
                   ],
                 ),
         ),
+
+        // Laid out from the start so the empty state above it does not jump
+        // when the scan ends.
+        if (offersShowAll && state.found.isEmpty)
+          Visibility.maintain(
+            visible: canShowAll,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutter,
+              ),
+              child: _ShowAll(onShowAll: () => _showAll(ref)),
+            ),
+          ),
 
         if (scanOver && state.found.isNotEmpty)
           Padding(
@@ -209,12 +232,51 @@ class _ScanBody extends ConsumerWidget {
     );
   }
 
+  void _showAll(WidgetRef ref) =>
+      unawaited(ref.read(pairingControllerProvider(type).notifier).showAll());
+
   /// Checked again here, because the radio can be switched off while this
   /// screen is open and a scan that cannot run would otherwise report itself
   /// as simply having found nothing.
   Future<void> _rescan(BuildContext context, WidgetRef ref) async {
     if (!await ensureBluetoothReady(context, ref)) return;
     await ref.read(pairingControllerProvider(type).notifier).rescan();
+  }
+}
+
+/// The way past the list of known names.
+class _ShowAll extends StatelessWidget {
+  const _ShowAll({required this.onShowAll});
+
+  final VoidCallback onShowAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            child: Text(
+              strings.pairingShowAllHint,
+              style: context.typography.bodySmall?.copyWith(
+                color: context.palette.inkMuted,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          RlButton(
+            label: strings.pairingShowAllAction,
+            variant: RlButtonVariant.secondary,
+            onPressed: onShowAll,
+          ),
+        ],
+      ),
+    );
   }
 }
 

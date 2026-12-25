@@ -10,6 +10,7 @@ import '../../../services/bluetooth/device_link.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/location/location_service.dart';
 import '../../../services/obd/obd_providers.dart';
+import '../../../services/telemetry/paired_gps_device.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import 'gps_preview.dart';
@@ -109,7 +110,8 @@ class ReadySlot {
   const ReadySlot({
     required this.kind,
     required this.state,
-    required this.type,
+    this.type = ApiDeviceType.unknown,
+    this.deviceName = '',
     this.hardwareId,
     this.usesPhone = false,
     this.blocker,
@@ -120,15 +122,17 @@ class ReadySlot {
   final ReadySlotKind kind;
   final ReadySlotState state;
 
-  /// The hardware this slot would pair, which is what a tap on it opens.
+  /// The paired hardware, and the name it advertises. [ApiDeviceType.unknown]
+  /// with nothing paired.
   final ApiDeviceType type;
+  final String deviceName;
 
   /// Null when nothing is paired for this slot.
   final String? hardwareId;
 
   /// Whether the phone's own receiver is covering this slot.
   ///
-  /// Not the same as `hardwareId == null`: a driver with a RaceBox paired can
+  /// Not the same as `hardwareId == null`: a driver with a device paired can
   /// still choose the handset.
   final bool usesPhone;
 
@@ -159,6 +163,7 @@ class ReadySlot {
           other.kind == kind &&
           other.state == state &&
           other.type == type &&
+          other.deviceName == deviceName &&
           other.hardwareId == hardwareId &&
           other.usesPhone == usesPhone &&
           other.blocker == blocker &&
@@ -170,6 +175,7 @@ class ReadySlot {
     kind,
     state,
     type,
+    deviceName,
     hardwareId,
     usesPhone,
     blocker,
@@ -249,7 +255,7 @@ class SessionReadiness {
 /// Split from the provider so the table in the spec can be tested directly,
 /// without a container and without a stream that has to emit first.
 SessionReadiness resolveReadiness({
-  required String? raceBoxId,
+  required PairedGpsDevice? gpsDevice,
   required String? obdId,
   required Map<String, DeviceLinkState> links,
   required Map<String, DeviceBattery> batteries,
@@ -260,7 +266,7 @@ SessionReadiness resolveReadiness({
 }) {
   return SessionReadiness(
     gps: _gpsSlot(
-      raceBoxId: _normalise(raceBoxId),
+      gpsDevice: gpsDevice,
       links: links,
       batteries: batteries,
       location: location,
@@ -282,7 +288,7 @@ String? _normalise(String? hardwareId) =>
     hardwareId == null || hardwareId.isEmpty ? null : hardwareId;
 
 ReadySlot _gpsSlot({
-  required String? raceBoxId,
+  required PairedGpsDevice? gpsDevice,
   required Map<String, DeviceLinkState> links,
   required Map<String, DeviceBattery> batteries,
   required LocationAvailability? location,
@@ -293,16 +299,17 @@ ReadySlot _gpsSlot({
   // Which receiver this session would actually record from — the same question
   // `telemetrySourceProvider` answers, asked the same way round, so the tile
   // can never describe a source the recorder would not open.
-  final bool phone = raceBoxId == null || usePhoneGps;
+  final bool phone = gpsDevice == null || usePhoneGps;
 
   ReadySlot slot(ReadySlotState state, {ReadyBlocker? blocker}) => ReadySlot(
     kind: ReadySlotKind.gps,
     state: state,
-    type: ApiDeviceType.raceBoxMini,
-    hardwareId: raceBoxId,
+    type: gpsDevice?.type ?? ApiDeviceType.unknown,
+    deviceName: gpsDevice?.name ?? '',
+    hardwareId: gpsDevice?.hardwareId,
     usesPhone: phone,
     blocker: blocker,
-    battery: phone ? null : batteries[raceBoxId],
+    battery: phone ? null : batteries[gpsDevice.hardwareId],
     quality: quality,
   );
 
@@ -330,13 +337,13 @@ ReadySlot _gpsSlot({
     );
   }
 
-  // A RaceBox needs a radio, not location permission — the position comes from
+  // A GPS device needs a radio, not location permission — the position comes from
   // the logger's own receiver, which is why a driver with one on the dash is
   // never asked about location at all.
   final ReadyBlocker? radio = _radioBlocker(bluetooth);
   if (radio != null) return slot(ReadySlotState.blocked, blocker: radio);
 
-  return switch (links[raceBoxId] ?? DeviceLinkState.disconnected) {
+  return switch (links[gpsDevice.hardwareId] ?? DeviceLinkState.disconnected) {
     DeviceLinkState.connecting => slot(ReadySlotState.connecting),
     DeviceLinkState.connected => slot(
       quality == null ? ReadySlotState.acquiring : ReadySlotState.ready,
@@ -360,7 +367,6 @@ ReadySlot _vehicleSlot({
     return const ReadySlot(
       kind: ReadySlotKind.vehicle,
       state: ReadySlotState.absent,
-      type: ApiDeviceType.veepeak,
     );
   }
 
@@ -448,7 +454,7 @@ SessionReadiness _readiness(
   // paired — which is exactly how a fresh RaceBox stayed invisible here until
   // the app was restarted.
   return resolveReadiness(
-    raceBoxId: ref.watch(pairedRaceBoxProvider),
+    gpsDevice: ref.watch(pairedGpsDeviceProvider),
     obdId: ref.watch(pairedObdAdapterProvider),
     links:
         ref.watch(deviceLinkStatesProvider).valueOrNull ??

@@ -93,7 +93,7 @@ void main() {
 
         bool ended = false;
         service
-            .raceBoxFixes('RACEBOX-3241059358')
+            .gpsFixes('RACEBOX-3241059358', ApiDeviceType.raceBoxMini)
             .listen((_) {}, onDone: () => ended = true);
         await pumpEventQueue();
         backend.connections.remove('plat-1')!.drop();
@@ -101,7 +101,7 @@ void main() {
         expect(ended, isTrue);
 
         final StreamSubscription<PositionFix> again = service
-            .raceBoxFixes('RACEBOX-3241059358')
+            .gpsFixes('RACEBOX-3241059358', ApiDeviceType.raceBoxMini)
             .listen((_) {});
         addTearDown(again.cancel);
         await pumpEventQueue();
@@ -154,7 +154,7 @@ void main() {
     test('connect recognises a link the RaceBox feed already settled into, and '
         'does not scan for a second one', () async {
       // The order that actually produced the bug: the lap timer's
-      // readiness tile opens its own connection via raceBoxFixes() long
+      // readiness tile opens its own connection via gpsFixes() long
       // before anyone visits the devices screen, and that attempt finishes
       // completely — settled, not racing — before connect() ever runs. The
       // in-flight join in connect() only recognises a RaceBox someone else
@@ -177,7 +177,7 @@ void main() {
       addTearDown(service.dispose);
 
       final StreamSubscription<PositionFix> sub = service
-          .raceBoxFixes('RACEBOX-3241059358')
+          .gpsFixes('RACEBOX-3241059358', ApiDeviceType.raceBoxMini)
           .listen((_) {});
       // Lets the feed's own scan+connect run all the way to settled,
       // rather than leaving it in flight for connect() to join.
@@ -206,7 +206,7 @@ void main() {
       () async {
         // The lap timer's readiness tile and the reconnect sweep both ask for
         // the same RaceBox at launch: the sweep calls connect(), the tile's
-        // gpsPreviewProvider calls raceBoxFixes(). Before either has a
+        // gpsPreviewProvider calls gpsFixes(). Before either has a
         // standby link to ride, the tile must wait for the sweep's scan
         // rather than starting a second one — the peripheral only grants one
         // central, so the loser of a race like that would come back
@@ -228,7 +228,7 @@ void main() {
           ApiDeviceType.raceBoxMini,
         );
         final StreamSubscription<PositionFix> sub = service
-            .raceBoxFixes('RACEBOX-3241059358')
+            .gpsFixes('RACEBOX-3241059358', ApiDeviceType.raceBoxMini)
             .listen((_) {});
 
         await connecting;

@@ -23,6 +23,7 @@ import 'package:orion/features/settings/presentation/gps_source_settings_screen.
 import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/api_endpoints.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -37,6 +38,7 @@ import 'package:orion/services/location/location_service.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 import 'package:orion/widgets/rl_button.dart';
@@ -112,7 +114,7 @@ Widget _host({
     keyValueStore.setString(pairedRaceBoxKey, pairedRaceBox);
   }
   if (gpsSourcePreference != null) {
-    keyValueStore.setString(gpsSourcePreferenceKey, gpsSourcePreference.name);
+    keyValueStore.setString(gpsSourcePreferenceKey, gpsSourcePreference.stored);
   }
 
   final FakeBluetoothService bluetooth = FakeBluetoothService();
@@ -147,7 +149,14 @@ Widget _host({
         FakeLocationService(state: availability, position: here),
       ),
       httpServiceProvider.overrideWithValue(
-        http ?? ScriptedHttpService(<Object?>[]),
+        // Offline for the device list: the pairing then stands as stored.
+        http ??
+            ScriptedHttpService(
+              <Object?>[],
+              routes: const <String, Object?>{
+                ApiEndpoints.devices: NetworkFailure(),
+              },
+            ),
       ),
       screenWakeServiceProvider.overrideWithValue(FakeScreenWakeService()),
       // Without this the link-state stream reaches a platform channel and
@@ -736,7 +745,7 @@ void main() {
     expect(find.text("Use your phone's GPS?"), findsOneWidget);
     expect(
       container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.raceBox,
+      GpsSourcePreference.device,
     );
 
     await tester.tap(find.text('Use phone GPS'));
@@ -845,13 +854,13 @@ void main() {
     expect(find.text('Connected'), findsOneWidget);
     expect(find.text('Remove device'), findsNothing);
 
-    await tester.tap(find.text('RaceBox Mini'));
+    await tester.tap(find.text('RaceBox'));
     await settle();
     expect(find.text('Connected'), findsNothing);
 
-    await tester.tap(find.text('Use RaceBox Mini'));
+    await tester.tap(find.text('Use RaceBox'));
     await settle();
-    expect(container.read(activeRaceBoxIdProvider), 'RACEBOX-123');
+    expect(container.read(activeGpsDeviceProvider)?.hardwareId, 'RACEBOX-123');
     expect(container.read(sessionReadinessProvider).gps.isReady, isFalse);
     expect(find.text('25 Hz · In use'), findsOneWidget);
   });
@@ -873,7 +882,7 @@ void main() {
     );
     expect(
       container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.raceBox,
+      GpsSourcePreference.device,
     );
   });
 

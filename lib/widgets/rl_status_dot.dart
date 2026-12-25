@@ -24,7 +24,7 @@ class RlStatusDot extends StatefulWidget {
 
 class _RlStatusDotState extends State<RlStatusDot>
     with SingleTickerProviderStateMixin {
-  // Matches `DeviceLinkPill` and `ReadyTile`: slow enough to read as breathing
+  // Matches `ReadyTile`: slow enough to read as breathing
   // rather than blinking, because waiting for Bluetooth is not an alarm.
   late final AnimationController _pulse = AnimationController(
     vsync: this,

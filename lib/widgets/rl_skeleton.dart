@@ -13,7 +13,7 @@ import '../core/theme/app_theme.dart';
 /// **Deliberately static, with no shimmer.** A repeating animation schedules
 /// frames for as long as a request is in flight and makes `pumpAndSettle` hang
 /// in any test that catches the loading state — a trap already paid for once in
-/// `DeviceLinkPill`. A flat muted block says "not here yet" perfectly well.
+/// a pulsing status dot. A flat muted block says "not here yet" perfectly well.
 class RlSkeleton extends StatelessWidget {
   const RlSkeleton({
     required this.width,

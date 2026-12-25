@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/location/location_service.dart';
+import '../../../services/telemetry/paired_gps_device.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import '../../../widgets/rl_app_bar.dart';
@@ -25,9 +28,10 @@ import '../../../widgets/rl_signal_bars.dart';
 import '../../../widgets/rl_status_dot.dart';
 import '../../devices/application/device_navigation.dart';
 import '../../devices/application/devices_controller.dart';
+import '../../devices/presentation/device_label.dart';
 import '../../devices/presentation/widgets/device_actions.dart';
 import '../../devices/presentation/widgets/device_battery_readout.dart';
-import '../../devices/presentation/widgets/device_card.dart';
+import '../../devices/presentation/widgets/device_queue_notice.dart';
 import '../../lap_timer/application/location_access.dart';
 import '../../lap_timer/application/session_readiness.dart';
 import '../application/units_controller.dart';
@@ -37,9 +41,9 @@ import '../application/units_controller.dart';
 /// Two tabs at the top, and below them the whole of whichever one is open.
 /// **Opening a tab only looks.** A receiver that is not in use carries a button
 /// that switches to it, and the tab of the one in use says so, so checking on a
-/// RaceBox can never quietly change what a session records from.
+/// device can never quietly change what a session records from.
 ///
-/// The RaceBox tab brings the device with it — its charge, its link, and the
+/// The device tab is named for whatever is paired. It brings the device with it — its charge, its link, and the
 /// rows that reach it, inspect it or unpair it. With nothing paired its body
 /// becomes the offer to pair one.
 ///
@@ -62,6 +66,18 @@ class _GpsSourceSettingsScreenState
   /// The tab the driver opened, or null to stay on the receiver in use.
   GpsSourcePreference? _opened;
 
+  @override
+  void initState() {
+    super.initState();
+    // On every visit: this is the only place a GPS device paired or removed on
+    // another phone gets noticed. Post-frame, because a provider must not be
+    // written to during another widget's build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(devicesControllerProvider.notifier).load());
+    });
+  }
+
   /// Choosing the phone is the one place location permission is asked for as a
   /// direct result of a driver's decision, rather than discovered later on a
   /// blocked pre-flight tile.
@@ -81,13 +97,7 @@ class _GpsSourceSettingsScreenState
     final GpsSourcePreference inUse = ref.watch(gpsSourceInUseProvider);
     final GpsSourcePreference opened = _opened ?? inUse;
     final ReadySlot gps = ref.watch(gpsSlotOfProvider(opened));
-    final bool paired = ref.watch(pairedRaceBoxProvider) != null;
-
-    // Held for the screen's lifetime, not the RaceBox tab's. The device list is
-    // autoDispose, and [PairedDeviceActions] only exists while that tab is
-    // showing — so without this, flicking between phone and RaceBox threw the
-    // fetched list away and re-fetched it on every switch.
-    ref.watch(devicesControllerProvider);
+    final PairedGpsDevice? device = ref.watch(pairedGpsDeviceProvider);
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.gpsSourceTitle, showBackButton: true),
@@ -100,17 +110,18 @@ class _GpsSourceSettingsScreenState
             AppSpacing.xxl,
           ),
           children: <Widget>[
+            const DeviceQueueNotice(),
             _SourceTabs(
               opened: opened,
               inUse: inUse,
-              paired: paired,
+              device: device,
               onOpen: (GpsSourcePreference source) =>
                   setState(() => _opened = source),
             ),
-            // Everything below the tabs belongs to the open one: a RaceBox's
+            // Everything below the tabs belongs to the open one: a device's
             // Remove button has no business under the phone's figures.
-            if (opened == GpsSourcePreference.raceBox && !paired)
-              const _NoRaceBox()
+            if (opened == GpsSourcePreference.device && device == null)
+              const _NoGpsDevice()
             else ...<Widget>[
               // The notice sits directly under the choice it is about, and
               // above the card — it explains why the figures below it are
@@ -124,17 +135,14 @@ class _GpsSourceSettingsScreenState
                   label: opened == GpsSourcePreference.phone
                       ? strings.timerPhoneGpsConfirm
                       : strings.gpsSourceUse(
-                          DeviceCard.typeLabel(
-                            strings,
-                            ApiDeviceType.raceBoxMini,
-                          ),
+                          deviceLabel(strings, device!.type, device.name),
                         ),
                   onPressed: () => _use(opened),
                 ),
               ],
-              if (opened == GpsSourcePreference.raceBox) ...<Widget>[
+              if (opened == GpsSourcePreference.device) ...<Widget>[
                 const SizedBox(height: AppSpacing.xl),
-                const PairedDeviceActions(type: ApiDeviceType.raceBoxMini),
+                PairedDeviceActions(hardwareId: device!.hardwareId),
               ],
             ],
           ],
@@ -149,18 +157,20 @@ class _SourceTabs extends StatelessWidget {
   const _SourceTabs({
     required this.opened,
     required this.inUse,
-    required this.paired,
+    required this.device,
     required this.onOpen,
   });
 
   final GpsSourcePreference opened;
   final GpsSourcePreference inUse;
-  final bool paired;
+  final PairedGpsDevice? device;
   final ValueChanged<GpsSourcePreference> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
+
+    final PairedGpsDevice? device = this.device;
 
     String detail(GpsSourcePreference source, String rate) =>
         source == inUse ? strings.gpsSourceInUse(rate) : rate;
@@ -185,17 +195,21 @@ class _SourceTabs extends StatelessWidget {
           Expanded(
             child: RlOptionTile(
               icon: Icons.satellite_alt_rounded,
-              label: DeviceCard.typeLabel(strings, ApiDeviceType.raceBoxMini),
+              label: device == null
+                  ? strings.gpsSourceDevice
+                  : deviceLabel(strings, device.type, device.name),
               // The rate is a promise about data that will arrive; with
               // nothing paired there is no device to make it.
-              detail: paired
-                  ? detail(
-                      GpsSourcePreference.raceBox,
-                      strings.gpsSourceRaceBoxRate,
-                    )
-                  : strings.timerReadyNotPaired,
-              selected: opened == GpsSourcePreference.raceBox,
-              onTap: () => onOpen(GpsSourcePreference.raceBox),
+              detail: device == null
+                  ? strings.timerReadyNotPaired
+                  : detail(
+                      GpsSourcePreference.device,
+                      device.type == ApiDeviceType.dragy
+                          ? strings.gpsSourceDragyRate
+                          : strings.gpsSourceRaceBoxRate,
+                    ),
+              selected: opened == GpsSourcePreference.device,
+              onTap: () => onOpen(GpsSourcePreference.device),
             ),
           ),
         ],
@@ -204,14 +218,14 @@ class _SourceTabs extends StatelessWidget {
   }
 }
 
-/// The RaceBox tab with no RaceBox behind it.
+/// The device tab with nothing paired behind it.
 ///
 /// Deliberately the whole body rather than a notice above a card of dashes: a
 /// receiver that does not exist has no accuracy, no satellites and no charge,
 /// and three dashes in a panel invite a driver to work out why. One sentence
 /// and the button that fixes it.
-class _NoRaceBox extends ConsumerWidget {
-  const _NoRaceBox();
+class _NoGpsDevice extends ConsumerWidget {
+  const _NoGpsDevice();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -221,16 +235,10 @@ class _NoRaceBox extends ConsumerWidget {
       padding: const EdgeInsets.only(top: AppSpacing.xxl),
       child: RlEmptyState(
         icon: Icons.satellite_alt_rounded,
-        title: strings.gpsSourceNoRaceBoxTitle,
-        message: strings.gpsSourceNoRaceBoxBody,
-        actionLabel: strings.devicesPairAction(
-          DeviceCard.typeLabel(strings, ApiDeviceType.raceBoxMini),
-        ),
-        // Straight into the scan. There is only one kind of device this tile
-        // could mean, so asking which one to look for would be a screen with a
-        // single row on it.
-        onAction: () =>
-            pairDeviceOfType(context, ref, ApiDeviceType.raceBoxMini),
+        title: strings.gpsSourceNoDeviceTitle,
+        message: strings.gpsSourceNoDeviceBody,
+        actionLabel: strings.gpsSourcePairAction,
+        onAction: () => pairGpsDevice(context, ref),
       ),
     );
   }
@@ -284,7 +292,11 @@ class _LiveCard extends ConsumerWidget {
               // described. A logger that is not reporting keeps the empty gauge
               // and drops the number, so the card admits it has no reading
               // instead of leaving the last one standing.
-              if (!gps.usesPhone && gps.isPaired) ...<Widget>[
+              // One that is reporting and sends no charge has no battery: a
+              // RaceBox Micro runs off the car.
+              if (!gps.usesPhone &&
+                  gps.isPaired &&
+                  (!gps.isReady || gps.battery != null)) ...<Widget>[
                 const SizedBox(width: AppSpacing.md),
                 DeviceBatteryReadout(
                   battery: gps.isReady ? gps.battery : null,

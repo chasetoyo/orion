@@ -9,6 +9,7 @@ import 'package:orion/services/api/devices_api.dart';
 import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 
@@ -228,7 +229,7 @@ void main() {
 
       await container.read(devicesControllerProvider.notifier).load();
 
-      expect(prefs.getString(pairedRaceBoxKey), 'RB-123456');
+      expect(readPairedGpsDevice(prefs)?.hardwareId, 'RB-123456');
     });
 
     test('a list with no RaceBox clears it', () async {
@@ -245,7 +246,7 @@ void main() {
 
       // Unpaired on another phone: the recorder must stop waiting for a box
       // this account no longer owns.
-      expect(prefs.getString(pairedRaceBoxKey), isNull);
+      expect(readPairedGpsDevice(prefs)?.hardwareId, isNull);
     });
 
     test('removing the RaceBox forgets it', () async {
@@ -268,7 +269,7 @@ void main() {
         container.read(devicesControllerProvider).devices.single,
       );
 
-      expect(prefs.getString(pairedRaceBoxKey), isNull);
+      expect(readPairedGpsDevice(prefs)?.hardwareId, isNull);
     });
 
     test('a refused removal keeps it remembered', () async {
@@ -293,7 +294,7 @@ void main() {
 
       // The account still holds the device, so the next session should still
       // record from it.
-      expect(prefs.getString(pairedRaceBoxKey), 'RB-123456');
+      expect(readPairedGpsDevice(prefs)?.hardwareId, 'RB-123456');
     });
 
     test('pairing one remembers it without a round trip', () async {
@@ -313,12 +314,12 @@ void main() {
         ),
       );
 
-      expect(prefs.getString(pairedRaceBoxKey), 'RB-123456');
+      expect(readPairedGpsDevice(prefs)?.hardwareId, 'RB-123456');
     });
 
     test('a fresh pairing switches the GPS source preference to it', () async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
-        ..setString(gpsSourcePreferenceKey, GpsSourcePreference.phone.name);
+        ..setString(gpsSourcePreferenceKey, GpsSourcePreference.phone.stored);
       final ProviderContainer container = makeContainer(
         script: <Object?>[<Object?>[]],
         prefs: prefs,
@@ -336,7 +337,7 @@ void main() {
 
       expect(
         container.read(gpsSourcePreferenceProvider),
-        GpsSourcePreference.raceBox,
+        GpsSourcePreference.device,
       );
     });
 
@@ -344,7 +345,7 @@ void main() {
         'preference alone', () async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
         ..setString(pairedRaceBoxKey, 'RB-123456')
-        ..setString(gpsSourcePreferenceKey, GpsSourcePreference.phone.name);
+        ..setString(gpsSourcePreferenceKey, GpsSourcePreference.phone.stored);
       final ProviderContainer container = makeContainer(
         script: <Object?>[
           <Object?>[
@@ -505,7 +506,7 @@ void main() {
 
       expect(container.read(devicesControllerProvider).devices, hasLength(2));
       // One of them wins, deterministically the first the server returned.
-      expect(prefs.getString(pairedRaceBoxKey), 'RB-A');
+      expect(readPairedGpsDevice(prefs)?.hardwareId, 'RB-A');
     });
   });
 }

@@ -12,7 +12,7 @@ import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/media/media_providers.dart';
 import '../../../services/obd/obd_providers.dart';
-import '../../../services/telemetry/telemetry_providers.dart';
+import '../../../services/telemetry/paired_gps_device.dart';
 import '../../devices/application/devices_controller.dart';
 import '../../devices/application/manual_disconnects.dart';
 import '../../lap_timer/application/selected_track_controller.dart';
@@ -105,7 +105,7 @@ class SignOutController extends Notifier<bool> {
   /// an account with no hardware never wakes the radio at all.
   Future<void> _closeDeviceLinks() async {
     final List<String> paired = <String>[
-      ?ref.read(pairedRaceBoxProvider),
+      ?ref.read(pairedGpsDeviceProvider)?.hardwareId,
       ?ref.read(pairedObdAdapterProvider),
     ];
     if (paired.isEmpty) return;
@@ -156,7 +156,7 @@ class SignOutController extends Notifier<bool> {
   /// [KeyValueStore] is mutated in place and tells nobody, so a provider that
   /// read a key during `build` is holding the old value until something
   /// invalidates it — the same reason pairing a device has to invalidate
-  /// [pairedRaceBoxProvider]. The stored-track and stored-session streams are
+  /// [pairedGpsDeviceProvider]. The stored-track and stored-session streams are
   /// absent on purpose: those are drift queries, and clearing the tables
   /// pushes an empty list on its own.
   void _invalidateAccountState() {
@@ -172,7 +172,7 @@ class SignOutController extends Notifier<bool> {
       // list and their unsent pairings. The keys behind both are already gone
       // with the rest of the store; this drops what is still in memory.
       ..invalidate(devicesControllerProvider)
-      ..invalidate(pairedRaceBoxProvider)
+      ..invalidate(pairedGpsDeviceProvider)
       ..invalidate(pairedObdAdapterProvider)
       ..invalidate(obdChannelsProvider)
       ..invalidate(playbackChannelIdsProvider)

@@ -40,9 +40,9 @@ Future<bool> ensureBluetoothReady(BuildContext context, WidgetRef ref) async {
 
 /// Why the radio is unavailable, and the one thing that can be done about it.
 ///
-/// Deliberately not a route to a device's *bond*: neither a RaceBox nor a
-/// VEEPEAK encrypts its characteristics, so neither is ever paired at the OS
-/// level and neither appears in the phone's Bluetooth list. Telling a driver
+/// Deliberately not a route to a device's *bond*: none of the
+/// supported devices encrypts its characteristics, so none is ever paired at the
+/// OS level and none appears in the phone's Bluetooth list. Telling a driver
 /// to forget it there sends them looking for a row that does not exist.
 Future<void> _showBlockedSheet(
   BuildContext context,

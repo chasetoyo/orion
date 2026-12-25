@@ -11,6 +11,7 @@ import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/obd/obd_providers.dart';
+import '../../../services/telemetry/paired_gps_device.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import 'device_cache.dart';
@@ -32,9 +33,6 @@ class DevicesState {
 
   /// Pairings and unpairings this phone has applied but not yet sent.
   ///
-  /// Drives the "waiting to sync" mark on a card. Kept in the state rather
-  /// than read from [DeviceCache] at paint time so a flush that empties the
-  /// queue repaints the rows that were marked.
   final List<PendingDeviceOp> pending;
 
   final bool isLoading;
@@ -63,10 +61,6 @@ class DevicesState {
   /// something the driver did minutes or days ago and has already been told
   /// succeeded. It survives until they acknowledge it.
   final AppFailure? queueFailure;
-
-  /// Whether [device] is still waiting to reach Perseus.
-  bool isPending(ApiDevice device) =>
-      pending.any((PendingDeviceOp op) => op.deviceId == device.id);
 
   DevicesState copyWith({
     List<ApiDevice>? devices,
@@ -166,40 +160,49 @@ class DevicesController extends Notifier<DevicesState> {
   /// Called on every change to the list rather than only on pairing, so a
   /// device removed on another phone stops being remembered here too.
   ///
-  /// `firstOrNull` is unambiguous because Perseus permits one device of each
-  /// type per account. It stays defensive rather than asserting: an older
-  /// server, or a row that predates the rule, must not crash the list.
+  /// The app offers to pair one GPS device and one adapter. `firstOrNull` picks
+  /// the newest where an account holds more anyway: Perseus only refuses a
+  /// second of the same *type*, so two phones can add a RaceBox and a Dragy.
+  /// Removing the one shown then brings up the other.
   Future<void> _rememberDevices(List<ApiDevice> devices) async {
-    String? firstOf(ApiDeviceType type) => devices
-        .where((ApiDevice d) => d.deviceType == type)
-        .firstOrNull
-        ?.hardwareId;
-
-    final String? raceBoxId = firstOf(ApiDeviceType.raceBoxMini);
+    final ApiDevice? gps = devices
+        .where((ApiDevice d) => d.deviceType.isGps)
+        .firstOrNull;
+    final ApiDevice? adapter = devices
+        .where((ApiDevice d) => d.deviceType == ApiDeviceType.veepeak)
+        .firstOrNull;
     // Read before the mirror is overwritten, so this still reflects what was
-    // paired a moment ago rather than what `_rememberDevices` is about to
-    // write.
-    final String? previousRaceBoxId = ref.read(pairedRaceBoxProvider);
+    // paired a moment ago rather than what is about to be written.
+    final PairedGpsDevice? previousGps = ref.read(pairedGpsDeviceProvider);
 
-    await rememberPairedRaceBox(_prefs, raceBoxId);
-    await rememberPairedObdAdapter(_prefs, firstOf(ApiDeviceType.veepeak));
+    await rememberPairedGpsDevice(
+      _prefs,
+      gps == null
+          ? null
+          : PairedGpsDevice(
+              hardwareId: gps.hardwareId,
+              type: gps.deviceType,
+              name: gps.deviceName,
+            ),
+    );
+    await rememberPairedObdAdapter(_prefs, adapter?.hardwareId);
 
     // The store is mutated in place, so nothing tells the providers that read
     // it to look again. Without this, pairing a device and then starting a
     // session in the same app run would record from whatever was paired when
     // those providers were first built.
     ref
-      ..invalidate(pairedRaceBoxProvider)
+      ..invalidate(pairedGpsDeviceProvider)
       ..invalidate(pairedObdAdapterProvider)
       ..invalidate(telemetrySourceProvider);
 
     // A fresh pairing, not merely a list refresh confirming one that was
     // already there — a driver unpairing and repairing the same unit should
     // not silently flip them back from a phone they chose in between.
-    if (raceBoxId != null && previousRaceBoxId == null) {
+    if (gps != null && previousGps == null) {
       await ref
           .read(gpsSourcePreferenceProvider.notifier)
-          .set(GpsSourcePreference.raceBox);
+          .set(GpsSourcePreference.device);
     }
   }
 
@@ -625,8 +628,7 @@ class DeviceRemoval {
 
 /// Deliberately not `autoDispose`.
 ///
-/// It was, when the list was screen-scoped and re-fetched on every open. Now
-/// it holds a queue that outlives the Devices screen by design — the flush
+/// It holds a queue that outlives every screen by design — the flush
 /// that matters most happens when a connection returns hours later, with the
 /// driver looking at the lap timer — and `UploadScheduler` has to be able to
 /// reach it without resurrecting it. Sign-out invalidates it explicitly.

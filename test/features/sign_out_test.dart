@@ -18,7 +18,7 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/media/media_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
-import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/paired_gps_device.dart';
 
 import '../support/fake_auth_service.dart';
 import '../support/fake_bluetooth_service.dart';
@@ -100,7 +100,7 @@ void main() {
 
     expect(await tracks.allTracks(), isEmpty);
     expect(await sessions.count(), 0);
-    expect(prefs.getString(pairedRaceBoxKey), isNull);
+    expect(readPairedGpsDevice(prefs)?.hardwareId, isNull);
     expect(prefs.getString(pairedObdAdapterKey), isNull);
     expect(prefs.getString('lapTimer.trackConfigId'), isNull);
     expect(prefs.getString('tracks.lastSyncedAt'), isNull);
@@ -167,7 +167,7 @@ void main() {
     expect(auth.currentUser, isNotNull);
     // Wiping the phone under a driver who is still signed in is the worse of
     // the two failures.
-    expect(prefs.getString(pairedRaceBoxKey), 'racebox-1');
+    expect(readPairedGpsDevice(prefs)?.hardwareId, 'racebox-1');
     expect(await tracks.allTracks(), isNotEmpty);
     expect(photos.cleared, isEmpty);
   });

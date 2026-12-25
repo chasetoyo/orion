@@ -11,7 +11,7 @@ import '../../../services/api/models/api_device.dart';
 import '../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../services/bluetooth/bluetooth_service.dart';
 import '../../../services/obd/obd_providers.dart';
-import '../../../services/telemetry/telemetry_providers.dart';
+import '../../../services/telemetry/paired_gps_device.dart';
 import 'manual_disconnects.dart';
 
 /// What the last attempt to reach one device did.
@@ -28,10 +28,10 @@ class DeviceConnectAttempt {
 
   /// Why the last attempt failed, or null when it succeeded or never ran.
   ///
-  /// Recorded for automatic attempts too, but **the device list never renders
+  /// Recorded for automatic attempts too, but **the timer never renders
   /// it.** Opening the app across town from the car is not an error, and a
   /// driver who did not ask for a connection should not be handed a failure
-  /// about one. The detail screen shows it, because going there is asking.
+  /// about one. The device's own screen shows it, because going there is asking.
   final AppFailure? failure;
 
   @override
@@ -163,7 +163,7 @@ class DeviceConnectionController
 
   /// Which hardware this account has paired, from the local mirror.
   ///
-  /// One id per type, which is what Perseus permits. Reading the mirror rather
+  /// One GPS device and one adapter. Reading the mirror rather
   /// than the endpoint is what lets this run at a track.
   @visibleForTesting
   Map<String, ApiDeviceType> rememberedPairings() {
@@ -174,7 +174,8 @@ class DeviceConnectionController
       pairings[hardwareId] = type;
     }
 
-    add(_prefs.getString(pairedRaceBoxKey), ApiDeviceType.raceBoxMini);
+    final PairedGpsDevice? gps = readPairedGpsDevice(_prefs);
+    if (gps != null) add(gps.hardwareId, gps.type);
     add(_prefs.getString(pairedObdAdapterKey), ApiDeviceType.veepeak);
     return pairings;
   }

@@ -6,16 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../services/api/models/api_device.dart';
 import '../../../../services/location/location_providers.dart';
 import '../../../../services/telemetry/telemetry_providers.dart';
 import '../../../../services/telemetry/telemetry_source.dart';
 import '../../../../widgets/rl_activity_dots.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_sheet.dart';
-import '../../../devices/presentation/widgets/device_card.dart';
 import '../../application/location_access.dart';
 import '../../application/session_readiness.dart';
+import 'ready_tile.dart';
 
 /// Offers the handset when the paired logger is not covering GPS, and holds
 /// the driver here until the phone can actually do the job.
@@ -96,7 +95,7 @@ class _PhoneGpsSheetState extends ConsumerState<_PhoneGpsSheet> {
         (SessionReadiness readiness) => readiness.gps.blocker,
       ),
     );
-    // A driver with a RaceBox may never have been asked for location at all —
+    // A driver with a GPS device may never have been asked for location at all —
     // the logger has its own receiver — so the fallback is exactly where that
     // permission comes due. Without this branch the sheet would wait forever
     // for a fix nothing was ever going to produce.
@@ -112,19 +111,19 @@ class _PhoneGpsSheetState extends ConsumerState<_PhoneGpsSheet> {
 }
 
 /// The question itself: your logger is quiet, the phone is here.
-class _Offer extends StatelessWidget {
+class _Offer extends ConsumerWidget {
   const _Offer({required this.onConfirm});
 
   final VoidCallback onConfirm;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
 
     return RlSheet(
       title: strings.timerPhoneGpsTitle,
       message: strings.timerPhoneGpsBody(
-        DeviceCard.typeLabel(strings, ApiDeviceType.raceBoxMini),
+        readySlotTitle(strings, ref.watch(sessionReadinessProvider).gps),
       ),
       children: <Widget>[
         RlButton(label: strings.timerPhoneGpsConfirm, onPressed: onConfirm),

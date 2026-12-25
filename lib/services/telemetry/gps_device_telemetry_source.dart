@@ -1,28 +1,30 @@
 import '../../core/result/app_failure.dart';
 import '../../core/units/position_fix.dart';
 import '../bluetooth/bluetooth_service.dart';
+import 'paired_gps_device.dart';
 import 'telemetry_source.dart';
 
-/// A paired RaceBox, at 25 Hz with measured load.
+/// The paired GPS device. A RaceBox sends 25 Hz with measured load; a Dragy
+/// about 10 Hz and position only.
 ///
-/// Holds no BLE knowledge of its own — [BluetoothService.raceBoxFixes] does
+/// Holds no BLE knowledge of its own — [BluetoothService.gpsFixes] does
 /// the scanning, connecting and decoding, so Spring stays confined to
 /// `services/bluetooth/spring/`.
-class RaceBoxTelemetrySource implements TelemetrySource {
-  const RaceBoxTelemetrySource({
+class GpsDeviceTelemetrySource implements TelemetrySource {
+  const GpsDeviceTelemetrySource({
     required BluetoothService bluetooth,
-    required String hardwareId,
+    required PairedGpsDevice device,
   }) : _bluetooth = bluetooth,
-       _hardwareId = hardwareId;
+       _device = device;
 
   final BluetoothService _bluetooth;
-  final String _hardwareId;
+  final PairedGpsDevice _device;
 
   @override
-  TelemetrySourceKind get kind => TelemetrySourceKind.raceBox;
+  TelemetrySourceKind get kind => TelemetrySourceKind.gpsDevice;
 
   /// Needs a usable radio, not location permission — the position comes from
-  /// the logger's own receiver.
+  /// the device's own receiver.
   @override
   Future<AppFailure?> checkReady() async {
     final BluetoothAvailability availability = await _bluetooth.availability();
@@ -39,5 +41,6 @@ class RaceBoxTelemetrySource implements TelemetrySource {
   }
 
   @override
-  Stream<PositionFix> watch() => _bluetooth.raceBoxFixes(_hardwareId);
+  Stream<PositionFix> watch() =>
+      _bluetooth.gpsFixes(_device.hardwareId, _device.type);
 }

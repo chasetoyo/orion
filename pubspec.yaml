@@ -77,8 +77,8 @@ dependencies:
       url: https://github.com/chasetoyo/spring.git
       ref: main
       path: packages/elm327_obd_bluetooth
-  # Manufacturer-specific channels, per car. Upgrade all three together: they
-  # must resolve to one Spring commit or version solving fails.
+  # Manufacturer-specific channels, per car. Upgrade every Spring package
+  # together: they must resolve to one Spring commit or version solving fails.
   elm327_obd_vehicle_pids:
     git:
       url: https://github.com/chasetoyo/spring.git
@@ -89,6 +89,11 @@ dependencies:
       url: https://github.com/chasetoyo/spring.git
       ref: main
       path: packages/racebox_ble
+  dragy_ble:
+    git:
+      url: https://github.com/chasetoyo/spring.git
+      ref: main
+      path: packages/dragy_ble
 
   # Hands an exported file to the OS share sheet. Confined to
   # lib/services/export — nothing else imports it.

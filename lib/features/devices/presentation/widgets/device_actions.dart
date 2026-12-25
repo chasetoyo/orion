@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,31 +8,25 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_device.dart';
 import '../../../../services/bluetooth/bluetooth_providers.dart';
 import '../../../../services/bluetooth/device_link.dart';
-import '../../../../services/obd/obd_providers.dart';
-import '../../../../services/telemetry/telemetry_providers.dart';
 import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../application/device_connection_controller.dart';
 import '../../application/devices_controller.dart';
 import '../device_info_screen.dart';
+import '../device_label.dart';
 import 'bluetooth_gate.dart';
 import 'device_action_row.dart';
 
 /// Everything a driver can do about one paired device: read it, reach it,
 /// or let it go.
 ///
-/// Lives in its own widget because it is needed in three places now — the
-/// device's own screen, and the GPS and OBD-II settings screens, which each
-/// absorbed the hardware they are about. Three copies of "unpair this, but only
-/// after the server agrees" is exactly the kind of thing that drifts.
+/// Shared by the GPS and OBD-II screens, which each own the hardware they are
+/// about. Two copies of "unpair this, but only after the server agrees" is
+/// exactly the kind of thing that drifts.
 class DeviceActions extends ConsumerWidget {
-  const DeviceActions({required this.device, this.onRemoved, super.key});
+  const DeviceActions({required this.device, super.key});
 
   final ApiDevice device;
-
-  /// Run once the device is really gone. A screen that exists *because* of this
-  /// device leaves; one that merely contains it stays and redraws.
-  final VoidCallback? onRemoved;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,7 +81,9 @@ class DeviceActions extends ConsumerWidget {
     final bool? confirmed = await RlSheet.confirm(
       context: context,
       title: strings.devicesRemoveSheetTitle,
-      message: strings.devicesRemoveSheetBody(device.deviceName),
+      message: strings.devicesRemoveSheetBody(
+        deviceLabel(strings, device.deviceType, device.deviceName),
+      ),
       confirmLabel: strings.devicesRemoveConfirm,
       cancelLabel: strings.actionCancel,
       isDestructive: true,
@@ -107,53 +101,21 @@ class DeviceActions extends ConsumerWidget {
     ref
         .read(deviceConnectionControllerProvider.notifier)
         .forget(device.hardwareId);
-    onRemoved?.call();
   }
 }
 
-/// The same actions, for a screen that knows only what kind of hardware it is
-/// about.
+/// The same actions, for a screen that knows its device only by hardware id.
 ///
-/// The GPS and OBD-II screens are named after an input, not a device: they read
-/// the local pairing mirror, which holds a hardware id and nothing else. The
-/// list has to be fetched to turn that into an [ApiDevice] — unpairing is a
-/// server call keyed by the row's id, and the info screen has nothing to show
-/// without one.
-///
-/// The fetch happens on first build rather than in the parent, so a driver who
-/// never opens these screens never pays for it.
-class PairedDeviceActions extends ConsumerStatefulWidget {
-  const PairedDeviceActions({required this.type, super.key});
+/// The GPS and OBD-II screens read the local pairing mirror. Unpairing is a
+/// server call keyed by the row's own id, so the [ApiDevice] has to come from
+/// the list, which those screens fetch as they open.
+class PairedDeviceActions extends ConsumerWidget {
+  const PairedDeviceActions({required this.hardwareId, super.key});
 
-  final ApiDeviceType type;
+  final String hardwareId;
 
   @override
-  ConsumerState<PairedDeviceActions> createState() =>
-      _PairedDeviceActionsState();
-}
-
-class _PairedDeviceActionsState extends ConsumerState<PairedDeviceActions> {
-  @override
-  void initState() {
-    super.initState();
-    // Post-frame rather than inline: the endpoint needs a bearer token, and a
-    // provider must not be written to during another widget's build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (ref.read(devicesControllerProvider).hasLoaded) return;
-      unawaited(ref.read(devicesControllerProvider.notifier).load());
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final String? hardwareId = switch (widget.type) {
-      ApiDeviceType.raceBoxMini => ref.watch(pairedRaceBoxProvider),
-      ApiDeviceType.veepeak => ref.watch(pairedObdAdapterProvider),
-      ApiDeviceType.unknown => null,
-    };
-    if (hardwareId == null) return const SizedBox.shrink();
-
+  Widget build(BuildContext context, WidgetRef ref) {
     final DevicesState devices = ref.watch(devicesControllerProvider);
     final ApiDevice? device = devices.devices
         .where((ApiDevice d) => d.hardwareId == hardwareId)

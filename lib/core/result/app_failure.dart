@@ -184,6 +184,27 @@ enum BluetoothFailureReason {
   unknown,
 }
 
+/// The device picked as an OBD-II adapter is not one.
+///
+/// Its own type because the copy names the device: it was picked from a list of
+/// everything nearby, and that says which entry to rule out.
+class NotAnObdAdapterFailure extends AppFailure {
+  const NotAnObdAdapterFailure(
+    this.deviceName, {
+    super.cause,
+    super.stackTrace,
+  });
+
+  final String deviceName;
+
+  @override
+  String describe(AppStrings strings) =>
+      strings.pairingNotAnAdapter(deviceName);
+
+  @override
+  String toString() => 'NotAnObdAdapterFailure($deviceName)';
+}
+
 /// Perseus refused to pair a device because something already holds it.
 ///
 /// Its own type rather than a [ServerFailure] with a 409 in it, because the
