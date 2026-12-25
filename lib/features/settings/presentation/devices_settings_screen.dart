@@ -111,7 +111,10 @@ class _ObdCard extends ConsumerWidget {
       subtitle: vehicle.isPaired
           ? readySlotTitle(strings, vehicle)
           : strings.obdAdapterNotPaired,
-      value: strings.obdChannelsOnValue(selected.length, total),
+      // Beside "No adapter paired", a bare count reads as a count of devices.
+      value: vehicle.isPaired
+          ? strings.obdChannelsOnValue(selected.length, total)
+          : null,
       status: RlStatusDot(
         color: readySlotTone(context.palette, vehicle),
         pulsing: vehicle.isWorking,
