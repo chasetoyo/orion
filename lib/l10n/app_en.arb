@@ -437,7 +437,6 @@
   "sessionsPendingDiscard": "Discard",
 
   "timerReadyGps": "GPS",
-  "timerReadyVehicle": "Vehicle",
   "timerReadySection": "Device status",
   "timerReadyPhoneGps": "Phone GPS",
   "timerReadyNotPaired": "Not paired",
@@ -503,7 +502,7 @@
 
   "timerWarnTitle": "Start without your adapter?",
   "timerWarnPhoneGps": "GPS device isn't connected. Using phone GPS.",
-  "timerWarnNoVehicle": "Adapter isn't connected. Engine channels won't be recorded.",
+  "timerWarnNoVehicle": "OBD-II adapter isn't connected. Engine channels won't be recorded.",
   "timerWarnStartAnyway": "Start anyway",
   "timerWarnFix": "Check the adapter",
 

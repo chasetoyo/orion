@@ -973,9 +973,6 @@ class AppStringsEn extends AppStrings {
   String get timerReadyGps => 'GPS';
 
   @override
-  String get timerReadyVehicle => 'Vehicle';
-
-  @override
   String get timerReadySection => 'Device status';
 
   @override
@@ -1104,7 +1101,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerWarnNoVehicle =>
-      'Adapter isn\'t connected. Engine channels won\'t be recorded.';
+      'OBD-II adapter isn\'t connected. Engine channels won\'t be recorded.';
 
   @override
   String get timerWarnStartAnyway => 'Start anyway';

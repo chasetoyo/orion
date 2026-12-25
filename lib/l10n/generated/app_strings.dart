@@ -1789,12 +1789,6 @@ abstract class AppStrings {
   /// **'GPS'**
   String get timerReadyGps;
 
-  /// No description provided for @timerReadyVehicle.
-  ///
-  /// In en, this message translates to:
-  /// **'Vehicle'**
-  String get timerReadyVehicle;
-
   /// No description provided for @timerReadySection.
   ///
   /// In en, this message translates to:
@@ -2014,7 +2008,7 @@ abstract class AppStrings {
   /// No description provided for @timerWarnNoVehicle.
   ///
   /// In en, this message translates to:
-  /// **'Adapter isn\'t connected. Engine channels won\'t be recorded.'**
+  /// **'OBD-II adapter isn\'t connected. Engine channels won\'t be recorded.'**
   String get timerWarnNoVehicle;
 
   /// No description provided for @timerWarnStartAnyway.
