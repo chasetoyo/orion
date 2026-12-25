@@ -841,17 +841,11 @@ abstract class AppStrings {
   /// **'No sessions recorded on this track yet.'**
   String get trackSessionsEmpty;
 
-  /// No description provided for @trackSessionsShowAll.
+  /// No description provided for @trackSessionsShowMore.
   ///
   /// In en, this message translates to:
-  /// **'Show all {count}'**
-  String trackSessionsShowAll(int count);
-
-  /// No description provided for @trackSessionsShowLatest.
-  ///
-  /// In en, this message translates to:
-  /// **'Show only the latest'**
-  String get trackSessionsShowLatest;
+  /// **'Show more'**
+  String get trackSessionsShowMore;
 
   /// No description provided for @trackMapSelect.
   ///
@@ -4687,17 +4681,17 @@ abstract class AppStrings {
   /// **'Version and legal'**
   String get settingsAboutSubtitle;
 
-  /// No description provided for @settingsRecording.
+  /// No description provided for @settingsDevices.
   ///
   /// In en, this message translates to:
-  /// **'Recording'**
-  String get settingsRecording;
+  /// **'Devices'**
+  String get settingsDevices;
 
-  /// No description provided for @settingsRecordingSubtitle.
+  /// No description provided for @settingsDevicesSubtitle.
   ///
   /// In en, this message translates to:
   /// **'GPS and OBD-II'**
-  String get settingsRecordingSubtitle;
+  String get settingsDevicesSubtitle;
 
   /// No description provided for @settingsUnitsImperialName.
   ///
@@ -5322,24 +5316,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Direction'**
   String get trackStatDirection;
-
-  /// No description provided for @trackNoSessionsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No sessions yet'**
-  String get trackNoSessionsTitle;
-
-  /// No description provided for @trackNoSessionsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Record one here and this layout locks, so your lap times always mean the same thing.'**
-  String get trackNoSessionsBody;
-
-  /// No description provided for @trackStartTiming.
-  ///
-  /// In en, this message translates to:
-  /// **'Start timing'**
-  String get trackStartTiming;
 
   /// No description provided for @trackLockedTitle.
   ///

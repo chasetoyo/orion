@@ -167,7 +167,7 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     for (final String label in <String>[
       'Appearance',
-      'Recording',
+      'Devices',
       'Account',
       'About',
     ]) {
@@ -194,7 +194,7 @@ void main() {
     // Recording leads to the GPS and OBD hub.
     // Its link dots pulse for as long as they are on screen, so this page
     // never settles: advance by time instead.
-    await tester.tap(find.text('Recording'));
+    await tester.tap(find.text('Devices'));
     await tester.pump(const Duration(milliseconds: 600));
     await binding.takeScreenshot('menu_06_recording');
     expect(find.byType(DevicesSettingsScreen), findsOneWidget);

@@ -37,9 +37,9 @@ class SettingsScreen extends ConsumerWidget {
         onTap: () => navigator.push(AppearanceSettingsScreen.route()),
       ),
       RlNavCard(
-        title: strings.settingsRecording,
+        title: strings.settingsDevices,
         glyph: RlGlyphs.plug,
-        subtitle: strings.settingsRecordingSubtitle,
+        subtitle: strings.settingsDevicesSubtitle,
         onTap: () => navigator.push(DevicesSettingsScreen.route()),
       ),
       RlNavCard(

@@ -153,11 +153,7 @@
 
   "trackSessionsSection": "Sessions",
   "trackSessionsEmpty": "No sessions recorded on this track yet.",
-  "trackSessionsShowAll": "Show all {count}",
-  "@trackSessionsShowAll": {
-    "placeholders": { "count": { "type": "int" } }
-  },
-  "trackSessionsShowLatest": "Show only the latest",
+  "trackSessionsShowMore": "Show more",
   "trackMapSelect": "Use this layout",
   "trackMapDeselect": "Stop using",
   "trackMapOpenSemantics": "Preview {name} on the map",
@@ -1346,8 +1342,8 @@
   "settingsAppearanceSubtitle": "Theme and units",
   "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAboutSubtitle": "Version and legal",
-  "settingsRecording": "Recording",
-  "settingsRecordingSubtitle": "GPS and OBD-II",
+  "settingsDevices": "Devices",
+  "settingsDevicesSubtitle": "GPS and OBD-II",
 
   "settingsUnitsImperialName": "Imperial",
   "settingsUnitsImperialDetail": "mph, ft, lb",
@@ -1464,9 +1460,6 @@
   "trackStatSectors": "Sectors",
   "trackStatCorners": "Corners",
   "trackStatDirection": "Direction",
-  "trackNoSessionsTitle": "No sessions yet",
-  "trackNoSessionsBody": "Record one here and this layout locks, so your lap times always mean the same thing.",
-  "trackStartTiming": "Start timing",
   "trackLockedTitle": "This layout is locked",
   "trackLockedBody": "You have sessions on {layout}, and their lap times were measured against this outline. To change it, make a copy and edit that instead.",
   "@trackLockedBody": {"placeholders": {"layout": {"type": "String"}}},

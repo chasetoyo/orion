@@ -90,10 +90,12 @@ class SessionRow extends ConsumerWidget {
         highlightRadius: AppRadii.xl + 2,
         semanticLabel: trackName,
         child: Container(
-          constraints: const BoxConstraints(minHeight: _minHeight),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
+          // A flat row has no card to fill, and its text starts on the page
+          // edge like the heading above it.
+          constraints: BoxConstraints(minHeight: filled ? _minHeight : 0),
+          padding: EdgeInsets.symmetric(
+            horizontal: filled ? AppSpacing.md : AppSpacing.xs,
+            vertical: filled ? AppSpacing.sm : AppSpacing.md,
           ),
           decoration: filled
               ? BoxDecoration(
@@ -251,16 +253,10 @@ class SessionRow extends ConsumerWidget {
       if (!titleIsConfig && listing.configName != null) listing.configName!,
       // Non-breaking spaces so a wrapping subtitle never splits the date.
       if (listing.startedAt != null)
-        (grouping == SessionGrouping.date
-                ? DateFormatting.dayMonth(
-                    listing.startedAt!.toLocal(),
-                    strings.localeName,
-                  )
-                : DateFormatting.sessionDate(
-                    listing.startedAt!.toLocal(),
-                    strings.localeName,
-                  ))
-            .replaceAll(' ', '\u00a0'),
+        DateFormatting.sessionDate(
+          listing.startedAt!.toLocal(),
+          strings.localeName,
+        ).replaceAll(' ', '\u00a0'),
       if (listing is PendingSessionListing && _lapCount != null)
         strings.sessionsLapCount(_lapCount!),
     ];

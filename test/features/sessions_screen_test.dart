@@ -289,8 +289,7 @@ void main() {
 
       expect(find.byType(DriveRouteMark), findsOneWidget);
       expect(find.byType(TrackLayoutMark), findsNothing);
-      // The month heading carries the rest of the date.
-      expect(find.text('23\u00a0Dec'), findsOneWidget);
+      expect(find.text('23\u00a0Dec\u00a02026'), findsOneWidget);
     });
 
     testWidgets('the refresh arc opens below the search field', (

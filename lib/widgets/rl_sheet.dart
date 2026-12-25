@@ -93,6 +93,32 @@ class RlSheetSection extends StatelessWidget {
   }
 }
 
+/// The actions of an overflow menu: plain rows with a hairline between.
+///
+/// Not an [RlGroup]: a filled card on the sheet's own surface read as shading
+/// around each button. Undense, so the targets are as big as the page's rows.
+class RlSheetMenu extends StatelessWidget {
+  const RlSheetMenu({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return RlRowDensity(
+      dense: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (int i = 0; i < children.length; i++) ...<Widget>[
+            if (i > 0) Divider(height: 1, color: context.palette.hairline),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Standard chrome for sheet contents: grabber, title, optional body copy and
 /// a stacked action column.
 class RlSheet extends StatelessWidget {
