@@ -6,7 +6,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_glyph.dart';
-import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_nav_card.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
 import 'pairing_screen.dart';
@@ -44,21 +44,18 @@ class AddGpsDeviceScreen extends StatelessWidget {
             AppSpacing.xxl,
           ),
           children: <Widget>[
-            RlGroup(
-              children: <Widget>[
-                RlListRow(
-                  label: strings.devicesBrandRaceBox,
-                  subtitle: strings.devicesBrandRaceBoxModels,
-                  glyph: RlGlyphs.raceBox,
-                  onTap: () => _pair(context, ApiDeviceType.raceBoxMini),
-                ),
-                RlListRow(
-                  label: strings.devicesBrandDragy,
-                  subtitle: strings.devicesBrandDragyModels,
-                  glyph: RlGlyphs.raceBox,
-                  onTap: () => _pair(context, ApiDeviceType.dragy),
-                ),
-              ],
+            RlNavCard(
+              title: strings.devicesBrandRaceBox,
+              subtitle: strings.devicesBrandRaceBoxModels,
+              glyph: RlGlyphs.raceBox,
+              onTap: () => _pair(context, ApiDeviceType.raceBoxMini),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            RlNavCard(
+              title: strings.devicesBrandDragy,
+              subtitle: strings.devicesBrandDragyModels,
+              glyph: RlGlyphs.raceBox,
+              onTap: () => _pair(context, ApiDeviceType.dragy),
             ),
           ],
         ),

@@ -13,6 +13,7 @@ import 'package:orion/features/settings/presentation/gps_source_settings_screen.
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/widgets/rl_nav_card.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_track_store.dart';
@@ -56,6 +57,7 @@ void main() {
 
     expect(find.text('GPS'), findsOneWidget);
     expect(find.text('OBD-II'), findsOneWidget);
+    expect(find.byType(RlNavCard), findsNWidgets(2));
     // The switch that used to sit under them is gone: a driver cannot turn the
     // pre-start warning off any more, so there is nothing here to toggle.
     expect(find.byType(Switch), findsNothing);

@@ -126,41 +126,12 @@ void main() {
 
     expect(find.text('Chase Toyo'), findsOneWidget);
     expect(find.textContaining('chase@example.com'), findsNothing);
-    for (final String label in <String>[
-      'Profile',
-      'GPS',
-      'OBD-II',
-      'Leaderboard',
-      'Settings',
-      'Sign out',
-    ]) {
+    for (final String label in <String>['Profile', 'Settings', 'Sign out']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    expect(find.text('Coming soon'), findsOneWidget);
-
-    // Each device page opens on its own and comes back to the tab.
-    for (final (String label, Type screen) in <(String, Type)>[
-      ('GPS', GpsSourceSettingsScreen),
-      ('OBD-II', ObdScreen),
-    ]) {
-      await tester.tap(find.text(label));
-      // Not `pumpAndSettle`: the GPS page pulses its dot until there is a fix.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 900));
-      await tester.pump(const Duration(milliseconds: 900));
-      expect(find.byType(screen), findsOneWidget);
-      await tester.tap(find.byType(RlIconButton).first);
-      await tester.pump(const Duration(milliseconds: 900));
-      await tester.pumpAndSettle();
-      expect(find.byType(HomeShell), findsOneWidget);
-      await openDrawer(tester);
+    for (final String label in <String>['GPS', 'OBD-II', 'Leaderboard']) {
+      expect(find.text(label), findsNothing, reason: label);
     }
-
-    // Leaderboard is a placeholder: a tap changes nothing.
-    await tester.tap(find.text('Leaderboard'));
-    await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsOneWidget);
-    expect(find.byType(HomeShell), findsOneWidget);
 
     // The identity block is a second door to the profile.
     await tester.tap(find.text('Chase Toyo'));
@@ -227,6 +198,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await binding.takeScreenshot('menu_06_recording');
     expect(find.byType(DevicesSettingsScreen), findsOneWidget);
+
+    // Each device page opens on its own and comes back to the hub.
+    for (final (String label, Type screen) in <(String, Type)>[
+      ('GPS', GpsSourceSettingsScreen),
+      ('OBD-II', ObdScreen),
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.byType(screen), findsOneWidget);
+      await tester.tap(find.byType(RlIconButton).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.byType(DevicesSettingsScreen), findsOneWidget);
+    }
     await tester.tap(find.byType(RlIconButton).first);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();

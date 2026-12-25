@@ -253,9 +253,6 @@ class AppStringsEn extends AppStrings {
   String get menuSettings => 'Settings';
 
   @override
-  String get menuLeaderboard => 'Leaderboard';
-
-  @override
   String get menuSignedOutName => 'Your profile';
 
   @override
@@ -2292,9 +2289,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get analysisMenuTitle => 'Analysis';
-
-  @override
-  String get comingSoonLabel => 'Coming soon';
 
   @override
   String get sessionsEmptyAction => 'Start timing';

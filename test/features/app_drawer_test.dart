@@ -71,17 +71,12 @@ void main() {
     // The email is an account credential, not an identity: not in the menu.
     expect(find.textContaining('driver@example.com'), findsNothing);
     expect(find.textContaining('Signed in as'), findsNothing);
-    for (final String label in <String>[
-      'Profile',
-      'GPS',
-      'OBD-II',
-      'Leaderboard',
-      'Settings',
-      'Sign out',
-    ]) {
+    for (final String label in <String>['Profile', 'Settings', 'Sign out']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    expect(find.text('Coming soon'), findsOneWidget);
+    for (final String label in <String>['GPS', 'OBD-II', 'Leaderboard']) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
   });
 
   for (final String target in <String>['Profile', 'Dale Fisher']) {
@@ -100,20 +95,6 @@ void main() {
       expect(find.byType(ProfileScreen), findsOneWidget);
     });
   }
-
-  testWidgets('leaderboard is a placeholder and does nothing', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_host(<Object?>[_userJson(), _profileJson()]));
-    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Leaderboard'));
-    await tester.pumpAndSettle();
-
-    // The drawer is still open: nothing was pushed and nothing closed it.
-    expect(find.text('Settings'), findsOneWidget);
-  });
 
   testWidgets('falls back to the email before the profile arrives', (
     WidgetTester tester,

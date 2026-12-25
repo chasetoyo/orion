@@ -17,6 +17,8 @@ class RlNavCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.value,
+    this.status,
     super.key,
   });
 
@@ -24,6 +26,12 @@ class RlNavCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+
+  /// Right-aligned secondary text, e.g. a live reading.
+  final String? value;
+
+  /// A small mark before the chevron, e.g. a link dot.
+  final Widget? status;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +86,25 @@ class RlNavCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (value != null) ...<Widget>[
+              const SizedBox(width: AppSpacing.md),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: Text(
+                  value!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: context.typography.bodyMedium?.copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+              ),
+            ],
+            if (status != null) ...<Widget>[
+              const SizedBox(width: AppSpacing.md),
+              status!,
+            ],
             const SizedBox(width: AppSpacing.md),
             RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
           ],

@@ -15,16 +15,14 @@ import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../../widgets/rl_skeleton.dart';
 import '../../../auth/application/sign_out_controller.dart';
-import '../../../obd/presentation/obd_screen.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
-import '../../../settings/presentation/gps_source_settings_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
 
 /// The hamburger menu.
 ///
-/// Holds the destinations that don't earn a tab: profile, the GPS and OBD-II
-/// hardware, leaderboard, settings, and the account actions.
+/// Holds the destinations that don't earn a tab: profile, settings,
+/// and the account actions. GPS and OBD-II live under Settings, Recording.
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
@@ -86,23 +84,6 @@ class AppDrawer extends ConsumerWidget {
                     label: strings.menuProfile,
                     glyph: RlGlyphs.person,
                     onTap: () => _open(context, ProfileScreen.route()),
-                  ),
-                  RlListRow(
-                    label: strings.gpsSourceTitle,
-                    glyph: RlGlyphs.pin,
-                    onTap: () =>
-                        _open(context, GpsSourceSettingsScreen.route()),
-                  ),
-                  RlListRow(
-                    label: strings.obdTitle,
-                    glyph: RlGlyphs.car,
-                    onTap: () => _open(context, ObdScreen.route()),
-                  ),
-                  RlListRow(
-                    label: strings.menuLeaderboard,
-                    glyph: RlGlyphs.trophy,
-                    value: strings.comingSoonLabel,
-                    showChevron: false,
                   ),
                   RlListRow(
                     label: strings.menuSettings,

@@ -81,18 +81,18 @@ class _NoAdapter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
 
-    return Column(
-      children: <Widget>[
-        const Padding(
+    return CustomScrollView(
+      slivers: <Widget>[
+        const SliverPadding(
           padding: EdgeInsets.fromLTRB(
             AppSpacing.gutter,
             AppSpacing.section,
             AppSpacing.gutter,
             0,
           ),
-          child: DeviceQueueNotice(),
+          sliver: SliverToBoxAdapter(child: DeviceQueueNotice()),
         ),
-        Expanded(
+        RlSliverScreenCenter(
           child: RlEmptyState(
             icon: Icons.directions_car_rounded,
             title: strings.obdAdapterNotPaired,
