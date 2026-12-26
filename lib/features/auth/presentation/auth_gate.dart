@@ -5,7 +5,6 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
 import '../../shell/presentation/home_shell.dart';
-import '../../splash/splash_screen.dart';
 import 'sign_in_screen.dart';
 import 'verify_email_screen.dart';
 
@@ -47,7 +46,8 @@ class AuthGate extends ConsumerWidget {
     return AnimatedSwitcher(
       duration: AppDurations.standard,
       child: authState.when(
-        loading: () => const SplashScreen(key: ValueKey<String>('splash')),
+        // Never seen: the splash sits over the whole app until this resolves.
+        loading: () => const SizedBox.expand(key: ValueKey<String>('loading')),
         // A stream error means the identity provider itself is unreachable.
         // Falling back to sign-in gives the user something to act on; the
         // failure surfaces again, described, when they submit.

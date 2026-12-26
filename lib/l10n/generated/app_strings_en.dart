@@ -12,9 +12,6 @@ class AppStringsEn extends AppStrings {
   String get appName => 'Orion';
 
   @override
-  String get splashStarting => 'Starting up…';
-
-  @override
   String get actionCancel => 'Cancel';
 
   @override

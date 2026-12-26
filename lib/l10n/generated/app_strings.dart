@@ -97,12 +97,6 @@ abstract class AppStrings {
   /// **'Orion'**
   String get appName;
 
-  /// No description provided for @splashStarting.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting up…'**
-  String get splashStarting;
-
   /// No description provided for @actionCancel.
   ///
   /// In en, this message translates to:

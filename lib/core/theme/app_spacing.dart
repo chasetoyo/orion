@@ -91,5 +91,10 @@ abstract final class AppDurations {
   /// row 1 and the screen feels broken.
   static const Duration staggerCeiling = Duration(milliseconds: 220);
 
-  static const Duration splashHold = Duration(milliseconds: 900);
+  /// The splash: the logo assembling, one lap of the light while something is
+  /// still loading, and the app opening through the mark. The first and last
+  /// are waited on at every cold start, so together they stay near two seconds.
+  static const Duration splashAssemble = Duration(milliseconds: 1600);
+  static const Duration splashLap = Duration(milliseconds: 1200);
+  static const Duration splashOpen = Duration(milliseconds: 480);
 }

@@ -9,6 +9,7 @@ import 'package:orion/features/auth/application/email_verification_controller.da
 import 'package:orion/features/auth/presentation/sign_in_screen.dart';
 import 'package:orion/features/auth/presentation/verify_email_screen.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
+import 'package:orion/features/splash/splash_screen.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -46,7 +47,9 @@ Widget _app(FakeAuthService auth) {
 /// breathe for as long as it is open, by design, so the tree never goes quiet.
 Future<void> _pumpOntoVerify(WidgetTester tester) async {
   await tester.pump();
-  await tester.pump(const Duration(seconds: 1));
+  while (find.byType(SplashScreen).evaluate().isNotEmpty) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 void main() {
