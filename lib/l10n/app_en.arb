@@ -278,87 +278,76 @@
 
   "analysisTitle": "Coaching",
   "analysisAction": "Coaching",
-  "analysisRunTitle": "Analyse this session",
-  "analysisRunBody": "Orion compares each sector of this session against a reference lap and names the one thing worth changing in each.",
-  "analysisRun": "Analyse",
-  "analysisLoading": "Reading the session…",
-  "analysisEmptyTitle": "Nothing to analyse yet",
-  "analysisEmptyBody": "No completed laps with telemetry yet.",
-  "analysisSubjectLap": "Lap {number}, your quickest",
+  "analysisCardTitle": "What to change next",
+  "analysisCardBody": "Where your quickest lap lost time, and what to do about it.",
+  "analysisEmptyTitle": "Nothing to compare yet",
+  "analysisEmptyBody": "Coaching needs two clean laps with telemetry.",
+  "analysisSubjectLap": "On lap {number}, your quickest clean lap",
   "@analysisSubjectLap": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "analysisReferenceBest": "vs your best through each sector",
-  "analysisReferenceLap": "vs lap {number}",
-  "@analysisReferenceLap": {
-    "placeholders": { "number": { "type": "int" } }
-  },
   "analysisTotalOnPace": "On your best pace everywhere",
-  "analysisTotalBehind": "{delta} to find across the lap",
+  "analysisTotalBehind": "You can save {seconds}s",
   "@analysisTotalBehind": {
-    "placeholders": { "delta": { "type": "String" } }
+    "placeholders": { "seconds": { "type": "String" } }
+  },
+  "analysisTotalAhead": "{seconds}s quicker than lap {number}",
+  "@analysisTotalAhead": {
+    "placeholders": { "seconds": { "type": "String" }, "number": { "type": "int" } }
+  },
+  "analysisBiggestLoss": "{place} · Biggest loss",
+  "@analysisBiggestLoss": {
+    "placeholders": { "place": { "type": "String" } }
+  },
+  "analysisMapLabel": "Track map of where this lap lost and gained time",
+  "analysisMapLost": "Time lost (thicker = more)",
+  "analysisMapGained": "Time gained",
+  "analysisSpeedChart": "Speed on lap {lap} against lap {reference}",
+  "@analysisSpeedChart": {
+    "placeholders": { "lap": { "type": "int" }, "reference": { "type": "int" } }
   },
   "analysisSector": "Sector {number}",
   "@analysisSector": {
     "placeholders": { "number": { "type": "int" } }
   },
+  "analysisPart": "Part {number}",
+  "@analysisPart": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "analysisOnPace": "On pace",
   "analysisChangeReference": "Compare against",
   "analysisReferenceSheetTitle": "Compare against",
+  "analysisReferenceBest": "Best sectors",
   "analysisReferenceNone": "Your best through each sector",
-  "analysisFactorBraking": "Braking",
-  "analysisFactorCornering": "Cornering",
-  "analysisFactorExit": "Exit",
-  "analysisFactorConsistency": "Consistency",
-  "analysisFactorLine": "Line",
-  "analysisBrakingBehind": "You're carrying less brake into this one: {yours}g against {reference}g. Brake later and harder, then release earlier.",
-  "analysisBrakingAhead": "Braking is doing its job here, at {yours}g.",
-  "@analysisBrakingBehind": {
-    "placeholders": {
-      "yours": { "type": "String" },
-      "reference": { "type": "String" }
-    }
+  "analysisPhaseEntry": "Entry",
+  "analysisPhaseMiddle": "Middle",
+  "analysisPhaseExit": "Exit",
+  "analysisYourBraking": "Your hardest braking",
+  "analysisYourLowestSpeed": "Your lowest speed",
+  "analysisYourExitSpeed": "Your exit speed",
+  "analysisOnLap": "On lap {number}",
+  "@analysisOnLap": {
+    "placeholders": { "number": { "type": "int" } }
   },
-  "@analysisBrakingAhead": {
-    "placeholders": { "yours": { "type": "String" } }
+  "analysisShowData": "Show speed data",
+  "analysisHideData": "Hide speed data",
+  "analysisChartHint": "Drag across the chart to compare speeds.",
+  "analysisTimeByPhase": "Time against lap {number}",
+  "@analysisTimeByPhase": {
+    "placeholders": { "number": { "type": "int" } }
   },
-  "analysisCorneringBehind": "You slowed to {yours} where your best held {reference}. Carry more speed through the middle.",
-  "analysisCorneringAhead": "Mid-corner speed is holding up at {yours}.",
-  "@analysisCorneringBehind": {
-    "placeholders": {
-      "yours": { "type": "String" },
-      "reference": { "type": "String" }
-    }
-  },
-  "@analysisCorneringAhead": {
-    "placeholders": { "yours": { "type": "String" } }
-  },
-  "analysisExitBehind": "You left this one at {yours} against {reference}. Get back to power sooner.",
-  "analysisExitAhead": "Exit speed is strong at {yours}.",
-  "@analysisExitBehind": {
-    "placeholders": {
-      "yours": { "type": "String" },
-      "reference": { "type": "String" }
-    }
-  },
-  "@analysisExitAhead": {
-    "placeholders": { "yours": { "type": "String" } }
-  },
-  "analysisConsistencyBehind": "Your times through here vary by {yours}. Repeat the same lap before chasing a faster one.",
-  "analysisConsistencyAhead": "You repeat this one well, {yours} spread.",
-  "@analysisConsistencyBehind": {
-    "placeholders": { "yours": { "type": "String" } }
-  },
-  "@analysisConsistencyAhead": {
-    "placeholders": { "yours": { "type": "String" } }
-  },
-  "analysisLineBehind": "Your line runs {yours} off the reference through here.",
-  "analysisLineAhead": "The line matches the reference within {yours}.",
-  "@analysisLineBehind": {
-    "placeholders": { "yours": { "type": "String" } }
-  },
-  "@analysisLineAhead": {
-    "placeholders": { "yours": { "type": "String" } }
-  },
+  "analysisTipBrakeHarder": "Brake harder on the way in",
+  "analysisTipBrakeLater": "Try braking later",
+  "analysisWhyBrakeLater": "You brake just as hard on your quicker pass, but get through the entry sooner.",
+  "analysisTipBrakeLess": "Brake less on the way in",
+  "analysisWhyBrakeLess": "Your quicker pass went in without hard braking.",
+  "analysisTipSpeedIn": "Carry more speed in",
+  "analysisWhySpeedIn": "No hard braking here. The time is in your entry speed.",
+  "analysisTipSpeedMiddle": "Carry more speed through the middle",
+  "analysisTipSmootherMiddle": "Spend less time at your slowest",
+  "analysisWhySmootherMiddle": "Your lowest speed is the same. You stay near it for longer.",
+  "analysisTipPower": "Get on the power sooner",
+  "analysisWhyPowerEarlier": "Your exit speed is the same. You reach it later.",
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
   "lapPlaybackGap": "Gap",
@@ -862,10 +851,10 @@
   "scoreLowConfidence": "Low confidence",
   "scoreOutOfHundred": "/100",
   "scoresInfoBody": "What each score measures.",
-  "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.",
+  "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a clean lap from an earlier session here first.",
   "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
-  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.",
-  "scoresInfoExecutionBody": "How much of your own best driving you put on a single lap. 10 means your best lap matches your best sectors combined.",
+  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly.",
+  "scoresInfoExecutionBody": "How much of your own best driving you put on a single lap.",
   "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
 
   "scoreReasonNoLaps": "Not applicable to a free drive",
@@ -920,18 +909,6 @@
   "opportunitiesBestOnLap": "best on lap {number}",
   "@opportunitiesBestOnLap": {
     "placeholders": { "number": { "type": "int" } }
-  },
-  "summaryCoachingBestOnLap": "Best on lap {number}, over {count, plural, =1{1 clean lap} other{{count} clean laps}}",
-  "@summaryCoachingBestOnLap": {
-    "placeholders": { "number": { "type": "int" }, "count": { "type": "int" } }
-  },
-  "summaryCoachingBacking": "Over {count, plural, =1{1 clean lap} other{{count} clean laps}}",
-  "@summaryCoachingBacking": {
-    "placeholders": { "count": { "type": "int" } }
-  },
-  "summaryCoachingGap": "+{seconds}s",
-  "@summaryCoachingGap": {
-    "placeholders": { "seconds": { "type": "String" } }
   },
   "lapQualityClean": "Clean",
   "lapQualityOut": "Out lap",
@@ -1059,12 +1036,27 @@
   "ggEmptyBody": "Not enough accelerometer data.",
   "ggPeakG": "Peak",
   "ggRoundness": "Roundness",
-  "ggWeakest": "Least grip used: {direction, select, brake{braking} brakeLeft{braking + left} brakeRight{braking + right} left{left} other{right}}",
-  "@ggWeakest": {
+  "ggHowToRead": "A longer wedge means you used more grip in that direction.",
+  "ggTapHint": "Tap a wedge for its numbers.",
+  "ggDirection": "{direction, select, power{Accelerating} powerLeft{Accelerating + left} powerRight{Accelerating + right} brake{Braking} brakeLeft{Braking + left} brakeRight{Braking + right} left{Left} other{Right}}",
+  "@ggDirection": {
     "placeholders": {
       "direction": { "type": "String", "example": "brakeLeft" }
     }
   },
+  "ggOfPeak": "{percent}% of your peak",
+  "@ggOfPeak": {
+    "placeholders": { "percent": { "type": "int", "example": "52" } }
+  },
+  "ggTimeShare": "{percent}% of driving time",
+  "@ggTimeShare": {
+    "placeholders": { "percent": { "type": "int", "example": "8" } }
+  },
+  "ggNoteWeakest": "Your least used grip.",
+  "ggNoteEngine": "Usually limited by engine power, not grip.",
+  "ggNoteNearPeak": "Close to your peak.",
+  "ggNoteRoom": "Some grip left here.",
+  "ggNoteNoData": "Too little driving in this direction to measure.",
   "ggAlignedConfidence": "Axes aligned to the car ({percent}% fit).",
   "@ggAlignedConfidence": {
     "placeholders": { "percent": { "type": "String" } }
@@ -1100,20 +1092,12 @@
   },
   "summaryDriverScore": "Driver score",
   "summaryLapTimes": "Lap times",
-  "summaryCoaching": "Coaching",
   "summaryBestLapTitle": "Best lap",
   "summaryBestLapOnLap": "Best lap · Lap {number}",
   "@summaryBestLapOnLap": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "summaryAllTimeBest": "All-time best",
   "summarySeeAll": "See all",
-  "summaryCoachingHeadline": "{seconds}s to find across the lap",
-  "@summaryCoachingHeadline": {
-    "description": "Sum of the time available in every ranked segment, in seconds.",
-    "placeholders": { "seconds": { "type": "String" } }
-  },
-  "summaryCoachingBasis": "Against your own best through each segment",
   "summaryMoreOptions": "More options",
   "summaryExport": "Export data",
   "summaryDelete": "Delete session",
@@ -1138,7 +1122,7 @@
   "scoreTraitControl": "smooth",
   "scoreTraitExecution": "assembled",
   "scoreTraitImprovement": "improving",
-  "scoreNotePaceOff": "Best lap is {percent} off the track reference.",
+  "scoreNotePaceOff": "Best lap is {percent} off your best before this session.",
   "@scoreNotePaceOff": {
     "placeholders": {
       "percent": {
@@ -1146,7 +1130,7 @@
       }
     }
   },
-  "scoreNotePaceUnder": "Best lap is {percent} under the track reference.",
+  "scoreNotePaceUnder": "Best lap is {percent} under your best before this session.",
   "@scoreNotePaceUnder": {
     "placeholders": {
       "percent": {
@@ -1198,7 +1182,7 @@
   },
   "scorePaceBestLaps": "Best laps",
   "scorePaceThisSession": "This session",
-  "scorePaceTrackReference": "Track reference",
+  "scorePacePreviousBest": "Best before this session",
   "scoreChartLapTime": "Lap time",
   "scoreChartLap": "LAP",
   "scoreChartLapNumber": "Lap {number}",
@@ -1235,23 +1219,8 @@
   "scoreExecutionChart": "Best lap and best sectors",
   "scoreExecutionBestLap": "Best clean lap",
   "scoreExecutionBestSectors": "Best sectors combined",
-  "scoreExecutionLost": "Where it is lost",
-  "scoreExecutionRowBest": "Best {time} on lap {lap}",
-  "@scoreExecutionRowBest": {
-    "placeholders": {
-      "time": { "type": "String", "example": "21.07" },
-      "lap": { "type": "int", "example": "6" }
-    }
-  },
+  "scoreExecutionLost": "Where time was lost",
   "scoreExecutionOnBest": "On best",
-  "scoreExecutionBasisSplits": "{count, plural, =1{1 clean lap} other{{count} clean laps}} · Your sector lines",
-  "@scoreExecutionBasisSplits": {
-    "placeholders": { "count": { "type": "int", "example": "8" } }
-  },
-  "scoreExecutionBasisCorners": "{count, plural, =1{1 clean lap} other{{count} clean laps}} · Derived from corners",
-  "@scoreExecutionBasisCorners": {
-    "placeholders": { "count": { "type": "int", "example": "8" } }
-  },
   "scoreLeastConsistent": "Least consistent",
   "scoreNoLaps": "Not enough clean laps to chart.",
   "scorePaceChart": "Best lap by session",
@@ -1260,7 +1229,7 @@
   "scoreLegendSession": "Session",
   "scoreLegendAllTimeBest": "All-time best",
   "scorePaceChartFootnote": "Fastest lap of each session. Out lap and in lap are not included.",
-  "scorePaceReferenceLine": "Track reference {time}",
+  "scorePaceReferenceLine": "Best before this session {time}",
   "@scorePaceReferenceLine": {
     "placeholders": {
       "time": { "type": "String", "example": "1:40.88" }
@@ -1294,24 +1263,10 @@
   },
   "scoreLeastConsistentNoSplits": "No splits or corners recorded for this layout.",
   "scoreLeastConsistentTooFew": "Needs a few clean laps with sector times.",
-  "scoreControlBreakdown": "Breakdown",
-  "scoreNoteControlCircle": "Peak {g}g · {percent}% of the circle",
-  "@scoreNoteControlCircle": {
-    "placeholders": {
-      "g": { "type": "String", "example": "1.24" },
-      "percent": { "type": "String", "example": "28" }
-    }
-  },
-  "scoreGgRing": "{g}g",
-  "@scoreGgRing": {
-    "placeholders": {
-      "g": { "type": "String", "example": "0.5" }
-    }
-  },
-  "scoreGgAccel": "ACCEL",
-  "scoreGgBrake": "BRAKE",
-  "scoreGgLeft": "L",
-  "scoreGgRight": "R",
+  "scoreGgAccel": "Accelerating",
+  "scoreGgBrake": "Braking",
+  "scoreGgLeft": "Left",
+  "scoreGgRight": "Right",
   "scoreGgDiagramLabel": "Grip used in each direction, peak {g}g",
   "@scoreGgDiagramLabel": {
     "placeholders": {
@@ -1319,8 +1274,6 @@
     }
   },
   "scoreGgDiagramLabelNoPeak": "Grip used in each direction",
-  "scoreControlUsingCar": "Using the car",
-  "scoreControlUsingCarNote": "How much of the available grip you reached.",
   "scoreControlSmoothness": "Smoothness",
   "scoreControlSmoothnessNote": "How gently load goes on. Low values can contribute to increased tire wear.",
   "scoreDrilldownOpen": "{score}, {value}. Open details",

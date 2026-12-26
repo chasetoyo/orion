@@ -49,4 +49,23 @@ void main() {
     expect(weakestGrip(gg(weak, aligned: false)), isNull);
     expect(weakestGrip(gg(weak, peakG: 0)), isNull);
   });
+
+  test('a tap names the direction it points in', () {
+    expect(directionAtOffset(0, -10), GripDirection.power);
+    expect(directionAtOffset(10, 0), GripDirection.right);
+    expect(directionAtOffset(0, 10), GripDirection.brake);
+    expect(directionAtOffset(-10, 10), GripDirection.brakeLeft);
+    expect(directionAtOffset(-10, -10), GripDirection.powerLeft);
+  });
+
+  test('time shares cover the whole session', () {
+    expect(
+      timeShareByDirection(gg((_) => 1).sectors),
+      List<double>.filled(8, 0.125),
+    );
+    expect(
+      timeShareByDirection(const <ApiGgSector>[]),
+      List<double>.filled(8, 0),
+    );
+  });
 }

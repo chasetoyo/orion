@@ -175,7 +175,7 @@ class _BestLaps extends StatelessWidget {
         ),
       if (reference != null && reference != allTime)
         DrilldownFigureRow(
-          label: strings.scorePaceTrackReference,
+          label: strings.scorePacePreviousBest,
           aside: against(reference),
           value: time(reference),
         ),

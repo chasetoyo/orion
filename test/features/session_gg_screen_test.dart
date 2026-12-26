@@ -48,7 +48,9 @@ void main() {
 
     expect(find.byType(GgPlot), findsOneWidget);
     expect(find.text('Axes aligned to the car (78% fit).'), findsOneWidget);
-    expect(find.text('Least grip used: braking + left'), findsOneWidget);
+    // Opens on the weakest direction.
+    await tester.scrollUntilVisible(find.text('Your least used grip.'), 200);
+    expect(find.text('Braking + left'), findsOneWidget);
 
     // The plot is square and takes the width, so the figures under it start
     // below the fold on a phone-sized viewport.
@@ -71,7 +73,10 @@ void main() {
     expect(find.byType(GgPlot), findsOneWidget);
     expect(find.textContaining('Axes aligned to the car'), findsNothing);
     // The directions aren't the car's, so none can be named.
-    expect(find.textContaining('Least grip used'), findsNothing);
+    expect(find.textContaining('Tap a wedge'), findsNothing);
+    await tester.tap(find.byType(GgPlot));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('of driving time'), findsNothing);
   });
 
   testWidgets('an envelope without a peak shows no peak rather than 0.00g', (

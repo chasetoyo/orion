@@ -2,28 +2,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/units/lap_time.dart';
-import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_list_row.dart';
-import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../../widgets/rl_score_chip.dart';
 import '../application/sector_analysis.dart';
-import '../application/session_analysis_controller.dart';
+import '../application/session_analysis_providers.dart';
 import 'widgets/analysis_reference_sheet.dart';
+import 'widgets/sector_loss_map.dart';
 import 'widgets/sector_verdict_card.dart';
 
-/// Per-sector coaching for one session: what each sector cost against a
-/// reference, and the one change worth making in each.
-///
-/// The analysis is not run on open: it waits for the driver to ask.
+/// Per-sector coaching for one session: what each sector of the quickest lap
+/// cost, and the one change worth making there.
 class SessionAnalysisScreen extends ConsumerWidget {
   const SessionAnalysisScreen({required this.sessionId, super.key});
 
@@ -38,160 +35,127 @@ class SessionAnalysisScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final SessionAnalysisState state =
-        ref.watch(sessionAnalysisControllerProvider(sessionId)).valueOrNull ??
-        const SessionAnalysisState();
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.analysisTitle, showBackButton: true),
-      body: _Body(sessionId: sessionId, state: state),
-    );
-  }
-}
-
-class _Body extends ConsumerWidget {
-  const _Body({required this.sessionId, required this.state});
-
-  final String sessionId;
-  final SessionAnalysisState state;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final SessionAnalysisController controller = ref.read(
-      sessionAnalysisControllerProvider(sessionId).notifier,
-    );
-
-    if (state.isLoading) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.gutter),
-          child: Text(
-            strings.analysisLoading,
-            style: context.typography.bodyMedium?.copyWith(
-              color: context.palette.inkMuted,
+      body: ref
+          .watch(sessionAnalysisProvider(sessionId))
+          .when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (Object error, StackTrace _) => RlEmptyState(
+              glyph: RlGlyphs.cloudOff,
+              title: strings.errorTitle,
+              message: error is AppFailure
+                  ? error.describe(strings)
+                  : strings.errorUnknown,
             ),
-            textAlign: TextAlign.center,
+            data: (SessionAnalysis? analysis) => analysis == null
+                ? RlEmptyState(
+                    glyph: RlGlyphs.trend,
+                    title: strings.analysisEmptyTitle,
+                    message: strings.analysisEmptyBody,
+                  )
+                : _Body(sessionId: sessionId, analysis: analysis),
           ),
-        ),
-      );
-    }
-
-    final SessionAnalysis? analysis = state.analysis;
-    if (analysis == null) {
-      return _Intro(
-        failure: state.failure?.describe(strings),
-        // A finished run with nothing in it is a different message from one
-        // that was never started, and neither is an error.
-        hasRun: state.hasRun,
-        onRun: controller.run,
-      );
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.gutter,
-        AppSpacing.md,
-        AppSpacing.gutter,
-        AppSpacing.xxxl,
-      ),
-      children: <Widget>[
-        _Header(sessionId: sessionId, analysis: analysis),
-        const SizedBox(height: AppSpacing.lg),
-        for (final SectorVerdict sector in analysis.sectors) ...<Widget>[
-          SectorVerdictCard(sector: sector),
-          const SizedBox(height: AppSpacing.md),
-        ],
-      ],
     );
   }
 }
 
-/// The pre-run state, and the resting place for a failure.
-class _Intro extends StatelessWidget {
-  const _Intro({
-    required this.failure,
-    required this.hasRun,
-    required this.onRun,
-  });
-
-  final String? failure;
-  final bool hasRun;
-  final Future<void> Function() onRun;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-
-    if (hasRun) {
-      return RlEmptyState(
-        icon: Icons.insights_outlined,
-        title: strings.analysisEmptyTitle,
-        message: strings.analysisEmptyBody,
-      );
-    }
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.gutter),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              strings.analysisRunTitle,
-              style: context.typography.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              strings.analysisRunBody,
-              style: context.typography.bodyMedium?.copyWith(
-                color: context.palette.inkMuted,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            if (failure != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.lg),
-              RlNotice(message: failure!),
-            ],
-            const SizedBox(height: AppSpacing.xl),
-            RlButton(label: strings.analysisRun, onPressed: onRun),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Which lap is being read, against what, and the total on the table.
-class _Header extends ConsumerWidget {
-  const _Header({required this.sessionId, required this.analysis});
+class _Body extends StatefulWidget {
+  const _Body({required this.sessionId, required this.analysis});
 
   final String sessionId;
   final SessionAnalysis analysis;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  /// One per sector index, so a tap on the map can find its card.
+  final Map<int, GlobalKey> _cards = <int, GlobalKey>{};
+
+  void _showCard(SectorVerdict sector) {
+    final BuildContext? card = _cards[sector.index]?.currentContext;
+    if (card == null) return;
+    Scrollable.ensureVisible(
+      card,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : AppDurations.entrance,
+      curve: AppCurves.enter,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final SessionAnalysis analysis = widget.analysis;
+    final int losing = analysis.sectors
+        .where((SectorVerdict s) => s.focus != null)
+        .length;
+
+    // Not a lazy list: the map scrolls to cards that are still off screen.
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.xl,
+        AppSpacing.page,
+        AppSpacing.xxl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _Header(analysis: analysis),
+          const SizedBox(height: AppSpacing.lg),
+          SectorLossMap(sectors: analysis.sectors, onSectorTap: _showCard),
+          const SizedBox(height: AppSpacing.md),
+          for (final (int i, SectorVerdict sector) in analysis.sectors.indexed)
+            Padding(
+              key: _cards.putIfAbsent(sector.index, GlobalKey.new),
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: SectorVerdictCard(
+                sector: sector,
+                lapNumber: analysis.lapNumber,
+                isDerived: analysis.isDerivedSectors,
+                // Sorted by loss, so the first is the one to work on.
+                isBiggestLoss: i == 0 && losing > 1,
+              ),
+            ),
+          _CompareRow(sessionId: widget.sessionId, analysis: analysis),
+        ],
+      ),
+    );
+  }
+}
+
+/// The total on the table, and which lap it is read from.
+class _Header extends StatelessWidget {
+  const _Header({required this.analysis});
+
+  final SessionAnalysis analysis;
+
+  @override
+  Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final int delta = analysis.deltaMs;
+    final int? referenceLap = analysis.referenceLapNumber;
+    final String seconds = (delta.abs() / 1000).toStringAsFixed(2);
+    final bool isBehind = delta >= SectorVerdict.onPaceMs;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          delta <= 0
-              ? strings.analysisTotalOnPace
-              : strings.analysisTotalBehind(
-                  LapTime.fromMilliseconds(
-                    delta,
-                  ).deltaLabel(const LapTime.zero()),
-                ),
+          isBehind
+              ? strings.analysisTotalBehind(seconds)
+              : referenceLap != null
+              ? strings.analysisTotalAhead(seconds, referenceLap)
+              : strings.analysisTotalOnPace,
           style: AppTypography.numeric(
-            size: 22,
-            color: delta <= 0 ? palette.success : palette.ink,
-          ),
+            size: 28,
+            color: isBehind ? palette.ink : palette.success,
+          ).copyWith(letterSpacing: -0.6),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
@@ -200,29 +164,31 @@ class _Header extends ConsumerWidget {
             color: palette.inkMuted,
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        RlListRow(
-          label: strings.analysisChangeReference,
-          value: analysis.referenceLapNumber == null
-              ? strings.analysisReferenceBest
-              : strings.analysisReferenceLap(analysis.referenceLapNumber!),
-          onTap: () => showAnalysisReferenceSheet(
-            context: context,
-            sessionId: sessionId,
-            lapNumbers: analysis.lapNumbers,
-          ),
-        ),
       ],
     );
   }
 }
 
-/// A sector's headline score, shared by the card and any future roll-up.
-class SectorScoreChip extends StatelessWidget {
-  const SectorScoreChip({required this.score, super.key});
+class _CompareRow extends StatelessWidget {
+  const _CompareRow({required this.sessionId, required this.analysis});
 
-  final double score;
+  final String sessionId;
+  final SessionAnalysis analysis;
 
   @override
-  Widget build(BuildContext context) => RlScoreChip(score: score);
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    return RlListRow(
+      label: strings.analysisChangeReference,
+      value: switch (analysis.referenceLapNumber) {
+        null => strings.analysisReferenceBest,
+        final int lap => strings.sessionSummaryLapNumber(lap),
+      },
+      onTap: () => showAnalysisReferenceSheet(
+        context: context,
+        sessionId: sessionId,
+        lapNumbers: analysis.lapNumbers,
+      ),
+    );
+  }
 }

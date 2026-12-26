@@ -19,6 +19,7 @@ import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_nav_card.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
@@ -34,7 +35,7 @@ import '../application/session_removal_controller.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
 import 'lap_times_screen.dart';
-import 'widgets/coaching_teaser.dart';
+import 'session_analysis_screen.dart';
 import 'widgets/drive_route_mark.dart';
 import 'widgets/free_drive_card.dart';
 import 'widgets/lap_gap_chart.dart';
@@ -227,7 +228,17 @@ class _SummaryBody extends ConsumerWidget {
                 // Each section brings its own gap, so one that has
                 // nothing to show leaves no hole behind it.
                 _LapTimesSection(sessionId: sessionId),
-                CoachingTeaser(sessionId: sessionId),
+                const SizedBox(height: AppSpacing.xxl),
+                SummarySectionHeader(title: strings.analysisTitle),
+                const SizedBox(height: AppSpacing.sm),
+                RlNavCard(
+                  glyph: RlGlyphs.trend,
+                  title: strings.analysisCardTitle,
+                  subtitle: strings.analysisCardBody,
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(SessionAnalysisScreen.route(sessionId)),
+                ),
               ],
             ],
           ),
@@ -657,8 +668,8 @@ class _BestLapCard extends ConsumerWidget {
           const <StoredLap>[],
     ).best;
     // A scaled reference came from another car, so it is not a lap this
-    // driver has set here and does not belong under "all-time best".
-    final LapTime? allTime =
+    // driver has set here and does not belong under "best before this session".
+    final LapTime? previousBest =
         summary.paceReferenceSource == PaceReferenceSource.personalBestVehicle
         ? summary.paceReference
         : null;
@@ -697,11 +708,11 @@ class _BestLapCard extends ConsumerWidget {
                 ).copyWith(height: 1, letterSpacing: -1),
               ),
               const SizedBox(height: AppSpacing.lg - _GapRow.inset),
-              if (allTime != null)
+              if (previousBest != null)
                 _GapRow(
-                  label: strings.summaryAllTimeBest,
-                  time: allTime,
-                  gapMs: best.differenceTo(allTime),
+                  label: strings.scorePacePreviousBest,
+                  time: previousBest,
+                  gapMs: best.differenceTo(previousBest),
                   last: false,
                 ),
               // Always shown: a dash says the server had no optimal lap, where a

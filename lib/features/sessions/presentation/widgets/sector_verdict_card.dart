@@ -1,214 +1,382 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
+import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../widgets/rl_score_chip.dart';
+import '../../../../widgets/rl_glyph.dart';
+import '../../../../widgets/rl_pressable.dart';
+import '../../../settings/application/units_controller.dart';
+import '../../application/score_notes.dart';
 import '../../application/sector_analysis.dart';
+import 'sector_speed_chart.dart';
 
-/// One sector: what it cost, what each factor scored, and the one line of
-/// coaching that follows from the weakest of them.
+/// One sector: the time it cost, the change to make and the measurement behind
+/// it. The speed chart and the split by phase open on a tap, so the advice can
+/// be read without them. A sector on pace is only its name and that fact.
 class SectorVerdictCard extends StatelessWidget {
-  const SectorVerdictCard({required this.sector, super.key});
+  const SectorVerdictCard({
+    required this.sector,
+    required this.lapNumber,
+    required this.isDerived,
+    this.isBiggestLoss = false,
+    super.key,
+  });
 
   final SectorVerdict sector;
+
+  /// The analysed lap.
+  final int lapNumber;
+
+  /// A third of the lap rather than a timing sector, and not called one.
+  final bool isDerived;
+
+  /// Marks the sector with the most time in it.
+  final bool isBiggestLoss;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final SectorFactorScore? weakest = sector.weakest;
+    final PhaseVerdict? focus = sector.focus;
+    final int number = sector.index + 1;
+    final String place = isDerived
+        ? strings.analysisPart(number)
+        : strings.analysisSector(number);
+    final bool isAhead = sector.deltaMs <= -SectorVerdict.onPaceMs;
 
-    return DecoratedBox(
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
-        border: Border.all(color: palette.hairline),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    strings.analysisSector(sector.index + 1),
-                    style: context.typography.titleSmall,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  isBiggestLoss ? strings.analysisBiggestLoss(place) : place,
+                  style: context.typography.bodyMedium?.copyWith(
+                    color: palette.inkMuted,
                   ),
                 ),
-                Text(
-                  sector.duration.label,
-                  style: AppTypography.numeric(size: 16, color: palette.ink),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                RlScoreChip(score: sector.score),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            _Delta(deltaMs: sector.deltaMs),
-            const SizedBox(height: AppSpacing.md),
-            for (final SectorFactorScore factor in sector.factors)
-              _FactorRow(
-                factor: factor,
-                // The weakest factor is what the coaching line below is
-                // about, so it is picked out rather than left to be found.
-                isFocus: factor.factor == weakest?.factor,
               ),
-            if (weakest != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(width: AppSpacing.md),
               Text(
-                _coaching(strings, weakest),
-                style: context.typography.bodyMedium?.copyWith(
-                  color: palette.ink,
+                focus == null && !isAhead
+                    ? strings.analysisOnPace
+                    : _seconds(strings, sector.deltaMs),
+                style: AppTypography.numeric(
+                  size: 18,
+                  color: focus != null
+                      ? palette.danger
+                      : isAhead
+                      ? palette.success
+                      : palette.inkMuted,
+                  weight: FontWeight.w600,
                 ),
               ),
             ],
+          ),
+          if (focus != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              _action(strings, focus.tip),
+              style: context.typography.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _Evidence(phase: focus, referenceLap: sector.referenceLapNumber),
+            const SizedBox(height: AppSpacing.sm),
+            _SpeedData(sector: sector, focus: focus, lapNumber: lapNumber),
           ],
-        ),
+        ],
       ),
     );
   }
 
-  /// The coaching sentence for a factor, keyed on whether it is costing time.
-  ///
-  /// Copy lives in the ARB and is chosen here rather than in the analysis
-  /// layer, which deals in numbers and must not carry English.
-  static String _coaching(AppStrings strings, SectorFactorScore factor) {
-    final bool behind = factor.hasDelta ? factor.deltaMs > 0 : factor.score < 8;
-    final String yours = _value(factor, factor.yours);
-    final String reference = _value(factor, factor.reference);
-
-    return switch (factor.factor) {
-      SectorFactor.braking =>
-        behind
-            ? strings.analysisBrakingBehind(yours, reference)
-            : strings.analysisBrakingAhead(yours),
-      SectorFactor.cornering =>
-        behind
-            ? strings.analysisCorneringBehind(yours, reference)
-            : strings.analysisCorneringAhead(yours),
-      SectorFactor.exit =>
-        behind
-            ? strings.analysisExitBehind(yours, reference)
-            : strings.analysisExitAhead(yours),
-      SectorFactor.consistency =>
-        behind
-            ? strings.analysisConsistencyBehind(yours)
-            : strings.analysisConsistencyAhead(yours),
-      SectorFactor.line =>
-        behind
-            ? strings.analysisLineBehind(yours)
-            : strings.analysisLineAhead(yours),
-    };
-  }
-
-  /// A factor's measurement, in the unit that factor is measured in.
-  static String _value(SectorFactorScore factor, double value) {
-    return switch (factor.factor) {
-      SectorFactor.braking => value.toStringAsFixed(2),
-      SectorFactor.cornering || SectorFactor.exit => '${value.round()} mph',
-      SectorFactor.consistency => '${value.toStringAsFixed(1)}%',
-      SectorFactor.line => '${value.toStringAsFixed(1)}m',
-    };
-  }
+  static String _action(AppStrings strings, SectorTip tip) => switch (tip) {
+    SectorTip.brakeHarder => strings.analysisTipBrakeHarder,
+    SectorTip.brakeLater => strings.analysisTipBrakeLater,
+    SectorTip.brakeLess => strings.analysisTipBrakeLess,
+    SectorTip.carrySpeedIn => strings.analysisTipSpeedIn,
+    SectorTip.carrySpeedMiddle => strings.analysisTipSpeedMiddle,
+    SectorTip.smootherMiddle => strings.analysisTipSmootherMiddle,
+    SectorTip.powerSooner || SectorTip.powerEarlier => strings.analysisTipPower,
+  };
 }
 
-class _Delta extends StatelessWidget {
-  const _Delta({required this.deltaMs});
+/// Why the tip was chosen: the two measurements side by side, or a sentence
+/// when they match and the time went elsewhere.
+class _Evidence extends ConsumerWidget {
+  const _Evidence({required this.phase, required this.referenceLap});
 
-  final int deltaMs;
+  final PhaseVerdict phase;
+  final int referenceLap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final UnitSystem units = ref.watch(unitsProvider);
+    String g(double value) => strings.cornerGForce(value.toStringAsFixed(2));
+    String speed(double mph) => Speed.fromMph(mph).label(units, strings);
+
+    return switch (phase.tip) {
+      SectorTip.brakeHarder => _figures(strings.analysisYourBraking, g),
+      SectorTip.carrySpeedMiddle => _figures(
+        strings.analysisYourLowestSpeed,
+        speed,
+      ),
+      SectorTip.powerSooner => _figures(strings.analysisYourExitSpeed, speed),
+      SectorTip.brakeLater => _Sentence(strings.analysisWhyBrakeLater),
+      SectorTip.brakeLess => _Sentence(strings.analysisWhyBrakeLess),
+      SectorTip.carrySpeedIn => _Sentence(strings.analysisWhySpeedIn),
+      SectorTip.smootherMiddle => _Sentence(strings.analysisWhySmootherMiddle),
+      SectorTip.powerEarlier => _Sentence(strings.analysisWhyPowerEarlier),
+    };
+  }
+
+  Widget _figures(String label, String Function(double value) format) =>
+      _Figures(
+        label: label,
+        yours: format(phase.yours),
+        reference: format(phase.reference),
+        referenceLap: referenceLap,
+      );
+}
+
+class _Sentence extends StatelessWidget {
+  const _Sentence(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: context.typography.bodyLarge?.copyWith(
+      color: context.palette.inkMuted,
+    ),
+  );
+}
+
+class _Figures extends StatelessWidget {
+  const _Figures({
+    required this.label,
+    required this.yours,
+    required this.reference,
+    required this.referenceLap,
+  });
+
+  final String label;
+  final String yours;
+  final String reference;
+  final int referenceLap;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Expanded(
+        child: _Figure(value: yours, label: label),
+      ),
+      const SizedBox(width: AppSpacing.lg),
+      Expanded(
+        child: _Figure(
+          value: reference,
+          label: context.strings.analysisOnLap(referenceLap),
+        ),
+      ),
+    ],
+  );
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure({required this.value, required this.label});
+
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    return Text(
-      LapTime.fromMilliseconds(deltaMs).deltaLabel(const LapTime.zero()),
-      style: AppTypography.numeric(
-        size: 14,
-        color: deltaMs > 0 ? palette.danger : palette.success,
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            value,
+            style: AppTypography.numeric(
+              size: 24,
+              color: palette.ink,
+              weight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            label,
+            style: context.typography.bodyMedium?.copyWith(
+              color: palette.inkMuted,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _FactorRow extends StatelessWidget {
-  const _FactorRow({required this.factor, required this.isFocus});
+/// The chart and the split by phase, closed until asked for.
+class _SpeedData extends StatefulWidget {
+  const _SpeedData({
+    required this.sector,
+    required this.focus,
+    required this.lapNumber,
+  });
 
-  final SectorFactorScore factor;
+  final SectorVerdict sector;
+  final PhaseVerdict focus;
+  final int lapNumber;
+
+  @override
+  State<_SpeedData> createState() => _SpeedDataState();
+}
+
+class _SpeedDataState extends State<_SpeedData> {
+  bool _isOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final TextStyle? note = context.typography.bodyMedium?.copyWith(
+      color: palette.inkMuted,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Semantics(
+          expanded: _isOpen,
+          child: RlPressable(
+            onPressed: () => setState(() => _isOpen = !_isOpen),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      _isOpen
+                          ? strings.analysisHideData
+                          : strings.analysisShowData,
+                      style: context.typography.labelLarge?.copyWith(
+                        color: palette.accent,
+                      ),
+                    ),
+                  ),
+                  RotatedBox(
+                    quarterTurns: _isOpen ? 3 : 1,
+                    child: RlGlyph(
+                      RlGlyphs.chevronRight,
+                      size: 18,
+                      color: palette.accent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppDurations.quick,
+          curve: AppCurves.standard,
+          alignment: Alignment.topCenter,
+          child: !_isOpen
+              ? const SizedBox(width: double.infinity)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(strings.analysisChartHint, style: note),
+                    const SizedBox(height: AppSpacing.md),
+                    SectorSpeedChart(
+                      sector: widget.sector,
+                      lapNumber: widget.lapNumber,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      strings.analysisTimeByPhase(
+                        widget.sector.referenceLapNumber,
+                      ),
+                      style: note,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    // One third each, under the third of the chart it measures.
+                    Row(
+                      children: <Widget>[
+                        for (final PhaseVerdict phase in widget.sector.phases)
+                          Expanded(
+                            child: _Phase(
+                              phase: phase,
+                              isFocus: phase == widget.focus,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+String _seconds(AppStrings strings, int milliseconds) =>
+    strings.scoreSignedSeconds(
+      // Shown to a hundredth, so anything smaller would print as "−0.00".
+      ScoreNotes.signedSeconds(milliseconds.abs() < 5 ? 0 : milliseconds),
+    );
+
+/// One phase's share of the sector's time. The three add up to the sector.
+class _Phase extends StatelessWidget {
+  const _Phase({required this.phase, required this.isFocus});
+
+  final PhaseVerdict phase;
   final bool isFocus;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
+    return MergeSemantics(
+      child: Column(
         children: <Widget>[
-          Expanded(
-            child: Text(
-              _label(strings, factor.factor),
-              style: context.typography.bodyMedium?.copyWith(
-                color: isFocus ? palette.ink : palette.inkMuted,
-                fontWeight: isFocus ? FontWeight.w600 : null,
-              ),
+          Text(
+            switch (phase.phase) {
+              SectorPhase.entry => strings.analysisPhaseEntry,
+              SectorPhase.middle => strings.analysisPhaseMiddle,
+              SectorPhase.exit => strings.analysisPhaseExit,
+            },
+            style: context.typography.bodyMedium?.copyWith(
+              color: palette.inkMuted,
             ),
           ),
-          if (factor.hasDelta)
-            Text(
-              LapTime.fromMilliseconds(
-                factor.deltaMs,
-              ).deltaLabel(const LapTime.zero()),
-              style: AppTypography.numeric(
-                size: 13,
-                color: factor.deltaMs > 0 ? palette.danger : palette.inkFaint,
-              ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            _seconds(strings, phase.deltaMs),
+            style: AppTypography.numeric(
+              size: 17,
+              color: isFocus ? palette.danger : palette.inkMuted,
+              weight: isFocus ? FontWeight.w700 : FontWeight.w500,
             ),
-          const SizedBox(width: AppSpacing.md),
-          SizedBox(width: 92, child: _ScoreBar(score: factor.score)),
-        ],
-      ),
-    );
-  }
-
-  static String _label(AppStrings strings, SectorFactor factor) {
-    return switch (factor) {
-      SectorFactor.braking => strings.analysisFactorBraking,
-      SectorFactor.cornering => strings.analysisFactorCornering,
-      SectorFactor.exit => strings.analysisFactorExit,
-      SectorFactor.consistency => strings.analysisFactorConsistency,
-      SectorFactor.line => strings.analysisFactorLine,
-    };
-  }
-}
-
-/// A factor's score as a filled track — comparable down the column at a
-/// glance in a way five separate numbers are not.
-class _ScoreBar extends StatelessWidget {
-  const _ScoreBar({required this.score});
-
-  final double score;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final Color tone = RlScoreChip.tone(palette, score);
-
-    return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
-      child: Stack(
-        children: <Widget>[
-          Container(height: 6, color: palette.hairline),
-          FractionallySizedBox(
-            widthFactor: (score / 10).clamp(0, 1),
-            child: Container(height: 6, color: tone),
           ),
         ],
       ),

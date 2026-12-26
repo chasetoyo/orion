@@ -13,8 +13,8 @@ import '../../application/session_insights_providers.dart';
 import '../widgets/gg_plot.dart';
 import 'drilldown_parts.dart';
 
-/// The friction circle the score was read from, then the score's two halves
-/// as the scorer computed them.
+/// The friction circle the score was read from, then how smoothly the car was
+/// loaded, as the scorer computed it.
 class ControlDrilldown extends ConsumerWidget {
   const ControlDrilldown({
     required this.sessionId,
@@ -31,7 +31,6 @@ class ControlDrilldown extends ConsumerWidget {
     final ApiSessionGg? gg = ref
         .watch(sessionGgProvider(sessionId))
         .valueOrNull;
-    final double? grip = summary.controlGripScore;
     final double? smooth = summary.controlSmoothScore;
 
     return Column(
@@ -49,78 +48,50 @@ class ControlDrilldown extends ConsumerWidget {
               children: <Widget>[GgPlot(gg: gg, peakG: summary.peakG)],
             ),
           ),
-        // Sessions scored before Perseus sent the halves have only the total;
-        // nothing here splits it.
-        if (grip != null && smooth != null)
+        // Sessions scored before Perseus sent the halves have only the total.
+        if (smooth != null)
           DrilldownSection(
-            title: strings.scoreControlBreakdown,
-            child: Column(
-              children: <Widget>[
-                _Part(
-                  label: strings.scoreControlUsingCar,
-                  value: grip,
-                  note: strings.scoreControlUsingCarNote,
-                ),
-                _Part(
-                  label: strings.scoreControlSmoothness,
-                  value: smooth,
-                  note: strings.scoreControlSmoothnessNote,
-                ),
-              ],
-            ),
+            title: strings.scoreControlSmoothness,
+            child: _Smoothness(value: smooth),
           ),
       ],
     );
   }
 }
 
-class _Part extends StatelessWidget {
-  const _Part({required this.label, required this.value, required this.note});
+class _Smoothness extends StatelessWidget {
+  const _Smoothness({required this.value});
 
-  final String label;
   final double value;
-  final String note;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: palette.hairline)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: <Widget>[
-              Expanded(
-                child: Text(label, style: DrilldownText.rowLabel(context)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(child: DrilldownBar(value: value, thickness: 4)),
+            const SizedBox(width: AppSpacing.md),
+            Text(
+              '${ScoreScale.shown(value)}',
+              style: AppTypography.numeric(
+                size: 20,
+                color: palette.ink,
+                weight: FontWeight.w600,
               ),
-              Text(
-                '${ScoreScale.shown(value)}',
-                style: AppTypography.numeric(
-                  size: 20,
-                  color: palette.ink,
-                  weight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          DrilldownBar(value: value, thickness: 4),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            note,
-            style: context.typography.labelMedium?.copyWith(
-              fontWeight: FontWeight.w400,
-              color: palette.inkMuted,
             ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          context.strings.scoreControlSmoothnessNote,
+          style: context.typography.bodyMedium?.copyWith(
+            color: palette.inkMuted,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
