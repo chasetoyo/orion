@@ -77,15 +77,6 @@ class _GgPlotState extends State<GgPlot> {
 
     return Column(
       children: <Widget>[
-        Text(
-          selected == null
-              ? strings.ggHowToRead
-              : '${strings.ggHowToRead} ${strings.ggTapHint}',
-          style: context.typography.bodyMedium?.copyWith(
-            color: palette.inkMuted,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _maxSize),
           child: AspectRatio(
@@ -110,7 +101,6 @@ class _GgPlotState extends State<GgPlot> {
             direction: selected,
             g: reached[selected.index],
             peakG: peak,
-            timeShare: timeShareByDirection(gg.sectors)[selected.index],
             isWeakest: selected == weakest,
           ),
         ],
@@ -200,7 +190,6 @@ class _Readout extends StatelessWidget {
     required this.direction,
     required this.g,
     required this.peakG,
-    required this.timeShare,
     required this.isWeakest,
   });
 
@@ -209,7 +198,6 @@ class _Readout extends StatelessWidget {
   /// Zero when the server had too few samples this way to set a limit.
   final double g;
   final double? peakG;
-  final double timeShare;
   final bool isWeakest;
 
   @override
@@ -228,9 +216,6 @@ class _Readout extends StatelessWidget {
       final double of =>
         of >= 0.8 ? strings.ggNoteNearPeak : strings.ggNoteRoom,
     };
-    final TextStyle? muted = context.typography.bodyMedium?.copyWith(
-      color: palette.inkMuted,
-    );
 
     return Semantics(
       container: true,
@@ -266,21 +251,12 @@ class _Readout extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              <String>[
-                if (ofPeak != null && g > 0)
-                  strings.ggOfPeak((ofPeak * 100).round()),
-                strings.ggTimeShare((timeShare * 100).round()),
-              ].join(' · '),
-              style: muted,
-            ),
             if (note != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 note,
                 style: context.typography.bodyMedium?.copyWith(
-                  color: palette.ink,
+                  color: palette.inkMuted,
                 ),
               ),
             ],

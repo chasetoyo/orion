@@ -39,22 +39,6 @@ List<double> gripByDirection(List<ApiGgSector> sectors) {
   return reached;
 }
 
-/// How much of the measured driving fell in each direction, 0–1, indexed by
-/// [GripDirection].
-List<double> timeShareByDirection(List<ApiGgSector> sectors) {
-  final List<double> share = List<double>.filled(
-    GripDirection.values.length,
-    0,
-  );
-  int total = 0;
-  for (final ApiGgSector sector in sectors) {
-    total += sector.sampleCount;
-    share[_directionAt(sector.angleRad).index] += sector.sampleCount;
-  }
-  if (total == 0) return share;
-  return <double>[for (final double samples in share) samples / total];
-}
-
 /// The direction a tap landed in, [dx] right and [dy] down of the centre.
 GripDirection directionAtOffset(double dx, double dy) =>
     _directionAt(math.atan2(dx, -dy));

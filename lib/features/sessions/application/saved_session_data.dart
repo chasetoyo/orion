@@ -69,14 +69,6 @@ final SavedPiece<ApiSessionGg> ggPiece = SavedPiece<ApiSessionGg>(
   _object(ApiSessionGg.fromJson),
 );
 
-final SavedPiece<ApiSessionCorners> cornersPiece =
-    SavedPiece<ApiSessionCorners>(
-      'corners',
-      (SessionsApi api, String id, BodySink onBody) =>
-          api.corners(id, onBody: onBody),
-      _object(ApiSessionCorners.fromJson),
-    );
-
 final SavedPiece<ApiSessionSegments> segmentsPiece =
     SavedPiece<ApiSessionSegments>(
       'segments',
@@ -198,7 +190,6 @@ class SavedSessionData {
               routePiece
             else ...<SavedPiece<Object?>>[
               ggPiece,
-              cornersPiece,
               segmentsPiece,
               opportunitiesPiece,
             ],

@@ -308,7 +308,7 @@ first (`features/sessions/application/saved_session_data.dart`).
 
 * **Only opened sessions are downloaded.** The exceptions are the route on a
   free drive's list row, and the laps and telemetry of a session a driver picks
-  a ghost lap from.
+  comparison lap from, plus the laps of the session holding their best there.
 * A saved answer is current while the session's `computed_at` is the one it was
   saved under. An outdated one is still shown until its replacement arrives.
 * A new per-session endpoint gets a `SavedPiece`, and a line in

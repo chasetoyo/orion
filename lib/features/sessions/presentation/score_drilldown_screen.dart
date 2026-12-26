@@ -149,13 +149,16 @@ class _Body extends ConsumerWidget {
             ),
             SessionScore.overall => const SizedBox.shrink(),
           },
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          ScoreDisplay.infoBody(score, strings),
-          style: context.typography.bodyMedium?.copyWith(
-            color: context.palette.inkMuted,
+        // Control names its two halves above, which says the same thing.
+        if (score != SessionScore.control) ...<Widget>[
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            ScoreDisplay.infoBody(score, strings),
+            style: context.typography.bodyMedium?.copyWith(
+              color: context.palette.inkMuted,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

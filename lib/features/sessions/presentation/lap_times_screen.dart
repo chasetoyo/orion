@@ -16,9 +16,8 @@ import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
 import 'widgets/lap_quality_sheet.dart';
 import 'widgets/lap_splits_table.dart';
-import 'widgets/lap_times_menu.dart';
 
-/// Every lap of a session, split by segment, and the way into comparing two.
+/// Every lap of a session, split by segment.
 class LapTimesScreen extends ConsumerWidget {
   const LapTimesScreen({required this.sessionId, super.key});
 
@@ -38,16 +37,7 @@ class LapTimesScreen extends ConsumerWidget {
     );
 
     return RlScaffold(
-      appBar: RlAppBar(
-        title: strings.lapTimesTitle,
-        showBackButton: true,
-        actions: <Widget>[
-          LapTimesMenu(
-            sessionId: sessionId,
-            laps: laps.valueOrNull ?? const <StoredLap>[],
-          ),
-        ],
-      ),
+      appBar: RlAppBar(title: strings.lapTimesTitle, showBackButton: true),
       body: laps.when(
         loading: () => const SizedBox.shrink(),
         error: (Object error, StackTrace _) => RlEmptyState(
@@ -55,7 +45,11 @@ class LapTimesScreen extends ConsumerWidget {
           title: strings.errorTitle,
           message: strings.errorUnknown,
         ),
-        data: (List<StoredLap> value) {
+        data: (List<StoredLap> all) {
+          final List<StoredLap> value = <StoredLap>[
+            for (final StoredLap lap in all)
+              if (lap.isRaced) lap,
+          ];
           if (value.isEmpty) {
             return RlEmptyState(
               glyph: RlGlyphs.laps,
@@ -93,6 +87,7 @@ class _Laps extends ConsumerWidget {
         LapSplitsTable(
           laps: laps,
           segments: segments.valueOrNull,
+          optimal: ref.watch(sessionOptimalLapProvider(sessionId)),
           onTapLap: (StoredLap lap) => _actionFor(context, lap),
         ),
         // Said about the track, since nothing went wrong.
@@ -111,9 +106,8 @@ class _Laps extends ConsumerWidget {
   }
 
   /// A clean lap plays back; any other explains its verdict.
-  VoidCallback? _actionFor(BuildContext context, StoredLap lap) {
+  VoidCallback _actionFor(BuildContext context, StoredLap lap) {
     if (!lap.quality.isClean) return () => showLapQualitySheet(context, lap);
-    if (!lap.isClosed) return null;
     return () => Navigator.of(context).push(
       LapPlaybackScreen.route(sessionId: sessionId, lapNumber: lap.lapNumber),
     );

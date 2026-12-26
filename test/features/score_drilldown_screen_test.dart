@@ -127,17 +127,14 @@ void main() {
 
     expect(find.text('Pace'), findsOneWidget);
     expect(find.text('64'), findsOneWidget);
-    expect(
-      find.text('Best lap is 0.6% off your best before this session.'),
-      findsOne,
-    );
+    expect(find.text('Best lap is 0.6% off your previous best.'), findsOne);
     expect(find.text('Best lap by session'), findsOneWidget);
     // Opens on this session's own dot, wherever it falls in the run.
     final ScoreDotChart chart = tester.widget(find.byType(ScoreDotChart));
     expect(chart.initialIndex, 1);
     expect(chart.referenceMs, 87_900);
 
-    await tester.scrollUntilVisible(find.text('Best before this session'), 200);
+    await tester.scrollUntilVisible(find.text('Previous best'), 200);
     // Both signed against the all-time best, which is this session's lap.
     expect(find.text('−0.51s'), findsOneWidget);
     expect(find.text('All-time best'), findsWidgets);
@@ -231,9 +228,12 @@ void main() {
       routes: <String, Object?>{'/analysis/gg': ggJson()},
     );
 
-    // The same figure the Grip screen shows, never the one with gravity in it:
-    // once in the caption, once in the legend.
-    expect(find.text('Peak 1.18g'), findsNWidgets(2));
+    // Both halves of the score are in view before any scrolling.
+    expect(find.text('62').hitTestable(), findsOneWidget);
+    expect(find.text('82').hitTestable(), findsOneWidget);
+    expect(find.text('Smoothness').hitTestable(), findsOneWidget);
+    // The same figure the Grip screen shows, never the one with gravity in it.
+    expect(find.text('Peak 1.18g'), findsOneWidget);
     expect(find.textContaining('1.32g'), findsNothing);
 
     final Finder circle = find.descendant(
@@ -247,11 +247,6 @@ void main() {
     await tester.scrollUntilVisible(find.text('Close to your peak.'), 100);
     expect(find.text('Right'), findsOneWidget);
     expect(find.text('1.02g'), findsOneWidget);
-    expect(find.text('86% of your peak · 13% of driving time'), findsOneWidget);
-
-    await tester.scrollUntilVisible(find.text('Smoothness'), 200);
-    expect(find.text('Using the car'), findsNothing);
-    expect(find.text('82'), findsOneWidget);
   });
 
   testWidgets('execution ranks the sectors on one zero-based scale', (
@@ -375,8 +370,7 @@ void main() {
     expect(find.text('Smoothness'), findsNothing);
     await tester.drag(find.byType(ListView), const Offset(0, 2000));
     await tester.pumpAndSettle();
-    // The caption falls back to the peak alone; the legend repeats it.
-    expect(find.text('Peak 1.18g'), findsNWidgets(2));
+    expect(find.text('Peak 1.18g'), findsOneWidget);
   });
 
   for (final (double ggPeak, Matcher legend) in <(double, Matcher)>[

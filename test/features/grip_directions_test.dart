@@ -57,15 +57,4 @@ void main() {
     expect(directionAtOffset(-10, 10), GripDirection.brakeLeft);
     expect(directionAtOffset(-10, -10), GripDirection.powerLeft);
   });
-
-  test('time shares cover the whole session', () {
-    expect(
-      timeShareByDirection(gg((_) => 1).sectors),
-      List<double>.filled(8, 0.125),
-    );
-    expect(
-      timeShareByDirection(const <ApiGgSector>[]),
-      List<double>.filled(8, 0),
-    );
-  });
 }

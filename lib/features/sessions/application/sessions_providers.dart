@@ -25,13 +25,8 @@ import 'session_listing.dart';
 typedef LapKey = ({String sessionId, int lapNumber});
 
 /// The derived, playback-facing view of one lap: how each mini-sector
-/// compares to the driver's own best, where those mini-sectors fall in
-/// elapsed time, and the running time gap that comparison implies.
-typedef LapPlaybackAnalysis = ({
-  List<MiniSectorTone> tones,
-  List<int> deltasMs,
-  List<double> boundaryTimes,
-});
+/// compares to the driver's own best.
+typedef LapPlaybackAnalysis = ({List<MiniSectorTone> tones});
 
 /// Everything stored locally, re-emitting on every catalog change.
 final StreamProvider<List<StoredSession>> storedSessionsProvider =
@@ -438,10 +433,5 @@ lapPlaybackAnalysisProvider = FutureProvider.autoDispose
 
       return (
         tones: LapAnalysis.miniSectorTones(current: current, otherLaps: others),
-        deltasMs: LapAnalysis.miniSectorDeltasMs(
-          current: current,
-          otherLaps: others,
-        ),
-        boundaryTimes: LapAnalysis.miniSectorBoundaryTimes(currentSamples),
       );
     }, name: 'lapPlaybackAnalysis');

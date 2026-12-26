@@ -680,9 +680,6 @@ class AppStringsEn extends AppStrings {
   String get analysisTitle => 'Coaching';
 
   @override
-  String get analysisAction => 'Coaching';
-
-  @override
   String get analysisCardTitle => 'What to change next';
 
   @override
@@ -869,60 +866,42 @@ class AppStringsEn extends AppStrings {
   String get playbackWindowLabel => 'Graph zoom';
 
   @override
-  String get ghostTitle => 'Ghost lap';
+  String get compareAction => 'Compare';
 
   @override
-  String get ghostMessage => 'Race this lap against another.';
-
-  @override
-  String get ghostOff => 'Turn off ghost';
-
-  @override
-  String get ghostThisSession => 'This session';
-
-  @override
-  String get ghostOtherSessions => 'Other sessions at this layout';
-
-  @override
-  String get ghostNoLaps => 'No other timed laps.';
-
-  @override
-  String get ghostUnavailable => 'Couldn\'t load that lap.';
-
-  @override
-  String ghostGap(String lap) {
-    return 'Gap to $lap';
+  String compareVs(String lap) {
+    return 'vs $lap';
   }
+
+  @override
+  String get compareTitle => 'Compare with';
+
+  @override
+  String get compareOff => 'Stop comparing';
+
+  @override
+  String get compareThisSession => 'This session';
+
+  @override
+  String get comparePersonalBest => 'Personal best';
+
+  @override
+  String get compareNoLaps => 'No other timed laps.';
+
+  @override
+  String get compareUnavailable => 'Couldn\'t load that lap.';
+
+  @override
+  String get lapPlaybackPrevious => 'Previous lap';
+
+  @override
+  String get lapPlaybackNext => 'Next lap';
 
   @override
   String get playbackMapToggle => 'Map';
 
   @override
   String get playbackFollowToggle => 'Follow the car';
-
-  @override
-  String lapPlaybackMiniSector(int number, int total) {
-    return 'Section $number of $total';
-  }
-
-  @override
-  String get lapPlaybackMiniSectorBest => 'Session best';
-
-  @override
-  String get lapPlaybackMiniSectorFaster => 'Faster than session best';
-
-  @override
-  String lapPlaybackMiniSectorBestBy(String gap) {
-    return 'Session best by ${gap}s';
-  }
-
-  @override
-  String lapPlaybackMiniSectorSlower(String gap) {
-    return '${gap}s off session best';
-  }
-
-  @override
-  String get lapPlaybackMiniSectorLevel => 'Level with session best';
 
   @override
   String get playbackMapRecentre => 'Frame the route again';
@@ -1981,39 +1960,6 @@ class AppStringsEn extends AppStrings {
   String get unitKilometresShort => 'km';
 
   @override
-  String get opportunitiesSection => 'Where the time is';
-
-  @override
-  String get opportunitiesEmptyBody =>
-      'No splits or corners recorded for this layout.';
-
-  @override
-  String opportunitiesSegment(int number) {
-    return 'Segment $number';
-  }
-
-  @override
-  String opportunitiesAvailable(String seconds) {
-    return '${seconds}s available';
-  }
-
-  @override
-  String opportunitiesBacking(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count clean laps',
-      one: '1 clean lap',
-    );
-    return 'over $_temp0';
-  }
-
-  @override
-  String opportunitiesBestOnLap(int number) {
-    return 'best on lap $number';
-  }
-
-  @override
   String get lapQualityClean => 'Clean';
 
   @override
@@ -2062,73 +2008,6 @@ class AppStringsEn extends AppStrings {
   String get lapQualityUnclassifiedBody => 'Not judged yet.';
 
   @override
-  String get deltaTitle => 'Lap comparison';
-
-  @override
-  String get deltaAction => 'Compare';
-
-  @override
-  String deltaLapLabel(int number) {
-    return 'Lap $number';
-  }
-
-  @override
-  String get deltaAgainstSessionBest => 'vs session best';
-
-  @override
-  String get deltaAgainstPersonalBest => 'vs your personal best';
-
-  @override
-  String deltaAgainstLap(int number) {
-    return 'vs lap $number';
-  }
-
-  @override
-  String get deltaReferenceSheetTitle => 'Compare against';
-
-  @override
-  String get deltaReferenceSessionBest => 'Session best';
-
-  @override
-  String get deltaReferenceSessionBestDetail =>
-      'The quickest clean lap of this session';
-
-  @override
-  String get deltaReferencePersonalBest => 'Your personal best';
-
-  @override
-  String get deltaReferencePersonalBestDetail =>
-      'Your record at this layout, whichever session set it';
-
-  @override
-  String get deltaReferenceFromOtherSession =>
-      'This reference comes from an earlier session.';
-
-  @override
-  String get deltaAxisDistance => 'Distance';
-
-  @override
-  String deltaAhead(String delta) {
-    return '${delta}s ahead';
-  }
-
-  @override
-  String deltaBehind(String delta) {
-    return '${delta}s behind';
-  }
-
-  @override
-  String get deltaLevel => 'Dead level';
-
-  @override
-  String get deltaMapTitle => 'Driving lines';
-
-  @override
-  String deltaReadoutAt(String distance) {
-    return 'at $distance';
-  }
-
-  @override
   String get analysisNoRacingLine =>
       'Lap comparison isn\'t available at this track yet. This layout has no racing line, so two laps can\'t be lined up against each other.';
 
@@ -2144,150 +2023,13 @@ class AppStringsEn extends AppStrings {
       'This analysis isn\'t available on the server yet.';
 
   @override
-  String get analysisEmptyHere => 'Not available at this track';
-
-  @override
-  String get cornersTitle => 'Corners';
-
-  @override
-  String get cornersAction => 'Corners';
-
-  @override
-  String get cornerLapsSection => 'Laps';
-
-  @override
-  String get cornersEmptyTitle => 'Not available at this track';
-
-  @override
-  String get cornersEmptyBody => 'No corners recorded for this layout.';
-
-  @override
-  String cornerLabel(int number) {
-    return 'Corner $number';
-  }
-
-  @override
-  String cornerDeficit(String speed) {
-    return '$speed down';
-  }
-
-  @override
-  String get cornerOnPace => 'At your best here';
-
-  @override
-  String get cornerApexBest => 'Best apex';
-
-  @override
-  String get cornerApexMedian => 'Typical apex';
-
-  @override
-  String get cornerBrakePoint => 'Brake point';
-
-  @override
-  String get cornerBrakePointBest => 'Best lap';
-
-  @override
-  String get cornerBrakePointMedian => 'Typical';
-
-  @override
-  String cornerBrakePointLater(String distance) {
-    return '$distance later on your best lap';
-  }
-
-  @override
-  String cornerBrakePointEarlier(String distance) {
-    return '$distance earlier on your best lap';
-  }
-
-  @override
-  String get cornerBrakePointSame => 'Same brake point on both';
-
-  @override
-  String get cornerBrakePointUnknown => 'No braking detected here';
-
-  @override
-  String cornerApexEarly(String distance) {
-    return 'You reach minimum speed $distance before the apex. That\'s turning in early.';
-  }
-
-  @override
-  String cornerApexLate(String distance) {
-    return 'You reach minimum speed $distance past the apex.';
-  }
-
-  @override
-  String get cornerApexOnPoint => 'You reach minimum speed right at the apex.';
-
-  @override
-  String get cornerApexYours => 'Your apex';
-
-  @override
-  String get cornerApexConfig => 'The layout\'s apex';
-
-  @override
-  String get cornerEntrySpeed => 'Entry';
-
-  @override
-  String get cornerExitSpeed => 'Exit';
-
-  @override
-  String get cornerMinSpeed => 'Apex';
-
-  @override
   String cornerGForce(String value) {
     return '${value}g';
   }
 
   @override
-  String cornerLapsMeasured(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count clean laps',
-      one: '1 clean lap',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get segmentsTitle => 'Segments';
-
-  @override
-  String get segmentsEmptyTitle => 'Not available at this track';
-
-  @override
   String get segmentsEmptyBody =>
       'No splits or corners recorded for this layout.';
-
-  @override
-  String segmentsLapLabel(int number) {
-    return 'Lap $number';
-  }
-
-  @override
-  String get ggTitle => 'Grip';
-
-  @override
-  String get ggAction => 'Grip';
-
-  @override
-  String get ggEmptyTitle => 'No cornering data';
-
-  @override
-  String get ggEmptyBody => 'Not enough accelerometer data.';
-
-  @override
-  String get ggPeakG => 'Peak';
-
-  @override
-  String get ggRoundness => 'Roundness';
-
-  @override
-  String get ggHowToRead =>
-      'A longer wedge means you used more grip in that direction.';
-
-  @override
-  String get ggTapHint => 'Tap a wedge for its numbers.';
 
   @override
   String ggDirection(String direction) {
@@ -2305,16 +2047,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String ggOfPeak(int percent) {
-    return '$percent% of your peak';
-  }
-
-  @override
-  String ggTimeShare(int percent) {
-    return '$percent% of driving time';
-  }
-
-  @override
   String get ggNoteWeakest => 'Your least used grip.';
 
   @override
@@ -2328,33 +2060,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get ggNoteNoData => 'Too little driving in this direction to measure.';
-
-  @override
-  String ggAlignedConfidence(String percent) {
-    return 'Axes aligned to the car ($percent% fit).';
-  }
-
-  @override
-  String get traceTitle => 'Track map';
-
-  @override
-  String get traceAction => 'Track map';
-
-  @override
-  String get traceChannelSpeed => 'Speed';
-
-  @override
-  String get traceChannelLatG => 'Lateral G';
-
-  @override
-  String get traceEmptyTitle => 'No trace to draw';
-
-  @override
-  String get traceEmptyBody =>
-      'This session has no positioned samples for that channel.';
-
-  @override
-  String get analysisMenuTitle => 'Analysis';
 
   @override
   String get sessionsEmptyAction => 'Start timing';
@@ -2448,22 +2153,17 @@ class AppStringsEn extends AppStrings {
 
   @override
   String scoreNotePaceOff(String percent) {
-    return 'Best lap is $percent off your best before this session.';
+    return 'Best lap is $percent off your previous best.';
   }
 
   @override
   String scoreNotePaceUnder(String percent) {
-    return 'Best lap is $percent under your best before this session.';
+    return 'Best lap is $percent under your previous best.';
   }
 
   @override
   String scoreNoteConsistency(String spread, String mean) {
     return '±${spread}s around $mean';
-  }
-
-  @override
-  String scoreNoteControl(String g) {
-    return 'Peak ${g}g';
   }
 
   @override
@@ -2486,7 +2186,7 @@ class AppStringsEn extends AppStrings {
   String get scorePaceThisSession => 'This session';
 
   @override
-  String get scorePacePreviousBest => 'Best before this session';
+  String get scorePacePreviousBest => 'Previous best';
 
   @override
   String get scoreChartLapTime => 'Lap time';
@@ -2575,7 +2275,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String scorePaceReferenceLine(String time) {
-    return 'Best before this session $time';
+    return 'Previous best $time';
   }
 
   @override
@@ -2631,11 +2331,10 @@ class AppStringsEn extends AppStrings {
   String get scoreGgDiagramLabelNoPeak => 'Grip used in each direction';
 
   @override
-  String get scoreControlSmoothness => 'Smoothness';
+  String get scoreControlGrip => 'Grip used';
 
   @override
-  String get scoreControlSmoothnessNote =>
-      'How gently load goes on. Low values can contribute to increased tire wear.';
+  String get scoreControlSmoothness => 'Smoothness';
 
   @override
   String scoreDrilldownOpen(String score, String value) {
@@ -2648,25 +2347,10 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get lapsCompareAction => 'Compare two laps';
-
-  @override
-  String get lapsCompareTitle => 'Compare laps';
-
-  @override
-  String get lapsCompareAgainst => 'Against';
-
-  @override
-  String get lapsCompareSameLap => 'Pick two different laps';
-
-  @override
   String get lapTimesTitle => 'Lap times';
 
   @override
   String get lapTimesColumnLap => 'Lap';
-
-  @override
-  String get lapTimesColumnTime => 'Time';
 
   @override
   String tracksConfigCount(int count) {

@@ -1,6 +1,3 @@
-import 'dart:math' as math;
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/api/models/session_analysis.dart';
@@ -8,7 +5,6 @@ import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/database/stored_track.dart';
 import '../../tracks/application/track_config_names.dart';
-import 'drive_trace.dart';
 import 'saved_session_data.dart';
 import 'sessions_providers.dart';
 
@@ -34,68 +30,12 @@ sessionSegmentsProvider = StreamProvider.autoDispose
       name: 'sessionSegments',
     );
 
-/// The lap × corner matrix, and the per-corner ranking by speed left behind.
-final AutoDisposeStreamProviderFamily<ApiSessionCorners, String>
-sessionCornersProvider = StreamProvider.autoDispose
-    .family<ApiSessionCorners, String>(
-      (Ref ref, String sessionId) => watchSaved(ref, sessionId, cornersPiece),
-      name: 'sessionCorners',
-    );
-
 /// The friction circle, and whether its axes mean anything.
 final AutoDisposeStreamProviderFamily<ApiSessionGg, String> sessionGgProvider =
     StreamProvider.autoDispose.family<ApiSessionGg, String>(
       (Ref ref, String sessionId) => watchSaved(ref, sessionId, ggPiece),
       name: 'sessionGg',
     );
-
-/// A session id plus which channel to colour its trace by.
-typedef TraceKey = ({String sessionId, TraceChannel channel});
-
-/// Plenty for a map a few hundred pixels wide.
-const int _mapPoints = 600;
-
-/// The session's route coloured by one channel, drawn from its saved
-/// telemetry.
-final AutoDisposeFutureProviderFamily<ApiSessionTrace, TraceKey>
-sessionTraceProvider = FutureProvider.autoDispose
-    .family<ApiSessionTrace, TraceKey>((Ref ref, TraceKey key) async {
-      final List<StoredSample> samples = await ref.watch(
-        sessionTelemetryProvider(key.sessionId).future,
-      );
-      return sessionTraceFrom(samples, key);
-    }, name: 'sessionTrace');
-
-@visibleForTesting
-ApiSessionTrace sessionTraceFrom(List<StoredSample> samples, TraceKey key) {
-  final List<double> values = <double>[
-    for (final StoredSample s in samples)
-      switch (key.channel) {
-        TraceChannel.speed => s.speedMph,
-        TraceChannel.latG => s.accelY.abs(),
-        TraceChannel.longG => s.accelX,
-      },
-  ];
-  return ApiSessionTrace(
-    sessionId: key.sessionId,
-    channel: key.channel,
-    min: values.isEmpty ? 0 : values.reduce(math.min),
-    max: values.isEmpty ? 0 : values.reduce(math.max),
-    points: <ApiTracePoint>[
-      for (final int i in thinnedIndices(
-        <List<double?>>[values],
-        samples.length,
-        _mapPoints,
-      ))
-        ApiTracePoint(
-          position: samples[i].position,
-          elapsedS: samples[i].elapsedS,
-          value: values[i],
-          lapNumber: samples[i].lapNumber,
-        ),
-    ],
-  );
-}
 
 /// Whether the layout this session was driven on carries a racing line.
 ///

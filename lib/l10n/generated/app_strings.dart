@@ -1297,12 +1297,6 @@ abstract class AppStrings {
   /// **'Coaching'**
   String get analysisTitle;
 
-  /// No description provided for @analysisAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Coaching'**
-  String get analysisAction;
-
   /// No description provided for @analysisCardTitle.
   ///
   /// In en, this message translates to:
@@ -1615,53 +1609,65 @@ abstract class AppStrings {
   /// **'Graph zoom'**
   String get playbackWindowLabel;
 
-  /// No description provided for @ghostTitle.
+  /// No description provided for @compareAction.
   ///
   /// In en, this message translates to:
-  /// **'Ghost lap'**
-  String get ghostTitle;
+  /// **'Compare'**
+  String get compareAction;
 
-  /// No description provided for @ghostMessage.
+  /// No description provided for @compareVs.
   ///
   /// In en, this message translates to:
-  /// **'Race this lap against another.'**
-  String get ghostMessage;
+  /// **'vs {lap}'**
+  String compareVs(String lap);
 
-  /// No description provided for @ghostOff.
+  /// No description provided for @compareTitle.
   ///
   /// In en, this message translates to:
-  /// **'Turn off ghost'**
-  String get ghostOff;
+  /// **'Compare with'**
+  String get compareTitle;
 
-  /// No description provided for @ghostThisSession.
+  /// No description provided for @compareOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop comparing'**
+  String get compareOff;
+
+  /// No description provided for @compareThisSession.
   ///
   /// In en, this message translates to:
   /// **'This session'**
-  String get ghostThisSession;
+  String get compareThisSession;
 
-  /// No description provided for @ghostOtherSessions.
+  /// No description provided for @comparePersonalBest.
   ///
   /// In en, this message translates to:
-  /// **'Other sessions at this layout'**
-  String get ghostOtherSessions;
+  /// **'Personal best'**
+  String get comparePersonalBest;
 
-  /// No description provided for @ghostNoLaps.
+  /// No description provided for @compareNoLaps.
   ///
   /// In en, this message translates to:
   /// **'No other timed laps.'**
-  String get ghostNoLaps;
+  String get compareNoLaps;
 
-  /// No description provided for @ghostUnavailable.
+  /// No description provided for @compareUnavailable.
   ///
   /// In en, this message translates to:
   /// **'Couldn\'t load that lap.'**
-  String get ghostUnavailable;
+  String get compareUnavailable;
 
-  /// No description provided for @ghostGap.
+  /// No description provided for @lapPlaybackPrevious.
   ///
   /// In en, this message translates to:
-  /// **'Gap to {lap}'**
-  String ghostGap(String lap);
+  /// **'Previous lap'**
+  String get lapPlaybackPrevious;
+
+  /// No description provided for @lapPlaybackNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next lap'**
+  String get lapPlaybackNext;
 
   /// No description provided for @playbackMapToggle.
   ///
@@ -1674,42 +1680,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Follow the car'**
   String get playbackFollowToggle;
-
-  /// No description provided for @lapPlaybackMiniSector.
-  ///
-  /// In en, this message translates to:
-  /// **'Section {number} of {total}'**
-  String lapPlaybackMiniSector(int number, int total);
-
-  /// No description provided for @lapPlaybackMiniSectorBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Session best'**
-  String get lapPlaybackMiniSectorBest;
-
-  /// No description provided for @lapPlaybackMiniSectorFaster.
-  ///
-  /// In en, this message translates to:
-  /// **'Faster than session best'**
-  String get lapPlaybackMiniSectorFaster;
-
-  /// No description provided for @lapPlaybackMiniSectorBestBy.
-  ///
-  /// In en, this message translates to:
-  /// **'Session best by {gap}s'**
-  String lapPlaybackMiniSectorBestBy(String gap);
-
-  /// No description provided for @lapPlaybackMiniSectorSlower.
-  ///
-  /// In en, this message translates to:
-  /// **'{gap}s off session best'**
-  String lapPlaybackMiniSectorSlower(String gap);
-
-  /// No description provided for @lapPlaybackMiniSectorLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Level with session best'**
-  String get lapPlaybackMiniSectorLevel;
 
   /// No description provided for @playbackMapRecentre.
   ///
@@ -3607,42 +3577,6 @@ abstract class AppStrings {
   /// **'km'**
   String get unitKilometresShort;
 
-  /// No description provided for @opportunitiesSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Where the time is'**
-  String get opportunitiesSection;
-
-  /// No description provided for @opportunitiesEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'No splits or corners recorded for this layout.'**
-  String get opportunitiesEmptyBody;
-
-  /// No description provided for @opportunitiesSegment.
-  ///
-  /// In en, this message translates to:
-  /// **'Segment {number}'**
-  String opportunitiesSegment(int number);
-
-  /// Median minus best through this segment: time the driver has already proved they can find.
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds}s available'**
-  String opportunitiesAvailable(String seconds);
-
-  /// A ranking built on two laps deserves visibly less trust than one built on twelve.
-  ///
-  /// In en, this message translates to:
-  /// **'over {count, plural, =1{1 clean lap} other{{count} clean laps}}'**
-  String opportunitiesBacking(int count);
-
-  /// No description provided for @opportunitiesBestOnLap.
-  ///
-  /// In en, this message translates to:
-  /// **'best on lap {number}'**
-  String opportunitiesBestOnLap(int number);
-
   /// No description provided for @lapQualityClean.
   ///
   /// In en, this message translates to:
@@ -3733,114 +3667,6 @@ abstract class AppStrings {
   /// **'Not judged yet.'**
   String get lapQualityUnclassifiedBody;
 
-  /// No description provided for @deltaTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap comparison'**
-  String get deltaTitle;
-
-  /// No description provided for @deltaAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Compare'**
-  String get deltaAction;
-
-  /// No description provided for @deltaLapLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap {number}'**
-  String deltaLapLabel(int number);
-
-  /// No description provided for @deltaAgainstSessionBest.
-  ///
-  /// In en, this message translates to:
-  /// **'vs session best'**
-  String get deltaAgainstSessionBest;
-
-  /// No description provided for @deltaAgainstPersonalBest.
-  ///
-  /// In en, this message translates to:
-  /// **'vs your personal best'**
-  String get deltaAgainstPersonalBest;
-
-  /// No description provided for @deltaAgainstLap.
-  ///
-  /// In en, this message translates to:
-  /// **'vs lap {number}'**
-  String deltaAgainstLap(int number);
-
-  /// No description provided for @deltaReferenceSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Compare against'**
-  String get deltaReferenceSheetTitle;
-
-  /// No description provided for @deltaReferenceSessionBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Session best'**
-  String get deltaReferenceSessionBest;
-
-  /// No description provided for @deltaReferenceSessionBestDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'The quickest clean lap of this session'**
-  String get deltaReferenceSessionBestDetail;
-
-  /// No description provided for @deltaReferencePersonalBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Your personal best'**
-  String get deltaReferencePersonalBest;
-
-  /// No description provided for @deltaReferencePersonalBestDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Your record at this layout, whichever session set it'**
-  String get deltaReferencePersonalBestDetail;
-
-  /// No description provided for @deltaReferenceFromOtherSession.
-  ///
-  /// In en, this message translates to:
-  /// **'This reference comes from an earlier session.'**
-  String get deltaReferenceFromOtherSession;
-
-  /// No description provided for @deltaAxisDistance.
-  ///
-  /// In en, this message translates to:
-  /// **'Distance'**
-  String get deltaAxisDistance;
-
-  /// No description provided for @deltaAhead.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta}s ahead'**
-  String deltaAhead(String delta);
-
-  /// No description provided for @deltaBehind.
-  ///
-  /// In en, this message translates to:
-  /// **'{delta}s behind'**
-  String deltaBehind(String delta);
-
-  /// No description provided for @deltaLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Dead level'**
-  String get deltaLevel;
-
-  /// No description provided for @deltaMapTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Driving lines'**
-  String get deltaMapTitle;
-
-  /// No description provided for @deltaReadoutAt.
-  ///
-  /// In en, this message translates to:
-  /// **'at {distance}'**
-  String deltaReadoutAt(String distance);
-
   /// No description provided for @analysisNoRacingLine.
   ///
   /// In en, this message translates to:
@@ -3865,185 +3691,11 @@ abstract class AppStrings {
   /// **'This analysis isn\'t available on the server yet.'**
   String get analysisNotAvailableHere;
 
-  /// No description provided for @analysisEmptyHere.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available at this track'**
-  String get analysisEmptyHere;
-
-  /// No description provided for @cornersTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Corners'**
-  String get cornersTitle;
-
-  /// No description provided for @cornersAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Corners'**
-  String get cornersAction;
-
-  /// No description provided for @cornerLapsSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Laps'**
-  String get cornerLapsSection;
-
-  /// No description provided for @cornersEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available at this track'**
-  String get cornersEmptyTitle;
-
-  /// No description provided for @cornersEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'No corners recorded for this layout.'**
-  String get cornersEmptyBody;
-
-  /// No description provided for @cornerLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Corner {number}'**
-  String cornerLabel(int number);
-
-  /// Corners are ranked in speed, not seconds: '4 mph down in T3' is an instruction, '0.2s down' is only a diagnosis. Never convert this to a time.
-  ///
-  /// In en, this message translates to:
-  /// **'{speed} down'**
-  String cornerDeficit(String speed);
-
-  /// No description provided for @cornerOnPace.
-  ///
-  /// In en, this message translates to:
-  /// **'At your best here'**
-  String get cornerOnPace;
-
-  /// No description provided for @cornerApexBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Best apex'**
-  String get cornerApexBest;
-
-  /// No description provided for @cornerApexMedian.
-  ///
-  /// In en, this message translates to:
-  /// **'Typical apex'**
-  String get cornerApexMedian;
-
-  /// No description provided for @cornerBrakePoint.
-  ///
-  /// In en, this message translates to:
-  /// **'Brake point'**
-  String get cornerBrakePoint;
-
-  /// No description provided for @cornerBrakePointBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Best lap'**
-  String get cornerBrakePointBest;
-
-  /// No description provided for @cornerBrakePointMedian.
-  ///
-  /// In en, this message translates to:
-  /// **'Typical'**
-  String get cornerBrakePointMedian;
-
-  /// brake_point_m counts metres BEFORE the apex, so fewer metres is a later brake point.
-  ///
-  /// In en, this message translates to:
-  /// **'{distance} later on your best lap'**
-  String cornerBrakePointLater(String distance);
-
-  /// No description provided for @cornerBrakePointEarlier.
-  ///
-  /// In en, this message translates to:
-  /// **'{distance} earlier on your best lap'**
-  String cornerBrakePointEarlier(String distance);
-
-  /// No description provided for @cornerBrakePointSame.
-  ///
-  /// In en, this message translates to:
-  /// **'Same brake point on both'**
-  String get cornerBrakePointSame;
-
-  /// No description provided for @cornerBrakePointUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'No braking detected here'**
-  String get cornerBrakePointUnknown;
-
-  /// No description provided for @cornerApexEarly.
-  ///
-  /// In en, this message translates to:
-  /// **'You reach minimum speed {distance} before the apex. That\'s turning in early.'**
-  String cornerApexEarly(String distance);
-
-  /// No description provided for @cornerApexLate.
-  ///
-  /// In en, this message translates to:
-  /// **'You reach minimum speed {distance} past the apex.'**
-  String cornerApexLate(String distance);
-
-  /// No description provided for @cornerApexOnPoint.
-  ///
-  /// In en, this message translates to:
-  /// **'You reach minimum speed right at the apex.'**
-  String get cornerApexOnPoint;
-
-  /// No description provided for @cornerApexYours.
-  ///
-  /// In en, this message translates to:
-  /// **'Your apex'**
-  String get cornerApexYours;
-
-  /// No description provided for @cornerApexConfig.
-  ///
-  /// In en, this message translates to:
-  /// **'The layout\'s apex'**
-  String get cornerApexConfig;
-
-  /// No description provided for @cornerEntrySpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Entry'**
-  String get cornerEntrySpeed;
-
-  /// No description provided for @cornerExitSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Exit'**
-  String get cornerExitSpeed;
-
-  /// No description provided for @cornerMinSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Apex'**
-  String get cornerMinSpeed;
-
   /// No description provided for @cornerGForce.
   ///
   /// In en, this message translates to:
   /// **'{value}g'**
   String cornerGForce(String value);
-
-  /// No description provided for @cornerLapsMeasured.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 clean lap} other{{count} clean laps}}'**
-  String cornerLapsMeasured(int count);
-
-  /// No description provided for @segmentsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Segments'**
-  String get segmentsTitle;
-
-  /// No description provided for @segmentsEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available at this track'**
-  String get segmentsEmptyTitle;
 
   /// No description provided for @segmentsEmptyBody.
   ///
@@ -4051,77 +3703,11 @@ abstract class AppStrings {
   /// **'No splits or corners recorded for this layout.'**
   String get segmentsEmptyBody;
 
-  /// No description provided for @segmentsLapLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap {number}'**
-  String segmentsLapLabel(int number);
-
-  /// No description provided for @ggTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Grip'**
-  String get ggTitle;
-
-  /// No description provided for @ggAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Grip'**
-  String get ggAction;
-
-  /// No description provided for @ggEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No cornering data'**
-  String get ggEmptyTitle;
-
-  /// No description provided for @ggEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough accelerometer data.'**
-  String get ggEmptyBody;
-
-  /// No description provided for @ggPeakG.
-  ///
-  /// In en, this message translates to:
-  /// **'Peak'**
-  String get ggPeakG;
-
-  /// No description provided for @ggRoundness.
-  ///
-  /// In en, this message translates to:
-  /// **'Roundness'**
-  String get ggRoundness;
-
-  /// No description provided for @ggHowToRead.
-  ///
-  /// In en, this message translates to:
-  /// **'A longer wedge means you used more grip in that direction.'**
-  String get ggHowToRead;
-
-  /// No description provided for @ggTapHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a wedge for its numbers.'**
-  String get ggTapHint;
-
   /// No description provided for @ggDirection.
   ///
   /// In en, this message translates to:
   /// **'{direction, select, power{Accelerating} powerLeft{Accelerating + left} powerRight{Accelerating + right} brake{Braking} brakeLeft{Braking + left} brakeRight{Braking + right} left{Left} other{Right}}'**
   String ggDirection(String direction);
-
-  /// No description provided for @ggOfPeak.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% of your peak'**
-  String ggOfPeak(int percent);
-
-  /// No description provided for @ggTimeShare.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% of driving time'**
-  String ggTimeShare(int percent);
 
   /// No description provided for @ggNoteWeakest.
   ///
@@ -4152,54 +3738,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Too little driving in this direction to measure.'**
   String get ggNoteNoData;
-
-  /// No description provided for @ggAlignedConfidence.
-  ///
-  /// In en, this message translates to:
-  /// **'Axes aligned to the car ({percent}% fit).'**
-  String ggAlignedConfidence(String percent);
-
-  /// No description provided for @traceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Track map'**
-  String get traceTitle;
-
-  /// No description provided for @traceAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Track map'**
-  String get traceAction;
-
-  /// No description provided for @traceChannelSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed'**
-  String get traceChannelSpeed;
-
-  /// No description provided for @traceChannelLatG.
-  ///
-  /// In en, this message translates to:
-  /// **'Lateral G'**
-  String get traceChannelLatG;
-
-  /// No description provided for @traceEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No trace to draw'**
-  String get traceEmptyTitle;
-
-  /// No description provided for @traceEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'This session has no positioned samples for that channel.'**
-  String get traceEmptyBody;
-
-  /// No description provided for @analysisMenuTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Analysis'**
-  String get analysisMenuTitle;
 
   /// No description provided for @sessionsEmptyAction.
   ///
@@ -4372,13 +3910,13 @@ abstract class AppStrings {
   /// No description provided for @scoreNotePaceOff.
   ///
   /// In en, this message translates to:
-  /// **'Best lap is {percent} off your best before this session.'**
+  /// **'Best lap is {percent} off your previous best.'**
   String scoreNotePaceOff(String percent);
 
   /// No description provided for @scoreNotePaceUnder.
   ///
   /// In en, this message translates to:
-  /// **'Best lap is {percent} under your best before this session.'**
+  /// **'Best lap is {percent} under your previous best.'**
   String scoreNotePaceUnder(String percent);
 
   /// No description provided for @scoreNoteConsistency.
@@ -4386,12 +3924,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'±{spread}s around {mean}'**
   String scoreNoteConsistency(String spread, String mean);
-
-  /// No description provided for @scoreNoteControl.
-  ///
-  /// In en, this message translates to:
-  /// **'Peak {g}g'**
-  String scoreNoteControl(String g);
 
   /// No description provided for @scoreNoteImprovementNone.
   ///
@@ -4426,7 +3958,7 @@ abstract class AppStrings {
   /// No description provided for @scorePacePreviousBest.
   ///
   /// In en, this message translates to:
-  /// **'Best before this session'**
+  /// **'Previous best'**
   String get scorePacePreviousBest;
 
   /// No description provided for @scoreChartLapTime.
@@ -4588,7 +4120,7 @@ abstract class AppStrings {
   /// No description provided for @scorePaceReferenceLine.
   ///
   /// In en, this message translates to:
-  /// **'Best before this session {time}'**
+  /// **'Previous best {time}'**
   String scorePaceReferenceLine(String time);
 
   /// No description provided for @scorePaceFirstVisit.
@@ -4669,17 +4201,17 @@ abstract class AppStrings {
   /// **'Grip used in each direction'**
   String get scoreGgDiagramLabelNoPeak;
 
+  /// No description provided for @scoreControlGrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Grip used'**
+  String get scoreControlGrip;
+
   /// No description provided for @scoreControlSmoothness.
   ///
   /// In en, this message translates to:
   /// **'Smoothness'**
   String get scoreControlSmoothness;
-
-  /// No description provided for @scoreControlSmoothnessNote.
-  ///
-  /// In en, this message translates to:
-  /// **'How gently load goes on. Low values can contribute to increased tire wear.'**
-  String get scoreControlSmoothnessNote;
 
   /// No description provided for @scoreDrilldownOpen.
   ///
@@ -4693,30 +4225,6 @@ abstract class AppStrings {
   /// **'S{number}'**
   String lapsSplitsSegment(int number);
 
-  /// No description provided for @lapsCompareAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Compare two laps'**
-  String get lapsCompareAction;
-
-  /// No description provided for @lapsCompareTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Compare laps'**
-  String get lapsCompareTitle;
-
-  /// No description provided for @lapsCompareAgainst.
-  ///
-  /// In en, this message translates to:
-  /// **'Against'**
-  String get lapsCompareAgainst;
-
-  /// No description provided for @lapsCompareSameLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick two different laps'**
-  String get lapsCompareSameLap;
-
   /// No description provided for @lapTimesTitle.
   ///
   /// In en, this message translates to:
@@ -4728,12 +4236,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Lap'**
   String get lapTimesColumnLap;
-
-  /// No description provided for @lapTimesColumnTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Time'**
-  String get lapTimesColumnTime;
 
   /// No description provided for @tracksConfigCount.
   ///
