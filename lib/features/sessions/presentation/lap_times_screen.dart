@@ -14,9 +14,9 @@ import '../../../widgets/rl_scaffold.dart';
 import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
-import 'widgets/compare_laps_row.dart';
 import 'widgets/lap_quality_sheet.dart';
 import 'widgets/lap_splits_table.dart';
+import 'widgets/lap_times_menu.dart';
 
 /// Every lap of a session, split by segment, and the way into comparing two.
 class LapTimesScreen extends ConsumerWidget {
@@ -38,7 +38,16 @@ class LapTimesScreen extends ConsumerWidget {
     );
 
     return RlScaffold(
-      appBar: RlAppBar(title: strings.lapTimesTitle, showBackButton: true),
+      appBar: RlAppBar(
+        title: strings.lapTimesTitle,
+        showBackButton: true,
+        actions: <Widget>[
+          LapTimesMenu(
+            sessionId: sessionId,
+            laps: laps.valueOrNull ?? const <StoredLap>[],
+          ),
+        ],
+      ),
       body: laps.when(
         loading: () => const SizedBox.shrink(),
         error: (Object error, StackTrace _) => RlEmptyState(
@@ -81,8 +90,6 @@ class _Laps extends ConsumerWidget {
         AppSpacing.xxl,
       ),
       children: <Widget>[
-        CompareLapsRow(sessionId: sessionId, laps: laps),
-        const SizedBox(height: AppSpacing.md),
         LapSplitsTable(
           laps: laps,
           segments: segments.valueOrNull,

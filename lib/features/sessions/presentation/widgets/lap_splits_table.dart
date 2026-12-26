@@ -17,9 +17,10 @@ import 'lap_quality_sheet.dart';
 
 /// Every lap's time and its time through each segment, the quickest marked.
 ///
-/// The lap and its gap stay put and the segments scroll between them. A layout
-/// split at its corners can have a dozen, and a driver reading the last one
-/// still has to know which lap they are on.
+/// The lap stays put, its gap under its time, and the segments turn beside it
+/// like a carousel, always at rest on whole columns. A layout split at its
+/// corners can have a dozen, and a driver reading the last one still has to
+/// know which lap they are on.
 class LapSplitsTable extends StatefulWidget {
   const LapSplitsTable({
     required this.laps,
@@ -42,16 +43,19 @@ class LapSplitsTable extends StatefulWidget {
 }
 
 class _LapSplitsTableState extends State<LapSplitsTable> {
-  static const double _segmentWidth = 52;
+  /// The narrowest a segment gets. Columns share the room left over, so a
+  /// whole number of them always fills it.
+  static const double _minSegmentWidth = 72;
 
   // Inside the cells, so a row's rule and its press reach the card's edges.
   static const EdgeInsets _leading = EdgeInsets.only(left: AppSpacing.md);
-  static const EdgeInsets _trailing = EdgeInsets.only(
-    left: AppSpacing.sm,
-    right: AppSpacing.md,
+  static const EdgeInsets _lapPadding = EdgeInsets.only(
+    left: AppSpacing.md,
+    right: AppSpacing.lg,
   );
+  static const EdgeInsets _trailing = EdgeInsets.only(right: AppSpacing.md);
 
-  /// The lap under a finger. Held here because a row is three pieces in two
+  /// The lap under a finger. Held here because a row is several pieces in two
   /// scroll spaces, and all of them have to light together.
   int? _pressed;
 
@@ -74,12 +78,13 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
     };
     final Map<int, int> best = _bestPerSegment(times);
 
-    // One height for every piece of a row, so the three columns line up.
+    // One height for every piece of a row, so the columns line up.
     final TextScaler scaler = MediaQuery.textScalerOf(context);
-    final double rowHeight = scaler.scale(38) + AppSpacing.sm * 2;
-    final double headHeight = scaler.scale(16) + AppSpacing.sm * 2;
+    final double rowHeight = scaler.scale(40) + AppSpacing.md * 2;
+    final double headHeight = scaler.scale(18) + AppSpacing.md * 2;
 
     final TextStyle? headStyle = context.typography.labelSmall?.copyWith(
+      fontSize: 14,
       color: context.palette.inkMuted,
     );
     Widget head(
@@ -154,84 +159,61 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
               for (final StoredLap lap in widget.laps)
                 piece(
                   lap,
-                  _LapCell(lap: lap, isBest: lap.id == bestWorst.best?.id),
+                  _LapCell(lap: lap, best: bestWorst.best),
                   named: true,
-                  padding: _leading,
+                  padding: _lapPadding,
                 ),
             ],
           ),
         ),
         Expanded(
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) =>
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    // Fills the gap when there are few, so a row's rule and
-                    // its press never break in the middle.
-                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                    child: IntrinsicWidth(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          _Cell(
-                            height: headHeight,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: <Widget>[
-                                for (int i = 0; i < count; i++)
-                                  SizedBox(
-                                    width: scaler.scale(_segmentWidth),
-                                    child: Text(
-                                      strings.lapsSplitsSegment(i + 1),
-                                      textAlign: TextAlign.end,
-                                      style: headStyle,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          for (final StoredLap lap in widget.laps)
-                            piece(
-                              lap,
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: <Widget>[
-                                  for (int i = 0; i < count; i++)
-                                    SizedBox(
-                                      width: scaler.scale(_segmentWidth),
-                                      child: _SegmentCell(
-                                        ms: times[lap.lapNumber]?[i],
-                                        bestMs: best[i],
-                                        counts: _counts(lap),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                        ],
+          child: SizedBox(
+            height: headHeight + rowHeight * widget.laps.length,
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                // Nothing to divide the lap by: the rows still run to the edge.
+                if (count == 0) {
+                  return Column(
+                    children: <Widget>[
+                      _Cell(height: headHeight, child: const SizedBox.expand()),
+                      for (final StoredLap lap in widget.laps)
+                        piece(lap, const SizedBox.expand()),
+                    ],
+                  );
+                }
+                final int fits =
+                    constraints.maxWidth ~/ scaler.scale(_minSegmentWidth);
+                final int visible = fits.clamp(1, count);
+                return _SegmentCarousel(
+                  // A controller's fraction is fixed, so a turn of the phone
+                  // needs a new one.
+                  key: ValueKey<int>(visible),
+                  count: count,
+                  visible: visible,
+                  headHeight: headHeight,
+                  itemBuilder: (int i) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      head(
+                        strings.lapsSplitsSegment(i + 1),
+                        Alignment.centerRight,
+                        padding: _trailing,
                       ),
-                    ),
+                      for (final StoredLap lap in widget.laps)
+                        piece(
+                          lap,
+                          _SegmentCell(
+                            ms: times[lap.lapNumber]?[i],
+                            bestMs: best[i],
+                            counts: _counts(lap),
+                          ),
+                          padding: _trailing,
+                        ),
+                    ],
                   ),
-                ),
-          ),
-        ),
-        IntrinsicWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              head(
-                strings.lapTimesColumnDelta,
-                Alignment.centerRight,
-                padding: _trailing,
-              ),
-              for (final StoredLap lap in widget.laps)
-                piece(
-                  lap,
-                  _GapCell(lap: lap, best: bestWorst.best),
-                  padding: _trailing,
-                ),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -253,6 +235,62 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
       });
     }
     return best;
+  }
+}
+
+/// The segment columns, [visible] at a time, coming to rest on whole ones.
+class _SegmentCarousel extends StatefulWidget {
+  const _SegmentCarousel({
+    required this.count,
+    required this.visible,
+    required this.headHeight,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  final int count;
+  final int visible;
+  final double headHeight;
+  final Widget Function(int index) itemBuilder;
+
+  @override
+  State<_SegmentCarousel> createState() => _SegmentCarouselState();
+}
+
+class _SegmentCarouselState extends State<_SegmentCarousel> {
+  static const double _thumb = 3;
+
+  late final PageController _controller = PageController(
+    viewportFraction: 1 / widget.visible,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Whole columns leave none peeking in from the edge, so the bar under the
+    // headings is what says there are more. It draws nothing when all fit.
+    return RawScrollbar(
+      controller: _controller,
+      thumbVisibility: true,
+      interactive: false,
+      scrollbarOrientation: ScrollbarOrientation.top,
+      padding: EdgeInsets.only(top: widget.headHeight - _thumb),
+      thickness: _thumb,
+      radius: const Radius.circular(AppRadii.xs),
+      thumbColor: context.palette.inkFaint,
+      child: PageView.builder(
+        controller: _controller,
+        padEnds: false,
+        itemCount: widget.count,
+        itemBuilder: (BuildContext context, int index) =>
+            widget.itemBuilder(index),
+      ),
+    );
   }
 }
 
@@ -295,12 +333,12 @@ class _Cell extends StatelessWidget {
 }
 
 class _LapCell extends StatelessWidget {
-  const _LapCell({required this.lap, required this.isBest});
+  const _LapCell({required this.lap, required this.best});
 
-  static const double numberWidth = 30;
+  static const double numberWidth = 32;
 
   final StoredLap lap;
-  final bool isBest;
+  final StoredLap? best;
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +347,8 @@ class _LapCell extends StatelessWidget {
     // too: it has not been judged, and letting it read as clean would launder
     // every session recorded before the classifier existed.
     final bool isClean = lap.quality.isClean;
+    final bool isBest = lap.id == best?.id;
+    final int? gapMs = _gapMs;
     return Row(
       children: <Widget>[
         SizedBox(
@@ -317,6 +357,7 @@ class _LapCell extends StatelessWidget {
             '${lap.lapNumber}',
             softWrap: false,
             style: context.typography.bodyMedium?.copyWith(
+              fontSize: 17,
               color: palette.inkMuted,
             ),
           ),
@@ -334,7 +375,7 @@ class _LapCell extends StatelessWidget {
                   // Green, not the segment purple: this row is the time to
                   // beat, not a delta against one.
                   style: AppTypography.numeric(
-                    size: 15,
+                    size: 18,
                     color: isBest
                         ? palette.success
                         : (isClean ? palette.ink : palette.inkMuted),
@@ -342,17 +383,44 @@ class _LapCell extends StatelessWidget {
                 ),
               ],
             ),
-            if (!isClean)
+            // Why it doesn't count, or how far off it was.
+            if (!isClean) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 LapQualityCopy.label(lap.quality, context.strings),
                 style: context.typography.labelSmall?.copyWith(
+                  fontSize: 13,
                   color: palette.inkMuted,
                 ),
               ),
+            ] else if (gapMs != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '+${(gapMs / 1000).toStringAsFixed(3)}',
+                style: AppTypography.numeric(
+                  size: 14,
+                  // Red from 1.5%.
+                  color: gapMs / best!.durationMs! >= 0.015
+                      ? palette.danger
+                      : palette.inkMuted,
+                  weight: FontWeight.w500,
+                ),
+              ),
+            ],
           ],
         ),
       ],
     );
+  }
+
+  /// Not for the best lap itself, nor for an out or in lap, which no one
+  /// races.
+  int? get _gapMs {
+    final int? lapMs = lap.durationMs;
+    final int? bestMs = best?.durationMs;
+    if (lap.id == best?.id || lap.isEdge || !lap.isClosed) return null;
+    if (lapMs == null || bestMs == null || lapMs < bestMs) return null;
+    return lapMs - bestMs;
   }
 }
 
@@ -390,7 +458,7 @@ class _SegmentCell extends StatelessWidget {
                 child: Text(
                   ms == null ? '—' : LapTime.fromMilliseconds(ms).label,
                   style: AppTypography.numeric(
-                    size: 13,
+                    size: 16,
                     color: isBest
                         ? palette.best
                         : (counts ? palette.ink : palette.inkMuted),
@@ -400,58 +468,20 @@ class _SegmentCell extends StatelessWidget {
             ),
           ],
         ),
-        if (counts && ms != null && bestMs != null && !isBest)
+        if (counts && ms != null && bestMs != null && !isBest) ...<Widget>[
+          const SizedBox(height: AppSpacing.xs),
           Text(
             LapTime.fromMilliseconds(
               ms,
             ).deltaLabel(LapTime.fromMilliseconds(bestMs)),
             style: AppTypography.numeric(
-              size: 11,
+              size: 14,
               color: palette.inkMuted,
-              weight: FontWeight.w400,
+              weight: FontWeight.w500,
             ),
           ),
+        ],
       ],
-    );
-  }
-}
-
-class _GapCell extends StatelessWidget {
-  const _GapCell({required this.lap, required this.best});
-
-  final StoredLap lap;
-  final StoredLap? best;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final int? lapMs = lap.durationMs;
-    final int? bestMs = best?.durationMs;
-    // Not for the best lap itself, nor for an out or in lap, which no one
-    // races, nor for a lap quicker than the best clean one, which cut the
-    // course: that gap is noise.
-    final int? gapMs =
-        lap.id != best?.id &&
-            !lap.isEdge &&
-            lap.isClosed &&
-            lapMs != null &&
-            bestMs != null &&
-            lapMs >= bestMs
-        ? lapMs - bestMs
-        : null;
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Text(
-        gapMs == null ? '—' : '+${(gapMs / 1000).toStringAsFixed(3)}',
-        softWrap: false,
-        style: AppTypography.numeric(
-          size: 13,
-          // Red from 1.5%.
-          color: gapMs == null
-              ? palette.inkMuted
-              : (gapMs / bestMs! >= 0.015 ? palette.danger : palette.ink),
-        ),
-      ),
     );
   }
 }

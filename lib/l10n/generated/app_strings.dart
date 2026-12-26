@@ -4663,11 +4663,17 @@ abstract class AppStrings {
   /// **'Compare laps'**
   String get lapsCompareTitle;
 
-  /// No description provided for @lapsCompareVersus.
+  /// No description provided for @lapsCompareAgainst.
   ///
   /// In en, this message translates to:
-  /// **'vs lap {number}'**
-  String lapsCompareVersus(int number);
+  /// **'Against'**
+  String get lapsCompareAgainst;
+
+  /// No description provided for @lapsCompareSameLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick two different laps'**
+  String get lapsCompareSameLap;
 
   /// No description provided for @lapTimesTitle.
   ///
@@ -4686,12 +4692,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Time'**
   String get lapTimesColumnTime;
-
-  /// No description provided for @lapTimesColumnDelta.
-  ///
-  /// In en, this message translates to:
-  /// **'Δ best'**
-  String get lapTimesColumnDelta;
 
   /// No description provided for @tracksConfigCount.
   ///

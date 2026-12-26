@@ -14,6 +14,8 @@ import 'rl_sheet.dart';
 class RlSpinnerColumn {
   const RlSpinnerColumn({
     required this.labels,
+    this.details,
+    this.heading,
     this.suffix,
     this.flex = 1,
     this.alignment = Alignment.center,
@@ -21,6 +23,13 @@ class RlSpinnerColumn {
 
   /// The values, already formatted for display.
   final List<String> labels;
+
+  /// A second, quieter line under each label — a lap's time under its number.
+  /// Same length as [labels]. Any column having them makes every row taller.
+  final List<String>? details;
+
+  /// Names the column, above its wheel.
+  final String? heading;
 
   /// A fixed unit shown beside the selected row — "ft", "lb", "cm".
   final String? suffix;
@@ -32,7 +41,7 @@ class RlSpinnerColumn {
 /// A single scrolling wheel.
 ///
 /// [ListWheelScrollView] with [FixedExtentScrollPhysics] gives the fling
-/// momentum and snap-to-item behaviour for free; what's added here is the
+/// momentum and the snap to a whole item; what's added here is the
 /// palette, the perspective tuning, and a selection tick so the wheel is
 /// felt as well as seen.
 class RlSpinner extends StatefulWidget {
@@ -40,6 +49,7 @@ class RlSpinner extends StatefulWidget {
     required this.column,
     required this.controller,
     required this.onSelected,
+    this.itemExtent = defaultExtent,
     super.key,
   });
 
@@ -48,10 +58,15 @@ class RlSpinner extends StatefulWidget {
   final ValueChanged<int> onSelected;
 
   /// Height of one row. Also the height of the selection band.
-  static const double itemExtent = 44;
+  final double itemExtent;
+
+  static const double defaultExtent = 44;
+
+  /// For a row carrying a second line.
+  static const double detailedExtent = 60;
 
   /// Shows five rows: the selection plus two either side.
-  static const double viewportHeight = itemExtent * 5;
+  static const int visibleRows = 5;
 
   /// Shared with `_Column`, which measures labels at this size to work out how
   /// wide a suffixed wheel needs to be.
@@ -78,12 +93,12 @@ class _RlSpinnerState extends State<RlSpinner> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: RlSpinner.viewportHeight,
+      height: widget.itemExtent * RlSpinner.visibleRows,
       child: ListWheelScrollView.useDelegate(
         controller: widget.controller,
-        itemExtent: RlSpinner.itemExtent,
-        // FixedExtentScrollPhysics is the ListWheelScrollView default; it is
-        // what supplies the fling momentum and the snap to a whole item.
+        itemExtent: widget.itemExtent,
+        // Not the default: without it a wheel comes to rest between two items.
+        physics: const FixedExtentScrollPhysics(),
         // Shallow curvature: a barrel that is too round reads as a toy.
         diameterRatio: 1.6,
         overAndUnderCenterOpacity: 0.35,
@@ -91,15 +106,34 @@ class _RlSpinnerState extends State<RlSpinner> {
         childDelegate: ListWheelChildBuilderDelegate(
           childCount: widget.column.labels.length,
           builder: (BuildContext context, int index) {
+            final Widget label = Text(
+              widget.column.labels[index],
+              style: RlSpinner._labelStyle(context),
+              maxLines: 1,
+            );
+            final String? detail = widget.column.details?[index];
             return Align(
               alignment: widget.column.alignment,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                child: Text(
-                  widget.column.labels[index],
-                  style: RlSpinner._labelStyle(context),
-                  maxLines: 1,
-                ),
+                child: detail == null
+                    ? label
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          label,
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            detail,
+                            style: AppTypography.numeric(
+                              size: 16,
+                              color: context.palette.inkMuted,
+                              weight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                          ),
+                        ],
+                      ),
               ),
             );
           },
@@ -112,7 +146,9 @@ class _RlSpinnerState extends State<RlSpinner> {
 /// The band marking the selected row, drawn behind the wheels so it spans all
 /// the columns as one continuous rule.
 class _SelectionBand extends StatelessWidget {
-  const _SelectionBand();
+  const _SelectionBand({required this.height});
+
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +156,7 @@ class _SelectionBand extends StatelessWidget {
 
     return Center(
       child: Container(
-        height: RlSpinner.itemExtent,
+        height: height,
         decoration: BoxDecoration(
           color: palette.accent.withValues(alpha: 0.07),
           borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
@@ -139,12 +175,16 @@ class _SelectionBand extends StatelessWidget {
 ///
 /// [columnsBuilder] is called with the current selection every time a wheel
 /// moves, so a column can depend on another — days in a month, for instance.
+///
+/// [blockedLabel] names what is wrong with a selection that can't be confirmed;
+/// the button goes dead and says so. Null when the selection is fine.
 Future<List<int>?> showRlSpinnerSheet({
   required BuildContext context,
   required String title,
   required List<int> initialIndices,
   required List<RlSpinnerColumn> Function(List<int> selected) columnsBuilder,
   required String confirmLabel,
+  String? Function(List<int> selected)? blockedLabel,
 }) {
   return showRlSheet<List<int>>(
     context: context,
@@ -153,6 +193,7 @@ Future<List<int>?> showRlSpinnerSheet({
       initialIndices: initialIndices,
       columnsBuilder: columnsBuilder,
       confirmLabel: confirmLabel,
+      blockedLabel: blockedLabel,
     ),
   );
 }
@@ -163,12 +204,14 @@ class _SpinnerSheet extends StatefulWidget {
     required this.initialIndices,
     required this.columnsBuilder,
     required this.confirmLabel,
+    required this.blockedLabel,
   });
 
   final String title;
   final List<int> initialIndices;
   final List<RlSpinnerColumn> Function(List<int> selected) columnsBuilder;
   final String confirmLabel;
+  final String? Function(List<int> selected)? blockedLabel;
 
   @override
   State<_SpinnerSheet> createState() => _SpinnerSheetState();
@@ -213,15 +256,35 @@ class _SpinnerSheetState extends State<_SpinnerSheet> {
   @override
   Widget build(BuildContext context) {
     final List<RlSpinnerColumn> columns = widget.columnsBuilder(_selected);
+    final String? blocked = widget.blockedLabel?.call(_selected);
+    final double extent = columns.any((RlSpinnerColumn c) => c.details != null)
+        ? MediaQuery.textScalerOf(context).scale(RlSpinner.detailedExtent)
+        : RlSpinner.defaultExtent;
 
     return RlSheet(
       title: widget.title,
       children: <Widget>[
+        if (columns.any((RlSpinnerColumn c) => c.heading != null))
+          Row(
+            children: <Widget>[
+              for (final RlSpinnerColumn column in columns)
+                Expanded(
+                  flex: column.flex,
+                  child: Text(
+                    column.heading ?? '',
+                    textAlign: TextAlign.center,
+                    style: context.typography.titleMedium?.copyWith(
+                      color: context.palette.inkMuted,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         SizedBox(
-          height: RlSpinner.viewportHeight,
+          height: extent * RlSpinner.visibleRows,
           child: Stack(
             children: <Widget>[
-              const Positioned.fill(child: _SelectionBand()),
+              Positioned.fill(child: _SelectionBand(height: extent)),
               Row(
                 children: <Widget>[
                   for (int i = 0; i < columns.length; i++)
@@ -230,6 +293,7 @@ class _SpinnerSheetState extends State<_SpinnerSheet> {
                       child: _Column(
                         column: columns[i],
                         controller: _controllers[i],
+                        itemExtent: extent,
                         onSelected: (int index) => _onColumnChanged(i, index),
                       ),
                     ),
@@ -240,8 +304,10 @@ class _SpinnerSheetState extends State<_SpinnerSheet> {
         ),
         const SizedBox(height: AppSpacing.xl),
         RlButton(
-          label: widget.confirmLabel,
-          onPressed: () => Navigator.of(context).pop(_selected),
+          label: blocked ?? widget.confirmLabel,
+          onPressed: blocked != null
+              ? null
+              : () => Navigator.of(context).pop(_selected),
         ),
       ],
     );
@@ -254,11 +320,13 @@ class _Column extends StatelessWidget {
   const _Column({
     required this.column,
     required this.controller,
+    required this.itemExtent,
     required this.onSelected,
   });
 
   final RlSpinnerColumn column;
   final FixedExtentScrollController controller;
+  final double itemExtent;
   final ValueChanged<int> onSelected;
 
   /// Width of the widest label, so a suffixed wheel is only as wide as the
@@ -298,6 +366,7 @@ class _Column extends StatelessWidget {
     final Widget wheel = RlSpinner(
       column: column,
       controller: controller,
+      itemExtent: itemExtent,
       onSelected: onSelected,
     );
 

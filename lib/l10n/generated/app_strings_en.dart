@@ -2672,9 +2672,10 @@ class AppStringsEn extends AppStrings {
   String get lapsCompareTitle => 'Compare laps';
 
   @override
-  String lapsCompareVersus(int number) {
-    return 'vs lap $number';
-  }
+  String get lapsCompareAgainst => 'Against';
+
+  @override
+  String get lapsCompareSameLap => 'Pick two different laps';
 
   @override
   String get lapTimesTitle => 'Lap times';
@@ -2684,9 +2685,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapTimesColumnTime => 'Time';
-
-  @override
-  String get lapTimesColumnDelta => 'Δ best';
 
   @override
   String tracksConfigCount(int count) {
