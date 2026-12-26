@@ -335,14 +335,16 @@ void main() {
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 20000)),
       ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 10000)),
     ]);
+    // Samples are timed from the session's start, so no lap begins at zero.
+    const double start = 300;
     for (final (int lap, double seconds) in <(int, double)>[(1, 20), (2, 10)]) {
       await store.seedSamples(sessionId, lap, <ApiTelemetrySample>[
         ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: lap),
+          sampleJson(elapsedS: start, lat: 39.23, lng: -77.97, lapNumber: lap),
         ),
         ApiTelemetrySample.fromJson(
           sampleJson(
-            elapsedS: seconds,
+            elapsedS: start + seconds,
             lat: 39.24,
             lng: -77.96,
             lapNumber: lap,
