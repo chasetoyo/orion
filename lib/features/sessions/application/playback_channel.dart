@@ -94,6 +94,8 @@ class PlaybackChannel {
   String unitFor(UnitSystem system) => switch (id) {
     speedId => system == UnitSystem.metric ? 'km/h' : 'mph',
     altitudeId => system == UnitSystem.imperial ? 'ft' : 'm',
+    // The one engine unit shown twice: a bare 13 does not read as a percentage.
+    _ when id.contains('%') => '%',
     _ => unit,
   };
 
