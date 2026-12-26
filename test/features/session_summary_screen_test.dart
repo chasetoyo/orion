@@ -692,9 +692,7 @@ void main() {
     expect(find.text('1:27.100'), findsOneWidget);
   });
 
-  testWidgets('out, in and best laps show a muted dash, never a red gap', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('out, in and best laps show no gap', (WidgetTester tester) async {
     await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 0, id: 'l0', durationMs: 243030, quality: 'out'),
@@ -710,13 +708,8 @@ void main() {
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    expect(find.text('+138.030'), findsNothing);
-    final Finder dashes = find.text('\u2014');
-    expect(dashes, findsNWidgets(3));
-    final AppPalette palette = tester.element(dashes.first).palette;
-    for (final Text dash in tester.widgetList<Text>(dashes)) {
-      expect(dash.style?.color, palette.inkMuted);
-    }
+    expect(find.text('2:24.253'), findsOneWidget);
+    expect(find.textContaining('+'), findsNothing);
   });
 
   testWidgets('the best lap card shows a dash when there is no optimal lap', (
