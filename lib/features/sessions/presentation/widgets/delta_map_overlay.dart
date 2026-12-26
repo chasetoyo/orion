@@ -19,7 +19,7 @@ class DeltaMapOverlay extends StatelessWidget {
     required this.camera,
     required this.path,
     required this.referencePath,
-    this.markerIndex,
+    this.marker,
     super.key,
   });
 
@@ -27,9 +27,8 @@ class DeltaMapOverlay extends StatelessWidget {
   final List<GeoPoint> path;
   final List<GeoPoint> referencePath;
 
-  /// Index into [path] of the scrubbed point, or null when nothing is
-  /// scrubbed.
-  final int? markerIndex;
+  /// The scrubbed point, or null when nothing is scrubbed.
+  final GeoPoint? marker;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +40,7 @@ class DeltaMapOverlay extends StatelessWidget {
           camera: camera,
           path: path,
           referencePath: referencePath,
-          markerIndex: markerIndex,
+          marker: marker,
           lapColor: palette.accent,
           referenceColor: palette.inkFaint,
           halo: palette.canvas,
@@ -57,7 +56,7 @@ class _DeltaMapPainter extends CustomPainter {
     required this.camera,
     required this.path,
     required this.referencePath,
-    required this.markerIndex,
+    required this.marker,
     required this.lapColor,
     required this.referenceColor,
     required this.halo,
@@ -67,7 +66,7 @@ class _DeltaMapPainter extends CustomPainter {
   final MapCamera camera;
   final List<GeoPoint> path;
   final List<GeoPoint> referencePath;
-  final int? markerIndex;
+  final GeoPoint? marker;
   final Color lapColor;
   final Color referenceColor;
   final Color halo;
@@ -78,13 +77,11 @@ class _DeltaMapPainter extends CustomPainter {
     _stroke(canvas, referencePath, referenceColor, 2.4);
     _stroke(canvas, path, lapColor, 3.2);
 
-    if (markerIndex case final int index) {
-      if (index >= 0 && index < path.length) {
-        final Offset at = camera.toScreen(path[index]);
-        canvas
-          ..drawCircle(at, 6, Paint()..color = halo)
-          ..drawCircle(at, 4, Paint()..color = markerColor);
-      }
+    if (marker case final GeoPoint point) {
+      final Offset at = camera.toScreen(point);
+      canvas
+        ..drawCircle(at, 6, Paint()..color = halo)
+        ..drawCircle(at, 4, Paint()..color = markerColor);
     }
   }
 
@@ -134,6 +131,6 @@ class _DeltaMapPainter extends CustomPainter {
       old.camera != camera ||
       old.path != path ||
       old.referencePath != referencePath ||
-      old.markerIndex != markerIndex ||
+      old.marker != marker ||
       old.lapColor != lapColor;
 }

@@ -86,6 +86,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   List<PlaybackChannel> _available = const <PlaybackChannel>[];
   double _gapS = driveGapS;
   List<GeoPoint> _positions = const <GeoPoint>[];
+  Duration _lapTime = Duration.zero;
+
+  /// How long the replay runs: the lap, or the ghost when it takes longer.
   Duration _realTime = Duration.zero;
   double _speed = playbackSpeeds.first;
 
@@ -141,7 +144,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       milliseconds: (_relativeElapsedS.last * 1000).round(),
     );
     final Duration total = lap?.duration?.duration ?? fromSamples;
-    _realTime = total > Duration.zero ? total : const Duration(seconds: 1);
+    _lapTime = total > Duration.zero ? total : const Duration(seconds: 1);
+    _realTime = _lapTime;
 
     _controller = AnimationController(vsync: this, duration: _realTime)
       ..forward();
@@ -158,7 +162,35 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       replayed: (sessionId: widget.sessionId, lapNumber: widget.lapNumber),
       current: _ghost,
     );
-    if (choice != null && mounted) setState(() => _ghost = choice.ghost);
+    if (choice == null || !mounted) return;
+    final LapKey? key = choice.ghost;
+    setState(() => _ghost = key);
+    GhostLap? ghost;
+    if (key != null) {
+      try {
+        ghost = await ref.read(ghostLapProvider(key).future);
+      } on Object {
+        // Said by the notice, which watches the same provider.
+      }
+    }
+    if (mounted && _ghost == key) _fitReplayTo(ghost);
+  }
+
+  /// Runs the replay until both cars are home, holding the playhead's moment.
+  void _fitReplayTo(GhostLap? ghost) {
+    final AnimationController? controller = _controller;
+    if (controller == null) return;
+    final Duration ghostTime = Duration(milliseconds: ghost?.durationMs ?? 0);
+    final Duration total = ghostTime > _lapTime ? ghostTime : _lapTime;
+    if (total == _realTime) return;
+    final bool wasPlaying = controller.isAnimating;
+    final double at = controller.value * _realTime.inMicroseconds;
+    setState(() {
+      _realTime = total;
+      controller.value = (at / total.inMicroseconds).clamp(0.0, 1.0);
+      setPlaybackRate(controller, total, _speed);
+      if (wasPlaying) controller.forward();
+    });
   }
 
   /// "Lap 3", with its date when another session drove it.
@@ -292,7 +324,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         final AppPalette palette = context.palette;
         // Real time, not the controller's duration, which shrinks with speed.
         final double totalSeconds = _realTime.inMicroseconds / 1e6;
-        final double liveElapsedS = controller.value * totalSeconds;
+        final double replayS = controller.value * totalSeconds;
+        final double lapSeconds = _lapTime.inMicroseconds / 1e6;
+        // The car waits at the line while a slower ghost finishes.
+        final bool finished = replayS >= lapSeconds;
+        final double liveElapsedS = finished ? lapSeconds : replayS;
 
         final (int index, double fraction) = LapAnalysis.bracketFor(
           _relativeElapsedS,
@@ -316,15 +352,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                   _metres.last;
         final double? gapMs = switch (gapDelta) {
           _ when ghost != null =>
-            controller.value >= 1
-                ? (_realTime.inMilliseconds - ghost.durationMs).toDouble()
+            finished
+                ? (_lapTime.inMilliseconds - ghost.durationMs).toDouble()
                 : ghost.gapMsAt(share: share, seconds: liveElapsedS),
           // Never the session best's gap under the ghost's name.
           _ when ghostKey != null => null,
           // At the line the gap is the lap times' difference, exactly. The
           // grid only spans the distance both laps covered, so its last point
           // can miss a few tenths either side of the line.
-          final ApiSessionDelta delta when controller.value >= 1 =>
+          final ApiSessionDelta delta when finished =>
             (delta.durationMs - delta.reference.durationMs).toDouble(),
           final ApiSessionDelta delta when _metres.last > 0 =>
             delta.deltaMs[(share * (delta.deltaMs.length - 1)).round().clamp(
@@ -415,7 +451,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                                         camera.toScreen(p),
                                     ],
                                     car: camera.toScreen(
-                                      ghost.positionAt(liveElapsedS),
+                                      ghost.positionAt(replayS),
                                     ),
                                     ink: palette.ink,
                                     fill: palette.surface,
@@ -530,7 +566,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     if (selected.isNotEmpty)
                       PlaybackWindowChip(
                         windowS: _windowS,
-                        totalS: totalSeconds,
+                        totalS: lapSeconds,
                         onChanged: (double? windowS) =>
                             setState(() => _windowS = windowS),
                       ),
@@ -554,14 +590,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       values: _values,
                       elapsedS: _relativeElapsedS,
                       gapS: _gapS,
-                      progress: controller.value,
+                      progress: liveElapsedS / lapSeconds,
                       index: index,
                       fraction: fraction,
                       windowS: _windowS,
                       onScrub: (double value) {
                         controller.stop();
                         setState(
-                          () => controller.value = value.clamp(0.0, 1.0),
+                          () => controller.value =
+                              value.clamp(0.0, 1.0) * lapSeconds / totalSeconds,
                         );
                       },
                     ),

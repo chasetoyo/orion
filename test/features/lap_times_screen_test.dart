@@ -8,6 +8,7 @@ import 'package:orion/features/sessions/application/session_delta_controller.dar
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_times_screen.dart';
 import 'package:orion/features/sessions/presentation/session_delta_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/delta_map_overlay.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -142,6 +143,17 @@ void main() {
     WidgetTester tester,
   ) async {
     await seed('clean');
+    await store.seedSamples(sessionId, 7, <ApiTelemetrySample>[
+      for (int i = 0; i < 9; i++)
+        ApiTelemetrySample.fromJson(
+          sampleJson(
+            elapsedS: 300.0 + i,
+            lat: 39.1 + i * 0.001,
+            lng: -77.9,
+            lapNumber: 7,
+          ),
+        ),
+    ]);
     await open(tester);
     await tester.tap(find.text('Compare two laps'));
     await tester.pumpAndSettle();
@@ -168,5 +180,18 @@ void main() {
     final AppPalette palette = tester.element(find.text('S1')).palette;
     expect(colorOf(tester, '−0.59'), palette.success);
     expect(colorOf(tester, '+0.50'), palette.danger);
+
+    final Finder map = find.byType(DeltaMapOverlay);
+    await tester.scrollUntilVisible(
+      map,
+      200,
+      scrollable: find
+          .descendant(of: screen, matching: find.byType(Scrollable))
+          .first,
+    );
+    final DeltaMapOverlay lines = tester.widget<DeltaMapOverlay>(map);
+    // Lap 7 as driven, start to finish; lap 3 has no telemetry here.
+    expect(lines.path, hasLength(9));
+    expect(lines.referencePath, hasLength(4));
   });
 }

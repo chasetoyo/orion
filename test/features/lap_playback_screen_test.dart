@@ -44,6 +44,7 @@ void main() {
     ScriptedHttpService? http,
     InMemoryKeyValueStore? prefs,
     MapTileSource? tiles,
+    int lapNumber = 1,
   }) {
     return ProviderScope(
       overrides: <Override>[
@@ -60,7 +61,7 @@ void main() {
         theme: AppTheme.light(),
         localizationsDelegates: AppStrings.localizationsDelegates,
         supportedLocales: AppStrings.supportedLocales,
-        home: const LapPlaybackScreen(sessionId: sessionId, lapNumber: 1),
+        home: LapPlaybackScreen(sessionId: sessionId, lapNumber: lapNumber),
       ),
     );
   }
@@ -520,6 +521,43 @@ void main() {
       await tester.tap(find.text('Turn off ghost'));
       await tester.pumpAndSettle();
       expect(ghost(), findsNothing);
+    });
+
+    testWidgets('that is slower still finishes, while the car waits', (
+      WidgetTester tester,
+    ) async {
+      await seedGhosts();
+      await tester.pumpWidget(host(lapNumber: 2));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PlaybackGhostButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(RlListRow, 'Lap 1'));
+      await tester.pumpAndSettle();
+      // A longer replay, at the same moment of it.
+      expect(find.text('5.000'), findsOneWidget);
+
+      double ghostShare() {
+        final GhostLapPainter painter =
+            tester.widget<CustomPaint>(ghost()).painter! as GhostLapPainter;
+        return (painter.car - painter.points.first).distance /
+            (painter.points.last - painter.points.first).distance;
+      }
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 10));
+      // 15 s in: home in 10, the 20 s ghost three quarters round.
+      expect(find.text('10.000'), findsOneWidget);
+      expect(find.text('−10.00'), findsOneWidget);
+      expect(ghostShare(), closeTo(0.75, 0.02));
+
+      await tester.pump(const Duration(seconds: 6));
+      expect(ghostShare(), closeTo(1, 0.001));
+      expect(find.text('10.000'), findsOneWidget);
     });
 
     testWidgets('can come from another session at the same layout', (

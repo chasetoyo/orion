@@ -582,10 +582,43 @@ class _DeltaMap extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final MapTileSource tiles = ref.watch(mapTileSourceProvider);
 
+    // Each lap's own line, start to finish: the delta's stops where either
+    // lap's does. A lap from another session keeps the delta's, since its
+    // telemetry may not be on the phone.
+    List<GeoPoint> lineOf(String sessionId, int lap, List<GeoPoint> shared) {
+      if (sessionId != delta.sessionId) return shared;
+      final List<StoredSample> samples =
+          ref
+              .watch(
+                sessionLapSamplesProvider((
+                  sessionId: sessionId,
+                  lapNumber: lap,
+                )),
+              )
+              .valueOrNull ??
+          const <StoredSample>[];
+      return samples.length < 2
+          ? shared
+          : <GeoPoint>[for (final StoredSample s in samples) s.position];
+    }
+
+    final ApiDeltaReference reference = delta.reference;
+    final List<GeoPoint> path = lineOf(
+      delta.sessionId,
+      delta.lapNumber,
+      delta.path,
+    );
+    final List<GeoPoint> referencePath = lineOf(
+      reference.sessionId,
+      reference.lapNumber,
+      delta.referencePath,
+    );
+    final int? at = markerIndex;
+
     // Framed on both laps together, so a divergence never runs off the edge.
     final GeoBounds? bounds = GeoBounds.fromPoints(<GeoPoint>[
-      ...delta.path,
-      ...delta.referencePath,
+      ...path,
+      ...referencePath,
     ]);
     if (bounds == null) return const SizedBox.shrink();
 
@@ -602,9 +635,11 @@ class _DeltaMap extends ConsumerWidget {
         overlayBuilder: (BuildContext context, MapCamera camera) =>
             DeltaMapOverlay(
               camera: camera,
-              path: delta.path,
-              referencePath: delta.referencePath,
-              markerIndex: markerIndex,
+              path: path,
+              referencePath: referencePath,
+              marker: at != null && at < delta.path.length
+                  ? delta.path[at]
+                  : null,
             ),
       ),
     );
