@@ -788,6 +788,33 @@ class SpringBluetoothService implements BluetoothService {
   Stream<ObdSnapshot> obdReadings(
     String hardwareId,
     List<ObdChannel> channels,
+  ) {
+    // A generator only notices a cancel at its next `yield`, and a car that is
+    // switched off never gives it one, so the poller is stopped directly.
+    final _ObdStop stop = _ObdStop();
+    late final StreamSubscription<ObdSnapshot> polling;
+    late final StreamController<ObdSnapshot> readings;
+    readings = StreamController<ObdSnapshot>(
+      sync: true,
+      onListen: () => polling = _pollObd(hardwareId, channels, stop).listen(
+        readings.add,
+        onError: readings.addError,
+        onDone: readings.close,
+      ),
+      onPause: () => polling.pause(),
+      onResume: () => polling.resume(),
+      onCancel: () {
+        stop();
+        return polling.cancel();
+      },
+    );
+    return readings.stream;
+  }
+
+  Stream<ObdSnapshot> _pollObd(
+    String hardwareId,
+    List<ObdChannel> channels,
+    _ObdStop stop,
   ) async* {
     if (channels.isEmpty) return;
 
@@ -826,6 +853,7 @@ class SpringBluetoothService implements BluetoothService {
       // `sendRaw` waiting on a `>` prompt that is never coming — and the
       // vehicle tile would read "Connecting" for the rest of the session.
       await obd.connect().timeout(_obdInitTimeout);
+      if (stop.requested) return;
       debugPrint('Orion: OBD adapter ready, polling ${channels.length}');
 
       poller = PidPoller(
@@ -834,6 +862,7 @@ class SpringBluetoothService implements BluetoothService {
           for (final ObdChannel channel in channels) _toDefinition(channel),
         ],
       );
+      stop.poller = poller;
 
       final Map<String, double> values = <String, double>{};
       await for (final ObdReading reading in poller.readings()) {
@@ -846,6 +875,7 @@ class SpringBluetoothService implements BluetoothService {
           ],
         );
       }
+      if (stop.requested) return;
       // The poller drops a channel after a few refusals and ends once none are
       // left. When that happens before any answer, no snapshot carries the
       // names out, so this line is the only account of it.
@@ -1470,6 +1500,17 @@ class _NameOnlyProfile extends DeviceProfile {
 
   @override
   bool matches(BleDeviceLike device) => namePattern!.hasMatch(device.name);
+}
+
+/// Ends one OBD poll from outside its generator, polling yet or not.
+class _ObdStop {
+  PidPoller? poller;
+  bool requested = false;
+
+  void call() {
+    requested = true;
+    poller?.stop();
+  }
 }
 
 /// The adapter's side of the conversation: bounded, and written to the log.
