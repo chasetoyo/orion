@@ -76,6 +76,20 @@ class PlaybackChannel {
     _ => value,
   };
 
+  /// The least range a graph or colour scale of this channel may cover, in
+  /// stored units.
+  ///
+  /// A scale fitted to the data alone blows a parked car's sensor noise up to
+  /// full height. An engine channel's unit is only known when it is a
+  /// percentage; the rest go by [peak], the largest magnitude recorded.
+  double minSpan(double peak) => switch (id) {
+    speedId => 10,
+    longitudinalGId || lateralGId || verticalGId => 0.5,
+    altitudeId => 10,
+    _ when id.contains('%') => 10,
+    _ => peak * 0.1,
+  };
+
   /// The unit [displayValue] returns, for [system].
   String unitFor(UnitSystem system) => switch (id) {
     speedId => system == UnitSystem.metric ? 'km/h' : 'mph',

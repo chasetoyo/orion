@@ -817,6 +817,17 @@ class AppStringsEn extends AppStrings {
   String get playbackSpeedLabel => 'Playback speed';
 
   @override
+  String playbackWindow(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get playbackWindowAll => 'All';
+
+  @override
+  String get playbackWindowLabel => 'Graph zoom';
+
+  @override
   String get playbackMapToggle => 'Map';
 
   @override

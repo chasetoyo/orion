@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +20,35 @@ import 'playback_channel_sheet.dart';
 int playbackDecimals(PlaybackChannel channel) =>
     channel.id == PlaybackChannel.speedId ? 0 : channel.decimals;
 
+/// The stretch of a [totalS] long recording a graph shows, in seconds: [spanS]
+/// centred on [nowS], held inside both ends. A null [spanS] shows all of it.
+(double, double) laneWindow(double totalS, double nowS, double? spanS) {
+  if (spanS == null || spanS >= totalS) return (0, totalS);
+  final double start = (nowS - spanS / 2).clamp(0, totalS - spanS);
+  return (start, start + spanS);
+}
+
+/// The values at a lane's bottom and top, never closer than the channel's
+/// [PlaybackChannel.minSpan]. Null when there is nothing to draw.
+@visibleForTesting
+(double, double)? laneScale(PlaybackChannel channel, List<double?> values) {
+  double lo = double.infinity;
+  double hi = double.negativeInfinity;
+  for (final double? v in values) {
+    if (v == null || !v.isFinite) continue;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  if (lo > hi) return null;
+  final double least = channel.minSpan(math.max(lo.abs(), hi.abs()));
+  final double span = math.max(hi - lo, least == 0 ? 1 : least);
+  if (span == hi - lo) return (lo, hi);
+  double bottom = (lo + hi - span) / 2;
+  // A channel that never goes negative gets no room below zero.
+  if (lo >= 0) bottom = math.max(0, bottom);
+  return (bottom, bottom + span);
+}
+
 /// One lane per channel, stacked, under a playhead that runs through all of
 /// them. Shared by lap playback and drive replay.
 ///
@@ -25,7 +56,7 @@ int playbackDecimals(PlaybackChannel channel) =>
 /// scale, and three lines in one box tangle into one. The stack is reordered
 /// here, by holding a lane until it lifts, because this is where the order is
 /// seen.
-class PlaybackLanes extends ConsumerWidget {
+class PlaybackLanes extends ConsumerStatefulWidget {
   const PlaybackLanes({
     required this.channels,
     required this.values,
@@ -35,8 +66,13 @@ class PlaybackLanes extends ConsumerWidget {
     required this.index,
     required this.fraction,
     required this.onScrub,
+    this.windowS,
     super.key,
   });
+
+  /// How many seconds fit across the lanes, around the playhead. Null fits
+  /// the whole recording.
+  final double? windowS;
 
   /// In the driver's order, each with an entry in [values].
   final List<PlaybackChannel> channels;
@@ -49,12 +85,40 @@ class PlaybackLanes extends ConsumerWidget {
   final ValueChanged<double> onScrub;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlaybackLanes> createState() => _PlaybackLanesState();
+}
+
+class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
+  /// Where a pan began: the touch's x and the playhead under it.
+  double _panFromDx = 0;
+  double _panFromProgress = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final PlaybackLanes(
+      :List<PlaybackChannel> channels,
+      :Map<String, List<double?>> values,
+      :List<double> elapsedS,
+      :double gapS,
+      :int index,
+      :double fraction,
+      :ValueChanged<double> onScrub,
+    ) = widget;
+    final double progress = widget.progress.clamp(0.0, 1.0);
+    final double totalS = elapsedS.last <= 0 ? 1 : elapsedS.last;
+    final (double startS, double endS) = laneWindow(
+      totalS,
+      progress * totalS,
+      widget.windowS,
+    );
+    final double shownS = endS - startS;
     final AppPalette palette = context.palette;
     final UnitSystem units = ref.watch(unitsProvider);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
+        void scrubTo(double dx) =>
+            onScrub((startS + dx / width * shownS) / totalS);
         // Each lane gives up plot height before the stack has to scroll, so
         // a few channels fit on a short screen without moving anything.
         final double chrome = _LaneBody.chromeHeight(
@@ -100,14 +164,32 @@ class PlaybackLanes extends ConsumerWidget {
                     units: units,
                     plotHeight: plotHeight,
                     now: _valueAt(values[channels[i].id]!, index, fraction),
-                    onScrub: (double dx) => onScrub(dx / width),
+                    startS: startS,
+                    endS: endS,
+                    onTap: scrubTo,
+                    onDragStart: (double dx) {
+                      _panFromDx = dx;
+                      _panFromProgress = progress;
+                      if (shownS >= totalS) scrubTo(dx);
+                    },
+                    // Zoomed in, the window recentres as the playhead moves,
+                    // so a drag pulls the trace along instead of chasing it.
+                    onDragUpdate: (double dx) => shownS >= totalS
+                        ? scrubTo(dx)
+                        : onScrub(
+                            _panFromProgress -
+                                (dx - _panFromDx) / width * shownS / totalS,
+                          ),
                   ),
               ],
             ),
             Positioned(
               top: 0,
               bottom: 0,
-              left: (progress.clamp(0.0, 1.0) * width).clamp(0, width - 1),
+              left: ((progress * totalS - startS) / shownS * width).clamp(
+                0,
+                width - 1,
+              ),
               child: IgnorePointer(
                 child: Container(width: 1, color: palette.accent),
               ),
@@ -139,7 +221,11 @@ class _Lane extends StatelessWidget {
     required this.units,
     required this.plotHeight,
     required this.now,
-    required this.onScrub,
+    required this.startS,
+    required this.endS,
+    required this.onTap,
+    required this.onDragStart,
+    required this.onDragUpdate,
     super.key,
   });
 
@@ -152,10 +238,16 @@ class _Lane extends StatelessWidget {
   final UnitSystem units;
   final double? now;
 
+  /// The stretch of the recording on screen.
+  final double startS;
+  final double endS;
+
   /// Called with the touch's x in the lane. Only the plot scrubs, and only on
   /// a tap's release or a horizontal drag, so holding a lane to lift it never
   /// moves the playhead.
-  final ValueChanged<double> onScrub;
+  final ValueChanged<double> onTap;
+  final ValueChanged<double> onDragStart;
+  final ValueChanged<double> onDragUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +266,11 @@ class _Lane extends StatelessWidget {
           units: units,
           plotHeight: plotHeight,
           now: now,
-          onScrub: onScrub,
+          startS: startS,
+          endS: endS,
+          onTap: onTap,
+          onDragStart: onDragStart,
+          onDragUpdate: onDragUpdate,
         ),
       ),
     );
@@ -190,7 +286,11 @@ class _LaneBody extends StatelessWidget {
     required this.units,
     required this.plotHeight,
     required this.now,
-    required this.onScrub,
+    required this.startS,
+    required this.endS,
+    required this.onTap,
+    required this.onDragStart,
+    required this.onDragUpdate,
   });
 
   static const double minPlotHeight = 28;
@@ -213,7 +313,11 @@ class _LaneBody extends StatelessWidget {
   final double gapS;
   final UnitSystem units;
   final double? now;
-  final ValueChanged<double> onScrub;
+  final double startS;
+  final double endS;
+  final ValueChanged<double> onTap;
+  final ValueChanged<double> onDragStart;
+  final ValueChanged<double> onDragUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -275,15 +379,18 @@ class _LaneBody extends StatelessWidget {
           const SizedBox(height: AppSpacing.xxs),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapUp: (TapUpDetails d) => onScrub(d.localPosition.dx),
+            onTapUp: (TapUpDetails d) => onTap(d.localPosition.dx),
             onHorizontalDragStart: (DragStartDetails d) =>
-                onScrub(d.localPosition.dx),
+                onDragStart(d.localPosition.dx),
             onHorizontalDragUpdate: (DragUpdateDetails d) =>
-                onScrub(d.localPosition.dx),
+                onDragUpdate(d.localPosition.dx),
             child: SizedBox(
               height: plotHeight,
               child: CustomPaint(
                 painter: _LanePainter(
+                  channel: channel,
+                  startS: startS,
+                  endS: endS,
                   values: values,
                   elapsedS: elapsedS,
                   gapS: gapS,
@@ -343,12 +450,18 @@ class _LiftedLane extends StatelessWidget {
 /// A channel against time on its own scale, broken at dropouts.
 class _LanePainter extends CustomPainter {
   const _LanePainter({
+    required this.channel,
+    required this.startS,
+    required this.endS,
     required this.values,
     required this.elapsedS,
     required this.gapS,
     required this.color,
   });
 
+  final PlaybackChannel channel;
+  final double startS;
+  final double endS;
   final List<double?> values;
   final List<double> elapsedS;
   final double gapS;
@@ -357,28 +470,26 @@ class _LanePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.length < 2) return;
-    double lo = double.infinity;
-    double hi = double.negativeInfinity;
-    for (final double? v in values) {
-      if (v == null || !v.isFinite) continue;
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
-    }
-    if (lo > hi) return;
-    final double span = hi - lo == 0 ? 1 : hi - lo;
-    final double total = elapsedS.last == 0 ? 1 : elapsedS.last;
+    // Scaled to the whole recording, not the window, so the line keeps its
+    // height as the window moves.
+    final (double, double)? scale = laneScale(channel, values);
+    if (scale == null) return;
+    final (double lo, double hi) = scale;
     final Path path = Path();
     // Broken at dropouts and wherever the channel has no reading.
     bool pen = false;
     for (int i = 0; i < values.length; i++) {
+      // One point past each edge, so the line runs off both sides.
+      if (i + 1 < values.length && elapsedS[i + 1] < startS) continue;
+      if (i > 0 && elapsedS[i - 1] > endS) break;
       final double? v = values[i];
       if (v == null || !v.isFinite) {
         pen = false;
         continue;
       }
       final Offset p = Offset(
-        elapsedS[i] / total * size.width,
-        size.height - 2 - (v - lo) / span * (size.height - 4),
+        (elapsedS[i] - startS) / (endS - startS) * size.width,
+        size.height - 2 - (v - lo) / (hi - lo) * (size.height - 4),
       );
       if (pen && elapsedS[i] - elapsedS[i - 1] <= gapS) {
         path.lineTo(p.dx, p.dy);
@@ -387,17 +498,22 @@ class _LanePainter extends CustomPainter {
       }
       pen = true;
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..strokeJoin = StrokeJoin.round,
-    );
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..strokeJoin = StrokeJoin.round,
+      );
   }
 
   @override
   bool shouldRepaint(_LanePainter old) =>
-      old.values != values || old.color != color;
+      old.values != values ||
+      old.startS != startS ||
+      old.endS != endS ||
+      old.color != color;
 }

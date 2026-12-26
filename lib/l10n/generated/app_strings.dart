@@ -1501,6 +1501,24 @@ abstract class AppStrings {
   /// **'Playback speed'**
   String get playbackSpeedLabel;
 
+  /// No description provided for @playbackWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String playbackWindow(int seconds);
+
+  /// No description provided for @playbackWindowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get playbackWindowAll;
+
+  /// No description provided for @playbackWindowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph zoom'**
+  String get playbackWindowLabel;
+
   /// No description provided for @playbackMapToggle.
   ///
   /// In en, this message translates to:

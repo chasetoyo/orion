@@ -67,6 +67,49 @@ class PlaybackSpeedChip extends StatelessWidget {
       : speed.toString();
 }
 
+/// How much of a drive the graphs show around the playhead, in seconds. Null
+/// is all of it. A minute first: a whole drive at once is too dense to read.
+const List<double?> playbackWindows = <double?>[60, 30, null];
+
+/// The graphs' zoom, cycled by tapping. Nothing on a drive too short to zoom.
+class PlaybackWindowChip extends StatelessWidget {
+  const PlaybackWindowChip({
+    required this.windowS,
+    required this.totalS,
+    required this.onChanged,
+    super.key,
+  });
+
+  final double? windowS;
+  final double totalS;
+  final ValueChanged<double?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final List<double?> offered = <double?>[
+      for (final double? w in playbackWindows)
+        if (w == null || w < totalS) w,
+    ];
+    if (offered.length < 2) return const SizedBox.shrink();
+    // A window longer than the drive already shows all of it.
+    final int i = offered.contains(windowS)
+        ? offered.indexOf(windowS)
+        : offered.length - 1;
+    final double? shown = offered[i];
+    return Semantics(
+      label: strings.playbackWindowLabel,
+      child: RlChip(
+        label: shown == null
+            ? strings.playbackWindowAll
+            : strings.playbackWindow(shown.toInt()),
+        selected: shown != null,
+        onTap: () => onChanged(offered[(i + 1) % offered.length]),
+      ),
+    );
+  }
+}
+
 /// Swaps the drawn outline for map tiles. Floats in the map card's top
 /// corner, so it reads as a property of the picture rather than of playback.
 class PlaybackMapToggle extends StatelessWidget {

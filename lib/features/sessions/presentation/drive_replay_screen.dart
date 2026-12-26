@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -156,6 +158,10 @@ class _ReplayState extends ConsumerState<_Replay>
     with SingleTickerProviderStateMixin {
   double _speed = playbackSpeeds.first;
 
+  /// shortcut: zooms the points already fetched, about one every 5 s on a
+  /// three hour drive; refetch the window once the trace endpoint takes a range.
+  double? _windowS = playbackWindows.first;
+
   /// The driver dragged the map off the car. Lasts for this replay only: a
   /// look around is not a change of the saved preference.
   bool _letGo = false;
@@ -277,6 +283,11 @@ class _ReplayState extends ConsumerState<_Replay>
         final (int index, double fraction) = LapAnalysis.bracketFor(
           trace.elapsedS,
           liveS,
+        );
+        final (double startS, double endS) = laneWindow(
+          totalS,
+          liveS,
+          _windowS,
         );
         final double metresNow = _lerp(_metres, index, fraction);
         final Distance distance = Distance.fromMetres(metresNow);
@@ -400,6 +411,7 @@ class _ReplayState extends ConsumerState<_Replay>
                           index: index,
                           fraction: fraction,
                           onScrub: _scrubTo,
+                          windowS: _windowS,
                         ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -412,8 +424,15 @@ class _ReplayState extends ConsumerState<_Replay>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Text(_endClock(0)),
-                      Text(_endClock(totalS)),
+                      Text(_clock(startS)),
+                      if (selected.isNotEmpty)
+                        PlaybackWindowChip(
+                          windowS: _windowS,
+                          totalS: totalS,
+                          onChanged: (double? windowS) =>
+                              setState(() => _windowS = windowS),
+                        ),
+                      Text(_clock(endS)),
                     ],
                   ),
                 ),
@@ -422,17 +441,6 @@ class _ReplayState extends ConsumerState<_Replay>
           ),
         );
       },
-    );
-  }
-
-  /// The ends of the timeline, to the minute.
-  String _endClock(double seconds) {
-    final DateTime? start = widget.startedAt;
-    if (start == null) return _clock(seconds);
-    return DateFormatting.clockTime(
-      start.add(Duration(milliseconds: (seconds * 1000).round())),
-      context.strings.localeName,
-      use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
     );
   }
 }
@@ -478,6 +486,10 @@ class _Map extends StatelessWidget {
     double peak = 0;
     for (final double? v in values ?? const <double?>[]) {
       if (v != null && v.abs() > peak) peak = v.abs();
+    }
+    // As in the lanes: noise from a parked car is not a full-scale reading.
+    if (overlay case final PlaybackChannel channel) {
+      peak = math.max(peak, channel.minSpan(peak));
     }
     // Scaled by magnitude from zero, so a braking and a cornering G read on
     // the same ramp as how hard, not which way.

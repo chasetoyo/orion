@@ -374,6 +374,10 @@
     }
   },
   "playbackSpeedLabel": "Playback speed",
+  "playbackWindow": "{seconds}s",
+  "@playbackWindow": {"placeholders": {"seconds": {"type": "int"}}},
+  "playbackWindowAll": "All",
+  "playbackWindowLabel": "Graph zoom",
   "playbackMapToggle": "Map",
   "playbackFollowToggle": "Follow the car",
   "lapPlaybackMiniSector": "Mini-sector {number} of {total}",
