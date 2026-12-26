@@ -21,11 +21,13 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_delta_chart.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_icon_button.dart';
+import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_map.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/session_delta_controller.dart';
+import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/delta_map_overlay.dart';
 import 'widgets/delta_reference_sheet.dart';
@@ -213,6 +215,7 @@ class _DeltaBodyState extends ConsumerState<_DeltaBody> {
           const SizedBox(height: AppSpacing.sm),
           _Readout(delta: delta, index: markerIndex, units: units),
         ],
+        _SegmentSplits(delta: delta),
         const SizedBox(height: AppSpacing.lg),
         _Legend(
           lapLabel: strings.deltaMapLegendLap,
@@ -287,6 +290,109 @@ class _Headline extends StatelessWidget {
             color: palette.inkFaint,
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Both laps' time through each segment, and who won it.
+///
+/// Absent against a lap from another session, whose segments aren't here, and
+/// on a layout with nothing to divide it.
+class _SegmentSplits extends ConsumerWidget {
+  const _SegmentSplits({required this.delta});
+
+  final ApiSessionDelta delta;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (delta.reference.sessionId != delta.sessionId) {
+      return const SizedBox.shrink();
+    }
+    final Map<int, List<ApiLapSegment>> byLap =
+        ref
+            .watch(sessionSegmentsProvider(delta.sessionId))
+            .valueOrNull
+            ?.byLap ??
+        const <int, List<ApiLapSegment>>{};
+    final Map<int, LapTime> against = <int, LapTime>{
+      for (final ApiLapSegment s
+          in byLap[delta.reference.lapNumber] ?? const <ApiLapSegment>[])
+        s.segmentIndex: LapTime.fromMilliseconds(s.durationMs),
+    };
+    final List<(int, LapTime, LapTime)> rows = <(int, LapTime, LapTime)>[
+      for (final ApiLapSegment s
+          in byLap[delta.lapNumber] ?? const <ApiLapSegment>[])
+        if (against[s.segmentIndex] case final LapTime reference)
+          (s.segmentIndex, LapTime.fromMilliseconds(s.durationMs), reference),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
+    final TextStyle? head = context.typography.labelSmall?.copyWith(
+      color: palette.inkMuted,
+    );
+    Widget line(List<Widget> cells) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: <Widget>[
+          for (int i = 0; i < cells.length; i++)
+            Expanded(
+              flex: i == 0 ? 2 : 3,
+              child: Align(
+                alignment: i == 0
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                child: cells[i],
+              ),
+            ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        RlSectionHeader(label: strings.segmentsTitle),
+        line(<Widget>[
+          const SizedBox.shrink(),
+          Text(strings.deltaLapLabel(delta.lapNumber), style: head),
+          Text(strings.deltaLapLabel(delta.reference.lapNumber), style: head),
+          Text(strings.lapPlaybackGap, style: head),
+        ]),
+        for (final (int index, LapTime lap, LapTime reference)
+            in rows) ...<Widget>[
+          Divider(height: 1, color: palette.hairline),
+          line(<Widget>[
+            Text(
+              strings.lapsSplitsSegment(index + 1),
+              style: context.typography.bodyMedium?.copyWith(
+                color: palette.inkMuted,
+              ),
+            ),
+            Text(
+              lap.label,
+              style: AppTypography.numeric(size: 14, color: palette.ink),
+            ),
+            Text(
+              reference.label,
+              style: AppTypography.numeric(size: 14, color: palette.inkMuted),
+            ),
+            Text(
+              lap.deltaLabel(reference),
+              style: AppTypography.numeric(
+                size: 14,
+                // Judged on what is printed, so 0.00 never wears a colour.
+                color: switch ((lap.differenceTo(reference) / 10).round()) {
+                  0 => palette.inkMuted,
+                  < 0 => palette.success,
+                  _ => palette.danger,
+                },
+              ),
+            ),
+          ]),
+        ],
       ],
     );
   }

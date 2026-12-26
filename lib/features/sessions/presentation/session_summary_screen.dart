@@ -35,6 +35,7 @@ import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
 import 'lap_times_screen.dart';
 import 'widgets/coaching_teaser.dart';
+import 'widgets/compare_laps_row.dart';
 import 'widgets/drive_route_mark.dart';
 import 'widgets/free_drive_card.dart';
 import 'widgets/lap_gap_chart.dart';
@@ -834,6 +835,8 @@ class _LapTimesSection extends ConsumerWidget {
             LapPlaybackScreen.route(sessionId: sessionId, lapNumber: lapNumber),
           ),
         ),
+        const SizedBox(height: AppSpacing.md),
+        CompareLapsRow(sessionId: sessionId, laps: laps),
       ],
     );
   }

@@ -4627,6 +4627,30 @@ abstract class AppStrings {
   /// **'{score}, {value}. Open details'**
   String scoreDrilldownOpen(String score, String value);
 
+  /// No description provided for @lapsSplitsSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'S{number}'**
+  String lapsSplitsSegment(int number);
+
+  /// No description provided for @lapsCompareAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare two laps'**
+  String get lapsCompareAction;
+
+  /// No description provided for @lapsCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare laps'**
+  String get lapsCompareTitle;
+
+  /// No description provided for @lapsCompareVersus.
+  ///
+  /// In en, this message translates to:
+  /// **'vs lap {number}'**
+  String lapsCompareVersus(int number);
+
   /// No description provided for @lapTimesTitle.
   ///
   /// In en, this message translates to:

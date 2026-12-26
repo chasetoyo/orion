@@ -2642,6 +2642,22 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String lapsSplitsSegment(int number) {
+    return 'S$number';
+  }
+
+  @override
+  String get lapsCompareAction => 'Compare two laps';
+
+  @override
+  String get lapsCompareTitle => 'Compare laps';
+
+  @override
+  String lapsCompareVersus(int number) {
+    return 'vs lap $number';
+  }
+
+  @override
   String get lapTimesTitle => 'Lap times';
 
   @override
