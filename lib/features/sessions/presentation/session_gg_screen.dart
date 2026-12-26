@@ -87,13 +87,7 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
-        GgPlot(
-          gg: gg,
-          brakingLabel: strings.ggAxisBraking,
-          powerLabel: strings.ggAxisAccel,
-          leftLabel: strings.ggAxisLeft,
-          rightLabel: strings.ggAxisRight,
-        ),
+        GgPlot(gg: gg),
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: <Widget>[

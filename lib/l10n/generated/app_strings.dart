@@ -4033,35 +4033,17 @@ abstract class AppStrings {
   /// **'Roundness'**
   String get ggRoundness;
 
+  /// No description provided for @ggWeakest.
+  ///
+  /// In en, this message translates to:
+  /// **'Least grip used: {direction, select, brake{braking} brakeLeft{braking + left} brakeRight{braking + right} left{left} other{right}}'**
+  String ggWeakest(String direction);
+
   /// No description provided for @ggAlignedConfidence.
   ///
   /// In en, this message translates to:
   /// **'Axes aligned to the car ({percent}% fit).'**
   String ggAlignedConfidence(String percent);
-
-  /// No description provided for @ggAxisBraking.
-  ///
-  /// In en, this message translates to:
-  /// **'Braking'**
-  String get ggAxisBraking;
-
-  /// No description provided for @ggAxisAccel.
-  ///
-  /// In en, this message translates to:
-  /// **'Power'**
-  String get ggAxisAccel;
-
-  /// No description provided for @ggAxisLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Left'**
-  String get ggAxisLeft;
-
-  /// No description provided for @ggAxisRight.
-  ///
-  /// In en, this message translates to:
-  /// **'Right'**
-  String get ggAxisRight;
 
   /// No description provided for @traceTitle.
   ///
@@ -4420,14 +4402,8 @@ abstract class AppStrings {
   /// No description provided for @scoreControlChart.
   ///
   /// In en, this message translates to:
-  /// **'G-G diagram'**
+  /// **'Grip by direction'**
   String get scoreControlChart;
-
-  /// No description provided for @scoreLegendSamples.
-  ///
-  /// In en, this message translates to:
-  /// **'Samples'**
-  String get scoreLegendSamples;
 
   /// No description provided for @scoreLegendPeak.
   ///
@@ -4630,13 +4606,13 @@ abstract class AppStrings {
   /// No description provided for @scoreGgDiagramLabel.
   ///
   /// In en, this message translates to:
-  /// **'Lateral against braking and acceleration, peak {g}g'**
+  /// **'Grip used in each direction, peak {g}g'**
   String scoreGgDiagramLabel(String g);
 
   /// No description provided for @scoreGgDiagramLabelNoPeak.
   ///
   /// In en, this message translates to:
-  /// **'Lateral against braking and acceleration'**
+  /// **'Grip used in each direction'**
   String get scoreGgDiagramLabelNoPeak;
 
   /// No description provided for @scoreControlUsingCar.

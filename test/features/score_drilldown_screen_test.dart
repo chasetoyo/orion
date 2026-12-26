@@ -6,8 +6,8 @@ import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/score_notes.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
-import 'package:orion/features/sessions/presentation/score_drilldowns/control_gg_diagram.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/gg_plot.dart';
 import 'package:orion/features/sessions/presentation/widgets/score_dot_chart.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -228,7 +228,7 @@ void main() {
       routes: <String, Object?>{'/analysis/gg': ggJson()},
     );
 
-    expect(find.byType(ControlGgDiagram), findsOneWidget);
+    expect(find.byType(GgPlot), findsOneWidget);
     // The caption reads the grip half straight off the summary.
     // The same figure the Grip screen shows, never the one with gravity in it.
     expect(find.text('Peak 1.18g · 62% of the circle'), findsOneWidget);
@@ -311,7 +311,7 @@ void main() {
       );
 
       // The legend alone can borrow the g-g figure, and only a real one.
-      expect(find.byType(ControlGgDiagram), findsOneWidget);
+      expect(find.byType(GgPlot), findsOneWidget);
       expect(find.textContaining('of the circle'), findsNothing);
       expect(find.textContaining('Peak'), legend);
       expect(find.textContaining('1.32g'), findsNothing);

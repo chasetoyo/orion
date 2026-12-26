@@ -553,22 +553,7 @@ class ApiGgSector {
   final int sampleCount;
 }
 
-/// One downsampled accelerometer reading, in G.
-@immutable
-class ApiGgPoint {
-  const ApiGgPoint({required this.longG, required this.latG});
-
-  factory ApiGgPoint.fromJson(Map<String, Object?> json) => ApiGgPoint(
-    longG: json.doubleValue('long_g'),
-    latG: json.doubleValue('lat_g'),
-  );
-
-  final double longG;
-  final double latG;
-}
-
-/// `model.GGResponse` — the friction circle the Control score reads, plus a
-/// downsampled scatter to draw underneath it.
+/// `model.GGResponse` — the friction circle the Control score reads.
 @immutable
 class ApiSessionGg {
   const ApiSessionGg({
@@ -577,7 +562,6 @@ class ApiSessionGg {
     required this.peakG,
     required this.roundness,
     required this.sectors,
-    required this.points,
     this.rotationRad,
     this.rotationConfidence,
   });
@@ -591,7 +575,6 @@ class ApiSessionGg {
       rotationRad: json.doubleOrNull('rotation_rad'),
       rotationConfidence: json.doubleOrNull('rotation_confidence'),
       sectors: json.objectList('sectors', ApiGgSector.fromJson),
-      points: json.objectList('points', ApiGgPoint.fromJson),
     );
   }
 
@@ -624,10 +607,8 @@ class ApiSessionGg {
   /// The 16-slice envelope.
   final List<ApiGgSector> sectors;
 
-  /// The scatter beneath it, capped at 1500 points server-side.
-  final List<ApiGgPoint> points;
-
-  bool get isEmpty => sectors.isEmpty && points.isEmpty;
+  /// Nothing was loaded in any direction, so there is no picture to draw.
+  bool get isEmpty => sectors.every((ApiGgSector s) => s.envelopeG <= 0);
 }
 
 /// What a track heatmap is coloured by.

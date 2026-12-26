@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:orion/services/api/models/api_session.dart';
 
 /// Session/lap/telemetry fixtures shaped from Perseus' actual models
@@ -361,31 +363,15 @@ Map<String, Object?> ggJson({String id = sessionId, bool aligned = true}) {
     },
     'peak_g': 1.18,
     'roundness': 0.62,
+    // Sixteen, centred half a sector off the axis, as Perseus sends them.
+    // Braking + left (sectors 9 and 10) is the weak one.
     'sectors': <Map<String, Object?>>[
-      <String, Object?>{
-        'angle_rad': 0.0,
-        'envelope_g': 0.94,
-        'sample_count': 812,
-      },
-      <String, Object?>{
-        'angle_rad': 1.57,
-        'envelope_g': 1.02,
-        'sample_count': 640,
-      },
-      <String, Object?>{
-        'angle_rad': 3.14,
-        'envelope_g': 1.11,
-        'sample_count': 704,
-      },
-      <String, Object?>{
-        'angle_rad': 4.71,
-        'envelope_g': 0.98,
-        'sample_count': 612,
-      },
-    ],
-    'points': <Map<String, Object?>>[
-      <String, Object?>{'long_g': -0.41, 'lat_g': 0.88},
-      <String, Object?>{'long_g': 0.22, 'lat_g': -0.61},
+      for (int k = 0; k < 16; k++)
+        <String, Object?>{
+          'angle_rad': (k + 0.5) * math.pi / 8,
+          'envelope_g': k == 9 || k == 10 ? 0.42 : 1.02,
+          'sample_count': 640,
+        },
     ],
   };
 }

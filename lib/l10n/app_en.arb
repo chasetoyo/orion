@@ -1059,14 +1059,16 @@
   "ggEmptyBody": "Not enough accelerometer data.",
   "ggPeakG": "Peak",
   "ggRoundness": "Roundness",
+  "ggWeakest": "Least grip used: {direction, select, brake{braking} brakeLeft{braking + left} brakeRight{braking + right} left{left} other{right}}",
+  "@ggWeakest": {
+    "placeholders": {
+      "direction": { "type": "String", "example": "brakeLeft" }
+    }
+  },
   "ggAlignedConfidence": "Axes aligned to the car ({percent}% fit).",
   "@ggAlignedConfidence": {
     "placeholders": { "percent": { "type": "String" } }
   },
-  "ggAxisBraking": "Braking",
-  "ggAxisAccel": "Power",
-  "ggAxisLeft": "Left",
-  "ggAxisRight": "Right",
 
   "traceTitle": "Track map",
   "traceAction": "Track map",
@@ -1214,8 +1216,7 @@
   "scoreChartExcluded": "Out lap and in lap are not included.",
   "scoreConsistencyChart": "Lap times",
   "scoreImprovementChart": "Lap trend",
-  "scoreControlChart": "G-G diagram",
-  "scoreLegendSamples": "Samples",
+  "scoreControlChart": "Grip by direction",
   "scoreLegendPeak": "Peak {g}g",
   "@scoreLegendPeak": {
     "placeholders": {
@@ -1311,13 +1312,13 @@
   "scoreGgBrake": "BRAKE",
   "scoreGgLeft": "L",
   "scoreGgRight": "R",
-  "scoreGgDiagramLabel": "Lateral against braking and acceleration, peak {g}g",
+  "scoreGgDiagramLabel": "Grip used in each direction, peak {g}g",
   "@scoreGgDiagramLabel": {
     "placeholders": {
       "g": { "type": "String", "example": "1.24" }
     }
   },
-  "scoreGgDiagramLabelNoPeak": "Lateral against braking and acceleration",
+  "scoreGgDiagramLabelNoPeak": "Grip used in each direction",
   "scoreControlUsingCar": "Using the car",
   "scoreControlUsingCarNote": "How much of the available grip you reached.",
   "scoreControlSmoothness": "Smoothness",
