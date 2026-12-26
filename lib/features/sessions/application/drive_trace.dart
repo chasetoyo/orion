@@ -1,13 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/result/app_failure.dart';
-import '../../../core/result/result.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../services/api/models/session_analysis.dart';
-import '../../../services/api/sessions_api.dart';
+import '../../../services/database/stored_session.dart';
 import 'playback_channel.dart';
-import 'session_sync_controller.dart';
+import 'saved_session_data.dart';
+import 'sessions_providers.dart';
 
 /// A time gap between two samples longer than this is a GPS dropout, so the
 /// line breaks there instead of drawing a straight chord across it. The
@@ -31,11 +30,8 @@ double dropoutGapS(List<double> elapsedS) {
 
 /// A whole lap-less drive, one entry per point, for the replay.
 ///
-/// Built from the trace endpoint rather than raw samples: a half-hour drive is
-/// tens of thousands of samples, and `SessionStore` deliberately never holds a
-/// whole session's. The trace is already downsampled with each bucket's
-/// extremes kept, so the top speed and the stops survive. Held in memory for
-/// the screen's lifetime only.
+/// Drawn from the drive's saved telemetry, thinned with each shown channel's
+/// extremes kept, so the top speed and the stops survive.
 @immutable
 class DriveTrace {
   const DriveTrace({
@@ -74,7 +70,7 @@ List<PlaybackChannel> driveChannels(List<String>? traceChannels) {
 
 const List<String> _fallback = <String>['speed', 'lat_g', 'long_g'];
 
-/// What to fetch: the trace ids of the lanes on screen and the map's colour
+/// What to draw: the trace ids of the lanes on screen and the map's colour
 /// channel, in that order, at most four.
 @immutable
 class DriveTraceKey {
@@ -93,106 +89,113 @@ class DriveTraceKey {
   int get hashCode => Object.hash(sessionId, Object.hashAll(traceIds));
 }
 
-/// Enough points to move smoothly across a phone-wide chart; the endpoint's
-/// ceiling.
+/// Enough points to move smoothly across a phone-wide chart, few enough to
+/// repaint on every frame.
 const int _replayPoints = 2000;
 
 final AutoDisposeFutureProviderFamily<DriveTrace, DriveTraceKey>
 driveTraceProvider = FutureProvider.autoDispose
     .family<DriveTrace, DriveTraceKey>((Ref ref, DriveTraceKey key) async {
-      final SessionsApi api = ref.watch(sessionsApiProvider);
-      final List<String> ids = key.traceIds.isEmpty
-          ? const <String>['speed']
-          : key.traceIds;
-      Result<ApiMultiTrace> result = await api.multiTrace(
-        key.sessionId,
-        channels: ids,
-        points: _replayPoints,
+      final List<StoredSample> samples = await ref.watch(
+        sessionTelemetryProvider(key.sessionId).future,
       );
-      // A stale selection the server refuses still gets the route drawn.
-      if (result is Err<ApiMultiTrace> && !listEquals(ids, <String>['speed'])) {
-        result = await api.multiTrace(
-          key.sessionId,
-          channels: const <String>['speed'],
-          points: _replayPoints,
-        );
-      }
-      return switch (result) {
-        Ok<ApiMultiTrace>(:final ApiMultiTrace value) => driveTraceFrom(value),
-        Err<ApiMultiTrace>(:final AppFailure failure) => throw failure,
-      };
+      return driveTraceFrom(samples, key.traceIds);
     }, name: 'driveTrace');
 
-/// Enough for the summary hero, the larger of the two places it is drawn.
-const int _routePoints = 300;
-
 /// A free drive's route, by session id, for its list row and its summary.
-///
-/// One trace for both, so opening a summary draws the route already on the
-/// list instead of fetching a second one.
-///
-/// Kept once fetched, since a finished drive never changes and rows are torn
-/// down as they scroll off. A failure is not kept, and is asked again after
-/// the next good sync, so a list opened offline fills in once back online.
-///
-/// shortcut: held in memory only, so a cold start offline has no routes; store
-/// them in drift if that matters.
-final AutoDisposeFutureProviderFamily<ApiSessionTrace, String>
-driveRouteProvider = FutureProvider.autoDispose.family<ApiSessionTrace, String>(
-  (Ref ref, String sessionId) async {
-    final KeepAliveLink link = ref.keepAlive();
-    bool failed = false;
-    ref.listen(sessionSyncControllerProvider, (
-      SessionSyncState? previous,
-      SessionSyncState next,
-    ) {
-      final bool synced =
-          (previous?.isSyncing ?? false) &&
-          !next.isSyncing &&
-          next.failure == null;
-      if (failed && synced) ref.invalidateSelf();
-    });
-    final Result<ApiSessionTrace> result = await ref
-        .watch(sessionsApiProvider)
-        .trace(sessionId, points: _routePoints);
-    switch (result) {
-      case Ok<ApiSessionTrace>(:final ApiSessionTrace value):
-        return value;
-      case Err<ApiSessionTrace>(:final AppFailure failure):
-        failed = true;
-        link.close();
-        throw failure;
-    }
-  },
+final AutoDisposeStreamProviderFamily<ApiSessionTrace, String>
+driveRouteProvider = StreamProvider.autoDispose.family<ApiSessionTrace, String>(
+  (Ref ref, String sessionId) => watchSaved(ref, sessionId, routePiece),
   name: 'driveRoute',
 );
 
 @visibleForTesting
-DriveTrace driveTraceFrom(ApiMultiTrace trace) {
-  final List<ApiMultiTracePoint> points = trace.points;
-  if (points.isEmpty) {
-    return const DriveTrace(
-      positions: <GeoPoint>[],
-      elapsedS: <double>[],
-      values: <String, List<double?>>{},
-    );
-  }
-  final double start = points.first.elapsedS;
+DriveTrace driveTraceFrom(List<StoredSample> samples, List<String> traceIds) {
+  // Speed is always there: it is what the replay falls back to when nothing
+  // chosen was recorded on this drive.
+  final Map<String, List<double?>> series = <String, List<double?>>{
+    for (final String id in <String>{'speed', ...traceIds})
+      if (PlaybackChannel.fromTraceId(id) case final PlaybackChannel channel)
+        channel.id: _driveSeries(channel, samples),
+  }..removeWhere((_, List<double?> values) => values.every(_isMissing));
+
+  final List<int> kept = thinnedIndices(
+    series.values.toList(),
+    samples.length,
+    _replayPoints,
+  );
+  final double start = samples.isEmpty ? 0 : samples.first.elapsedS;
   return DriveTrace(
-    positions: <GeoPoint>[
-      for (final ApiMultiTracePoint p in points) p.position,
-    ],
-    elapsedS: <double>[
-      for (final ApiMultiTracePoint p in points) p.elapsedS - start,
-    ],
+    positions: <GeoPoint>[for (final int i in kept) samples[i].position],
+    elapsedS: <double>[for (final int i in kept) samples[i].elapsedS - start],
     values: <String, List<double?>>{
-      for (int c = 0; c < trace.channels.length; c++)
-        if (PlaybackChannel.fromTraceId(trace.channels[c].id)
-            case final PlaybackChannel channel)
-          channel.id: <double?>[
-            for (final ApiMultiTracePoint p in points)
-              c < p.values.length ? p.values[c] : null,
-          ],
+      for (final MapEntry<String, List<double?>> entry in series.entries)
+        entry.key: <double?>[for (final int i in kept) entry.value[i]],
     },
   );
+}
+
+bool _isMissing(double? value) => value == null;
+
+List<double?> _driveSeries(
+  PlaybackChannel channel,
+  List<StoredSample> samples,
+) {
+  if (channel.isBuiltIn) {
+    final List<double?> values = seriesFor(
+      channel,
+      samples,
+      const <Map<String, double>>[],
+    );
+    // How hard it cornered, not which way.
+    return channel.id == PlaybackChannel.lateralGId
+        ? <double?>[for (final double? v in values) v?.abs()]
+        : values;
+  }
+  // An engine reading holds until the next one, but not past a dropout: the
+  // adapter went away, and a held value would draw a flat line.
+  double? held;
+  double heldAt = 0;
+  return <double?>[
+    for (final StoredSample sample in samples)
+      () {
+        if (sample.obd?[channel.id] case final double fresh) {
+          held = fresh;
+          heldAt = sample.elapsedS;
+        }
+        return sample.elapsedS - heldAt <= driveGapS ? held : null;
+      }(),
+  ];
+}
+
+/// About [limit] of [count] indices, in order: the ends, and for each of
+/// [series] the lowest and highest value in every stretch between them.
+///
+/// Taking every nth point instead would lose the peaks, which are what a
+/// driver looks for.
+List<int> thinnedIndices(List<List<double?>> series, int count, int limit) {
+  if (count <= limit || series.isEmpty) {
+    return <int>[for (int i = 0; i < count; i++) i];
+  }
+  final Set<int> kept = <int>{0, count - 1};
+  final int stretches = limit ~/ series.length ~/ 2;
+  for (final List<double?> values in series) {
+    for (int s = 0; s < stretches; s++) {
+      final int from = s * count ~/ stretches;
+      final int to = (s + 1) * count ~/ stretches;
+      if (from == to) continue;
+      int low = from;
+      int high = from;
+      for (int i = from + 1; i < to; i++) {
+        final double? v = values[i];
+        if (v == null) continue;
+        if (values[low] == null || v < values[low]!) low = i;
+        if (values[high] == null || v > values[high]!) high = i;
+      }
+      kept
+        ..add(low)
+        ..add(high);
+    }
+  }
+  return kept.toList()..sort();
 }

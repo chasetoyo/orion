@@ -2,10 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
-import '../../../core/result/result.dart';
 import '../../../services/api/models/session_analysis.dart';
-import '../../../services/api/sessions_api.dart';
 import '../../../services/database/stored_session.dart';
+import 'saved_session_data.dart';
 import 'session_insights_providers.dart';
 import 'sessions_providers.dart';
 
@@ -154,9 +153,9 @@ deltaSelectionProvider = NotifierProvider.autoDispose
 /// A layout the catalogue hasn't cached yet answers *unknown*, and the request
 /// goes out: hiding a working feature from someone whose track list is merely
 /// cold would be the worse mistake.
-final AutoDisposeFutureProviderFamily<ApiSessionDelta, String>
-sessionDeltaProvider = FutureProvider.autoDispose
-    .family<ApiSessionDelta, String>((Ref ref, String sessionId) async {
+final AutoDisposeStreamProviderFamily<ApiSessionDelta, String>
+sessionDeltaProvider = StreamProvider.autoDispose
+    .family<ApiSessionDelta, String>((Ref ref, String sessionId) async* {
       final bool? hasRacingLine = await ref.watch(
         sessionHasRacingLineProvider(sessionId).future,
       );
@@ -175,29 +174,25 @@ sessionDeltaProvider = FutureProvider.autoDispose
             )
           : null;
 
-      final Result<ApiSessionDelta> result = await ref
-          .watch(sessionsApiProvider)
-          .delta(
-            sessionId,
-            lap: pair?.$1 ?? selection.lapNumber,
-            reference: pair != null
-                ? null
-                : switch (selection.reference) {
-                    _SourceChoice(:final DeltaSource source) => source,
-                    _LapChoice() => null,
-                  },
-            referenceLap:
-                pair?.$2 ??
-                switch (selection.reference) {
-                  _LapChoice(:final int lapNumber) => lapNumber,
-                  _ => null,
+      yield* watchSaved(
+        ref,
+        sessionId,
+        deltaPiece(
+          lap: pair?.$1 ?? selection.lapNumber,
+          reference: pair != null
+              ? null
+              : switch (selection.reference) {
+                  _SourceChoice(:final DeltaSource source) => source,
+                  _LapChoice() => null,
                 },
-          );
-
-      return switch (result) {
-        Ok<ApiSessionDelta>(:final ApiSessionDelta value) => value,
-        Err<ApiSessionDelta>(:final AppFailure failure) => throw failure,
-      };
+          referenceLap:
+              pair?.$2 ??
+              switch (selection.reference) {
+                _LapChoice(:final int lapNumber) => lapNumber,
+                _ => null,
+              },
+        ),
+      );
     }, name: 'sessionDelta');
 
 /// The explicit lap and reference to ask for when "against the session best"
@@ -230,17 +225,19 @@ sessionDeltaProvider = FutureProvider.autoDispose
 
 /// One lap against the session's best, for playback's live gap.
 ///
-/// One small request on a fixed distance grid, rather than fetching every
-/// other lap's samples to compare on the phone. Null whenever no honest
-/// comparison exists (no racing line, a failed request, or a lap measured
-/// against itself), and the screen then simply shows no gap.
-final AutoDisposeFutureProviderFamily<ApiSessionDelta?, LapKey>
-lapGapDeltaProvider = FutureProvider.autoDispose
-    .family<ApiSessionDelta?, LapKey>((Ref ref, LapKey key) async {
+/// One small request on a fixed distance grid. Null or an error whenever no
+/// honest comparison exists (no racing line, a failed request, or a lap
+/// measured against itself), and the screen then simply shows no gap.
+final AutoDisposeStreamProviderFamily<ApiSessionDelta?, LapKey>
+lapGapDeltaProvider = StreamProvider.autoDispose
+    .family<ApiSessionDelta?, LapKey>((Ref ref, LapKey key) async* {
       final bool? hasRacingLine = await ref.watch(
         sessionHasRacingLineProvider(key.sessionId).future,
       );
-      if (hasRacingLine == false) return null;
+      if (hasRacingLine == false) {
+        yield null;
+        return;
+      }
 
       final List<StoredLap> laps = await ref.watch(
         sessionLapsProvider(key.sessionId).future,
@@ -249,16 +246,16 @@ lapGapDeltaProvider = FutureProvider.autoDispose
         laps,
         lapNumber: key.lapNumber,
       );
-      final Result<ApiSessionDelta> result = await ref
-          .watch(sessionsApiProvider)
-          .delta(key.sessionId, lap: key.lapNumber, referenceLap: pair?.$2);
-
-      return switch (result) {
-        Ok<ApiSessionDelta>(:final ApiSessionDelta value)
-            when value.deltaMs.isNotEmpty &&
-                !(value.reference.sessionId == key.sessionId &&
-                    value.reference.lapNumber == key.lapNumber) =>
-          value,
-        _ => null,
-      };
+      yield* watchSaved(
+        ref,
+        key.sessionId,
+        deltaPiece(lap: key.lapNumber, referenceLap: pair?.$2),
+      ).map(
+        (ApiSessionDelta delta) =>
+            delta.deltaMs.isEmpty ||
+                (delta.reference.sessionId == key.sessionId &&
+                    delta.reference.lapNumber == key.lapNumber)
+            ? null
+            : delta,
+      );
     }, name: 'lapGapDelta');

@@ -275,10 +275,7 @@
   "analysisRunTitle": "Analyse this session",
   "analysisRunBody": "Orion compares each sector of this session against a reference lap and names the one thing worth changing in each.",
   "analysisRun": "Analyse",
-  "analysisLoading": "Reading {count} points…",
-  "@analysisLoading": {
-    "placeholders": { "count": { "type": "int" } }
-  },
+  "analysisLoading": "Reading the session…",
   "analysisEmptyTitle": "Nothing to analyse yet",
   "analysisEmptyBody": "No completed laps with telemetry yet.",
   "analysisSubjectLap": "Lap {number}, your quickest",

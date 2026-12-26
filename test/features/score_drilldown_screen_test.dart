@@ -17,6 +17,7 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 
 import '../support/fake_session_store.dart';
+import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -64,7 +65,7 @@ void main() {
       ),
       ...others,
     ]);
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       for (int i = 0; i < durations.length; i++)
         ApiLap(
           id: 'lap-$i',

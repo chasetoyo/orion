@@ -13,6 +13,7 @@ import 'package:orion/services/database/session_store.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 
+import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -712,7 +713,7 @@ void main() {
             ),
           ),
         );
-        await store.upsertLaps(sessionId, <ApiLap>[
+        await store.seedLaps(sessionId, <ApiLap>[
           ApiLap.fromJson(
             lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88_412),
           ),
@@ -740,7 +741,7 @@ void main() {
           (await store.sessionById(sessionId))!.summary!.isDetailed,
           isTrue,
         );
-        expect(await store.lapsFor(sessionId), hasLength(1));
+        expect(await store.savedLaps(sessionId), hasLength(1));
 
         await deliver(scored.add(const Duration(minutes: 5)));
         final StoredSession after = (await store.sessionById(sessionId))!;
@@ -749,8 +750,13 @@ void main() {
           isFalse,
           reason: 'refetched when next shown',
         );
+        expect(after.summary!.isOutdated, isTrue);
         expect(after.summary!.scoreOverall, 6.9);
-        expect(await store.lapsFor(sessionId), isEmpty);
+        expect(
+          await store.savedLaps(sessionId),
+          hasLength(1),
+          reason: 'still readable with no signal',
+        );
       },
     );
 

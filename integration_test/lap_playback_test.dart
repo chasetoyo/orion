@@ -17,6 +17,7 @@ import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 
 import '../test/support/fake_session_store.dart';
+import '../test/support/saved_session_seeds.dart';
 import '../test/support/scripted_http_service.dart';
 import '../test/support/session_fixtures.dart';
 
@@ -36,10 +37,10 @@ void main() {
       final FakeSessionStore store = FakeSessionStore(<StoredSession>[
         storedSession(id: sessionId),
       ]);
-      await store.upsertLaps(sessionId, <ApiLap>[
+      await store.seedLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 8000)),
       ]);
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+      await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
         for (int i = 0; i <= 80; i++)
           ApiTelemetrySample.fromJson(
             sampleJson(

@@ -110,9 +110,8 @@ class RecordedLapRows extends Table {
   };
 }
 
-/// One GPS fix, as recorded. The shape mirrors `SampleRows` because the upload
-/// payload and the playback cache describe the same thing — but these are
-/// keyed to a local recording, not to a server session.
+/// One GPS fix, as recorded. Keyed to a local recording, not to a server
+/// session.
 @TableIndex(
   name: 'recorded_sample_recording_lap_idx',
   columns: <Symbol>{#recordingId, #lapNumber},

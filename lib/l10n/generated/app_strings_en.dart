@@ -675,9 +675,7 @@ class AppStringsEn extends AppStrings {
   String get analysisRun => 'Analyse';
 
   @override
-  String analysisLoading(int count) {
-    return 'Reading $count points…';
-  }
+  String get analysisLoading => 'Reading the session…';
 
   @override
   String get analysisEmptyTitle => 'Nothing to analyse yet';

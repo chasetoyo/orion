@@ -312,9 +312,9 @@ class _TrackReady extends ConsumerWidget {
     final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
 
     // Warms the all-time reference lap while the driver is still looking at
-    // this screen, so it's already cached by the time Start is pressed. Only
-    // one lap's samples are fetched, not a session's worth — see
-    // `personalBestReferenceProvider`.
+    // this screen, so it's already cached by the time Start is pressed.
+    // The first time, that saves the best session's whole telemetry; after
+    // that it needs no signal.
     ref.watch(personalBestReferenceProvider(track.config.id));
 
     return Column(

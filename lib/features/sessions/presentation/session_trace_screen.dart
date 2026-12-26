@@ -55,11 +55,7 @@ class _SessionTraceScreenState extends ConsumerState<SessionTraceScreen> {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AsyncValue<ApiSessionTrace> trace = ref.watch(
-      sessionTraceProvider((
-        sessionId: widget.sessionId,
-        channel: _channel,
-        lapNumber: null,
-      )),
+      sessionTraceProvider((sessionId: widget.sessionId, channel: _channel)),
     );
 
     return RlScaffold(

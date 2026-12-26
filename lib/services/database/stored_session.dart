@@ -157,6 +157,7 @@ class StoredSession {
 class StoredSessionSummary {
   const StoredSessionSummary({
     this.isDetailed = false,
+    this.isOutdated = false,
     this.bestLapMs,
     this.avgLapMs,
     this.lapCount,
@@ -198,6 +199,10 @@ class StoredSessionSummary {
   /// the latter would silently drop every sub-score, reason and theoretical
   /// best from the screen that exists to show them.
   final bool isDetailed;
+
+  /// The full analysis is here, but the server has computed a newer one. Still
+  /// worth showing while that is fetched, and all there is without a signal.
+  final bool isOutdated;
 
   final int? bestLapMs;
   final int? avgLapMs;
@@ -337,6 +342,18 @@ class StoredLap {
     this.createdAt,
   });
 
+  factory StoredLap.fromApi(ApiLap lap) => StoredLap(
+    id: lap.id,
+    sessionId: lap.sessionId,
+    lapNumber: lap.lapNumber,
+    quality: lap.quality,
+    qualityReason: lap.qualityReason,
+    startedAt: lap.startedAt?.toUtc(),
+    endedAt: lap.endedAt?.toUtc(),
+    durationMs: lap.durationMs,
+    createdAt: lap.createdAt?.toUtc(),
+  );
+
   final String id;
   final String sessionId;
   final int lapNumber;
@@ -389,10 +406,8 @@ class StoredSample {
     required this.elapsedS,
     required this.lat,
     required this.lng,
-    this.lapId,
     this.lapNumber,
     this.gpsUpdate = false,
-    this.gpsDelaySeconds = 0,
     this.accuracyM = 0,
     this.altitudeM = 0,
     this.speedMph = 0,
@@ -400,18 +415,81 @@ class StoredSample {
     this.accelX = 0,
     this.accelY = 0,
     this.accelZ = 0,
-    this.obdUpdate = false,
     this.obd,
-    this.recordedAt,
   });
+
+  /// Reads a session's telemetry from the server's column form, one array per
+  /// field. Ids are made here: the column form has none, and a sample only
+  /// needs telling apart from its neighbours.
+  static List<StoredSample> fromColumns(
+    String sessionId,
+    Map<String, Object?> json,
+  ) {
+    List<Object?> column(String key) => switch (json[key]) {
+      final List<Object?> values => values,
+      _ => const <Object?>[],
+    };
+    double number(List<Object?> values, int i) =>
+        i < values.length && values[i] is num
+        ? (values[i]! as num).toDouble()
+        : 0;
+
+    final List<Object?> elapsedS = column('elapsed_s');
+    final List<Object?> lapNumber = column('lap_number');
+    final List<Object?> gpsUpdate = column('gps_update');
+    final List<Object?> accuracyM = column('accuracy_m');
+    final List<Object?> lat = column('lat');
+    final List<Object?> lng = column('lng');
+    final List<Object?> altitudeM = column('altitude_m');
+    final List<Object?> speedMph = column('speed_mph');
+    final List<Object?> heading = column('heading');
+    final List<Object?> accelX = column('accel_x');
+    final List<Object?> accelY = column('accel_y');
+    final List<Object?> accelZ = column('accel_z');
+    final Map<String, Object?> obd = switch (json['obd']) {
+      final Map<String, Object?> channels => channels,
+      _ => const <String, Object?>{},
+    };
+
+    Map<String, double>? readingsAt(int i) {
+      final Map<String, double> readings = <String, double>{
+        for (final MapEntry<String, Object?> channel in obd.entries)
+          if (channel.value case final List<Object?> values
+              when i < values.length)
+            if (values[i] case final num value) channel.key: value.toDouble(),
+      };
+      return readings.isEmpty ? null : readings;
+    }
+
+    return <StoredSample>[
+      for (int i = 0; i < elapsedS.length; i++)
+        StoredSample(
+          id: '$sessionId/$i',
+          sessionId: sessionId,
+          lapNumber: i < lapNumber.length
+              ? (lapNumber[i] as num?)?.toInt()
+              : null,
+          elapsedS: number(elapsedS, i),
+          gpsUpdate: i < gpsUpdate.length && gpsUpdate[i] == true,
+          accuracyM: number(accuracyM, i),
+          lat: number(lat, i),
+          lng: number(lng, i),
+          altitudeM: number(altitudeM, i),
+          speedMph: number(speedMph, i),
+          heading: number(heading, i),
+          accelX: number(accelX, i),
+          accelY: number(accelY, i),
+          accelZ: number(accelZ, i),
+          obd: readingsAt(i),
+        ),
+    ];
+  }
 
   final String id;
   final String sessionId;
-  final String? lapId;
   final int? lapNumber;
   final double elapsedS;
   final bool gpsUpdate;
-  final double gpsDelaySeconds;
   final double accuracyM;
   final double lat;
   final double lng;
@@ -428,14 +506,11 @@ class StoredSample {
 
   /// Vertical G, includes gravity.
   final double accelZ;
-  final bool obdUpdate;
 
   /// Engine channels for this sample, or null when it carried no fresh
   /// reading. Sparse by design — see `fillObdForward` for the carry-forward
   /// playback needs.
   final Map<String, double>? obd;
-
-  final DateTime? recordedAt;
 
   GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);
 

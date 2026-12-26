@@ -176,145 +176,74 @@ void main() {
     });
   });
 
-  group('laps', () {
-    test('replaces wholesale and orders by lap number', () async {
-      await store.upsertLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
-        ApiLap.fromJson(lapJson(lapNumber: 0, id: 'lap-0', durationMs: 41000)),
-      ]);
+  group('saved responses', () {
+    // Big enough to be unpacked on another isolate.
+    final Map<String, Object?> body = <String, Object?>{
+      'lat': <double>[
+        for (int i = 0; i < 20000; i++) 39 + (i * 7919 % 9973) / 9973,
+      ],
+      'obd': <String, Object?>{
+        'Engine RPM': <Object?>[null, 4200],
+      },
+    };
 
-      final List<StoredLap> laps = await store.lapsFor(sessionId);
+    test('come back as they were saved, with their analysis time', () async {
+      final DateTime computedAt = DateTime.utc(2026, 9, 20, 14, 30);
+      await store.saveResponse(
+        sessionId,
+        'telemetry',
+        body,
+        computedAt: computedAt,
+      );
+      await store.saveResponse(sessionId, 'laps', <Object?>[]);
 
-      expect(laps.map((StoredLap l) => l.lapNumber), <int>[0, 1]);
-      expect(laps.first.isOutLap, isTrue);
+      final SavedResponse saved = (await store.savedResponse(
+        sessionId,
+        'telemetry',
+      ))!;
+      expect(saved.body, body);
+      expect(saved.computedAt, computedAt);
+      expect(await store.savedKeys(sessionId), <String, DateTime?>{
+        'telemetry': computedAt,
+        'laps': null,
+      });
+      expect(await store.savedResponse(sessionId, 'gg'), isNull);
     });
 
-    test('a re-sync drops laps no longer sent', () async {
-      await store.upsertLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(lapJson(lapNumber: 0, id: 'lap-0', durationMs: 41000)),
-        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
-      ]);
-
-      await store.upsertLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(lapJson(lapNumber: 0, id: 'lap-0', durationMs: 41000)),
-      ]);
-
-      expect(await store.lapsFor(sessionId), hasLength(1));
-    });
-  });
-
-  group('samples', () {
-    test('round-trips through one lap, ordered by elapsed time', () async {
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 2, lat: 39.24, lng: -77.96, lapNumber: 1),
-        ),
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
-        ),
-      ]);
-
-      final List<StoredSample> samples = await store.samplesFor(sessionId, 1);
-
-      expect(samples.map((StoredSample s) => s.elapsedS), <double>[1, 2]);
-    });
-
-    test('a cached sample keeps its milliseconds', () async {
-      final Map<String, Object?> json = sampleJson(
-        elapsedS: 1,
-        lat: 39.23,
-        lng: -77.97,
-        lapNumber: 1,
-      )..['recorded_at'] = '2026-07-20T14:00:00.123Z';
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(json),
-      ]);
-
-      final List<StoredSample> samples = await store.samplesFor(sessionId, 1);
+    test('a later one replaces it', () async {
+      await store.saveResponse(sessionId, 'gg', <String, Object?>{'a': 1});
+      await store.saveResponse(sessionId, 'gg', <String, Object?>{'a': 2});
 
       expect(
-        samples.single.recordedAt,
-        DateTime.utc(2026, 7, 20, 14, 0, 0, 123),
+        (await store.savedResponse(sessionId, 'gg'))!.body,
+        <String, Object?>{'a': 2},
       );
     });
 
-    test('a sample round-trips its engine channels', () async {
-      // The gap that made playback unable to show any of this: the wire model
-      // parsed `obd` and the cache dropped it on the floor.
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(
-            elapsedS: 1,
-            lat: 39.23,
-            lng: -77.97,
-            lapNumber: 1,
-            obd: <String, Object?>{'Engine RPM': 3200, 'Throttle (%)': 40.5},
-          ),
-        ),
+    test('go with a session that is deleted or no longer listed', () async {
+      await store.upsertSessions(<ApiSession>[
+        for (final String id in <String>['kept', 'deleted', 'unlisted'])
+          ApiSession.fromJson(sessionJson(id: id)),
+      ]);
+      for (final String id in <String>[
+        'kept',
+        'deleted',
+        'unlisted',
+        'config',
+      ]) {
+        await store.saveResponse(id, 'gg', <String, Object?>{});
+      }
+
+      await store.applyChanges(const <ApiSession>[], <String>['deleted']);
+      await store.replaceAll(<ApiSession>[
+        ApiSession.fromJson(sessionJson(id: 'kept')),
       ]);
 
-      final StoredSample sample = (await store.samplesFor(sessionId, 1)).single;
-
-      expect(sample.obd, <String, double>{
-        'Engine RPM': 3200,
-        'Throttle (%)': 40.5,
-      });
-      expect(sample.obdUpdate, isTrue);
-    });
-
-    test(
-      'a sample with no engine data stores null, not an empty map',
-      () async {
-        // Sparse by design — most samples carry no fresh reading, and an empty
-        // JSON object per row would be storage spent to say nothing.
-        await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
-          ApiTelemetrySample.fromJson(
-            sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
-          ),
-        ]);
-
-        final StoredSample sample = (await store.samplesFor(
-          sessionId,
-          1,
-        )).single;
-
-        expect(sample.obd, isNull);
-        expect(sample.obdUpdate, isFalse);
-      },
-    );
-
-    test('samples for a different lap do not collide', () async {
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
-        ),
-      ]);
-      await store.upsertSamples(sessionId, 2, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 1, lat: 39.25, lng: -77.95, lapNumber: 2),
-        ),
-      ]);
-
-      expect(await store.samplesFor(sessionId, 1), hasLength(1));
-      expect(await store.samplesFor(sessionId, 2), hasLength(1));
-    });
-
-    test('re-upserting the same lap replaces it, not appends', () async {
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
-        ),
-      ]);
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 1, lat: 39.23, lng: -77.97, lapNumber: 1),
-        ),
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 2, lat: 39.24, lng: -77.96, lapNumber: 1),
-        ),
-      ]);
-
-      expect(await store.samplesFor(sessionId, 1), hasLength(2));
+      expect(await store.savedKeys('kept'), isNotEmpty);
+      expect(await store.savedKeys('deleted'), isEmpty);
+      expect(await store.savedKeys('unlisted'), isEmpty);
+      // Not a session: a layout's progress is nobody's to clear here.
+      expect(await store.savedKeys('config'), isNotEmpty);
     });
   });
 
@@ -471,24 +400,52 @@ void main() {
     test('clear empties every table', () async {
       await store.upsertSessions(<ApiSession>[session()]);
       await store.upsertSummary(sessionId, summary());
-      await store.upsertLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(lapJson(lapNumber: 0, id: 'lap-0', durationMs: 41000)),
-      ]);
-      await store.upsertSamples(sessionId, 0, <ApiTelemetrySample>[
-        ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 0),
-        ),
-      ]);
+      await store.saveResponse(sessionId, 'laps', <Object?>[]);
 
       await store.clear();
 
       expect(await store.count(), 0);
-      expect(await store.lapsFor(sessionId), isEmpty);
-      expect(await store.samplesFor(sessionId, 0), isEmpty);
+      expect(await store.savedKeys(sessionId), isEmpty);
     });
   });
 
   group('schema migration', () {
+    test('opened sessions survive an app update', () async {
+      final bool warned = driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      addTearDown(
+        () => driftRuntimeOptions.dontWarnAboutMultipleDatabases = warned,
+      );
+      final Directory dir = await Directory.systemTemp.createTemp(
+        'orion_migration_test_',
+      );
+      addTearDown(() => dir.delete(recursive: true));
+      final File file = File('${dir.path}/v23.sqlite');
+
+      // A v23 file: the row tables it had, and no saved responses.
+      final AppDatabase v23 = AppDatabase(NativeDatabase(file));
+      final DriftSessionStore before = DriftSessionStore(v23);
+      await before.upsertSessions(<ApiSession>[session()]);
+      await before.upsertSummary(sessionId, summary());
+      for (final String statement in const <String>[
+        'DROP TABLE saved_response_rows',
+        'CREATE TABLE lap_rows (id TEXT PRIMARY KEY)',
+        'CREATE TABLE sample_rows (id TEXT PRIMARY KEY)',
+        'PRAGMA user_version = 23',
+      ]) {
+        await v23.customStatement(statement);
+      }
+      await v23.close();
+
+      final AppDatabase upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final DriftSessionStore after = DriftSessionStore(upgraded);
+
+      expect((await after.sessionById(sessionId))!.summary!.isDetailed, isTrue);
+      await after.saveResponse(sessionId, 'laps', <Object?>[]);
+      expect(await after.savedKeys(sessionId), hasLength(1));
+    });
+
     test(
       'a current open on a schema-1 file rebuilds without throwing',
       () async {

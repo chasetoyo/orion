@@ -13,6 +13,7 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 
 import '../support/fake_session_store.dart';
+import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -319,7 +320,7 @@ void main() {
 
   group('sessionLapsProvider', () {
     test('reads from the local cache without a request', () async {
-      await store.upsertLaps(sessionId, <ApiLap>[
+      await store.seedLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
       ]);
 
@@ -349,7 +350,7 @@ void main() {
 
       expect(laps, hasLength(2));
       expect(http.paths, <String>['/api/v1/sessions/$sessionId/laps']);
-      expect(await store.lapsFor(sessionId), hasLength(2));
+      expect(await store.savedLaps(sessionId), hasLength(2));
     });
   });
 
@@ -372,7 +373,7 @@ void main() {
     test('is the summary figure, whatever samples are cached', () async {
       // Cached samples used to feed a second, different computation. They
       // must not influence the figure any more.
-      await store.upsertLaps(sessionId, <ApiLap>[
+      await store.seedLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 0, id: 'out', durationMs: 40000)),
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
         ApiLap.fromJson(lapJson(lapNumber: 2, id: 'unclosed')),

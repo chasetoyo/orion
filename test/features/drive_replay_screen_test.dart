@@ -14,7 +14,6 @@ import 'package:orion/features/sessions/presentation/widgets/playback_controls.d
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
-import 'package:orion/services/api/models/session_analysis.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
@@ -29,10 +28,15 @@ import '../support/session_fixtures.dart';
 
 void main() {
   group('driveTraceFrom', () {
-    test('maps each server channel to its playback id, nulls kept', () {
-      final DriveTrace trace = driveTraceFrom(
-        ApiMultiTrace.fromJson(driveMultiTraceJson()),
-      );
+    List<StoredSample> samples([Map<String, Object?>? json]) =>
+        StoredSample.fromColumns(sessionId, json ?? driveColumnsJson());
+
+    test('maps each trace id to its playback channel, nulls kept', () {
+      final DriveTrace trace = driveTraceFrom(samples(), <String>[
+        'lat_g',
+        'obd:Engine RPM',
+        'obd:Never Logged',
+      ]);
 
       // On the drive's own clock, from its first point.
       expect(trace.elapsedS, <double>[0, 60, 120, 600]);
@@ -45,16 +49,46 @@ void main() {
       ]);
       // No reading is a break, never a zero.
       expect(trace.values['Engine RPM'], <double?>[null, null, 4200, 2100]);
+      expect(trace.values.containsKey('Never Logged'), isFalse);
+    });
+
+    test('an engine reading holds between samples but not past a dropout', () {
+      final DriveTrace trace = driveTraceFrom(
+        samples(<String, Object?>{
+          'elapsed_s': <double>[0, 1, 5, 6],
+          'obd': <String, Object?>{
+            'Engine RPM': <double?>[900, null, null, null],
+          },
+        }),
+        <String>['obd:Engine RPM'],
+      );
+      expect(trace.values['Engine RPM'], <double?>[900, 900, 900, null]);
+    });
+
+    test('a long drive is thinned without losing its peaks', () {
+      const int count = 30000;
+      final DriveTrace trace = driveTraceFrom(
+        samples(<String, Object?>{
+          'elapsed_s': <double>[for (int i = 0; i < count; i++) i / 10],
+          'speed_mph': <double>[
+            for (int i = 0; i < count; i++) i == 12345 ? 140 : 50,
+          ],
+          'accel_x': <double>[
+            for (int i = 0; i < count; i++) i == 23456 ? -1.2 : 0,
+          ],
+        }),
+        <String>['speed', 'long_g'],
+      );
+      expect(trace.positions.length, lessThanOrEqualTo(2002));
+      expect(trace.elapsedS.last, (count - 1) / 10);
+      expect(trace.values[PlaybackChannel.speedId], contains(140));
+      expect(trace.values[PlaybackChannel.longitudinalGId], contains(-1.2));
     });
 
     test('an empty trace has nothing to replay', () {
-      final DriveTrace trace = driveTraceFrom(
-        ApiMultiTrace.fromJson(<String, Object?>{
-          'session_id': sessionId,
-          'channels': <Object?>[],
-          'points': <Object?>[],
-        }),
-      );
+      final DriveTrace trace = driveTraceFrom(const <StoredSample>[], <String>[
+        'speed',
+      ]);
       expect(trace.positions, isEmpty);
       expect(trace.values, isEmpty);
     });
@@ -207,7 +241,7 @@ void main() {
           httpServiceProvider.overrideWithValue(
             ScriptedHttpService(
               const <Object?>[],
-              routes: <String, Object?>{'/analysis/trace': trace},
+              routes: <String, Object?>{'/samples': trace},
             ),
           ),
           keyValueStoreProvider.overrideWithValue(
@@ -228,7 +262,7 @@ void main() {
     ) async {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
       await prefs.setString('playback.channels', '["speed","accelY","accelX"]');
-      await tester.pumpWidget(host(driveMultiTraceJson(), prefs: prefs));
+      await tester.pumpWidget(host(driveColumnsJson(), prefs: prefs));
       await tester.pumpAndSettle();
 
       expect(find.text('Replay'), findsOneWidget);
@@ -252,7 +286,7 @@ void main() {
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
       await prefs.setBool(PlaybackViewController.onMapKey, value: false);
       await prefs.setBool(PlaybackViewController.followingKey, value: false);
-      await tester.pumpWidget(host(driveMultiTraceJson(), prefs: prefs));
+      await tester.pumpWidget(host(driveColumnsJson(), prefs: prefs));
       await tester.pumpAndSettle();
       expect(find.byType(Image), findsNothing);
 
@@ -305,7 +339,7 @@ void main() {
     testWidgets('the graph opens on a minute, pans, and zooms on tap', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(host(driveMultiTraceJson()));
+      await tester.pumpWidget(host(driveColumnsJson()));
       await tester.pumpAndSettle();
       final Finder lanes = find.byType(PlaybackLanes);
       double seconds() =>
@@ -341,7 +375,7 @@ void main() {
     testWidgets('the channel sheet offers only what the trace carries', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(host(driveMultiTraceJson()));
+      await tester.pumpWidget(host(driveColumnsJson()));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
@@ -378,7 +412,7 @@ void main() {
           ),
         ),
       ]);
-      await tester.pumpWidget(host(driveMultiTraceJson()));
+      await tester.pumpWidget(host(driveColumnsJson()));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
@@ -406,10 +440,7 @@ void main() {
       await tester.pumpWidget(
         host(<String, Object?>{
           'session_id': sessionId,
-          'channel': 'speed',
-          'min': 0.0,
-          'max': 0.0,
-          'points': <Object?>[],
+          'elapsed_s': <Object?>[],
         }),
       );
       await tester.pumpAndSettle();

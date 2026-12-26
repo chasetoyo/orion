@@ -1,8 +1,8 @@
 import '../api/models/api_session.dart';
 import 'stored_session.dart';
 
-/// The app's entire dependency on local persistence for sessions, laps and
-/// telemetry samples.
+/// The app's entire dependency on local persistence for sessions and
+/// everything saved about them.
 ///
 /// Same rule as tracks: `package:drift` is importable only under
 /// `services/database/drift/`. Features take this interface, so tests run
@@ -22,16 +22,13 @@ abstract interface class SessionStore {
   /// only evidence there is, and it counts only against a complete response.
   /// Every session sync goes through here for that reason.
   ///
-  /// Only [SessionRows] is replaced — the embedded projections are upserted as
-  /// in [upsertSessions]. Cached summaries, laps and samples for a session that
-  /// vanished upstream are left behind as harmless orphans, keyed by a session
-  /// id nothing will ever join against again, rather than paying for a
-  /// cascading cleanup pass on every rebuild.
+  /// Everything saved about a session that vanished goes with it. For the rest,
+  /// embedded projections are upserted as in [upsertSessions].
   Future<void> replaceAll(List<ApiSession> sessions);
 
   /// Applies one page of the change feed in one transaction: [upserts] are
   /// written as [upsertSessions] writes them, and [deletedIds] are removed
-  /// with everything cached under them — summary, laps and samples.
+  /// with everything saved under them.
   ///
   /// A session deleted on another device arrives here as an id, which is the
   /// only way this device can learn it is gone without re-downloading the
@@ -44,28 +41,26 @@ abstract interface class SessionStore {
   /// again on every visit.
   Future<void> upsertSummary(String sessionId, ApiSessionSummary summary);
 
-  /// Replaces every lap for [sessionId] wholesale — laps have no tombstone
-  /// either, so anything not in this payload no longer exists.
-  Future<void> upsertLaps(String sessionId, List<ApiLap> laps);
+  /// The answer saved for [ownerId] under [key], or null when there is none.
+  Future<SavedResponse?> savedResponse(String ownerId, String key);
 
-  /// Replaces every sample for one `(sessionId, lapNumber)` pair. Scoped to a
-  /// single lap deliberately: nothing should ever fetch or store a whole
-  /// session's samples in one call.
-  Future<void> upsertSamples(
-    String sessionId,
-    int lapNumber,
-    List<ApiTelemetrySample> samples,
-  );
+  /// What is saved for [ownerId], as key to [SavedResponse.computedAt], without
+  /// unpacking any of it.
+  Future<Map<String, DateTime?>> savedKeys(String ownerId);
+
+  /// Saves a decoded JSON [body], replacing any earlier one.
+  Future<void> saveResponse(
+    String ownerId,
+    String key,
+    Object? body, {
+    DateTime? computedAt,
+  });
 
   /// Every stored session, with track/config name and summary already joined
   /// in, re-emitting whenever any of the four backing tables changes.
   Stream<List<StoredSession>> watchSessions();
 
   Future<StoredSession?> sessionById(String id);
-
-  Future<List<StoredLap>> lapsFor(String sessionId);
-
-  Future<List<StoredSample>> samplesFor(String sessionId, int lapNumber);
 
   /// Removes one session and everything hanging off it.
   ///
@@ -77,3 +72,6 @@ abstract interface class SessionStore {
 
   Future<void> clear();
 }
+
+/// A server answer as it was saved.
+typedef SavedResponse = ({Object? body, DateTime? computedAt});
