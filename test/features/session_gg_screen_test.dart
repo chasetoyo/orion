@@ -48,6 +48,7 @@ void main() {
 
     expect(find.byType(GgPlot), findsOneWidget);
     expect(find.text('Axes aligned to the car (78% fit).'), findsOneWidget);
+    expect(find.text('Least grip used: braking + left'), findsOneWidget);
 
     // The plot is square and takes the width, so the figures under it start
     // below the fold on a phone-sized viewport.
@@ -69,9 +70,11 @@ void main() {
     expect(find.byType(RlNotice), findsNothing);
     expect(find.byType(GgPlot), findsOneWidget);
     expect(find.textContaining('Axes aligned to the car'), findsNothing);
+    // The directions aren't the car's, so none can be named.
+    expect(find.textContaining('Least grip used'), findsNothing);
   });
 
-  testWidgets('points without an envelope show no peak rather than 0.00g', (
+  testWidgets('an envelope without a peak shows no peak rather than 0.00g', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(host(ggJson()..['peak_g'] = 0.0));
@@ -93,7 +96,6 @@ void main() {
         'peak_g': 0.0,
         'roundness': 0.0,
         'sectors': <Object?>[],
-        'points': <Object?>[],
       }),
     );
     await tester.pumpAndSettle();

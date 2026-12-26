@@ -245,7 +245,7 @@ void main() {
       expect(value.rotationConfidence, isNull);
       // The picture is still real; only its orientation is meaningless.
       expect(value.peakG, 1.18);
-      expect(value.sectors, hasLength(4));
+      expect(value.sectors, hasLength(16));
     });
 
     test('roundness is the figure Control reads', () async {

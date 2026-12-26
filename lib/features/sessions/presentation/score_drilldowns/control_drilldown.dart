@@ -10,7 +10,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../application/session_insights_providers.dart';
-import 'control_gg_diagram.dart';
+import '../widgets/gg_plot.dart';
 import 'drilldown_parts.dart';
 
 /// The friction circle the score was read from, then the score's two halves
@@ -39,19 +39,14 @@ class ControlDrilldown extends ConsumerWidget {
       children: <Widget>[
         // Still loading or failed: the headline above already carries the
         // score, and the full g-g screen has the error path.
-        if (gg != null && gg.points.isNotEmpty)
+        if (gg != null && !gg.isEmpty)
           DrilldownSection(
             title: strings.scoreControlChart,
             // Stretched so the diagram centres in the page, as the design
             // has it, rather than hugging the section's leading edge.
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                ControlGgDiagram(
-                  points: gg.points,
-                  peakG: summary.peakG ?? gg.measuredPeakG,
-                ),
-              ],
+              children: <Widget>[GgPlot(gg: gg, peakG: summary.peakG)],
             ),
           ),
         // Sessions scored before Perseus sent the halves have only the total;
