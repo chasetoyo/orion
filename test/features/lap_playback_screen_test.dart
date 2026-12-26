@@ -9,6 +9,7 @@ import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/ghost_lap_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
@@ -18,11 +19,15 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/maps/map_providers.dart';
+import 'package:orion/services/maps/map_tile_source.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
+import 'package:orion/widgets/rl_list_row.dart';
 import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_session_store.dart';
 import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
@@ -35,7 +40,12 @@ void main() {
     store = FakeSessionStore(<StoredSession>[storedSession(id: sessionId)]);
   });
 
-  Widget host({ScriptedHttpService? http, InMemoryKeyValueStore? prefs}) {
+  Widget host({
+    ScriptedHttpService? http,
+    InMemoryKeyValueStore? prefs,
+    MapTileSource? tiles,
+    int lapNumber = 1,
+  }) {
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
@@ -45,12 +55,13 @@ void main() {
         keyValueStoreProvider.overrideWithValue(
           prefs ?? InMemoryKeyValueStore(),
         ),
+        if (tiles != null) replayTileSourceProvider.overrideWithValue(tiles),
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
         localizationsDelegates: AppStrings.localizationsDelegates,
         supportedLocales: AppStrings.supportedLocales,
-        home: const LapPlaybackScreen(sessionId: sessionId, lapNumber: 1),
+        home: LapPlaybackScreen(sessionId: sessionId, lapNumber: lapNumber),
       ),
     );
   }
@@ -177,7 +188,7 @@ void main() {
 
     final LapLinePainter painter = tester
         .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((CustomPaint c) => c.painter)
+        .map((CustomPaint c) => c.foregroundPainter)
         .whereType<LapLinePainter>()
         .single;
     expect(painter.pointColors, isNull);
@@ -186,7 +197,7 @@ void main() {
   group('the lap trace', () {
     LapLinePainter painter(WidgetTester tester) => tester
         .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((CustomPaint c) => c.painter)
+        .map((CustomPaint c) => c.foregroundPainter)
         .whereType<LapLinePainter>()
         .single;
 
@@ -325,14 +336,16 @@ void main() {
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 20000)),
       ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 10000)),
     ]);
+    // Samples are timed from the session's start, so no lap begins at zero.
+    const double start = 300;
     for (final (int lap, double seconds) in <(int, double)>[(1, 20), (2, 10)]) {
       await store.seedSamples(sessionId, lap, <ApiTelemetrySample>[
         ApiTelemetrySample.fromJson(
-          sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: lap),
+          sampleJson(elapsedS: start, lat: 39.23, lng: -77.97, lapNumber: lap),
         ),
         ApiTelemetrySample.fromJson(
           sampleJson(
-            elapsedS: seconds,
+            elapsedS: start + seconds,
             lat: 39.24,
             lng: -77.96,
             lapNumber: lap,
@@ -344,8 +357,8 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Mini-sector 1 of 20'), findsOneWidget);
-    expect(find.text('Slower than best'), findsOneWidget);
+    expect(find.text('Section 1 of 20'), findsOneWidget);
+    expect(find.text('0.50s off session best'), findsOneWidget);
     final Finder frame = find.byKey(
       const ValueKey<String>('mini-sector-frame'),
     );
@@ -353,8 +366,231 @@ void main() {
 
     await tester.pump(const Duration(seconds: 10));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Mini-sector 11 of 20'), findsOneWidget);
+    expect(find.text('Section 11 of 20'), findsOneWidget);
     expect(tester.getTopLeft(frame).dx, greaterThan(left + 100));
+  });
+
+  testWidgets('satellite imagery shows every credit, and the map only one', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(375, 667));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await seedTwoSampleLap();
+    await tester.pumpWidget(host(tiles: FakeMapTileSource(isImagery: true)));
+    await tester.pumpAndSettle();
+    for (final String credit in <String>[
+      '© Mapbox',
+      '© OpenStreetMap',
+      '© Maxar',
+      'Improve this map',
+    ]) {
+      expect(find.text(credit), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel('Mapbox'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(host(tiles: FakeMapTileSource()));
+    await tester.pumpAndSettle();
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+    expect(find.text('© Mapbox'), findsNothing);
+  });
+
+  testWidgets('the graph zoom sits by the speed, and opens on the whole lap', (
+    WidgetTester tester,
+  ) async {
+    await store.seedLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
+    ]);
+    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
+      for (final double t in <double>[0, 45, 90])
+        ApiTelemetrySample.fromJson(
+          sampleJson(
+            elapsedS: t,
+            lat: 39.23 + t / 9000,
+            lng: -77.97,
+            lapNumber: 1,
+          ),
+        ),
+    ]);
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.pump();
+    double? windowS() =>
+        tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
+    expect(windowS(), isNull);
+    expect(
+      tester.getCenter(find.byType(PlaybackWindowChip)).dy,
+      tester.getCenter(find.byType(PlaybackSpeedChip)).dy,
+    );
+
+    for (final (String label, double? next) in <(String, double?)>[
+      ('All', 60),
+      ('60s', 30),
+      ('30s', null),
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pump();
+      expect(windowS(), next);
+    }
+  });
+
+  group('a ghost lap', () {
+    const String older = 'older-session';
+
+    /// The replayed lap covers the road in 20 s; both others take 10 s.
+    Future<void> seedGhosts() async {
+      store = FakeSessionStore(<StoredSession>[
+        storedSession(id: sessionId, trackConfigId: 'club'),
+        storedSession(
+          id: older,
+          trackConfigId: 'club',
+          startedAt: DateTime(2026, 9, 12, 14),
+        ),
+        storedSession(
+          id: 'elsewhere',
+          trackConfigId: 'other',
+          startedAt: DateTime(2026, 8),
+        ),
+      ]);
+      for (final (String id, int lap, int seconds) in <(String, int, int)>[
+        (sessionId, 1, 20),
+        (sessionId, 2, 10),
+        (older, 4, 10),
+      ]) {
+        final List<ApiTelemetrySample> samples = <ApiTelemetrySample>[
+          for (final int i in <int>[0, 1])
+            ApiTelemetrySample.fromJson(
+              sampleJson(
+                elapsedS: i * seconds.toDouble(),
+                lat: 39.23 + i * 0.01,
+                lng: -77.97 + i * 0.01,
+                lapNumber: lap,
+              ),
+            ),
+        ];
+        await store.seedSamples(id, lap, samples);
+      }
+      await store.seedLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'l1', durationMs: 20000)),
+        ApiLap.fromJson(lapJson(lapNumber: 2, id: 'l2', durationMs: 10000)),
+      ]);
+      await store.seedLaps(older, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 4, id: 'l4', durationMs: 10000)),
+      ]);
+    }
+
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PlaybackGhostButton));
+      await tester.pumpAndSettle();
+    }
+
+    Finder ghost() => find.byWidgetPredicate(
+      (Widget w) => w is CustomPaint && w.painter is GhostLapPainter,
+    );
+
+    testWidgets('from this session drives ahead, with the gap to it', (
+      WidgetTester tester,
+    ) async {
+      await seedGhosts();
+      await openSheet(tester);
+      // The lap on screen is not its own ghost.
+      expect(find.widgetWithText(RlListRow, 'Lap 1'), findsNothing);
+      await tester.tap(find.widgetWithText(RlListRow, 'Lap 2'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gap to Lap 2'), findsOneWidget);
+      // A quarter round at 5 s, where the ghost was at 2.5 s.
+      expect(find.text('+2.50'), findsOneWidget);
+      final CustomPaint paint = tester.widget<CustomPaint>(ghost());
+      final GhostLapPainter painter = paint.painter! as GhostLapPainter;
+      final Offset half = Offset.lerp(
+        painter.points.first,
+        painter.points.last,
+        0.5,
+      )!;
+      expect((painter.car - half).distance, lessThan(1));
+
+      await tester.tap(find.byType(PlaybackGhostButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Turn off ghost'));
+      await tester.pumpAndSettle();
+      expect(ghost(), findsNothing);
+    });
+
+    testWidgets('that is slower still finishes, while the car waits', (
+      WidgetTester tester,
+    ) async {
+      await seedGhosts();
+      await tester.pumpWidget(host(lapNumber: 2));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(PlaybackGhostButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(RlListRow, 'Lap 1'));
+      await tester.pumpAndSettle();
+      // A longer replay, at the same moment of it.
+      expect(find.text('5.000'), findsOneWidget);
+
+      double ghostShare() {
+        final GhostLapPainter painter =
+            tester.widget<CustomPaint>(ghost()).painter! as GhostLapPainter;
+        return (painter.car - painter.points.first).distance /
+            (painter.points.last - painter.points.first).distance;
+      }
+
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 10));
+      // 15 s in: home in 10, the 20 s ghost three quarters round.
+      expect(find.text('10.000'), findsOneWidget);
+      expect(find.text('−10.00'), findsOneWidget);
+      expect(ghostShare(), closeTo(0.75, 0.02));
+
+      await tester.pump(const Duration(seconds: 6));
+      expect(ghostShare(), closeTo(1, 0.001));
+      expect(find.text('10.000'), findsOneWidget);
+    });
+
+    testWidgets('can come from another session at the same layout', (
+      WidgetTester tester,
+    ) async {
+      await seedGhosts();
+      await openSheet(tester);
+      expect(find.text('1 Aug 2026'), findsNothing);
+      await tester.ensureVisible(find.text('12 Sep 2026'));
+      await tester.tap(find.text('12 Sep 2026'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(RlListRow, 'Lap 4'));
+      await tester.pumpAndSettle();
+
+      expect(ghost(), findsOneWidget);
+      expect(find.text('Gap to 12 Sep · Lap 4'), findsOneWidget);
+    });
+
+    testWidgets('that has no telemetry says so', (WidgetTester tester) async {
+      await seedGhosts();
+      await store.seedLaps(older, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 9, id: 'l9', durationMs: 10000)),
+      ]);
+      await openSheet(tester);
+      await tester.ensureVisible(find.text('12 Sep 2026'));
+      await tester.tap(find.text('12 Sep 2026'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(RlListRow, 'Lap 9'));
+      await tester.pumpAndSettle();
+
+      expect(ghost(), findsNothing);
+      expect(find.text("Couldn't load that lap."), findsOneWidget);
+    });
   });
 
   testWidgets('tapping play/pause pauses and resumes playback', (
@@ -454,7 +690,7 @@ void main() {
       expect(
         tester
             .widgetList<CustomPaint>(find.byType(CustomPaint))
-            .where((CustomPaint c) => c.painter is LapLinePainter),
+            .where((CustomPaint c) => c.foregroundPainter is LapLinePainter),
         hasLength(1),
       );
       // Speed is on by default, so there is something to draw immediately.

@@ -97,8 +97,8 @@ void main() {
     expect(find.byType(RlDeltaChart), findsOneWidget);
     expect(find.text('Lap 7'), findsWidgets);
     expect(find.text('vs session best'), findsOneWidget);
-    // The final cumulative delta over the shared distance: +44 ms, behind.
-    expect(find.text('0.04s behind over the shared distance'), findsOneWidget);
+    // 1:28.412 against 1:28.940, though the trace itself ends 44 ms behind.
+    expect(find.text('0.528s ahead'), findsOneWidget);
   });
 
   testWidgets('a layout with no racing line is refused before the request', (

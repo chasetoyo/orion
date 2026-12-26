@@ -284,11 +284,6 @@ class _ReplayState extends ConsumerState<_Replay>
           trace.elapsedS,
           liveS,
         );
-        final (double startS, double endS) = laneWindow(
-          totalS,
-          liveS,
-          _windowS,
-        );
         final double metresNow = _lerp(_metres, index, fraction);
         final Distance distance = Distance.fromMetres(metresNow);
 
@@ -386,6 +381,13 @@ class _ReplayState extends ConsumerState<_Replay>
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
+                    if (selected.isNotEmpty)
+                      PlaybackWindowChip(
+                        windowS: _windowS,
+                        totalS: totalS,
+                        onChanged: (double? windowS) =>
+                            setState(() => _windowS = windowS),
+                      ),
                     PlaybackSpeedChip(
                       speed: _speed,
                       onChanged: (double speed) => setState(() {
@@ -413,28 +415,6 @@ class _ReplayState extends ConsumerState<_Replay>
                           onScrub: _scrubTo,
                           windowS: _windowS,
                         ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                DefaultTextStyle(
-                  style: AppTypography.numeric(
-                    size: 11,
-                    color: palette.inkMuted,
-                    weight: FontWeight.w400,
-                  ).copyWith(letterSpacing: 0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Text(_clock(startS)),
-                      if (selected.isNotEmpty)
-                        PlaybackWindowChip(
-                          windowS: _windowS,
-                          totalS: totalS,
-                          onChanged: (double? windowS) =>
-                              setState(() => _windowS = windowS),
-                        ),
-                      Text(_clock(endS)),
-                    ],
-                  ),
                 ),
               ],
             ),
@@ -514,7 +494,8 @@ class _Map extends StatelessWidget {
       padding: 0,
       halo: palette.surfaceRaised,
       line: palette.inkFaint.withValues(alpha: 0.45),
-      lineWidth: 3,
+      lineWidth: 2.5,
+      haloWidth: 4.5,
       mark: palette.ink,
       background: palette.surface,
       pointColors: colors,

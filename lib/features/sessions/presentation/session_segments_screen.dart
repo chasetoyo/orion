@@ -11,13 +11,14 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
-import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../application/session_insights_providers.dart';
 import 'widgets/opportunities_section.dart';
 import 'widgets/segment_matrix.dart';
+import 'widgets/summary_section_header.dart';
 
 /// The full ranking, and the lap × segment matrix behind it.
 ///
@@ -90,37 +91,53 @@ class _Body extends StatelessWidget {
         AppSpacing.xxxl,
       ),
       children: <Widget>[
-        if (opportunities.theoreticalBestMs
-            case final int theoretical) ...<Widget>[
-          Text(
-            strings.sessionSummaryOptimalLap,
-            style: context.typography.bodySmall?.copyWith(
-              color: palette.inkMuted,
-            ),
-          ),
-          Text(
-            LapTime.fromMilliseconds(theoretical).label,
-            style: AppTypography.numeric(size: 28, color: palette.best),
-          ),
-        ],
-        Text(
-          strings.opportunitiesBacking(opportunities.cleanLapCount),
-          style: context.typography.bodySmall?.copyWith(
-            color: palette.inkMuted,
+        RlCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (opportunities.theoreticalBestMs
+                  case final int theoretical) ...<Widget>[
+                Text(
+                  strings.sessionSummaryOptimalLap,
+                  style: context.typography.bodyMedium?.copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  LapTime.fromMilliseconds(theoretical).label,
+                  style: AppTypography.numeric(
+                    size: 28,
+                    weight: FontWeight.w800,
+                    color: palette.best,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
+              Text(
+                strings.opportunitiesBacking(opportunities.cleanLapCount),
+                style: context.typography.bodySmall?.copyWith(
+                  color: palette.inkMuted,
+                ),
+              ),
+            ],
           ),
         ),
-        RlSectionHeader(label: strings.opportunitiesSection),
+        const SizedBox(height: AppSpacing.xxl),
+        SummarySectionHeader(title: strings.opportunitiesSection),
+        const SizedBox(height: AppSpacing.sm),
         for (final ApiSegmentOpportunity opportunity
             in opportunities.opportunities)
-          OpportunityRow(opportunity: opportunity),
+          OpportunityRow(opportunity: opportunity, showBacking: false),
         // The matrix arrives on its own request and is the supporting detail,
         // not the point — the ranking above already answers "where". It shows
         // up when it lands rather than holding the ranking behind a spinner.
         if (segments case final ApiSessionSegments matrix)
           if (!matrix.isEmpty) ...<Widget>[
-            RlSectionHeader(label: strings.segmentsTitle),
-            const SizedBox(height: AppSpacing.md),
-            SegmentMatrix(segments: matrix),
+            const SizedBox(height: AppSpacing.xl),
+            SummarySectionHeader(title: strings.segmentsTitle),
+            const SizedBox(height: AppSpacing.sm),
+            RlCard(child: SegmentMatrix(segments: matrix)),
           ],
       ],
     );

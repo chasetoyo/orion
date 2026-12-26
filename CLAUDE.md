@@ -46,7 +46,7 @@ lib/
     api/                 typed Perseus clients and models
     database/            TrackStore + drift implementation
     location/            LocationService + geolocator implementation
-    maps/                MapTileSource + OpenStreetMap implementation
+    maps/                MapTileSource + OpenStreetMap, Mapbox satellite
     media/               PhotoPicker + ProfilePhotoStore
     diagnostics/         AppLog: keeps every `debugPrint` in a shareable file
 
@@ -83,6 +83,8 @@ The app depends on **interfaces**, never on vendors.
   asks it for tiles and never names one. The OpenStreetMap URL template lives
   only in `services/maps/osm/`, and its attribution is not optional: showing
   credit is a condition of using the tiles, so `RlMap` always paints it.
+  Replays use `replayTileSourceProvider`: Mapbox satellite (only in
+  `services/maps/mapbox/`) when `MAPBOX_TOKEN` is set, else OpenStreetMap.
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
   dependency runs auth → http, never the other way.
@@ -304,8 +306,9 @@ its apexes.
 Opening a session saves all of it, and every screen reads the phone's copy
 first (`features/sessions/application/saved_session_data.dart`).
 
-* **Only opened sessions are downloaded.** The one exception is the route on a
-  free drive's list row.
+* **Only opened sessions are downloaded.** The exceptions are the route on a
+  free drive's list row, and the laps and telemetry of a session a driver picks
+  a ghost lap from.
 * A saved answer is current while the session's `computed_at` is the one it was
   saved under. An outdated one is still shown until its replacement arrives.
 * A new per-session endpoint gets a `SavedPiece`, and a line in

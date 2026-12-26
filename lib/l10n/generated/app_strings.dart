@@ -883,6 +883,42 @@ abstract class AppStrings {
   /// **'Open the OpenStreetMap copyright page'**
   String get mapAttributionSemantics;
 
+  /// No description provided for @mapboxAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'© Mapbox'**
+  String get mapboxAttribution;
+
+  /// No description provided for @mapboxAttributionSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Mapbox copyright page'**
+  String get mapboxAttributionSemantics;
+
+  /// No description provided for @mapboxLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Mapbox'**
+  String get mapboxLogo;
+
+  /// No description provided for @mapCreditOsm.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenStreetMap'**
+  String get mapCreditOsm;
+
+  /// No description provided for @mapCreditMaxar.
+  ///
+  /// In en, this message translates to:
+  /// **'© Maxar'**
+  String get mapCreditMaxar;
+
+  /// No description provided for @mapCreditImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve this map'**
+  String get mapCreditImprove;
+
   /// No description provided for @mapRecentre.
   ///
   /// In en, this message translates to:
@@ -1501,6 +1537,54 @@ abstract class AppStrings {
   /// **'Graph zoom'**
   String get playbackWindowLabel;
 
+  /// No description provided for @ghostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghost lap'**
+  String get ghostTitle;
+
+  /// No description provided for @ghostMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Race this lap against another.'**
+  String get ghostMessage;
+
+  /// No description provided for @ghostOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off ghost'**
+  String get ghostOff;
+
+  /// No description provided for @ghostThisSession.
+  ///
+  /// In en, this message translates to:
+  /// **'This session'**
+  String get ghostThisSession;
+
+  /// No description provided for @ghostOtherSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Other sessions at this layout'**
+  String get ghostOtherSessions;
+
+  /// No description provided for @ghostNoLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'No other timed laps.'**
+  String get ghostNoLaps;
+
+  /// No description provided for @ghostUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load that lap.'**
+  String get ghostUnavailable;
+
+  /// No description provided for @ghostGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap to {lap}'**
+  String ghostGap(String lap);
+
   /// No description provided for @playbackMapToggle.
   ///
   /// In en, this message translates to:
@@ -1516,7 +1600,7 @@ abstract class AppStrings {
   /// No description provided for @lapPlaybackMiniSector.
   ///
   /// In en, this message translates to:
-  /// **'Mini-sector {number} of {total}'**
+  /// **'Section {number} of {total}'**
   String lapPlaybackMiniSector(int number, int total);
 
   /// No description provided for @lapPlaybackMiniSectorBest.
@@ -1528,19 +1612,25 @@ abstract class AppStrings {
   /// No description provided for @lapPlaybackMiniSectorFaster.
   ///
   /// In en, this message translates to:
-  /// **'Faster than best'**
+  /// **'Faster than session best'**
   String get lapPlaybackMiniSectorFaster;
+
+  /// No description provided for @lapPlaybackMiniSectorBestBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Session best by {gap}s'**
+  String lapPlaybackMiniSectorBestBy(String gap);
 
   /// No description provided for @lapPlaybackMiniSectorSlower.
   ///
   /// In en, this message translates to:
-  /// **'Slower than best'**
-  String get lapPlaybackMiniSectorSlower;
+  /// **'{gap}s off session best'**
+  String lapPlaybackMiniSectorSlower(String gap);
 
   /// No description provided for @lapPlaybackMiniSectorLevel.
   ///
   /// In en, this message translates to:
-  /// **'Level with best'**
+  /// **'Level with session best'**
   String get lapPlaybackMiniSectorLevel;
 
   /// No description provided for @playbackMapRecentre.
@@ -3664,32 +3754,26 @@ abstract class AppStrings {
   /// No description provided for @deltaAhead.
   ///
   /// In en, this message translates to:
-  /// **'{delta}s ahead over the shared distance'**
+  /// **'{delta}s ahead'**
   String deltaAhead(String delta);
 
   /// No description provided for @deltaBehind.
   ///
   /// In en, this message translates to:
-  /// **'{delta}s behind over the shared distance'**
+  /// **'{delta}s behind'**
   String deltaBehind(String delta);
 
   /// No description provided for @deltaLevel.
   ///
   /// In en, this message translates to:
-  /// **'Dead level over the shared distance'**
+  /// **'Dead level'**
   String get deltaLevel;
 
-  /// No description provided for @deltaMapLegendLap.
+  /// No description provided for @deltaMapTitle.
   ///
   /// In en, this message translates to:
-  /// **'This lap'**
-  String get deltaMapLegendLap;
-
-  /// No description provided for @deltaMapLegendReference.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference'**
-  String get deltaMapLegendReference;
+  /// **'Driving lines'**
+  String get deltaMapTitle;
 
   /// No description provided for @deltaReadoutAt.
   ///
@@ -4560,6 +4644,30 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{score}, {value}. Open details'**
   String scoreDrilldownOpen(String score, String value);
+
+  /// No description provided for @lapsSplitsSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'S{number}'**
+  String lapsSplitsSegment(int number);
+
+  /// No description provided for @lapsCompareAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare two laps'**
+  String get lapsCompareAction;
+
+  /// No description provided for @lapsCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare laps'**
+  String get lapsCompareTitle;
+
+  /// No description provided for @lapsCompareVersus.
+  ///
+  /// In en, this message translates to:
+  /// **'vs lap {number}'**
+  String lapsCompareVersus(int number);
 
   /// No description provided for @lapTimesTitle.
   ///

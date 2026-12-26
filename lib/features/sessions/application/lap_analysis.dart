@@ -156,6 +156,21 @@ abstract final class LapAnalysis {
     ];
   }
 
+  /// How far each mini-sector of [current] was off the best of [otherLaps],
+  /// in milliseconds, negative when it beat them. Empty with nothing to
+  /// compare.
+  static List<int> miniSectorDeltasMs({
+    required List<MiniSector> current,
+    required List<List<MiniSector>> otherLaps,
+  }) {
+    final List<LapTime> best = bestMiniSectorTimes(otherLaps);
+    if (best.length != current.length) return const <int>[];
+    return <int>[
+      for (int i = 0; i < current.length; i++)
+        current[i].duration.differenceTo(best[i]),
+    ];
+  }
+
   static MiniSectorTone _toneFor({
     required LapTime current,
     required LapTime overallBest,
@@ -177,12 +192,20 @@ abstract final class LapAnalysis {
     return MiniSectorTone.neutral;
   }
 
-  /// Elapsed time at each of [miniSectorDivisions] + 1 distance boundaries —
+  /// Seconds into the lap at each of [miniSectorDivisions] + 1 distance
+  /// boundaries, not into the session as the samples are timed —
   /// the same division [miniSectorsFor] uses, exposed directly so playback
   /// can tell which mini-sector a live elapsed time currently falls in.
   static List<double> miniSectorBoundaryTimes(List<StoredSample> samples) {
     if (samples.length < 2) return const <double>[];
-    return _distanceBoundaryTimes(samples, miniSectorDivisions);
+    final double startS = samples.first.elapsedS;
+    return <double>[
+      for (final double t in _distanceBoundaryTimes(
+        samples,
+        miniSectorDivisions,
+      ))
+        t - startS,
+    ];
   }
 
   /// Which of the [miniSectorDivisions] buckets each sample falls in, by

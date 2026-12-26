@@ -84,6 +84,7 @@ class DriveRoutePainter extends CustomPainter {
     this.car,
     this.fit = true,
     this.minSpan = 1e-9,
+    this.haloWidth = 14,
   });
 
   /// The least extent, in the units of [points], to fit to the box.
@@ -100,6 +101,7 @@ class DriveRoutePainter extends CustomPainter {
 
   /// The wide band under the line. Null draws none.
   final Color? halo;
+  final double haloWidth;
   final Color line;
   final double lineWidth;
 
@@ -172,7 +174,9 @@ class DriveRoutePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     final Path route = pathTo(points.length - 1);
-    if (halo case final Color band) canvas.drawPath(route, stroke(band, 14));
+    if (halo case final Color band) {
+      canvas.drawPath(route, stroke(band, haloWidth));
+    }
     canvas.drawPath(route, stroke(line, lineWidth));
 
     final List<Color>? colors = pointColors;
@@ -182,7 +186,7 @@ class DriveRoutePainter extends CustomPainter {
         canvas.drawLine(
           at(points[i - 1]),
           at(points[i]),
-          stroke(colors[i - 1], 4),
+          stroke(colors[i - 1], lineWidth),
         );
       }
     }
@@ -193,7 +197,7 @@ class DriveRoutePainter extends CustomPainter {
       final int next = math.min(index + 1, points.length - 1);
       carAt = Offset.lerp(at(points[index]), at(points[next]), carFraction);
       if (colors == null && car != null) {
-        canvas.drawPath(pathTo(index, carAt), stroke(car!, 4));
+        canvas.drawPath(pathTo(index, carAt), stroke(car!, lineWidth));
       }
     }
 
@@ -218,6 +222,8 @@ class DriveRoutePainter extends CustomPainter {
       old.points != points ||
       old.minSpan != minSpan ||
       old.line != line ||
+      old.lineWidth != lineWidth ||
+      old.haloWidth != haloWidth ||
       old.mark != mark ||
       old.pointColors != pointColors ||
       old.carIndex != carIndex ||

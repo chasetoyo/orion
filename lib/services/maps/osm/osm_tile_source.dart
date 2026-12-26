@@ -38,6 +38,9 @@ class OsmTileSource implements MapTileSource {
   Uri get copyright => Uri.parse('https://www.openstreetmap.org/copyright');
 
   @override
+  bool get isImagery => false;
+
+  @override
   ImageProvider tile(MapTile tile) => NetworkImage(
     '$_host/${tile.zoom}/${tile.x}/${tile.y}.png',
     headers: _headers,

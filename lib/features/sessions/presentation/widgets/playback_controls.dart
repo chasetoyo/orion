@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/geo_bounds.dart';
 import '../../../../core/units/geo_point.dart';
@@ -9,9 +10,10 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/links/link_providers.dart';
 import '../../../../services/maps/map_providers.dart';
 import '../../../../services/maps/map_tile_source.dart';
-import '../../../../widgets/rl_chip.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_map.dart';
+import '../../../../widgets/rl_pressable.dart';
 
 /// Playback rates a driver can cycle through. Real time comes first because
 /// replay is read against the clock. Half speed is one tap away, since
@@ -54,7 +56,7 @@ class PlaybackSpeedChip extends StatelessWidget {
     final AppStrings strings = context.strings;
     return Semantics(
       label: strings.playbackSpeedLabel,
-      child: RlChip(
+      child: _TransportChip(
         label: strings.playbackSpeed(_format(speed)),
         selected: speed != playbackSpeeds.first,
         onTap: () => onChanged(nextPlaybackSpeed(speed)),
@@ -67,11 +69,12 @@ class PlaybackSpeedChip extends StatelessWidget {
       : speed.toString();
 }
 
-/// How much of a drive the graphs show around the playhead, in seconds. Null
-/// is all of it. A minute first: a whole drive at once is too dense to read.
+/// How much of a recording the graphs show around the playhead, in seconds.
+/// Null is all of it. A drive opens on the first: whole, it is too dense to read.
 const List<double?> playbackWindows = <double?>[60, 30, null];
 
-/// The graphs' zoom, cycled by tapping. Nothing on a drive too short to zoom.
+/// The graphs' zoom, cycled by tapping. Nothing on a recording too
+/// short to zoom.
 class PlaybackWindowChip extends StatelessWidget {
   const PlaybackWindowChip({
     required this.windowS,
@@ -97,14 +100,65 @@ class PlaybackWindowChip extends StatelessWidget {
         ? offered.indexOf(windowS)
         : offered.length - 1;
     final double? shown = offered[i];
-    return Semantics(
-      label: strings.playbackWindowLabel,
-      child: RlChip(
-        label: shown == null
-            ? strings.playbackWindowAll
-            : strings.playbackWindow(shown.toInt()),
-        selected: shown != null,
-        onTap: () => onChanged(offered[(i + 1) % offered.length]),
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.xs),
+      child: Semantics(
+        label: strings.playbackWindowLabel,
+        child: _TransportChip(
+          label: shown == null
+              ? strings.playbackWindowAll
+              : strings.playbackWindow(shown.toInt()),
+          selected: shown != null,
+          onTap: () => onChanged(offered[(i + 1) % offered.length]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A chip of one size whatever it says, so cycling it never moves the
+/// scrubber it shares a row with.
+class _TransportChip extends StatelessWidget {
+  const _TransportChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  static const double _width = 46;
+  static const double _height = 40;
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.95,
+      semanticLabel: label,
+      child: Container(
+        width: _width,
+        height: _height,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected
+              ? palette.accent.withValues(alpha: 0.10)
+              : palette.surfaceRaised,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: context.typography.labelMedium?.copyWith(
+              color: selected ? palette.accent : palette.inkMuted,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -150,6 +204,31 @@ class PlaybackFollowToggle extends StatelessWidget {
     on: following,
     onChanged: onChanged,
   );
+}
+
+/// Opens the ghost picker. Lit while there is one on the map.
+class PlaybackGhostButton extends StatelessWidget {
+  const PlaybackGhostButton({
+    required this.on,
+    required this.onPressed,
+    super.key,
+  });
+
+  final bool on;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Semantics(
+      toggled: on,
+      child: RlIconButton(
+        icon: RlGlyph(RlGlyphs.ghost, color: on ? palette.accent : palette.ink),
+        semanticLabel: context.strings.ghostTitle,
+        onPressed: onPressed,
+      ),
+    );
+  }
 }
 
 class _MapCardToggle extends StatelessWidget {
@@ -221,6 +300,7 @@ class PlaybackGroundMap extends ConsumerWidget {
     this.showTiles = true,
     this.follow,
     this.onFollowReleased,
+    this.underlayFor,
     super.key,
   });
 
@@ -236,17 +316,45 @@ class PlaybackGroundMap extends ConsumerWidget {
   final List<GeoPoint> positions;
   final CustomPainter Function(List<Offset> screenPoints) painterFor;
 
+  /// Drawn beneath the route, placed by the same camera.
+  final CustomPainter? Function(MapCamera camera)? underlayFor;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final MapTileSource tiles = ref.watch(mapTileSourceProvider);
+    final MapTileSource tiles = ref.watch(replayTileSourceProvider);
     final GeoBounds? bounds = GeoBounds.fromPoints(positions);
     if (bounds == null) return const SizedBox.shrink();
     return RlMap(
       tiles: tiles,
       bounds: bounds,
-      attribution: strings.mapAttribution,
-      attributionSemanticLabel: strings.mapAttributionSemantics,
+      attribution: tiles.isImagery
+          ? strings.mapboxAttribution
+          : strings.mapAttribution,
+      attributionSemanticLabel: tiles.isImagery
+          ? strings.mapboxAttributionSemantics
+          : strings.mapAttributionSemantics,
+      // Every one of these, and the logo, is a condition of the imagery.
+      logo: tiles.isImagery
+          ? Image.asset(
+              'assets/mapbox_logo.png',
+              width: 88,
+              height: 23,
+              semanticLabel: strings.mapboxLogo,
+            )
+          : null,
+      extraCredits: <RlMapCredit>[
+        if (tiles.isImagery)
+          for (final (String label, String url) in <(String, String)>[
+            (strings.mapCreditOsm, 'https://www.openstreetmap.org/copyright'),
+            (strings.mapCreditMaxar, 'https://www.maxar.com/'),
+            (strings.mapCreditImprove, 'https://apps.mapbox.com/feedback/'),
+          ])
+            (
+              label: label,
+              onTap: () => ref.read(linkServiceProvider).open(Uri.parse(url)),
+            ),
+      ],
       recentreSemanticLabel: strings.playbackMapRecentre,
       controlsInset: controlsInset,
       showTiles: showTiles,
@@ -256,7 +364,9 @@ class PlaybackGroundMap extends ConsumerWidget {
           ref.read(linkServiceProvider).open(tiles.copyright),
       overlayBuilder: (BuildContext context, MapCamera camera) => CustomPaint(
         size: Size.infinite,
-        painter: painterFor(<Offset>[
+        // The base painter goes under the foreground one.
+        painter: underlayFor?.call(camera),
+        foregroundPainter: painterFor(<Offset>[
           for (final GeoPoint p in positions) camera.toScreen(p),
         ]),
       ),

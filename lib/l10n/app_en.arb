@@ -164,6 +164,12 @@
 
   "mapAttribution": "© OpenStreetMap contributors",
   "mapAttributionSemantics": "Open the OpenStreetMap copyright page",
+  "mapboxAttribution": "© Mapbox",
+  "mapboxAttributionSemantics": "Open the Mapbox copyright page",
+  "mapboxLogo": "Mapbox",
+  "mapCreditOsm": "© OpenStreetMap",
+  "mapCreditMaxar": "© Maxar",
+  "mapCreditImprove": "Improve this map",
   "mapRecentre": "Frame the layout again",
 
   "trackDistanceMiles": "{miles} mi",
@@ -368,9 +374,18 @@
   "@playbackWindow": {"placeholders": {"seconds": {"type": "int"}}},
   "playbackWindowAll": "All",
   "playbackWindowLabel": "Graph zoom",
+  "ghostTitle": "Ghost lap",
+  "ghostMessage": "Race this lap against another.",
+  "ghostOff": "Turn off ghost",
+  "ghostThisSession": "This session",
+  "ghostOtherSessions": "Other sessions at this layout",
+  "ghostNoLaps": "No other timed laps.",
+  "ghostUnavailable": "Couldn't load that lap.",
+  "ghostGap": "Gap to {lap}",
+  "@ghostGap": {"placeholders": {"lap": {"type": "String"}}},
   "playbackMapToggle": "Map",
   "playbackFollowToggle": "Follow the car",
-  "lapPlaybackMiniSector": "Mini-sector {number} of {total}",
+  "lapPlaybackMiniSector": "Section {number} of {total}",
   "@lapPlaybackMiniSector": {
     "placeholders": {
       "number": { "type": "int" },
@@ -378,9 +393,12 @@
     }
   },
   "lapPlaybackMiniSectorBest": "Session best",
-  "lapPlaybackMiniSectorFaster": "Faster than best",
-  "lapPlaybackMiniSectorSlower": "Slower than best",
-  "lapPlaybackMiniSectorLevel": "Level with best",
+  "lapPlaybackMiniSectorFaster": "Faster than session best",
+  "lapPlaybackMiniSectorBestBy": "Session best by {gap}s",
+  "@lapPlaybackMiniSectorBestBy": {"placeholders": {"gap": {"type": "String"}}},
+  "lapPlaybackMiniSectorSlower": "{gap}s off session best",
+  "@lapPlaybackMiniSectorSlower": {"placeholders": {"gap": {"type": "String"}}},
+  "lapPlaybackMiniSectorLevel": "Level with session best",
   "playbackMapRecentre": "Frame the route again",
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",
@@ -953,17 +971,16 @@
   "deltaReferencePersonalBestDetail": "Your record at this layout, whichever session set it",
   "deltaReferenceFromOtherSession": "This reference comes from an earlier session.",
   "deltaAxisDistance": "Distance",
-  "deltaAhead": "{delta}s ahead over the shared distance",
+  "deltaAhead": "{delta}s ahead",
   "@deltaAhead": {
     "placeholders": { "delta": { "type": "String" } }
   },
-  "deltaBehind": "{delta}s behind over the shared distance",
+  "deltaBehind": "{delta}s behind",
   "@deltaBehind": {
     "placeholders": { "delta": { "type": "String" } }
   },
-  "deltaLevel": "Dead level over the shared distance",
-  "deltaMapLegendLap": "This lap",
-  "deltaMapLegendReference": "Reference",
+  "deltaLevel": "Dead level",
+  "deltaMapTitle": "Driving lines",
   "deltaReadoutAt": "at {distance}",
   "@deltaReadoutAt": {
     "placeholders": { "distance": { "type": "String" } }
@@ -1313,6 +1330,12 @@
       "value": { "type": "String", "example": "8.4" }
     }
   },
+  "lapsSplitsSegment": "S{number}",
+  "@lapsSplitsSegment": {"placeholders": {"number": {"type": "int"}}},
+  "lapsCompareAction": "Compare two laps",
+  "lapsCompareTitle": "Compare laps",
+  "lapsCompareVersus": "vs lap {number}",
+  "@lapsCompareVersus": {"placeholders": {"number": {"type": "int"}}},
   "lapTimesTitle": "Lap times",
   "lapTimesColumnLap": "Lap",
   "lapTimesColumnTime": "Time",

@@ -292,7 +292,7 @@ void main() {
 
       DriveRoutePainter painter() => tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
-          .map((CustomPaint c) => c.painter)
+          .map((CustomPaint c) => c.foregroundPainter)
           .whereType<DriveRoutePainter>()
           .single;
       double span() => (painter().points[1] - painter().points[0]).distance;

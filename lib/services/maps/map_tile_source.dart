@@ -43,5 +43,8 @@ abstract interface class MapTileSource {
   /// use, not decoration — see `OsmTileSource`.
   Uri get copyright;
 
+  /// Photographs of the ground rather than a drawn map.
+  bool get isImagery;
+
   ImageProvider tile(MapTile tile);
 }

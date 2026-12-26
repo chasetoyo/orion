@@ -21,6 +21,7 @@ class LapLinePainter extends CustomPainter {
     required this.neutralColor,
     required this.carColor,
     this.pointColors,
+    this.casing,
     this.closed = false,
     this.widenSlower = false,
     this.maxGapS,
@@ -65,16 +66,41 @@ class LapLinePainter extends CustomPainter {
   /// was doing — and a driver should be able to go back to the first.
   final List<Color>? pointColors;
 
-  static const double _lineWidth = 4;
-  static const double _wideLineWidth = 8;
+  /// A thin edge under the line, so it holds up over satellite imagery. Null
+  /// draws none.
+  final Color? casing;
+
+  static const double _lineWidth = 2.5;
+  static const double _wideLineWidth = 5;
+  static const double _casingWidth = 1;
   static const double _carRadius = 8;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
-    final List<Color>? overrides = pointColors;
     // The closing chord, when there is one, takes the last point's colour.
     final int segments = closed ? points.length : points.length - 1;
+    if (casing case final Color edge) {
+      _paintSegments(canvas, segments, edge);
+    }
+    _paintSegments(canvas, segments, null);
+
+    final Offset car = _interpolatedPosition();
+    canvas
+      ..drawCircle(car, _carRadius, Paint()..color = carColor)
+      ..drawCircle(
+        car,
+        _carRadius,
+        Paint()
+          ..color = const Color(0xFFFFFFFF)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+  }
+
+  /// Every segment in its own colour, or all of them in [edge] and wider.
+  void _paintSegments(Canvas canvas, int segments, Color? edge) {
+    final List<Color>? overrides = pointColors;
     final double? gap = maxGapS;
     for (int i = 0; i < segments; i++) {
       if (gap != null &&
@@ -100,23 +126,11 @@ class LapLinePainter extends CustomPainter {
         points[i],
         points[(i + 1) % points.length],
         Paint()
-          ..color = color
-          ..strokeWidth = width
+          ..color = edge ?? color
+          ..strokeWidth = edge == null ? width : width + _casingWidth * 2
           ..strokeCap = StrokeCap.round,
       );
     }
-
-    final Offset car = _interpolatedPosition();
-    canvas
-      ..drawCircle(car, _carRadius, Paint()..color = carColor)
-      ..drawCircle(
-        car,
-        _carRadius,
-        Paint()
-          ..color = const Color(0xFFFFFFFF)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
   }
 
   Offset _interpolatedPosition() {
@@ -132,6 +146,7 @@ class LapLinePainter extends CustomPainter {
       oldDelegate.points != points ||
       oldDelegate.liveElapsedS != liveElapsedS ||
       oldDelegate.tones != tones ||
+      oldDelegate.casing != casing ||
       oldDelegate.closed != closed ||
       oldDelegate.widenSlower != widenSlower ||
       oldDelegate.maxGapS != maxGapS ||

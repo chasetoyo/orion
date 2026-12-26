@@ -16,6 +16,7 @@ class AppConfig {
     required this.mqttHost,
     required this.mqttPort,
     required this.firebaseAuthEmulatorHost,
+    required this.mapboxToken,
   });
 
   /// Reads the ambient configuration supplied at build time.
@@ -49,6 +50,7 @@ class AppConfig {
       firebaseAuthEmulatorHost: const String.fromEnvironment(
         'FIREBASE_AUTH_EMULATOR_HOST',
       ),
+      mapboxToken: const String.fromEnvironment('MAPBOX_TOKEN'),
     );
   }
 
@@ -77,6 +79,10 @@ class AppConfig {
   /// the production endpoint. Honoured in every build mode, including
   /// release — a release build with this set still points at the emulator.
   final String firebaseAuthEmulatorHost;
+
+  /// Public Mapbox token for the replay's satellite imagery. Empty leaves
+  /// replays on the ordinary map.
+  final String mapboxToken;
 
   bool get isProduction => environment == AppEnvironment.prod;
 

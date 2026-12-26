@@ -29,6 +29,7 @@ typedef LapKey = ({String sessionId, int lapNumber});
 /// elapsed time, and the running time gap that comparison implies.
 typedef LapPlaybackAnalysis = ({
   List<MiniSectorTone> tones,
+  List<int> deltasMs,
   List<double> boundaryTimes,
 });
 
@@ -437,6 +438,10 @@ lapPlaybackAnalysisProvider = FutureProvider.autoDispose
 
       return (
         tones: LapAnalysis.miniSectorTones(current: current, otherLaps: others),
+        deltasMs: LapAnalysis.miniSectorDeltasMs(
+          current: current,
+          otherLaps: others,
+        ),
         boundaryTimes: LapAnalysis.miniSectorBoundaryTimes(currentSamples),
       );
     }, name: 'lapPlaybackAnalysis');

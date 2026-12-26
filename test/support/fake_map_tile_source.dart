@@ -11,6 +11,11 @@ import 'package:orion/services/maps/map_tile_source.dart';
 /// flaky, and rude to a volunteer-funded service. What the tests actually care
 /// about is which tiles a camera asks for, which [requested] answers.
 class FakeMapTileSource implements MapTileSource {
+  FakeMapTileSource({this.isImagery = false});
+
+  @override
+  final bool isImagery;
+
   final List<MapTile> requested = <MapTile>[];
 
   /// A 1×1 transparent PNG — the smallest thing that decodes cleanly.

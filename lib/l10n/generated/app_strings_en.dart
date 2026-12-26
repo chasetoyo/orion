@@ -437,6 +437,24 @@ class AppStringsEn extends AppStrings {
   String get mapAttributionSemantics => 'Open the OpenStreetMap copyright page';
 
   @override
+  String get mapboxAttribution => '© Mapbox';
+
+  @override
+  String get mapboxAttributionSemantics => 'Open the Mapbox copyright page';
+
+  @override
+  String get mapboxLogo => 'Mapbox';
+
+  @override
+  String get mapCreditOsm => '© OpenStreetMap';
+
+  @override
+  String get mapCreditMaxar => '© Maxar';
+
+  @override
+  String get mapCreditImprove => 'Improve this map';
+
+  @override
   String get mapRecentre => 'Frame the layout again';
 
   @override
@@ -815,6 +833,32 @@ class AppStringsEn extends AppStrings {
   String get playbackWindowLabel => 'Graph zoom';
 
   @override
+  String get ghostTitle => 'Ghost lap';
+
+  @override
+  String get ghostMessage => 'Race this lap against another.';
+
+  @override
+  String get ghostOff => 'Turn off ghost';
+
+  @override
+  String get ghostThisSession => 'This session';
+
+  @override
+  String get ghostOtherSessions => 'Other sessions at this layout';
+
+  @override
+  String get ghostNoLaps => 'No other timed laps.';
+
+  @override
+  String get ghostUnavailable => 'Couldn\'t load that lap.';
+
+  @override
+  String ghostGap(String lap) {
+    return 'Gap to $lap';
+  }
+
+  @override
   String get playbackMapToggle => 'Map';
 
   @override
@@ -822,20 +866,27 @@ class AppStringsEn extends AppStrings {
 
   @override
   String lapPlaybackMiniSector(int number, int total) {
-    return 'Mini-sector $number of $total';
+    return 'Section $number of $total';
   }
 
   @override
   String get lapPlaybackMiniSectorBest => 'Session best';
 
   @override
-  String get lapPlaybackMiniSectorFaster => 'Faster than best';
+  String get lapPlaybackMiniSectorFaster => 'Faster than session best';
 
   @override
-  String get lapPlaybackMiniSectorSlower => 'Slower than best';
+  String lapPlaybackMiniSectorBestBy(String gap) {
+    return 'Session best by ${gap}s';
+  }
 
   @override
-  String get lapPlaybackMiniSectorLevel => 'Level with best';
+  String lapPlaybackMiniSectorSlower(String gap) {
+    return '${gap}s off session best';
+  }
+
+  @override
+  String get lapPlaybackMiniSectorLevel => 'Level with session best';
 
   @override
   String get playbackMapRecentre => 'Frame the route again';
@@ -2049,22 +2100,19 @@ class AppStringsEn extends AppStrings {
 
   @override
   String deltaAhead(String delta) {
-    return '${delta}s ahead over the shared distance';
+    return '${delta}s ahead';
   }
 
   @override
   String deltaBehind(String delta) {
-    return '${delta}s behind over the shared distance';
+    return '${delta}s behind';
   }
 
   @override
-  String get deltaLevel => 'Dead level over the shared distance';
+  String get deltaLevel => 'Dead level';
 
   @override
-  String get deltaMapLegendLap => 'This lap';
-
-  @override
-  String get deltaMapLegendReference => 'Reference';
+  String get deltaMapTitle => 'Driving lines';
 
   @override
   String deltaReadoutAt(String distance) {
@@ -2610,6 +2658,22 @@ class AppStringsEn extends AppStrings {
   @override
   String scoreDrilldownOpen(String score, String value) {
     return '$score, $value. Open details';
+  }
+
+  @override
+  String lapsSplitsSegment(int number) {
+    return 'S$number';
+  }
+
+  @override
+  String get lapsCompareAction => 'Compare two laps';
+
+  @override
+  String get lapsCompareTitle => 'Compare laps';
+
+  @override
+  String lapsCompareVersus(int number) {
+    return 'vs lap $number';
   }
 
   @override
