@@ -160,6 +160,41 @@ void main() {
       expect(backend.connectCount, 1);
     });
 
+    test('ending a session stops polling a car that only refuses', () async {
+      final FakeBleBackend backend = _backendWithAdapter();
+      final FakeBleConnection adapter = backend.connections[_adapterId]!
+        // Through setup, leaving the first PID in flight.
+        ..answersBeforeSilence = 5;
+      final SpringBluetoothService service = SpringBluetoothService(backend);
+      addTearDown(service.dispose);
+
+      final StreamSubscription<ObdSnapshot> session = service
+          .obdReadings(_adapterId, _channels)
+          .listen((_) {});
+      await pumpEventQueue();
+      expect(adapter.written, hasLength(6));
+
+      final Future<void> cancelled = session.cancel();
+      adapter.emit('NO DATA\r\r>'.codeUnits);
+      await cancelled.timeout(const Duration(seconds: 1));
+
+      expect(adapter.written, hasLength(6));
+    });
+
+    test('ending a session during setup never starts polling', () async {
+      final FakeBleBackend backend = _backendWithAdapter();
+      final SpringBluetoothService service = SpringBluetoothService(backend);
+      addTearDown(service.dispose);
+
+      await service.obdReadings(_adapterId, _channels).listen((_) {}).cancel();
+      await pumpEventQueue();
+
+      expect(
+        backend.connections[_adapterId]!.written.map(String.fromCharCodes),
+        everyElement(startsWith('AT')),
+      );
+    });
+
     test('an adapter that stops answering mid-poll ends the stream', () async {
       final FakeBleBackend backend = _backendWithAdapter();
       // Through the five setup commands, then nothing for the first PID.

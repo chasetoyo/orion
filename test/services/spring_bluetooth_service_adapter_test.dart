@@ -97,6 +97,28 @@ void main() {
     },
   );
 
+  test('a paired adapter reads connected when its id is already '
+      'uppercase, as on iOS', () async {
+    const String id = '46BA5F72-C7A4-77DF-C38C-B88B235B3F90';
+    final FakeBleBackend backend = FakeBleBackend()
+      ..connections[id] = (FakeBleConnection(deviceId: id)
+        ..answersAsElm327 = true);
+    final SpringBluetoothService service = _service(backend);
+
+    await service.verify(
+      const DiscoveredDevice(
+        platformId: id,
+        name: 'VEEPEAK',
+        rssi: -50,
+        type: ApiDeviceType.veepeak,
+      ),
+    );
+
+    expect(service.currentLinkStates, <String, DeviceLinkState>{
+      id: DeviceLinkState.connected,
+    });
+  });
+
   test(
     'one that stays silent is named as not an adapter, and let go',
     () async {
