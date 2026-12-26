@@ -2252,9 +2252,6 @@ class AppStringsEn extends AppStrings {
   String get ggRoundness => 'Roundness';
 
   @override
-  String get ggUnalignedTitle => 'Axes are the phone\'s, not the car\'s';
-
-  @override
   String ggAlignedConfidence(String percent) {
     return 'Axes aligned to the car ($percent% fit).';
   }

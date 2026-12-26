@@ -10,6 +10,7 @@ import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_notice.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
@@ -59,19 +60,13 @@ void main() {
     expect(find.text('1.18g'), findsOneWidget);
   });
 
-  testWidgets('aligned: false says the axes are the phone\'s own', (
+  testWidgets('an unaligned session shows its plot with no warning', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(host(ggJson(aligned: false)));
     await tester.pumpAndSettle();
 
-    // A driver reading a mounting angle as a driving flaw is worse served than
-    // one shown nothing, so the caveat sits above the plot rather than under
-    // it — and the plot is still drawn, because its size is still real.
-    expect(
-      find.textContaining("Axes are the phone's, not the car's"),
-      findsOneWidget,
-    );
+    expect(find.byType(RlNotice), findsNothing);
     expect(find.byType(GgPlot), findsOneWidget);
     expect(find.textContaining('Axes aligned to the car'), findsNothing);
   });

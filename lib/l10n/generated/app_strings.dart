@@ -3991,12 +3991,6 @@ abstract class AppStrings {
   /// **'Roundness'**
   String get ggRoundness;
 
-  /// No description provided for @ggUnalignedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Axes are the phone\'s, not the car\'s'**
-  String get ggUnalignedTitle;
-
   /// No description provided for @ggAlignedConfidence.
   ///
   /// In en, this message translates to:

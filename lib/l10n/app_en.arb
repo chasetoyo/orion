@@ -1057,7 +1057,6 @@
   "ggEmptyBody": "Not enough accelerometer data.",
   "ggPeakG": "Peak",
   "ggRoundness": "Roundness",
-  "ggUnalignedTitle": "Axes are the phone's, not the car's",
   "ggAlignedConfidence": "Axes aligned to the car ({percent}% fit).",
   "@ggAlignedConfidence": {
     "placeholders": { "percent": { "type": "String" } }
