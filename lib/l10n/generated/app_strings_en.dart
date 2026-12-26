@@ -2226,21 +2226,21 @@ class AppStringsEn extends AppStrings {
   String get ggRoundness => 'Roundness';
 
   @override
-  String ggAlignedConfidence(String percent) {
-    return 'Axes aligned to the car ($percent% fit).';
+  String ggWeakest(String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'brake': 'braking',
+      'brakeLeft': 'braking + left',
+      'brakeRight': 'braking + right',
+      'left': 'left',
+      'other': 'right',
+    });
+    return 'Least grip used: $_temp0';
   }
 
   @override
-  String get ggAxisBraking => 'Braking';
-
-  @override
-  String get ggAxisAccel => 'Power';
-
-  @override
-  String get ggAxisLeft => 'Left';
-
-  @override
-  String get ggAxisRight => 'Right';
+  String ggAlignedConfidence(String percent) {
+    return 'Axes aligned to the car ($percent% fit).';
+  }
 
   @override
   String get traceTitle => 'Track map';
@@ -2444,10 +2444,7 @@ class AppStringsEn extends AppStrings {
   String get scoreImprovementChart => 'Lap trend';
 
   @override
-  String get scoreControlChart => 'G-G diagram';
-
-  @override
-  String get scoreLegendSamples => 'Samples';
+  String get scoreControlChart => 'Grip by direction';
 
   @override
   String scoreLegendPeak(String g) {
@@ -2590,12 +2587,11 @@ class AppStringsEn extends AppStrings {
 
   @override
   String scoreGgDiagramLabel(String g) {
-    return 'Lateral against braking and acceleration, peak ${g}g';
+    return 'Grip used in each direction, peak ${g}g';
   }
 
   @override
-  String get scoreGgDiagramLabelNoPeak =>
-      'Lateral against braking and acceleration';
+  String get scoreGgDiagramLabelNoPeak => 'Grip used in each direction';
 
   @override
   String get scoreControlUsingCar => 'Using the car';

@@ -1,0 +1,58 @@
+import 'dart:math' as math;
+
+import '../../../services/api/models/session_analysis.dart';
+
+/// The eight ways a car can be loaded, clockwise from straight acceleration.
+/// The order is the angle order Perseus measures sectors in.
+enum GripDirection {
+  power,
+  powerRight,
+  right,
+  brakeRight,
+  brake,
+  brakeLeft,
+  left,
+  powerLeft;
+
+  /// Under power most cars run out of engine before grip, so a short wedge
+  /// there says nothing about the driver.
+  bool get isDriverLimited => switch (this) {
+    power || powerRight || powerLeft => false,
+    _ => true,
+  };
+
+  /// The wedge's centre, from straight acceleration toward the right.
+  double get angleRad => index * math.pi / 4;
+}
+
+/// The g reached in each direction: the furthest of the server's sectors that
+/// fall in it, indexed by [GripDirection].
+List<double> gripByDirection(List<ApiGgSector> sectors) {
+  final List<double> reached = List<double>.filled(
+    GripDirection.values.length,
+    0,
+  );
+  for (final ApiGgSector sector in sectors) {
+    final int i =
+        (sector.angleRad / (math.pi / 4)).round() % GripDirection.values.length;
+    reached[i] = math.max(reached[i], sector.envelopeG);
+  }
+  return reached;
+}
+
+/// The direction worth working on, or null when there is nothing honest to
+/// name: the axes aren't the car's, there is no peak to compare with, or every
+/// direction already gets within a fifth of it.
+GripDirection? weakestGrip(ApiSessionGg gg) {
+  final double? peak = gg.measuredPeakG;
+  if (!gg.aligned || peak == null) return null;
+
+  final List<double> reached = gripByDirection(gg.sectors);
+  final GripDirection weakest = GripDirection.values
+      .where((GripDirection d) => d.isDriverLimited)
+      .reduce(
+        (GripDirection a, GripDirection b) =>
+            reached[b.index] < reached[a.index] ? b : a,
+      );
+  return reached[weakest.index] < peak * 0.8 ? weakest : null;
+}
