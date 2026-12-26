@@ -17,6 +17,7 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
 
 import '../support/fake_session_store.dart';
@@ -318,6 +319,7 @@ void main() {
     expect(find.text('68'), findsNothing);
     expect(find.text('Replay drive'), findsOneWidget);
     expect(find.text('Not applicable to a free drive'), findsNothing);
+    expect(find.textContaining('no driver score'), findsNothing);
   });
 
   testWidgets('a free drive opens its replay', (WidgetTester tester) async {
@@ -394,7 +396,7 @@ void main() {
     expect(find.text('Scoring in progress'), findsOneWidget);
   });
 
-  testWidgets('an untimed session says it will never be scored', (
+  testWidgets('an untimed session says nothing about scoring', (
     WidgetTester tester,
   ) async {
     store = FakeSessionStore(<StoredSession>[
@@ -409,11 +411,10 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // "Check back shortly" would be a wait that never ends: nothing scores a
-    // free drive, so the empty state has to say so rather than imply a delay.
+    // Nothing scores a free drive, so the page neither implies a delay nor
+    // explains the absence.
     expect(find.text('Scoring in progress'), findsNothing);
-    expect(find.text('No lap scoring'), findsOneWidget);
-    expect(find.textContaining('free drive isn\'t timed'), findsOneWidget);
+    expect(find.byType(RlEmptyState), findsNothing);
   });
 
   testWidgets('a long track name wraps instead of shrinking or clipping', (

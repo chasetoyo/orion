@@ -16,16 +16,6 @@ extension SessionTypeDisplay on SessionType {
     SessionType.drag => strings.sessionTypeDrag,
   };
 
-  /// The name as it reads mid-sentence — "a free drive isn't timed…" — which
-  /// is a different string, not a `toLowerCase()` of the first: several of
-  /// these gain a noun there that the chip has no room for.
-  String phrase(AppStrings strings) => switch (this) {
-    SessionType.circuit => strings.sessionTypeLowerCircuit,
-    SessionType.hillClimb => strings.sessionTypeLowerHillClimb,
-    SessionType.freeDrive => strings.sessionTypeLowerFreeDrive,
-    SessionType.drag => strings.sessionTypeLowerDrag,
-  };
-
   IconData get icon => switch (this) {
     // A closed loop, a gradient, an open road and a light tree — each one the
     // shape of the discipline rather than a badge that has to be learned.

@@ -266,12 +266,6 @@
   "@sessionSummaryScoringStalledBody": {
     "description": "Shown instead of the scoring-in-progress state once the server has exhausted its retry attempts. There is no client-side retry, so this states the position rather than offering an action."
   },
-  "sessionSummaryUnscoredTitle": "No lap scoring",
-  "sessionSummaryUnscoredBody": "A {discipline} isn't timed against a start line, so there are no laps to score. The whole drive is below.",
-  "@sessionSummaryUnscoredBody": {
-    "description": "Shown instead of the scoring-in-progress state on a session that will never be scored. The placeholder is a lowercase discipline name from sessionTypeLower*.",
-    "placeholders": { "discipline": { "type": "String" } }
-  },
   "sessionSummaryLapNumber": "Lap {number}",
   "@sessionSummaryLapNumber": {
     "placeholders": { "number": { "type": "int" } }
@@ -418,11 +412,6 @@
   "sessionTypeHillClimb": "Hill climb",
   "sessionTypeFreeDrive": "Free drive",
   "sessionTypeDrag": "Drag",
-  "sessionTypeLowerCircuit": "circuit session",
-  "sessionTypeLowerHillClimb": "hill climb",
-  "sessionTypeLowerFreeDrive": "free drive",
-  "sessionTypeLowerDrag": "drag run",
-
 
   "lapTimerEmptyTitle": "No track selected",
   "lapTimerEmptyLocate": "Find nearest track",
@@ -876,7 +865,7 @@
   "scoreReasonUnknown": "Not enough data for this one",
 
   "freeDriveTitle": "Free drive",
-  "freeDriveBody": "No laps on a free drive, so there is no driver score. Average speed counts only time spent moving.",
+  "freeDriveBody": "Average speed counts only time spent moving.",
   "freeDriveDistance": "Distance",
   "freeDriveDuration": "Duration",
   "freeDriveAverageSpeed": "Avg moving",

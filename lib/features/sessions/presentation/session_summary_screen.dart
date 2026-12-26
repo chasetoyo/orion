@@ -12,7 +12,6 @@ import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
-import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/api/models/session_scoring.dart';
 import '../../../services/database/stored_session.dart';
@@ -23,14 +22,12 @@ import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
-import '../../lap_timer/presentation/widgets/session_type_display.dart';
 import '../../settings/application/units_controller.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
 import '../application/session_export_controller.dart';
-import '../application/session_insights_providers.dart';
 import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
 import '../application/sessions_providers.dart';
@@ -392,8 +389,9 @@ class _Hero extends ConsumerWidget {
   }
 }
 
-/// The drive's route from the speed trace, or nothing while it loads or if it
-/// cannot: the figures below stand on their own.
+/// The drive's route, or nothing while it loads or if it cannot: the figures
+/// below stand on their own. The same trace the list row drew, so coming from
+/// the list it needs no request of its own.
 class _DriveRoute extends ConsumerWidget {
   const _DriveRoute({required this.sessionId});
 
@@ -402,13 +400,7 @@ class _DriveRoute extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ApiSessionTrace? trace = ref
-        .watch(
-          sessionTraceProvider((
-            sessionId: sessionId,
-            channel: TraceChannel.speed,
-            lapNumber: null,
-          )),
-        )
+        .watch(driveRouteProvider(sessionId))
         .valueOrNull;
     if (trace == null || trace.points.length < 2) {
       return const SizedBox.shrink();
@@ -839,14 +831,10 @@ class _LapTimesSection extends ConsumerWidget {
   }
 }
 
-/// Why there is no score, told apart.
+/// Why a circuit session has no score yet.
 ///
-/// **"Scoring in progress" is only true of a circuit session.** Perseus
-/// computes summaries asynchronously, so a circuit session with none yet is
-/// genuinely still being worked on and "check back shortly" is honest. Nothing
-/// will ever score a free drive — there are no laps to score — and telling
-/// that driver to wait is an empty state that never resolves, for a session
-/// that is not broken.
+/// Blank for a session that never times laps: nothing will ever score it, so
+/// "scoring in progress" would be a wait that never ends.
 class _Unscored extends StatelessWidget {
   const _Unscored({required this.session});
 
@@ -854,28 +842,20 @@ class _Unscored extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!session.timesLaps) return const SizedBox.shrink();
+
     final AppStrings strings = context.strings;
-    final SessionType? type = session.sessionType;
-
-    if (type == null || type.timesLaps) {
-      // Stalled is told apart because "check back shortly" is wrong once the
-      // server has stopped retrying: nothing is working on it any more.
-      final bool stalled = session.analysisStalled;
-      return RlEmptyState(
-        glyph: RlGlyphs.stopwatch,
-        title: stalled
-            ? strings.sessionSummaryScoringStalledTitle
-            : strings.sessionSummaryScoringTitle,
-        message: stalled
-            ? strings.sessionSummaryScoringStalledBody
-            : strings.sessionSummaryScoringBody,
-      );
-    }
-
+    // Stalled is told apart because "check back shortly" is wrong once the
+    // server has stopped retrying: nothing is working on it any more.
+    final bool stalled = session.analysisStalled;
     return RlEmptyState(
-      icon: type.icon,
-      title: strings.sessionSummaryUnscoredTitle,
-      message: strings.sessionSummaryUnscoredBody(type.phrase(strings)),
+      glyph: RlGlyphs.stopwatch,
+      title: stalled
+          ? strings.sessionSummaryScoringStalledTitle
+          : strings.sessionSummaryScoringTitle,
+      message: stalled
+          ? strings.sessionSummaryScoringStalledBody
+          : strings.sessionSummaryScoringBody,
     );
   }
 }
