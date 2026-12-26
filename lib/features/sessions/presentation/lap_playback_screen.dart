@@ -13,6 +13,7 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
+import '../../../services/maps/map_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
@@ -81,6 +82,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   List<GeoPoint> _positions = const <GeoPoint>[];
   Duration _realTime = Duration.zero;
   double _speed = playbackSpeeds.first;
+
+  /// Opens on the whole lap, which unlike a drive is short enough to read.
+  double? _windowS;
 
   /// The driver dragged the map off the car. Lasts for this replay only: a
   /// look around is not a change of the saved preference.
@@ -238,6 +242,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     if (controller == null) return const SizedBox.shrink();
     final PlaybackView view = ref.watch(playbackViewProvider);
     final bool following = view.following && !_letGo;
+    final bool overImagery =
+        view.onMap && ref.watch(replayTileSourceProvider).isImagery;
 
     return AnimatedBuilder(
       animation: controller,
@@ -315,6 +321,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           neutralColor: palette.inkFaint,
           carColor: palette.accent,
           pointColors: _mapLineColors(palette, mapChannelId),
+          casing: overImagery ? palette.surfaceRaised : null,
         );
 
         return PlaybackViewport(
@@ -408,6 +415,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                         false)) ...<Widget>[
                   _MiniSectorStrip(
                     tones: analysis!.tones,
+                    deltaMs: analysis.deltasMs[activeMiniSector],
                     activeIndex: activeMiniSector,
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -440,6 +448,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
+                    if (selected.isNotEmpty)
+                      PlaybackWindowChip(
+                        windowS: _windowS,
+                        totalS: totalSeconds,
+                        onChanged: (double? windowS) =>
+                            setState(() => _windowS = windowS),
+                      ),
                     PlaybackSpeedChip(
                       speed: _speed,
                       onChanged: (double speed) => setState(() {
@@ -463,6 +478,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       progress: controller.value,
                       index: index,
                       fraction: fraction,
+                      windowS: _windowS,
                       onScrub: (double value) {
                         controller.stop();
                         setState(
@@ -551,7 +567,14 @@ class _Readout extends StatelessWidget {
 /// frame sits on the one being driven and glides to the next as the car
 /// crosses into it, and the caption says what that box means.
 class _MiniSectorStrip extends StatelessWidget {
-  const _MiniSectorStrip({required this.tones, required this.activeIndex});
+  const _MiniSectorStrip({
+    required this.tones,
+    required this.activeIndex,
+    required this.deltaMs,
+  });
+
+  /// The active one against the session's other laps.
+  final int deltaMs;
 
   final List<MiniSectorTone> tones;
   final int activeIndex;
@@ -568,14 +591,21 @@ class _MiniSectorStrip extends StatelessWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final TextStyle? caption = context.typography.labelSmall;
+    final String gap = (deltaMs.abs() / 1000).toStringAsFixed(2);
     final (String verdict, Color verdictColor) = switch (tones[activeIndex]) {
-      MiniSectorTone.best => (strings.lapPlaybackMiniSectorBest, palette.best),
+      MiniSectorTone.best => (
+        // A dead heat has no margin to state.
+        deltaMs.abs() < 5
+            ? strings.lapPlaybackMiniSectorBest
+            : strings.lapPlaybackMiniSectorBestBy(gap),
+        palette.best,
+      ),
       MiniSectorTone.faster => (
         strings.lapPlaybackMiniSectorFaster,
         palette.success,
       ),
       MiniSectorTone.slower => (
-        strings.lapPlaybackMiniSectorSlower,
+        strings.lapPlaybackMiniSectorSlower(gap),
         palette.danger,
       ),
       MiniSectorTone.neutral => (

@@ -95,6 +95,9 @@ class MapCamera {
 typedef RlMapOverlayBuilder =
     Widget Function(BuildContext context, MapCamera camera);
 
+/// One more thing to credit beside the main attribution.
+typedef RlMapCredit = ({String label, VoidCallback onTap});
+
 /// A raster map, framed on a set of bounds.
 ///
 /// Not a general-purpose map: it opens looking at the thing it was given,
@@ -114,6 +117,8 @@ class RlMap extends StatefulWidget {
     this.leadingControls = const <Widget>[],
     this.controlsInset = EdgeInsets.zero,
     this.onAttributionTap,
+    this.extraCredits = const <RlMapCredit>[],
+    this.logo,
     this.overlayBuilder,
     this.showTiles = true,
     this.follow,
@@ -152,6 +157,12 @@ class RlMap extends StatefulWidget {
   final EdgeInsets controlsInset;
 
   final VoidCallback? onAttributionTap;
+
+  /// Shown after [attribution], for a provider that asks for several links.
+  final List<RlMapCredit> extraCredits;
+
+  /// The provider's own mark, for one that asks for it. Bottom left.
+  final Widget? logo;
   final RlMapOverlayBuilder? overlayBuilder;
 
   /// False leaves only the overlay on a plain surface, with the same camera
@@ -283,8 +294,11 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                 // Raster tiles are drawn for a light background. Dimming them
                 // in the dark theme is what keeps a bright rectangle from
                 // being the loudest thing on a night pit wall, and it pushes
-                // the drawn layout forward at the same time.
-                if (widget.showTiles && palette.isDark)
+                // the drawn layout forward at the same time. Imagery is
+                // already dark, and dimming it only hides the ground.
+                if (widget.showTiles &&
+                    palette.isDark &&
+                    !widget.tiles.isImagery)
                   ColoredBox(color: palette.canvas.withValues(alpha: 0.42)),
                 if (widget.overlayBuilder case final RlMapOverlayBuilder build)
                   build(context, camera),
@@ -339,12 +353,35 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                 ),
                 if (widget.showTiles)
                   Positioned(
+                    left: AppSpacing.sm + widget.controlsInset.left,
                     right: AppSpacing.sm + widget.controlsInset.right,
                     bottom: AppSpacing.sm + widget.controlsInset.bottom,
-                    child: _Attribution(
-                      label: widget.attribution,
-                      semanticLabel: widget.attributionSemanticLabel,
-                      onTap: widget.onAttributionTap,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        ?widget.logo,
+                        Expanded(
+                          child: Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: AppSpacing.xxs,
+                            runSpacing: AppSpacing.xxs,
+                            children: <Widget>[
+                              _Attribution(
+                                label: widget.attribution,
+                                semanticLabel: widget.attributionSemanticLabel,
+                                onTap: widget.onAttributionTap,
+                              ),
+                              for (final RlMapCredit credit
+                                  in widget.extraCredits)
+                                _Attribution(
+                                  label: credit.label,
+                                  semanticLabel: credit.label,
+                                  onTap: credit.onTap,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],

@@ -46,7 +46,7 @@ lib/
     api/                 typed Perseus clients and models
     database/            TrackStore + drift implementation
     location/            LocationService + geolocator implementation
-    maps/                MapTileSource + OpenStreetMap implementation
+    maps/                MapTileSource + OpenStreetMap, Mapbox satellite
     media/               PhotoPicker + ProfilePhotoStore
     diagnostics/         AppLog: keeps every `debugPrint` in a shareable file
 
@@ -83,6 +83,8 @@ The app depends on **interfaces**, never on vendors.
   asks it for tiles and never names one. The OpenStreetMap URL template lives
   only in `services/maps/osm/`, and its attribution is not optional: showing
   credit is a condition of using the tiles, so `RlMap` always paints it.
+  Replays use `replayTileSourceProvider`: Mapbox satellite (only in
+  `services/maps/mapbox/`) when `MAPBOX_TOKEN` is set, else OpenStreetMap.
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
   dependency runs auth → http, never the other way.

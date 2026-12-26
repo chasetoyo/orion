@@ -18,11 +18,14 @@ import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/maps/map_providers.dart';
+import 'package:orion/services/maps/map_tile_source.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_session_store.dart';
 import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
@@ -35,7 +38,11 @@ void main() {
     store = FakeSessionStore(<StoredSession>[storedSession(id: sessionId)]);
   });
 
-  Widget host({ScriptedHttpService? http, InMemoryKeyValueStore? prefs}) {
+  Widget host({
+    ScriptedHttpService? http,
+    InMemoryKeyValueStore? prefs,
+    MapTileSource? tiles,
+  }) {
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
@@ -45,6 +52,7 @@ void main() {
         keyValueStoreProvider.overrideWithValue(
           prefs ?? InMemoryKeyValueStore(),
         ),
+        if (tiles != null) replayTileSourceProvider.overrideWithValue(tiles),
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
@@ -344,8 +352,8 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Mini-sector 1 of 20'), findsOneWidget);
-    expect(find.text('Slower than best'), findsOneWidget);
+    expect(find.text('Section 1 of 20'), findsOneWidget);
+    expect(find.text('0.50s off session best'), findsOneWidget);
     final Finder frame = find.byKey(
       const ValueKey<String>('mini-sector-frame'),
     );
@@ -353,8 +361,72 @@ void main() {
 
     await tester.pump(const Duration(seconds: 10));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Mini-sector 11 of 20'), findsOneWidget);
+    expect(find.text('Section 11 of 20'), findsOneWidget);
     expect(tester.getTopLeft(frame).dx, greaterThan(left + 100));
+  });
+
+  testWidgets('satellite imagery shows every credit, and the map only one', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(375, 667));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await seedTwoSampleLap();
+    await tester.pumpWidget(host(tiles: FakeMapTileSource(isImagery: true)));
+    await tester.pumpAndSettle();
+    for (final String credit in <String>[
+      '© Mapbox',
+      '© OpenStreetMap',
+      '© Maxar',
+      'Improve this map',
+    ]) {
+      expect(find.text(credit), findsOneWidget);
+    }
+    expect(find.bySemanticsLabel('Mapbox'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(host(tiles: FakeMapTileSource()));
+    await tester.pumpAndSettle();
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+    expect(find.text('© Mapbox'), findsNothing);
+  });
+
+  testWidgets('the graph zoom sits by the speed, and opens on the whole lap', (
+    WidgetTester tester,
+  ) async {
+    await store.seedLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
+    ]);
+    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
+      for (final double t in <double>[0, 45, 90])
+        ApiTelemetrySample.fromJson(
+          sampleJson(
+            elapsedS: t,
+            lat: 39.23 + t / 9000,
+            lng: -77.97,
+            lapNumber: 1,
+          ),
+        ),
+    ]);
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.pump();
+    double? windowS() =>
+        tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
+    expect(windowS(), isNull);
+    expect(
+      tester.getCenter(find.byType(PlaybackWindowChip)).dy,
+      tester.getCenter(find.byType(PlaybackSpeedChip)).dy,
+    );
+
+    for (final (String label, double? next) in <(String, double?)>[
+      ('All', 60),
+      ('60s', 30),
+      ('30s', null),
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pump();
+      expect(windowS(), next);
+    }
   });
 
   testWidgets('tapping play/pause pauses and resumes playback', (

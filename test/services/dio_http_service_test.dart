@@ -65,6 +65,7 @@ const AppConfig _config = AppConfig(
   mqttHost: '',
   mqttPort: 8883,
   firebaseAuthEmulatorHost: '',
+  mapboxToken: '',
 );
 
 /// The production client, with the network swapped for [adapter].

@@ -10,6 +10,9 @@
   "MQTT_HOST": "",
   "MQTT_PORT": 8883,
 
+  "//MAPBOX_TOKEN": "Public Mapbox token (pk.) for satellite replays. Leave empty to use OpenStreetMap. Never a secret (sk.) token: it ships in the app.",
+  "MAPBOX_TOKEN": "",
+
   "//FIREBASE_AUTH_EMULATOR_HOST": "Firebase Auth emulator in host:port format. Android emulators reach the host machine at 10.0.2.2; iOS simulators use localhost; physical devices use the machine's LAN IP. Leave empty to skip the emulator. Honoured in release builds too.",
   "FIREBASE_AUTH_EMULATOR_HOST": "10.0.2.2:9099"
 }

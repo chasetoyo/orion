@@ -164,6 +164,12 @@
 
   "mapAttribution": "© OpenStreetMap contributors",
   "mapAttributionSemantics": "Open the OpenStreetMap copyright page",
+  "mapboxAttribution": "© Mapbox",
+  "mapboxAttributionSemantics": "Open the Mapbox copyright page",
+  "mapboxLogo": "Mapbox",
+  "mapCreditOsm": "© OpenStreetMap",
+  "mapCreditMaxar": "© Maxar",
+  "mapCreditImprove": "Improve this map",
   "mapRecentre": "Frame the layout again",
 
   "trackDistanceMiles": "{miles} mi",
@@ -370,7 +376,7 @@
   "playbackWindowLabel": "Graph zoom",
   "playbackMapToggle": "Map",
   "playbackFollowToggle": "Follow the car",
-  "lapPlaybackMiniSector": "Mini-sector {number} of {total}",
+  "lapPlaybackMiniSector": "Section {number} of {total}",
   "@lapPlaybackMiniSector": {
     "placeholders": {
       "number": { "type": "int" },
@@ -378,9 +384,12 @@
     }
   },
   "lapPlaybackMiniSectorBest": "Session best",
-  "lapPlaybackMiniSectorFaster": "Faster than best",
-  "lapPlaybackMiniSectorSlower": "Slower than best",
-  "lapPlaybackMiniSectorLevel": "Level with best",
+  "lapPlaybackMiniSectorFaster": "Faster than session best",
+  "lapPlaybackMiniSectorBestBy": "Session best by {gap}s",
+  "@lapPlaybackMiniSectorBestBy": {"placeholders": {"gap": {"type": "String"}}},
+  "lapPlaybackMiniSectorSlower": "{gap}s off session best",
+  "@lapPlaybackMiniSectorSlower": {"placeholders": {"gap": {"type": "String"}}},
+  "lapPlaybackMiniSectorLevel": "Level with session best",
   "playbackMapRecentre": "Frame the route again",
   "lapPlaybackTimelineLabel": "Lap timeline",
   "lapPlaybackEmptyTitle": "No telemetry for this lap",

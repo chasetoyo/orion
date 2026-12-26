@@ -883,6 +883,42 @@ abstract class AppStrings {
   /// **'Open the OpenStreetMap copyright page'**
   String get mapAttributionSemantics;
 
+  /// No description provided for @mapboxAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'© Mapbox'**
+  String get mapboxAttribution;
+
+  /// No description provided for @mapboxAttributionSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Mapbox copyright page'**
+  String get mapboxAttributionSemantics;
+
+  /// No description provided for @mapboxLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Mapbox'**
+  String get mapboxLogo;
+
+  /// No description provided for @mapCreditOsm.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenStreetMap'**
+  String get mapCreditOsm;
+
+  /// No description provided for @mapCreditMaxar.
+  ///
+  /// In en, this message translates to:
+  /// **'© Maxar'**
+  String get mapCreditMaxar;
+
+  /// No description provided for @mapCreditImprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Improve this map'**
+  String get mapCreditImprove;
+
   /// No description provided for @mapRecentre.
   ///
   /// In en, this message translates to:
@@ -1516,7 +1552,7 @@ abstract class AppStrings {
   /// No description provided for @lapPlaybackMiniSector.
   ///
   /// In en, this message translates to:
-  /// **'Mini-sector {number} of {total}'**
+  /// **'Section {number} of {total}'**
   String lapPlaybackMiniSector(int number, int total);
 
   /// No description provided for @lapPlaybackMiniSectorBest.
@@ -1528,19 +1564,25 @@ abstract class AppStrings {
   /// No description provided for @lapPlaybackMiniSectorFaster.
   ///
   /// In en, this message translates to:
-  /// **'Faster than best'**
+  /// **'Faster than session best'**
   String get lapPlaybackMiniSectorFaster;
+
+  /// No description provided for @lapPlaybackMiniSectorBestBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Session best by {gap}s'**
+  String lapPlaybackMiniSectorBestBy(String gap);
 
   /// No description provided for @lapPlaybackMiniSectorSlower.
   ///
   /// In en, this message translates to:
-  /// **'Slower than best'**
-  String get lapPlaybackMiniSectorSlower;
+  /// **'{gap}s off session best'**
+  String lapPlaybackMiniSectorSlower(String gap);
 
   /// No description provided for @lapPlaybackMiniSectorLevel.
   ///
   /// In en, this message translates to:
-  /// **'Level with best'**
+  /// **'Level with session best'**
   String get lapPlaybackMiniSectorLevel;
 
   /// No description provided for @playbackMapRecentre.

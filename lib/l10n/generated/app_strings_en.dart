@@ -437,6 +437,24 @@ class AppStringsEn extends AppStrings {
   String get mapAttributionSemantics => 'Open the OpenStreetMap copyright page';
 
   @override
+  String get mapboxAttribution => '© Mapbox';
+
+  @override
+  String get mapboxAttributionSemantics => 'Open the Mapbox copyright page';
+
+  @override
+  String get mapboxLogo => 'Mapbox';
+
+  @override
+  String get mapCreditOsm => '© OpenStreetMap';
+
+  @override
+  String get mapCreditMaxar => '© Maxar';
+
+  @override
+  String get mapCreditImprove => 'Improve this map';
+
+  @override
   String get mapRecentre => 'Frame the layout again';
 
   @override
@@ -822,20 +840,27 @@ class AppStringsEn extends AppStrings {
 
   @override
   String lapPlaybackMiniSector(int number, int total) {
-    return 'Mini-sector $number of $total';
+    return 'Section $number of $total';
   }
 
   @override
   String get lapPlaybackMiniSectorBest => 'Session best';
 
   @override
-  String get lapPlaybackMiniSectorFaster => 'Faster than best';
+  String get lapPlaybackMiniSectorFaster => 'Faster than session best';
 
   @override
-  String get lapPlaybackMiniSectorSlower => 'Slower than best';
+  String lapPlaybackMiniSectorBestBy(String gap) {
+    return 'Session best by ${gap}s';
+  }
 
   @override
-  String get lapPlaybackMiniSectorLevel => 'Level with best';
+  String lapPlaybackMiniSectorSlower(String gap) {
+    return '${gap}s off session best';
+  }
+
+  @override
+  String get lapPlaybackMiniSectorLevel => 'Level with session best';
 
   @override
   String get playbackMapRecentre => 'Frame the route again';

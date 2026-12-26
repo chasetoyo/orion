@@ -156,6 +156,21 @@ abstract final class LapAnalysis {
     ];
   }
 
+  /// How far each mini-sector of [current] was off the best of [otherLaps],
+  /// in milliseconds, negative when it beat them. Empty with nothing to
+  /// compare.
+  static List<int> miniSectorDeltasMs({
+    required List<MiniSector> current,
+    required List<List<MiniSector>> otherLaps,
+  }) {
+    final List<LapTime> best = bestMiniSectorTimes(otherLaps);
+    if (best.length != current.length) return const <int>[];
+    return <int>[
+      for (int i = 0; i < current.length; i++)
+        current[i].duration.differenceTo(best[i]),
+    ];
+  }
+
   static MiniSectorTone _toneFor({
     required LapTime current,
     required LapTime overallBest,
