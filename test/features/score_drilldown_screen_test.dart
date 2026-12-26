@@ -127,14 +127,17 @@ void main() {
 
     expect(find.text('Pace'), findsOneWidget);
     expect(find.text('64'), findsOneWidget);
-    expect(find.text('Best lap is 0.6% off the track reference.'), findsOne);
+    expect(
+      find.text('Best lap is 0.6% off your best before this session.'),
+      findsOne,
+    );
     expect(find.text('Best lap by session'), findsOneWidget);
     // Opens on this session's own dot, wherever it falls in the run.
     final ScoreDotChart chart = tester.widget(find.byType(ScoreDotChart));
     expect(chart.initialIndex, 1);
     expect(chart.referenceMs, 87_900);
 
-    await tester.scrollUntilVisible(find.text('Track reference'), 200);
+    await tester.scrollUntilVisible(find.text('Best before this session'), 200);
     // Both signed against the all-time best, which is this session's lap.
     expect(find.text('−0.51s'), findsOneWidget);
     expect(find.text('All-time best'), findsWidgets);
@@ -216,7 +219,7 @@ void main() {
     });
   }
 
-  testWidgets('control splits the score into grip and smoothness', (
+  testWidgets('control reads out the direction that is tapped', (
     WidgetTester tester,
   ) async {
     await pump(
@@ -228,16 +231,104 @@ void main() {
       routes: <String, Object?>{'/analysis/gg': ggJson()},
     );
 
-    expect(find.byType(GgPlot), findsOneWidget);
-    // The caption reads the grip half straight off the summary.
-    // The same figure the Grip screen shows, never the one with gravity in it.
-    expect(find.text('Peak 1.18g · 62% of the circle'), findsOneWidget);
-    expect(find.text('Peak 1.18g'), findsOneWidget);
+    // The same figure the Grip screen shows, never the one with gravity in it:
+    // once in the caption, once in the legend.
+    expect(find.text('Peak 1.18g'), findsNWidgets(2));
     expect(find.textContaining('1.32g'), findsNothing);
+
+    final Finder circle = find.descendant(
+      of: find.byType(GgPlot),
+      matching: find.byType(AspectRatio),
+    );
+    await tester.ensureVisible(circle);
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(circle) + const Offset(40, 0));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Close to your peak.'), 100);
+    expect(find.text('Right'), findsOneWidget);
+    expect(find.text('1.02g'), findsOneWidget);
+    expect(find.text('86% of your peak · 13% of driving time'), findsOneWidget);
+
     await tester.scrollUntilVisible(find.text('Smoothness'), 200);
-    // Both halves as Perseus sent them — nothing here re-derives them.
-    expect(find.text('62'), findsOneWidget);
+    expect(find.text('Using the car'), findsNothing);
     expect(find.text('82'), findsOneWidget);
+  });
+
+  testWidgets('execution ranks the sectors on one zero-based scale', (
+    WidgetTester tester,
+  ) async {
+    // Lap 4 is the best racing lap: 0.40s, 0.10s and nothing lost.
+    await pump(
+      tester,
+      const ScoreDrilldownScreen(
+        sessionId: sessionId,
+        score: SessionScore.execution,
+      ),
+      routes: <String, Object?>{
+        '/opportunities': <String, Object?>{
+          'session_id': sessionId,
+          'clean_lap_count': 5,
+          'segment_source': 'split_lines',
+          'opportunities': <Map<String, Object?>>[
+            for (final (int index, int best) in <(int, int)>[
+              (0, 29_412),
+              (1, 28_900),
+              (2, 29_600),
+            ])
+              <String, Object?>{
+                'segment_index': index,
+                'best_ms': best,
+                'best_lap_number': 3,
+              },
+          ],
+        },
+        '/segments': <String, Object?>{
+          'session_id': sessionId,
+          'segments': <Map<String, Object?>>[
+            for (final (int index, int ms) in <(int, int)>[
+              (0, 29_412),
+              (1, 29_000),
+              (2, 30_000),
+            ])
+              <String, Object?>{
+                'lap_number': 4,
+                'segment_index': index,
+                'duration_ms': ms,
+              },
+          ],
+        },
+      },
+      current: const StoredSessionSummary(
+        isDetailed: true,
+        bestLapMs: 88_412,
+        theoreticalBestMs: 87_912,
+        scoreExecution: 8.6,
+      ),
+    );
+    await tester.scrollUntilVisible(find.text('On best'), 200);
+
+    final List<double> tops = <double>[
+      for (final String sector in <String>['Sector 3', 'Sector 2', 'Sector 1'])
+        tester.getTopLeft(find.text(sector)).dy,
+    ];
+    expect(tops, orderedEquals(<double>[...tops]..sort()));
+
+    final List<double> factors = <double>[
+      for (final FractionallySizedBox bar
+          in tester.widgetList<FractionallySizedBox>(
+            find.descendant(
+              of: find.byType(Table),
+              matching: find.byType(FractionallySizedBox),
+            ),
+          ))
+        bar.widthFactor!,
+    ];
+    expect(factors, <double>[1, 0.25, 0]);
+    expect(
+      tester.getTopRight(find.text('+0.40s')).dx,
+      tester.getTopRight(find.text('On best')).dx,
+    );
+    expect(find.textContaining('clean laps'), findsNothing);
   });
 
   testWidgets('each row of the score card opens its drilldown', (
@@ -261,7 +352,7 @@ void main() {
     expect(find.text('Lap times'), findsOneWidget);
   });
 
-  testWidgets('a session scored before the halves existed shows no split', (
+  testWidgets('a session scored before the halves existed has no smoothness', (
     WidgetTester tester,
   ) async {
     await pump(
@@ -279,8 +370,11 @@ void main() {
       ),
     );
 
-    // Only the total arrived, and nothing here splits it.
-    expect(find.text('Breakdown'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(find.text('Smoothness'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle();
     // The caption falls back to the peak alone; the legend repeats it.
     expect(find.text('Peak 1.18g'), findsNWidgets(2));
   });
@@ -312,7 +406,6 @@ void main() {
 
       // The legend alone can borrow the g-g figure, and only a real one.
       expect(find.byType(GgPlot), findsOneWidget);
-      expect(find.textContaining('of the circle'), findsNothing);
       expect(find.textContaining('Peak'), legend);
       expect(find.textContaining('1.32g'), findsNothing);
     });

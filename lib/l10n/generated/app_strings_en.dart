@@ -683,43 +683,55 @@ class AppStringsEn extends AppStrings {
   String get analysisAction => 'Coaching';
 
   @override
-  String get analysisRunTitle => 'Analyse this session';
+  String get analysisCardTitle => 'What to change next';
 
   @override
-  String get analysisRunBody =>
-      'Orion compares each sector of this session against a reference lap and names the one thing worth changing in each.';
+  String get analysisCardBody =>
+      'Where your quickest lap lost time, and what to do about it.';
 
   @override
-  String get analysisRun => 'Analyse';
+  String get analysisEmptyTitle => 'Nothing to compare yet';
 
   @override
-  String get analysisLoading => 'Reading the session…';
-
-  @override
-  String get analysisEmptyTitle => 'Nothing to analyse yet';
-
-  @override
-  String get analysisEmptyBody => 'No completed laps with telemetry yet.';
+  String get analysisEmptyBody =>
+      'Coaching needs two clean laps with telemetry.';
 
   @override
   String analysisSubjectLap(int number) {
-    return 'Lap $number, your quickest';
-  }
-
-  @override
-  String get analysisReferenceBest => 'vs your best through each sector';
-
-  @override
-  String analysisReferenceLap(int number) {
-    return 'vs lap $number';
+    return 'On lap $number, your quickest clean lap';
   }
 
   @override
   String get analysisTotalOnPace => 'On your best pace everywhere';
 
   @override
-  String analysisTotalBehind(String delta) {
-    return '$delta to find across the lap';
+  String analysisTotalBehind(String seconds) {
+    return 'You can save ${seconds}s';
+  }
+
+  @override
+  String analysisTotalAhead(String seconds, int number) {
+    return '${seconds}s quicker than lap $number';
+  }
+
+  @override
+  String analysisBiggestLoss(String place) {
+    return '$place · Biggest loss';
+  }
+
+  @override
+  String get analysisMapLabel =>
+      'Track map of where this lap lost and gained time';
+
+  @override
+  String get analysisMapLost => 'Time lost (thicker = more)';
+
+  @override
+  String get analysisMapGained => 'Time gained';
+
+  @override
+  String analysisSpeedChart(int lap, int reference) {
+    return 'Speed on lap $lap against lap $reference';
   }
 
   @override
@@ -728,78 +740,102 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String analysisPart(int number) {
+    return 'Part $number';
+  }
+
+  @override
+  String get analysisOnPace => 'On pace';
+
+  @override
   String get analysisChangeReference => 'Compare against';
 
   @override
   String get analysisReferenceSheetTitle => 'Compare against';
 
   @override
+  String get analysisReferenceBest => 'Best sectors';
+
+  @override
   String get analysisReferenceNone => 'Your best through each sector';
 
   @override
-  String get analysisFactorBraking => 'Braking';
+  String get analysisPhaseEntry => 'Entry';
 
   @override
-  String get analysisFactorCornering => 'Cornering';
+  String get analysisPhaseMiddle => 'Middle';
 
   @override
-  String get analysisFactorExit => 'Exit';
+  String get analysisPhaseExit => 'Exit';
 
   @override
-  String get analysisFactorConsistency => 'Consistency';
+  String get analysisYourBraking => 'Your hardest braking';
 
   @override
-  String get analysisFactorLine => 'Line';
+  String get analysisYourLowestSpeed => 'Your lowest speed';
 
   @override
-  String analysisBrakingBehind(String yours, String reference) {
-    return 'You\'re carrying less brake into this one: ${yours}g against ${reference}g. Brake later and harder, then release earlier.';
+  String get analysisYourExitSpeed => 'Your exit speed';
+
+  @override
+  String analysisOnLap(int number) {
+    return 'On lap $number';
   }
 
   @override
-  String analysisBrakingAhead(String yours) {
-    return 'Braking is doing its job here, at ${yours}g.';
+  String get analysisShowData => 'Show speed data';
+
+  @override
+  String get analysisHideData => 'Hide speed data';
+
+  @override
+  String get analysisChartHint => 'Drag across the chart to compare speeds.';
+
+  @override
+  String analysisTimeByPhase(int number) {
+    return 'Time against lap $number';
   }
 
   @override
-  String analysisCorneringBehind(String yours, String reference) {
-    return 'You slowed to $yours where your best held $reference. Carry more speed through the middle.';
-  }
+  String get analysisTipBrakeHarder => 'Brake harder on the way in';
 
   @override
-  String analysisCorneringAhead(String yours) {
-    return 'Mid-corner speed is holding up at $yours.';
-  }
+  String get analysisTipBrakeLater => 'Try braking later';
 
   @override
-  String analysisExitBehind(String yours, String reference) {
-    return 'You left this one at $yours against $reference. Get back to power sooner.';
-  }
+  String get analysisWhyBrakeLater =>
+      'You brake just as hard on your quicker pass, but get through the entry sooner.';
 
   @override
-  String analysisExitAhead(String yours) {
-    return 'Exit speed is strong at $yours.';
-  }
+  String get analysisTipBrakeLess => 'Brake less on the way in';
 
   @override
-  String analysisConsistencyBehind(String yours) {
-    return 'Your times through here vary by $yours. Repeat the same lap before chasing a faster one.';
-  }
+  String get analysisWhyBrakeLess =>
+      'Your quicker pass went in without hard braking.';
 
   @override
-  String analysisConsistencyAhead(String yours) {
-    return 'You repeat this one well, $yours spread.';
-  }
+  String get analysisTipSpeedIn => 'Carry more speed in';
 
   @override
-  String analysisLineBehind(String yours) {
-    return 'Your line runs $yours off the reference through here.';
-  }
+  String get analysisWhySpeedIn =>
+      'No hard braking here. The time is in your entry speed.';
 
   @override
-  String analysisLineAhead(String yours) {
-    return 'The line matches the reference within $yours.';
-  }
+  String get analysisTipSpeedMiddle => 'Carry more speed through the middle';
+
+  @override
+  String get analysisTipSmootherMiddle => 'Spend less time at your slowest';
+
+  @override
+  String get analysisWhySmootherMiddle =>
+      'Your lowest speed is the same. You stay near it for longer.';
+
+  @override
+  String get analysisTipPower => 'Get on the power sooner';
+
+  @override
+  String get analysisWhyPowerEarlier =>
+      'Your exit speed is the same. You reach it later.';
 
   @override
   String get lapPlaybackPlay => 'Play';
@@ -1846,7 +1882,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoresInfoPaceBody =>
-      'How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.';
+      'How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a clean lap from an earlier session here first.';
 
   @override
   String get scoresInfoConsistencyBody =>
@@ -1854,11 +1890,11 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoresInfoControlBody =>
-      'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.';
+      'How much of your car\'s grip you used, and how smoothly.';
 
   @override
   String get scoresInfoExecutionBody =>
-      'How much of your own best driving you put on a single lap. 10 means your best lap matches your best sectors combined.';
+      'How much of your own best driving you put on a single lap.';
 
   @override
   String get scoresInfoImprovementBody =>
@@ -1975,33 +2011,6 @@ class AppStringsEn extends AppStrings {
   @override
   String opportunitiesBestOnLap(int number) {
     return 'best on lap $number';
-  }
-
-  @override
-  String summaryCoachingBestOnLap(int number, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count clean laps',
-      one: '1 clean lap',
-    );
-    return 'Best on lap $number, over $_temp0';
-  }
-
-  @override
-  String summaryCoachingBacking(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count clean laps',
-      one: '1 clean lap',
-    );
-    return 'Over $_temp0';
-  }
-
-  @override
-  String summaryCoachingGap(String seconds) {
-    return '+${seconds}s';
   }
 
   @override
@@ -2274,16 +2283,51 @@ class AppStringsEn extends AppStrings {
   String get ggRoundness => 'Roundness';
 
   @override
-  String ggWeakest(String direction) {
+  String get ggHowToRead =>
+      'A longer wedge means you used more grip in that direction.';
+
+  @override
+  String get ggTapHint => 'Tap a wedge for its numbers.';
+
+  @override
+  String ggDirection(String direction) {
     String _temp0 = intl.Intl.selectLogic(direction, {
-      'brake': 'braking',
-      'brakeLeft': 'braking + left',
-      'brakeRight': 'braking + right',
-      'left': 'left',
-      'other': 'right',
+      'power': 'Accelerating',
+      'powerLeft': 'Accelerating + left',
+      'powerRight': 'Accelerating + right',
+      'brake': 'Braking',
+      'brakeLeft': 'Braking + left',
+      'brakeRight': 'Braking + right',
+      'left': 'Left',
+      'other': 'Right',
     });
-    return 'Least grip used: $_temp0';
+    return '$_temp0';
   }
+
+  @override
+  String ggOfPeak(int percent) {
+    return '$percent% of your peak';
+  }
+
+  @override
+  String ggTimeShare(int percent) {
+    return '$percent% of driving time';
+  }
+
+  @override
+  String get ggNoteWeakest => 'Your least used grip.';
+
+  @override
+  String get ggNoteEngine => 'Usually limited by engine power, not grip.';
+
+  @override
+  String get ggNoteNearPeak => 'Close to your peak.';
+
+  @override
+  String get ggNoteRoom => 'Some grip left here.';
+
+  @override
+  String get ggNoteNoData => 'Too little driving in this direction to measure.';
 
   @override
   String ggAlignedConfidence(String percent) {
@@ -2348,9 +2392,6 @@ class AppStringsEn extends AppStrings {
   String get summaryLapTimes => 'Lap times';
 
   @override
-  String get summaryCoaching => 'Coaching';
-
-  @override
   String get summaryBestLapTitle => 'Best lap';
 
   @override
@@ -2359,19 +2400,7 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get summaryAllTimeBest => 'All-time best';
-
-  @override
   String get summarySeeAll => 'See all';
-
-  @override
-  String summaryCoachingHeadline(String seconds) {
-    return '${seconds}s to find across the lap';
-  }
-
-  @override
-  String get summaryCoachingBasis =>
-      'Against your own best through each segment';
 
   @override
   String get summaryMoreOptions => 'More options';
@@ -2419,12 +2448,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String scoreNotePaceOff(String percent) {
-    return 'Best lap is $percent off the track reference.';
+    return 'Best lap is $percent off your best before this session.';
   }
 
   @override
   String scoreNotePaceUnder(String percent) {
-    return 'Best lap is $percent under the track reference.';
+    return 'Best lap is $percent under your best before this session.';
   }
 
   @override
@@ -2457,7 +2486,7 @@ class AppStringsEn extends AppStrings {
   String get scorePaceThisSession => 'This session';
 
   @override
-  String get scorePaceTrackReference => 'Track reference';
+  String get scorePacePreviousBest => 'Best before this session';
 
   @override
   String get scoreChartLapTime => 'Lap time';
@@ -2514,37 +2543,10 @@ class AppStringsEn extends AppStrings {
   String get scoreExecutionBestSectors => 'Best sectors combined';
 
   @override
-  String get scoreExecutionLost => 'Where it is lost';
-
-  @override
-  String scoreExecutionRowBest(String time, int lap) {
-    return 'Best $time on lap $lap';
-  }
+  String get scoreExecutionLost => 'Where time was lost';
 
   @override
   String get scoreExecutionOnBest => 'On best';
-
-  @override
-  String scoreExecutionBasisSplits(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count clean laps',
-      one: '1 clean lap',
-    );
-    return '$_temp0 · Your sector lines';
-  }
-
-  @override
-  String scoreExecutionBasisCorners(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count clean laps',
-      one: '1 clean lap',
-    );
-    return '$_temp0 · Derived from corners';
-  }
 
   @override
   String get scoreLeastConsistent => 'Least consistent';
@@ -2573,7 +2575,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String scorePaceReferenceLine(String time) {
-    return 'Track reference $time';
+    return 'Best before this session $time';
   }
 
   @override
@@ -2609,29 +2611,16 @@ class AppStringsEn extends AppStrings {
       'Needs a few clean laps with sector times.';
 
   @override
-  String get scoreControlBreakdown => 'Breakdown';
+  String get scoreGgAccel => 'Accelerating';
 
   @override
-  String scoreNoteControlCircle(String g, String percent) {
-    return 'Peak ${g}g · $percent% of the circle';
-  }
+  String get scoreGgBrake => 'Braking';
 
   @override
-  String scoreGgRing(String g) {
-    return '${g}g';
-  }
+  String get scoreGgLeft => 'Left';
 
   @override
-  String get scoreGgAccel => 'ACCEL';
-
-  @override
-  String get scoreGgBrake => 'BRAKE';
-
-  @override
-  String get scoreGgLeft => 'L';
-
-  @override
-  String get scoreGgRight => 'R';
+  String get scoreGgRight => 'Right';
 
   @override
   String scoreGgDiagramLabel(String g) {
@@ -2640,13 +2629,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreGgDiagramLabelNoPeak => 'Grip used in each direction';
-
-  @override
-  String get scoreControlUsingCar => 'Using the car';
-
-  @override
-  String get scoreControlUsingCarNote =>
-      'How much of the available grip you reached.';
 
   @override
   String get scoreControlSmoothness => 'Smoothness';

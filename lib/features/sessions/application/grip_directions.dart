@@ -33,12 +33,35 @@ List<double> gripByDirection(List<ApiGgSector> sectors) {
     0,
   );
   for (final ApiGgSector sector in sectors) {
-    final int i =
-        (sector.angleRad / (math.pi / 4)).round() % GripDirection.values.length;
+    final int i = _directionAt(sector.angleRad).index;
     reached[i] = math.max(reached[i], sector.envelopeG);
   }
   return reached;
 }
+
+/// How much of the measured driving fell in each direction, 0–1, indexed by
+/// [GripDirection].
+List<double> timeShareByDirection(List<ApiGgSector> sectors) {
+  final List<double> share = List<double>.filled(
+    GripDirection.values.length,
+    0,
+  );
+  int total = 0;
+  for (final ApiGgSector sector in sectors) {
+    total += sector.sampleCount;
+    share[_directionAt(sector.angleRad).index] += sector.sampleCount;
+  }
+  if (total == 0) return share;
+  return <double>[for (final double samples in share) samples / total];
+}
+
+/// The direction a tap landed in, [dx] right and [dy] down of the centre.
+GripDirection directionAtOffset(double dx, double dy) =>
+    _directionAt(math.atan2(dx, -dy));
+
+GripDirection _directionAt(double angleRad) =>
+    GripDirection.values[(angleRad / (math.pi / 4)).round() %
+        GripDirection.values.length];
 
 /// The direction worth working on, or null when there is nothing honest to
 /// name: the axes aren't the car's, there is no peak to compare with, or every

@@ -120,6 +120,23 @@ void main() {
       }
     });
 
+    test('phases stay exact when a sector edge falls between samples', () {
+      // The slow middle pushes both edges off the one-second sample grid.
+      final List<StoredSample> uneven = _slowInTheMiddle(
+        extraSecondsPerSample: 0.37,
+      ).sublist(0, 86);
+      for (final SectorPass pass in _measure(uneven)) {
+        final int summed = pass.phases.fold(
+          0,
+          (int total, LapTime phase) => total + phase.milliseconds,
+        );
+        expect(
+          (summed - pass.duration.milliseconds).abs(),
+          lessThanOrEqualTo(3),
+        );
+      }
+    });
+
     test('deceleration is reported positive and coasting is not braking', () {
       // -0.4G is braking; the threshold exists so a slight downhill or a lift
       // is not reported as a brake application that never happened.
@@ -152,207 +169,89 @@ void main() {
     });
   });
 
-  group('score', () {
-    test('matching the reference scores ten across the phases', () {
-      final List<SectorPass> lap = _measure(_lapSamples());
-      final List<SectorVerdict> verdicts = SectorAnalysis.score(
-        lap: lap,
-        reference: lap,
-        allLaps: <List<SectorPass>>[lap],
-      );
+  group('compare', () {
+    List<SectorVerdict> compare(List<StoredSample> lap) =>
+        SectorAnalysis.compare(
+          lap: _measure(lap, lapNumber: 2),
+          reference: _measure(_lapSamples()),
+        );
 
-      for (final SectorVerdict sector in verdicts) {
-        for (final SectorFactorScore factor in sector.factors) {
-          if (factor.hasDelta) expect(factor.score, 10);
-        }
+    test('a lap against itself is on pace everywhere', () {
+      for (final SectorVerdict sector in compare(_lapSamples())) {
         expect(sector.deltaMs, 0);
+        expect(sector.focus, isNull);
       }
     });
 
-    test('a slower phase loses its score and owns the delta', () {
-      final List<SectorPass> reference = _measure(_lapSamples());
-      final List<SectorPass> slow = _measure(_slowInTheMiddle(), lapNumber: 2);
+    test('the biggest loss comes first', () {
+      final List<SectorVerdict> verdicts = compare(_slowInTheMiddle());
 
-      final SectorVerdict middle = SectorAnalysis.score(
-        lap: slow,
-        reference: reference,
-        allLaps: <List<SectorPass>>[reference, slow],
-      )[1];
-
-      expect(middle.deltaMs, greaterThan(0));
-      final SectorFactorScore cornering = middle.factors.firstWhere(
-        (SectorFactorScore f) => f.factor == SectorFactor.cornering,
-      );
-      expect(cornering.score, lessThan(10));
-      // The measurement is the explanation: 30 mph against the reference's 60.
-      expect(cornering.yours, 30);
-      expect(cornering.reference, 60);
+      expect(verdicts.first.index, 1);
+      expect(verdicts.first.deltaMs, greaterThan(SectorVerdict.onPaceMs));
     });
 
     test('the phase deltas add up to the sector delta', () {
-      final List<SectorPass> reference = _measure(_lapSamples());
-      final List<SectorPass> slow = _measure(_slowInTheMiddle(), lapNumber: 2);
-
-      for (final SectorVerdict sector in SectorAnalysis.score(
-        lap: slow,
-        reference: reference,
-        allLaps: <List<SectorPass>>[reference, slow],
-      )) {
-        final int attributed = sector.factors
-            .where((SectorFactorScore f) => f.hasDelta)
-            .fold(0, (int total, SectorFactorScore f) => total + f.deltaMs);
+      for (final SectorVerdict sector in compare(_slowInTheMiddle())) {
+        final int attributed = sector.phases.fold(
+          0,
+          (int total, PhaseVerdict p) => total + p.deltaMs,
+        );
         // Within rounding: each phase duration is rounded to a millisecond.
         expect((attributed - sector.deltaMs).abs(), lessThanOrEqualTo(3));
       }
     });
 
-    test('consistency and line never claim a share of the time', () {
-      // Otherwise the factor deltas would double-count against the sector's.
-      final List<SectorPass> lap = _measure(_lapSamples());
-      final SectorVerdict sector = SectorAnalysis.score(
-        lap: lap,
-        reference: lap,
-        allLaps: <List<SectorPass>>[lap],
-      ).first;
+    test('the focus is the phase that leaked, with its measurement', () {
+      // Slow through the apex only: naming entry or exit would send the driver
+      // at the wrong thing.
+      final PhaseVerdict focus = compare(_slowInOneCorner()).first.focus!;
 
-      for (final SectorFactorScore factor in sector.factors) {
-        if (factor.factor == SectorFactor.consistency ||
-            factor.factor == SectorFactor.line) {
-          expect(factor.hasDelta, isFalse);
-          expect(factor.deltaMs, 0);
-        }
-      }
-    });
-
-    test('a single lap reads as a neutral consistency, not a perfect one', () {
-      final List<SectorPass> lap = _measure(_lapSamples());
-      final SectorFactorScore consistency =
-          SectorAnalysis.score(
-            lap: lap,
-            reference: lap,
-            allLaps: <List<SectorPass>>[lap],
-          ).first.factors.firstWhere(
-            (SectorFactorScore f) => f.factor == SectorFactor.consistency,
-          );
-
-      // One lap is trivially consistent with itself, which says nothing about
-      // the driver.
-      expect(consistency.score, 5);
-    });
-
-    test('an identical line scores ten, a parallel one scores lower', () {
-      final List<SectorPass> lap = _measure(_lapSamples());
-      final List<SectorPass> offset = _measure(
-        // ~2.2m north of the reference the whole way round.
-        _lapSamples(latitude: 0.00002),
-        lapNumber: 2,
-      );
-
-      double lineScore(List<SectorPass> pass, List<SectorPass> against) {
-        return SectorAnalysis.score(
-              lap: pass,
-              reference: against,
-              allLaps: <List<SectorPass>>[against, pass],
-            ).first.factors
-            .firstWhere((SectorFactorScore f) => f.factor == SectorFactor.line)
-            .score;
-      }
-
-      expect(lineScore(lap, lap), 10);
-      expect(lineScore(offset, lap), lessThan(10));
+      expect(focus.phase, SectorPhase.middle);
+      expect(focus.tip, SectorTip.carrySpeedMiddle);
+      expect(focus.yours, 30);
+      expect(focus.reference, 60);
     });
 
     test('a sector the reference never drove is dropped, not guessed', () {
       final List<SectorPass> lap = _measure(_lapSamples());
-      final List<SectorVerdict> verdicts = SectorAnalysis.score(
+      final List<SectorVerdict> verdicts = SectorAnalysis.compare(
         lap: lap,
         reference: <SectorPass>[lap.first],
-        allLaps: <List<SectorPass>>[lap],
       );
 
-      expect(verdicts.length, 1);
-      expect(verdicts.first.index, 0);
+      expect(verdicts.single.index, 0);
     });
   });
 
-  group('what to improve', () {
-    test('the weakest factor is the phase that actually leaked', () {
-      // Slow through the apex only — braking and exit matched the reference,
-      // so naming either of those would send the driver at the wrong thing.
-      final List<SectorPass> reference = _measure(_lapSamples());
-      final List<SectorPass> slow = _measure(_slowInOneCorner(), lapNumber: 2);
-
-      final SectorVerdict middle = SectorAnalysis.score(
-        lap: slow,
-        reference: reference,
-        allLaps: <List<SectorPass>>[reference, slow],
-      )[1];
-
-      expect(middle.weakest?.factor, SectorFactor.cornering);
-    });
-
-    test('a sector slow everywhere does not single one phase out wrongly', () {
-      // Every phase lost the same time, so whichever is named, the delta on
-      // it has to be real rather than a tie-break artefact.
-      final List<SectorPass> reference = _measure(_lapSamples());
-      final List<SectorPass> slow = _measure(_slowInTheMiddle(), lapNumber: 2);
-
-      final SectorVerdict middle = SectorAnalysis.score(
-        lap: slow,
-        reference: reference,
-        allLaps: <List<SectorPass>>[reference, slow],
-      )[1];
-
-      expect(middle.weakest?.hasDelta, isTrue);
-      expect(middle.weakest!.deltaMs, greaterThan(0));
-    });
-
-    test('a sector at or under the reference still names its weakest', () {
-      // With nothing lost there is no "fix this", but the screen still has to
-      // show something rather than a blank row.
-      final List<SectorPass> lap = _measure(_lapSamples());
-      final SectorVerdict sector = SectorAnalysis.score(
-        lap: lap,
-        reference: lap,
-        allLaps: <List<SectorPass>>[lap],
-      ).first;
-
-      expect(sector.weakest, isNotNull);
-    });
-
-    test('the worst sector is the one to work on first', () {
-      final List<SectorPass> reference = _measure(_lapSamples());
-      final List<SectorPass> slow = _measure(_slowInTheMiddle(), lapNumber: 2);
-
-      final SessionAnalysis analysis = SessionAnalysis(
-        sectors: SectorAnalysis.score(
-          lap: slow,
-          reference: reference,
-          allLaps: <List<SectorPass>>[reference, slow],
-        ),
-        lapNumber: 2,
-        referenceLapNumber: 1,
-        isDerivedSectors: true,
-      );
-
-      expect(analysis.worstSector?.index, 1);
-      expect(analysis.deltaMs, greaterThan(0));
-    });
-
-    test('nothing is worst when every sector matched', () {
-      final List<SectorPass> lap = _measure(_lapSamples());
-      final SessionAnalysis analysis = SessionAnalysis(
-        sectors: SectorAnalysis.score(
-          lap: lap,
-          reference: lap,
-          allLaps: <List<SectorPass>>[lap],
-        ),
-        lapNumber: 1,
-        referenceLapNumber: null,
-        isDerivedSectors: true,
-      );
-
-      expect(analysis.worstSector, isNull);
-    });
+  group('a tip never contradicts its figures', () {
+    for (final (
+          SectorPhase phase,
+          double yours,
+          double reference,
+          SectorTip tip,
+        )
+        in <(SectorPhase, double, double, SectorTip)>[
+          (SectorPhase.entry, 0.6, 0.8, SectorTip.brakeHarder),
+          (SectorPhase.entry, 0.8, 0.8, SectorTip.brakeLater),
+          (SectorPhase.entry, 0.9, 0.8, SectorTip.brakeLater),
+          (SectorPhase.entry, 0.5, 0, SectorTip.brakeLess),
+          (SectorPhase.entry, 0, 0, SectorTip.carrySpeedIn),
+          (SectorPhase.middle, 41, 45, SectorTip.carrySpeedMiddle),
+          (SectorPhase.middle, 45, 45, SectorTip.smootherMiddle),
+          (SectorPhase.exit, 80, 88, SectorTip.powerSooner),
+          (SectorPhase.exit, 88, 88, SectorTip.powerEarlier),
+        ]) {
+      test('$phase at $yours against $reference', () {
+        expect(
+          PhaseVerdict(
+            phase: phase,
+            deltaMs: 200,
+            yours: yours,
+            reference: reference,
+          ).tip,
+          tip,
+        );
+      });
+    }
   });
 }

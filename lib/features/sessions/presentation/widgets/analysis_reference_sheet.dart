@@ -6,12 +6,11 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_sheet.dart';
-import '../../application/session_analysis_controller.dart';
+import '../../application/session_analysis_providers.dart';
 
 /// Chooses what the analysis measures against.
 ///
-/// A sheet, per the no-dialogs rule. Choosing re-runs the analysis from the
-/// samples already fetched, so it costs nothing on the wire.
+/// A sheet, per the no-dialogs rule.
 Future<void> showAnalysisReferenceSheet({
   required BuildContext context,
   required String sessionId,
@@ -36,13 +35,9 @@ class _AnalysisReferenceSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final int? chosen = ref.watch(analysisReferenceLapProvider(sessionId));
-    final SessionAnalysisController controller = ref.read(
-      sessionAnalysisControllerProvider(sessionId).notifier,
-    );
-
+    final int? chosen = ref.watch(analysisReferenceProvider(sessionId));
     void pick(int? lapNumber) {
-      controller.setReferenceLap(lapNumber);
+      ref.read(analysisReferenceProvider(sessionId).notifier).choose(lapNumber);
       Navigator.of(context).pop();
     }
 
@@ -51,7 +46,6 @@ class _AnalysisReferenceSheet extends ConsumerWidget {
       children: <Widget>[
         RlListRow(
           label: strings.analysisReferenceNone,
-          value: chosen == null ? null : null,
           trailing: _Mark(isSelected: chosen == null),
           onTap: () => pick(null),
         ),

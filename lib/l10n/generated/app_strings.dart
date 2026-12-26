@@ -1303,59 +1303,35 @@ abstract class AppStrings {
   /// **'Coaching'**
   String get analysisAction;
 
-  /// No description provided for @analysisRunTitle.
+  /// No description provided for @analysisCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Analyse this session'**
-  String get analysisRunTitle;
+  /// **'What to change next'**
+  String get analysisCardTitle;
 
-  /// No description provided for @analysisRunBody.
+  /// No description provided for @analysisCardBody.
   ///
   /// In en, this message translates to:
-  /// **'Orion compares each sector of this session against a reference lap and names the one thing worth changing in each.'**
-  String get analysisRunBody;
-
-  /// No description provided for @analysisRun.
-  ///
-  /// In en, this message translates to:
-  /// **'Analyse'**
-  String get analysisRun;
-
-  /// No description provided for @analysisLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading the session…'**
-  String get analysisLoading;
+  /// **'Where your quickest lap lost time, and what to do about it.'**
+  String get analysisCardBody;
 
   /// No description provided for @analysisEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to analyse yet'**
+  /// **'Nothing to compare yet'**
   String get analysisEmptyTitle;
 
   /// No description provided for @analysisEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'No completed laps with telemetry yet.'**
+  /// **'Coaching needs two clean laps with telemetry.'**
   String get analysisEmptyBody;
 
   /// No description provided for @analysisSubjectLap.
   ///
   /// In en, this message translates to:
-  /// **'Lap {number}, your quickest'**
+  /// **'On lap {number}, your quickest clean lap'**
   String analysisSubjectLap(int number);
-
-  /// No description provided for @analysisReferenceBest.
-  ///
-  /// In en, this message translates to:
-  /// **'vs your best through each sector'**
-  String get analysisReferenceBest;
-
-  /// No description provided for @analysisReferenceLap.
-  ///
-  /// In en, this message translates to:
-  /// **'vs lap {number}'**
-  String analysisReferenceLap(int number);
 
   /// No description provided for @analysisTotalOnPace.
   ///
@@ -1366,14 +1342,62 @@ abstract class AppStrings {
   /// No description provided for @analysisTotalBehind.
   ///
   /// In en, this message translates to:
-  /// **'{delta} to find across the lap'**
-  String analysisTotalBehind(String delta);
+  /// **'You can save {seconds}s'**
+  String analysisTotalBehind(String seconds);
+
+  /// No description provided for @analysisTotalAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s quicker than lap {number}'**
+  String analysisTotalAhead(String seconds, int number);
+
+  /// No description provided for @analysisBiggestLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} · Biggest loss'**
+  String analysisBiggestLoss(String place);
+
+  /// No description provided for @analysisMapLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Track map of where this lap lost and gained time'**
+  String get analysisMapLabel;
+
+  /// No description provided for @analysisMapLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Time lost (thicker = more)'**
+  String get analysisMapLost;
+
+  /// No description provided for @analysisMapGained.
+  ///
+  /// In en, this message translates to:
+  /// **'Time gained'**
+  String get analysisMapGained;
+
+  /// No description provided for @analysisSpeedChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed on lap {lap} against lap {reference}'**
+  String analysisSpeedChart(int lap, int reference);
 
   /// No description provided for @analysisSector.
   ///
   /// In en, this message translates to:
   /// **'Sector {number}'**
   String analysisSector(int number);
+
+  /// No description provided for @analysisPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String analysisPart(int number);
+
+  /// No description provided for @analysisOnPace.
+  ///
+  /// In en, this message translates to:
+  /// **'On pace'**
+  String get analysisOnPace;
 
   /// No description provided for @analysisChangeReference.
   ///
@@ -1387,101 +1411,155 @@ abstract class AppStrings {
   /// **'Compare against'**
   String get analysisReferenceSheetTitle;
 
+  /// No description provided for @analysisReferenceBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sectors'**
+  String get analysisReferenceBest;
+
   /// No description provided for @analysisReferenceNone.
   ///
   /// In en, this message translates to:
   /// **'Your best through each sector'**
   String get analysisReferenceNone;
 
-  /// No description provided for @analysisFactorBraking.
+  /// No description provided for @analysisPhaseEntry.
   ///
   /// In en, this message translates to:
-  /// **'Braking'**
-  String get analysisFactorBraking;
+  /// **'Entry'**
+  String get analysisPhaseEntry;
 
-  /// No description provided for @analysisFactorCornering.
+  /// No description provided for @analysisPhaseMiddle.
   ///
   /// In en, this message translates to:
-  /// **'Cornering'**
-  String get analysisFactorCornering;
+  /// **'Middle'**
+  String get analysisPhaseMiddle;
 
-  /// No description provided for @analysisFactorExit.
+  /// No description provided for @analysisPhaseExit.
   ///
   /// In en, this message translates to:
   /// **'Exit'**
-  String get analysisFactorExit;
+  String get analysisPhaseExit;
 
-  /// No description provided for @analysisFactorConsistency.
+  /// No description provided for @analysisYourBraking.
   ///
   /// In en, this message translates to:
-  /// **'Consistency'**
-  String get analysisFactorConsistency;
+  /// **'Your hardest braking'**
+  String get analysisYourBraking;
 
-  /// No description provided for @analysisFactorLine.
+  /// No description provided for @analysisYourLowestSpeed.
   ///
   /// In en, this message translates to:
-  /// **'Line'**
-  String get analysisFactorLine;
+  /// **'Your lowest speed'**
+  String get analysisYourLowestSpeed;
 
-  /// No description provided for @analysisBrakingBehind.
+  /// No description provided for @analysisYourExitSpeed.
   ///
   /// In en, this message translates to:
-  /// **'You\'re carrying less brake into this one: {yours}g against {reference}g. Brake later and harder, then release earlier.'**
-  String analysisBrakingBehind(String yours, String reference);
+  /// **'Your exit speed'**
+  String get analysisYourExitSpeed;
 
-  /// No description provided for @analysisBrakingAhead.
+  /// No description provided for @analysisOnLap.
   ///
   /// In en, this message translates to:
-  /// **'Braking is doing its job here, at {yours}g.'**
-  String analysisBrakingAhead(String yours);
+  /// **'On lap {number}'**
+  String analysisOnLap(int number);
 
-  /// No description provided for @analysisCorneringBehind.
+  /// No description provided for @analysisShowData.
   ///
   /// In en, this message translates to:
-  /// **'You slowed to {yours} where your best held {reference}. Carry more speed through the middle.'**
-  String analysisCorneringBehind(String yours, String reference);
+  /// **'Show speed data'**
+  String get analysisShowData;
 
-  /// No description provided for @analysisCorneringAhead.
+  /// No description provided for @analysisHideData.
   ///
   /// In en, this message translates to:
-  /// **'Mid-corner speed is holding up at {yours}.'**
-  String analysisCorneringAhead(String yours);
+  /// **'Hide speed data'**
+  String get analysisHideData;
 
-  /// No description provided for @analysisExitBehind.
+  /// No description provided for @analysisChartHint.
   ///
   /// In en, this message translates to:
-  /// **'You left this one at {yours} against {reference}. Get back to power sooner.'**
-  String analysisExitBehind(String yours, String reference);
+  /// **'Drag across the chart to compare speeds.'**
+  String get analysisChartHint;
 
-  /// No description provided for @analysisExitAhead.
+  /// No description provided for @analysisTimeByPhase.
   ///
   /// In en, this message translates to:
-  /// **'Exit speed is strong at {yours}.'**
-  String analysisExitAhead(String yours);
+  /// **'Time against lap {number}'**
+  String analysisTimeByPhase(int number);
 
-  /// No description provided for @analysisConsistencyBehind.
+  /// No description provided for @analysisTipBrakeHarder.
   ///
   /// In en, this message translates to:
-  /// **'Your times through here vary by {yours}. Repeat the same lap before chasing a faster one.'**
-  String analysisConsistencyBehind(String yours);
+  /// **'Brake harder on the way in'**
+  String get analysisTipBrakeHarder;
 
-  /// No description provided for @analysisConsistencyAhead.
+  /// No description provided for @analysisTipBrakeLater.
   ///
   /// In en, this message translates to:
-  /// **'You repeat this one well, {yours} spread.'**
-  String analysisConsistencyAhead(String yours);
+  /// **'Try braking later'**
+  String get analysisTipBrakeLater;
 
-  /// No description provided for @analysisLineBehind.
+  /// No description provided for @analysisWhyBrakeLater.
   ///
   /// In en, this message translates to:
-  /// **'Your line runs {yours} off the reference through here.'**
-  String analysisLineBehind(String yours);
+  /// **'You brake just as hard on your quicker pass, but get through the entry sooner.'**
+  String get analysisWhyBrakeLater;
 
-  /// No description provided for @analysisLineAhead.
+  /// No description provided for @analysisTipBrakeLess.
   ///
   /// In en, this message translates to:
-  /// **'The line matches the reference within {yours}.'**
-  String analysisLineAhead(String yours);
+  /// **'Brake less on the way in'**
+  String get analysisTipBrakeLess;
+
+  /// No description provided for @analysisWhyBrakeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quicker pass went in without hard braking.'**
+  String get analysisWhyBrakeLess;
+
+  /// No description provided for @analysisTipSpeedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry more speed in'**
+  String get analysisTipSpeedIn;
+
+  /// No description provided for @analysisWhySpeedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No hard braking here. The time is in your entry speed.'**
+  String get analysisWhySpeedIn;
+
+  /// No description provided for @analysisTipSpeedMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry more speed through the middle'**
+  String get analysisTipSpeedMiddle;
+
+  /// No description provided for @analysisTipSmootherMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend less time at your slowest'**
+  String get analysisTipSmootherMiddle;
+
+  /// No description provided for @analysisWhySmootherMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your lowest speed is the same. You stay near it for longer.'**
+  String get analysisWhySmootherMiddle;
+
+  /// No description provided for @analysisTipPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Get on the power sooner'**
+  String get analysisTipPower;
+
+  /// No description provided for @analysisWhyPowerEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Your exit speed is the same. You reach it later.'**
+  String get analysisWhyPowerEarlier;
 
   /// No description provided for @lapPlaybackPlay.
   ///
@@ -3352,7 +3430,7 @@ abstract class AppStrings {
   /// No description provided for @scoresInfoPaceBody.
   ///
   /// In en, this message translates to:
-  /// **'How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a reference lap at this track first.'**
+  /// **'How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a clean lap from an earlier session here first.'**
   String get scoresInfoPaceBody;
 
   /// No description provided for @scoresInfoConsistencyBody.
@@ -3364,13 +3442,13 @@ abstract class AppStrings {
   /// No description provided for @scoresInfoControlBody.
   ///
   /// In en, this message translates to:
-  /// **'How much of your car\'s grip you used, and how smoothly. Rewards clean, confident inputs over jerky or overly cautious ones.'**
+  /// **'How much of your car\'s grip you used, and how smoothly.'**
   String get scoresInfoControlBody;
 
   /// No description provided for @scoresInfoExecutionBody.
   ///
   /// In en, this message translates to:
-  /// **'How much of your own best driving you put on a single lap. 10 means your best lap matches your best sectors combined.'**
+  /// **'How much of your own best driving you put on a single lap.'**
   String get scoresInfoExecutionBody;
 
   /// No description provided for @scoresInfoImprovementBody.
@@ -3564,24 +3642,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'best on lap {number}'**
   String opportunitiesBestOnLap(int number);
-
-  /// No description provided for @summaryCoachingBestOnLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Best on lap {number}, over {count, plural, =1{1 clean lap} other{{count} clean laps}}'**
-  String summaryCoachingBestOnLap(int number, int count);
-
-  /// No description provided for @summaryCoachingBacking.
-  ///
-  /// In en, this message translates to:
-  /// **'Over {count, plural, =1{1 clean lap} other{{count} clean laps}}'**
-  String summaryCoachingBacking(int count);
-
-  /// No description provided for @summaryCoachingGap.
-  ///
-  /// In en, this message translates to:
-  /// **'+{seconds}s'**
-  String summaryCoachingGap(String seconds);
 
   /// No description provided for @lapQualityClean.
   ///
@@ -4033,11 +4093,65 @@ abstract class AppStrings {
   /// **'Roundness'**
   String get ggRoundness;
 
-  /// No description provided for @ggWeakest.
+  /// No description provided for @ggHowToRead.
   ///
   /// In en, this message translates to:
-  /// **'Least grip used: {direction, select, brake{braking} brakeLeft{braking + left} brakeRight{braking + right} left{left} other{right}}'**
-  String ggWeakest(String direction);
+  /// **'A longer wedge means you used more grip in that direction.'**
+  String get ggHowToRead;
+
+  /// No description provided for @ggTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a wedge for its numbers.'**
+  String get ggTapHint;
+
+  /// No description provided for @ggDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'{direction, select, power{Accelerating} powerLeft{Accelerating + left} powerRight{Accelerating + right} brake{Braking} brakeLeft{Braking + left} brakeRight{Braking + right} left{Left} other{Right}}'**
+  String ggDirection(String direction);
+
+  /// No description provided for @ggOfPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of your peak'**
+  String ggOfPeak(int percent);
+
+  /// No description provided for @ggTimeShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of driving time'**
+  String ggTimeShare(int percent);
+
+  /// No description provided for @ggNoteWeakest.
+  ///
+  /// In en, this message translates to:
+  /// **'Your least used grip.'**
+  String get ggNoteWeakest;
+
+  /// No description provided for @ggNoteEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually limited by engine power, not grip.'**
+  String get ggNoteEngine;
+
+  /// No description provided for @ggNoteNearPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to your peak.'**
+  String get ggNoteNearPeak;
+
+  /// No description provided for @ggNoteRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Some grip left here.'**
+  String get ggNoteRoom;
+
+  /// No description provided for @ggNoteNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Too little driving in this direction to measure.'**
+  String get ggNoteNoData;
 
   /// No description provided for @ggAlignedConfidence.
   ///
@@ -4153,12 +4267,6 @@ abstract class AppStrings {
   /// **'Lap times'**
   String get summaryLapTimes;
 
-  /// No description provided for @summaryCoaching.
-  ///
-  /// In en, this message translates to:
-  /// **'Coaching'**
-  String get summaryCoaching;
-
   /// No description provided for @summaryBestLapTitle.
   ///
   /// In en, this message translates to:
@@ -4171,29 +4279,11 @@ abstract class AppStrings {
   /// **'Best lap · Lap {number}'**
   String summaryBestLapOnLap(int number);
 
-  /// No description provided for @summaryAllTimeBest.
-  ///
-  /// In en, this message translates to:
-  /// **'All-time best'**
-  String get summaryAllTimeBest;
-
   /// No description provided for @summarySeeAll.
   ///
   /// In en, this message translates to:
   /// **'See all'**
   String get summarySeeAll;
-
-  /// Sum of the time available in every ranked segment, in seconds.
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds}s to find across the lap'**
-  String summaryCoachingHeadline(String seconds);
-
-  /// No description provided for @summaryCoachingBasis.
-  ///
-  /// In en, this message translates to:
-  /// **'Against your own best through each segment'**
-  String get summaryCoachingBasis;
 
   /// No description provided for @summaryMoreOptions.
   ///
@@ -4282,13 +4372,13 @@ abstract class AppStrings {
   /// No description provided for @scoreNotePaceOff.
   ///
   /// In en, this message translates to:
-  /// **'Best lap is {percent} off the track reference.'**
+  /// **'Best lap is {percent} off your best before this session.'**
   String scoreNotePaceOff(String percent);
 
   /// No description provided for @scoreNotePaceUnder.
   ///
   /// In en, this message translates to:
-  /// **'Best lap is {percent} under the track reference.'**
+  /// **'Best lap is {percent} under your best before this session.'**
   String scoreNotePaceUnder(String percent);
 
   /// No description provided for @scoreNoteConsistency.
@@ -4333,11 +4423,11 @@ abstract class AppStrings {
   /// **'This session'**
   String get scorePaceThisSession;
 
-  /// No description provided for @scorePaceTrackReference.
+  /// No description provided for @scorePacePreviousBest.
   ///
   /// In en, this message translates to:
-  /// **'Track reference'**
-  String get scorePaceTrackReference;
+  /// **'Best before this session'**
+  String get scorePacePreviousBest;
 
   /// No description provided for @scoreChartLapTime.
   ///
@@ -4438,32 +4528,14 @@ abstract class AppStrings {
   /// No description provided for @scoreExecutionLost.
   ///
   /// In en, this message translates to:
-  /// **'Where it is lost'**
+  /// **'Where time was lost'**
   String get scoreExecutionLost;
-
-  /// No description provided for @scoreExecutionRowBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Best {time} on lap {lap}'**
-  String scoreExecutionRowBest(String time, int lap);
 
   /// No description provided for @scoreExecutionOnBest.
   ///
   /// In en, this message translates to:
   /// **'On best'**
   String get scoreExecutionOnBest;
-
-  /// No description provided for @scoreExecutionBasisSplits.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 clean lap} other{{count} clean laps}} · Your sector lines'**
-  String scoreExecutionBasisSplits(int count);
-
-  /// No description provided for @scoreExecutionBasisCorners.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 clean lap} other{{count} clean laps}} · Derived from corners'**
-  String scoreExecutionBasisCorners(int count);
 
   /// No description provided for @scoreLeastConsistent.
   ///
@@ -4516,7 +4588,7 @@ abstract class AppStrings {
   /// No description provided for @scorePaceReferenceLine.
   ///
   /// In en, this message translates to:
-  /// **'Track reference {time}'**
+  /// **'Best before this session {time}'**
   String scorePaceReferenceLine(String time);
 
   /// No description provided for @scorePaceFirstVisit.
@@ -4561,46 +4633,28 @@ abstract class AppStrings {
   /// **'Needs a few clean laps with sector times.'**
   String get scoreLeastConsistentTooFew;
 
-  /// No description provided for @scoreControlBreakdown.
-  ///
-  /// In en, this message translates to:
-  /// **'Breakdown'**
-  String get scoreControlBreakdown;
-
-  /// No description provided for @scoreNoteControlCircle.
-  ///
-  /// In en, this message translates to:
-  /// **'Peak {g}g · {percent}% of the circle'**
-  String scoreNoteControlCircle(String g, String percent);
-
-  /// No description provided for @scoreGgRing.
-  ///
-  /// In en, this message translates to:
-  /// **'{g}g'**
-  String scoreGgRing(String g);
-
   /// No description provided for @scoreGgAccel.
   ///
   /// In en, this message translates to:
-  /// **'ACCEL'**
+  /// **'Accelerating'**
   String get scoreGgAccel;
 
   /// No description provided for @scoreGgBrake.
   ///
   /// In en, this message translates to:
-  /// **'BRAKE'**
+  /// **'Braking'**
   String get scoreGgBrake;
 
   /// No description provided for @scoreGgLeft.
   ///
   /// In en, this message translates to:
-  /// **'L'**
+  /// **'Left'**
   String get scoreGgLeft;
 
   /// No description provided for @scoreGgRight.
   ///
   /// In en, this message translates to:
-  /// **'R'**
+  /// **'Right'**
   String get scoreGgRight;
 
   /// No description provided for @scoreGgDiagramLabel.
@@ -4614,18 +4668,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Grip used in each direction'**
   String get scoreGgDiagramLabelNoPeak;
-
-  /// No description provided for @scoreControlUsingCar.
-  ///
-  /// In en, this message translates to:
-  /// **'Using the car'**
-  String get scoreControlUsingCar;
-
-  /// No description provided for @scoreControlUsingCarNote.
-  ///
-  /// In en, this message translates to:
-  /// **'How much of the available grip you reached.'**
-  String get scoreControlUsingCarNote;
 
   /// No description provided for @scoreControlSmoothness.
   ///

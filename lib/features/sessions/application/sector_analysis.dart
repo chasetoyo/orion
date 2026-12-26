@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 
 import '../../../core/units/geo_point.dart';
@@ -11,13 +9,10 @@ import 'lap_analysis.dart';
 /// Per-sector coaching: what each sector cost, which part of it leaked the
 /// time, and the one thing worth changing.
 ///
-/// **The time delta is the truth; the score is a reading of it.** Every
-/// factor's score is derived from a measured time difference against a
-/// reference, never from an absolute target — there is no "good" cornering
-/// speed in the abstract, only faster or slower than a lap that actually
-/// happened. That rules out the shape of the server's session scores, which
-/// divide by fixed constants (85 mph, 0.30 G) and so say more about the car
-/// than the driver.
+/// **The time delta is the truth.** Everything is measured against a pass that
+/// actually happened, never against an absolute target: there is no "good"
+/// cornering speed in the abstract, only faster or slower than something the
+/// driver has already driven.
 ///
 /// Everything here is measured from GPS and the phone's accelerometers, plus
 /// OBD when an adapter was paired. **Brake application is inferred from
@@ -31,16 +26,35 @@ import 'lap_analysis.dart';
 /// else: a slow corner still gets the share of the sector its length actually
 /// occupies, so two laps stay comparable at each boundary rather than being
 /// sliced by a clock that ran at different speeds for each of them.
-enum SectorPhase { braking, cornering, exit }
+enum SectorPhase { entry, middle, exit }
 
-/// One thing a driver can change, scored per sector.
-///
-/// The first three carry a time attribution — their phase deltas sum exactly
-/// to the sector delta, because they *are* the sector split. [consistency] and
-/// [line] describe the same sector from a different angle and deliberately
-/// carry no delta of their own; adding them to the others would double-count
-/// the time.
-enum SectorFactor { braking, cornering, exit, consistency, line }
+/// The one change worth making in a sector. Each is chosen by what was
+/// measured, so a tip can never contradict the figures printed beside it.
+enum SectorTip {
+  brakeHarder,
+
+  /// Braking already matches, so the time goes before or after the peak.
+  brakeLater,
+
+  /// The quicker pass went in without braking.
+  brakeLess,
+
+  /// Neither pass braked.
+  carrySpeedIn,
+  carrySpeedMiddle,
+
+  /// The slowest point already matches.
+  smootherMiddle,
+  powerSooner,
+
+  /// The exit speed already matches, but takes longer to reach.
+  powerEarlier,
+}
+
+/// One sample of a pass, placed by how far through the sector it is, 0–1.
+/// Distance rather than time, so the same value is the same place on the track
+/// in any lap.
+typedef SectorPoint = ({double progress, double speedMph, GeoPoint position});
 
 /// Everything one lap's pass through one sector can be measured for.
 @immutable
@@ -50,12 +64,10 @@ class SectorPass {
     required this.lapNumber,
     required this.duration,
     required this.phases,
-    required this.entrySpeedMph,
     required this.minSpeedMph,
     required this.exitSpeedMph,
-    required this.peakLateralG,
     required this.peakDecelG,
-    required this.path,
+    required this.trace,
   });
 
   final int index;
@@ -65,105 +77,115 @@ class SectorPass {
   /// One duration per [SectorPhase], in order. Always three entries.
   final List<LapTime> phases;
 
-  final double entrySpeedMph;
-
   /// The slowest point in the sector — the corner, on any sector that has one.
   final double minSpeedMph;
 
   final double exitSpeedMph;
-
-  /// Strongest cornering load recorded in the sector.
-  final double peakLateralG;
 
   /// Strongest deceleration, as a positive number. Inferred from longitudinal
   /// G, so it includes engine braking and downhill sections, not just the
   /// brake pedal.
   final double peakDecelG;
 
-  /// The line taken, for comparison against the reference's path.
-  final List<GeoPoint> path;
+  /// The samples themselves, in order.
+  final List<SectorPoint> trace;
 
   LapTime phase(SectorPhase which) => phases[which.index];
 }
 
-/// One factor's verdict for one sector.
+/// One phase of a sector against the reference's.
 @immutable
-class SectorFactorScore {
-  const SectorFactorScore({
-    required this.factor,
-    required this.score,
+class PhaseVerdict {
+  const PhaseVerdict({
+    required this.phase,
     required this.deltaMs,
-    required this.hasDelta,
     required this.yours,
     required this.reference,
   });
 
-  final SectorFactor factor;
-
-  /// 0–10. Ten means matched or beat the reference.
-  final double score;
+  final SectorPhase phase;
 
   /// Signed milliseconds against the reference, positive meaning slower.
-  /// Meaningless unless [hasDelta].
   final int deltaMs;
 
-  /// Whether this factor owns a share of the sector's time. False for
-  /// [SectorFactor.consistency] and [SectorFactor.line].
-  final bool hasDelta;
-
-  /// The measurement behind the score, and the reference's own — the pair a
-  /// screen shows to explain *why*. Units depend on the factor: mph for
-  /// cornering and exit, G for braking, a percentage for consistency, metres
-  /// for line.
+  /// The measurement that explains the time: peak braking in G on entry, the
+  /// lowest speed in mph through the middle, the leaving speed in mph on exit.
   final double yours;
   final double reference;
+
+  SectorTip get tip => switch (phase) {
+    // A twentieth less is a real difference; anything closer is noise.
+    SectorPhase.entry when reference <= 0 =>
+      yours > 0 ? SectorTip.brakeLess : SectorTip.carrySpeedIn,
+    SectorPhase.entry =>
+      yours < reference * 0.95 ? SectorTip.brakeHarder : SectorTip.brakeLater,
+    SectorPhase.middle =>
+      _isSlower ? SectorTip.carrySpeedMiddle : SectorTip.smootherMiddle,
+    SectorPhase.exit =>
+      _isSlower ? SectorTip.powerSooner : SectorTip.powerEarlier,
+  };
+
+  /// Speeds are shown whole, so less than one apart would print as equal.
+  bool get _isSlower => reference - yours >= 1;
 }
 
-/// One sector, scored.
+/// One sector against the reference's.
 @immutable
 class SectorVerdict {
   const SectorVerdict({
     required this.index,
     required this.duration,
     required this.referenceDuration,
-    required this.factors,
+    required this.phases,
+    required this.trace,
+    required this.referenceTrace,
+    required this.referenceLapNumber,
   });
+
+  /// Under this, the gap is within what a 10 Hz GPS trace can place a sector
+  /// boundary to, and a tip would be coaching noise.
+  static const int onPaceMs = 50;
 
   final int index;
   final LapTime duration;
   final LapTime referenceDuration;
 
-  final List<SectorFactorScore> factors;
+  /// One per [SectorPhase], in order.
+  final List<PhaseVerdict> phases;
+
+  final List<SectorPoint> trace;
+  final List<SectorPoint> referenceTrace;
+
+  /// The lap the reference pass came from.
+  final int referenceLapNumber;
+
+  /// Where to start reading the speed trace: the biggest speed deficit in the
+  /// phase that lost the most time, or the middle of it when speed matched.
+  double get widestGapAt {
+    final int phase = (focus ?? phases[1]).phase.index;
+    double at = (phase + 0.5) / 3;
+    double widest = 0;
+    for (int i = 0; i <= 20; i++) {
+      final double progress = (phase + i / 20) / 3;
+      final double gap =
+          SectorAnalysis.speedAt(referenceTrace, progress) -
+          SectorAnalysis.speedAt(trace, progress);
+      if (gap > widest) {
+        widest = gap;
+        at = progress;
+      }
+    }
+    return at;
+  }
 
   int get deltaMs => duration.differenceTo(referenceDuration);
 
-  /// The mean of the factor scores — a sector-level headline, not a separate
-  /// measurement.
-  double get score {
-    if (factors.isEmpty) return 0;
-    double total = 0;
-    for (final SectorFactorScore factor in factors) {
-      total += factor.score;
-    }
-    return total / factors.length;
-  }
-
-  /// The one thing worth changing here: the weakest factor that actually
-  /// costs time, falling back to the weakest overall when the sector is
-  /// already at or under the reference.
-  ///
-  /// Null only when nothing could be scored at all.
-  SectorFactorScore? get weakest {
-    final List<SectorFactorScore> costing = <SectorFactorScore>[
-      for (final SectorFactorScore factor in factors)
-        if (factor.hasDelta && factor.deltaMs > 0) factor,
-    ];
-    final List<SectorFactorScore> pool = costing.isNotEmpty ? costing : factors;
-    if (pool.isEmpty) return null;
-    return pool.reduce(
-      (SectorFactorScore a, SectorFactorScore b) => a.score <= b.score ? a : b,
-    );
-  }
+  /// The phase that lost the most time, or null when the sector is on pace.
+  PhaseVerdict? get focus => deltaMs < onPaceMs
+      ? null
+      : phases.reduce(
+          (PhaseVerdict a, PhaseVerdict b) => b.deltaMs > a.deltaMs ? b : a,
+        );
 }
 
 /// A whole session, sector by sector.
@@ -177,14 +199,14 @@ class SessionAnalysis {
     this.lapNumbers = const <int>[],
   });
 
-  /// Ordered by sector index.
+  /// Biggest loss first.
   final List<SectorVerdict> sectors;
 
-  /// Every racing lap that could be measured, ascending — what the reference
-  /// picker can offer.
+  /// Every other clean lap that could be measured, ascending — what the
+  /// reference picker can offer.
   final List<int> lapNumbers;
 
-  /// The lap being analysed — the session's best, unless one was chosen.
+  /// The lap being analysed: the session's quickest clean one.
   final int lapNumber;
 
   /// Null when each sector is measured against the best pass through *that*
@@ -205,38 +227,9 @@ class SessionAnalysis {
     }
     return total;
   }
-
-  /// The sector costing the most time, or null when nothing is behind.
-  SectorVerdict? get worstSector {
-    SectorVerdict? worst;
-    for (final SectorVerdict sector in sectors) {
-      if (sector.deltaMs <= 0) continue;
-      if (worst == null || sector.deltaMs > worst.deltaMs) worst = sector;
-    }
-    return worst;
-  }
 }
 
 abstract final class SectorAnalysis {
-  /// How much slower than the reference a phase must be to score zero, as a
-  /// fraction of the reference's own time through it.
-  ///
-  /// Ten percent. A phase that takes a tenth longer than the reference is not
-  /// a rough edge, it is a different corner — and scoring anything worse than
-  /// that on the same scale would compress every ordinary lap into the top of
-  /// the range where nothing is distinguishable.
-  static const double phaseZeroBand = 0.10;
-
-  /// Where sector-time spread stops scoring. Five percent, not the ten the
-  /// server's lap-level consistency score uses: a sector is a fraction of a
-  /// lap, so the same absolute wobble is a larger share of it.
-  static const double consistencyZeroBand = 0.05;
-
-  /// How far off the reference's line scores zero, in metres. Three metres is
-  /// most of a car's width — beyond that it is a different line, not a loose
-  /// one. GPS noise alone runs under a metre with a clear sky.
-  static const double lineZeroMetres = 3.0;
-
   /// Below this deceleration a sample doesn't count as braking. Coasting and
   /// a slight downhill both sit under it.
   static const double brakingThresholdG = 0.15;
@@ -259,13 +252,21 @@ abstract final class SectorAnalysis {
     );
     if (sectorTimes.isEmpty) return const <SectorPass>[];
 
-    // Re-derive the boundaries as sample ranges. sectorTimesFor gives
-    // durations; measuring needs the samples themselves.
-    final List<int> bounds = _sectorSampleBounds(
-      samples,
-      splitLines,
-      sectorTimes.length,
-    );
+    // sectorTimesFor gives durations; measuring needs the samples between
+    // them. Times are kept exact for the phases, because snapping an edge to
+    // the nearest sample moves it by up to a tenth of a second, as much as the
+    // losses being coached.
+    final List<double> edges = <double>[samples.first.elapsedS];
+    for (final LapTime time in sectorTimes) {
+      edges.add(edges.last + time.milliseconds / 1000);
+    }
+    final List<int> bounds = <int>[
+      0,
+      for (int i = 1; i < sectorTimes.length; i++)
+        _indexAtTime(samples, edges[i]),
+      samples.length - 1,
+    ];
+    final List<double> cumulative = _cumulativeMetres(samples);
 
     return <SectorPass>[
       for (int i = 0; i < sectorTimes.length; i++)
@@ -274,6 +275,18 @@ abstract final class SectorAnalysis {
               index: i,
               lapNumber: lapNumber,
               duration: sectorTimes[i],
+              phases: _phaseDurations(
+                samples,
+                cumulative,
+                edges[i],
+                edges[i + 1],
+              ),
+              trace: _trace(
+                samples,
+                cumulative,
+                (bounds[i], bounds[i + 1]),
+                (edges[i], edges[i + 1]),
+              ),
             )
             case final SectorPass pass)
           pass,
@@ -300,15 +313,11 @@ abstract final class SectorAnalysis {
     return <SectorPass>[for (final int index in indices) best[index]!];
   }
 
-  /// Scores one lap's sectors against [reference], sector index by sector
-  /// index.
-  ///
-  /// [allLaps] supplies the spread that the consistency factor reads; pass
-  /// every racing lap's passes, including [lap]'s own.
-  static List<SectorVerdict> score({
+  /// One lap's sectors against [reference], biggest loss first. A sector the
+  /// reference never drove is dropped rather than guessed at.
+  static List<SectorVerdict> compare({
     required List<SectorPass> lap,
     required List<SectorPass> reference,
-    required List<List<SectorPass>> allLaps,
   }) {
     final Map<int, SectorPass> referenceByIndex = <int, SectorPass>{
       for (final SectorPass pass in reference) pass.index: pass,
@@ -321,184 +330,44 @@ abstract final class SectorAnalysis {
             index: pass.index,
             duration: pass.duration,
             referenceDuration: against.duration,
-            factors: _factorsFor(pass, against, allLaps),
+            trace: pass.trace,
+            referenceTrace: against.trace,
+            referenceLapNumber: against.lapNumber,
+            phases: <PhaseVerdict>[
+              for (final SectorPhase phase in SectorPhase.values)
+                PhaseVerdict(
+                  phase: phase,
+                  deltaMs: pass.phase(phase).differenceTo(against.phase(phase)),
+                  yours: _reading(pass, phase),
+                  reference: _reading(against, phase),
+                ),
+            ],
           ),
-    ];
-  }
-
-  static List<SectorFactorScore> _factorsFor(
-    SectorPass pass,
-    SectorPass reference,
-    List<List<SectorPass>> allLaps,
-  ) {
-    return <SectorFactorScore>[
-      _phaseScore(
-        SectorFactor.braking,
-        SectorPhase.braking,
-        pass,
-        reference,
-        yours: pass.peakDecelG,
-        theirs: reference.peakDecelG,
-      ),
-      _phaseScore(
-        SectorFactor.cornering,
-        SectorPhase.cornering,
-        pass,
-        reference,
-        yours: pass.minSpeedMph,
-        theirs: reference.minSpeedMph,
-      ),
-      _phaseScore(
-        SectorFactor.exit,
-        SectorPhase.exit,
-        pass,
-        reference,
-        yours: pass.exitSpeedMph,
-        theirs: reference.exitSpeedMph,
-      ),
-      _consistencyScore(pass.index, allLaps),
-      _lineScore(pass, reference),
-    ];
-  }
-
-  static SectorFactorScore _phaseScore(
-    SectorFactor factor,
-    SectorPhase phase,
-    SectorPass pass,
-    SectorPass reference, {
-    required double yours,
-    required double theirs,
-  }) {
-    final int deltaMs = pass.phase(phase).differenceTo(reference.phase(phase));
-    final int referenceMs = reference.phase(phase).milliseconds;
-    // A zero-length reference phase can't be divided into; it also can't have
-    // been beaten, so a matching phase reads as full marks rather than as a
-    // failure.
-    final double band = referenceMs * phaseZeroBand;
-    final double score = band <= 0
-        ? (deltaMs <= 0 ? 10 : 0)
-        : (10 * (1 - deltaMs / band)).clamp(0, 10).toDouble();
-
-    return SectorFactorScore(
-      factor: factor,
-      score: score,
-      deltaMs: deltaMs,
-      hasDelta: true,
-      yours: yours,
-      reference: theirs,
+    ]..sort(
+      (SectorVerdict a, SectorVerdict b) => b.deltaMs.compareTo(a.deltaMs),
     );
   }
 
-  /// Spread of this sector's times across the session, as a coefficient of
-  /// variation.
-  ///
-  /// Its [SectorFactorScore.yours] is that spread as a percentage, and its
-  /// reference is zero — the only spread worth aiming at.
-  static SectorFactorScore _consistencyScore(
-    int index,
-    List<List<SectorPass>> allLaps,
-  ) {
-    final List<int> times = <int>[
-      for (final List<SectorPass> lap in allLaps)
-        for (final SectorPass pass in lap)
-          if (pass.index == index) pass.duration.milliseconds,
-    ];
-
-    // One lap is perfectly consistent with itself, which says nothing. Five,
-    // the same neutral the server uses when it cannot tell.
-    if (times.length < 2) {
-      return const SectorFactorScore(
-        factor: SectorFactor.consistency,
-        score: 5,
-        deltaMs: 0,
-        hasDelta: false,
-        yours: 0,
-        reference: 0,
-      );
-    }
-
-    final double mean = times.reduce((int a, int b) => a + b) / times.length;
-    if (mean <= 0) {
-      return const SectorFactorScore(
-        factor: SectorFactor.consistency,
-        score: 5,
-        deltaMs: 0,
-        hasDelta: false,
-        yours: 0,
-        reference: 0,
-      );
-    }
-
-    double variance = 0;
-    for (final int time in times) {
-      variance += (time - mean) * (time - mean);
-    }
-    final double cv = math.sqrt(variance / times.length) / mean;
-
-    return SectorFactorScore(
-      factor: SectorFactor.consistency,
-      score: (10 * (1 - cv / consistencyZeroBand)).clamp(0, 10).toDouble(),
-      deltaMs: 0,
-      hasDelta: false,
-      yours: cv * 100,
-      reference: 0,
-    );
-  }
-
-  /// How far the line ran from the reference's, in metres.
-  ///
-  /// Each of this pass's points is measured to the nearest point on the
-  /// reference's path, which is direction-agnostic and tolerant of the two
-  /// laps being sampled at different rates — the alternative, pairing points
-  /// by index, would report a gap whenever one lap simply logged more of them.
-  static SectorFactorScore _lineScore(SectorPass pass, SectorPass reference) {
-    if (pass.path.isEmpty || reference.path.isEmpty) {
-      return const SectorFactorScore(
-        factor: SectorFactor.line,
-        score: 5,
-        deltaMs: 0,
-        hasDelta: false,
-        yours: 0,
-        reference: 0,
-      );
-    }
-
-    double total = 0;
-    for (final GeoPoint point in pass.path) {
-      double nearest = double.infinity;
-      for (final GeoPoint other in reference.path) {
-        final double metres = haversineBetween(point, other).metres;
-        if (metres < nearest) nearest = metres;
-      }
-      total += nearest;
-    }
-    final double mean = total / pass.path.length;
-
-    return SectorFactorScore(
-      factor: SectorFactor.line,
-      score: (10 * (1 - mean / lineZeroMetres)).clamp(0, 10).toDouble(),
-      deltaMs: 0,
-      hasDelta: false,
-      yours: mean,
-      reference: 0,
-    );
-  }
+  static double _reading(SectorPass pass, SectorPhase phase) => switch (phase) {
+    SectorPhase.entry => pass.peakDecelG,
+    SectorPhase.middle => pass.minSpeedMph,
+    SectorPhase.exit => pass.exitSpeedMph,
+  };
 
   static SectorPass? _measure(
     List<StoredSample> samples, {
     required int index,
     required int lapNumber,
     required LapTime duration,
+    required List<LapTime> phases,
+    required List<SectorPoint> trace,
   }) {
     if (samples.length < 2) return null;
 
     double minSpeed = samples.first.speedMph;
-    double peakLateral = 0;
     double peakDecel = 0;
     for (final StoredSample sample in samples) {
       if (sample.speedMph < minSpeed) minSpeed = sample.speedMph;
-      final double lateral = sample.accelY.abs();
-      if (lateral > peakLateral) peakLateral = lateral;
       // Negative longitudinal G is deceleration; reported positive so a bigger
       // number always means more of the thing named.
       final double decel = -sample.accelX;
@@ -509,41 +378,35 @@ abstract final class SectorAnalysis {
       index: index,
       lapNumber: lapNumber,
       duration: duration,
-      phases: _phaseDurations(samples),
-      entrySpeedMph: samples.first.speedMph,
+      phases: phases,
+      trace: trace,
       minSpeedMph: minSpeed,
       exitSpeedMph: samples.last.speedMph,
-      peakLateralG: peakLateral,
       peakDecelG: peakDecel < brakingThresholdG ? 0 : peakDecel,
-      path: <GeoPoint>[
-        for (final StoredSample sample in samples) sample.position,
-      ],
     );
   }
 
-  /// Three equal-distance phase durations, which sum to the sector's own.
-  static List<LapTime> _phaseDurations(List<StoredSample> samples) {
-    final List<double> cumulative = _cumulativeMetres(samples);
-    final double total = cumulative.last;
-    final double start = samples.first.elapsedS;
-    final double end = samples.last.elapsedS;
+  /// Three equal-distance phase durations between two times of a lap, which
+  /// sum to the sector's own.
+  static List<LapTime> _phaseDurations(
+    List<StoredSample> samples,
+    List<double> cumulative,
+    double startS,
+    double endS,
+  ) {
+    final double from = _distanceAtTime(samples, cumulative, startS);
+    final double length = _distanceAtTime(samples, cumulative, endS) - from;
 
     // A sector with no distance (GPS stuck) can't be divided; give the whole
     // duration to the first phase rather than dividing by zero.
-    if (total <= 0) {
-      return <LapTime>[
-        LapTime.fromMilliseconds(((end - start) * 1000).round()),
-        const LapTime.zero(),
-        const LapTime.zero(),
-      ];
-    }
-
-    final List<double> boundaries = <double>[
-      start,
-      _timeAtDistance(samples, cumulative, total / 3),
-      _timeAtDistance(samples, cumulative, total * 2 / 3),
-      end,
-    ];
+    final List<double> boundaries = length <= 0
+        ? <double>[startS, endS, endS, endS]
+        : <double>[
+            startS,
+            _timeAtDistance(samples, cumulative, from + length / 3),
+            _timeAtDistance(samples, cumulative, from + length * 2 / 3),
+            endS,
+          ];
     return <LapTime>[
       for (int i = 0; i < 3; i++)
         LapTime.fromMilliseconds(
@@ -552,31 +415,59 @@ abstract final class SectorAnalysis {
     ];
   }
 
-  /// Sample indices bounding each sector, inclusive of both ends.
-  static List<int> _sectorSampleBounds(
+  static List<SectorPoint> _trace(
     List<StoredSample> samples,
-    List<GeoSegment> splitLines,
-    int sectorCount,
+    List<double> cumulative,
+    (int, int) bounds,
+    (double, double) timesS,
   ) {
-    final List<double> times = <double>[
-      for (final LapTime time in LapAnalysis.sectorTimesFor(
-        samples: samples,
-        splitLines: splitLines,
-      ))
-        time.milliseconds / 1000,
+    final double from = _distanceAtTime(samples, cumulative, timesS.$1);
+    final double length =
+        _distanceAtTime(samples, cumulative, timesS.$2) - from;
+    return <SectorPoint>[
+      for (int i = bounds.$1; i <= bounds.$2; i++)
+        (
+          // Clamped: the edge samples sit just outside the exact boundary.
+          progress: length <= 0
+              ? 0
+              : ((cumulative[i] - from) / length).clamp(0.0, 1.0),
+          speedMph: samples[i].speedMph,
+          position: samples[i].position,
+        ),
     ];
+  }
 
-    // Walk the cumulative sector durations back onto sample indices. Using the
-    // durations rather than re-deriving crossings keeps this in step with
-    // whatever rule sectorTimesFor applied, split lines or thirds.
-    final List<int> bounds = <int>[0];
-    double elapsed = samples.first.elapsedS;
-    for (int i = 0; i < sectorCount - 1; i++) {
-      elapsed += times[i];
-      bounds.add(_indexAtTime(samples, elapsed));
+  /// The speed at [progress] through a sector, between the samples either side.
+  static double speedAt(List<SectorPoint> trace, double progress) {
+    if (trace.isEmpty) return 0;
+    for (int i = 1; i < trace.length; i++) {
+      final SectorPoint after = trace[i];
+      if (after.progress < progress) continue;
+      final SectorPoint before = trace[i - 1];
+      final double span = after.progress - before.progress;
+      final double t = span <= 0
+          ? 0
+          : ((progress - before.progress) / span).clamp(0.0, 1.0);
+      return before.speedMph + (after.speedMph - before.speedMph) * t;
     }
-    bounds.add(samples.length - 1);
-    return bounds;
+    return trace.last.speedMph;
+  }
+
+  static double _distanceAtTime(
+    List<StoredSample> samples,
+    List<double> cumulative,
+    double timeS,
+  ) {
+    for (int i = 1; i < samples.length; i++) {
+      if (samples[i].elapsedS < timeS) continue;
+      final double before = samples[i - 1].elapsedS;
+      final double span = samples[i].elapsedS - before;
+      final double fraction = span <= 0
+          ? 0
+          : ((timeS - before) / span).clamp(0.0, 1.0);
+      return cumulative[i - 1] + (cumulative[i] - cumulative[i - 1]) * fraction;
+    }
+    return cumulative.last;
   }
 
   static int _indexAtTime(List<StoredSample> samples, double elapsedS) {

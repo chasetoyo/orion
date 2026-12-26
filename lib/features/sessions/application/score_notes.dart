@@ -39,16 +39,7 @@ abstract final class ScoreNotes {
       case SessionScore.control:
         final double? g = summary.peakG;
         if (g == null) return null;
-        final String peak = g.toStringAsFixed(2);
-        // The grip half is 10 × the friction circle's roundness, so "% of the
-        // circle" is read straight off the server's figure, not re-derived.
-        return switch (summary.controlGripScore) {
-          final double grip => strings.scoreNoteControlCircle(
-            peak,
-            (grip * 10).round().toString(),
-          ),
-          null => strings.scoreNoteControl(peak),
-        };
+        return strings.scoreNoteControl(g.toStringAsFixed(2));
       case SessionScore.execution:
         final int? gap = summary.timeLeftOnTableMs;
         final int? theoretical = summary.theoreticalBestMs;

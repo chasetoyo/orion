@@ -5,15 +5,12 @@ is not allowed to claim.
 
 ## The rule everything follows from
 
-**The time delta is the truth; the score is a reading of it.**
+**The time delta is the truth.**
 
-Every factor is measured against a reference lap that actually happened, never
-against an absolute target. There is no "good" cornering speed in the
-abstract, only faster or slower than something the driver has already driven.
-That is deliberately *not* the shape of the server's session scores
-(`perseus/internal/service/summary_computer.go`), which divide by fixed
-constants — 85 mph, 0.30 G — and so say more about the car than the driver.
-Those still power the radar on the summary; nothing here uses them.
+Everything is measured against a pass that actually happened, never against an
+absolute target. There is no "good" cornering speed in the abstract, only
+faster or slower than something the driver has already driven. There are no
+0-10 scores here: a driver can act on a time and a speed, not on a 6.4.
 
 ## The unit
 
@@ -22,37 +19,50 @@ One **sector**, from `LapAnalysis.sectorTimesFor`:
 * the track config's `split_lines` when the layout has them, or
 * three equal-distance thirds when it doesn't.
 
-A derived third is **not** a timing sector and the screen says so
-(`analysisDerivedSectors`). Distance, not time, is what gets divided — a slow
+A derived third is **not** a timing sector, so the screen calls it a part of
+the lap (`analysisPart`). Distance, not time, is what gets divided — a slow
 corner keeps whatever share of the lap's length it actually occupies, so two
 laps stay comparable at each boundary instead of being sliced by a clock that
 ran at different speeds for each of them.
 
-Each sector is split again into three equal-distance **phases** —
-braking / cornering / exit. Their durations sum exactly to the sector's, which
-is why the per-factor deltas add up to the sector delta shown above them. That
-is honest attribution rather than a model: no coefficient decides how much of
-the loss "belongs" to braking, the clock does.
+Each sector is split again into three equal-distance **phases**: entry, middle
+and exit. Their durations sum exactly to the sector's, which is why the three
+figures on a card add up to the one above them.
 
-## The factors
+## The tip
 
-| Factor | Score from | Explained by |
-|---|---|---|
-| Braking | delta through phase 1 | peak deceleration vs the reference's |
-| Cornering | delta through phase 2 | minimum speed vs the reference's |
-| Exit | delta through phase 3 | speed leaving the sector |
-| Consistency | spread of this sector's times across the session | that spread, as a percentage |
-| Line | mean distance from the reference's path | that distance, in metres |
+A card names one change, for the phase that lost the most time. The tip is
+chosen by the measurement as well as the time (`PhaseVerdict.tip`), so it can
+never contradict the figures beside it:
 
-`score = 10 × (1 − delta ÷ (reference × 10%))`, clamped. Ten means matched or
-beat the reference; zero means a tenth slower through that phase, which is a
-different corner rather than a rough edge.
+| Phase | Measurement | Lower than the quicker pass | Already matches |
+|---|---|---|---|
+| Entry | peak braking, G | brake harder | brake later |
+| Middle | lowest speed | carry more speed | less time at the slowest point |
+| Exit | leaving speed | power sooner | power sooner, same speed reached later |
 
-**Consistency and line deliberately carry no time delta.** They describe the
-same sector from another angle, and giving them a share would double-count it.
+Entry has two more cases: the quicker pass did not brake (brake less), and
+neither did (carry more speed in).
 
-The weakest factor that actually costs time becomes the sector's one line of
-coaching. Copy lives in `app_en.arb` and is chosen in the presentation layer —
+A sector within 50 ms of the reference is on pace and gets no tip.
+
+## The screen
+
+The advice comes first and the data is one tap behind it. Each losing card
+shows the time lost, the change to make, and the two measurements behind it.
+"Show speed data" opens the speed chart and the time by phase. Choosing what to
+compare against sits below the cards.
+
+## The pictures
+
+* **Track map** (`SectorLossMap`): the analysed lap, red where a phase lost at
+  least 50 ms and thicker the more it lost, green where it gained. Tapping a
+  sector's number scrolls to its card.
+* **Speed chart** (`SectorSpeedChart`): this lap over the quicker pass, on a
+  distance axis so one x position is one place on the track. It opens on the
+  widest speed gap in the costliest phase; dragging reads both laps anywhere.
+
+Copy lives in `app_en.arb` and is chosen in the presentation layer;
 `sector_analysis.dart` deals in numbers and carries no English.
 
 ## What the hardware can and cannot say
@@ -65,20 +75,20 @@ includes engine braking and downhill sections, and a 0.15 G floor keeps a lift
 or a slight gradient from being reported as a brake application that never
 happened. **Steering angle, brake pressure and gear are not available at all**;
 they need a CAN bus rather than the OBD-II port. Nothing in the analysis may
-claim them, and the screen states the limitation once at the bottom rather than
-beside every figure.
+claim them.
 
 ## Where the data comes from
 
-Server-sourced, like the export, and **only when asked**. Pulling a whole
-session's samples is the eager fetch `SessionsApi.samples` exists to avoid, so
-the screen opens with a button rather than a spinner. Fetched samples are
-written through the local cache on the way past, so a lap opened in playback
-afterwards is already warm.
+The session's saved telemetry, which opening a session already downloads, so
+the analysis runs as the screen opens.
 
-The subject is the session's quickest lap. Coaching a slow lap against a fast
-one mostly says "drive faster"; a driver's best against what they have already
-proven possible names something they can take.
+Only **clean, closed laps** count. An unclosed in-lap covers part of the track,
+and its short total would pass for the quickest lap of the day. Two are needed:
+one lap is its own best everywhere, which says nothing.
+
+The subject is the session's quickest clean lap. Coaching a slow lap against a
+fast one mostly says "drive faster"; a driver's best against what they have
+already proven possible names something they can take.
 
 ## Reference
 
