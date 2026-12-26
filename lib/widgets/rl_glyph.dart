@@ -123,6 +123,11 @@ enum RlGlyphs {
     _PathPart('M4 9h11a5 5 0 010 10h-3'),
   ]),
   ring(<_Part>[_CirclePart(12, 12, 7)]),
+  ghost(<_Part>[
+    _PathPart('M5 20V11a7 7 0 0114 0v9l-3.5-2.5L12 20l-3.5-2.5L5 20z'),
+    _CirclePart(9.5, 11, 1, filled: true),
+    _CirclePart(14.5, 11, 1, filled: true),
+  ]),
   crosshair(<_Part>[
     _CirclePart(12, 12, 3),
     _PathPart('M12 2v4'),

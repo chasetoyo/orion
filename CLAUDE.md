@@ -306,8 +306,9 @@ its apexes.
 Opening a session saves all of it, and every screen reads the phone's copy
 first (`features/sessions/application/saved_session_data.dart`).
 
-* **Only opened sessions are downloaded.** The one exception is the route on a
-  free drive's list row.
+* **Only opened sessions are downloaded.** The exceptions are the route on a
+  free drive's list row, and the laps and telemetry of a session a driver picks
+  a ghost lap from.
 * A saved answer is current while the session's `computed_at` is the one it was
   saved under. An outdated one is still shown until its replacement arrives.
 * A new per-session endpoint gets a `SavedPiece`, and a line in

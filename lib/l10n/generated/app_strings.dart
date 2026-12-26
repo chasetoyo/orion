@@ -1537,6 +1537,54 @@ abstract class AppStrings {
   /// **'Graph zoom'**
   String get playbackWindowLabel;
 
+  /// No description provided for @ghostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ghost lap'**
+  String get ghostTitle;
+
+  /// No description provided for @ghostMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Race this lap against another.'**
+  String get ghostMessage;
+
+  /// No description provided for @ghostOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off ghost'**
+  String get ghostOff;
+
+  /// No description provided for @ghostThisSession.
+  ///
+  /// In en, this message translates to:
+  /// **'This session'**
+  String get ghostThisSession;
+
+  /// No description provided for @ghostOtherSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Other sessions at this layout'**
+  String get ghostOtherSessions;
+
+  /// No description provided for @ghostNoLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'No other timed laps.'**
+  String get ghostNoLaps;
+
+  /// No description provided for @ghostUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load that lap.'**
+  String get ghostUnavailable;
+
+  /// No description provided for @ghostGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap to {lap}'**
+  String ghostGap(String lap);
+
   /// No description provided for @playbackMapToggle.
   ///
   /// In en, this message translates to:

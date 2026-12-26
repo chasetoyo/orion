@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -18,16 +19,21 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
+import '../../../widgets/rl_map.dart';
+import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_scrubber.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/drive_trace.dart';
+import '../application/ghost_lap.dart';
 import '../application/lap_analysis.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
 import '../application/playback_view_controller.dart';
 import '../application/session_delta_controller.dart';
 import '../application/sessions_providers.dart';
+import 'widgets/ghost_lap_painter.dart';
+import 'widgets/ghost_lap_sheet.dart';
 import 'widgets/lap_line_painter.dart';
 import 'widgets/playback_channel_sheet.dart';
 import 'widgets/playback_controls.dart';
@@ -86,6 +92,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// Opens on the whole lap, which unlike a drive is short enough to read.
   double? _windowS;
 
+  /// The lap raced against. Lasts for this replay only.
+  LapKey? _ghost;
+
   /// The driver dragged the map off the car. Lasts for this replay only: a
   /// look around is not a change of the saved preference.
   bool _letGo = false;
@@ -141,6 +150,29 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   void _setFollowing(bool following) {
     setState(() => _letGo = false);
     ref.read(playbackViewProvider.notifier).setFollowing(following: following);
+  }
+
+  Future<void> _pickGhost() async {
+    final ({LapKey? ghost})? choice = await showGhostLapSheet(
+      context: context,
+      replayed: (sessionId: widget.sessionId, lapNumber: widget.lapNumber),
+      current: _ghost,
+    );
+    if (choice != null && mounted) setState(() => _ghost = choice.ghost);
+  }
+
+  /// "Lap 3", with its date when another session drove it.
+  String _ghostName(LapKey ghost) {
+    final AppStrings strings = context.strings;
+    final String lap = strings.sessionSummaryLapNumber(ghost.lapNumber);
+    if (ghost.sessionId == widget.sessionId) return lap;
+    final DateTime? at = ref
+        .watch(sessionByIdProvider(ghost.sessionId))
+        .valueOrNull
+        ?.startedAt;
+    return at == null
+        ? lap
+        : '${DateFormatting.dayMonth(at.toLocal(), strings.localeName)} · $lap';
   }
 
   void _togglePlayback() {
@@ -242,6 +274,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     if (controller == null) return const SizedBox.shrink();
     final PlaybackView view = ref.watch(playbackViewProvider);
     final bool following = view.following && !_letGo;
+    final LapKey? ghostKey = _ghost;
+    final AsyncValue<GhostLap?>? ghostAsync = ghostKey == null
+        ? null
+        : ref.watch(ghostLapProvider(ghostKey));
+    final GhostLap? ghost = ghostAsync?.valueOrNull;
+    // Settled with nothing to draw: the download failed, or it has no line.
+    final bool ghostMissing =
+        ghostAsync != null && !ghostAsync.isLoading && ghost == null;
+    final String? ghostName = ghostKey == null ? null : _ghostName(ghostKey);
     final bool overImagery =
         view.onMap && ref.watch(replayTileSourceProvider).isImagery;
 
@@ -268,19 +309,28 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         // at the same share. Both span one lap, so the two line up closely
         // enough for a readout without a second projection onto the racing
         // line.
+        final double share = _metres.last <= 0
+            ? 0
+            : (_metres[index] +
+                      (_metres[index + 1] - _metres[index]) * fraction) /
+                  _metres.last;
         final double? gapMs = switch (gapDelta) {
+          _ when ghost != null =>
+            controller.value >= 1
+                ? (_realTime.inMilliseconds - ghost.durationMs).toDouble()
+                : ghost.gapMsAt(share: share, seconds: liveElapsedS),
+          // Never the session best's gap under the ghost's name.
+          _ when ghostKey != null => null,
           // At the line the gap is the lap times' difference, exactly. The
           // grid only spans the distance both laps covered, so its last point
           // can miss a few tenths either side of the line.
           final ApiSessionDelta delta when controller.value >= 1 =>
             (delta.durationMs - delta.reference.durationMs).toDouble(),
           final ApiSessionDelta delta when _metres.last > 0 =>
-            delta.deltaMs[(((_metres[index] +
-                            (_metres[index + 1] - _metres[index]) * fraction) /
-                        _metres.last) *
-                    (delta.deltaMs.length - 1))
-                .round()
-                .clamp(0, delta.deltaMs.length - 1)],
+            delta.deltaMs[(share * (delta.deltaMs.length - 1)).round().clamp(
+              0,
+              delta.deltaMs.length - 1,
+            )],
           _ => null,
         };
         final int activeMiniSector = completed.clamp(
@@ -357,6 +407,22 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             onFollowReleased: () =>
                                 setState(() => _letGo = true),
                             painterFor: linePainter,
+                            underlayFor: ghost == null
+                                ? null
+                                : (MapCamera camera) => GhostLapPainter(
+                                    points: <Offset>[
+                                      for (final GeoPoint p in ghost.positions)
+                                        camera.toScreen(p),
+                                    ],
+                                    car: camera.toScreen(
+                                      ghost.positionAt(liveElapsedS),
+                                    ),
+                                    ink: palette.ink,
+                                    fill: palette.surface,
+                                    casing: overImagery
+                                        ? palette.surfaceRaised
+                                        : null,
+                                  ),
                           ),
                         ),
                         Positioned(
@@ -364,6 +430,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           right: AppSpacing.sm,
                           child: Row(
                             children: <Widget>[
+                              PlaybackGhostButton(
+                                on: ghostKey != null,
+                                onPressed: _pickGhost,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
                               PlaybackFollowToggle(
                                 following: following,
                                 onChanged: _setFollowing,
@@ -383,6 +454,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
+                if (ghostMissing) ...<Widget>[
+                  RlNotice(message: strings.ghostUnavailable),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 Row(
                   children: <Widget>[
                     Expanded(
@@ -393,13 +468,17 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                         ).label,
                       ),
                     ),
-                    if (gapMs != null)
+                    if (gapMs != null || (ghostAsync?.isLoading ?? false))
                       Expanded(
                         child: _Readout(
-                          label: strings.lapPlaybackGap,
-                          value: LapTime.fromMilliseconds(
-                            gapMs.round(),
-                          ).deltaLabel(const LapTime.zero()),
+                          label: ghostName == null
+                              ? strings.lapPlaybackGap
+                              : strings.ghostGap(ghostName),
+                          value: gapMs == null
+                              ? '—'
+                              : LapTime.fromMilliseconds(
+                                  gapMs.round(),
+                                ).deltaLabel(const LapTime.zero()),
                         ),
                       ),
                   ],

@@ -10,6 +10,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/links/link_providers.dart';
 import '../../../../services/maps/map_providers.dart';
 import '../../../../services/maps/map_tile_source.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_map.dart';
 import '../../../../widgets/rl_pressable.dart';
@@ -205,6 +206,31 @@ class PlaybackFollowToggle extends StatelessWidget {
   );
 }
 
+/// Opens the ghost picker. Lit while there is one on the map.
+class PlaybackGhostButton extends StatelessWidget {
+  const PlaybackGhostButton({
+    required this.on,
+    required this.onPressed,
+    super.key,
+  });
+
+  final bool on;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Semantics(
+      toggled: on,
+      child: RlIconButton(
+        icon: RlGlyph(RlGlyphs.ghost, color: on ? palette.accent : palette.ink),
+        semanticLabel: context.strings.ghostTitle,
+        onPressed: onPressed,
+      ),
+    );
+  }
+}
+
 class _MapCardToggle extends StatelessWidget {
   const _MapCardToggle({
     required this.icon,
@@ -274,6 +300,7 @@ class PlaybackGroundMap extends ConsumerWidget {
     this.showTiles = true,
     this.follow,
     this.onFollowReleased,
+    this.underlayFor,
     super.key,
   });
 
@@ -288,6 +315,9 @@ class PlaybackGroundMap extends ConsumerWidget {
 
   final List<GeoPoint> positions;
   final CustomPainter Function(List<Offset> screenPoints) painterFor;
+
+  /// Drawn beneath the route, placed by the same camera.
+  final CustomPainter? Function(MapCamera camera)? underlayFor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -334,7 +364,9 @@ class PlaybackGroundMap extends ConsumerWidget {
           ref.read(linkServiceProvider).open(tiles.copyright),
       overlayBuilder: (BuildContext context, MapCamera camera) => CustomPaint(
         size: Size.infinite,
-        painter: painterFor(<Offset>[
+        // The base painter goes under the foreground one.
+        painter: underlayFor?.call(camera),
+        foregroundPainter: painterFor(<Offset>[
           for (final GeoPoint p in positions) camera.toScreen(p),
         ]),
       ),

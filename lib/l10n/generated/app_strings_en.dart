@@ -833,6 +833,32 @@ class AppStringsEn extends AppStrings {
   String get playbackWindowLabel => 'Graph zoom';
 
   @override
+  String get ghostTitle => 'Ghost lap';
+
+  @override
+  String get ghostMessage => 'Race this lap against another.';
+
+  @override
+  String get ghostOff => 'Turn off ghost';
+
+  @override
+  String get ghostThisSession => 'This session';
+
+  @override
+  String get ghostOtherSessions => 'Other sessions at this layout';
+
+  @override
+  String get ghostNoLaps => 'No other timed laps.';
+
+  @override
+  String get ghostUnavailable => 'Couldn\'t load that lap.';
+
+  @override
+  String ghostGap(String lap) {
+    return 'Gap to $lap';
+  }
+
+  @override
   String get playbackMapToggle => 'Map';
 
   @override
