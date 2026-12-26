@@ -9,7 +9,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
-import '../../../../widgets/rl_notice.dart';
 import '../../application/session_insights_providers.dart';
 import 'control_gg_diagram.dart';
 import 'drilldown_parts.dart';
@@ -48,15 +47,6 @@ class ControlDrilldown extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                // Said before the picture, as on the g-g screen: a mounting
-                // angle read as a driving flaw is worse than no picture.
-                if (!gg.aligned) ...<Widget>[
-                  RlNotice(
-                    message: strings.ggUnalignedTitle,
-                    tone: RlNoticeTone.info,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
                 ControlGgDiagram(
                   points: gg.points,
                   peakG: summary.peakG ?? gg.measuredPeakG,

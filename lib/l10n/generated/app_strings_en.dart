@@ -657,14 +657,6 @@ class AppStringsEn extends AppStrings {
       'Scoring stopped after several attempts.';
 
   @override
-  String get sessionSummaryUnscoredTitle => 'No lap scoring';
-
-  @override
-  String sessionSummaryUnscoredBody(String discipline) {
-    return 'A $discipline isn\'t timed against a start line, so there are no laps to score. The whole drive is below.';
-  }
-
-  @override
   String sessionSummaryLapNumber(int number) {
     return 'Lap $number';
   }
@@ -817,6 +809,17 @@ class AppStringsEn extends AppStrings {
   String get playbackSpeedLabel => 'Playback speed';
 
   @override
+  String playbackWindow(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get playbackWindowAll => 'All';
+
+  @override
+  String get playbackWindowLabel => 'Graph zoom';
+
+  @override
   String get playbackMapToggle => 'Map';
 
   @override
@@ -915,18 +918,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionTypeDrag => 'Drag';
-
-  @override
-  String get sessionTypeLowerCircuit => 'circuit session';
-
-  @override
-  String get sessionTypeLowerHillClimb => 'hill climb';
-
-  @override
-  String get sessionTypeLowerFreeDrive => 'free drive';
-
-  @override
-  String get sessionTypeLowerDrag => 'drag run';
 
   @override
   String get lapTimerEmptyTitle => 'No track selected';
@@ -1858,8 +1849,7 @@ class AppStringsEn extends AppStrings {
   String get freeDriveTitle => 'Free drive';
 
   @override
-  String get freeDriveBody =>
-      'No laps on a free drive, so there is no driver score. Average speed counts only time spent moving.';
+  String get freeDriveBody => 'Average speed counts only time spent moving.';
 
   @override
   String get freeDriveDistance => 'Distance';
@@ -2239,9 +2229,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get ggRoundness => 'Roundness';
-
-  @override
-  String get ggUnalignedTitle => 'Axes are the phone\'s, not the car\'s';
 
   @override
   String ggAlignedConfidence(String percent) {

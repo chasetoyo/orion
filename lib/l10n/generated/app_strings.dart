@@ -1255,18 +1255,6 @@ abstract class AppStrings {
   /// **'Scoring stopped after several attempts.'**
   String get sessionSummaryScoringStalledBody;
 
-  /// No description provided for @sessionSummaryUnscoredTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No lap scoring'**
-  String get sessionSummaryUnscoredTitle;
-
-  /// Shown instead of the scoring-in-progress state on a session that will never be scored. The placeholder is a lowercase discipline name from sessionTypeLower*.
-  ///
-  /// In en, this message translates to:
-  /// **'A {discipline} isn\'t timed against a start line, so there are no laps to score. The whole drive is below.'**
-  String sessionSummaryUnscoredBody(String discipline);
-
   /// No description provided for @sessionSummaryLapNumber.
   ///
   /// In en, this message translates to:
@@ -1501,6 +1489,24 @@ abstract class AppStrings {
   /// **'Playback speed'**
   String get playbackSpeedLabel;
 
+  /// No description provided for @playbackWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String playbackWindow(int seconds);
+
+  /// No description provided for @playbackWindowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get playbackWindowAll;
+
+  /// No description provided for @playbackWindowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph zoom'**
+  String get playbackWindowLabel;
+
   /// No description provided for @playbackMapToggle.
   ///
   /// In en, this message translates to:
@@ -1686,30 +1692,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Drag'**
   String get sessionTypeDrag;
-
-  /// No description provided for @sessionTypeLowerCircuit.
-  ///
-  /// In en, this message translates to:
-  /// **'circuit session'**
-  String get sessionTypeLowerCircuit;
-
-  /// No description provided for @sessionTypeLowerHillClimb.
-  ///
-  /// In en, this message translates to:
-  /// **'hill climb'**
-  String get sessionTypeLowerHillClimb;
-
-  /// No description provided for @sessionTypeLowerFreeDrive.
-  ///
-  /// In en, this message translates to:
-  /// **'free drive'**
-  String get sessionTypeLowerFreeDrive;
-
-  /// No description provided for @sessionTypeLowerDrag.
-  ///
-  /// In en, this message translates to:
-  /// **'drag run'**
-  String get sessionTypeLowerDrag;
 
   /// No description provided for @lapTimerEmptyTitle.
   ///
@@ -3376,7 +3358,7 @@ abstract class AppStrings {
   /// No description provided for @freeDriveBody.
   ///
   /// In en, this message translates to:
-  /// **'No laps on a free drive, so there is no driver score. Average speed counts only time spent moving.'**
+  /// **'Average speed counts only time spent moving.'**
   String get freeDriveBody;
 
   /// No description provided for @freeDriveDistance.
@@ -3972,12 +3954,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Roundness'**
   String get ggRoundness;
-
-  /// No description provided for @ggUnalignedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Axes are the phone\'s, not the car\'s'**
-  String get ggUnalignedTitle;
 
   /// No description provided for @ggAlignedConfidence.
   ///

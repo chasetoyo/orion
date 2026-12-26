@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -290,6 +292,57 @@ void main() {
       expect(find.byType(DriveRouteMark), findsOneWidget);
       expect(find.byType(TrackLayoutMark), findsNothing);
       expect(find.text('23\u00a0Dec\u00a02026'), findsOneWidget);
+    });
+
+    testWidgets('opening a free drive reuses the route the list drew', (
+      WidgetTester tester,
+    ) async {
+      _tall(tester);
+      final ScriptedHttpService http = ScriptedHttpService(
+        <Object?>[
+          <String, Object?>{'sessions': <Object?>[]},
+        ],
+        routes: <String, Object?>{'/analysis/trace': driveTraceJson()},
+      );
+      await tester.pumpWidget(
+        _host(
+          http: http,
+          sessions: <StoredSession>[
+            storedSession(
+              id: 'free-drive-session',
+              trackName: null,
+              configName: null,
+              sessionType: SessionType.freeDrive,
+              // Already opened once: the page waits for this otherwise.
+              summary: const StoredSessionSummary(isDetailed: true),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Nothing answers from here on, so a route on the summary can only be
+      // the one already fetched.
+      final Completer<void> gate = Completer<void>();
+      http.gate = gate;
+      await tester.tap(find.byType(DriveRouteMark));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        find.descendant(
+          of: find.byType(SessionSummaryScreen),
+          matching: find.byType(DriveRouteMark),
+        ),
+        findsOneWidget,
+      );
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(
+        http.paths.where((String p) => p.endsWith('/analysis/trace')),
+        hasLength(1),
+      );
     });
 
     testWidgets('the refresh arc opens below the search field', (

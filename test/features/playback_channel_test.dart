@@ -268,6 +268,12 @@ void main() {
       const PlaybackChannel engine = PlaybackChannel.engine('RPM');
       expect(engine.displayValue(3000, UnitSystem.metric), 3000);
       expect(engine.unitFor(UnitSystem.imperial), '');
+      expect(
+        const PlaybackChannel.engine(
+          'Throttle (%)',
+        ).unitFor(UnitSystem.imperial),
+        '%',
+      );
     });
   });
 }

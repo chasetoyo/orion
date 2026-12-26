@@ -30,13 +30,18 @@ class DriveRouteMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<Offset>? points = projectRoute(positions);
-    if (points == null) return const SizedBox.shrink();
+    final TrackProjection? projection = TrackProjection.forPoints(positions);
+    if (projection == null || positions.length < 2) {
+      return const SizedBox.shrink();
+    }
     final AppPalette palette = context.palette;
     return CustomPaint(
       size: Size.infinite,
       painter: DriveRoutePainter(
-        points: points,
+        points: <Offset>[
+          for (final GeoPoint p in positions) projection.project(p),
+        ],
+        minSpan: _minRouteM / _metresPerDegree / projection.scale,
         elapsedS: elapsedS,
         maxGapS: maxGapS,
         padding: compact ? AppSpacing.xs : 34,
@@ -50,12 +55,12 @@ class DriveRouteMark extends StatelessWidget {
   }
 }
 
-/// The route in the projection's plane, or null when there is no route.
-List<Offset>? projectRoute(List<GeoPoint> positions) {
-  final TrackProjection? projection = TrackProjection.forPoints(positions);
-  if (projection == null || positions.length < 2) return null;
-  return <Offset>[for (final GeoPoint p in positions) projection.project(p)];
-}
+/// The least ground the box covers, so a parked car's GPS wander stays a spot
+/// instead of being blown up into a route.
+const double _minRouteM = 50;
+
+/// Of latitude, which is the unit [TrackProjection.scale] is in.
+const double _metresPerDegree = 111320;
 
 /// A drive's route fitted to its box: halo, line, start ring and end dot.
 ///
@@ -78,7 +83,11 @@ class DriveRoutePainter extends CustomPainter {
     this.carFraction = 0,
     this.car,
     this.fit = true,
+    this.minSpan = 1e-9,
   });
+
+  /// The least extent, in the units of [points], to fit to the box.
+  final double minSpan;
 
   /// False when [points] are already screen positions, as over a map tile
   /// layer, so the route sits on the ground rather than filling the box.
@@ -108,12 +117,15 @@ class DriveRoutePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
-    // Fit the route's own bounds to the box rather than the projection's unit
-    // square, so a long, flat drive uses the box's full width.
-    if (!fit) {
-      _paintAt(canvas, (Offset p) => p);
-      return;
-    }
+    final Offset Function(Offset p)? at = fit ? fitTo(size) : (Offset p) => p;
+    if (at != null) _paintAt(canvas, at);
+  }
+
+  /// Fits the route's own bounds to the box rather than the projection's unit
+  /// square, so a long, flat drive uses the box's full width. Null when the
+  /// box has no room inside its padding.
+  @visibleForTesting
+  Offset Function(Offset p)? fitTo(Size size) {
     double minX = double.infinity;
     double minY = double.infinity;
     double maxX = double.negativeInfinity;
@@ -126,15 +138,18 @@ class DriveRoutePainter extends CustomPainter {
     }
     final double w = size.width - padding * 2;
     final double h = size.height - padding * 2;
-    final double spanX = math.max(maxX - minX, 1e-9);
-    final double spanY = math.max(maxY - minY, 1e-9);
-    final double scale = math.min(w / spanX, h / spanY);
-    if (scale <= 0) return;
+    final double spanX = maxX - minX;
+    final double spanY = maxY - minY;
+    final double scale = math.min(
+      w / math.max(spanX, minSpan),
+      h / math.max(spanY, minSpan),
+    );
+    if (scale <= 0) return null;
     final Offset origin = Offset(
       (size.width - spanX * scale) / 2 - minX * scale,
       (size.height - spanY * scale) / 2 - minY * scale,
     );
-    _paintAt(canvas, (Offset p) => origin + p * scale);
+    return (Offset p) => origin + p * scale;
   }
 
   void _paintAt(Canvas canvas, Offset Function(Offset p) at) {
@@ -201,6 +216,7 @@ class DriveRoutePainter extends CustomPainter {
   @override
   bool shouldRepaint(DriveRoutePainter old) =>
       old.points != points ||
+      old.minSpan != minSpan ||
       old.line != line ||
       old.mark != mark ||
       old.pointColors != pointColors ||

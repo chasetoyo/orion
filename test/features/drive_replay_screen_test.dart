@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/sessions/application/drive_trace.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/session_analysis.dart';
@@ -19,6 +21,7 @@ import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_map.dart';
+import 'package:orion/widgets/rl_scrubber.dart';
 
 import '../support/fake_session_store.dart';
 import '../support/scripted_http_service.dart';
@@ -93,6 +96,95 @@ void main() {
       expect(gap, 240);
       expect(60 < gap && 480 > gap, isTrue);
     });
+  });
+
+  // Figures from a real session recorded by a RaceBox in a parked car.
+  group('a parked car', () {
+    double drawnFraction(String id, List<double?> values) {
+      final (double lo, double hi) = laneScale(
+        PlaybackChannel.fromTraceId(id)!,
+        values,
+      )!;
+      final List<double> v = values.whereType<double>().toList()..sort();
+      expect(lo, lessThanOrEqualTo(v.first));
+      expect(hi, greaterThanOrEqualTo(v.last));
+      return (v.last - v.first) / (hi - lo);
+    }
+
+    test('keeps sensor noise a flat line', () {
+      expect(drawnFraction('speed', <double?>[0.002, 0.132]), lessThan(0.05));
+      expect(
+        drawnFraction('long_g', <double?>[-0.048, -0.045]),
+        lessThan(0.05),
+      );
+      expect(
+        drawnFraction('obd:Throttle (%)', <double?>[null, 13.33, 13.73]),
+        lessThan(0.05),
+      );
+      expect(
+        drawnFraction('obd:Engine RPM', <double?>[703, 710]),
+        lessThan(0.15),
+      );
+    });
+
+    test('leaves real driving filling the lane', () {
+      expect(drawnFraction('speed', <double?>[0, 74]), 1);
+      expect(drawnFraction('long_g', <double?>[-0.9, 0.5]), 1);
+      expect(laneScale(PlaybackChannel.builtIns.first, <double?>[null]), null);
+    });
+
+    testWidgets('draws its route as a spot, and a real one at full size', (
+      WidgetTester tester,
+    ) async {
+      Future<double> drawnSpan(List<GeoPoint> positions) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            home: Center(
+              child: SizedBox(
+                width: 300,
+                height: 200,
+                child: DriveRouteMark(
+                  positions: positions,
+                  elapsedS: const <double>[0, 1],
+                  maxGapS: 5,
+                ),
+              ),
+            ),
+          ),
+        );
+        final DriveRoutePainter painter = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((CustomPaint c) => c.painter)
+            .whereType<DriveRoutePainter>()
+            .single;
+        final Offset Function(Offset) at = painter.fitTo(const Size(300, 200))!;
+        return (at(painter.points.last) - at(painter.points.first)).distance;
+      }
+
+      expect(
+        await drawnSpan(const <GeoPoint>[
+          GeoPoint(latitude: 33.7733739, longitude: -117.8109314),
+          GeoPoint(latitude: 33.7733749, longitude: -117.8109290),
+        ]),
+        lessThan(2),
+      );
+      expect(
+        await drawnSpan(const <GeoPoint>[
+          GeoPoint(latitude: 33.77, longitude: -117.82),
+          GeoPoint(latitude: 33.77, longitude: -117.80),
+        ]),
+        closeTo(300 - 34 * 2, 0.5),
+      );
+    });
+  });
+
+  test('laneWindow centres on the playhead and stops at both ends', () {
+    expect(laneWindow(600, 300, 60), (270, 330));
+    expect(laneWindow(600, 10, 60), (0, 60));
+    expect(laneWindow(600, 599, 60), (540, 600));
+    expect(laneWindow(600, 300, null), (0, 600));
+    expect(laneWindow(32, 16, 60), (0, 32));
   });
 
   group('DriveReplayScreen', () {
@@ -208,6 +300,42 @@ void main() {
         isFalse,
       );
       expect(span(), closeTo(zoomed, 0.5));
+    });
+
+    testWidgets('the graph opens on a minute, pans, and zooms on tap', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(host(driveMultiTraceJson()));
+      await tester.pumpAndSettle();
+      final Finder lanes = find.byType(PlaybackLanes);
+      double seconds() =>
+          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress * 600;
+      final double width = tester.getSize(lanes).width;
+      final Offset plot =
+          tester.getRect(lanes).bottomLeft - const Offset(0, 16);
+
+      expect(find.text('60s'), findsOneWidget);
+      await tester.tapAt(plot + Offset(width / 2, 0));
+      await tester.pumpAndSettle();
+      expect(seconds(), closeTo(30, 0.5));
+
+      // The trace follows the finger, so pulling it left moves time on.
+      await tester.dragFrom(
+        plot + Offset(width * 0.75, 0),
+        Offset(-width / 2, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(seconds(), closeTo(60, 3));
+
+      await tester.tap(find.text('60s'));
+      await tester.pumpAndSettle();
+      expect(find.text('30s'), findsOneWidget);
+      await tester.tap(find.text('30s'));
+      await tester.pumpAndSettle();
+      expect(find.text('All'), findsOneWidget);
+      await tester.tapAt(plot + Offset(width / 2, 0));
+      await tester.pumpAndSettle();
+      expect(seconds(), closeTo(300, 1));
     });
 
     testWidgets('the channel sheet offers only what the trace carries', (

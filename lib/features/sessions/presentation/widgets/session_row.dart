@@ -326,7 +326,7 @@ class _DriveMark extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<ApiSessionTrace> trace = ref.watch(
-      driveThumbnailProvider(sessionId),
+      driveRouteProvider(sessionId),
     );
     final List<ApiTracePoint> points =
         trace.valueOrNull?.points ?? const <ApiTracePoint>[];

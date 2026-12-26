@@ -9,20 +9,15 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
-import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_stat_tile.dart';
 import '../application/session_insights_providers.dart';
 import 'widgets/gg_plot.dart';
 
-/// The friction circle, and the honesty note it sometimes has to carry.
+/// The friction circle.
 ///
-/// **`aligned: false` is said first and said plainly.** It means the
-/// accelerometer frame could not be rotated into the car's, so the axes are
-/// the phone's own and the plot is a blob turned by however the phone was
-/// mounted. A driver who reads a mounting angle as a driving flaw is worse
-/// served than one shown nothing, so the caveat sits above the picture rather
-/// than in a footnote under it.
+/// An unaligned session, whose axes are the recording device's rather than
+/// the car's, is drawn without comment: a driver has nothing to do about it.
 class SessionGgScreen extends ConsumerWidget {
   const SessionGgScreen({required this.sessionId, super.key});
 
@@ -80,9 +75,8 @@ class _Body extends StatelessWidget {
         AppSpacing.xxxl,
       ),
       children: <Widget>[
-        if (!gg.aligned)
-          RlNotice(message: strings.ggUnalignedTitle, tone: RlNoticeTone.info)
-        else if (gg.rotationConfidence case final double confidence)
+        if (gg.rotationConfidence case final double confidence
+            when gg.aligned) ...<Widget>[
           Text(
             strings.ggAlignedConfidence(
               '${(confidence.clamp(0.0, 1.0) * 100).round()}',
@@ -91,7 +85,8 @@ class _Body extends StatelessWidget {
               color: palette.inkFaint,
             ),
           ),
-        const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         GgPlot(
           gg: gg,
           brakingLabel: strings.ggAxisBraking,

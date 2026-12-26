@@ -123,10 +123,13 @@ driveTraceProvider = FutureProvider.autoDispose
       };
     }, name: 'driveTrace');
 
-/// Plenty for a route drawn about a hundred pixels wide.
-const int _thumbnailPoints = 150;
+/// Enough for the summary hero, the larger of the two places it is drawn.
+const int _routePoints = 300;
 
-/// A free drive's route at list-row size, by session id.
+/// A free drive's route, by session id, for its list row and its summary.
+///
+/// One trace for both, so opening a summary draws the route already on the
+/// list instead of fetching a second one.
 ///
 /// Kept once fetched, since a finished drive never changes and rows are torn
 /// down as they scroll off. A failure is not kept, and is asked again after
@@ -135,32 +138,34 @@ const int _thumbnailPoints = 150;
 /// shortcut: held in memory only, so a cold start offline has no routes; store
 /// them in drift if that matters.
 final AutoDisposeFutureProviderFamily<ApiSessionTrace, String>
-driveThumbnailProvider = FutureProvider.autoDispose
-    .family<ApiSessionTrace, String>((Ref ref, String sessionId) async {
-      final KeepAliveLink link = ref.keepAlive();
-      bool failed = false;
-      ref.listen(sessionSyncControllerProvider, (
-        SessionSyncState? previous,
-        SessionSyncState next,
-      ) {
-        final bool synced =
-            (previous?.isSyncing ?? false) &&
-            !next.isSyncing &&
-            next.failure == null;
-        if (failed && synced) ref.invalidateSelf();
-      });
-      final Result<ApiSessionTrace> result = await ref
-          .watch(sessionsApiProvider)
-          .trace(sessionId, points: _thumbnailPoints);
-      switch (result) {
-        case Ok<ApiSessionTrace>(:final ApiSessionTrace value):
-          return value;
-        case Err<ApiSessionTrace>(:final AppFailure failure):
-          failed = true;
-          link.close();
-          throw failure;
-      }
-    }, name: 'driveThumbnail');
+driveRouteProvider = FutureProvider.autoDispose.family<ApiSessionTrace, String>(
+  (Ref ref, String sessionId) async {
+    final KeepAliveLink link = ref.keepAlive();
+    bool failed = false;
+    ref.listen(sessionSyncControllerProvider, (
+      SessionSyncState? previous,
+      SessionSyncState next,
+    ) {
+      final bool synced =
+          (previous?.isSyncing ?? false) &&
+          !next.isSyncing &&
+          next.failure == null;
+      if (failed && synced) ref.invalidateSelf();
+    });
+    final Result<ApiSessionTrace> result = await ref
+        .watch(sessionsApiProvider)
+        .trace(sessionId, points: _routePoints);
+    switch (result) {
+      case Ok<ApiSessionTrace>(:final ApiSessionTrace value):
+        return value;
+      case Err<ApiSessionTrace>(:final AppFailure failure):
+        failed = true;
+        link.close();
+        throw failure;
+    }
+  },
+  name: 'driveRoute',
+);
 
 @visibleForTesting
 DriveTrace driveTraceFrom(ApiMultiTrace trace) {
