@@ -1,57 +1,68 @@
 import 'dart:math' as math;
-import 'dart:ui' show PathMetric;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme/app_motion.dart';
+import '../core/theme/app_spacing.dart';
 import '../core/theme/app_theme.dart';
 
-/// The Orion mark: a circuit drawn as one near-closed lap, opened at the top
-/// left, with the three stars of Orion's Belt set in the gap.
+/// The Orion mark: a star at the end of a lap, with the lap trailing behind it
+/// like a comet's tail. The two together are the O.
 ///
-/// The belt sits on the diagonal the real constellation does, and the middle
-/// star is the largest — Alnilam is the brightest of the three. That is the
-/// whole conceit of the name, so it is worth drawing properly. Belt and lap are
-/// the same tone: they are one mark, not a mark with an ornament on it.
+/// Star and tail are different tones because the star has to be seen as a star
+/// first.
 ///
 /// Drawn rather than shipped as an asset so it inherits the palette, scales
-/// without artefacts, and stays legible at splash size and tab-bar size alike.
-/// Geometry transcribed from `assets/logo-mark.svg` in the design system, on
-/// its own 100-unit grid.
+/// without artefacts, and can be animated. The launcher icons are the same
+/// geometry: if it changes here, change
+/// `android/.../drawable/ic_launcher_foreground.xml` and regenerate the iOS
+/// set with `tool/render_app_icons.dart`.
 class RlLogoMark extends StatelessWidget {
   const RlLogoMark({
     required this.size,
     this.color,
     this.starColor,
     this.progress = 1,
+    this.turn = 0,
     super.key,
   });
 
+  /// The clear space in the middle of the mark, as a fraction of [size]. The
+  /// splash opens the app through it.
+  static const double innerRadius = 0.24;
+
+  /// How the star takes a lap. Not one of [AppCurves], which are all fast away:
+  /// here the launch is the part worth seeing.
+  static const Curve lapCurve = Curves.easeInOutCubic;
+
   final double size;
 
-  /// Defaults to the brand accent.
+  /// The tail. Defaults to the brand accent.
   final Color? color;
 
-  /// Defaults to [color]. Split out only so a caller that needs the belt to
-  /// recede can say so; the design system draws both in the accent.
+  /// The star. Defaults to the ink colour.
   final Color? starColor;
 
   /// How much of the mark has been drawn, 0–1.
   ///
-  /// The lap is taken first and the belt lights up in the gap behind it, star
-  /// by star — the mark assembles the way a lap does rather than fading in as
-  /// a block. Everywhere but the splash this stays at 1, which paints the mark
-  /// whole.
+  /// The star lights, runs one lap laying the tail down behind it, and flares
+  /// to full size as it stops. Everywhere but the splash this stays at 1, which
+  /// paints the mark whole.
   final double progress;
+
+  /// How far round the finished mark has been carried, in laps. It is what the
+  /// splash runs while something is still loading.
+  final double turn;
 
   @override
   Widget build(BuildContext context) {
-    final Color line = color ?? context.palette.accent;
     return CustomPaint(
       size: Size.square(size),
       painter: _LogoPainter(
-        line: line,
-        star: starColor ?? line,
+        tail: color ?? context.palette.accent,
+        star: starColor ?? context.palette.ink,
         progress: progress,
+        turn: turn,
       ),
     );
   }
@@ -59,101 +70,127 @@ class RlLogoMark extends StatelessWidget {
 
 class _LogoPainter extends CustomPainter {
   const _LogoPainter({
-    required this.line,
+    required this.tail,
     required this.star,
     required this.progress,
+    required this.turn,
   });
 
-  final Color line;
+  final Color tail;
   final Color star;
   final double progress;
+  final double turn;
 
-  /// The lap has the first two thirds of the run to itself; the belt lights
-  /// up over the last third, one star at a time.
-  static const double _beltStart = 0.62;
-
-  /// The lap, on the 100-unit design grid: a circle of radius 33 about the
-  /// centre, opened at the top left. Angles run clockwise from three o'clock,
-  /// which is how Flutter measures them on a screen.
-  static const double _radius = 33;
+  // On a 100-unit grid. Angles run clockwise from three o'clock, which is how
+  // Flutter measures them on a screen.
+  static const double _radius = 34;
   static const double _stroke = 13;
-  static const double _startAngle = 263 * math.pi / 180;
-  static const double _sweepAngle = 284 * math.pi / 180;
+  static const double _starRadius = 18;
+  static const double _starAngle = -45 * math.pi / 180;
 
-  /// Belt geometry on the same grid: centre x, centre y, radius. Set in the
-  /// lap's opening, on the diagonal the constellation sits at, with Alnilam
-  /// largest in the middle.
-  static const List<(double, double, double)> _belt =
-      <(double, double, double)>[
-        (19.94, 33.38, 4),
-        (26.66, 26.66, 5.6),
-        (33.38, 19.94, 4),
-      ];
+  /// Where the tail starts, and how far round it goes. It stops short of the
+  /// star at both ends.
+  static const double _tailStart = -18 * math.pi / 180;
+  static const double _tailSweep = 290 * math.pi / 180;
+
+  /// How far the thick end of the tail follows behind the star.
+  static const double _gap = 43 * math.pi / 180;
+
+  /// Points along each edge of a whole tail.
+  static const int _steps = 120;
+
+  /// The star has lit by here and the lap begins; from [_flare] it swells to
+  /// full size, having run the lap at [_running] of it.
+  static const double _launch = 0.2;
+  static const double _flare = 0.72;
+  static const double _running = 0.6;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double u = size.width / 100;
     if (progress <= 0) return;
+    canvas.scale(size.width / 100);
 
-    final Path lap = Path()
-      ..addArc(
-        Rect.fromCircle(center: Offset(50 * u, 50 * u), radius: _radius * u),
-        _startAngle,
-        _sweepAngle,
-      );
-
-    final double lapProgress = (progress / _beltStart).clamp(0.0, 1.0);
-
-    canvas.drawPath(
-      lapProgress >= 1 ? lap : _trim(lap, lapProgress),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = _stroke * u
-        ..strokeCap = StrokeCap.round
-        ..color = line,
+    final double lap = RlLogoMark.lapCurve.transform(
+      ((progress - _launch) / (1 - _launch)).clamp(0, 1),
     );
+    final double carried = turn * 2 * math.pi;
+    final double starAt = _starAngle + lap * 2 * math.pi;
 
-    final Paint starPaint = Paint()..color = star;
-    for (int i = 0; i < _belt.length; i++) {
-      // Each star owns an equal slice of the belt's window, so they arrive in
-      // order rather than all three at the end of the lap.
-      final double slice = (1 - _beltStart) / _belt.length;
-      final double t = ((progress - _beltStart - i * slice) / slice).clamp(
-        0.0,
-        1.0,
-      );
-      if (t <= 0) continue;
-
-      final (double x, double y, double radius) = _belt[i];
-      canvas.drawCircle(Offset(x * u, y * u), radius * u * t, starPaint);
+    final double drawn = (starAt - _gap - _tailStart).clamp(0.0, _tailSweep);
+    if (drawn > 0) {
+      canvas.drawPath(_tailPath(drawn, carried), Paint()..color = tail);
     }
+
+    final double starSize =
+        _running * _stage(0, _launch) + (1 - _running) * _stage(_flare, 1);
+    canvas.drawPath(
+      _starPath(_at(_radius, starAt + carried), _starRadius * starSize),
+      Paint()..color = star,
+    );
   }
 
-  /// The first [fraction] of [path], measured along its length.
-  static Path _trim(Path path, double fraction) {
-    final Path drawn = Path();
-    for (final PathMetric metric in path.computeMetrics()) {
-      drawn.addPath(
-        metric.extractPath(0, metric.length * fraction),
-        Offset.zero,
+  /// The slice of the run a stage occupies, eased and clamped to 0–1.
+  double _stage(double from, double to) =>
+      AppCurves.enter.transform(((progress - from) / (to - from)).clamp(0, 1));
+
+  static Offset _at(double radius, double angle) =>
+      const Offset(50, 50) + Offset.fromDirection(angle, radius);
+
+  /// The first [drawn] radians of the tail. Its width depends on where round
+  /// the lap it is, not on how much has been drawn, so nothing already laid
+  /// down moves.
+  static Path _tailPath(double drawn, double carried) {
+    final int count = math.max(1, (_steps * drawn / _tailSweep).ceil());
+    final List<Offset> outer = <Offset>[];
+    final List<Offset> inner = <Offset>[];
+    for (int i = 0; i <= count; i++) {
+      final double along = drawn * i / count;
+      final double half = _stroke / 2 * math.pow(along / _tailSweep, 0.8);
+      final double angle = _tailStart + along + carried;
+      outer.add(_at(_radius + half, angle));
+      inner.add(_at(_radius - half, angle));
+    }
+    return Path()..addPolygon(<Offset>[...outer, ...inner.reversed], true);
+  }
+
+  /// Four points, waisted most of the way in. Always upright: it is a star, not
+  /// a wheel.
+  static Path _starPath(Offset center, double reach) {
+    final double waist = reach * 0.16;
+    final Path path = Path()..moveTo(center.dx, center.dy - reach);
+    for (final (double x, double y, double tipX, double tipY)
+        in <(double, double, double, double)>[
+          (waist, -waist, reach, 0),
+          (waist, waist, 0, reach),
+          (-waist, waist, -reach, 0),
+          (-waist, -waist, 0, -reach),
+        ]) {
+      path.quadraticBezierTo(
+        center.dx + x,
+        center.dy + y,
+        center.dx + tipX,
+        center.dy + tipY,
       );
     }
-    return drawn;
+    return path..close();
   }
 
   @override
   bool shouldRepaint(_LogoPainter oldDelegate) =>
-      oldDelegate.line != line ||
+      oldDelegate.tail != tail ||
       oldDelegate.star != star ||
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress ||
+      oldDelegate.turn != turn;
 }
 
-/// The mark set beside the product name, locked up at a fixed ratio.
+/// The mark with the product name set beneath it.
 class RlWordmark extends StatelessWidget {
   const RlWordmark({
     required this.label,
-    this.markSize = 34,
+    required this.markSize,
+    this.markKey,
     this.markProgress = 1,
+    this.turn = 0,
     this.labelReveal = 1,
     super.key,
   });
@@ -161,38 +198,44 @@ class RlWordmark extends StatelessWidget {
   final String label;
   final double markSize;
 
+  /// Lets a caller find the mark on screen.
+  final Key? markKey;
+
   /// Forwarded to [RlLogoMark.progress].
   final double markProgress;
 
-  /// How far the name has come out from behind the mark, 0–1.
-  ///
-  /// Moved with a [Transform], not a layout change, so the lockup keeps its
-  /// full width throughout and a centred wordmark doesn't drift while it
-  /// arrives.
+  /// Forwarded to [RlLogoMark.turn].
+  final double turn;
+
+  /// How far the name has arrived, 0–1. Moved with a [Transform] so the lockup
+  /// keeps its full height and the mark doesn't drift while it does.
   final double labelReveal;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        RlLogoMark(size: markSize, progress: markProgress),
-        // Tighter than it looks on paper: the lap is a circle, so its bounding
-        // box carries air on the right that a squared-off mark did not.
-        SizedBox(width: markSize * 0.22),
+        RlLogoMark(
+          key: markKey,
+          size: markSize,
+          progress: markProgress,
+          turn: turn,
+        ),
+        const SizedBox(height: AppSpacing.xl),
         Opacity(
           opacity: labelReveal.clamp(0.0, 1.0),
           child: Transform.translate(
-            offset: Offset(-(1 - labelReveal) * markSize * 0.35, 0),
+            offset: Offset(0, (1 - labelReveal) * AppSpacing.md),
             child: Text(
               // Lowercase and tracked in, per the design system. The name is
-              // set as a wordmark rather than as a heading — uppercase and
-              // wide tracking read as a label for something, which is the one
-              // thing a brand mark must not do.
+              // set as a wordmark rather than as a heading.
               label.toLowerCase(),
+              // Lettering, not text: it has to stay in proportion to the mark.
+              textScaler: TextScaler.noScaling,
               style: context.typography.headlineMedium?.copyWith(
-                fontSize: markSize * 0.78,
-                letterSpacing: -markSize * 0.02,
+                fontSize: markSize * 0.3,
+                letterSpacing: -markSize * 0.008,
                 fontWeight: FontWeight.w700,
               ),
             ),

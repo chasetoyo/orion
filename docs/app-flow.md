@@ -40,7 +40,7 @@ state, the gate rebuilds, and the tree swaps. There is no route stack to unwind.
 flowchart TD
     A[main] --> B[AuthGate<br/>watches authStateProvider]
 
-    B -->|AsyncLoading| S[SplashScreen]
+    B -->|AsyncLoading| S[Blank, under SplashOverlay]
     B -->|data: null| I[SignInScreen]
     B -->|data: user, email unconfirmed| V[VerifyEmailScreen]
     B -->|data: user, email confirmed| H[HomeShell]
@@ -76,7 +76,7 @@ Dotted arrows are state changes, not navigation.
 
 | `AsyncValue<AuthUser?>` | Screen | Notes |
 |---|---|---|
-| `loading` | `SplashScreen` | First frame only; usually well under a second |
+| `loading` | Blank | Covered: `SplashOverlay` sits over the whole app from launch until this resolves and the logo has finished, once per launch |
 | `data(null)` | `SignInScreen` | Signed out |
 | `data(user)` with `isEmailVerified == false` | `VerifyEmailScreen` | No way past it but the emailed link |
 | `data(user)` with `isEmailVerified == true` | `HomeShell` | |
@@ -347,7 +347,8 @@ lib/
 │           └── api_profile.dart
 │
 ├── features/
-│   ├── splash/splash_screen.dart
+│   ├── splash/splash_overlay.dart  covers the app until the session is known
+│   ├── splash/splash_screen.dart   the logo animation
 │   ├── auth/
 │   │   ├── application/
 │   │   │   ├── auth_form_controller.dart          sign in / up / reset

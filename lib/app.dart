@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +6,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/color_safe_controller.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/auth/presentation/auth_gate.dart';
+import 'features/splash/splash_overlay.dart';
 import 'l10n/generated/app_strings.dart';
 
 /// The root widget.
@@ -26,19 +28,20 @@ class OrionApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
-      builder: _applyTextScaleBounds,
+      builder: _buildFrame,
       home: const AuthGate(),
     );
   }
 
-  /// Honours the system font size, within limits.
+  /// What every route sits inside: the splash over the top, and the system font
+  /// size, honoured within limits.
   ///
   /// Type below 0.85 stops being legible in a cradle at arm's length, and above
   /// 1.4 the fixed-height furniture — the 62pt tab bar, the stopwatch readout,
   /// the numeric columns that have to stay aligned — starts clipping rather
   /// than reflowing. Clamping is a compromise, but silently ignoring the
   /// setting or letting the timer screen break are both worse.
-  static Widget _applyTextScaleBounds(BuildContext context, Widget? child) {
+  static Widget _buildFrame(BuildContext context, Widget? child) {
     final MediaQueryData media = MediaQuery.of(context);
     return MediaQuery(
       data: media.copyWith(
@@ -47,7 +50,12 @@ class OrionApp extends ConsumerWidget {
           maxScaleFactor: 1.4,
         ),
       ),
-      child: child ?? const SizedBox.shrink(),
+      // Most screens have no stock app bar to set this, and without it the
+      // splash's light status icons would stay on over a light page.
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).appBarTheme.systemOverlayStyle!,
+        child: SplashOverlay(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

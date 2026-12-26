@@ -3,7 +3,6 @@
   "@@locale": "en",
 
   "appName": "Orion",
-  "splashStarting": "Starting up…",
 
   "actionCancel": "Cancel",
   "actionRetry": "Retry",
