@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../application/lap_analysis.dart';
 import '../../application/session_delta_controller.dart';
@@ -40,7 +41,7 @@ class CompareLapsRow extends ConsumerWidget {
       children: <Widget>[
         RlListRow(
           label: strings.lapsCompareAction,
-          icon: Icons.compare_arrows_rounded,
+          glyph: RlGlyphs.swap,
           onTap: () => _compare(context, ref, comparable),
         ),
       ],

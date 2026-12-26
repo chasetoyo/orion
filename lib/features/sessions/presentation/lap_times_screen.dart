@@ -82,7 +82,7 @@ class _Laps extends ConsumerWidget {
       ),
       children: <Widget>[
         CompareLapsRow(sessionId: sessionId, laps: laps),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         LapSplitsTable(
           laps: laps,
           segments: segments.valueOrNull,

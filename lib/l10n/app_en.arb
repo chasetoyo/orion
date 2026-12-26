@@ -971,17 +971,16 @@
   "deltaReferencePersonalBestDetail": "Your record at this layout, whichever session set it",
   "deltaReferenceFromOtherSession": "This reference comes from an earlier session.",
   "deltaAxisDistance": "Distance",
-  "deltaAhead": "{delta}s ahead over the shared distance",
+  "deltaAhead": "{delta}s ahead",
   "@deltaAhead": {
     "placeholders": { "delta": { "type": "String" } }
   },
-  "deltaBehind": "{delta}s behind over the shared distance",
+  "deltaBehind": "{delta}s behind",
   "@deltaBehind": {
     "placeholders": { "delta": { "type": "String" } }
   },
-  "deltaLevel": "Dead level over the shared distance",
-  "deltaMapLegendLap": "This lap",
-  "deltaMapLegendReference": "Reference",
+  "deltaLevel": "Dead level",
+  "deltaMapTitle": "Driving lines",
   "deltaReadoutAt": "at {distance}",
   "@deltaReadoutAt": {
     "placeholders": { "distance": { "type": "String" } }

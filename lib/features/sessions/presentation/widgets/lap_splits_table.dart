@@ -11,6 +11,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_best_mark.dart';
+import '../../../../widgets/rl_list_row.dart';
 import '../../application/lap_analysis.dart';
 import 'lap_quality_sheet.dart';
 
@@ -41,7 +42,14 @@ class LapSplitsTable extends StatefulWidget {
 }
 
 class _LapSplitsTableState extends State<LapSplitsTable> {
-  static const double _segmentWidth = 56;
+  static const double _segmentWidth = 52;
+
+  // Inside the cells, so a row's rule and its press reach the card's edges.
+  static const EdgeInsets _leading = EdgeInsets.only(left: AppSpacing.md);
+  static const EdgeInsets _trailing = EdgeInsets.only(
+    left: AppSpacing.sm,
+    right: AppSpacing.md,
+  );
 
   /// The lap under a finger. Held here because a row is three pieces in two
   /// scroll spaces, and all of them have to light together.
@@ -74,17 +82,29 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
     final TextStyle? headStyle = context.typography.labelSmall?.copyWith(
       color: context.palette.inkMuted,
     );
-    Widget head(String label, Alignment alignment) => _Cell(
+    Widget head(
+      String label,
+      Alignment alignment, {
+      EdgeInsets padding = EdgeInsets.zero,
+    }) => _Cell(
       height: headHeight,
       alignment: alignment,
+      padding: padding,
       child: Text(label, softWrap: false, style: headStyle),
     );
 
-    Widget piece(StoredLap lap, Widget child, {bool named = false}) {
+    Widget piece(
+      StoredLap lap,
+      Widget child, {
+      bool named = false,
+      EdgeInsets padding = EdgeInsets.zero,
+    }) {
       final VoidCallback? onTap = widget.onTapLap(lap);
       final Widget cell = _Cell(
         height: rowHeight,
+        padding: padding,
         pressed: _pressed == lap.lapNumber,
+        ruled: lap != widget.laps.last,
         child: child,
       );
       if (onTap == null) return cell;
@@ -106,7 +126,7 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
       );
     }
 
-    return Row(
+    final Widget table = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         IntrinsicWidth(
@@ -116,10 +136,11 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
               Row(
                 children: <Widget>[
                   SizedBox(
-                    width: _LapCell.numberWidth,
+                    width: _LapCell.numberWidth + _leading.left,
                     child: head(
                       strings.lapTimesColumnLap,
                       Alignment.centerLeft,
+                      padding: _leading,
                     ),
                   ),
                   Expanded(
@@ -135,6 +156,7 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
                   lap,
                   _LapCell(lap: lap, isBest: lap.id == bestWorst.best?.id),
                   named: true,
+                  padding: _leading,
                 ),
             ],
           ),
@@ -198,14 +220,23 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              head(strings.lapTimesColumnDelta, Alignment.centerRight),
+              head(
+                strings.lapTimesColumnDelta,
+                Alignment.centerRight,
+                padding: _trailing,
+              ),
               for (final StoredLap lap in widget.laps)
-                piece(lap, _GapCell(lap: lap, best: bestWorst.best)),
+                piece(
+                  lap,
+                  _GapCell(lap: lap, best: bestWorst.best),
+                  padding: _trailing,
+                ),
             ],
           ),
         ),
       ],
     );
+    return RlGroup(children: <Widget>[table]);
   }
 
   /// Whether a lap can hold a segment record. The laps the server's optimal
@@ -231,13 +262,19 @@ class _Cell extends StatelessWidget {
     required this.height,
     required this.child,
     this.alignment = Alignment.center,
+    this.padding = EdgeInsets.zero,
     this.pressed = false,
+    this.ruled = true,
   });
 
   final double height;
   final Widget child;
   final Alignment alignment;
+  final EdgeInsets padding;
   final bool pressed;
+
+  /// Off on the last row, which ends on the card's own edge.
+  final bool ruled;
 
   @override
   Widget build(BuildContext context) {
@@ -245,9 +282,12 @@ class _Cell extends StatelessWidget {
     return Container(
       height: height,
       alignment: alignment,
+      padding: padding,
       decoration: BoxDecoration(
         color: pressed ? palette.pressWash : null,
-        border: Border(bottom: BorderSide(color: palette.hairline)),
+        border: ruled
+            ? Border(bottom: BorderSide(color: palette.hairline))
+            : null,
       ),
       child: child,
     );
@@ -294,7 +334,7 @@ class _LapCell extends StatelessWidget {
                   // Green, not the segment purple: this row is the time to
                   // beat, not a delta against one.
                   style: AppTypography.numeric(
-                    size: 16,
+                    size: 15,
                     color: isBest
                         ? palette.success
                         : (isClean ? palette.ink : palette.inkMuted),
@@ -399,20 +439,17 @@ class _GapCell extends StatelessWidget {
             lapMs >= bestMs
         ? lapMs - bestMs
         : null;
-    return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.md),
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: Text(
-          gapMs == null ? '—' : '+${(gapMs / 1000).toStringAsFixed(3)}',
-          softWrap: false,
-          style: AppTypography.numeric(
-            size: 16,
-            // Red from 1.5%, the same line the summary's chart draws.
-            color: gapMs == null
-                ? palette.inkMuted
-                : (gapMs / bestMs! >= 0.015 ? palette.danger : palette.ink),
-          ),
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Text(
+        gapMs == null ? '—' : '+${(gapMs / 1000).toStringAsFixed(3)}',
+        softWrap: false,
+        style: AppTypography.numeric(
+          size: 13,
+          // Red from 1.5%.
+          color: gapMs == null
+              ? palette.inkMuted
+              : (gapMs / bestMs! >= 0.015 ? palette.danger : palette.ink),
         ),
       ),
     );

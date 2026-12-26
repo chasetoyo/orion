@@ -18,8 +18,10 @@ import '../../../services/links/link_providers.dart';
 import '../../../services/maps/map_providers.dart';
 import '../../../services/maps/map_tile_source.dart';
 import '../../../widgets/rl_app_bar.dart';
+import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_delta_chart.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_map.dart';
@@ -31,6 +33,7 @@ import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/delta_map_overlay.dart';
 import 'widgets/delta_reference_sheet.dart';
+import 'widgets/summary_section_header.dart';
 
 /// One lap against a reference: the delta trace, and both driving lines.
 ///
@@ -74,7 +77,7 @@ class SessionDeltaScreen extends ConsumerWidget {
         showBackButton: true,
         actions: <Widget>[
           RlIconButton(
-            icon: const Icon(Icons.compare_arrows_rounded, size: 20),
+            icon: const RlGlyph(RlGlyphs.swap),
             semanticLabel: strings.deltaReferenceSheetTitle,
             onPressed: () => showDeltaReferenceSheet(
               context: context,
@@ -174,10 +177,10 @@ class _DeltaBodyState extends ConsumerState<_DeltaBody> {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.gutter,
-        AppSpacing.md,
-        AppSpacing.gutter,
-        AppSpacing.xxxl,
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.page,
+        AppSpacing.xxl,
       ),
       children: <Widget>[
         _Headline(delta: delta),
@@ -191,37 +194,45 @@ class _DeltaBodyState extends ConsumerState<_DeltaBody> {
             tone: RlNoticeTone.info,
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        SizedBox(
-          height: 160,
-          child: RlDeltaChart(
-            distanceM: delta.distanceM,
-            deltaMs: delta.deltaMs,
-            progress: _progress,
-            onScrub: (double at) => setState(() => _progress = at),
+        const SizedBox(height: AppSpacing.md),
+        RlCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(
+                height: 160,
+                child: RlDeltaChart(
+                  distanceM: delta.distanceM,
+                  deltaMs: delta.deltaMs,
+                  progress: _progress,
+                  onScrub: (double at) => setState(() => _progress = at),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              // The reading takes the axis label's place, so scrubbing never
+              // moves the page.
+              if (markerIndex != null && markerIndex < delta.length)
+                _Readout(delta: delta, index: markerIndex, units: units)
+              else
+                Text(
+                  strings.deltaAxisDistance,
+                  textAlign: TextAlign.end,
+                  style: context.typography.bodySmall?.copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+            ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.xs),
-          child: Text(
-            strings.deltaAxisDistance,
-            textAlign: TextAlign.end,
-            style: context.typography.labelSmall?.copyWith(
-              color: palette.inkFaint,
-            ),
-          ),
-        ),
-        if (markerIndex != null && markerIndex < delta.length) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          _Readout(delta: delta, index: markerIndex, units: units),
-        ],
         _SegmentSplits(delta: delta),
-        const SizedBox(height: AppSpacing.lg),
-        _Legend(
-          lapLabel: strings.deltaMapLegendLap,
-          referenceLabel: strings.deltaMapLegendReference,
-        ),
+        const SizedBox(height: AppSpacing.xxl),
+        SummarySectionHeader(title: strings.deltaMapTitle),
         const SizedBox(height: AppSpacing.sm),
+        _Legend(
+          lapLabel: strings.deltaLapLabel(delta.lapNumber),
+          referenceLabel: strings.deltaLapLabel(delta.reference.lapNumber),
+        ),
+        const SizedBox(height: AppSpacing.md),
         SizedBox(
           height: 280,
           child: _DeltaMap(delta: delta, markerIndex: markerIndex),
@@ -241,7 +252,10 @@ class _Headline extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final double? finalDelta = delta.finalDeltaMs;
+    // The lap times' own difference. The trace only spans the distance both
+    // laps covered, so its last point can disagree with the times below.
+    final int gapMs = delta.durationMs - delta.reference.durationMs;
+    final String magnitude = (gapMs.abs() / 1000).toStringAsFixed(3);
 
     final String against = switch (delta.reference.source) {
       DeltaSource.sessionBest => strings.deltaAgainstSessionBest,
@@ -250,47 +264,91 @@ class _Headline extends StatelessWidget {
       null => strings.deltaAgainstLap(delta.reference.lapNumber),
     };
 
-    // Rounded to hundredths before the sign is chosen, so a delta that reads
-    // "0.00" never carries an "ahead" or "behind" colour it hasn't earned.
-    final double seconds = (finalDelta ?? 0) / 1000;
-    final String magnitude = seconds.abs().toStringAsFixed(2);
-    final bool isLevel = magnitude == '0.00';
+    return RlCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // The lap number is already the header's eyebrow.
+          Text(
+            against,
+            style: context.typography.bodyMedium?.copyWith(
+              color: palette.inkMuted,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            gapMs == 0
+                ? strings.deltaLevel
+                : gapMs < 0
+                ? strings.deltaAhead(magnitude)
+                : strings.deltaBehind(magnitude),
+            style: AppTypography.numeric(
+              size: 28,
+              weight: FontWeight.w800,
+              color: gapMs == 0
+                  ? palette.ink
+                  : gapMs < 0
+                  ? palette.success
+                  : palette.danger,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _LapTimeRow(lapNumber: delta.lapNumber, durationMs: delta.durationMs),
+          _LapTimeRow(
+            lapNumber: delta.reference.lapNumber,
+            durationMs: delta.reference.durationMs,
+            last: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        // The lap number is already the header's eyebrow.
-        Text(
-          against,
-          style: context.typography.bodyMedium?.copyWith(
-            color: palette.inkMuted,
+class _LapTimeRow extends StatelessWidget {
+  const _LapTimeRow({
+    required this.lapNumber,
+    required this.durationMs,
+    this.last = false,
+  });
+
+  final int lapNumber;
+  final int durationMs;
+
+  /// The last row sits on the card's own padding rather than adding more.
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Container(
+      padding: EdgeInsets.only(
+        top: AppSpacing.md,
+        bottom: last ? 0 : AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: palette.hairline)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              context.strings.deltaLapLabel(lapNumber),
+              style: context.typography.bodyMedium?.copyWith(
+                color: palette.inkMuted,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          isLevel
-              ? strings.deltaLevel
-              : seconds < 0
-              ? strings.deltaAhead(magnitude)
-              : strings.deltaBehind(magnitude),
-          style: AppTypography.numeric(
-            size: 20,
-            color: isLevel
-                ? palette.ink
-                : seconds < 0
-                ? palette.success
-                : palette.danger,
+          Text(
+            LapTime.fromMilliseconds(durationMs).label,
+            style: AppTypography.numeric(
+              size: 17,
+              color: palette.ink,
+              weight: FontWeight.w600,
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          '${LapTime.fromMilliseconds(delta.durationMs).label} · '
-          '${LapTime.fromMilliseconds(delta.reference.durationMs).label}',
-          style: context.typography.bodySmall?.copyWith(
-            color: palette.inkFaint,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -334,7 +392,10 @@ class _SegmentSplits extends ConsumerWidget {
       color: palette.inkMuted,
     );
     Widget line(List<Widget> cells) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       child: Row(
         children: <Widget>[
           for (int i = 0; i < cells.length; i++)
@@ -354,45 +415,54 @@ class _SegmentSplits extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        RlSectionHeader(label: strings.segmentsTitle),
-        line(<Widget>[
-          const SizedBox.shrink(),
-          Text(strings.deltaLapLabel(delta.lapNumber), style: head),
-          Text(strings.deltaLapLabel(delta.reference.lapNumber), style: head),
-          Text(strings.lapPlaybackGap, style: head),
-        ]),
-        for (final (int index, LapTime lap, LapTime reference)
-            in rows) ...<Widget>[
-          Divider(height: 1, color: palette.hairline),
-          line(<Widget>[
-            Text(
-              strings.lapsSplitsSegment(index + 1),
-              style: context.typography.bodyMedium?.copyWith(
-                color: palette.inkMuted,
+        const SizedBox(height: AppSpacing.xxl),
+        SummarySectionHeader(title: strings.segmentsTitle),
+        const SizedBox(height: AppSpacing.sm),
+        RlGroup(
+          children: <Widget>[
+            line(<Widget>[
+              const SizedBox.shrink(),
+              Text(strings.deltaLapLabel(delta.lapNumber), style: head),
+              Text(
+                strings.deltaLapLabel(delta.reference.lapNumber),
+                style: head,
               ),
-            ),
-            Text(
-              lap.label,
-              style: AppTypography.numeric(size: 14, color: palette.ink),
-            ),
-            Text(
-              reference.label,
-              style: AppTypography.numeric(size: 14, color: palette.inkMuted),
-            ),
-            Text(
-              lap.deltaLabel(reference),
-              style: AppTypography.numeric(
-                size: 14,
-                // Judged on what is printed, so 0.00 never wears a colour.
-                color: switch ((lap.differenceTo(reference) / 10).round()) {
-                  0 => palette.inkMuted,
-                  < 0 => palette.success,
-                  _ => palette.danger,
-                },
-              ),
-            ),
-          ]),
-        ],
+              Text(strings.lapPlaybackGap, style: head),
+            ]),
+            for (final (int index, LapTime lap, LapTime reference) in rows)
+              line(<Widget>[
+                Text(
+                  strings.lapsSplitsSegment(index + 1),
+                  style: context.typography.bodyMedium?.copyWith(
+                    color: palette.inkMuted,
+                  ),
+                ),
+                Text(
+                  lap.label,
+                  style: AppTypography.numeric(size: 14, color: palette.ink),
+                ),
+                Text(
+                  reference.label,
+                  style: AppTypography.numeric(
+                    size: 14,
+                    color: palette.inkMuted,
+                  ),
+                ),
+                Text(
+                  lap.deltaLabel(reference),
+                  style: AppTypography.numeric(
+                    size: 14,
+                    // Judged on what is printed, so 0.00 never wears a colour.
+                    color: switch ((lap.differenceTo(reference) / 10).round()) {
+                      0 => palette.inkMuted,
+                      < 0 => palette.success,
+                      _ => palette.danger,
+                    },
+                  ),
+                ),
+              ]),
+          ],
+        ),
       ],
     );
   }
@@ -489,11 +559,11 @@ class _Swatch extends StatelessWidget {
             borderRadius: const BorderRadius.all(Radius.circular(2)),
           ),
         ),
-        const SizedBox(width: AppSpacing.xs),
+        const SizedBox(width: AppSpacing.sm),
         Text(
           label,
-          style: context.typography.labelSmall?.copyWith(
-            color: context.palette.inkFaint,
+          style: context.typography.bodySmall?.copyWith(
+            color: context.palette.inkMuted,
           ),
         ),
       ],
@@ -520,7 +590,7 @@ class _DeltaMap extends ConsumerWidget {
     if (bounds == null) return const SizedBox.shrink();
 
     return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
       child: RlMap(
         tiles: tiles,
         bounds: bounds,

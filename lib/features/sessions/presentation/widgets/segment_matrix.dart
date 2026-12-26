@@ -135,11 +135,6 @@ class _LapBar extends StatelessWidget {
                             isBest:
                                 bestBySegment[segment.segmentIndex] ==
                                 segment.durationMs,
-                            // Alternating tones separate adjacent segments
-                            // without adding a colour meaning: the delta hues
-                            // are spoken for, and a rainbow here would invent
-                            // a vocabulary nothing else in the app shares.
-                            isEven: segment.segmentIndex.isEven,
                           ),
                         ),
                     ],
@@ -166,10 +161,9 @@ class _LapBar extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.isBest, required this.isEven});
+  const _Cell({required this.isBest});
 
   final bool isBest;
-  final bool isEven;
 
   @override
   Widget build(BuildContext context) {
@@ -178,11 +172,7 @@ class _Cell extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 0.5),
       decoration: BoxDecoration(
-        color: isBest
-            ? palette.best
-            : isEven
-            ? palette.surfaceRaised
-            : palette.hairline,
+        color: isBest ? palette.best : palette.hairline,
       ),
     );
   }

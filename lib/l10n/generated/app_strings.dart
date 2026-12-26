@@ -3754,32 +3754,26 @@ abstract class AppStrings {
   /// No description provided for @deltaAhead.
   ///
   /// In en, this message translates to:
-  /// **'{delta}s ahead over the shared distance'**
+  /// **'{delta}s ahead'**
   String deltaAhead(String delta);
 
   /// No description provided for @deltaBehind.
   ///
   /// In en, this message translates to:
-  /// **'{delta}s behind over the shared distance'**
+  /// **'{delta}s behind'**
   String deltaBehind(String delta);
 
   /// No description provided for @deltaLevel.
   ///
   /// In en, this message translates to:
-  /// **'Dead level over the shared distance'**
+  /// **'Dead level'**
   String get deltaLevel;
 
-  /// No description provided for @deltaMapLegendLap.
+  /// No description provided for @deltaMapTitle.
   ///
   /// In en, this message translates to:
-  /// **'This lap'**
-  String get deltaMapLegendLap;
-
-  /// No description provided for @deltaMapLegendReference.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference'**
-  String get deltaMapLegendReference;
+  /// **'Driving lines'**
+  String get deltaMapTitle;
 
   /// No description provided for @deltaReadoutAt.
   ///

@@ -2100,22 +2100,19 @@ class AppStringsEn extends AppStrings {
 
   @override
   String deltaAhead(String delta) {
-    return '${delta}s ahead over the shared distance';
+    return '${delta}s ahead';
   }
 
   @override
   String deltaBehind(String delta) {
-    return '${delta}s behind over the shared distance';
+    return '${delta}s behind';
   }
 
   @override
-  String get deltaLevel => 'Dead level over the shared distance';
+  String get deltaLevel => 'Dead level';
 
   @override
-  String get deltaMapLegendLap => 'This lap';
-
-  @override
-  String get deltaMapLegendReference => 'Reference';
+  String get deltaMapTitle => 'Driving lines';
 
   @override
   String deltaReadoutAt(String distance) {
