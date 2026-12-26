@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_spacing.dart';
@@ -75,6 +77,23 @@ class ScoreDotChart extends StatefulWidget {
   final String? footnote;
 
   static const double plotHeight = 196;
+
+  /// The slowest of [times] the scale stretches to reach.
+  ///
+  /// One lap spent behind a safety car would otherwise flatten a season of
+  /// real ones into a line. Anything past the usual outlier fence is pinned to
+  /// the foot of the plot instead, and still reads out its own time.
+  @visibleForTesting
+  static int slowestInScale(List<int> times) {
+    final List<int> sorted = <int>[...times]..sort();
+    // Quartiles of a handful of laps say nothing about which is the odd one.
+    if (sorted.length < 8) return sorted.last;
+    final int q1 = sorted[sorted.length ~/ 4];
+    final int q3 = sorted[sorted.length * 3 ~/ 4];
+    // Floored, so near-identical laps don't push an ordinary one off.
+    final double fence = q3 + math.max((q3 - q1) * 1.5, 3000);
+    return sorted.lastWhere((int ms) => ms <= fence);
+  }
 
   @override
   State<ScoreDotChart> createState() => _ScoreDotChartState();
@@ -264,8 +283,12 @@ class _Legend extends StatelessWidget {
 /// tap handler agree on which column is which.
 class _Geometry {
   _Geometry({required this.width, required ScoreDotChart chart}) {
+    final List<int> times = <int>[
+      for (final ScoreDotPoint p in chart.points) p.milliseconds,
+    ];
     final List<double> values = <double>[
-      for (final ScoreDotPoint p in chart.points) p.milliseconds.toDouble(),
+      times.reduce(math.min).toDouble(),
+      ScoreDotChart.slowestInScale(times).toDouble(),
       if (chart.bandMs case (final double low, final double high)) ...<double>[
         low,
         high,
@@ -284,13 +307,15 @@ class _Geometry {
     final double pad = ((high - low) * 0.05).clamp(150, double.infinity);
     fastestMs = ((low - pad) / 100).floorToDouble() * 100;
     slowestMs = ((high + pad) / 100).ceilToDouble() * 100;
-    count = chart.points.length;
+    count = times.length;
+    fastestIndex = times.indexOf(times.reduce(math.min));
   }
 
   final double width;
   late final double fastestMs;
   late final double slowestMs;
   late final int count;
+  late final int fastestIndex;
 
   /// Room on the left for the time labels, below for the axis labels.
   static const double left = 44;
@@ -305,9 +330,22 @@ class _Geometry {
       ? (left + plotRight) / 2
       : left + index * (plotRight - left) / (count - 1);
 
+  /// Shrinks with the columns, so a season of sessions stays separate dots.
+  double get dotRadius => count <= 1
+      ? _maxDot
+      : ((plotRight - left) / (count - 1) * 0.45).clamp(_minDot, _maxDot);
+
+  static const double _minDot = 2;
+  static const double _maxDot = 6;
+
+  bool isOffScale(int ms) => ms > slowestMs;
+
   /// Quicker is higher: the fastest time sits at the top of the plot.
   double y(double ms) =>
       top + (ms - fastestMs) / (slowestMs - fastestMs) * (bottom - 12 - top);
+
+  /// Where a point is drawn: on the scale, or pinned to its foot.
+  double pointY(int ms) => y(math.min(ms.toDouble(), slowestMs));
 
   int nearest(double dx) {
     int best = 0;
@@ -346,7 +384,9 @@ class _DotPainter extends CustomPainter {
   final TextStyle overlayStyle;
   final TextDirection textDirection;
 
-  static const double _dot = 6;
+  /// The quickest dot is the one every legend names, so it stays findable
+  /// however small its neighbours get.
+  static const double _minFastestDot = 4;
 
   /// An axis extent to the tenth — "1:44.8". The axis is a scale, not a lap,
   /// so it reads coarser than the times plotted on it.
@@ -445,7 +485,7 @@ class _DotPainter extends CustomPainter {
     final ScoreDotPoint chosen = chart.points[selected];
     final Offset chosenAt = Offset(
       g.x(selected),
-      g.y(chosen.milliseconds.toDouble()),
+      g.pointY(chosen.milliseconds),
     );
     canvas.drawLine(
       chosenAt,
@@ -455,17 +495,15 @@ class _DotPainter extends CustomPainter {
         ..strokeWidth = 1.5,
     );
 
+    final double radius = g.dotRadius;
     for (int i = 0; i < chart.points.length; i++) {
-      final ScoreDotPoint p = chart.points[i];
-      canvas.drawCircle(
-        Offset(g.x(i), g.y(p.milliseconds.toDouble())),
-        _dot,
-        Paint()..color = p.color,
-      );
+      if (i != g.fastestIndex) _point(canvas, i, radius);
     }
+    // Last, so a neighbour can't cover it.
+    _point(canvas, g.fastestIndex, math.max(radius, _minFastestDot));
     canvas.drawCircle(
       chosenAt,
-      _dot + 5,
+      radius + 5,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
@@ -513,6 +551,30 @@ class _DotPainter extends CustomPainter {
         center: true,
       );
     }
+  }
+
+  /// A dot, or an arrow pointing off the foot of the plot for a time slower
+  /// than the scale reaches.
+  void _point(Canvas canvas, int index, double radius) {
+    final ScoreDotPoint point = chart.points[index];
+    final Offset at = Offset(
+      geometry.x(index),
+      geometry.pointY(point.milliseconds),
+    );
+    final Paint paint = Paint()..color = point.color;
+    if (!geometry.isOffScale(point.milliseconds)) {
+      canvas.drawCircle(at, radius, paint);
+      return;
+    }
+    const double arrow = 5;
+    canvas.drawPath(
+      Path()
+        ..moveTo(at.dx - arrow, at.dy - arrow)
+        ..lineTo(at.dx + arrow, at.dy - arrow)
+        ..lineTo(at.dx, at.dy + arrow)
+        ..close(),
+      paint,
+    );
   }
 
   void _dashed(
