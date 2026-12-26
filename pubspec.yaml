@@ -34,7 +34,7 @@ dependencies:
 
   # Local database. Confined to lib/services/database/drift — nothing else
   # imports it. drift_flutter bundles the native sqlite3 libraries.
-  drift: ^2.31.0
+  drift: ^2.36.0
   drift_flutter: ^0.3.1
 
   # Device position. Confined to lib/services/location — nothing else imports it.
