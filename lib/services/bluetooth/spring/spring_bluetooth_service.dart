@@ -230,7 +230,9 @@ class SpringBluetoothService implements BluetoothService {
       _advertisedNames[hardwareId] = device.name;
       await _adopt(hardwareId, connection, device.type);
       _platformIds[hardwareId] = device.platformId;
-      _links.remove(device.platformId);
+      // An adapter's two ids are the same on iOS, where removing this entry
+      // would erase the link [_adopt] just reported.
+      if (device.platformId != hardwareId) _links.remove(device.platformId);
       _publish();
 
       return Ok<VerifiedDevice>(
