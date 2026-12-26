@@ -12,11 +12,11 @@ import '../../../services/api/models/api_session.dart';
 import '../../../services/api/sessions_api.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
-import '../../../services/database/session_store.dart';
 import '../../../services/database/stored_session.dart';
 import '../../lap_timer/application/recording_upload_controller.dart';
 import '../../tracks/application/track_config_names.dart';
 import 'lap_analysis.dart';
+import 'saved_session_data.dart';
 import 'session_filters.dart';
 import 'session_listing.dart';
 
@@ -349,30 +349,14 @@ sessionSummaryFetchProvider = AsyncNotifierProvider.autoDispose
       name: 'sessionSummaryFetch',
     );
 
-/// This session's laps, local first. Laps are deliberately not part of the
-/// background sync (`SessionSyncController` fetches sessions and summaries
-/// only) — fetching every session's laps on every sync would be pure waste
-/// for sessions nobody ever opens, so the fetch happens here instead, the
-/// first time a session's laps are actually needed.
-final AutoDisposeFutureProviderFamily<List<StoredLap>, String>
-sessionLapsProvider = FutureProvider.autoDispose
-    .family<List<StoredLap>, String>((Ref ref, String sessionId) async {
-      final SessionStore store = ref.watch(sessionStoreProvider);
-      final List<StoredLap> cached = await store.lapsFor(sessionId);
-      if (cached.isNotEmpty) return cached;
-
-      final Result<List<ApiLap>> result = await ref
-          .watch(sessionsApiProvider)
-          .laps(sessionId);
-      switch (result) {
-        case Ok<List<ApiLap>>(:final List<ApiLap> value):
-          if (value.isEmpty) return const <StoredLap>[];
-          await store.upsertLaps(sessionId, value);
-          return store.lapsFor(sessionId);
-        case Err<List<ApiLap>>(:final AppFailure failure):
-          throw failure;
-      }
-    }, name: 'sessionLaps');
+/// This session's laps. Fetched the first time a session is opened rather than
+/// by the background sync, which would be waste for sessions nobody opens.
+final AutoDisposeStreamProviderFamily<List<StoredLap>, String>
+sessionLapsProvider = StreamProvider.autoDispose
+    .family<List<StoredLap>, String>(
+      (Ref ref, String sessionId) => watchSaved(ref, sessionId, lapsPiece),
+      name: 'sessionLaps',
+    );
 
 /// The optimal lap, the one figure every screen shows.
 ///
@@ -399,45 +383,33 @@ final AutoDisposeProviderFamily<LapTime?, String> sessionOptimalLapProvider =
       return optimal;
     }, name: 'sessionOptimalLap');
 
-/// One lap's telemetry, local first — the only place a whole lap's samples
-/// are ever fetched, and only for the one lap actually being played back.
+/// A whole session's telemetry, about ten samples a second. What every
+/// playback, map and sector figure is drawn from.
+final AutoDisposeStreamProviderFamily<List<StoredSample>, String>
+sessionTelemetryProvider = StreamProvider.autoDispose
+    .family<List<StoredSample>, String>(
+      (Ref ref, String sessionId) => watchSaved(ref, sessionId, telemetryPiece),
+      name: 'sessionTelemetry',
+    );
+
+/// One lap's share of it.
 final AutoDisposeFutureProviderFamily<List<StoredSample>, LapKey>
 sessionLapSamplesProvider = FutureProvider.autoDispose
     .family<List<StoredSample>, LapKey>((Ref ref, LapKey key) async {
-      final SessionStore store = ref.watch(sessionStoreProvider);
-      final List<StoredSample> cached = await store.samplesFor(
-        key.sessionId,
-        key.lapNumber,
+      final List<StoredSample> samples = await ref.watch(
+        sessionTelemetryProvider(key.sessionId).future,
       );
-      // Exactly one page is a lap an older build cut short, so refetch it.
-      if (cached.isNotEmpty && cached.length != SessionsApi.samplePageSize) {
-        return cached;
-      }
-
-      final Result<List<ApiTelemetrySample>> result = await ref
-          .watch(sessionsApiProvider)
-          .allSamples(key.sessionId, lap: key.lapNumber);
-      switch (result) {
-        case Ok<List<ApiTelemetrySample>>(
-          :final List<ApiTelemetrySample> value,
-        ):
-          if (value.isEmpty) return const <StoredSample>[];
-          await store.upsertSamples(key.sessionId, key.lapNumber, value);
-          return store.samplesFor(key.sessionId, key.lapNumber);
-        case Err<List<ApiTelemetrySample>>(:final AppFailure failure):
-          throw failure;
-      }
+      return <StoredSample>[
+        for (final StoredSample sample in samples)
+          if (sample.lapNumber == key.lapNumber) sample,
+      ];
     }, name: 'sessionLapSamples');
 
-/// The mini-sector colouring for one lap's playback, derived from whatever
-/// *other* laps already have samples cached — never a fetch beyond the one [sessionLapSamplesProvider] already
-/// makes for the lap being played. A lap opened for the first time in a
-/// session with no other playback history simply reads as neutral
-/// everywhere; there is nothing dishonest to show instead.
+/// The mini-sector colouring for one lap's playback, against every other timed
+/// lap of the session.
 final AutoDisposeFutureProviderFamily<LapPlaybackAnalysis, LapKey>
 lapPlaybackAnalysisProvider = FutureProvider.autoDispose
     .family<LapPlaybackAnalysis, LapKey>((Ref ref, LapKey key) async {
-      final SessionStore store = ref.watch(sessionStoreProvider);
       final List<StoredSample> currentSamples = await ref.watch(
         sessionLapSamplesProvider(key).future,
       );
@@ -453,9 +425,11 @@ lapPlaybackAnalysisProvider = FutureProvider.autoDispose
         if (lap.lapNumber == key.lapNumber || lap.isOutLap || !lap.isClosed) {
           continue;
         }
-        final List<StoredSample> samples = await store.samplesFor(
-          key.sessionId,
-          lap.lapNumber,
+        final List<StoredSample> samples = await ref.watch(
+          sessionLapSamplesProvider((
+            sessionId: key.sessionId,
+            lapNumber: lap.lapNumber,
+          )).future,
         );
         if (samples.isEmpty) continue;
         others.add(LapAnalysis.miniSectorsFor(samples));

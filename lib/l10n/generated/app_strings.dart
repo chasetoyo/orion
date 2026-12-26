@@ -1294,8 +1294,8 @@ abstract class AppStrings {
   /// No description provided for @analysisLoading.
   ///
   /// In en, this message translates to:
-  /// **'Reading {count} points…'**
-  String analysisLoading(int count);
+  /// **'Reading the session…'**
+  String get analysisLoading;
 
   /// No description provided for @analysisEmptyTitle.
   ///

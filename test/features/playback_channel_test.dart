@@ -21,7 +21,6 @@ StoredSample sampleAt(
     accelY: accelY,
     accelZ: accelZ,
     obd: obd,
-    obdUpdate: obd != null,
     gpsUpdate: gpsUpdate,
   );
 }

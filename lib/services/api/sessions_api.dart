@@ -14,6 +14,10 @@ import 'models/import_result.dart';
 import 'models/json.dart';
 import 'models/session_analysis.dart';
 
+/// Handed the decoded JSON of an answer that parsed, for a caller that saves
+/// it.
+typedef BodySink = void Function(Object? body);
+
 /// Typed access to recorded sessions, laps and telemetry.
 class SessionsApi {
   const SessionsApi(this._http);
@@ -177,18 +181,53 @@ class SessionsApi {
     );
   }
 
-  Future<Result<List<ApiLap>>> laps(String sessionId) {
+  Future<Result<List<ApiLap>>> laps(String sessionId, {BodySink? onBody}) {
     return _http.get<List<ApiLap>>(
       ApiEndpoints.sessionLaps(sessionId),
       timeout: ApiTimeouts.bulk,
-      decode: Decode.list<ApiLap>(ApiLap.fromJson),
+      decode: _tee(Decode.list<ApiLap>(ApiLap.fromJson), onBody),
     );
   }
 
+  /// The whole session's telemetry in one compact answer, thinned to about ten
+  /// samples a second: one array per field, as `SampleColumnsResponse`.
+  ///
+  /// What the app plays back and keeps. [allSamples] stays for the export,
+  /// which wants every sample as recorded.
+  Future<Result<Map<String, Object?>>> telemetry(
+    String sessionId, {
+    BodySink? onBody,
+  }) {
+    return _http.get<Map<String, Object?>>(
+      ApiEndpoints.sessionSamples(sessionId),
+      query: const <String, Object?>{'format': 'columns', 'hz': 10},
+      timeout: ApiTimeouts.bulk,
+      decode: _tee(
+        Decode.object<Map<String, Object?>>((Map<String, Object?> json) {
+          // A Perseus from before the format answers with a page of rows.
+          if (json['elapsed_s'] is! List<Object?>) {
+            throw const FormatException('Expected telemetry as columns');
+          }
+          return json;
+        }),
+        onBody,
+      ),
+    );
+  }
+
+  static ResponseDecoder<T> _tee<T>(
+    ResponseDecoder<T> decode,
+    BodySink? onBody,
+  ) => (Object? body) {
+    final T value = decode(body);
+    onBody?.call(body);
+    return value;
+  };
+
   /// `GET /api/v1/sessions/{id}/samples`.
   ///
-  /// [lap] scopes the fetch to one lap's samples via `?lap=N` — the normal
-  /// case, since nothing should ever pull a whole session's samples eagerly.
+  /// Every sample as recorded, a page at a time, for the export. Screens read
+  /// [telemetry]. [lap] narrows it to one lap.
   Future<Result<List<ApiTelemetrySample>>> samples(
     String sessionId, {
     int? lap,
@@ -261,27 +300,39 @@ class SessionsApi {
   /// answers `200` with an empty list and no source, which is *"not available
   /// at this track"* and is modelled as a successful, empty
   /// [ApiSessionOpportunities] rather than as an error.
-  Future<Result<ApiSessionOpportunities>> opportunities(String sessionId) {
+  Future<Result<ApiSessionOpportunities>> opportunities(
+    String sessionId, {
+    BodySink? onBody,
+  }) {
     return _analysis<ApiSessionOpportunities>(
       ApiEndpoints.sessionOpportunities(sessionId),
       Decode.object<ApiSessionOpportunities>(ApiSessionOpportunities.fromJson),
+      onBody: onBody,
     );
   }
 
   /// `GET /api/v1/sessions/{id}/segments` — the lap × segment matrix.
-  Future<Result<ApiSessionSegments>> segments(String sessionId) {
+  Future<Result<ApiSessionSegments>> segments(
+    String sessionId, {
+    BodySink? onBody,
+  }) {
     return _analysis<ApiSessionSegments>(
       ApiEndpoints.sessionSegments(sessionId),
       Decode.object<ApiSessionSegments>(ApiSessionSegments.fromJson),
+      onBody: onBody,
     );
   }
 
   /// `GET /api/v1/sessions/{id}/corners` — the lap × corner matrix and the
   /// per-corner ranking, ordered by speed left on the table.
-  Future<Result<ApiSessionCorners>> corners(String sessionId) {
+  Future<Result<ApiSessionCorners>> corners(
+    String sessionId, {
+    BodySink? onBody,
+  }) {
     return _analysis<ApiSessionCorners>(
       ApiEndpoints.sessionCorners(sessionId),
       Decode.object<ApiSessionCorners>(ApiSessionCorners.fromJson),
+      onBody: onBody,
     );
   }
 
@@ -304,6 +355,7 @@ class SessionsApi {
     DeltaSource? reference,
     int? referenceLap,
     int? points,
+    BodySink? onBody,
   }) {
     assert(
       reference == null || referenceLap == null,
@@ -317,6 +369,7 @@ class SessionsApi {
     return _analysis<ApiSessionDelta>(
       ApiEndpoints.sessionDelta(sessionId),
       Decode.object<ApiSessionDelta>(ApiSessionDelta.fromJson),
+      onBody: onBody,
       query: <String, Object?>{
         'lap': lap,
         'reference': referenceLap?.toString() ?? reference?.apiValue,
@@ -326,10 +379,11 @@ class SessionsApi {
   }
 
   /// `GET /api/v1/sessions/{id}/analysis/gg` — the friction circle.
-  Future<Result<ApiSessionGg>> gg(String sessionId) {
+  Future<Result<ApiSessionGg>> gg(String sessionId, {BodySink? onBody}) {
     return _analysis<ApiSessionGg>(
       ApiEndpoints.sessionGg(sessionId),
       Decode.object<ApiSessionGg>(ApiSessionGg.fromJson),
+      onBody: onBody,
     );
   }
 
@@ -343,35 +397,14 @@ class SessionsApi {
     TraceChannel channel = TraceChannel.speed,
     int? lap,
     int? points,
+    BodySink? onBody,
   }) {
     return _analysis<ApiSessionTrace>(
       ApiEndpoints.sessionTrace(sessionId),
       Decode.object<ApiSessionTrace>(ApiSessionTrace.fromJson),
+      onBody: onBody,
       query: <String, Object?>{
         'channel': channel.apiValue,
-        'lap': lap,
-        'points': points,
-      },
-    );
-  }
-
-  /// The same endpoint's `channels=` form: up to four channels on one set of
-  /// positions, so a replay makes one request for every lane and the map.
-  ///
-  /// Ids are the server's (`speed`, `lat_g`, `obd:Engine RPM`). A channel the
-  /// session never recorded is a 400, so ask only for what its summary's
-  /// `trace_channels` lists.
-  Future<Result<ApiMultiTrace>> multiTrace(
-    String sessionId, {
-    required List<String> channels,
-    int? lap,
-    int? points,
-  }) {
-    return _analysis<ApiMultiTrace>(
-      ApiEndpoints.sessionTrace(sessionId),
-      Decode.object<ApiMultiTrace>(ApiMultiTrace.fromJson),
-      query: <String, Object?>{
-        'channels': channels.join(','),
         'lap': lap,
         'points': points,
       },
@@ -387,10 +420,12 @@ class SessionsApi {
   Future<Result<ApiProgress>> progress({
     required String trackConfigId,
     String? vehicleId,
+    BodySink? onBody,
   }) {
     return _analysis<ApiProgress>(
       ApiEndpoints.myProgress,
       Decode.object<ApiProgress>(ApiProgress.fromJson),
+      onBody: onBody,
       query: <String, Object?>{
         'track_config_id': trackConfigId,
         'vehicle_id': vehicleId,
@@ -413,12 +448,13 @@ class SessionsApi {
     String path,
     ResponseDecoder<T> decode, {
     Map<String, Object?>? query,
+    BodySink? onBody,
   }) async {
     final Result<T> result = await _http.get<T>(
       path,
       query: query,
       timeout: ApiTimeouts.bulk,
-      decode: decode,
+      decode: _tee(decode, onBody),
     );
 
     return switch (result) {

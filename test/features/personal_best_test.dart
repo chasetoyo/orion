@@ -12,6 +12,7 @@ import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
 
 import '../support/fake_session_store.dart';
+import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -90,12 +91,18 @@ void main() {
       const String fastSessionId = 'session-fast';
 
       await store.upsertSessions(<ApiSession>[
-        ApiSession.fromJson(sessionJson(id: slowSessionId)),
         ApiSession.fromJson(
-          sessionJson(id: fastSessionId, isPersonalBest: true),
+          sessionJson(id: slowSessionId, summaryStatus: 'ready'),
+        ),
+        ApiSession.fromJson(
+          sessionJson(
+            id: fastSessionId,
+            summaryStatus: 'ready',
+            isPersonalBest: true,
+          ),
         ),
       ]);
-      await store.upsertLaps(slowSessionId, <ApiLap>[
+      await store.seedLaps(slowSessionId, <ApiLap>[
         ApiLap.fromJson(
           lapJsonFor(sessionId: slowSessionId, lapNumber: 0, id: 'slow-out'),
         ),
@@ -108,7 +115,7 @@ void main() {
           ),
         ),
       ]);
-      await store.upsertLaps(fastSessionId, <ApiLap>[
+      await store.seedLaps(fastSessionId, <ApiLap>[
         ApiLap.fromJson(
           lapJsonFor(sessionId: fastSessionId, lapNumber: 0, id: 'fast-out'),
         ),
@@ -135,9 +142,11 @@ void main() {
     'the out-lap and an unclosed lap are never the reference, however fast',
     () async {
       await store.upsertSessions(<ApiSession>[
-        ApiSession.fromJson(sessionJson(isPersonalBest: true)),
+        ApiSession.fromJson(
+          sessionJson(summaryStatus: 'ready', isPersonalBest: true),
+        ),
       ]);
-      await store.upsertLaps(sessionId, <ApiLap>[
+      await store.seedLaps(sessionId, <ApiLap>[
         // The out-lap has no duration at all in practice; giving it one here
         // still must not win — lap 0 is excluded by number, not by nullness.
         ApiLap.fromJson(lapJson(lapNumber: 0, id: 'out', durationMs: 1000)),
@@ -166,15 +175,17 @@ void main() {
     'builds a LapTrace from elapsedS, anchored to the lap\'s first sample',
     () async {
       await store.upsertSessions(<ApiSession>[
-        ApiSession.fromJson(sessionJson(isPersonalBest: true)),
+        ApiSession.fromJson(
+          sessionJson(summaryStatus: 'ready', isPersonalBest: true),
+        ),
       ]);
-      await store.upsertLaps(sessionId, <ApiLap>[
+      await store.seedLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 3100)),
       ]);
       // Session-relative elapsedS, exactly as the server sends it. The lap's
       // own first stored sample becomes the trace's zero — some way into the
       // session, never actually zero itself.
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+      await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
         ApiTelemetrySample.fromJson(pointJson(step: 0, elapsedS: 40.1)),
         ApiTelemetrySample.fromJson(pointJson(step: 10, elapsedS: 41.1)),
         ApiTelemetrySample.fromJson(pointJson(step: 20, elapsedS: 42.1)),
@@ -198,9 +209,11 @@ void main() {
 
   test('null when nothing has samples cached for the best lap', () async {
     await store.upsertSessions(<ApiSession>[
-      ApiSession.fromJson(sessionJson(isPersonalBest: true)),
+      ApiSession.fromJson(
+        sessionJson(summaryStatus: 'ready', isPersonalBest: true),
+      ),
     ]);
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 85000)),
     ]);
 
@@ -208,7 +221,7 @@ void main() {
     // fetch — which comes back genuinely empty, same as a lap Perseus never
     // received telemetry for.
     final ProviderContainer container = containerFor(<Object?>[
-      const <String, Object?>{'samples': <Object?>[]},
+      const <String, Object?>{'elapsed_s': <Object?>[]},
     ]);
     final LapTrace? trace = await container.read(
       personalBestReferenceProvider(trackConfigId).future,

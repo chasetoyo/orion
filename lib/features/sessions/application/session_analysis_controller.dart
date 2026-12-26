@@ -2,17 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
-import '../../../core/result/result.dart';
 import '../../../core/storage/key_value_store.dart';
 import '../../../core/storage/storage_providers.dart';
-import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/track_geometry.dart';
-import '../../../services/api/sessions_api.dart';
 import '../../../services/database/database_providers.dart';
 import '../../../services/database/session_store.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/database/stored_track.dart';
 import '../../../services/database/track_store.dart';
+import 'saved_session_data.dart';
 import 'sector_analysis.dart';
 
 /// Which lap the analysis measures against, per session.
@@ -36,17 +34,16 @@ final AutoDisposeProviderFamily<int?, String> analysisReferenceLapProvider =
 class SessionAnalysisState {
   const SessionAnalysisState({
     this.isLoading = false,
-    this.samplesFetched = 0,
+    this.hasRun = false,
     this.analysis,
     this.failure,
   });
 
   final bool isLoading;
 
-  /// Samples pulled so far. A full session is tens of thousands of rows over
-  /// a paddock connection, and a screen that sits blank for thirty seconds
-  /// reads as broken — the same reasoning as the export progress line.
-  final int samplesFetched;
+  /// Finished without a failure, so an absent [analysis] means the session
+  /// holds nothing to analyse.
+  final bool hasRun;
 
   final SessionAnalysis? analysis;
   final AppFailure? failure;
@@ -56,29 +53,17 @@ class SessionAnalysisState {
       identical(this, other) ||
       other is SessionAnalysisState &&
           other.isLoading == isLoading &&
-          other.samplesFetched == samplesFetched &&
+          other.hasRun == hasRun &&
           other.analysis == analysis &&
           other.failure == failure;
 
   @override
-  int get hashCode => Object.hash(isLoading, samplesFetched, analysis, failure);
+  int get hashCode => Object.hash(isLoading, hasRun, analysis, failure);
 }
 
-/// Runs the per-sector analysis for one session.
-///
-/// Server-sourced, like the export: a session recorded on another phone, or
-/// one whose local copy was reaped after upload, still has to be analysable,
-/// and Perseus is the only place that always holds the whole thing. The
-/// fetched samples are written into the local cache on the way through, so a
-/// lap opened in playback afterwards is already there.
-///
-/// Deliberately not automatic. Pulling a whole session's samples is the exact
-/// eager fetch the sample endpoint is designed to avoid, so it happens when a
-/// driver asks for the analysis and not before.
+/// Runs the per-sector analysis for one session, on its saved telemetry.
 class SessionAnalysisController
     extends AutoDisposeFamilyAsyncNotifier<SessionAnalysisState, String> {
-  SessionsApi get _api => ref.read(sessionsApiProvider);
-
   SessionStore get _sessions => ref.read(sessionStoreProvider);
 
   TrackStore get _tracks => ref.read(trackStoreProvider);
@@ -103,43 +88,36 @@ class SessionAnalysisController
     await run();
   }
 
-  /// Fetches, measures and scores. Overlapping calls are ignored.
+  /// Measures and scores. Overlapping calls are ignored.
   Future<void> run() async {
     if (state.valueOrNull?.isLoading ?? false) return;
     state = const AsyncValue<SessionAnalysisState>.data(
       SessionAnalysisState(isLoading: true),
     );
 
-    final Result<List<ApiTelemetrySample>> fetched = await _api.allSamples(
-      arg,
-      onProgress: (int count) {
-        state = AsyncValue<SessionAnalysisState>.data(
-          SessionAnalysisState(isLoading: true, samplesFetched: count),
-        );
-      },
-    );
-
-    switch (fetched) {
-      case Err<List<ApiTelemetrySample>>(:final AppFailure failure):
-        state = AsyncValue<SessionAnalysisState>.data(
-          SessionAnalysisState(failure: failure),
-        );
-      case Ok<List<ApiTelemetrySample>>(:final List<ApiTelemetrySample> value):
-        state = AsyncValue<SessionAnalysisState>.data(
-          SessionAnalysisState(analysis: await _analyse(value)),
-        );
+    try {
+      final List<StoredSample> samples = await ref
+          .read(savedSessionDataProvider)
+          .watch(arg, telemetryPiece)
+          .first;
+      state = AsyncValue<SessionAnalysisState>.data(
+        SessionAnalysisState(hasRun: true, analysis: await _analyse(samples)),
+      );
+    } on AppFailure catch (failure) {
+      state = AsyncValue<SessionAnalysisState>.data(
+        SessionAnalysisState(failure: failure),
+      );
     }
   }
 
-  Future<SessionAnalysis?> _analyse(List<ApiTelemetrySample> samples) async {
-    final Map<int, List<ApiTelemetrySample>> byLap =
-        <int, List<ApiTelemetrySample>>{};
-    for (final ApiTelemetrySample sample in samples) {
+  Future<SessionAnalysis?> _analyse(List<StoredSample> samples) async {
+    final Map<int, List<StoredSample>> byLap = <int, List<StoredSample>>{};
+    for (final StoredSample sample in samples) {
       final int? lapNumber = sample.lapNumber;
       // Lap zero is the out-lap and a null lap belongs to no lap at all;
       // neither is a timed effort, so neither can be coached.
       if (lapNumber == null || lapNumber <= 0) continue;
-      byLap.putIfAbsent(lapNumber, () => <ApiTelemetrySample>[]).add(sample);
+      byLap.putIfAbsent(lapNumber, () => <StoredSample>[]).add(sample);
     }
     if (byLap.isEmpty) return null;
 
@@ -148,15 +126,8 @@ class SessionAnalysisController
     final Map<int, List<SectorPass>> passesByLap = <int, List<SectorPass>>{};
     final List<int> lapNumbers = byLap.keys.toList()..sort();
     for (final int lapNumber in lapNumbers) {
-      // Through the cache rather than a private mapper: one conversion from
-      // the wire shape, and the samples are warm for playback afterwards.
-      await _sessions.upsertSamples(arg, lapNumber, byLap[lapNumber]!);
-      final List<StoredSample> stored = await _sessions.samplesFor(
-        arg,
-        lapNumber,
-      );
       final List<SectorPass> passes = SectorAnalysis.measureLap(
-        samples: stored,
+        samples: byLap[lapNumber]!,
         splitLines: splitLines,
         lapNumber: lapNumber,
       );

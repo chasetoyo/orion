@@ -27,6 +27,7 @@ import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../application/drive_trace.dart';
 import '../application/lap_analysis.dart';
+import '../application/saved_session_data.dart';
 import '../application/session_export_controller.dart';
 import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
@@ -69,7 +70,15 @@ class SessionSummaryScreen extends ConsumerWidget {
       sessionByIdProvider(sessionId),
     );
     final StoredSession? value = session.valueOrNull;
-    final AsyncValue<StoredSession?> combined = fetchFailure != null
+    ref.watch(sessionDownloadProvider(sessionId));
+
+    // A saved analysis is worth more than an error, even when the server has a
+    // newer one. A session that is gone is the exception.
+    final bool saved =
+        (value?.summary?.isDetailed ?? false) ||
+        (value?.summary?.isOutdated ?? false);
+    final AsyncValue<StoredSession?> combined =
+        fetchFailure != null && (!saved || fetchFailure is NotFoundFailure)
         ? AsyncError<StoredSession?>(fetchFailure, StackTrace.current)
         : session;
 
@@ -77,8 +86,7 @@ class SessionSummaryScreen extends ConsumerWidget {
     // usually attached already, and it is not the one this screen renders.
     // Drawing a scorecard from it would flash blank sub-scores before the real
     // thing lands.
-    final bool awaitingDetail =
-        fetch.isLoading && !(value?.summary?.isDetailed ?? false);
+    final bool awaitingDetail = fetch.isLoading && !saved;
 
     return RlScaffold(
       body: switch (combined) {

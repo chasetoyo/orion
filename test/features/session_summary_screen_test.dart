@@ -21,6 +21,7 @@ import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
 
 import '../support/fake_session_store.dart';
+import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -472,7 +473,7 @@ void main() {
   testWidgets('the lap chart gives the fastest lap the longest bar', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 0, id: 'lap-0', durationMs: 120000, quality: 'out'),
       ),
@@ -522,7 +523,7 @@ void main() {
   testWidgets('the lap chart starts at lap 1 and stops after ten', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       for (int n = 0; n <= 20; n++)
         ApiLap.fromJson(
           lapJson(
@@ -565,7 +566,7 @@ void main() {
   testWidgets('a long lap time or number stays on one line in the lap chart', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(
           lapNumber: 100,
@@ -593,7 +594,7 @@ void main() {
   testWidgets('a zero-time last lap is neither best nor a reference', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 1, id: 'l1', durationMs: 122300, quality: 'clean'),
       ),
@@ -623,7 +624,7 @@ void main() {
   testWidgets('the fastest lap is green and the slowest is red', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
       ),
@@ -669,7 +670,7 @@ void main() {
         ),
       ),
     );
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
       ),
@@ -694,7 +695,7 @@ void main() {
   testWidgets('out, in and best laps show a muted dash, never a red gap', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 0, id: 'l0', durationMs: 243030, quality: 'out'),
       ),
@@ -738,7 +739,7 @@ void main() {
   testWidgets('tapping a closed lap pushes lap playback', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
       ),
@@ -756,7 +757,7 @@ void main() {
   testWidgets('an unclosed lap is shown but is not tappable', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 1, id: 'lap-1', quality: 'clean'),
       ), // no duration
@@ -774,7 +775,7 @@ void main() {
   testWidgets('a non-clean lap is set apart and explains itself on tap', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(
         lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
       ),
@@ -808,7 +809,7 @@ void main() {
   ) async {
     // A session recorded before the classifier existed: Perseus omits the
     // column entirely, and "not yet judged" must not launder into "good".
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412)),
     ]);
 

@@ -13,8 +13,9 @@ part 'app_database.g.dart';
 /// It holds two kinds of table, and they are governed by opposite rules:
 ///
 /// * **Cache** — [TrackRows], [TrackConfigRows], [SessionRows],
-///   [SessionSummaryRows], [LapRows], [SampleRows]. Copies of server-owned
-///   rows, all re-fetchable. Dropping them costs one re-sync.
+///   [SessionSummaryRows], [SavedResponseRows]. Copies of server-owned data,
+///   all re-fetchable, but only with a signal: dropping them on an app update
+///   empties the app for a driver at a track without one.
 /// * **Locally authored** — [RecordedSessionRows], [RecordedLapRows],
 ///   [RecordedSampleRows]. A session recorded at a track and not yet uploaded
 ///   exists *only* here. Dropping them destroys a drive that cannot be
@@ -22,17 +23,16 @@ part 'app_database.g.dart';
 ///
 /// Schema v2 and earlier were cache-only, and `onUpgrade` was allowed to drop
 /// and rebuild everything. Schema v3 introduced the recording tables and ended
-/// that: the migration below now names the cache tables it drops rather than
-/// rebuilding wholesale, so every future version bump is safe for user data by
-/// construction rather than by remembering.
+/// that. From v24 the caches are kept across upgrades too, since opened
+/// sessions are meant to work offline: a new column needs its own `addColumn`
+/// step, on any table.
 @DriftDatabase(
   tables: <Type>[
     TrackRows,
     TrackConfigRows,
     SessionRows,
     SessionSummaryRows,
-    LapRows,
-    SampleRows,
+    SavedResponseRows,
     RecordedSessionRows,
     RecordedLapRows,
     RecordedSampleRows,
@@ -49,35 +49,37 @@ class AppDatabase extends _$AppDatabase {
   static const String _databaseName = 'orion';
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) => m.createAll(),
     onUpgrade: (Migrator m, int from, int to) async {
-      // Rebuild the caches. Cheap, and it means a column added to any synced
-      // table needs no bespoke migration step — the next sync refills it.
-      await m.drop(sampleSessionLapIdx);
-      await m.drop(sampleRows);
-      await m.drop(lapRows);
-      await m.drop(sessionSummaryRows);
-      await m.drop(sessionRows);
-      await m.drop(trackConfigRows);
-      await m.drop(trackRows);
+      // Until v23 every upgrade rebuilt the caches, so a file older than that
+      // may hold any past shape of them. Newer files keep theirs.
+      if (from < 23) {
+        await m.drop(sessionSummaryRows);
+        await m.drop(sessionRows);
+        await m.drop(trackConfigRows);
+        await m.drop(trackRows);
 
-      // Recreated one by one rather than with `createAll()`. `createAll` walks
-      // every schema entity including the recording tables' index, and
-      // `CREATE INDEX` has no "if not exists" here — so once a table survives
-      // a migration instead of being dropped, `createAll` throws on open and
-      // bricks the app. Naming what is recreated is what makes the two halves
-      // of this database independent.
-      await m.createTable(trackRows);
-      await m.createTable(trackConfigRows);
-      await m.createTable(sessionRows);
-      await m.createTable(sessionSummaryRows);
-      await m.createTable(lapRows);
-      await m.createTable(sampleRows);
-      await m.create(sampleSessionLapIdx);
+        // Recreated one by one rather than with `createAll()`. `createAll`
+        // walks every schema entity including the recording tables' index, and
+        // `CREATE INDEX` has no "if not exists" here — so once a table
+        // survives a migration instead of being dropped, `createAll` throws on
+        // open and bricks the app.
+        await m.createTable(trackRows);
+        await m.createTable(trackConfigRows);
+        await m.createTable(sessionRows);
+        await m.createTable(sessionSummaryRows);
+      }
+
+      // v24 keeps laps and telemetry as saved responses instead of rows.
+      if (from < 24) {
+        await customStatement('DROP TABLE IF EXISTS sample_rows');
+        await customStatement('DROP TABLE IF EXISTS lap_rows');
+        await m.createTable(savedResponseRows);
+      }
 
       // The recording tables arrive here only for a device coming from a
       // schema that predates them. On any later hop they already exist, hold

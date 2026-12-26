@@ -64,19 +64,11 @@ personalBestLapLocationProvider = FutureProvider.autoDispose
     }, name: 'personalBestLapLocation');
 
 /// The all-time best lap, as a distance-indexed [LapTrace] the live delta can
-/// be measured against — built from **only that one lap's** samples, never a
-/// whole session's worth.
+/// be measured against.
 ///
-/// Rebased on `elapsedS`, not on [StoredSample.recordedAt] or
-/// [StoredLap.startedAt]: both are `DateTime` columns, and drift's default
-/// column type stores those as whole-second epoch integers — a wall clock
-/// reconstructed from local storage is only ever accurate to the nearest
-/// second, which would make a delta meant to read to a hundredth of one
-/// worthless. `elapsedS` is a plain double and survives the round trip
-/// exactly, so the reference is built from that instead, anchored to the
-/// lap's own first stored sample — the same "first point isn't exactly zero"
-/// shape [LapTrace] already has for a live lap, just measured from the first
-/// fix on disk rather than from the crossing itself.
+/// Timed on `elapsedS` from the lap's own first saved sample, not from
+/// [StoredLap.startedAt]: the same "first point isn't exactly zero" shape
+/// [LapTrace] already has for a live lap.
 final AutoDisposeFutureProviderFamily<LapTrace?, String>
 personalBestReferenceProvider = FutureProvider.autoDispose
     .family<LapTrace?, String>((Ref ref, String configId) async {

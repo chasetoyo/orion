@@ -23,9 +23,7 @@ import 'widgets/sector_verdict_card.dart';
 /// Per-sector coaching for one session: what each sector cost against a
 /// reference, and the one change worth making in each.
 ///
-/// The analysis is not run on open. Pulling a whole session's samples is the
-/// eager fetch the sample endpoint exists to avoid, so it waits for the
-/// driver to ask.
+/// The analysis is not run on open: it waits for the driver to ask.
 class SessionAnalysisScreen extends ConsumerWidget {
   const SessionAnalysisScreen({required this.sessionId, super.key});
 
@@ -69,7 +67,7 @@ class _Body extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.gutter),
           child: Text(
-            strings.analysisLoading(state.samplesFetched),
+            strings.analysisLoading,
             style: context.typography.bodyMedium?.copyWith(
               color: context.palette.inkMuted,
             ),
@@ -85,7 +83,7 @@ class _Body extends ConsumerWidget {
         failure: state.failure?.describe(strings),
         // A finished run with nothing in it is a different message from one
         // that was never started, and neither is an error.
-        hasRun: state.failure == null && state.samplesFetched > 0,
+        hasRun: state.hasRun,
         onRun: controller.run,
       );
     }

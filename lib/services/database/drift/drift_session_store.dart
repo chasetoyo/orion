@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -41,7 +43,13 @@ class DriftSessionStore implements SessionStore {
 
   @override
   Future<void> replaceAll(List<ApiSession> sessions) async {
+    final Set<String> live = <String>{
+      for (final ApiSession session in sessions) session.id,
+    };
     await _db.transaction(() async {
+      for (final SessionRow row in await _db.select(_db.sessionRows).get()) {
+        if (!live.contains(row.id)) await _deleteRows(row.id);
+      }
       await _db.delete(_db.sessionRows).go();
       await _db.batch((Batch batch) {
         batch.insertAll(
@@ -105,15 +113,6 @@ class DriftSessionStore implements SessionStore {
                   : _briefCompanion(session.id, brief, reasons),
             ),
           );
-
-      // A re-summarised session can have its laps re-judged, so the cached
-      // classification goes with the stale summary. Samples are raw telemetry
-      // and do not change.
-      if (stale) {
-        await (_db.delete(
-          _db.lapRows,
-        )..where(($LapRowsTable r) => r.sessionId.equals(session.id))).go();
-      }
     }
   }
 
@@ -136,44 +135,72 @@ class DriftSessionStore implements SessionStore {
   }
 
   @override
-  Future<void> upsertLaps(String sessionId, List<ApiLap> laps) async {
-    // Replace wholesale, same as track configs: laps have no tombstone, so
-    // anything not in this payload no longer exists.
-    await _db.transaction(() async {
-      await (_db.delete(
-        _db.lapRows,
-      )..where(($LapRowsTable t) => t.sessionId.equals(sessionId))).go();
-      await _db.batch((Batch batch) {
-        batch.insertAll(
-          _db.lapRows,
-          laps.map(_lapCompanion),
-          mode: InsertMode.insertOrReplace,
-        );
-      });
-    });
+  Future<SavedResponse?> savedResponse(String ownerId, String key) async {
+    final SavedResponseRow? row =
+        await (_db.select(_db.savedResponseRows)..where(
+              ($SavedResponseRowsTable r) =>
+                  r.ownerId.equals(ownerId) & r.key.equals(key),
+            ))
+            .getSingleOrNull();
+    if (row == null) return null;
+    final Uint8List packed = row.body;
+    return (
+      // Telemetry is megabytes of JSON, long enough to drop frames.
+      body: packed.length < _isolateBytes
+          ? _unpack(packed)
+          : await _unpackAway(packed),
+      computedAt: row.computedAt?.toUtc(),
+    );
   }
 
   @override
-  Future<void> upsertSamples(
-    String sessionId,
-    int lapNumber,
-    List<ApiTelemetrySample> samples,
-  ) async {
-    await _db.transaction(() async {
-      await (_db.delete(_db.sampleRows)..where(
-            ($SampleRowsTable t) =>
-                t.sessionId.equals(sessionId) & t.lapNumber.equals(lapNumber),
-          ))
-          .go();
-      await _db.batch((Batch batch) {
-        batch.insertAll(
-          _db.sampleRows,
-          samples.map(_sampleCompanion),
-          mode: InsertMode.insertOrReplace,
-        );
-      });
-    });
+  Future<Map<String, DateTime?>> savedKeys(String ownerId) async {
+    final $SavedResponseRowsTable t = _db.savedResponseRows;
+    final List<TypedResult> rows =
+        await (_db.selectOnly(t)
+              ..addColumns(<Expression<Object>>[t.key, t.computedAt])
+              ..where(t.ownerId.equals(ownerId)))
+            .get();
+    return <String, DateTime?>{
+      for (final TypedResult row in rows)
+        row.read(t.key)!: row.read(t.computedAt)?.toUtc(),
+    };
   }
+
+  @override
+  Future<void> saveResponse(
+    String ownerId,
+    String key,
+    Object? body, {
+    DateTime? computedAt,
+  }) async {
+    final Uint8List packed = await _packAway(body);
+    await _db
+        .into(_db.savedResponseRows)
+        .insertOnConflictUpdate(
+          SavedResponseRowsCompanion.insert(
+            ownerId: ownerId,
+            key: key,
+            computedAt: Value<DateTime?>(computedAt),
+            body: packed,
+          ),
+        );
+  }
+
+  static const int _isolateBytes = 16 * 1024;
+
+  // Static, so the closure sent across carries nothing but its argument.
+  static Future<Object?> _unpackAway(Uint8List packed) =>
+      Isolate.run(() => _unpack(packed));
+
+  static Future<Uint8List> _packAway(Object? body) =>
+      Isolate.run(() => _pack(body));
+
+  static Uint8List _pack(Object? body) =>
+      Uint8List.fromList(gzip.encode(utf8.encode(jsonEncode(body))));
+
+  static Object? _unpack(Uint8List packed) =>
+      jsonDecode(utf8.decode(gzip.decode(packed)));
 
   /// `SessionRows ⟕ SessionSummaryRows ⟕ TrackConfigRows ⟕ TrackRows`, so a
   /// card's track name and score come from one query, not a request per row.
@@ -224,34 +251,6 @@ class DriftSessionStore implements SessionStore {
   }
 
   @override
-  Future<List<StoredLap>> lapsFor(String sessionId) async {
-    final List<LapRow> rows =
-        await (_db.select(_db.lapRows)
-              ..where(($LapRowsTable t) => t.sessionId.equals(sessionId))
-              ..orderBy(<OrderingTerm Function($LapRowsTable)>[
-                ($LapRowsTable t) => OrderingTerm(expression: t.lapNumber),
-              ]))
-            .get();
-    return rows.map(_toStoredLap).toList();
-  }
-
-  @override
-  Future<List<StoredSample>> samplesFor(String sessionId, int lapNumber) async {
-    final List<SampleRow> rows =
-        await (_db.select(_db.sampleRows)
-              ..where(
-                ($SampleRowsTable t) =>
-                    t.sessionId.equals(sessionId) &
-                    t.lapNumber.equals(lapNumber),
-              )
-              ..orderBy(<OrderingTerm Function($SampleRowsTable)>[
-                ($SampleRowsTable t) => OrderingTerm(expression: t.elapsedS),
-              ]))
-            .get();
-    return rows.map(_toStoredSample).toList();
-  }
-
-  @override
   Future<int> count() async {
     final Expression<int> total = _db.sessionRows.id.count();
     final TypedResult row = await (_db.selectOnly(
@@ -263,17 +262,14 @@ class DriftSessionStore implements SessionStore {
   @override
   Future<void> deleteSession(String id) async {
     // Children first, in one transaction: a crash between statements must not
-    // leave laps and samples orphaned against a session row that is gone.
+    // leave saved data orphaned against a session row that is gone.
     await _db.transaction(() => _deleteRows(id));
   }
 
   Future<void> _deleteRows(String id) async {
     await (_db.delete(
-      _db.sampleRows,
-    )..where(($SampleRowsTable r) => r.sessionId.equals(id))).go();
-    await (_db.delete(
-      _db.lapRows,
-    )..where(($LapRowsTable r) => r.sessionId.equals(id))).go();
+      _db.savedResponseRows,
+    )..where(($SavedResponseRowsTable r) => r.ownerId.equals(id))).go();
     await (_db.delete(
       _db.sessionSummaryRows,
     )..where(($SessionSummaryRowsTable r) => r.sessionId.equals(id))).go();
@@ -307,8 +303,7 @@ class DriftSessionStore implements SessionStore {
   @override
   Future<void> clear() async {
     await _db.transaction(() async {
-      await _db.delete(_db.sampleRows).go();
-      await _db.delete(_db.lapRows).go();
+      await _db.delete(_db.savedResponseRows).go();
       await _db.delete(_db.sessionSummaryRows).go();
       await _db.delete(_db.sessionRows).go();
     });
@@ -340,6 +335,9 @@ class DriftSessionStore implements SessionStore {
           ? null
           : StoredSessionSummary(
               isDetailed: summaryRow.detailed,
+              // Only the full analysis has an id, so a row with one that is no
+              // longer marked detailed was demoted by a re-score.
+              isOutdated: !summaryRow.detailed && summaryRow.id != null,
               bestLapMs: summaryRow.bestLapMs,
               avgLapMs: summaryRow.avgLapMs,
               lapCount: summaryRow.lapCount,
@@ -377,40 +375,6 @@ class DriftSessionStore implements SessionStore {
             ),
     );
   }
-
-  StoredLap _toStoredLap(LapRow row) => StoredLap(
-    id: row.id,
-    sessionId: row.sessionId,
-    lapNumber: row.lapNumber,
-    quality: LapQuality.fromApi(row.quality),
-    qualityReason: row.qualityReason,
-    startedAt: row.startedAt?.toUtc(),
-    endedAt: row.endedAt?.toUtc(),
-    durationMs: row.durationMs,
-    createdAt: row.createdAt?.toUtc(),
-  );
-
-  StoredSample _toStoredSample(SampleRow row) => StoredSample(
-    id: row.id,
-    sessionId: row.sessionId,
-    lapId: row.lapId,
-    lapNumber: row.lapNumber,
-    elapsedS: row.elapsedS,
-    gpsUpdate: row.gpsUpdate,
-    gpsDelaySeconds: row.gpsDelaySeconds,
-    accuracyM: row.accuracyM,
-    lat: row.lat,
-    lng: row.lng,
-    altitudeM: row.altitudeM,
-    speedMph: row.speedMph,
-    heading: row.heading,
-    accelX: row.accelX,
-    accelY: row.accelY,
-    accelZ: row.accelZ,
-    obdUpdate: row.obdUpdate,
-    obd: decodeSampleObd(row.obd),
-    recordedAt: row.recordedAt?.toUtc(),
-  );
 
   SessionRowsCompanion _sessionCompanion(ApiSession session) {
     return SessionRowsCompanion.insert(
@@ -506,73 +470,12 @@ class DriftSessionStore implements SessionStore {
       computedAt: Value<DateTime?>(summary.computedAt),
     );
   }
-
-  LapRowsCompanion _lapCompanion(ApiLap lap) {
-    return LapRowsCompanion.insert(
-      id: lap.id,
-      sessionId: lap.sessionId,
-      lapNumber: lap.lapNumber,
-      quality: Value<String?>(lap.quality.apiValue),
-      qualityReason: Value<String?>(lap.qualityReason),
-      startedAt: Value<DateTime?>(lap.startedAt),
-      endedAt: Value<DateTime?>(lap.endedAt),
-      durationMs: Value<int?>(lap.durationMs),
-      createdAt: Value<DateTime?>(lap.createdAt),
-    );
-  }
-
-  SampleRowsCompanion _sampleCompanion(ApiTelemetrySample sample) {
-    return SampleRowsCompanion.insert(
-      id: sample.id,
-      sessionId: sample.sessionId,
-      lapId: Value<String?>(sample.lapId),
-      lapNumber: Value<int?>(sample.lapNumber),
-      elapsedS: sample.elapsedS,
-      gpsUpdate: Value<bool>(sample.gpsUpdate),
-      gpsDelaySeconds: Value<double>(sample.gpsDelaySeconds),
-      accuracyM: Value<double>(sample.accuracyM),
-      lat: sample.lat,
-      lng: sample.lng,
-      altitudeM: Value<double>(sample.altitudeM),
-      speedMph: Value<double>(sample.speedMph),
-      heading: Value<double>(sample.heading),
-      accelX: Value<double>(sample.accelX),
-      accelY: Value<double>(sample.accelY),
-      accelZ: Value<double>(sample.accelZ),
-      obdUpdate: Value<bool>(sample.obdUpdate),
-      // The wire model already parses this; it used to be dropped here, which
-      // is why playback had no engine data to show.
-      obd: Value<String?>(sample.obd.isEmpty ? null : jsonEncode(sample.obd)),
-      recordedAt: Value<DateTime?>(sample.recordedAt),
-    );
-  }
-}
-
-/// Reads a stored OBD blob, tolerating anything that is not one.
-///
-/// A row that cannot be parsed loses its engine channels and keeps its
-/// position — the trace is the part worth protecting, and this table is a
-/// cache that a re-sync will rebuild anyway.
-Map<String, double>? decodeSampleObd(String? stored) {
-  if (stored == null || stored.isEmpty) return null;
-  try {
-    final Object? parsed = jsonDecode(stored);
-    if (parsed is! Map<String, Object?>) return null;
-    return <String, double>{
-      for (final MapEntry<String, Object?> entry in parsed.entries)
-        if (entry.value is num) entry.key: (entry.value! as num).toDouble(),
-    };
-  } catch (error) {
-    debugPrint('Orion: could not read a synced sample\'s OBD data: $error');
-    return null;
-  }
 }
 
 /// Reads `score_reasons` back out of its cached JSON.
 ///
 /// A blob that cannot be parsed reads as *no reasons recorded* rather than
-/// throwing — same rule as [decodeSampleObd], and with a sharper consequence
-/// here: a summary whose reasons are unreadable still shows every score it
+/// throwing: a summary whose reasons are unreadable still shows every score it
 /// has, and only the explanations beside the null ones go missing until the
 /// next sync rewrites the row.
 List<String>? _decodeStrings(String? stored) {

@@ -24,6 +24,7 @@ import 'package:orion/widgets/rl_map.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 
 import '../support/fake_session_store.dart';
+import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -55,10 +56,10 @@ void main() {
   }
 
   Future<void> seedTwoSampleLap() async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
     ]);
-    await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
       ApiTelemetrySample.fromJson(
         sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 1),
       ),
@@ -109,10 +110,10 @@ void main() {
   testWidgets('plays a cached lap: line, scrubber and a live speed readout', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
     ]);
-    await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
       ApiTelemetrySample.fromJson(
         sampleJson(
           elapsedS: 0,
@@ -156,10 +157,10 @@ void main() {
   testWidgets('a saved map channel this lap lacks falls back to pace colours', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
     ]);
-    await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
       ApiTelemetrySample.fromJson(
         sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 1),
       ),
@@ -320,12 +321,12 @@ void main() {
   testWidgets('the strip frames and names the mini-sector being driven', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 20000)),
       ApiLap.fromJson(lapJson(lapNumber: 2, id: 'lap-2', durationMs: 10000)),
     ]);
     for (final (int lap, double seconds) in <(int, double)>[(1, 20), (2, 10)]) {
-      await store.upsertSamples(sessionId, lap, <ApiTelemetrySample>[
+      await store.seedSamples(sessionId, lap, <ApiTelemetrySample>[
         ApiTelemetrySample.fromJson(
           sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: lap),
         ),
@@ -359,10 +360,10 @@ void main() {
   testWidgets('tapping play/pause pauses and resumes playback', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 4000)),
     ]);
-    await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
       ApiTelemetrySample.fromJson(
         sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 1),
       ),
@@ -390,14 +391,14 @@ void main() {
   testWidgets('a lap with no recorded telemetry shows the empty state', (
     WidgetTester tester,
   ) async {
-    await store.upsertLaps(sessionId, <ApiLap>[
+    await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
     ]);
 
     await tester.pumpWidget(
       host(
         http: ScriptedHttpService(<Object?>[
-          <String, Object?>{'samples': <Object?>[]},
+          <String, Object?>{'elapsed_s': <Object?>[]},
         ]),
       ),
     );
@@ -412,10 +413,10 @@ void main() {
     /// A lap with engine data on every other sample — the sparse shape the
     /// recorder actually writes.
     Future<void> seedWithObd(WidgetTester tester) async {
-      await store.upsertLaps(sessionId, <ApiLap>[
+      await store.seedLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
       ]);
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+      await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
         ApiTelemetrySample.fromJson(
           sampleJson(
             elapsedS: 0,
@@ -540,10 +541,10 @@ void main() {
     testWidgets('a lap with no engine data still plots speed', (
       WidgetTester tester,
     ) async {
-      await store.upsertLaps(sessionId, <ApiLap>[
+      await store.seedLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
       ]);
-      await store.upsertSamples(sessionId, 1, <ApiTelemetrySample>[
+      await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
         ApiTelemetrySample.fromJson(
           sampleJson(elapsedS: 0, lat: 39.23, lng: -77.97, lapNumber: 1),
         ),
