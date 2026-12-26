@@ -512,12 +512,12 @@ void main() {
       find.descendant(of: chart, matching: find.text('+1.588')),
       findsOneWidget,
     );
+    // No one races an out lap.
     expect(
-      find.descendant(of: chart, matching: find.text('Out lap')),
-      findsOneWidget,
+      find.descendant(of: chart, matching: find.text('2:00.000')),
+      findsNothing,
     );
     expect(barWidth('1:28.412'), greaterThan(barWidth('1:30.000')));
-    expect(barWidth('1:30.000'), greaterThan(barWidth('2:00.000')));
   });
 
   testWidgets('the lap chart starts at lap 1 and stops after ten', (
@@ -543,7 +543,7 @@ void main() {
       of: find.byType(LapGapChart),
       matching: find.text(text),
     );
-    expect(inChart('0'), findsOneWidget);
+    expect(inChart('0'), findsNothing);
     expect(inChart('1'), findsOneWidget);
     expect(inChart('10'), findsOneWidget);
     expect(inChart('11'), findsNothing);
@@ -617,100 +617,56 @@ void main() {
       tester.widget<Text>(find.text('2:01.800')).style?.color,
       palette.success,
     );
-    expect(find.text('+0.500'), findsOneWidget);
+    expect(find.text('2:22.800'), findsNothing);
     expect(find.text('0.000'), findsNothing);
   });
 
-  testWidgets('the fastest lap is green and the slowest is red', (
-    WidgetTester tester,
-  ) async {
-    await store.seedLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(
-        lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
-      ),
-      ApiLap.fromJson(
-        lapJson(lapNumber: 2, id: 'lap-2', durationMs: 95000, quality: 'clean'),
-      ),
-    ]);
-
-    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
-    await tester.pumpAndSettle();
-
-    final AppPalette palette = tester
-        .element(find.text('1:28.412').last)
-        .palette;
-    // Green, not the purple the mini-sector strip uses: this row is the time
-    // to beat, not a delta against one.
-    expect(
-      tester.widget<Text>(find.text('1:28.412').last).style?.color,
-      palette.success,
-    );
-    expect(
-      tester.widget<Text>(find.text('1:28.412').last).style?.color,
-      isNot(palette.best),
-    );
-    // The slow lap is flagged on its gap, which is past the 1.5% line.
-    expect(
-      tester.widget<Text>(find.text('+6.588').last).style?.color,
-      palette.danger,
-    );
-  });
-
-  testWidgets('the optimal lap is on the summary, not in the lap times table', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(
-          overrides: <String, Object?>{
-            'best_lap_ms': 88412,
-            'theoretical_best_ms': 87100,
-          },
+  testWidgets(
+    'the optimal lap reads the same on the summary and the lap times',
+    (WidgetTester tester) async {
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(
+          summaryJson(
+            overrides: <String, Object?>{
+              'best_lap_ms': 88412,
+              'theoretical_best_ms': 87100,
+            },
+          ),
         ),
-      ),
-    );
-    await store.seedLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(
-        lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
-      ),
-      ApiLap.fromJson(
-        lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000, quality: 'clean'),
-      ),
-      // An unclosed in-lap must never feed the figure.
-      ApiLap.fromJson(lapJson(lapNumber: 3, id: 'lap-3', quality: 'in')),
-    ]);
+      );
+      await store.seedLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(
+          lapJson(
+            lapNumber: 1,
+            id: 'lap-1',
+            durationMs: 88412,
+            quality: 'clean',
+          ),
+        ),
+        ApiLap.fromJson(
+          lapJson(
+            lapNumber: 2,
+            id: 'lap-2',
+            durationMs: 90000,
+            quality: 'clean',
+          ),
+        ),
+        // An unclosed in-lap must never feed the figure.
+        ApiLap.fromJson(lapJson(lapNumber: 3, id: 'lap-3', quality: 'in')),
+      ]);
 
-    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
-    await tester.pumpAndSettle();
-    expect(find.text('Optimal lap'), findsNothing);
-    expect(find.text('1:27.100'), findsNothing);
+      await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
+      await tester.pumpAndSettle();
+      expect(find.text('Optimal lap'), findsOneWidget);
+      expect(find.text('1:27.100'), findsOneWidget);
 
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Optimal lap'));
-    expect(find.text('1:27.100'), findsOneWidget);
-  });
-
-  testWidgets('out, in and best laps show no gap', (WidgetTester tester) async {
-    await store.seedLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(
-        lapJson(lapNumber: 0, id: 'l0', durationMs: 243030, quality: 'out'),
-      ),
-      ApiLap.fromJson(
-        lapJson(lapNumber: 1, id: 'l1', durationMs: 144253, quality: 'clean'),
-      ),
-      ApiLap.fromJson(
-        lapJson(lapNumber: 2, id: 'l2', durationMs: 282283, quality: 'in'),
-      ),
-    ]);
-
-    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
-    await tester.pumpAndSettle();
-
-    expect(find.text('2:24.253'), findsOneWidget);
-    expect(find.textContaining('+'), findsNothing);
-  });
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Optimal lap'));
+      expect(find.text('1:27.100'), findsOneWidget);
+    },
+  );
 
   testWidgets('the best lap card shows a dash when there is no optimal lap', (
     WidgetTester tester,
@@ -741,28 +697,10 @@ void main() {
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('1').last);
+    await tester.tap(find.text('Lap 1'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsOneWidget);
-  });
-
-  testWidgets('an unclosed lap is shown but is not tappable', (
-    WidgetTester tester,
-  ) async {
-    await store.seedLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(
-        lapJson(lapNumber: 1, id: 'lap-1', quality: 'clean'),
-      ), // no duration
-    ]);
-
-    await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('1').last);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LapPlaybackScreen), findsNothing);
   });
 
   testWidgets('a non-clean lap is set apart and explains itself on tap', (
@@ -786,9 +724,9 @@ void main() {
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Traffic'), findsOneWidget);
+    expect(find.text('Lap 2 · Traffic'), findsOneWidget);
 
-    await tester.tap(find.text('2').last);
+    await tester.tap(find.text('Lap 2 · Traffic'));
     await tester.pumpAndSettle();
 
     expect(
@@ -809,9 +747,9 @@ void main() {
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Unjudged'), findsOneWidget);
+    expect(find.text('Lap 1 · Unjudged'), findsOneWidget);
 
-    await tester.tap(find.text('1').last);
+    await tester.tap(find.text('Lap 1 · Unjudged'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LapPlaybackScreen), findsNothing);

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/units/geo_point.dart';
 import '../../../services/database/stored_session.dart';
+import 'drive_trace.dart';
 import 'lap_analysis.dart';
+import 'playback_channel.dart';
 import 'sessions_providers.dart';
 
 /// Another lap, driven again beside the one being replayed.
@@ -14,6 +16,7 @@ class GhostLap {
     required this.elapsedS,
     required this.shares,
     required this.durationMs,
+    required this.values,
   });
 
   /// Null when the lap has no line to draw.
@@ -31,6 +34,7 @@ class GhostLap {
       );
     }
     if (metres.last <= 0) return null;
+    final List<Map<String, double>> filled = fillObdForward(samples);
     return GhostLap._(
       positions: <GeoPoint>[for (final StoredSample s in samples) s.position],
       elapsedS: <double>[
@@ -39,6 +43,10 @@ class GhostLap {
       shares: <double>[for (final double m in metres) m / metres.last],
       durationMs:
           durationMs ?? ((samples.last.elapsedS - startS) * 1000).round(),
+      values: <String, List<double?>>{
+        for (final PlaybackChannel c in channelsForLap(samples))
+          c.id: seriesFor(c, samples, filled),
+      },
     );
   }
 
@@ -51,6 +59,9 @@ class GhostLap {
   final List<double> shares;
 
   final int durationMs;
+
+  /// Every channel's readings by its id, one per position.
+  final Map<String, List<double?>> values;
 
   /// Where the ghost is [seconds] into its lap. It waits at the line once done.
   GeoPoint positionAt(double seconds) {
@@ -68,6 +79,59 @@ class GhostLap {
     final double ghostS = elapsedS[i] + (elapsedS[i + 1] - elapsedS[i]) * t;
     return (seconds - ghostS) * 1000;
   }
+}
+
+/// A [ghost] set against the lap being replayed, on that lap's own clock.
+///
+/// Each of the ghost's readings is placed at the moment the replayed lap
+/// reached the same point of the track. Graphs drawn over each other then show
+/// one corner at one x, which two laps drawn against their own clocks stop
+/// doing at the first tenth gained.
+@immutable
+class LapComparison {
+  const LapComparison._({
+    required this.ghost,
+    required this.atS,
+    required this.gapMs,
+    required this.dropoutS,
+  });
+
+  /// [elapsedS] and [metres] are the replayed lap's, one per sample.
+  factory LapComparison.of(
+    GhostLap ghost, {
+    required List<double> elapsedS,
+    required List<double> metres,
+  }) {
+    final double total = metres.last <= 0 ? 1 : metres.last;
+    final List<double> shares = <double>[
+      for (final double m in metres) m / total,
+    ];
+    double momentAt(double share) {
+      final (int i, double t) = LapAnalysis.bracketFor(shares, share);
+      return elapsedS[i] + (elapsedS[i + 1] - elapsedS[i]) * t;
+    }
+
+    return LapComparison._(
+      ghost: ghost,
+      atS: <double>[for (final double share in ghost.shares) momentAt(share)],
+      gapMs: <double>[
+        for (int i = 0; i < shares.length; i++)
+          ghost.gapMsAt(share: shares[i], seconds: elapsedS[i]),
+      ],
+      dropoutS: dropoutGapS(ghost.elapsedS),
+    );
+  }
+
+  final GhostLap ghost;
+
+  /// When the replayed lap was where each of the ghost's samples is.
+  final List<double> atS;
+
+  /// The gap at each of the replayed lap's samples. Negative is ahead.
+  final List<double> gapMs;
+
+  /// The longest step between the ghost's samples that is not a dropout.
+  final double dropoutS;
 }
 
 /// A lap as a ghost, from any session. Picking one from a session that was
@@ -115,3 +179,25 @@ ghostSessionsProvider = Provider.autoDispose
             (b.startedAt ?? never).compareTo(a.startedAt ?? never),
       );
     }, name: 'ghostSessions');
+
+/// The driver's quickest lap at this layout when another session holds it.
+/// Null when this session does, since that lap is already in its own list.
+final AutoDisposeFutureProviderFamily<LapKey?, String>
+personalBestLapProvider = FutureProvider.autoDispose.family<LapKey?, String>((
+  Ref ref,
+  String sessionId,
+) async {
+  int bestOf(StoredSession? s) => s?.summary?.bestLapMs ?? 1 << 62;
+  final StoredSession? here = await ref.watch(
+    sessionByIdProvider(sessionId).future,
+  );
+  StoredSession? holder = here;
+  for (final StoredSession s in ref.watch(ghostSessionsProvider(sessionId))) {
+    if (bestOf(s) < bestOf(holder)) holder = s;
+  }
+  if (holder == null || holder.id == sessionId) return null;
+  final StoredLap? lap = LapAnalysis.bestAndWorstLap(
+    await ref.watch(sessionLapsProvider(holder.id).future),
+  ).best;
+  return lap == null ? null : (sessionId: holder.id, lapNumber: lap.lapNumber);
+}, name: 'personalBestLap');

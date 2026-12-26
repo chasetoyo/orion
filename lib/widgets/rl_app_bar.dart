@@ -23,6 +23,7 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showBackButton = false,
     this.onBack,
     this.showTitle = true,
+    this.centre,
     super.key,
   });
 
@@ -42,6 +43,10 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// ([eyebrow], else [title]), so the name is still on the same line as the
   /// back button. The title also labels the route for accessibility.
   final bool showTitle;
+
+  /// Takes the centred label's place when [showTitle] is off, for a header
+  /// whose name is itself a control.
+  final Widget? centre;
 
   static const double _row = 52;
   static const double _titleLine = 31;
@@ -107,10 +112,12 @@ class RlAppBar extends StatelessWidget implements PreferredSizeWidget {
                       Expanded(
                         child: _Fit(
                           alignment: Alignment.center,
-                          child: Text(
-                            eyebrow ?? title,
-                            style: context.typography.titleMedium,
-                          ),
+                          child:
+                              centre ??
+                              Text(
+                                eyebrow ?? title,
+                                style: context.typography.titleMedium,
+                              ),
                         ),
                       ),
                       trailing,

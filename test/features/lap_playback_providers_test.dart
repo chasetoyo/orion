@@ -120,10 +120,6 @@ void main() {
           ),
           isTrue,
         );
-        expect(
-          analysis.boundaryTimes,
-          hasLength(LapAnalysis.miniSectorDivisions + 1),
-        );
         // Never touches the network for any lap other than the one requested.
         expect(http.paths, isEmpty);
       },

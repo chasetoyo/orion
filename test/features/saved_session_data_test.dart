@@ -46,7 +46,6 @@ void main() {
       'aligned': true,
       'peak_g': peakG,
     },
-    '/corners': sessionCornersJson(),
     '/segments': segmentsJson(),
     '/opportunities': emptyOpportunitiesJson(),
   };
@@ -73,7 +72,7 @@ void main() {
       await analysed(scored);
       final ScriptedHttpService online = serving(routes());
       await dataOver(online).download(sessionId);
-      expect(online.paths, hasLength(6));
+      expect(online.paths, hasLength(5));
 
       final ScriptedHttpService none = offline();
       final ProviderContainer container = ProviderContainer(
@@ -104,26 +103,11 @@ void main() {
       );
       expect(
         (await container.read(
-          sessionCornersProvider(sessionId).future,
-        )).corners,
-        isNotEmpty,
-      );
-      expect(
-        (await container.read(
           sessionSegmentsProvider(sessionId).future,
         )).segments,
         isNotEmpty,
       );
       await container.read(sessionOpportunitiesProvider(sessionId).future);
-      expect(
-        (await container.read(
-          sessionTraceProvider((
-            sessionId: sessionId,
-            channel: TraceChannel.speed,
-          )).future,
-        )).points,
-        hasLength(1),
-      );
       expect(none.paths, isEmpty);
     },
   );
@@ -142,12 +126,12 @@ void main() {
     () async {
       await analysed(scored);
       await dataOver(
-        serving(routes()..['/corners'] = const NetworkFailure()),
+        serving(routes()..['/segments'] = const NetworkFailure()),
       ).download(sessionId);
 
       final ScriptedHttpService http = serving(routes());
       await dataOver(http).download(sessionId);
-      expect(http.paths, <String>['/api/v1/sessions/$sessionId/corners']);
+      expect(http.paths, <String>['/api/v1/sessions/$sessionId/segments']);
     },
   );
 

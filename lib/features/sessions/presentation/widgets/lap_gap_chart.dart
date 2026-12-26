@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
@@ -7,7 +9,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_pressable.dart';
 import 'lap_quality_sheet.dart';
@@ -16,12 +17,11 @@ import 'lap_quality_sheet.dart';
 /// lap has the longest bar, so the lap to beat is the one that stands out.
 ///
 /// The bars run from the best lap to the slowest *regular* lap, so a 0.2s
-/// spread and a 3s spread both fill the chart. Out and in laps sit outside
-/// that range by nature; they are muted and held to a stub so they can't
-/// squash the rest.
+/// spread and a 3s spread both fill the chart. Out and in laps are left out:
+/// no one races them.
 ///
-/// Three looks only: best (green), regular (accent), out or in (muted). Red and
-/// green are lap deltas elsewhere in the app, so nothing here borrows red.
+/// Two looks only: best (green) and the rest. Red and green are lap deltas
+/// elsewhere in the app, so nothing here borrows red.
 class LapGapChart extends StatelessWidget {
   const LapGapChart({
     required this.laps,
@@ -37,7 +37,7 @@ class LapGapChart extends StatelessWidget {
   /// Opens a lap. Rows are inert without it.
   final ValueChanged<int>? onLapTap;
 
-  /// Shows only the first this many laps, not counting the out lap. The table
+  /// Shows only the first this many laps. The table
   /// behind "See all" has the rest.
   final int? maxRows;
 
@@ -45,28 +45,19 @@ class LapGapChart extends StatelessWidget {
   /// best lap is 1; this keeps the slowest from vanishing.
   static const double _floor = 0.28;
 
-  /// Out and in laps, whatever their time.
-  static const double _stub = 0.12;
-
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final List<StoredLap> closed = laps
-        .where((StoredLap lap) => lap.isClosed)
-        .toList();
-    final int outLaps = closed.where((StoredLap lap) => lap.isOutLap).length;
-    final List<StoredLap> shown = closed
-        .take(outLaps + (maxRows ?? closed.length))
+    final List<StoredLap> shown = laps
+        .where((StoredLap lap) => lap.isRaced)
+        .take(maxRows ?? laps.length)
         .toList();
 
     final int? bestMs = best?.durationMs;
-    final List<int> regular = <int>[
-      for (final StoredLap lap in shown)
-        if (!lap.isEdge) lap.durationMs!,
-    ];
-    final int slowMs = regular.isEmpty
-        ? (bestMs ?? 0)
-        : regular.reduce((int a, int b) => a > b ? a : b);
+    final int slowMs = shown.fold(
+      bestMs ?? 0,
+      (int slowest, StoredLap lap) => math.max(slowest, lap.durationMs!),
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -117,29 +108,18 @@ class _LapRow extends StatelessWidget {
     final AppPalette palette = context.palette;
     final int duration = lap.durationMs!;
     final int best = bestMs ?? duration;
-    final bool edge = lap.isEdge;
 
     final int range = slowMs - best;
-    final double share = edge
-        ? LapGapChart._stub
-        : range <= 0
+    final double share = range <= 0
         ? 1
         : (LapGapChart._floor +
                   (1 - LapGapChart._floor) * (slowMs - duration) / range)
               .clamp(LapGapChart._floor, 1.0);
 
-    final Color tone = isBest
-        ? palette.success
-        : edge
-        ? palette.inkMuted.withValues(alpha: 0.35)
-        : palette.dataNeutral;
+    final Color tone = isBest ? palette.success : palette.dataNeutral;
 
     final String trailing = isBest
         ? strings.lapTimesLegendBest
-        : lap.quality == LapQuality.in_
-        ? strings.lapQualityIn
-        : edge
-        ? strings.lapQualityOut
         : duration < best
         ? LapQualityCopy.label(lap.quality, strings)
         : '+${((duration - best) / 1000).toStringAsFixed(3)}';
@@ -181,7 +161,7 @@ class _LapRow extends StatelessWidget {
                   LapTime.fromMilliseconds(duration).label,
                   style: AppTypography.numeric(
                     size: 16,
-                    color: edge ? palette.inkMuted : palette.ink,
+                    color: palette.ink,
                     weight: isBest ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),

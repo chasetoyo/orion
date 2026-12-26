@@ -349,25 +349,6 @@ void main() {
     });
   });
 
-  group('LapAnalysis.miniSectorBoundaryTimes', () {
-    test('has one more entry than there are divisions', () {
-      final List<double> boundaries = LapAnalysis.miniSectorBoundaryTimes(
-        _straightSamples(count: 20),
-      );
-
-      expect(boundaries, hasLength(LapAnalysis.miniSectorDivisions + 1));
-      expect(boundaries.first, 0);
-      expect(boundaries.last, 20);
-    });
-
-    test('is empty for fewer than two samples', () {
-      expect(
-        LapAnalysis.miniSectorBoundaryTimes(const <StoredSample>[]),
-        isEmpty,
-      );
-    });
-  });
-
   group('LapAnalysis.miniSectorIndexForSamples', () {
     test('buckets samples in non-decreasing order across the full range', () {
       final List<StoredSample> samples = _straightSamples(count: 20);

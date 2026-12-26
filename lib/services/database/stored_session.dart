@@ -386,6 +386,9 @@ class StoredLap {
   /// past the line leaves a last lap of a single fix, stored as 0 ms.
   bool get isClosed => (durationMs ?? 0) > 0;
 
+  /// A timed lap that isn't an out or in lap: the only kind a driver is shown.
+  bool get isRaced => isClosed && !isEdge;
+
   LapTime? get duration =>
       isClosed ? LapTime.fromMilliseconds(durationMs!) : null;
 

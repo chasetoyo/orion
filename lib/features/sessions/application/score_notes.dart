@@ -37,9 +37,8 @@ abstract final class ScoreNotes {
           LapTime.fromMilliseconds(mean.round()).shortLabel,
         );
       case SessionScore.control:
-        final double? g = summary.peakG;
-        if (g == null) return null;
-        return strings.scoreNoteControl(g.toStringAsFixed(2));
+        // The peak is on the grip chart's own legend.
+        return null;
       case SessionScore.execution:
         final int? gap = summary.timeLeftOnTableMs;
         final int? theoretical = summary.theoreticalBestMs;

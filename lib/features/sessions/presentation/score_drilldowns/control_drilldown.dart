@@ -13,8 +13,8 @@ import '../../application/session_insights_providers.dart';
 import '../widgets/gg_plot.dart';
 import 'drilldown_parts.dart';
 
-/// The friction circle the score was read from, then how smoothly the car was
-/// loaded, as the scorer computed it.
+/// The two halves of the score as the scorer computed them, then the friction
+/// circle the grip half was read from.
 class ControlDrilldown extends ConsumerWidget {
   const ControlDrilldown({
     required this.sessionId,
@@ -31,11 +31,22 @@ class ControlDrilldown extends ConsumerWidget {
     final ApiSessionGg? gg = ref
         .watch(sessionGgProvider(sessionId))
         .valueOrNull;
-    final double? smooth = summary.controlSmoothScore;
+    final List<(String, double)> halves = <(String, double)>[
+      if (summary.controlGripScore case final double grip)
+        (strings.scoreControlGrip, grip),
+      if (summary.controlSmoothScore case final double smooth)
+        (strings.scoreControlSmoothness, smooth),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        // Sessions scored before Perseus sent the halves have only the total.
+        if (halves.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.xl),
+          for (final (String label, double value) in halves)
+            _Half(label: label, value: value),
+        ],
         // Still loading or failed: the headline above already carries the
         // score, and the full g-g screen has the error path.
         if (gg != null && !gg.isEmpty)
@@ -48,50 +59,47 @@ class ControlDrilldown extends ConsumerWidget {
               children: <Widget>[GgPlot(gg: gg, peakG: summary.peakG)],
             ),
           ),
-        // Sessions scored before Perseus sent the halves have only the total.
-        if (smooth != null)
-          DrilldownSection(
-            title: strings.scoreControlSmoothness,
-            child: _Smoothness(value: smooth),
-          ),
       ],
     );
   }
 }
 
-class _Smoothness extends StatelessWidget {
-  const _Smoothness({required this.value});
+/// One half of the score: its name, its bar and its figure on a line.
+class _Half extends StatelessWidget {
+  const _Half({required this.label, required this.value});
 
+  static const double _labelWidth = 104;
+  static const double _figureWidth = 32;
+
+  final String label;
   final double value;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(child: DrilldownBar(value: value, thickness: 4)),
-            const SizedBox(width: AppSpacing.md),
-            Text(
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: scaler.scale(_labelWidth),
+            child: Text(label, style: context.typography.bodyLarge),
+          ),
+          Expanded(child: DrilldownBar(value: value, thickness: 4)),
+          SizedBox(
+            width: scaler.scale(_figureWidth) + AppSpacing.md,
+            child: Text(
               '${ScoreScale.shown(value)}',
+              textAlign: TextAlign.end,
               style: AppTypography.numeric(
                 size: 20,
-                color: palette.ink,
+                color: context.palette.ink,
                 weight: FontWeight.w600,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          context.strings.scoreControlSmoothnessNote,
-          style: context.typography.bodyMedium?.copyWith(
-            color: palette.inkMuted,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

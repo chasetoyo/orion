@@ -10,7 +10,6 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/links/link_providers.dart';
 import '../../../../services/maps/map_providers.dart';
 import '../../../../services/maps/map_tile_source.dart';
-import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_map.dart';
 import '../../../../widgets/rl_pressable.dart';
@@ -204,31 +203,6 @@ class PlaybackFollowToggle extends StatelessWidget {
     on: following,
     onChanged: onChanged,
   );
-}
-
-/// Opens the ghost picker. Lit while there is one on the map.
-class PlaybackGhostButton extends StatelessWidget {
-  const PlaybackGhostButton({
-    required this.on,
-    required this.onPressed,
-    super.key,
-  });
-
-  final bool on;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return Semantics(
-      toggled: on,
-      child: RlIconButton(
-        icon: RlGlyph(RlGlyphs.ghost, color: on ? palette.accent : palette.ink),
-        semanticLabel: context.strings.ghostTitle,
-        onPressed: onPressed,
-      ),
-    );
-  }
 }
 
 class _MapCardToggle extends StatelessWidget {
