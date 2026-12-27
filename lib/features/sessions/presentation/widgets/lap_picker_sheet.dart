@@ -13,8 +13,8 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_activity_dots.dart';
 import '../../../../widgets/rl_best_mark.dart';
+import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_glyph.dart';
-import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
 import '../../../../widgets/rl_sheet.dart';
@@ -25,23 +25,34 @@ import '../../application/lap_analysis.dart';
 import '../../application/sessions_providers.dart';
 
 /// Picks the lap to compare with, from this session or any other on the same
-/// layout. Null when dismissed; a null `ghost` when turned off.
+/// layout. Null when dismissed; a null `ghost` when turned off, by a button
+/// called [clearLabel].
 Future<({LapKey? ghost})?> showLapPickerSheet({
   required BuildContext context,
   required LapKey replayed,
   required LapKey? current,
+  required String clearLabel,
 }) => showRlSheet<({LapKey? ghost})>(
   context: context,
-  builder: (_) => _LapPickerSheet(replayed: replayed, current: current),
+  builder: (_) => _LapPickerSheet(
+    replayed: replayed,
+    current: current,
+    clearLabel: clearLabel,
+  ),
 );
 
 /// A card for each session, opening in place onto its laps. One sheet rather
 /// than a second over the first, so the sessions stay in sight.
 class _LapPickerSheet extends ConsumerStatefulWidget {
-  const _LapPickerSheet({required this.replayed, required this.current});
+  const _LapPickerSheet({
+    required this.replayed,
+    required this.current,
+    required this.clearLabel,
+  });
 
   final LapKey replayed;
   final LapKey? current;
+  final String clearLabel;
 
   @override
   ConsumerState<_LapPickerSheet> createState() => _LapPickerSheetState();
@@ -70,20 +81,18 @@ class _LapPickerSheetState extends ConsumerState<_LapPickerSheet> {
 
     return RlSheet(
       title: strings.compareTitle,
-      children: <Widget>[
+      // Pinned, so it is in reach however many laps are listed.
+      actions: <Widget>[
         if (widget.current != null)
-          RlListRow(
-            label: strings.compareOff,
-            showChevron: false,
-            onTap: () => _pick(null),
+          RlButton(
+            label: widget.clearLabel,
+            variant: RlButtonVariant.secondary,
+            onPressed: () => _pick(null),
           ),
+      ],
+      children: <Widget>[
         if (best != null)
-          RlListRow(
-            label: strings.comparePersonalBest,
-            value: bestTime?.label,
-            showChevron: false,
-            onTap: () => _pick(best),
-          ),
+          _PersonalBestCard(time: bestTime, onTap: () => _pick(best)),
         for (final StoredSession s in <StoredSession>[?session, ...others])
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.md),
@@ -113,6 +122,48 @@ String _dateOf(StoredSession session, AppStrings strings) =>
       ),
       null => strings.sessionsUnknownTrack,
     };
+
+/// The driver's quickest lap here, one tap away. Shaped like the session cards
+/// below it, which is what says it can be pressed.
+class _PersonalBestCard extends StatelessWidget {
+  const _PersonalBestCard({required this.time, required this.onTap});
+
+  final LapTime? time;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final String label = context.strings.comparePersonalBest;
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.99,
+      semanticLabel: <String>[label, ?time?.label].join(', '),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: palette.quietFill,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(child: Text(label, style: context.typography.titleMedium)),
+            const RlBestMark(),
+            if (time case final LapTime time)
+              Text(
+                time.label,
+                style: AppTypography.numeric(
+                  size: 17,
+                  color: palette.success,
+                  weight: FontWeight.w600,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _SessionCard extends ConsumerWidget {
   const _SessionCard({

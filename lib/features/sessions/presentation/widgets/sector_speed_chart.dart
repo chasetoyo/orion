@@ -21,11 +21,15 @@ class SectorSpeedChart extends ConsumerStatefulWidget {
   const SectorSpeedChart({
     required this.sector,
     required this.lapNumber,
+    required this.referenceName,
     super.key,
   });
 
   final SectorVerdict sector;
   final int lapNumber;
+
+  /// The lap the quicker pass came from, as a driver would name it.
+  final String referenceName;
 
   @override
   ConsumerState<SectorSpeedChart> createState() => _SectorSpeedChartState();
@@ -60,7 +64,7 @@ class _SectorSpeedChartState extends ConsumerState<SectorSpeedChart> {
               color: palette.accent,
             ),
             _Key(
-              label: strings.sessionSummaryLapNumber(sector.referenceLapNumber),
+              label: widget.referenceName,
               value: speed(sector.referenceTrace),
               color: palette.inkMuted,
             ),
@@ -76,7 +80,7 @@ class _SectorSpeedChartState extends ConsumerState<SectorSpeedChart> {
               image: true,
               label: strings.analysisSpeedChart(
                 widget.lapNumber,
-                sector.referenceLapNumber,
+                widget.referenceName,
               ),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,

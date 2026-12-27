@@ -14,9 +14,12 @@ import 'package:orion/services/api/models/session_scoring.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_map.dart';
+import 'package:orion/widgets/rl_scrubber.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
@@ -49,10 +52,14 @@ void main() {
     required Map<int, List<ApiTelemetrySample>> laps,
     Set<int> unclosed = const <int>{},
     Widget home = const SessionAnalysisScreen(sessionId: sessionId),
+    Map<int, List<ApiTelemetrySample>> older =
+        const <int, List<ApiTelemetrySample>>{},
+    String? saved,
   }) async {
     final FakeSessionStore store = FakeSessionStore(<StoredSession>[
       storedSession(
         id: sessionId,
+        trackConfigId: 'club',
         startedAt: DateTime.utc(2026, 7, 20, 14),
         summary: const StoredSessionSummary(
           isDetailed: true,
@@ -60,32 +67,51 @@ void main() {
           scoreOverall: 7,
         ),
       ),
-    ]);
-    await store.seedLaps(sessionId, <ApiLap>[
-      for (final MapEntry<int, List<ApiTelemetrySample>> lap in laps.entries)
-        ApiLap(
-          id: 'lap-${lap.key}',
-          sessionId: sessionId,
-          lapNumber: lap.key,
-          quality: unclosed.contains(lap.key)
-              ? LapQuality.unclassified
-              : LapQuality.clean,
-          durationMs: unclosed.contains(lap.key)
-              ? null
-              : (lap.value.last.elapsedS * 1000).round(),
+      if (older.isNotEmpty)
+        storedSession(
+          id: 'older',
+          trackConfigId: 'club',
+          startedAt: DateTime(2026, 6, 3, 14),
         ),
     ]);
-    for (final MapEntry<int, List<ApiTelemetrySample>> lap in laps.entries) {
-      await store.seedSamples(sessionId, lap.key, lap.value);
+    for (final (String id, Map<int, List<ApiTelemetrySample>> driven)
+        in <(String, Map<int, List<ApiTelemetrySample>>)>[
+          (sessionId, laps),
+          if (older.isNotEmpty) ('older', older),
+        ]) {
+      await store.seedLaps(id, <ApiLap>[
+        for (final MapEntry<int, List<ApiTelemetrySample>> lap
+            in driven.entries)
+          ApiLap(
+            id: '$id-${lap.key}',
+            sessionId: id,
+            lapNumber: lap.key,
+            quality: unclosed.contains(lap.key)
+                ? LapQuality.unclassified
+                : LapQuality.clean,
+            durationMs: unclosed.contains(lap.key)
+                ? null
+                : (lap.value.last.elapsedS * 1000).round(),
+          ),
+      ]);
+      for (final MapEntry<int, List<ApiTelemetrySample>> lap
+          in driven.entries) {
+        await store.seedSamples(id, lap.key, lap.value);
+      }
+    }
+    final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+    if (saved != null) {
+      await prefs.setString('analysis.reference.$sessionId', saved);
     }
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
           sessionStoreProvider.overrideWithValue(store),
+          trackStoreProvider.overrideWithValue(FakeTrackStore()),
           httpServiceProvider.overrideWithValue(
             ScriptedHttpService(<Object?>[]),
           ),
-          keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+          keyValueStoreProvider.overrideWithValue(prefs),
         ],
         child: MaterialApp(
           theme: AppTheme.dark(),
@@ -126,7 +152,7 @@ void main() {
     expect(find.text('41 mph'), findsOneWidget);
     expect(find.text('Your lowest speed'), findsOneWidget);
     expect(find.text('60 mph'), findsOneWidget);
-    expect(find.text('On lap 2'), findsOneWidget);
+    expect(find.text('On Lap 2'), findsOneWidget);
     // Only one part lost time, so there is no biggest to point at.
     expect(find.textContaining('Biggest loss'), findsNothing);
 
@@ -178,7 +204,7 @@ void main() {
     final Rect map = tester.getRect(
       find.descendant(
         of: find.byType(SectorLossMap),
-        matching: find.byType(GestureDetector),
+        matching: find.byType(RlMap),
       ),
     );
     await tester.tapAt(Offset(map.left + map.width * 0.82, map.center.dy));
@@ -216,9 +242,7 @@ void main() {
   ) async {
     await pump(tester, laps: twoLaps);
 
-    await tester.ensureVisible(find.text('Compare against'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Compare against'));
+    await tester.tap(find.text('vs best sectors'));
     await tester.pumpAndSettle();
     // The analysed lap itself is not on offer.
     Finder offered(String lap) =>
@@ -227,8 +251,65 @@ void main() {
     await tester.tap(offered('Lap 2'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('quicker than lap 2'), findsOneWidget);
-    expect(find.text('Best sectors'), findsNothing);
+    expect(find.textContaining('quicker than Lap 2'), findsOneWidget);
+    expect(find.text('vs Lap 2'), findsOneWidget);
+
+    await tester.tap(find.text('vs Lap 2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use my best sectors'));
+    await tester.pumpAndSettle();
+    expect(find.text('vs best sectors'), findsOneWidget);
+    expect(find.text('You can save 0.50s'), findsOneWidget);
+  });
+
+  testWidgets('a lap from another session is measured, and named by its day', (
+    WidgetTester tester,
+  ) async {
+    // Quick everywhere, so the whole half second is on offer.
+    await pump(
+      tester,
+      laps: twoLaps,
+      older: <int, List<ApiTelemetrySample>>{7: _lap()},
+    );
+    await tester.tap(find.text('vs best sectors'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('3 Jun 2026'));
+    await tester.tap(find.text('3 Jun 2026'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Lap 7'));
+    await tester.tap(find.text('Lap 7'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('vs Lap 7'), findsOneWidget);
+    expect(find.text('3 Jun'), findsOneWidget);
+    expect(find.text('You can save 0.50s'), findsOneWidget);
+    expect(find.text('On Lap 7, 3 Jun'), findsOneWidget);
+  });
+
+  testWidgets('a chosen lap with no telemetry says so', (
+    WidgetTester tester,
+  ) async {
+    await pump(
+      tester,
+      laps: twoLaps,
+      older: <int, List<ApiTelemetrySample>>{7: _lap(steps: 0)},
+      saved: 'older/7',
+    );
+    expect(find.text("Couldn't load that lap."), findsOneWidget);
+    expect(find.text('vs best sectors'), findsOneWidget);
+  });
+
+  testWidgets('the lap plays back on the map', (WidgetTester tester) async {
+    await pump(tester, laps: twoLaps);
+    double progress() =>
+        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
+    expect(progress(), 0);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 45));
+    expect(progress(), closeTo(0.5, 0.01));
+    await tester.tap(find.byIcon(Icons.pause_rounded));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the session summary opens it', (WidgetTester tester) async {

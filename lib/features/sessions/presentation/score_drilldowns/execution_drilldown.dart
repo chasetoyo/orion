@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,30 +36,28 @@ class ExecutionDrilldown extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final int? best = summary.bestLapMs;
     final int? theoretical = summary.theoreticalBestMs;
-    // A score without both halves has nothing to draw; the headline already
-    // carries the reason.
-    if (best == null || theoretical == null || best <= theoretical) {
-      return const SizedBox.shrink();
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        DrilldownSection(
-          title: strings.scoreExecutionChart,
-          child: Column(
-            children: <Widget>[
-              DrilldownFigureRow(
-                label: strings.scoreExecutionBestLap,
-                value: LapTime.fromMilliseconds(best).shortLabel,
-              ),
-              DrilldownFigureRow(
-                label: strings.scoreExecutionBestSectors,
-                value: LapTime.fromMilliseconds(theoretical).shortLabel,
-              ),
-            ],
+        if (best != null && theoretical != null)
+          DrilldownSection(
+            title: strings.scoreExecutionChart,
+            child: Column(
+              children: <Widget>[
+                DrilldownFigureRow(
+                  label: strings.scoreExecutionBestLap,
+                  value: LapTime.fromMilliseconds(best).shortLabel,
+                ),
+                DrilldownFigureRow(
+                  label: strings.scoreExecutionBestSectors,
+                  // Timed apart from the lap, so the sum can land a hair over.
+                  value: LapTime.fromMilliseconds(
+                    math.min(best, theoretical),
+                  ).shortLabel,
+                ),
+              ],
+            ),
           ),
-        ),
         _WhereItIsLost(sessionId: sessionId, facts: facts),
       ],
     );
@@ -74,43 +74,49 @@ class _WhereItIsLost extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final ApiSessionOpportunities? sectors = ref
-        .watch(sessionOpportunitiesProvider(sessionId))
-        .valueOrNull;
+    final AsyncValue<ApiSessionOpportunities> ranking = ref.watch(
+      sessionOpportunitiesProvider(sessionId),
+    );
     final ApiSessionSegments? segments = ref
         .watch(sessionSegmentsProvider(sessionId))
         .valueOrNull;
-    // Either still loading or failed: the two laps above stand on their own.
-    if (sectors == null || segments == null) return const SizedBox.shrink();
+    // Still loading, or no sector times to show: the two laps above stand on
+    // their own.
+    if (segments == null || (ranking.isLoading && !ranking.hasValue)) {
+      return const SizedBox.shrink();
+    }
 
     final int? bestLap = _bestLapNumber();
-    if (bestLap == null) return const SizedBox.shrink();
-
-    final List<({ApiSegmentOpportunity sector, int gapMs})> rows =
-        <({ApiSegmentOpportunity sector, int gapMs})>[
-          for (final ApiSegmentOpportunity o in sectors.opportunities)
-            if (_driven(segments, bestLap, o.segmentIndex) case final int ms)
-              (sector: o, gapMs: ms - o.bestMs),
+    final Map<int, int> bests = <int, int>{
+      ..._quickest(segments),
+      for (final ApiSegmentOpportunity o
+          in ranking.valueOrNull?.opportunities ??
+              const <ApiSegmentOpportunity>[])
+        o.segmentIndex: o.bestMs,
+    };
+    final List<({String label, int gapMs})> rows =
+        <({String label, int gapMs})>[
+          for (final ApiLapSegment s in segments.segments)
+            if (s.lapNumber == bestLap)
+              (
+                // Zero-based on the wire; drivers count sectors from one.
+                label: strings.scoreLeastConsistentRow(s.segmentIndex + 1),
+                gapMs: s.durationMs - bests[s.segmentIndex]!,
+              ),
         ]..sort(
-          (
-            ({ApiSegmentOpportunity sector, int gapMs}) a,
-            ({ApiSegmentOpportunity sector, int gapMs}) b,
-          ) => b.gapMs.compareTo(a.gapMs),
+          (({String label, int gapMs}) a, ({String label, int gapMs}) b) =>
+              b.gapMs.compareTo(a.gapMs),
         );
-    if (rows.isEmpty) return const SizedBox.shrink();
 
     return DrilldownSection(
       title: strings.scoreExecutionLost,
-      child: _LossTable(
-        rows: <({String label, int gapMs})>[
-          for (final ({ApiSegmentOpportunity sector, int gapMs}) r in rows)
-            (
-              // Zero-based on the wire; drivers count sectors from one.
-              label: strings.scoreLeastConsistentRow(r.sector.segmentIndex + 1),
-              gapMs: r.gapMs,
-            ),
-        ],
-      ),
+      child: rows.isEmpty
+          ? DrilldownNote(
+              message: segments.segments.isEmpty
+                  ? strings.scoreLeastConsistentNoSplits
+                  : strings.scoreLeastConsistentTooFew,
+            )
+          : _LossTable(rows: rows),
     );
   }
 
@@ -128,11 +134,21 @@ class _WhereItIsLost extends ConsumerWidget {
     return number;
   }
 
-  static int? _driven(ApiSessionSegments segments, int lap, int index) {
+  /// Each sector's best over the racing laps, for the ones the server's ranking
+  /// leaves out. It can be empty when no sector has any time in it.
+  Map<int, int> _quickest(ApiSessionSegments segments) {
+    final Set<int> racing = <int>{
+      for (final StoredLap lap in facts.racingLaps) lap.lapNumber,
+    };
+    final Map<int, int> out = <int, int>{};
     for (final ApiLapSegment s in segments.segments) {
-      if (s.lapNumber == lap && s.segmentIndex == index) return s.durationMs;
+      if (!racing.contains(s.lapNumber)) continue;
+      out[s.segmentIndex] = math.min(
+        s.durationMs,
+        out[s.segmentIndex] ?? s.durationMs,
+      );
     }
-    return null;
+    return out;
   }
 }
 

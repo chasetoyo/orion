@@ -707,8 +707,13 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String analysisTotalAhead(String seconds, int number) {
-    return '${seconds}s quicker than lap $number';
+  String analysisTotalLevel(String lap) {
+    return 'Level with $lap';
+  }
+
+  @override
+  String analysisTotalAhead(String seconds, String lap) {
+    return '${seconds}s quicker than $lap';
   }
 
   @override
@@ -721,14 +726,14 @@ class AppStringsEn extends AppStrings {
       'Track map of where this lap lost and gained time';
 
   @override
-  String get analysisMapLost => 'Time lost (thicker = more)';
+  String get analysisMapLost => 'Time lost';
 
   @override
   String get analysisMapGained => 'Time gained';
 
   @override
-  String analysisSpeedChart(int lap, int reference) {
-    return 'Speed on lap $lap against lap $reference';
+  String analysisSpeedChart(int lap, String reference) {
+    return 'Speed on lap $lap against $reference';
   }
 
   @override
@@ -745,16 +750,10 @@ class AppStringsEn extends AppStrings {
   String get analysisOnPace => 'On pace';
 
   @override
-  String get analysisChangeReference => 'Compare against';
+  String get analysisReferenceBest => 'best sectors';
 
   @override
-  String get analysisReferenceSheetTitle => 'Compare against';
-
-  @override
-  String get analysisReferenceBest => 'Best sectors';
-
-  @override
-  String get analysisReferenceNone => 'Your best through each sector';
+  String get analysisUseBest => 'Use my best sectors';
 
   @override
   String get analysisPhaseEntry => 'Entry';
@@ -775,8 +774,8 @@ class AppStringsEn extends AppStrings {
   String get analysisYourExitSpeed => 'Your exit speed';
 
   @override
-  String analysisOnLap(int number) {
-    return 'On lap $number';
+  String analysisOnLap(String lap) {
+    return 'On $lap';
   }
 
   @override
@@ -786,11 +785,8 @@ class AppStringsEn extends AppStrings {
   String get analysisHideData => 'Hide speed data';
 
   @override
-  String get analysisChartHint => 'Drag across the chart to compare speeds.';
-
-  @override
-  String analysisTimeByPhase(int number) {
-    return 'Time against lap $number';
+  String analysisTimeByPhase(String lap) {
+    return 'Time against $lap';
   }
 
   @override
@@ -898,7 +894,15 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackNext => 'Next lap';
 
   @override
-  String get playbackMapToggle => 'Map';
+  String get playbackMapToggle => 'Show the map';
+
+  @override
+  String get scrollForMore => 'Scroll for more';
+
+  @override
+  String compareLapOn(String lap, String date) {
+    return '$lap, $date';
+  }
 
   @override
   String get playbackFollowToggle => 'Follow the car';
@@ -2212,9 +2216,6 @@ class AppStringsEn extends AppStrings {
   String get scoreLegendLap => 'Lap';
 
   @override
-  String get scoreChartExcluded => 'Out lap and in lap are not included.';
-
-  @override
   String get scoreConsistencyChart => 'Lap times';
 
   @override
@@ -2232,6 +2233,10 @@ class AppStringsEn extends AppStrings {
   String scoreNoteExecution(String seconds, String percent) {
     return '${seconds}s ($percent) off your best sectors';
   }
+
+  @override
+  String get scoreNoteExecutionNone =>
+      'Your best lap already matches your best sectors.';
 
   @override
   String get scoreExecutionChart => 'Best lap and best sectors';
@@ -2268,10 +2273,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoreLegendAllTimeBest => 'All-time best';
-
-  @override
-  String get scorePaceChartFootnote =>
-      'Fastest lap of each session. Out lap and in lap are not included.';
 
   @override
   String scorePaceReferenceLine(String time) {

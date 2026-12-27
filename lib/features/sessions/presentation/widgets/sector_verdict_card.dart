@@ -23,6 +23,7 @@ class SectorVerdictCard extends StatelessWidget {
   const SectorVerdictCard({
     required this.sector,
     required this.lapNumber,
+    required this.referenceName,
     required this.isDerived,
     this.isBiggestLoss = false,
     super.key,
@@ -32,6 +33,9 @@ class SectorVerdictCard extends StatelessWidget {
 
   /// The analysed lap.
   final int lapNumber;
+
+  /// The lap the reference pass came from, as a driver would name it.
+  final String referenceName;
 
   /// A third of the lap rather than a timing sector, and not called one.
   final bool isDerived;
@@ -95,9 +99,14 @@ class SectorVerdictCard extends StatelessWidget {
               style: context.typography.titleLarge,
             ),
             const SizedBox(height: AppSpacing.md),
-            _Evidence(phase: focus, referenceLap: sector.referenceLapNumber),
+            _Evidence(phase: focus, referenceName: referenceName),
             const SizedBox(height: AppSpacing.sm),
-            _SpeedData(sector: sector, focus: focus, lapNumber: lapNumber),
+            _SpeedData(
+              sector: sector,
+              focus: focus,
+              lapNumber: lapNumber,
+              referenceName: referenceName,
+            ),
           ],
         ],
       ),
@@ -118,10 +127,10 @@ class SectorVerdictCard extends StatelessWidget {
 /// Why the tip was chosen: the two measurements side by side, or a sentence
 /// when they match and the time went elsewhere.
 class _Evidence extends ConsumerWidget {
-  const _Evidence({required this.phase, required this.referenceLap});
+  const _Evidence({required this.phase, required this.referenceName});
 
   final PhaseVerdict phase;
-  final int referenceLap;
+  final String referenceName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -150,7 +159,7 @@ class _Evidence extends ConsumerWidget {
         label: label,
         yours: format(phase.yours),
         reference: format(phase.reference),
-        referenceLap: referenceLap,
+        referenceName: referenceName,
       );
 }
 
@@ -173,13 +182,13 @@ class _Figures extends StatelessWidget {
     required this.label,
     required this.yours,
     required this.reference,
-    required this.referenceLap,
+    required this.referenceName,
   });
 
   final String label;
   final String yours;
   final String reference;
-  final int referenceLap;
+  final String referenceName;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -192,7 +201,7 @@ class _Figures extends StatelessWidget {
       Expanded(
         child: _Figure(
           value: reference,
-          label: context.strings.analysisOnLap(referenceLap),
+          label: context.strings.analysisOnLap(referenceName),
         ),
       ),
     ],
@@ -239,11 +248,13 @@ class _SpeedData extends StatefulWidget {
     required this.sector,
     required this.focus,
     required this.lapNumber,
+    required this.referenceName,
   });
 
   final SectorVerdict sector;
   final PhaseVerdict focus;
   final int lapNumber;
+  final String referenceName;
 
   @override
   State<_SpeedData> createState() => _SpeedDataState();
@@ -305,17 +316,14 @@ class _SpeedDataState extends State<_SpeedData> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(strings.analysisChartHint, style: note),
-                    const SizedBox(height: AppSpacing.md),
                     SectorSpeedChart(
                       sector: widget.sector,
                       lapNumber: widget.lapNumber,
+                      referenceName: widget.referenceName,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
-                      strings.analysisTimeByPhase(
-                        widget.sector.referenceLapNumber,
-                      ),
+                      strings.analysisTimeByPhase(widget.referenceName),
                       style: note,
                     ),
                     const SizedBox(height: AppSpacing.sm),

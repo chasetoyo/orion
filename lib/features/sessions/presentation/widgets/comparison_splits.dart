@@ -11,6 +11,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../application/session_insights_providers.dart';
 import '../../application/sessions_providers.dart';
+import 'compare_pill.dart';
 
 /// Both laps' time through each segment, and who won it. Nothing on a layout
 /// with nothing to divide it.
@@ -27,7 +28,7 @@ class ComparisonSplits extends ConsumerWidget {
   /// The compared lap. The picker only offers laps of the same layout, so the
   /// two share their segments.
   final LapKey other;
-  final String otherName;
+  final ComparedLap otherName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,7 +65,14 @@ class ComparisonSplits extends ConsumerWidget {
             cells: <Widget>[
               const SizedBox.shrink(),
               Text(strings.sessionSummaryLapNumber(lap.lapNumber), style: head),
-              Text(otherName, style: head),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(otherName.lap, style: head),
+                  if (otherName.date case final String date)
+                    Text(date, style: head),
+                ],
+              ),
               Text(strings.lapPlaybackGap, style: head),
             ],
           ),

@@ -8,14 +8,19 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
-import '../../../widgets/rl_list_row.dart';
+import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_scroll_cue.dart';
 import '../application/sector_analysis.dart';
 import '../application/session_analysis_providers.dart';
-import 'widgets/analysis_reference_sheet.dart';
+import '../application/sessions_providers.dart';
+import 'widgets/compare_pill.dart';
+import 'widgets/lap_picker_sheet.dart';
+import 'widgets/playback_controls.dart';
 import 'widgets/sector_loss_map.dart';
 import 'widgets/sector_verdict_card.dart';
 
@@ -41,6 +46,8 @@ class SessionAnalysisScreen extends ConsumerWidget {
       body: ref
           .watch(sessionAnalysisProvider(sessionId))
           .when(
+            // Measuring against another lap keeps the page up meanwhile.
+            skipLoadingOnReload: true,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (Object error, StackTrace _) => RlEmptyState(
               glyph: RlGlyphs.cloudOff,
@@ -61,17 +68,17 @@ class SessionAnalysisScreen extends ConsumerWidget {
   }
 }
 
-class _Body extends StatefulWidget {
+class _Body extends ConsumerStatefulWidget {
   const _Body({required this.sessionId, required this.analysis});
 
   final String sessionId;
   final SessionAnalysis analysis;
 
   @override
-  State<_Body> createState() => _BodyState();
+  ConsumerState<_Body> createState() => _BodyState();
 }
 
-class _BodyState extends State<_Body> {
+class _BodyState extends ConsumerState<_Body> {
   /// One per sector index, so a tap on the map can find its card.
   final Map<int, GlobalKey> _cards = <int, GlobalKey>{};
 
@@ -87,42 +94,117 @@ class _BodyState extends State<_Body> {
     );
   }
 
+  Future<void> _pickReference() async {
+    final ({LapKey? ghost})? choice = await showLapPickerSheet(
+      context: context,
+      replayed: (
+        sessionId: widget.sessionId,
+        lapNumber: widget.analysis.lapNumber,
+      ),
+      current: ref.read(analysisReferenceProvider(widget.sessionId)),
+      clearLabel: context.strings.analysisUseBest,
+    );
+    if (choice == null || !mounted) return;
+    await ref
+        .read(analysisReferenceProvider(widget.sessionId).notifier)
+        .choose(choice.ghost);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
     final SessionAnalysis analysis = widget.analysis;
     final int losing = analysis.sectors
         .where((SectorVerdict s) => s.focus != null)
         .length;
-
-    // Not a lazy list: the map scrolls to cards that are still off screen.
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.xl,
-        AppSpacing.page,
-        AppSpacing.xxl,
+    final LapKey? chosen = ref.watch(
+      analysisReferenceProvider(widget.sessionId),
+    );
+    ComparedLap? named(LapKey? lap) => lap == null
+        ? null
+        : watchComparedLap(ref, strings, here: widget.sessionId, other: lap);
+    final ComparedLap? pill = named(analysis.referenceMissing ? null : chosen);
+    final String? reference = switch (named(analysis.reference)) {
+      null => null,
+      (:final String lap, date: null) => lap,
+      (:final String lap, :final String date?) => strings.compareLapOn(
+        lap,
+        date,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _Header(analysis: analysis),
-          const SizedBox(height: AppSpacing.lg),
-          SectorLossMap(sectors: analysis.sectors, onSectorTap: _showCard),
-          const SizedBox(height: AppSpacing.md),
-          for (final (int i, SectorVerdict sector) in analysis.sectors.indexed)
-            Padding(
-              key: _cards.putIfAbsent(sector.index, GlobalKey.new),
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: SectorVerdictCard(
-                sector: sector,
-                lapNumber: analysis.lapNumber,
-                isDerived: analysis.isDerivedSectors,
-                // Sorted by loss, so the first is the one to work on.
-                isBiggestLoss: i == 0 && losing > 1,
+    };
+
+    return PlaybackViewport(
+      builder: (BuildContext context, double height) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.gutter),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _Header(
+                    analysis: analysis,
+                    // The pill already names the new lap; the old total would
+                    // read as its figure.
+                    isLoading: ref
+                        .watch(sessionAnalysisProvider(widget.sessionId))
+                        .isLoading,
+                    // Its date is on the pill beside this.
+                    reference: named(analysis.reference)?.lap,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                ComparePill(
+                  against: pill?.lap ?? strings.analysisReferenceBest,
+                  date: pill?.date,
+                  onTap: _pickReference,
+                ),
+              ],
+            ),
+            if (analysis.referenceMissing) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              RlNotice(message: strings.compareUnavailable),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            // The map stays put, so a pan on it is only ever a pan. The cards
+            // scroll beneath it, as the graphs do under a lap's replay.
+            Expanded(
+              child: SectorLossMap(
+                sectors: analysis.sectors,
+                samples: analysis.samples,
+                onSectorTap: _showCard,
               ),
             ),
-          _CompareRow(sessionId: widget.sessionId, analysis: analysis),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            Expanded(
+              child: RlScrollCue(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (final (int i, SectorVerdict sector)
+                        in analysis.sectors.indexed)
+                      Padding(
+                        key: _cards.putIfAbsent(sector.index, GlobalKey.new),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                        child: SectorVerdictCard(
+                          sector: sector,
+                          lapNumber: analysis.lapNumber,
+                          referenceName:
+                              reference ??
+                              strings.sessionSummaryLapNumber(
+                                sector.referenceLapNumber,
+                              ),
+                          isDerived: analysis.isDerivedSectors,
+                          // Sorted by loss, so the first is the one to work on.
+                          isBiggestLoss: i == 0 && losing > 1,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -130,33 +212,51 @@ class _BodyState extends State<_Body> {
 
 /// The total on the table, and which lap it is read from.
 class _Header extends StatelessWidget {
-  const _Header({required this.analysis});
+  const _Header({
+    required this.analysis,
+    required this.reference,
+    required this.isLoading,
+  });
+
+  final bool isLoading;
 
   final SessionAnalysis analysis;
+
+  /// The lap measured against, or null for the best sectors.
+  final String? reference;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final int delta = analysis.deltaMs;
-    final int? referenceLap = analysis.referenceLapNumber;
+    final String? reference = this.reference;
     final String seconds = (delta.abs() / 1000).toStringAsFixed(2);
     final bool isBehind = delta >= SectorVerdict.onPaceMs;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          isBehind
-              ? strings.analysisTotalBehind(seconds)
-              : referenceLap != null
-              ? strings.analysisTotalAhead(seconds, referenceLap)
-              : strings.analysisTotalOnPace,
-          style: AppTypography.numeric(
-            size: 28,
-            color: isBehind ? palette.ink : palette.success,
-          ).copyWith(letterSpacing: -0.6),
-        ),
+        if (isLoading)
+          const RlActivityDots()
+        else
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              isBehind
+                  ? strings.analysisTotalBehind(seconds)
+                  : reference == null
+                  ? strings.analysisTotalOnPace
+                  : delta > -SectorVerdict.onPaceMs
+                  ? strings.analysisTotalLevel(reference)
+                  : strings.analysisTotalAhead(seconds, reference),
+              style: AppTypography.numeric(
+                size: 22,
+                color: isBehind ? palette.ink : palette.success,
+              ).copyWith(letterSpacing: -0.6),
+            ),
+          ),
         const SizedBox(height: AppSpacing.xs),
         Text(
           strings.analysisSubjectLap(analysis.lapNumber),
@@ -165,30 +265,6 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _CompareRow extends StatelessWidget {
-  const _CompareRow({required this.sessionId, required this.analysis});
-
-  final String sessionId;
-  final SessionAnalysis analysis;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    return RlListRow(
-      label: strings.analysisChangeReference,
-      value: switch (analysis.referenceLapNumber) {
-        null => strings.analysisReferenceBest,
-        final int lap => strings.sessionSummaryLapNumber(lap),
-      },
-      onTap: () => showAnalysisReferenceSheet(
-        context: context,
-        sessionId: sessionId,
-        lapNumbers: analysis.lapNumbers,
-      ),
     );
   }
 }

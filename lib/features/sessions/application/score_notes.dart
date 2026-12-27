@@ -43,6 +43,8 @@ abstract final class ScoreNotes {
         final int? gap = summary.timeLeftOnTableMs;
         final int? theoretical = summary.theoreticalBestMs;
         if (gap == null || theoretical == null || theoretical <= 0) return null;
+        // Shown to a hundredth, so anything smaller would print as "0.00s off".
+        if (gap < 5) return strings.scoreNoteExecutionNone;
         return strings.scoreNoteExecution(
           (gap / 1000).toStringAsFixed(2),
           _percent(gap / theoretical),

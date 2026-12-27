@@ -12,32 +12,48 @@ import 'sessions_providers.dart';
 /// Which lap the analysis measures against, per session.
 ///
 /// Null means the quickest pass through each sector, whichever lap owned it. A
-/// stored value names one lap instead.
+/// stored value names one lap instead: `3` in this session, `<session>/3` in
+/// another.
 class AnalysisReferenceController
-    extends AutoDisposeFamilyNotifier<int?, String> {
+    extends AutoDisposeFamilyNotifier<LapKey?, String> {
   String get _key => 'analysis.reference.$arg';
 
   @override
-  int? build(String arg) =>
-      int.tryParse(ref.watch(keyValueStoreProvider).getString(_key) ?? '');
+  LapKey? build(String arg) {
+    final String saved = ref.watch(keyValueStoreProvider).getString(_key) ?? '';
+    final int slash = saved.lastIndexOf('/');
+    final int? lap = int.tryParse(saved.substring(slash + 1));
+    if (lap == null) return null;
+    return (
+      sessionId: slash < 0 ? arg : saved.substring(0, slash),
+      lapNumber: lap,
+    );
+  }
 
-  Future<void> choose(int? lapNumber) async {
-    state = lapNumber;
-    if (lapNumber == null) {
+  Future<void> choose(LapKey? lap) async {
+    state = lap;
+    if (lap == null) {
       await ref.read(keyValueStoreProvider).remove(_key);
     } else {
-      await ref.read(keyValueStoreProvider).setString(_key, '$lapNumber');
+      await ref
+          .read(keyValueStoreProvider)
+          .setString(
+            _key,
+            lap.sessionId == arg
+                ? '${lap.lapNumber}'
+                : '${lap.sessionId}/${lap.lapNumber}',
+          );
     }
   }
 }
 
 final AutoDisposeNotifierProviderFamily<
   AnalysisReferenceController,
-  int?,
+  LapKey?,
   String
 >
 analysisReferenceProvider = NotifierProvider.autoDispose
-    .family<AnalysisReferenceController, int?, String>(
+    .family<AnalysisReferenceController, LapKey?, String>(
       AnalysisReferenceController.new,
       name: 'analysisReference',
     );
@@ -51,7 +67,7 @@ analysisReferenceProvider = NotifierProvider.autoDispose
 final AutoDisposeFutureProviderFamily<SessionAnalysis?, String>
 sessionAnalysisProvider = FutureProvider.autoDispose
     .family<SessionAnalysis?, String>((Ref ref, String sessionId) async {
-      final int? chosen = ref.watch(analysisReferenceProvider(sessionId));
+      final LapKey? chosen = ref.watch(analysisReferenceProvider(sessionId));
       final List<StoredLap> laps = await ref.watch(
         sessionLapsProvider(sessionId).future,
       );
@@ -83,21 +99,38 @@ sessionAnalysisProvider = FutureProvider.autoDispose
       if (passesByLap.length < 2) return null;
 
       final int subject = passesByLap.keys.first;
-      final List<SectorPass>? chosenPasses = chosen == subject
-          ? null
-          : passesByLap[chosen];
+      final LapKey subjectKey = (sessionId: sessionId, lapNumber: subject);
+      List<SectorPass> against = const <SectorPass>[];
+      if (chosen != null && chosen != subjectKey) {
+        try {
+          against = SectorAnalysis.measureLap(
+            // The picker only offers laps of this layout, so the split lines
+            // are the same.
+            samples: await ref.watch(sessionLapSamplesProvider(chosen).future),
+            splitLines: splitLines,
+            lapNumber: chosen.lapNumber,
+          );
+        } on Object {
+          // Reported through `referenceMissing`.
+        }
+      }
 
       return SessionAnalysis(
         sectors: SectorAnalysis.compare(
           lap: passesByLap[subject]!,
-          reference:
-              chosenPasses ??
-              SectorAnalysis.bestPassPerSector(passesByLap.values.toList()),
+          reference: against.isEmpty
+              ? SectorAnalysis.bestPassPerSector(passesByLap.values.toList())
+              : against,
         ),
         lapNumber: subject,
-        referenceLapNumber: chosenPasses == null ? null : chosen,
+        reference: against.isEmpty ? null : chosen,
+        referenceMissing:
+            chosen != null && chosen != subjectKey && against.isEmpty,
+        samples: <StoredSample>[
+          for (final StoredSample sample in samples)
+            if (sample.lapNumber == subject) sample,
+        ],
         isDerivedSectors: splitLines.isEmpty,
-        lapNumbers: passesByLap.keys.skip(1).toList()..sort(),
       );
     }, name: 'sessionAnalysis');
 

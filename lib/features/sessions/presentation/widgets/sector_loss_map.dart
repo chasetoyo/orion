@@ -1,133 +1,249 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/units/geo_bounds.dart';
 import '../../../../core/units/geo_point.dart';
-import '../../../../core/units/track_projection.dart';
 import '../../../../l10n/generated/app_strings.dart';
+import '../../../../services/database/stored_session.dart';
+import '../../../../services/maps/map_providers.dart';
+import '../../../../widgets/rl_icon_button.dart';
+import '../../../../widgets/rl_scrubber.dart';
+import '../../application/lap_analysis.dart';
+import '../../application/playback_view_controller.dart';
 import '../../application/sector_analysis.dart';
+import 'playback_controls.dart';
 
-/// The analysed lap as driven, marked where it lost time and where it gained.
+/// The analysed lap on a map to pan and pinch, marked where it lost time and
+/// where it gained, and played back with the same controls as a lap's replay.
 ///
-/// A loss is drawn thicker the more it cost, so the map still reads without
-/// colour. The numbers are the sectors on the cards below; tapping one opens
-/// its card.
-class SectorLossMap extends StatelessWidget {
+/// The numbers are the sectors on the cards below; tapping one opens its card.
+/// Fills the height it is given.
+class SectorLossMap extends ConsumerStatefulWidget {
   const SectorLossMap({
     required this.sectors,
+    required this.samples,
     required this.onSectorTap,
     super.key,
   });
 
   /// In any order.
   final List<SectorVerdict> sectors;
+
+  /// The whole lap, to play back.
+  final List<StoredSample> samples;
   final ValueChanged<SectorVerdict> onSectorTap;
 
-  static const double _height = 240;
+  @override
+  ConsumerState<SectorLossMap> createState() => _SectorLossMapState();
+}
 
+class _SectorLossMapState extends ConsumerState<SectorLossMap>
+    with SingleTickerProviderStateMixin {
   /// How far from a number a tap still counts as on it.
   static const double _reach = 32;
+
+  late final AnimationController _controller;
+  double _speed = playbackSpeeds.first;
+
+  /// In track order.
+  late List<SectorVerdict> _sectors;
+  late List<GeoPoint> _line;
+  late List<double> _elapsedS;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this);
+    _derive();
+  }
+
+  @override
+  void didUpdateWidget(SectorLossMap old) {
+    super.didUpdateWidget(old);
+    if (old.sectors != widget.sectors || old.samples != widget.samples) {
+      _derive();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _derive() {
+    _sectors = <SectorVerdict>[...widget.sectors]
+      ..sort((SectorVerdict a, SectorVerdict b) => a.index.compareTo(b.index));
+    _line = <GeoPoint>[
+      for (final SectorVerdict sector in _sectors)
+        for (final SectorPoint point in sector.trace) point.position,
+    ];
+    final double startS = widget.samples.first.elapsedS;
+    _elapsedS = <double>[
+      for (final StoredSample s in widget.samples) s.elapsedS - startS,
+    ];
+    setPlaybackRate(_controller, _realTime, _speed);
+  }
+
+  Duration get _realTime =>
+      Duration(milliseconds: math.max(1, (_elapsedS.last * 1000).round()));
+
+  void _togglePlayback() => setState(() {
+    if (_controller.isAnimating) {
+      _controller.stop();
+    } else {
+      _controller.forward(from: _controller.isCompleted ? 0 : null);
+    }
+  });
+
+  /// [points] are [_line] on screen, then the car.
+  List<_Stretch> _stretches(List<Offset> points) {
+    int from = 0;
+    return <_Stretch>[
+      for (final SectorVerdict sector in _sectors)
+        _Stretch(sector, points.sublist(from, from += sector.trace.length)),
+    ];
+  }
+
+  void _onTap(Offset at, List<Offset> points) {
+    final _Stretch nearest = _stretches(points).reduce(
+      (_Stretch a, _Stretch b) =>
+          (b.badge - at).distance < (a.badge - at).distance ? b : a,
+    );
+    if ((nearest.badge - at).distance <= _reach) {
+      widget.onSectorTap(nearest.sector);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final TrackProjection? projection = TrackProjection.forPoints(<GeoPoint>[
-      for (final SectorVerdict sector in sectors)
-        for (final SectorPoint point in sector.trace) point.position,
-    ]);
-    if (projection == null) return const SizedBox.shrink();
-    final bool gained = sectors.any(
-      (SectorVerdict s) => s.phases.any(
-        (PhaseVerdict p) => p.deltaMs <= -SectorVerdict.onPaceMs,
-      ),
+    final GeoBounds? bounds = GeoBounds.fromPoints(_line);
+    if (bounds == null) return const SizedBox.shrink();
+    final bool onMap = ref.watch(playbackViewProvider).onMap;
+    final bool overImagery =
+        onMap && ref.watch(replayTileSourceProvider).isImagery;
+    bool marked(bool Function(int deltaMs) test) => _sectors.any(
+      (SectorVerdict s) => s.phases.any((PhaseVerdict p) => test(p.deltaMs)),
     );
+    final bool lost = marked((int ms) => ms >= SectorVerdict.onPaceMs);
+    final bool gained = marked((int ms) => ms <= -SectorVerdict.onPaceMs);
 
-    return Column(
-      children: <Widget>[
-        LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints box) {
-            final Size size = Size(box.maxWidth, _height);
-            final List<_Stretch> stretches = _place(projection, size);
-            return Semantics(
-              image: true,
-              label: strings.analysisMapLabel,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTapUp: (TapUpDetails tap) {
-                  final _Stretch nearest = stretches.reduce(
-                    (_Stretch a, _Stretch b) =>
-                        (b.badge - tap.localPosition).distance <
-                            (a.badge - tap.localPosition).distance
-                        ? b
-                        : a,
-                  );
-                  if ((nearest.badge - tap.localPosition).distance <= _reach) {
-                    onSectorTap(nearest.sector);
-                  }
-                },
-                child: CustomPaint(
-                  size: size,
-                  painter: _LossPainter(
-                    stretches: stretches,
-                    palette: palette,
-                    numberStyle: context.typography.labelMedium!.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? _) {
+        final (int i, double t) = LapAnalysis.bracketFor(
+          _elapsedS,
+          _controller.value * _elapsedS.last,
+        );
+        final GeoPoint car = GeoPoint.lerp(
+          widget.samples[i].position,
+          widget.samples[i + 1].position,
+          t,
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              child: Semantics(
+                label: strings.analysisMapLabel,
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(AppRadii.lg),
                     ),
-                    textDirection: Directionality.of(context),
+                    border: Border.all(color: palette.hairline),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(AppRadii.lg),
+                    ),
+                    child: PlaybackGroundMap(
+                      positions: <GeoPoint>[..._line, car],
+                      bounds: bounds,
+                      showTiles: onMap,
+                      onTap: _onTap,
+                      painterFor: (List<Offset> points) => _LossPainter(
+                        stretches: _stretches(points),
+                        car: points.last,
+                        palette: palette,
+                        casing: overImagery ? palette.surfaceRaised : null,
+                        numberStyle: context.typography.labelMedium!.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        textDirection: Directionality.of(context),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            );
-          },
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.lg,
-          children: <Widget>[
-            _Legend(color: palette.danger, label: strings.analysisMapLost),
-            if (gained)
-              _Legend(color: palette.success, label: strings.analysisMapGained),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.lg,
+              children: <Widget>[
+                if (lost)
+                  _Legend(
+                    color: palette.danger,
+                    label: strings.analysisMapLost,
+                  ),
+                if (gained)
+                  _Legend(
+                    color: palette.success,
+                    label: strings.analysisMapGained,
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: <Widget>[
+                RlIconButton(
+                  icon: Icon(
+                    _controller.isAnimating
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    color: palette.ink,
+                  ),
+                  semanticLabel: _controller.isAnimating
+                      ? strings.lapPlaybackPause
+                      : strings.lapPlaybackPlay,
+                  onPressed: _togglePlayback,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: RlScrubber(
+                    progress: _controller.value,
+                    onScrubStart: _controller.stop,
+                    onScrub: (double value) =>
+                        setState(() => _controller.value = value),
+                    onScrubEnd: () {
+                      if (_controller.value < 1) _controller.forward();
+                    },
+                    semanticLabel: strings.lapPlaybackTimelineLabel,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                PlaybackSpeedChip(
+                  speed: _speed,
+                  onChanged: (double speed) => setState(() {
+                    _speed = speed;
+                    setPlaybackRate(_controller, _realTime, speed);
+                  }),
+                ),
+              ],
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
-  }
-
-  /// Every sector's line fitted to the box, in track order.
-  List<_Stretch> _place(TrackProjection projection, Size size) {
-    final List<SectorVerdict> ordered = <SectorVerdict>[...sectors]
-      ..sort((SectorVerdict a, SectorVerdict b) => a.index.compareTo(b.index));
-    final List<List<Offset>> raw = <List<Offset>>[
-      for (final SectorVerdict sector in ordered)
-        <Offset>[
-          for (final SectorPoint p in sector.trace)
-            projection.project(p.position),
-        ],
-    ];
-    Rect bounds = Rect.fromPoints(raw.first.first, raw.first.first);
-    for (final Offset p in raw.expand((List<Offset> line) => line)) {
-      bounds = bounds.expandToInclude(Rect.fromPoints(p, p));
-    }
-    // Room for a number sitting on the outermost point of the line.
-    const double pad = _LossPainter.badgeRadius + AppSpacing.xs;
-    final double scale = math.min(
-      (size.width - pad * 2) / math.max(bounds.width, 1e-9),
-      (size.height - pad * 2) / math.max(bounds.height, 1e-9),
-    );
-    final Offset middle = size.center(Offset.zero);
-
-    return <_Stretch>[
-      for (final (int i, List<Offset> line) in raw.indexed)
-        _Stretch(ordered[i], <Offset>[
-          for (final Offset p in line) middle + (p - bounds.center) * scale,
-        ]),
-    ];
   }
 }
 
@@ -178,19 +294,29 @@ class _Legend extends StatelessWidget {
 class _LossPainter extends CustomPainter {
   const _LossPainter({
     required this.stretches,
+    required this.car,
+    required this.casing,
     required this.palette,
     required this.numberStyle,
     required this.textDirection,
   });
 
   final List<_Stretch> stretches;
+  final Offset car;
+
+  /// An edge under the line for satellite imagery. Null draws none.
+  final Color? casing;
   final AppPalette palette;
   final TextStyle numberStyle;
   final TextDirection textDirection;
 
   static const double badgeRadius = 11;
   static const double _line = 3;
-  static const double _widest = 9;
+
+  /// Wide enough to see over tiles, and the same however much time it cost:
+  /// the cards give the figures.
+  static const double _marked = 5;
+  static const double _carRadius = 8;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -201,14 +327,12 @@ class _LossPainter extends CustomPainter {
       }
     }
     // Only closed laps are analysed, so the line always comes back round.
-    canvas.drawPath(lap..close(), _stroke(palette.inkFaint, _line));
-
-    int most = SectorVerdict.onPaceMs;
-    for (final _Stretch stretch in stretches) {
-      for (final PhaseVerdict phase in stretch.sector.phases) {
-        most = math.max(most, phase.deltaMs);
-      }
+    lap.close();
+    if (casing case final Color edge) {
+      canvas.drawPath(lap, _stroke(edge, _marked + 2));
     }
+    canvas.drawPath(lap, _stroke(palette.inkMuted, _line));
+
     for (final _Stretch stretch in stretches) {
       for (final PhaseVerdict phase in stretch.sector.phases) {
         if (phase.deltaMs.abs() < SectorVerdict.onPaceMs) continue;
@@ -217,9 +341,8 @@ class _LossPainter extends CustomPainter {
           _phasePath(stretch, phase.phase),
           _stroke(
             lost ? palette.danger : palette.success,
-            lost
-                ? _line + 1 + (_widest - _line - 1) * phase.deltaMs / most
-                : _line + 1,
+            // Told apart by width where the colours alone may not be.
+            lost && palette.colorSafe ? _marked + 3 : _marked,
           ),
         );
       }
@@ -251,6 +374,10 @@ class _LossPainter extends CustomPainter {
         ..paint(canvas, stretch.badge - number.size.center(Offset.zero))
         ..dispose();
     }
+
+    canvas
+      ..drawCircle(car, _carRadius, Paint()..color = palette.accent)
+      ..drawCircle(car, _carRadius, _stroke(const Color(0xFFFFFFFF), 2));
   }
 
   static Paint _stroke(Color color, double width) => Paint()
@@ -275,5 +402,8 @@ class _LossPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LossPainter old) =>
-      old.stretches != stretches || old.palette != palette;
+      old.stretches != stretches ||
+      old.car != car ||
+      old.casing != casing ||
+      old.palette != palette;
 }

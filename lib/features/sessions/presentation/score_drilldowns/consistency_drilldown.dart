@@ -71,7 +71,6 @@ class ConsistencyDrilldown extends StatelessWidget {
                     ),
                     (color: palette.success, label: strings.scoreLegendBest),
                   ],
-                  footnote: strings.scoreChartExcluded,
                 ),
         ),
         _LeastConsistent(

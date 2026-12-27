@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/units/geo_bounds.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
@@ -16,13 +16,13 @@ import '../../../services/api/models/session_scoring.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/maps/map_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
-import '../../../widgets/rl_chip.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_map.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_scroll_cue.dart';
 import '../../../widgets/rl_scrubber.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/drive_trace.dart';
@@ -33,6 +33,7 @@ import '../application/playback_channels_controller.dart';
 import '../application/playback_view_controller.dart';
 import '../application/session_delta_controller.dart';
 import '../application/sessions_providers.dart';
+import 'widgets/compare_pill.dart';
 import 'widgets/comparison_splits.dart';
 import 'widgets/ghost_lap_painter.dart';
 import 'widgets/lap_line_painter.dart';
@@ -116,6 +117,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// look around is not a change of the saved preference.
   bool _letGo = false;
 
+  /// Only the lap the screen opens on. One stepped to waits at its start line.
+  bool _autoPlay = true;
+
+  /// The first lap's, kept for the rest: every lap covers the same ground, and
+  /// re-framing the map a few metres differently for each one makes it jump.
+  GeoBounds? _bounds;
+
   @override
   void dispose() {
     _controller?.dispose();
@@ -124,13 +132,14 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
   LapKey get _key => (sessionId: widget.sessionId, lapNumber: _lapNumber);
 
-  /// Swaps the lap in place. The comparison stays, unless it is the lap being
+  /// Swaps the lap in place, paused at its start. The comparison stays, unless it is the lap being
   /// stepped onto: a lap against itself says nothing.
   void _showLap(int lapNumber) {
     final AnimationController? old = _controller;
     setState(() {
       _lapNumber = lapNumber;
       _controller = null;
+      _autoPlay = false;
       _comparison = null;
       if (_ghost == _key) _ghost = null;
     });
@@ -156,6 +165,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     if (_controller != null || samples.length < 2) return;
 
     _positions = <GeoPoint>[for (final StoredSample s in samples) s.position];
+    _bounds ??= GeoBounds.fromPoints(_positions);
     _miniSectorIndexForPoint = LapAnalysis.miniSectorIndexForSamples(samples);
     final List<Map<String, double>> filled = fillObdForward(samples);
     _available = channelsForLap(samples);
@@ -195,7 +205,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
     final AnimationController controller = AnimationController(vsync: this);
     setPlaybackRate(controller, _realTime, _speed);
-    _controller = controller..forward();
+    _controller = controller;
+    if (_autoPlay) controller.forward();
   }
 
   void _setFollowing(bool following) {
@@ -208,6 +219,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       context: context,
       replayed: _key,
       current: _ghost,
+      clearLabel: context.strings.compareOff,
     );
     if (choice == null || !mounted) return;
     final LapKey? key = choice.ghost;
@@ -238,20 +250,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       setPlaybackRate(controller, total, _speed);
       if (wasPlaying) controller.forward();
     });
-  }
-
-  /// "Lap 3", with its date when another session drove it.
-  String _ghostName(LapKey ghost) {
-    final AppStrings strings = context.strings;
-    final String lap = strings.sessionSummaryLapNumber(ghost.lapNumber);
-    if (ghost.sessionId == widget.sessionId) return lap;
-    final DateTime? at = ref
-        .watch(sessionByIdProvider(ghost.sessionId))
-        .valueOrNull
-        ?.startedAt;
-    return at == null
-        ? lap
-        : '${DateFormatting.dayMonth(at.toLocal(), strings.localeName)} · $lap';
   }
 
   void _togglePlayback() {
@@ -300,11 +298,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final (int? previous, int? next) = _neighbours(
       lapsAsync.valueOrNull ?? const <StoredLap>[],
     );
-    // Held ready, so stepping swaps the lap without a blank frame.
+    // Held ready, colours included, so stepping swaps the lap without a blank
+    // or grey frame. This watches the samples too.
     for (final int? near in <int?>[previous, next]) {
       if (near != null) {
         ref.watch(
-          sessionLapSamplesProvider((
+          lapPlaybackAnalysisProvider((
             sessionId: widget.sessionId,
             lapNumber: near,
           )),
@@ -331,6 +330,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 : () => showPlaybackChannelSheet(
                     context: context,
                     available: _available,
+                    zoom: (
+                      windowS: _windowS,
+                      totalS: _lapTime.inMicroseconds / 1e6,
+                      onChanged: (double? windowS) =>
+                          setState(() => _windowS = windowS),
+                    ),
                   ),
           ),
         ],
@@ -396,7 +401,14 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     // Settled with nothing to draw: the download failed, or it has no line.
     final bool ghostMissing =
         ghostAsync != null && !ghostAsync.isLoading && ghost == null;
-    final String? ghostName = ghostKey == null ? null : _ghostName(ghostKey);
+    final ComparedLap? ghostName = ghostKey == null
+        ? null
+        : watchComparedLap(
+            ref,
+            strings,
+            here: widget.sessionId,
+            other: ghostKey,
+          );
     final bool overImagery =
         view.onMap && ref.watch(replayTileSourceProvider).isImagery;
 
@@ -509,8 +521,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           ),
                           child: PlaybackGroundMap(
                             positions: _positions,
+                            bounds: _bounds,
                             showTiles: view.onMap,
                             follow: following ? car : null,
+                            followId: _lapNumber,
                             onFollowReleased: () =>
                                 setState(() => _letGo = true),
                             painterFor: linePainter,
@@ -535,20 +549,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                         Positioned(
                           top: AppSpacing.sm,
                           right: AppSpacing.sm,
-                          child: Row(
-                            children: <Widget>[
-                              PlaybackFollowToggle(
-                                following: following,
-                                onChanged: _setFollowing,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              PlaybackMapToggle(
-                                onMap: view.onMap,
-                                onChanged: (bool onMap) => ref
-                                    .read(playbackViewProvider.notifier)
-                                    .setOnMap(onMap: onMap),
-                              ),
-                            ],
+                          child: PlaybackFollowToggle(
+                            following: following,
+                            onChanged: _setFollowing,
                           ),
                         ),
                       ],
@@ -594,12 +597,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerRight,
-                              child: RlChip(
-                                label: ghostName == null
-                                    ? strings.compareAction
-                                    : strings.compareVs(ghostName),
-                                icon: Icons.compare_arrows_rounded,
-                                selected: ghostName != null,
+                              child: ComparePill(
+                                against: ghostName?.lap,
+                                date: ghostName?.date,
                                 onTap: _pickGhost,
                               ),
                             ),
@@ -635,13 +635,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
-                          if (selected.isNotEmpty)
-                            PlaybackWindowChip(
-                              windowS: _windowS,
-                              totalS: lapSeconds,
-                              onChanged: (double? windowS) =>
-                                  setState(() => _windowS = windowS),
-                            ),
                           PlaybackSpeedChip(
                             speed: _speed,
                             onChanged: (double speed) => setState(() {
@@ -654,30 +647,38 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
                       if (selected.isNotEmpty || comparison != null)
                         Flexible(
-                          child: SingleChildScrollView(
+                          child: RlScrollCue(
                             padding: const EdgeInsets.only(top: AppSpacing.sm),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: <Widget>[
-                                PlaybackLanes(
-                                  channels: selected,
-                                  values: _values,
-                                  elapsedS: _relativeElapsedS,
-                                  gapS: _gapS,
-                                  progress: liveElapsedS / lapSeconds,
-                                  index: index,
-                                  fraction: fraction,
-                                  windowS: _windowS,
-                                  comparison: comparison,
-                                  onScrub: (double value) {
-                                    controller.stop();
-                                    setState(
-                                      () => controller.value =
-                                          value.clamp(0.0, 1.0) *
-                                          lapSeconds /
-                                          totalSeconds,
-                                    );
-                                  },
+                                // One lap's graphs dissolve into the next's.
+                                AnimatedSwitcher(
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                      ? Duration.zero
+                                      : AppDurations.quick,
+                                  child: PlaybackLanes(
+                                    key: ValueKey<int>(_lapNumber),
+                                    channels: selected,
+                                    values: _values,
+                                    elapsedS: _relativeElapsedS,
+                                    gapS: _gapS,
+                                    progress: liveElapsedS / lapSeconds,
+                                    index: index,
+                                    fraction: fraction,
+                                    windowS: _windowS,
+                                    comparison: comparison,
+                                    onScrub: (double value) {
+                                      controller.stop();
+                                      setState(
+                                        () => controller.value =
+                                            value.clamp(0.0, 1.0) *
+                                            lapSeconds /
+                                            totalSeconds,
+                                      );
+                                    },
+                                  ),
                                 ),
 
                                 if (comparison != null)

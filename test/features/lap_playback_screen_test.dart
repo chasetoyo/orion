@@ -296,8 +296,7 @@ void main() {
   testWidgets('opens on the map following the car, and remembers a change', (
     WidgetTester tester,
   ) async {
-    bool onMap() =>
-        tester.widget<PlaybackMapToggle>(find.byType(PlaybackMapToggle)).onMap;
+    bool onMap() => tester.widget<RlMap>(find.byType(RlMap)).showTiles;
     bool following() => tester
         .widget<PlaybackFollowToggle>(find.byType(PlaybackFollowToggle))
         .following;
@@ -321,9 +320,12 @@ void main() {
     await open(prefs);
     expect(following(), isTrue);
 
-    await tester.tap(find.byType(PlaybackMapToggle));
     await tester.tap(find.byType(PlaybackFollowToggle));
     await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Display'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show the map'));
+    await tester.pumpAndSettle();
     await open(prefs);
     expect(onMap(), isFalse);
     expect(following(), isFalse);
@@ -354,44 +356,46 @@ void main() {
     expect(find.text('© Mapbox'), findsNothing);
   });
 
-  testWidgets('the graph zoom sits by the speed, and opens on the whole lap', (
-    WidgetTester tester,
-  ) async {
-    await store.seedLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
-    ]);
-    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
-      for (final double t in <double>[0, 45, 90])
-        ApiTelemetrySample.fromJson(
-          sampleJson(
-            elapsedS: t,
-            lat: 39.23 + t / 9000,
-            lng: -77.97,
-            lapNumber: 1,
+  testWidgets(
+    'the display sheet zooms the graphs, which open on the whole lap',
+    (WidgetTester tester) async {
+      await store.seedLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
+      ]);
+      await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
+        for (final double t in <double>[0, 45, 90])
+          ApiTelemetrySample.fromJson(
+            sampleJson(
+              elapsedS: t,
+              lat: 39.23 + t / 9000,
+              lng: -77.97,
+              lapNumber: 1,
+            ),
           ),
-        ),
-    ]);
-    await tester.pumpWidget(host());
-    await tester.pump();
-    await tester.pump();
-    double? windowS() =>
-        tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
-    expect(windowS(), isNull);
-    expect(
-      tester.getCenter(find.byType(PlaybackWindowChip)).dy,
-      tester.getCenter(find.byType(PlaybackSpeedChip)).dy,
-    );
-
-    for (final (String label, double? next) in <(String, double?)>[
-      ('All', 60),
-      ('60s', 30),
-      ('30s', null),
-    ]) {
-      await tester.tap(find.text(label));
+      ]);
+      await tester.pumpWidget(host());
       await tester.pump();
-      expect(windowS(), next);
-    }
-  });
+      await tester.pump();
+      double? windowS() =>
+          tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
+      expect(windowS(), isNull);
+
+      await tester.tap(find.bySemanticsLabel('Display'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Graph'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('30s'));
+      for (final (String label, double? next) in <(String, double?)>[
+        ('60s', 60),
+        ('30s', 30),
+        ('All', null),
+      ]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(windowS(), next);
+      }
+    },
+  );
 
   group('a compared lap', () {
     const String older = 'older-session';
@@ -510,12 +514,43 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Lap 2'), findsOneWidget);
-      expect(find.text('vs 12 Sep · Lap 4'), findsOneWidget);
+      expect(find.text('vs Lap 4'), findsOneWidget);
+      expect(find.text('12 Sep'), findsOneWidget);
       expect(ghost(), findsOneWidget);
-      // Both took 10 s.
+      // Back at the start line and waiting, though lap 1 was 5 s in.
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(tester.widget<RlScrubber>(find.byType(RlScrubber)).progress, 0);
       expect(find.text('+0.00'), findsOneWidget);
       expect(arrow('Next lap'), isNull);
       expect(arrow('Previous lap'), isNotNull);
+    });
+
+    testWidgets('stepping keeps the pace colours and glides to the start', (
+      WidgetTester tester,
+    ) async {
+      await seedGhosts();
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 15));
+      LapLinePainter line() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((CustomPaint p) => p.foregroundPainter)
+          .whereType<LapLinePainter>()
+          .single;
+      final Offset before = line().points.first;
+
+      await tester.tap(find.bySemanticsLabel('Next lap'));
+      await tester.pump();
+      expect(line().tones, isNotEmpty);
+      // The camera has not cut away from where it was.
+      expect((line().points.first - before).distance, lessThan(1));
+
+      await tester.pumpAndSettle();
+      final Offset centre = tester
+          .getSize(find.byType(RlMap))
+          .center(Offset.zero);
+      expect((line().points.first - centre).distance, lessThan(1));
     });
 
     testWidgets('is dropped when the arrows land on it', (
@@ -581,7 +616,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(ghost(), findsOneWidget);
-      expect(find.text('vs 12 Sep · Lap 4'), findsOneWidget);
+      expect(find.text('vs Lap 4'), findsOneWidget);
+      expect(find.text('12 Sep'), findsOneWidget);
     });
 
     testWidgets('that has no telemetry says so', (WidgetTester tester) async {
@@ -730,7 +766,7 @@ void main() {
         ),
       );
       // The map toggle floats on the map; speed rides the transport row.
-      expect(find.byType(PlaybackMapToggle), findsOneWidget);
+      expect(find.byType(PlaybackFollowToggle), findsOneWidget);
       expect(find.byType(PlaybackSpeedChip), findsOneWidget);
     });
 

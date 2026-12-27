@@ -5,6 +5,7 @@ import '../../../core/units/lap_time.dart';
 import '../../../services/api/models/track_geometry.dart';
 import '../../../services/database/stored_session.dart';
 import 'lap_analysis.dart';
+import 'sessions_providers.dart' show LapKey;
 
 /// Per-sector coaching: what each sector cost, which part of it leaked the
 /// time, and the one thing worth changing.
@@ -194,17 +195,17 @@ class SessionAnalysis {
   const SessionAnalysis({
     required this.sectors,
     required this.lapNumber,
-    required this.referenceLapNumber,
+    required this.reference,
     required this.isDerivedSectors,
-    this.lapNumbers = const <int>[],
+    required this.samples,
+    this.referenceMissing = false,
   });
 
   /// Biggest loss first.
   final List<SectorVerdict> sectors;
 
-  /// Every other clean lap that could be measured, ascending — what the
-  /// reference picker can offer.
-  final List<int> lapNumbers;
+  /// The analysed lap as recorded, to play it back.
+  final List<StoredSample> samples;
 
   /// The lap being analysed: the session's quickest clean one.
   final int lapNumber;
@@ -212,7 +213,11 @@ class SessionAnalysis {
   /// Null when each sector is measured against the best pass through *that*
   /// sector rather than against one lap: the theoretical best, which no
   /// single lap may have strung together.
-  final int? referenceLapNumber;
+  final LapKey? reference;
+
+  /// The chosen lap couldn't be loaded or measured, so the best sectors stand
+  /// in for it.
+  final bool referenceMissing;
 
   /// Whether the sectors came from the track's split lines or from an equal
   /// three-way division. A derived sector is a third of the lap, not a timing
