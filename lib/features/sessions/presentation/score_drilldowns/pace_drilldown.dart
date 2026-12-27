@@ -116,7 +116,6 @@ class _History extends StatelessWidget {
               (color: palette.ink, label: strings.scoreLegendSession),
               (color: palette.success, label: strings.scoreLegendAllTimeBest),
             ],
-            footnote: strings.scorePaceChartFootnote,
           ),
           if (points.length < 2) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),

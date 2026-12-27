@@ -1339,11 +1339,17 @@ abstract class AppStrings {
   /// **'You can save {seconds}s'**
   String analysisTotalBehind(String seconds);
 
+  /// No description provided for @analysisTotalLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level with {lap}'**
+  String analysisTotalLevel(String lap);
+
   /// No description provided for @analysisTotalAhead.
   ///
   /// In en, this message translates to:
-  /// **'{seconds}s quicker than lap {number}'**
-  String analysisTotalAhead(String seconds, int number);
+  /// **'{seconds}s quicker than {lap}'**
+  String analysisTotalAhead(String seconds, String lap);
 
   /// No description provided for @analysisBiggestLoss.
   ///
@@ -1360,7 +1366,7 @@ abstract class AppStrings {
   /// No description provided for @analysisMapLost.
   ///
   /// In en, this message translates to:
-  /// **'Time lost (thicker = more)'**
+  /// **'Time lost'**
   String get analysisMapLost;
 
   /// No description provided for @analysisMapGained.
@@ -1372,8 +1378,8 @@ abstract class AppStrings {
   /// No description provided for @analysisSpeedChart.
   ///
   /// In en, this message translates to:
-  /// **'Speed on lap {lap} against lap {reference}'**
-  String analysisSpeedChart(int lap, int reference);
+  /// **'Speed on lap {lap} against {reference}'**
+  String analysisSpeedChart(int lap, String reference);
 
   /// No description provided for @analysisSector.
   ///
@@ -1393,29 +1399,17 @@ abstract class AppStrings {
   /// **'On pace'**
   String get analysisOnPace;
 
-  /// No description provided for @analysisChangeReference.
-  ///
-  /// In en, this message translates to:
-  /// **'Compare against'**
-  String get analysisChangeReference;
-
-  /// No description provided for @analysisReferenceSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Compare against'**
-  String get analysisReferenceSheetTitle;
-
   /// No description provided for @analysisReferenceBest.
   ///
   /// In en, this message translates to:
-  /// **'Best sectors'**
+  /// **'best sectors'**
   String get analysisReferenceBest;
 
-  /// No description provided for @analysisReferenceNone.
+  /// No description provided for @analysisUseBest.
   ///
   /// In en, this message translates to:
-  /// **'Your best through each sector'**
-  String get analysisReferenceNone;
+  /// **'Use my best sectors'**
+  String get analysisUseBest;
 
   /// No description provided for @analysisPhaseEntry.
   ///
@@ -1456,8 +1450,8 @@ abstract class AppStrings {
   /// No description provided for @analysisOnLap.
   ///
   /// In en, this message translates to:
-  /// **'On lap {number}'**
-  String analysisOnLap(int number);
+  /// **'On {lap}'**
+  String analysisOnLap(String lap);
 
   /// No description provided for @analysisShowData.
   ///
@@ -1471,17 +1465,11 @@ abstract class AppStrings {
   /// **'Hide speed data'**
   String get analysisHideData;
 
-  /// No description provided for @analysisChartHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Drag across the chart to compare speeds.'**
-  String get analysisChartHint;
-
   /// No description provided for @analysisTimeByPhase.
   ///
   /// In en, this message translates to:
-  /// **'Time against lap {number}'**
-  String analysisTimeByPhase(int number);
+  /// **'Time against {lap}'**
+  String analysisTimeByPhase(String lap);
 
   /// No description provided for @analysisTipBrakeHarder.
   ///
@@ -1672,8 +1660,20 @@ abstract class AppStrings {
   /// No description provided for @playbackMapToggle.
   ///
   /// In en, this message translates to:
-  /// **'Map'**
+  /// **'Show the map'**
   String get playbackMapToggle;
+
+  /// No description provided for @scrollForMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll for more'**
+  String get scrollForMore;
+
+  /// No description provided for @compareLapOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{lap}, {date}'**
+  String compareLapOn(String lap, String date);
 
   /// No description provided for @playbackFollowToggle.
   ///
@@ -4003,12 +4003,6 @@ abstract class AppStrings {
   /// **'Lap'**
   String get scoreLegendLap;
 
-  /// No description provided for @scoreChartExcluded.
-  ///
-  /// In en, this message translates to:
-  /// **'Out lap and in lap are not included.'**
-  String get scoreChartExcluded;
-
   /// No description provided for @scoreConsistencyChart.
   ///
   /// In en, this message translates to:
@@ -4038,6 +4032,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{seconds}s ({percent}) off your best sectors'**
   String scoreNoteExecution(String seconds, String percent);
+
+  /// No description provided for @scoreNoteExecutionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best lap already matches your best sectors.'**
+  String get scoreNoteExecutionNone;
 
   /// No description provided for @scoreExecutionChart.
   ///
@@ -4110,12 +4110,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'All-time best'**
   String get scoreLegendAllTimeBest;
-
-  /// No description provided for @scorePaceChartFootnote.
-  ///
-  /// In en, this message translates to:
-  /// **'Fastest lap of each session. Out lap and in lap are not included.'**
-  String get scorePaceChartFootnote;
 
   /// No description provided for @scorePaceReferenceLine.
   ///

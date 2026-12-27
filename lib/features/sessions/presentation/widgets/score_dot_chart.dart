@@ -51,7 +51,6 @@ class ScoreDotChart extends StatefulWidget {
     this.referenceMs,
     this.referenceLabel,
     this.trend,
-    this.footnote,
     super.key,
   });
 
@@ -74,7 +73,6 @@ class ScoreDotChart extends StatefulWidget {
   final double? referenceMs;
   final String? referenceLabel;
   final ScoreDotTrend? trend;
-  final String? footnote;
 
   static const double plotHeight = 196;
 
@@ -187,16 +185,6 @@ class _ScoreDotChartState extends State<ScoreDotChart> {
         ),
         const SizedBox(height: AppSpacing.md),
         _Legend(entries: widget.legend),
-        if (widget.footnote case final String footnote) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            footnote,
-            style: context.typography.bodySmall?.copyWith(
-              fontSize: 12,
-              color: palette.inkMuted,
-            ),
-          ),
-        ],
       ],
     );
   }

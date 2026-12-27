@@ -123,6 +123,7 @@ class RlMap extends StatefulWidget {
     this.showTiles = true,
     this.follow,
     this.onFollowReleased,
+    this.followId,
     super.key,
   }) : assert(
          follow == null || onFollowReleased != null,
@@ -175,6 +176,10 @@ class RlMap extends StatefulWidget {
   final GeoPoint? follow;
   final VoidCallback? onFollowReleased;
 
+  /// What [follow] is. When it changes the camera travels to the new one
+  /// instead of cutting to it.
+  final Object? followId;
+
   /// Breathing room between the framed bounds and the edge of the viewport.
   static const double framePadding = AppSpacing.xxl;
 
@@ -216,6 +221,10 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
   double _stepTo = 0;
   GeoPoint? _stepAround;
 
+  /// Where the camera set off from when the followed point jumped. Null when a
+  /// step only zooms.
+  GeoPoint? _glideFrom;
+
   @override
   void initState() {
     super.initState();
@@ -239,6 +248,14 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
       return;
     }
     if (_released || camera == null) return;
+    // The glide under way is already heading for it.
+    if (_glideFrom != null && _stepper.isAnimating) return;
+    if (oldWidget.follow != null &&
+        oldWidget.followId != widget.followId &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _animateZoom(camera.zoom, around: follow, from: camera.centre);
+      return;
+    }
     _camera = _placed(centre: follow, zoom: camera.zoom, size: camera.size);
     _moved = true;
     if (oldWidget.follow == null) _animateZoom(_followZoom, around: follow);
@@ -338,7 +355,10 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                               // landed on the wrong button.
                               // Without tiles it would sit on the bare drawing,
                               // so there it waits until it has something to do.
-                              if (_moved || widget.showTiles)
+                              // Nor while following: the camera is where it
+                              // was asked to be.
+                              if (_followed == null &&
+                                  (_moved || widget.showTiles))
                                 _MapControl(
                                   icon: Icons.filter_center_focus_rounded,
                                   semanticLabel: widget.recentreSemanticLabel,
@@ -488,7 +508,8 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
     _animateZoom(target, around: camera.centre);
   }
 
-  void _animateZoom(double target, {required GeoPoint around}) {
+  void _animateZoom(double target, {required GeoPoint around, GeoPoint? from}) {
+    _glideFrom = from;
     _stepFrom = _camera!.zoom;
     _stepTo = target;
     _stepAround = around;
@@ -505,7 +526,10 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
     final double t = AppCurves.standard.transform(_stepper.value);
     setState(() {
       _camera = _placed(
-        centre: around,
+        centre: switch (_glideFrom) {
+          final GeoPoint from => GeoPoint.lerp(from, around, t),
+          null => around,
+        },
         zoom: _stepFrom + (_stepTo - _stepFrom) * t,
         size: camera.size,
       );

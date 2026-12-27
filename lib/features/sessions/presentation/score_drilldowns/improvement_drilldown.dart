@@ -61,7 +61,6 @@ class ImprovementDrilldown extends StatelessWidget {
                 (color: palette.ink, label: strings.scoreLegendLap),
                 (color: palette.success, label: strings.scoreLegendBest),
               ],
-              footnote: strings.scoreChartExcluded,
             ),
     );
   }

@@ -326,6 +326,51 @@ void main() {
     expect(find.textContaining('clean laps'), findsNothing);
   });
 
+  testWidgets('a perfect execution shows the same figures as any other', (
+    WidgetTester tester,
+  ) async {
+    await pump(
+      tester,
+      const ScoreDrilldownScreen(
+        sessionId: sessionId,
+        score: SessionScore.execution,
+      ),
+      routes: <String, Object?>{
+        // Nothing to gain anywhere, so the server ranks nothing.
+        '/opportunities': emptyOpportunitiesJson(),
+        '/segments': <String, Object?>{
+          'session_id': sessionId,
+          'segments': <Map<String, Object?>>[
+            for (final (int index, int ms) in <(int, int)>[
+              (0, 29_412),
+              (1, 59_000),
+            ])
+              <String, Object?>{
+                'lap_number': 4,
+                'segment_index': index,
+                'duration_ms': ms,
+              },
+          ],
+        },
+      },
+      current: const StoredSessionSummary(
+        isDetailed: true,
+        bestLapMs: 88_412,
+        theoreticalBestMs: 88_412,
+        scoreExecution: 10,
+      ),
+    );
+
+    expect(
+      find.text('Your best lap already matches your best sectors.'),
+      findsOneWidget,
+    );
+    expect(find.text('Best clean lap'), findsOneWidget);
+    expect(find.text('Best sectors combined'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Sector 2'), 200);
+    expect(find.text('On best'), findsNWidgets(2));
+  });
+
   testWidgets('each row of the score card opens its drilldown', (
     WidgetTester tester,
   ) async {

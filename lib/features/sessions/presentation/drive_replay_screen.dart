@@ -309,9 +309,6 @@ class _ReplayState extends ConsumerState<_Replay>
                     index: index,
                     fraction: fraction,
                     onMap: view.onMap,
-                    onMapChanged: (bool onMap) => ref
-                        .read(playbackViewProvider.notifier)
-                        .setOnMap(onMap: onMap),
                     following: view.following && !_letGo,
                     onFollowingChanged: _setFollowing,
                     onFollowReleased: () => setState(() => _letGo = true),
@@ -441,14 +438,12 @@ class _Map extends StatelessWidget {
     required this.index,
     required this.fraction,
     required this.onMap,
-    required this.onMapChanged,
     required this.following,
     required this.onFollowingChanged,
     required this.onFollowReleased,
   });
 
   final bool onMap;
-  final ValueChanged<bool> onMapChanged;
   final bool following;
   final ValueChanged<bool> onFollowingChanged;
   final VoidCallback onFollowReleased;
@@ -541,15 +536,9 @@ class _Map extends StatelessWidget {
             Positioned(
               top: AppSpacing.sm,
               right: AppSpacing.sm,
-              child: Row(
-                children: <Widget>[
-                  PlaybackFollowToggle(
-                    following: following,
-                    onChanged: onFollowingChanged,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  PlaybackMapToggle(onMap: onMap, onChanged: onMapChanged),
-                ],
+              child: PlaybackFollowToggle(
+                following: following,
+                onChanged: onFollowingChanged,
               ),
             ),
           ],

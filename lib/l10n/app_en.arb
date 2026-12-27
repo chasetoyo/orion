@@ -290,20 +290,22 @@
   "@analysisTotalBehind": {
     "placeholders": { "seconds": { "type": "String" } }
   },
-  "analysisTotalAhead": "{seconds}s quicker than lap {number}",
+  "analysisTotalLevel": "Level with {lap}",
+  "@analysisTotalLevel": {"placeholders": {"lap": {"type": "String"}}},
+  "analysisTotalAhead": "{seconds}s quicker than {lap}",
   "@analysisTotalAhead": {
-    "placeholders": { "seconds": { "type": "String" }, "number": { "type": "int" } }
+    "placeholders": { "seconds": { "type": "String" }, "lap": { "type": "String" } }
   },
   "analysisBiggestLoss": "{place} · Biggest loss",
   "@analysisBiggestLoss": {
     "placeholders": { "place": { "type": "String" } }
   },
   "analysisMapLabel": "Track map of where this lap lost and gained time",
-  "analysisMapLost": "Time lost (thicker = more)",
+  "analysisMapLost": "Time lost",
   "analysisMapGained": "Time gained",
-  "analysisSpeedChart": "Speed on lap {lap} against lap {reference}",
+  "analysisSpeedChart": "Speed on lap {lap} against {reference}",
   "@analysisSpeedChart": {
-    "placeholders": { "lap": { "type": "int" }, "reference": { "type": "int" } }
+    "placeholders": { "lap": { "type": "int" }, "reference": { "type": "String" } }
   },
   "analysisSector": "Sector {number}",
   "@analysisSector": {
@@ -314,26 +316,23 @@
     "placeholders": { "number": { "type": "int" } }
   },
   "analysisOnPace": "On pace",
-  "analysisChangeReference": "Compare against",
-  "analysisReferenceSheetTitle": "Compare against",
-  "analysisReferenceBest": "Best sectors",
-  "analysisReferenceNone": "Your best through each sector",
+  "analysisReferenceBest": "best sectors",
+  "analysisUseBest": "Use my best sectors",
   "analysisPhaseEntry": "Entry",
   "analysisPhaseMiddle": "Middle",
   "analysisPhaseExit": "Exit",
   "analysisYourBraking": "Your hardest braking",
   "analysisYourLowestSpeed": "Your lowest speed",
   "analysisYourExitSpeed": "Your exit speed",
-  "analysisOnLap": "On lap {number}",
+  "analysisOnLap": "On {lap}",
   "@analysisOnLap": {
-    "placeholders": { "number": { "type": "int" } }
+    "placeholders": { "lap": { "type": "String" } }
   },
   "analysisShowData": "Show speed data",
   "analysisHideData": "Hide speed data",
-  "analysisChartHint": "Drag across the chart to compare speeds.",
-  "analysisTimeByPhase": "Time against lap {number}",
+  "analysisTimeByPhase": "Time against {lap}",
   "@analysisTimeByPhase": {
-    "placeholders": { "number": { "type": "int" } }
+    "placeholders": { "lap": { "type": "String" } }
   },
   "analysisTipBrakeHarder": "Brake harder on the way in",
   "analysisTipBrakeLater": "Try braking later",
@@ -373,7 +372,10 @@
   "compareUnavailable": "Couldn't load that lap.",
   "lapPlaybackPrevious": "Previous lap",
   "lapPlaybackNext": "Next lap",
-  "playbackMapToggle": "Map",
+  "playbackMapToggle": "Show the map",
+  "scrollForMore": "Scroll for more",
+  "compareLapOn": "{lap}, {date}",
+  "@compareLapOn": {"placeholders": {"lap": {"type": "String"}, "date": {"type": "String"}}},
   "playbackFollowToggle": "Follow the car",
   "playbackMapRecentre": "Frame the route again",
   "lapPlaybackTimelineLabel": "Lap timeline",
@@ -1040,7 +1042,6 @@
   "scoreLegendOutlier": "Outlier",
   "scoreLegendBest": "Best",
   "scoreLegendLap": "Lap",
-  "scoreChartExcluded": "Out lap and in lap are not included.",
   "scoreConsistencyChart": "Lap times",
   "scoreImprovementChart": "Lap trend",
   "scoreControlChart": "Grip by direction",
@@ -1059,6 +1060,7 @@
       "percent": { "type": "String", "example": "0.9%" }
     }
   },
+  "scoreNoteExecutionNone": "Your best lap already matches your best sectors.",
   "scoreExecutionChart": "Best lap and best sectors",
   "scoreExecutionBestLap": "Best clean lap",
   "scoreExecutionBestSectors": "Best sectors combined",
@@ -1071,7 +1073,6 @@
   "scorePaceAllTimeBest": "All-time best",
   "scoreLegendSession": "Session",
   "scoreLegendAllTimeBest": "All-time best",
-  "scorePaceChartFootnote": "Fastest lap of each session. Out lap and in lap are not included.",
   "scorePaceReferenceLine": "Previous best {time}",
   "@scorePaceReferenceLine": {
     "placeholders": {

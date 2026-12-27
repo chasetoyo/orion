@@ -72,6 +72,12 @@ class PlaybackSpeedChip extends StatelessWidget {
 /// Null is all of it. A drive opens on the first: whole, it is too dense to read.
 const List<double?> playbackWindows = <double?>[60, 30, null];
 
+/// The ones shorter than a recording of [totalS] seconds, and all of it.
+List<double?> playbackWindowsFor(double totalS) => <double?>[
+  for (final double? w in playbackWindows)
+    if (w == null || w < totalS) w,
+];
+
 /// The graphs' zoom, cycled by tapping. Nothing on a recording too
 /// short to zoom.
 class PlaybackWindowChip extends StatelessWidget {
@@ -89,10 +95,7 @@ class PlaybackWindowChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final List<double?> offered = <double?>[
-      for (final double? w in playbackWindows)
-        if (w == null || w < totalS) w,
-    ];
+    final List<double?> offered = playbackWindowsFor(totalS);
     if (offered.length < 2) return const SizedBox.shrink();
     // A window longer than the drive already shows all of it.
     final int i = offered.contains(windowS)
@@ -161,27 +164,6 @@ class _TransportChip extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Swaps the drawn outline for map tiles. Floats in the map card's top
-/// corner, so it reads as a property of the picture rather than of playback.
-class PlaybackMapToggle extends StatelessWidget {
-  const PlaybackMapToggle({
-    required this.onMap,
-    required this.onChanged,
-    super.key,
-  });
-
-  final bool onMap;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => _MapCardToggle(
-    icon: Icons.map_outlined,
-    semanticLabel: context.strings.playbackMapToggle,
-    on: onMap,
-    onChanged: onChanged,
-  );
 }
 
 /// Zooms in on the car and keeps it centred, so the line reads corner by
@@ -274,7 +256,10 @@ class PlaybackGroundMap extends ConsumerWidget {
     this.showTiles = true,
     this.follow,
     this.onFollowReleased,
+    this.followId,
     this.underlayFor,
+    this.bounds,
+    this.onTap,
     super.key,
   });
 
@@ -284,11 +269,21 @@ class PlaybackGroundMap extends ConsumerWidget {
   final GeoPoint? follow;
   final VoidCallback? onFollowReleased;
 
+  /// See [RlMap.followId].
+  final Object? followId;
+
   /// Room for anything the caller floats over the map, such as a legend.
   final EdgeInsets controlsInset;
 
   final List<GeoPoint> positions;
   final CustomPainter Function(List<Offset> screenPoints) painterFor;
+
+  /// What the map frames, when it should not follow [positions]: stepping from
+  /// lap to lap would otherwise re-frame the map each time.
+  final GeoBounds? bounds;
+
+  /// A tap, and where the route was on screen at the time.
+  final void Function(Offset at, List<Offset> screenPoints)? onTap;
 
   /// Drawn beneath the route, placed by the same camera.
   final CustomPainter? Function(MapCamera camera)? underlayFor;
@@ -297,7 +292,7 @@ class PlaybackGroundMap extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final MapTileSource tiles = ref.watch(replayTileSourceProvider);
-    final GeoBounds? bounds = GeoBounds.fromPoints(positions);
+    final GeoBounds? bounds = this.bounds ?? GeoBounds.fromPoints(positions);
     if (bounds == null) return const SizedBox.shrink();
     return RlMap(
       tiles: tiles,
@@ -334,16 +329,30 @@ class PlaybackGroundMap extends ConsumerWidget {
       showTiles: showTiles,
       follow: follow,
       onFollowReleased: onFollowReleased,
+      followId: followId,
       onAttributionTap: () =>
           ref.read(linkServiceProvider).open(tiles.copyright),
-      overlayBuilder: (BuildContext context, MapCamera camera) => CustomPaint(
-        size: Size.infinite,
-        // The base painter goes under the foreground one.
-        painter: underlayFor?.call(camera),
-        foregroundPainter: painterFor(<Offset>[
+      overlayBuilder: (BuildContext context, MapCamera camera) {
+        final List<Offset> points = <Offset>[
           for (final GeoPoint p in positions) camera.toScreen(p),
-        ]),
-      ),
+        ];
+        final Widget route = CustomPaint(
+          size: Size.infinite,
+          // The base painter goes under the foreground one.
+          painter: underlayFor?.call(camera),
+          foregroundPainter: painterFor(points),
+        );
+        final void Function(Offset, List<Offset>)? onTap = this.onTap;
+        // Taps only: drags and pinches still reach the map.
+        return onTap == null
+            ? route
+            : GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                excludeFromSemantics: true,
+                onTapUp: (TapUpDetails d) => onTap(d.localPosition, points),
+                child: route,
+              );
+      },
     );
   }
 }

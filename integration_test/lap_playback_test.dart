@@ -9,9 +9,9 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
+import 'package:orion/features/sessions/presentation/session_analysis_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/gg_plot.dart';
-import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/session_scoring.dart';
@@ -19,6 +19,7 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_scroll_cue.dart';
 
 import '../test/support/fake_session_store.dart';
 import '../test/support/fake_track_store.dart';
@@ -295,7 +296,8 @@ double _apart((double, double) a, (double, double) b) {
 }
 
 /// A lap at the speed each bend allows, stretched to its sector times.
-List<ApiTelemetrySample> _drive(int lap) {
+/// Numbered [as] another lap when given.
+List<ApiTelemetrySample> _drive(int lap, {int? as}) {
   final int n = _road.length;
   final double step = _apart(_road[10], _road[11]);
   double heading(int i) {
@@ -354,7 +356,7 @@ List<ApiTelemetrySample> _drive(int lap) {
           elapsedS: start + clock[i],
           lat: _road[i % n].$1,
           lng: _road[i % n].$2,
-          lapNumber: lap,
+          lapNumber: as ?? lap,
           speedMph: v[i % n] * 2.237,
           accelY: v[i % n] * v[i % n] * bend[i % n] / 9.81,
           accelX: (v[(i + 4) % n] - v[i % n]) * v[i % n] / (4 * step) / 9.81,
@@ -372,7 +374,12 @@ void main() {
   const String layout = 'high-plains-full';
   const String older = 'older-session';
 
-  for (final bool dark in <bool>[true, false]) {
+  // `--dart-define=THEME=dark` or `light` walks one of them.
+  const String only = String.fromEnvironment('THEME');
+  for (final bool dark in <bool>[
+    if (only != 'light') true,
+    if (only != 'dark') false,
+  ]) {
     final String theme = dark ? 'dark' : 'light';
 
     testWidgets('laps, replayed and compared, $theme', (
@@ -426,11 +433,26 @@ void main() {
           ),
         ApiLap.fromJson(lapJson(lapNumber: 10, id: 'in-$offMs', quality: 'in')),
       ];
+      // A lap that put every best sector together.
+      await store.upsertSummary(
+        older,
+        ApiSessionSummary.fromJson(
+          summaryJson(
+            overrides: <String, Object?>{
+              'best_lap_ms': 134870,
+              'theoretical_best_ms': 134870,
+              'score_execution': 10.0,
+              'score_overall': 7.4,
+            },
+          ),
+        ),
+      );
       await store.seedLaps(sessionId, laps(0));
       await store.seedLaps(older, laps(134870 - 136933));
       for (final int lap in <int>[1, 2, 3, 4, 5, 6, 8]) {
         await store.seedSamples(sessionId, lap, _drive(lap));
       }
+      await store.seedSamples(older, 4, _drive(1, as: 4));
       final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
       await prefs.setString('playback.channels', '["speed","accelY","accelX"]');
 
@@ -495,6 +517,17 @@ void main() {
             ScriptedHttpService(
               <Object?>[],
               routes: <String, Object?>{
+                '$older/segments': <String, Object?>{
+                  ...segments,
+                  'segments': <Object?>[
+                    for (final (int i, int ms) in _sectors(4).indexed)
+                      <String, Object?>{
+                        'lap_number': 4,
+                        'segment_index': i,
+                        'duration_ms': ms,
+                      },
+                  ],
+                },
                 '/segments': segments,
                 '/opportunities': emptyOpportunitiesJson(),
                 '/analysis/gg': gg,
@@ -552,15 +585,59 @@ void main() {
       await shoot('06_comparing');
       expect(find.text('vs Lap 4'), findsOneWidget);
 
-      await tester.drag(find.byType(PlaybackLanes), const Offset(0, -500));
-      await shoot('07_comparing_scrolled');
+      await tester.tap(find.text('vs Lap 4'));
+      await shoot('06b_stop_comparing');
+      await tester.tap(find.text('3 Oct 2026'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lap 4').hitTestable().last);
+      await shoot('07_comparing_another_day');
+      expect(find.text('3 Oct'), findsWidgets);
 
+      await tester.tap(find.text('Scroll for more'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(RlScrollCue), const Offset(0, -500));
+      await shoot('08_comparing_scrolled');
+
+      // Three moments of one lap giving way to the next.
       await tester.tap(find.bySemanticsLabel('Next lap'));
-      await playFor(4);
+      await tester.pump();
+      for (final int ms in <int>[0, 60, 80]) {
+        await tester.pump(Duration(milliseconds: ms));
+        await binding.takeScreenshot('laps_${theme}_09_stepping_$ms');
+      }
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Next lap'));
-      await playFor(6);
+      await shoot('10_last_lap');
       expect(find.text('Lap 8'), findsWidgets);
-      await shoot('08_last_lap');
+
+      await tester.pumpWidget(
+        host(const SessionAnalysisScreen(sessionId: sessionId)),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await shoot('11_coaching');
+      await tester.tap(find.text('vs best sectors'));
+      await shoot('12_coaching_compare');
+      await tester.tap(find.text('3 Oct 2026'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lap 4').hitTestable().last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await playFor(8);
+      await shoot('13_coaching_another_day');
+
+      await tester.pumpWidget(
+        host(
+          const ScoreDrilldownScreen(
+            sessionId: older,
+            score: SessionScore.execution,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await shoot('14_execution_100');
 
       await tester.pumpWidget(
         host(
@@ -574,7 +651,7 @@ void main() {
       // The wheel's data is read after the first frame.
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(GgPlot), findsOneWidget);
-      await shoot('09_control');
+      await shoot('15_control');
     });
   }
 }
