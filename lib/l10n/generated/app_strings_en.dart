@@ -1880,11 +1880,11 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoresInfoPaceBody =>
-      'How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a clean lap from an earlier session here first.';
+      'How fast you were, compared to your own best clean lap at this track.';
 
   @override
   String get scoresInfoConsistencyBody =>
-      'How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.';
+      'How repeatable your lap times were across the session.';
 
   @override
   String get scoresInfoControlBody =>
@@ -2086,8 +2086,7 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get ggHowToRead =>
-      'A longer wedge means you used more grip in that direction. Tap one for its numbers.';
+  String get ggHowToRead => 'Longer wedge, more grip used';
 
   @override
   String get ggNoteUnaligned =>
@@ -2378,7 +2377,15 @@ class AppStringsEn extends AppStrings {
   String get scoreControlGrip => 'Grip used';
 
   @override
+  String get scoreControlGripBody =>
+      'How close your weaker directions come to your strongest. Braking or accelerating mid-turn raises it.';
+
+  @override
   String get scoreControlSmoothness => 'Smoothness';
+
+  @override
+  String get scoreControlSmoothnessBody =>
+      'How gradually you braked, turned and accelerated. Sudden inputs lower it.';
 
   @override
   String scoreDrilldownOpen(String score, String value) {

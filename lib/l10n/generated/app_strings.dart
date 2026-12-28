@@ -3430,13 +3430,13 @@ abstract class AppStrings {
   /// No description provided for @scoresInfoPaceBody.
   ///
   /// In en, this message translates to:
-  /// **'How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a clean lap from an earlier session here first.'**
+  /// **'How fast you were, compared to your own best clean lap at this track.'**
   String get scoresInfoPaceBody;
 
   /// No description provided for @scoresInfoConsistencyBody.
   ///
   /// In en, this message translates to:
-  /// **'How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.'**
+  /// **'How repeatable your lap times were across the session.'**
   String get scoresInfoConsistencyBody;
 
   /// No description provided for @scoresInfoControlBody.
@@ -3772,7 +3772,7 @@ abstract class AppStrings {
   /// No description provided for @ggHowToRead.
   ///
   /// In en, this message translates to:
-  /// **'A longer wedge means you used more grip in that direction. Tap one for its numbers.'**
+  /// **'Longer wedge, more grip used'**
   String get ggHowToRead;
 
   /// No description provided for @ggNoteUnaligned.
@@ -4273,11 +4273,23 @@ abstract class AppStrings {
   /// **'Grip used'**
   String get scoreControlGrip;
 
+  /// No description provided for @scoreControlGripBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How close your weaker directions come to your strongest. Braking or accelerating mid-turn raises it.'**
+  String get scoreControlGripBody;
+
   /// No description provided for @scoreControlSmoothness.
   ///
   /// In en, this message translates to:
   /// **'Smoothness'**
   String get scoreControlSmoothness;
+
+  /// No description provided for @scoreControlSmoothnessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'How gradually you braked, turned and accelerated. Sudden inputs lower it.'**
+  String get scoreControlSmoothnessBody;
 
   /// No description provided for @scoreDrilldownOpen.
   ///

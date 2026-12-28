@@ -845,8 +845,8 @@
   "scoreLowConfidence": "Low confidence",
   "scoreOutOfHundred": "/100",
   "scoresInfoBody": "What each score measures.",
-  "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a clean lap from an earlier session here first.",
-  "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
+  "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track.",
+  "scoresInfoConsistencyBody": "How repeatable your lap times were across the session.",
   "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly you braked, turned and accelerated.",
   "scoresInfoExecutionBody": "How much of your own best driving you put on a single lap.",
   "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
@@ -926,7 +926,7 @@
       "direction": { "type": "String", "example": "brakeLeft" }
     }
   },
-  "ggHowToRead": "A longer wedge means you used more grip in that direction. Tap one for its numbers.",
+  "ggHowToRead": "Longer wedge, more grip used",
   "ggNoteUnaligned": "We couldn't tell which way your device was facing, so directions aren't labelled.",
   "ggNoteWeakest": "Your least used grip.",
   "ggNoteEngine": "Usually limited by engine power, not grip.",
@@ -1131,7 +1131,9 @@
   },
   "scoreGgDiagramLabelNoPeak": "Grip used in each direction",
   "scoreControlGrip": "Grip used",
+  "scoreControlGripBody": "How close your weaker directions come to your strongest. Braking or accelerating mid-turn raises it.",
   "scoreControlSmoothness": "Smoothness",
+  "scoreControlSmoothnessBody": "How gradually you braked, turned and accelerated. Sudden inputs lower it.",
   "scoreDrilldownOpen": "{score}, {value}. Open details",
   "@scoreDrilldownOpen": {
     "placeholders": {
