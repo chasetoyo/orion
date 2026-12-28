@@ -129,8 +129,6 @@ class _Preview extends StatelessWidget {
     final String? notice = !isNew
         ? strings.sessionsImportAlready
         : switch (track.outcome) {
-            ImportOutcome.newTrack => strings.sessionsImportNewTrack,
-            ImportOutcome.newLayout => strings.sessionsImportNewLayout,
             ImportOutcome.none => strings.sessionsImportNoLaps,
             _ => null,
           };
@@ -138,7 +136,8 @@ class _Preview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        RlGroup(
+        // Not an RlGroup: its fill reads as a dark box on the dark sheet.
+        RlSheetMenu(
           children: <Widget>[
             RlListRow(
               label: strings.sessionsImportTrack,
