@@ -3643,6 +3643,36 @@ abstract class AppStrings {
   /// **'Not judged yet.'**
   String get lapQualityUnclassifiedBody;
 
+  /// No description provided for @lapInvalidTooFewSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Too few GPS points were recorded on this lap.'**
+  String get lapInvalidTooFewSamples;
+
+  /// No description provided for @lapInvalidPoorGpsAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS accuracy was too poor on this lap.'**
+  String get lapInvalidPoorGpsAccuracy;
+
+  /// No description provided for @lapInvalidLowSampleRate.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording had gaps too long to trust.'**
+  String get lapInvalidLowSampleRate;
+
+  /// No description provided for @lapInvalidShortDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'It covered too little distance to be a full lap.'**
+  String get lapInvalidShortDistance;
+
+  /// No description provided for @lapInvalidGpsLostAtLine.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS dropped out at the start line, so the time is uncertain.'**
+  String get lapInvalidGpsLostAtLine;
+
   /// No description provided for @analysisNoRacingLine.
   ///
   /// In en, this message translates to:

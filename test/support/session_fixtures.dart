@@ -499,6 +499,7 @@ Map<String, Object?> lapJson({
   DateTime? startedAt,
   String? quality,
   String? qualityReason,
+  String? qualityReasonCode,
 }) {
   final DateTime start = startedAt ?? DateTime.utc(2026, 7, 20, 14);
   return <String, Object?>{
@@ -510,6 +511,7 @@ Map<String, Object?> lapJson({
     // as `unclassified` rather than as clean.
     'quality': ?quality,
     'quality_reason': ?qualityReason,
+    'quality_reason_code': ?qualityReasonCode,
     'started_at': start.toIso8601String(),
     if (durationMs != null) ...<String, Object?>{
       'ended_at': start

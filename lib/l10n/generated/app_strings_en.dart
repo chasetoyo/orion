@@ -1995,6 +1995,26 @@ class AppStringsEn extends AppStrings {
   String get lapQualityUnclassifiedBody => 'Not judged yet.';
 
   @override
+  String get lapInvalidTooFewSamples =>
+      'Too few GPS points were recorded on this lap.';
+
+  @override
+  String get lapInvalidPoorGpsAccuracy =>
+      'GPS accuracy was too poor on this lap.';
+
+  @override
+  String get lapInvalidLowSampleRate =>
+      'The recording had gaps too long to trust.';
+
+  @override
+  String get lapInvalidShortDistance =>
+      'It covered too little distance to be a full lap.';
+
+  @override
+  String get lapInvalidGpsLostAtLine =>
+      'GPS dropped out at the start line, so the time is uncertain.';
+
+  @override
   String get analysisNoRacingLine =>
       'Lap comparison isn\'t available at this track yet. This layout has no racing line, so two laps can\'t be lined up against each other.';
 

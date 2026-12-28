@@ -15,6 +15,7 @@ extension SavedSessionSeeds on SessionStore {
             'lap_number': lap.lapNumber,
             'quality': lap.quality.apiValue,
             'quality_reason': lap.qualityReason,
+            'quality_reason_code': lap.invalidReason?.apiValue,
             'started_at': lap.startedAt?.toUtc().toIso8601String(),
             'ended_at': lap.endedAt?.toUtc().toIso8601String(),
             'duration_ms': lap.durationMs,
