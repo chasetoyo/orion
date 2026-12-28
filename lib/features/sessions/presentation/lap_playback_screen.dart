@@ -528,7 +528,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             showTiles: view.onMap,
                             follow: following ? car : null,
                             followId: _lapNumber,
-                            controlsInset: _mapInset,
                             onFollowReleased: () =>
                                 setState(() => _letGo = true),
                             painterFor: linePainter,
@@ -552,137 +551,104 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                         ),
                         Positioned(
                           top: AppSpacing.sm,
-                          left: AppSpacing.sm,
                           right: AppSpacing.sm,
-                          child: Row(
-                            children: <Widget>[
-                              _MapPanel(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    _Readout(
-                                      label: strings.lapPlaybackTime,
-                                      value: LapTime.fromMilliseconds(
-                                        (liveElapsedS * 1000).round(),
-                                      ).label,
-                                    ),
-                                    if (gapMs != null ||
-                                        (ghostAsync?.isLoading ??
-                                            false)) ...<Widget>[
-                                      const SizedBox(width: AppSpacing.md),
-                                      _Readout(
-                                        label: strings.lapPlaybackGap,
-                                        value: gapMs == null
-                                            ? '—'
-                                            : LapTime.fromMilliseconds(
-                                                gapMs.round(),
-                                              ).deltaLabel(
-                                                const LapTime.zero(),
-                                              ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerRight,
-                                  // Solid behind: the pill's own tint is too
-                                  // faint to read over imagery.
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: palette.surface,
-                                      borderRadius: const BorderRadius.all(
-                                        Radius.circular(AppRadii.lg),
-                                      ),
-                                    ),
-                                    child: ComparePill(
-                                      against: ghostName?.lap,
-                                      date: ghostName?.date,
-                                      onTap: _pickGhost,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              PlaybackFollowToggle(
-                                following: following,
-                                onChanged: _setFollowing,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Positioned(
-                          left: AppSpacing.sm,
-                          right: AppSpacing.sm,
-                          bottom: AppSpacing.sm,
-                          child: _MapPanel(
-                            child: Row(
-                              children: <Widget>[
-                                RlIconButton(
-                                  icon: Icon(
-                                    controller.isAnimating
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                    color: palette.ink,
-                                  ),
-                                  semanticLabel: controller.isAnimating
-                                      ? strings.lapPlaybackPause
-                                      : strings.lapPlaybackPlay,
-                                  onPressed: _togglePlayback,
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: RlScrubber(
-                                    progress: controller.value,
-                                    onScrubStart: controller.stop,
-                                    onScrub: (double value) => setState(
-                                      () => controller.value = value,
-                                    ),
-                                    onScrubEnd: () {
-                                      if (controller.value < 1) {
-                                        controller.forward();
-                                      }
-                                    },
-                                    semanticLabel:
-                                        strings.lapPlaybackTimelineLabel,
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                PlaybackSpeedChip(
-                                  speed: _speed,
-                                  onChanged: (double speed) => setState(() {
-                                    _speed = speed;
-                                    setPlaybackRate(
-                                      controller,
-                                      _realTime,
-                                      speed,
-                                    );
-                                  }),
-                                ),
-                              ],
-                            ),
+                          child: PlaybackFollowToggle(
+                            following: following,
+                            onChanged: _setFollowing,
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                // At most half, so the map always has the other half.
+                // Capped, so the map always keeps a good share. A little over
+                // half is what three graphs need on a small phone.
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: height / 2 - AppSpacing.sm * 2,
+                    maxHeight: height * 0.55 - AppSpacing.sm * 2,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
+                      const SizedBox(height: AppSpacing.md),
                       if (ghostMissing) ...<Widget>[
-                        const SizedBox(height: AppSpacing.sm),
                         RlNotice(message: strings.compareUnavailable),
+                        const SizedBox(height: AppSpacing.md),
                       ],
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: _Readout(
+                              label: strings.lapPlaybackTime,
+                              value: LapTime.fromMilliseconds(
+                                (liveElapsedS * 1000).round(),
+                              ).label,
+                            ),
+                          ),
+                          if (gapMs != null || (ghostAsync?.isLoading ?? false))
+                            Expanded(
+                              child: _Readout(
+                                label: strings.lapPlaybackGap,
+                                value: gapMs == null
+                                    ? '—'
+                                    : LapTime.fromMilliseconds(
+                                        gapMs.round(),
+                                      ).deltaLabel(const LapTime.zero()),
+                              ),
+                            ),
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: ComparePill(
+                                against: ghostName?.lap,
+                                date: ghostName?.date,
+                                onTap: _pickGhost,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        children: <Widget>[
+                          RlIconButton(
+                            icon: Icon(
+                              controller.isAnimating
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: palette.ink,
+                            ),
+                            semanticLabel: controller.isAnimating
+                                ? strings.lapPlaybackPause
+                                : strings.lapPlaybackPlay,
+                            onPressed: _togglePlayback,
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: RlScrubber(
+                              progress: controller.value,
+                              onScrubStart: controller.stop,
+                              onScrub: (double value) =>
+                                  setState(() => controller.value = value),
+                              onScrubEnd: () {
+                                if (controller.value < 1) controller.forward();
+                              },
+                              semanticLabel: strings.lapPlaybackTimelineLabel,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          PlaybackSpeedChip(
+                            speed: _speed,
+                            onChanged: (double speed) => setState(() {
+                              _speed = speed;
+                              setPlaybackRate(controller, _realTime, speed);
+                            }),
+                          ),
+                        ],
+                      ),
+
                       if (selected.isNotEmpty || comparison != null)
                         Flexible(
                           // Measured out here: inside the scroll the graphs
@@ -701,22 +667,22 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                                         CrossAxisAlignment.stretch,
                                     children: <Widget>[
                                       // One lap's graphs dissolve into the next's.
-                                      ConstrainedBox(
-                                        constraints: BoxConstraints(
-                                          maxHeight: math.max(
-                                            0,
-                                            panel.maxHeight - AppSpacing.sm,
+                                      AnimatedSwitcher(
+                                        duration:
+                                            MediaQuery.disableAnimationsOf(
+                                              context,
+                                            )
+                                            ? Duration.zero
+                                            : AppDurations.quick,
+                                        child: ConstrainedBox(
+                                          key: ValueKey<int>(_lapNumber),
+                                          constraints: BoxConstraints(
+                                            maxHeight: math.max(
+                                              0,
+                                              panel.maxHeight - AppSpacing.sm,
+                                            ),
                                           ),
-                                        ),
-                                        child: AnimatedSwitcher(
-                                          duration:
-                                              MediaQuery.disableAnimationsOf(
-                                                context,
-                                              )
-                                              ? Duration.zero
-                                              : AppDurations.quick,
                                           child: PlaybackLanes(
-                                            key: ValueKey<int>(_lapNumber),
                                             channels: selected,
                                             values: _values,
                                             elapsedS: _relativeElapsedS,
@@ -761,9 +727,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     );
   }
 
-  /// The room the two rows of controls take at the top and bottom of the map.
-  static const EdgeInsets _mapInset = EdgeInsets.symmetric(vertical: 72);
-
   /// One colour per point when a channel paints the map line, or null to leave
   /// the mini-sector delta colouring alone.
   ///
@@ -799,28 +762,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 }
 
-/// A backing for controls floating over the map, legible over imagery.
-class _MapPanel extends StatelessWidget {
-  const _MapPanel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.palette.surface.withValues(alpha: 0.9),
-      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      child: child,
-    ),
-  );
-}
-
 class _Readout extends StatelessWidget {
   const _Readout({required this.label, required this.value});
 
@@ -831,7 +772,6 @@ class _Readout extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(value, style: AppTypography.numeric(size: 22, color: palette.ink)),

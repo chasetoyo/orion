@@ -24,6 +24,7 @@ import 'package:orion/services/maps/map_tile_source.dart';
 import 'package:orion/widgets/rl_glyph.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_map.dart';
+import 'package:orion/widgets/rl_scroll_cue.dart';
 import 'package:orion/widgets/rl_scrubber.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
@@ -791,6 +792,38 @@ void main() {
       // The map toggle floats on the map; speed rides the transport row.
       expect(find.byType(PlaybackFollowToggle), findsOneWidget);
       expect(find.byType(PlaybackSpeedChip), findsOneWidget);
+    });
+
+    testWidgets('three graphs fit a small phone with nothing to scroll', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 667));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await seedWithObd(tester);
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setString(playbackChannelsKey, '["speed","accelX","accelY"]');
+      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).channels,
+        hasLength(3),
+      );
+      final ScrollableState scroll = tester.state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(RlScrollCue),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(scroll.position.maxScrollExtent, 0);
+      // The controls sit under the map, not on it.
+      expect(
+        tester.getTopLeft(find.byType(RlScrubber)).dy,
+        greaterThan(tester.getBottomLeft(find.byType(RlMap)).dy),
+      );
     });
 
     testWidgets('scrubbing a lane moves the playhead', (

@@ -433,28 +433,13 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
           );
   }
 
-  /// Frames the bounds in what [RlMap.controlsInset] leaves clear, so nothing
-  /// floating over the map covers them.
-  MapCamera _fit(Size size) {
-    final EdgeInsets inset = widget.controlsInset;
-    final MapCamera clear = MapCamera.fitting(
-      bounds: widget.bounds,
-      size: inset.deflateSize(size),
-      padding: RlMap.framePadding,
-      minZoom: widget.tiles.minZoom,
-      maxZoom: widget.tiles.maxZoom,
-    );
-    final Offset shift =
-        Offset(inset.right - inset.left, inset.bottom - inset.top) / 2;
-    return MapCamera(
-      centre: WebMercator.unproject(
-        WebMercator.project(clear.centre, clear.zoom) + shift,
-        clear.zoom,
-      ),
-      zoom: clear.zoom,
-      size: size,
-    );
-  }
+  MapCamera _fit(Size size) => MapCamera.fitting(
+    bounds: widget.bounds,
+    size: size,
+    padding: RlMap.framePadding,
+    minZoom: widget.tiles.minZoom,
+    maxZoom: widget.tiles.maxZoom,
+  );
 
   void _recentre() {
     setState(_frame);
@@ -496,7 +481,11 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
       widget.bounds.padded(RlMap.panMargin),
       _size,
     );
-    final double opening = _fit(_size).zoom;
+    final double opening = WebMercator.zoomToFit(
+      widget.bounds,
+      _size,
+      padding: RlMap.framePadding,
+    );
     return math
         .min(box, opening)
         .clamp(widget.tiles.minZoom.toDouble(), _maxZoom);
