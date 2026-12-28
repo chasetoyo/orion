@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/biometrics/biometric_credential_store.dart';
+import '../../../services/biometrics/biometric_providers.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_text_field.dart';
 import '../application/auth_form_controller.dart';
+import '../application/biometric_sign_in_controller.dart';
 import '../application/field_validators.dart';
 import 'forgot_password_screen.dart';
 import 'sign_up_screen.dart';
@@ -62,6 +65,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         .signIn(email: _email.text, password: _password.text);
   }
 
+  Future<void> _submitWithBiometrics(String prompt) async {
+    FocusScope.of(context).unfocus();
+    await ref
+        .read(authFormControllerProvider.notifier)
+        .signInWithBiometrics(prompt: prompt);
+  }
+
   void _clearErrors() {
     ref.read(authFormControllerProvider.notifier).clearFailure();
     if (_emailError == null && _passwordError == null) return;
@@ -75,6 +85,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AuthFormState formState = ref.watch(authFormControllerProvider);
+    // The phone is only asked what it can scan once something is saved.
+    final BiometricKind? biometricKind =
+        ref.watch(biometricSignInControllerProvider) == null
+        ? null
+        : ref.watch(biometricKindProvider).valueOrNull;
+    final String? biometricLabel = biometricKind == null
+        ? null
+        : strings.authBiometricSignInAction(biometricKind.label(strings));
 
     return AuthLayout(
       title: strings.authSignInTitle,
@@ -137,6 +155,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           isBusy: formState.isSubmitting,
           onPressed: _submit,
         ),
+        if (biometricLabel != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          RlButton(
+            label: biometricLabel,
+            variant: RlButtonVariant.secondary,
+            onPressed: formState.isSubmitting
+                ? null
+                : () => _submitWithBiometrics(biometricLabel),
+          ),
+        ],
       ],
     );
   }
