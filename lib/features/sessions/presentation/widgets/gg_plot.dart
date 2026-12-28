@@ -46,15 +46,13 @@ class _GgPlotState extends State<GgPlot> {
     final String? peakText = peak?.toStringAsFixed(2);
     final List<double> reached = gripByDirection(gg.sectors);
     final GripDirection? weakest = weakestGrip(gg);
-    // Unaligned axes are the phone's, so naming a direction would be a guess.
-    final GripDirection? selected = gg.aligned
-        ? _picked ??
-              weakest ??
-              GripDirection.values.reduce(
-                (GripDirection a, GripDirection b) =>
-                    reached[b.index] > reached[a.index] ? b : a,
-              )
-        : null;
+    final GripDirection selected =
+        _picked ??
+        weakest ??
+        GripDirection.values.reduce(
+          (GripDirection a, GripDirection b) =>
+              reached[b.index] > reached[a.index] ? b : a,
+        );
 
     final Widget diagram = CustomPaint(
       size: Size.infinite,
@@ -62,6 +60,7 @@ class _GgPlotState extends State<GgPlot> {
         reached: reached,
         peakG: peak,
         selected: selected,
+        aligned: gg.aligned,
         palette: palette,
         labelStyle: context.typography.labelSmall!.copyWith(
           fontSize: 12,
@@ -77,33 +76,42 @@ class _GgPlotState extends State<GgPlot> {
 
     return Column(
       children: <Widget>[
+        Text(
+          strings.ggHowToRead,
+          style: context.typography.bodyMedium?.copyWith(
+            color: palette.inkMuted,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _maxSize),
           child: AspectRatio(
             aspectRatio: 1,
-            child: selected == null
-                ? Semantics(image: true, label: diagramLabel, child: diagram)
-                : _Selectable(
-                    label: diagramLabel,
-                    selected: selected,
-                    onSelected: _pick,
-                    child: diagram,
-                  ),
+            child: _Selectable(
+              label: diagramLabel,
+              selected: selected,
+              describe: (GripDirection direction) => gg.aligned
+                  ? strings.ggDirection(direction.name)
+                  : strings.cornerGForce(
+                      reached[direction.index].toStringAsFixed(2),
+                    ),
+              onSelected: _pick,
+              child: diagram,
+            ),
           ),
         ),
         if (peakText != null) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           _PeakLegend(peakText: peakText),
         ],
-        if (selected != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          _Readout(
-            direction: selected,
-            g: reached[selected.index],
-            peakG: peak,
-            isWeakest: selected == weakest,
-          ),
-        ],
+        const SizedBox(height: AppSpacing.lg),
+        _Readout(
+          direction: selected,
+          aligned: gg.aligned,
+          g: reached[selected.index],
+          peakG: peak,
+          isWeakest: selected == weakest,
+        ),
       ],
     );
   }
@@ -115,18 +123,21 @@ class _Selectable extends StatelessWidget {
   const _Selectable({
     required this.label,
     required this.selected,
+    required this.describe,
     required this.onSelected,
     required this.child,
   });
 
   final String label;
   final GripDirection selected;
+
+  /// What a screen reader says for a wedge.
+  final String Function(GripDirection) describe;
   final ValueChanged<GripDirection> onSelected;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
     const List<GripDirection> all = GripDirection.values;
     final GripDirection next = all[(selected.index + 1) % all.length];
     final GripDirection previous = all[(selected.index - 1) % all.length];
@@ -134,9 +145,9 @@ class _Selectable extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) => Semantics(
         label: label,
-        value: strings.ggDirection(selected.name),
-        increasedValue: strings.ggDirection(next.name),
-        decreasedValue: strings.ggDirection(previous.name),
+        value: describe(selected),
+        increasedValue: describe(next),
+        decreasedValue: describe(previous),
         onIncrease: () => onSelected(next),
         onDecrease: () => onSelected(previous),
         child: GestureDetector(
@@ -188,12 +199,17 @@ class _PeakLegend extends StatelessWidget {
 class _Readout extends StatelessWidget {
   const _Readout({
     required this.direction,
+    required this.aligned,
     required this.g,
     required this.peakG,
     required this.isWeakest,
   });
 
   final GripDirection direction;
+
+  /// False when the axes are the phone's, so naming [direction] or judging it
+  /// would be a guess.
+  final bool aligned;
 
   /// Zero when the server had too few samples this way to set a limit.
   final double g;
@@ -210,6 +226,7 @@ class _Readout extends StatelessWidget {
     final double? ofPeak = peak == null ? null : math.min(g / peak, 1);
     final String? note = switch (ofPeak) {
       _ when g <= 0 => strings.ggNoteNoData,
+      _ when !aligned => strings.ggNoteUnaligned,
       _ when isWeakest => strings.ggNoteWeakest,
       _ when !direction.isDriverLimited => strings.ggNoteEngine,
       null => null,
@@ -236,7 +253,9 @@ class _Readout extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    strings.ggDirection(direction.name),
+                    aligned
+                        ? strings.ggDirection(direction.name)
+                        : strings.scoreControlGrip,
                     style: context.typography.titleMedium,
                   ),
                 ),
@@ -272,6 +291,7 @@ class _GripPainter extends CustomPainter {
     required this.reached,
     required this.peakG,
     required this.selected,
+    required this.aligned,
     required this.palette,
     required this.labelStyle,
     required this.strings,
@@ -281,7 +301,10 @@ class _GripPainter extends CustomPainter {
   /// Indexed by [GripDirection].
   final List<double> reached;
   final double? peakG;
-  final GripDirection? selected;
+  final GripDirection selected;
+
+  /// Whether the axes are the car's, and so can be labelled.
+  final bool aligned;
   final AppPalette palette;
   final TextStyle labelStyle;
   final AppStrings strings;
@@ -299,12 +322,10 @@ class _GripPainter extends CustomPainter {
     final double perG = radius / reach;
 
     // Behind the wedge, so a direction with no wedge still shows as chosen.
-    if (selected case final GripDirection direction) {
-      canvas.drawPath(
-        _wedge(centre, radius, direction),
-        Paint()..color = palette.hairline,
-      );
-    }
+    canvas.drawPath(
+      _wedge(centre, radius, selected),
+      Paint()..color = palette.hairline,
+    );
 
     final Paint grid = Paint()
       ..style = PaintingStyle.stroke
@@ -346,6 +367,7 @@ class _GripPainter extends CustomPainter {
         ..drawPath(wedge, gap);
     }
 
+    if (!aligned) return;
     final double edge = radius + AppSpacing.sm;
     _text(canvas, strings.scoreGgAccel, centre, Offset(0, -edge));
     _text(canvas, strings.scoreGgBrake, centre, Offset(0, edge));
@@ -387,6 +409,7 @@ class _GripPainter extends CustomPainter {
       !listEquals(old.reached, reached) ||
       old.peakG != peakG ||
       old.selected != selected ||
+      old.aligned != aligned ||
       old.palette != palette ||
       old.labelStyle != labelStyle;
 }

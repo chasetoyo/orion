@@ -151,8 +151,7 @@ class ReadySlot {
   bool get isReady => state == ReadySlotState.ready;
 
   /// Whether something is happening that will resolve itself if the driver
-  /// waits. The one distinction the start button cares about, because it is
-  /// the difference between "not yet" and "not going to".
+  /// waits: the difference between "not yet" and "not going to".
   bool get isWorking =>
       state == ReadySlotState.connecting || state == ReadySlotState.acquiring;
 
@@ -193,45 +192,6 @@ class SessionReadiness {
   final ReadySlot vehicle;
 
   List<ReadySlot> get slots => <ReadySlot>[gps, vehicle];
-
-  /// **The gate.** No position, no session.
-  ///
-  /// Engine data is not on this list and never will be: nothing on a phone
-  /// measures manifold pressure, so refusing to time laps without an adapter
-  /// would refuse to time laps for most drivers. A position is different —
-  /// without one there is nothing to time, and a stopwatch that opens and then
-  /// says "waiting for GPS" has simply moved the wait somewhere the driver can
-  /// do less about it.
-  bool get canStart => gps.isReady;
-
-  /// True while the answer is still arriving, so the button can say "nearly"
-  /// rather than "no".
-  bool get isSettling => gps.isWorking;
-
-  /// Whether the driver could go out on the handset instead.
-  ///
-  /// The escape hatch from a logger that is flat, asleep or in the other car.
-  /// Without it a paired RaceBox that will not answer was a dead Start button
-  /// and nothing else — the phone in the driver's hand has a receiver in it,
-  /// and refusing to time laps on hardware they own less of is not a decision
-  /// this app gets to make for them.
-  ///
-  /// [ReadySlot.usesPhone] is false exactly when a logger is supposed to be
-  /// covering this slot, so this is "there is a logger, and it is not doing the
-  /// job". Deliberately not narrowed to [ReadySlotState.blocked]: a logger that
-  /// is out of range cycles between connecting and blocked every scan window,
-  /// and a Start button that greyed itself out every twelve seconds would be
-  /// worse than one that stays live and explains itself when tapped.
-  bool get canFallBackToPhone => !gps.usesPhone && !gps.isReady;
-
-  /// Hardware the driver owns that will not be recorded from.
-  ///
-  /// Only ever the vehicle adapter: GPS is gated by [canStart], and a slot with
-  /// nothing paired is not a disappointment worth a sheet — it is a driver who
-  /// does not own an adapter, being asked about it before every session.
-  List<ReadySlot> get warnings => <ReadySlot>[
-    if (vehicle.isPaired && !vehicle.isReady) vehicle,
-  ];
 
   /// The one thing to explain on screen, GPS first — it is the slot that stops
   /// a session, and a radio that is off blocks both slots with one cause.

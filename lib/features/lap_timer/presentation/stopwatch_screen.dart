@@ -73,9 +73,13 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
   bool _showDelta = true;
 
   /// Tapping the best tile swaps the session's best for the all-time best
-  /// here. Display only: the delta is measured against the lap just driven,
-  /// which is the only reference the recorder holds a trace for.
+  /// here, and the reference the live delta is measured against with it.
   bool _showPersonalBest = false;
+
+  /// Running while the lap just finished holds the screen. Timed from when the
+  /// crossing arrives rather than from its GPS timestamp, so a phone clock a
+  /// few seconds out can't skip the hold or stretch it.
+  Timer? _lapHold;
 
   /// Read once in [initState] and held rather than fetched again in
   /// [dispose]: Riverpod's `ref` refuses reads once the element has started
@@ -99,6 +103,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
 
   @override
   void dispose() {
+    _lapHold?.cancel();
     _ticker.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
@@ -230,6 +235,11 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       if (previous == null) return;
       if (next.currentLapNumber > previous.currentLapNumber) {
         AppHaptics.event();
+        // Crossing out of the out lap finishes nothing.
+        if (previous.currentLapNumber > 0) {
+          _lapHold?.cancel();
+          _lapHold = Timer(_TimerTone.flash, () {});
+        }
       }
       if (previous.phase.isRecording && next.phase == LapTimerPhase.finished) {
         unawaited(_finish(autoEnded: true));
@@ -281,6 +291,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
               state: state,
               now: now,
               liveDelta: liveDelta,
+              finishedLap: (_lapHold?.isActive ?? false) ? state.lastLap : null,
               personalBest: personalBest,
               showDelta: _showDelta,
               showPersonalBest: _showPersonalBest && personalBest != null,
@@ -322,7 +333,7 @@ enum _TimerTone {
   /// nothing.
   static const Duration band = Duration(milliseconds: 50);
 
-  /// How long a new session best holds the screen. Long enough to register in
+  /// How long a finished lap holds the screen. Long enough to register in
   /// peripheral vision on the straight after the line, short enough to be gone
   /// before the next corner needs the delta back.
   static const Duration flash = Duration(seconds: 3);
@@ -335,14 +346,15 @@ enum _TimerTone {
   /// would be a false claim.
   static _TimerTone of(
     LapTimerState state,
-    DateTime now,
     Duration? liveDelta, {
+    required bool lapJustFinished,
     required bool useAllTimeBest,
   }) {
-    final DateTime? bestSetAt = state.sessionBestSetAt;
-    if (!useAllTimeBest &&
-        bestSetAt != null &&
-        now.difference(bestSetAt) < flash) {
+    // The crossing that set the best is the one that began this lap.
+    if (lapJustFinished &&
+        !useAllTimeBest &&
+        state.sessionBestSetAt != null &&
+        state.sessionBestSetAt == state.currentLapStartedAt) {
       return best;
     }
 
@@ -373,6 +385,7 @@ class _TimerLayout extends StatelessWidget {
     required this.state,
     required this.now,
     required this.liveDelta,
+    required this.finishedLap,
     required this.personalBest,
     required this.showDelta,
     required this.showPersonalBest,
@@ -390,6 +403,9 @@ class _TimerLayout extends StatelessWidget {
   /// The delta against whichever reference [showPersonalBest] names,
   /// projected forward from the last fix — see `SessionRecorder.projectedDelta`.
   final Duration? liveDelta;
+
+  /// The lap just completed, for the few seconds it holds the screen.
+  final LapTime? finishedLap;
   final LapTime? personalBest;
   final bool showDelta;
   final bool showPersonalBest;
@@ -406,14 +422,20 @@ class _TimerLayout extends StatelessWidget {
     final EdgeInsets insets = MediaQuery.paddingOf(context);
     final double height = MediaQuery.sizeOf(context).height;
 
+    final LapTime? best = showPersonalBest ? personalBest : state.bestLap;
+    final LapTime? finished = finishedLap;
+
+    // While a finished lap is on screen the colour judges that lap, not the
+    // first metres of the next one.
     final _TimerTone tone = _TimerTone.of(
       state,
-      now,
-      liveDelta,
+      finished != null && best != null
+          ? Duration(milliseconds: finished.differenceTo(best))
+          : liveDelta,
+      lapJustFinished: finished != null,
       useAllTimeBest: showPersonalBest,
     );
 
-    final LapTime? best = showPersonalBest ? personalBest : state.bestLap;
     final DateTime? sessionStart = state.sessionStartedAt;
     final bool timesLaps = setup.timesLaps;
 
@@ -436,6 +458,7 @@ class _TimerLayout extends StatelessWidget {
               state: state,
               now: now,
               liveDelta: liveDelta,
+              finishedLap: finished,
               tone: tone,
               showDelta: showDelta,
               showPersonalBest: showPersonalBest,
@@ -518,6 +541,7 @@ class _ReadoutArea extends StatelessWidget {
     required this.state,
     required this.now,
     required this.liveDelta,
+    required this.finishedLap,
     required this.tone,
     required this.showDelta,
     required this.showPersonalBest,
@@ -529,6 +553,7 @@ class _ReadoutArea extends StatelessWidget {
   final LapTimerState state;
   final DateTime now;
   final Duration? liveDelta;
+  final LapTime? finishedLap;
   final _TimerTone tone;
   final bool showDelta;
   final bool showPersonalBest;
@@ -574,6 +599,7 @@ class _ReadoutArea extends StatelessWidget {
       );
     }
 
+    final LapTime? finished = finishedLap;
     final GpsLinkState link = state.gpsLink;
     final String? status = link == GpsLinkState.lost
         ? strings.stopwatchGpsSignalLost
@@ -586,6 +612,18 @@ class _ReadoutArea extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: _Centred(
         children: <Widget>[
+          // The lap being driven, or the one whose time is on screen.
+          Text(
+            strings.sessionSummaryLapNumber(
+              finished == null
+                  ? state.currentLapNumber
+                  : state.currentLapNumber - 1,
+            ),
+            style: context.typography.titleMedium?.copyWith(
+              color: palette.ink.withValues(alpha: 0.75),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
           // One slot above the number, for whichever single fact needs
           // saying: the receiver is down, or a lap has just been the best.
           if (status != null)
@@ -602,16 +640,20 @@ class _ReadoutArea extends StatelessWidget {
           _GiantNumber(
             // A receiver that has gone quiet leaves a delta projected from a
             // stale fix, which would be a number with nothing behind it.
-            readout: _readout(suppress: link == GpsLinkState.lost),
+            readout: finished == null
+                ? _readout(suppress: link == GpsLinkState.lost)
+                : _lapReadout(finished),
             color: palette.ink,
             maxSize: maxSize,
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            showDelta
+            finished != null
+                ? strings.stopwatchLastLap
+                : showDelta
                 ? (showPersonalBest
                       ? strings.stopwatchGapToBest
-                      : strings.stopwatchGapToLast)
+                      : strings.stopwatchGapToSessionBest)
                 : strings.stopwatchCurrentLap,
             style: context.typography.bodyMedium?.copyWith(
               color: palette.ink.withValues(alpha: 0.75),
@@ -683,13 +725,14 @@ class _ReadoutArea extends StatelessWidget {
       // The template is the widest delta of this magnitude, so the digits
       // keep one size as the gap breathes either side of zero.
       if (delta == null) {
-        return const _Readout(value: _dash, template: '+0.000');
+        return const _Readout(value: _dash, template: '+0.00');
       }
-      final int ms = delta.inMilliseconds;
-      final String sign = ms < 0 ? '−' : '+';
+      // Rounded before the sign is chosen, so a hair ahead isn't "−0.00".
+      final int hundredths = (delta.inMilliseconds / 10).round();
+      final String sign = hundredths < 0 ? '−' : '+';
       return _Readout(
-        value: '$sign${(ms.abs() / 1000).toStringAsFixed(3)}',
-        template: '+0.000',
+        value: '$sign${(hundredths.abs() / 100).toStringAsFixed(2)}',
+        template: '+0.00',
       );
     }
 
@@ -698,16 +741,15 @@ class _ReadoutArea extends StatelessWidget {
     }
 
     final int elapsedMs = now.difference(lapStart).inMilliseconds;
-    final LapTime elapsed = LapTime.fromMilliseconds(
-      elapsedMs < 0 ? 0 : elapsedMs,
-    );
-    // Under a minute a kart lap gets the width back that "0:" would have
-    // cost it; over one, the size settles again for the rest of the lap.
-    return _Readout(
-      value: elapsed.shortLabel,
-      template: elapsed.isUnderMinute ? '00.00' : '0:00.00',
-    );
+    return _lapReadout(LapTime.fromMilliseconds(elapsedMs < 0 ? 0 : elapsedMs));
   }
+
+  /// Under a minute a kart lap gets the width back that "0:" would have cost
+  /// it; over one, the size settles again for the rest of the lap.
+  static _Readout _lapReadout(LapTime lap) => _Readout(
+    value: lap.shortLabel,
+    template: lap.isUnderMinute ? '00.00' : '0:00.00',
+  );
 }
 
 class _Centred extends StatelessWidget {

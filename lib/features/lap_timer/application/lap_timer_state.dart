@@ -10,6 +10,9 @@ enum LapTimerPhase {
   /// Nothing running.
   idle,
 
+  /// The getting-ready screen is up: receivers open, nothing recorded.
+  preparing,
+
   /// Armed, but no usable fix yet. The GPS radio has just been woken and can
   /// take a few seconds to produce anything.
   awaitingFix,
@@ -28,6 +31,10 @@ enum LapTimerPhase {
       this == LapTimerPhase.awaitingFix ||
       this == LapTimerPhase.armed ||
       this == LapTimerPhase.running;
+
+  /// Whether the recorder has the GPS source and the adapter, so previews must
+  /// leave them alone.
+  bool get holdsReceivers => isRecording || this == LapTimerPhase.preparing;
 }
 
 /// Whether fixes are actually arriving.
@@ -38,9 +45,8 @@ enum LapTimerPhase {
 /// phase exactly where it was — running, timing a lap that will never close —
 /// and before this existed nothing on the screen said so.
 enum GpsLinkState {
-  /// Opened, nothing through it yet. Brief by construction: the pre-flight
-  /// check will not release the start button until the source is live, so a
-  /// session opens on a receiver that was reporting a second ago.
+  /// Opened, nothing through it yet. The getting-ready screen waits this out,
+  /// so a session opens on a receiver that is already reporting.
   acquiring,
 
   live,
@@ -110,9 +116,8 @@ class LapTimerState {
   /// cached for this configuration, or nothing to place on it yet.
   final Duration? liveDeltaAllTime;
 
-  /// When the current best lap was set, so the screen can flash and then stop
-  /// flashing. Not a bool: a flag would need clearing on a timer, and this
-  /// lets the widget decide how long "just now" means.
+  /// When the current best lap was set. Equal to [currentLapStartedAt] while the
+  /// lap just finished is the best, which is how the screen knows to flash.
   final DateTime? sessionBestSetAt;
 
   final int sampleCount;

@@ -228,6 +228,13 @@ void main() {
       routes: <String, Object?>{'/analysis/gg': ggJson()},
     );
 
+    expect(
+      find.text(
+        'A longer wedge means you used more grip in that direction. '
+        'Tap one for its numbers.',
+      ),
+      findsOneWidget,
+    );
     // Both halves of the score are in view before any scrolling.
     expect(find.text('62').hitTestable(), findsOneWidget);
     expect(find.text('82').hitTestable(), findsOneWidget);
@@ -247,6 +254,37 @@ void main() {
     await tester.scrollUntilVisible(find.text('Close to your peak.'), 100);
     expect(find.text('Right'), findsOneWidget);
     expect(find.text('1.02g'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('How much of your car'),
+      100,
+    );
+  });
+
+  testWidgets('an unaligned session still reads out taps, without directions', (
+    WidgetTester tester,
+  ) async {
+    await pump(
+      tester,
+      const ScoreDrilldownScreen(
+        sessionId: sessionId,
+        score: SessionScore.control,
+      ),
+      routes: <String, Object?>{'/analysis/gg': ggJson(aligned: false)},
+    );
+
+    final Finder circle = find.descendant(
+      of: find.byType(GgPlot),
+      matching: find.byType(AspectRatio),
+    );
+    await tester.ensureVisible(circle);
+    await tester.pumpAndSettle();
+    // Down and left, the fixture's short wedge.
+    await tester.tapAt(tester.getCenter(circle) + const Offset(-30, 30));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('0.42g'), 100);
+    expect(find.textContaining("couldn't tell"), findsOneWidget);
+    expect(find.textContaining('Braking'), findsNothing);
+    expect(find.text('Your least used grip.'), findsNothing);
   });
 
   testWidgets('execution ranks the sectors on one zero-based scale', (
@@ -300,7 +338,7 @@ void main() {
         scoreExecution: 8.6,
       ),
     );
-    await tester.scrollUntilVisible(find.text('On best'), 200);
+    await tester.scrollUntilVisible(find.text('No time lost'), 200);
 
     final List<double> tops = <double>[
       for (final String sector in <String>['Sector 3', 'Sector 2', 'Sector 1'])
@@ -321,7 +359,7 @@ void main() {
     expect(factors, <double>[1, 0.25, 0]);
     expect(
       tester.getTopRight(find.text('+0.40s')).dx,
-      tester.getTopRight(find.text('On best')).dx,
+      tester.getTopRight(find.text('No time lost')).dx,
     );
     expect(find.textContaining('clean laps'), findsNothing);
   });
@@ -368,7 +406,7 @@ void main() {
     expect(find.text('Best clean lap'), findsOneWidget);
     expect(find.text('Best sectors combined'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Sector 2'), 200);
-    expect(find.text('On best'), findsNWidgets(2));
+    expect(find.text('No time lost'), findsNWidgets(2));
   });
 
   testWidgets('each row of the score card opens its drilldown', (

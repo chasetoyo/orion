@@ -133,6 +133,22 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// by then.
   static const Duration sourceRetryDelay = Duration(seconds: 2);
 
+  /// How long before Start a fix can be stamped and still show the receiver is
+  /// working.
+  ///
+  /// The hand-over from the pre-start preview restarts the phone's receiver.
+  /// iOS answers with its last fix, from just before the session, and can send
+  /// nothing more until the phone moves.
+  static const Duration recentFixAge = Duration(seconds: 5);
+
+  /// When the getting-ready screen opened, which fixes are aged against until
+  /// there is a session.
+  DateTime? _preparedAt;
+
+  /// Counts requests for the source, so one that was slow to answer can tell it
+  /// has been replaced.
+  int _gpsRequest = 0;
+
   Timer? _sourceRetry;
   StreamSubscription<PositionFix>? _subscription;
   LapCrossingDetector? _detector;
@@ -220,11 +236,17 @@ class SessionRecorder extends Notifier<LapTimerState> {
       return;
     }
 
-    final ObdCollector collector = ObdCollector(
+    late final ObdCollector collector;
+    collector = ObdCollector(
       open: () =>
           ref.read(bluetoothServiceProvider).obdReadings(adapter!, channels),
-      onStateChanged: (ObdLinkState state) =>
-          _set(this.state.copyWith(obdLink: state)),
+      onStateChanged: (ObdLinkState state) {
+        // A collector closes in its own time, and must not report over the one
+        // that replaced it.
+        if (identical(_obd, collector)) {
+          _set(this.state.copyWith(obdLink: state));
+        }
+      },
     );
     _obd = collector;
     collector.start();
@@ -250,6 +272,58 @@ class SessionRecorder extends Notifier<LapTimerState> {
     }
   }
 
+  /// Opens the GPS source and the adapter without recording anything, so the
+  /// getting-ready screen can wait for real data and [start] can take over the
+  /// same connections.
+  ///
+  /// Called again while preparing, it reopens GPS on the source now chosen.
+  Future<void> prepare({DateTime? now}) async {
+    if (state.phase.isRecording) return;
+    if (state.phase != LapTimerPhase.preparing) {
+      _preparedAt = now ?? DateTime.now().toUtc();
+      _set(const LapTimerState(phase: LapTimerPhase.preparing));
+      _startObd();
+    }
+    _releaseGps();
+    _set(state.copyWith(gpsLink: GpsLinkState.acquiring, clearFailure: true));
+    await _openPreparedGps(++_gpsRequest);
+  }
+
+  Future<void> _openPreparedGps(int request) async {
+    final TelemetrySource source = _source;
+    final AppFailure? notReady = await source.checkReady();
+    if (_disposed ||
+        request != _gpsRequest ||
+        state.phase != LapTimerPhase.preparing) {
+      return;
+    }
+    if (notReady == null) {
+      _listenTo(source);
+      return;
+    }
+    // A permission or a radio the driver can switch on from the screen, and
+    // nothing says when they have.
+    _sourceRetry = Timer(sourceRetryDelay, () => _openPreparedGps(request));
+  }
+
+  /// Closes what [prepare] opened. Does nothing once a session is recording.
+  void cancelPreparation() {
+    if (state.phase != LapTimerPhase.preparing) return;
+    _releaseGps();
+    final ObdCollector? obd = _obd;
+    _obd = null;
+    unawaited(obd?.stop());
+    _set(const LapTimerState());
+  }
+
+  /// Not awaited: a device stream still connecting only cancels once that ends.
+  void _releaseGps() {
+    _gpsRequest++;
+    _sourceRetry?.cancel();
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+  }
+
   /// Arms the timer and begins recording the out-lap.
   ///
   /// Timing does not start here — that waits for the first crossing of the
@@ -261,11 +335,15 @@ class SessionRecorder extends Notifier<LapTimerState> {
   Future<void> start(LapTimerSetup setup, {DateTime? now}) async {
     if (state.phase.isRecording) return;
 
-    final AppFailure? notReady = await _source.checkReady();
-    if (notReady != null) {
-      debugPrint('Orion: session refused, GPS source not ready: $notReady');
-      _set(state.copyWith(phase: LapTimerPhase.idle, failure: notReady));
-      return;
+    if (_subscription == null) cancelPreparation();
+    final bool isPrepared = state.phase == LapTimerPhase.preparing;
+    if (!isPrepared) {
+      final AppFailure? notReady = await _source.checkReady();
+      if (notReady != null) {
+        debugPrint('Orion: session refused, GPS source not ready: $notReady');
+        _set(state.copyWith(phase: LapTimerPhase.idle, failure: notReady));
+        return;
+      }
     }
 
     final DateTime startedAt = now ?? DateTime.now().toUtc();
@@ -281,6 +359,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     } catch (error, stackTrace) {
       debugPrint('Orion: could not open a recording: $error');
       debugPrintStack(stackTrace: stackTrace);
+      cancelPreparation();
       _set(state.copyWith(failure: const StorageFailure()));
       return;
     }
@@ -346,12 +425,24 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     _set(
       LapTimerState(
-        phase: LapTimerPhase.awaitingFix,
+        // A phone that is standing still may not send another fix until it
+        // moves, so what the getting-ready screen saw still counts.
+        phase: isPrepared && state.gpsLink == GpsLinkState.live
+            ? LapTimerPhase.armed
+            : LapTimerPhase.awaitingFix,
         recordingId: id,
         sessionStartedAt: startedAt,
         currentLapStartedAt: startedAt,
+        gpsLink: isPrepared ? state.gpsLink : GpsLinkState.acquiring,
+        obdLink: isPrepared ? state.obdLink : ObdLinkState.off,
       ),
     );
+
+    if (isPrepared) {
+      // Read before the session began.
+      _obd?.take();
+      return;
+    }
 
     _listenTo(_source);
 
@@ -382,8 +473,8 @@ class SessionRecorder extends Notifier<LapTimerState> {
       // Said out loud as well as retried: a logger that went flat on the back
       // straight is not coming back, and the driver should know.
       onDone: () {
-        if (!state.phase.isRecording) return;
-        debugPrint('Orion: position stream ended mid-session');
+        if (!state.phase.holdsReceivers) return;
+        debugPrint('Orion: position stream ended');
         _set(state.copyWith(gpsLink: GpsLinkState.lost));
         _detector?.breakTrace();
         _sourceRetry = Timer(sourceRetryDelay, () => _listenTo(source));
@@ -457,7 +548,15 @@ class SessionRecorder extends Notifier<LapTimerState> {
   }
 
   Future<void> _onFix(PositionFix fix) async {
-    if (_disposed || !state.phase.isRecording) return;
+    if (_disposed) return;
+    if (state.phase == LapTimerPhase.preparing) {
+      // An old cached position says nothing about GPS now.
+      if (_preparedAt!.difference(fix.timestamp) <= recentFixAge) {
+        _set(_withLiveGps(state));
+      }
+      return;
+    }
+    if (!state.phase.isRecording) return;
 
     final DateTime? sessionStart = state.sessionStartedAt;
     if (sessionStart == null) return;
@@ -475,22 +574,15 @@ class SessionRecorder extends Notifier<LapTimerState> {
           '${sessionStart.difference(fix.timestamp).inMilliseconds} ms early',
         );
       }
+      // Not recorded, but the driver is no longer waiting for GPS.
+      if (sessionStart.difference(fix.timestamp) <= recentFixAge) {
+        _set(_withLiveGps(state));
+      }
       return;
     }
     _logGap(fix, sessionStart);
 
-    LapTimerState next = state;
-    if (next.phase == LapTimerPhase.awaitingFix) {
-      next = next.copyWith(phase: LapTimerPhase.armed, clearFailure: true);
-    }
-    // A fix after a drop is the link coming back, so stop saying it is gone.
-    // A storage failure is not about the link and stays.
-    if (next.gpsLink != GpsLinkState.live) {
-      next = next.copyWith(
-        gpsLink: GpsLinkState.live,
-        clearFailure: next.failure is! StorageFailure,
-      );
-    }
+    LapTimerState next = _withLiveGps(state);
 
     final DateTime? crossing = _detector?.offer(fix);
     // Captured before the state moves on, because closing a lap needs the
@@ -531,6 +623,22 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (next.isOutsideBounds && _hasLeftForGood(fix.timestamp)) {
       await stop();
     }
+  }
+
+  LapTimerState _withLiveGps(LapTimerState current) {
+    LapTimerState next = current;
+    if (next.phase == LapTimerPhase.awaitingFix) {
+      next = next.copyWith(phase: LapTimerPhase.armed, clearFailure: true);
+    }
+    // A fix after a drop is the link coming back, so stop saying it is gone.
+    // A storage failure is not about the link and stays.
+    if (next.gpsLink != GpsLinkState.live) {
+      next = next.copyWith(
+        gpsLink: GpsLinkState.live,
+        clearFailure: next.failure is! StorageFailure,
+      );
+    }
+    return next;
   }
 
   void _logGap(PositionFix fix, DateTime sessionStart) {

@@ -14,8 +14,8 @@ const String gpsSourcePreferenceKey = 'devices.gpsSourcePreference';
 
 /// The driver's persisted choice between the phone and the paired device.
 ///
-/// **The only say in which receiver is used.** The start sheet's "Use phone
-/// GPS" writes this too. It used to set a separate override that outranked
+/// **The only say in which receiver is used.** "Use phone GPS" on the
+/// getting-ready screen writes this too. It used to set a separate override that outranked
 /// this one, so choosing the device again changed nothing.
 ///
 /// With nothing ever chosen it follows the hardware: the logger if one is

@@ -16,8 +16,8 @@ bool isLocationBlocker(ReadyBlocker? blocker) => switch (blocker) {
 /// Clears a location blocker the one way that blocker can be cleared.
 ///
 /// Takes the service rather than a `Ref` so it stays a plain function two
-/// different layers can call — the pre-flight tile taps it from the timer
-/// screen, the phone-GPS sheet from inside a sheet route. **Callers invalidate
+/// different layers can call — the GPS screen and the getting-ready
+/// screen. **Callers invalidate
 /// `locationAvailabilityProvider` afterwards**; nothing here can, and the
 /// platform does not call back when a permission changes.
 Future<void> clearLocationBlock(

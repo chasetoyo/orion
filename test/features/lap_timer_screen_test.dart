@@ -12,6 +12,7 @@ import 'package:orion/core/units/measurements.dart';
 import 'package:orion/core/units/position_fix.dart';
 import 'package:orion/features/devices/presentation/pairing_screen.dart';
 import 'package:orion/features/lap_timer/application/gps_preview.dart';
+import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
 import 'package:orion/features/lap_timer/application/session_readiness.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
@@ -26,6 +27,8 @@ import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/api_endpoints.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/bluetooth_service.dart';
+import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/recording_store.dart';
@@ -37,6 +40,7 @@ import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/location/location_service.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/obd/obd_providers.dart';
+import 'package:orion/services/obd/obd_snapshot.dart';
 import 'package:orion/services/screen/screen_providers.dart';
 import 'package:orion/services/telemetry/paired_gps_device.dart';
 import 'package:orion/services/telemetry/telemetry_providers.dart';
@@ -85,6 +89,33 @@ final PositionFix _fix = PositionFix(
   timestamp: DateTime.utc(2026, 7, 20, 10),
   accuracyM: 4,
 );
+
+/// What the phone gives a session: one fix, stamped now, and then quiet.
+Stream<PositionFix> _phoneFixes() => Stream<PositionFix>.multi(
+  (MultiStreamController<PositionFix> out) => out.add(_fixNow()),
+);
+
+PositionFix _fixNow() =>
+    PositionFix(position: _fix.position, timestamp: DateTime.now().toUtc());
+
+/// Long enough for the getting-ready screen to see its signals, hold its checks
+/// and hand over. Not `pumpAndSettle`: its dots never stop.
+Future<void> _wait(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(const Duration(milliseconds: 700));
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+Future<void> _stopSession(WidgetTester tester) async {
+  final ProviderContainer container = ProviderScope.containerOf(
+    tester.element(find.byType(LapTimerScreen, skipOffstage: false)),
+  );
+  await tester.runAsync(
+    () => container.read(sessionRecorderProvider.notifier).stop(),
+  );
+  await tester.pump(const Duration(milliseconds: 50));
+}
 
 Widget _host({
   bool withTrack = true,
@@ -146,7 +177,11 @@ Widget _host({
       ),
       sessionStoreProvider.overrideWithValue(FakeSessionStore(history)),
       locationServiceProvider.overrideWithValue(
-        FakeLocationService(state: availability, position: here),
+        FakeLocationService(
+          state: availability,
+          position: here,
+          fixes: fixes ?? (hasFix ? _phoneFixes() : null),
+        ),
       ),
       httpServiceProvider.overrideWithValue(
         // Offline for the device list: the pairing then stands as stored.
@@ -297,11 +332,7 @@ void main() {
     );
 
     await tester.tap(find.text('Start session'));
-    // A fullscreen route's content starts out offstage while the platform
-    // transition measures it, so the default `find.byType` — which skips
-    // offstage widgets — misses it on the very first pump.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await _wait(tester);
 
     expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
 
@@ -345,19 +376,11 @@ void main() {
     );
   });
 
-  testWidgets('a denied permission blocks start, and the GPS tile asks again '
-      'on tap', (WidgetTester tester) async {
+  testWidgets('a denied permission is asked for again from the GPS tile', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_host(availability: LocationAvailability.denied));
     await tester.pumpAndSettle();
-
-    // The call to action stays put and goes grey. A screen with no visible
-    // action reads as broken, not as blocked. No card explains why — the
-    // tile's colour does, and tapping it acts.
-    expect(find.text('Start session'), findsOneWidget);
-    expect(
-      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
-      isNull,
-    );
 
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(LapTimerScreen)),
@@ -460,24 +483,6 @@ void main() {
     expect(
       tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
       isNotNull,
-    );
-  });
-
-  testWidgets('no fix yet holds the start button and says why', (
-    WidgetTester tester,
-  ) async {
-    // The complaint this whole gate exists for: the stopwatch used to open on
-    // "Waiting for GPS…", where the driver could do nothing about it.
-    await tester.pumpWidget(_host(hasFix: false));
-    // Not pumpAndSettle: a slot that is still working pulses, and a repeating
-    // pulse never settles.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('Waiting for a GPS fix…'), findsOneWidget);
-    expect(
-      tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
-      isNull,
     );
   });
 
@@ -599,31 +604,6 @@ void main() {
     expect(find.text('Club'), findsWidgets);
   });
 
-  testWidgets('an adapter that will not answer warns first, and can be waved '
-      'off', (WidgetTester tester) async {
-    await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Start session'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Start without your adapter?'), findsOneWidget);
-
-    await tester.tap(find.text('Start anyway'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-
-    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    await tester.runAsync(
-      () => container.read(sessionRecorderProvider.notifier).stop(),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
-  });
-
   group('a device row opens its screen and starts nothing itself', () {
     Map<String, Object?> device(int type, String hardwareId) =>
         <String, Object?>{
@@ -684,124 +664,6 @@ void main() {
       expect(find.byType(PairingScreen), findsNothing);
       expect(find.byType(RlEmptyState), findsOneWidget);
     });
-  });
-
-  testWidgets('hardware nobody owns is never warned about', (
-    WidgetTester tester,
-  ) async {
-    // Asking a driver with no OBD adapter about their OBD adapter before every
-    // single session is how a warning stops being read.
-    await tester.pumpWidget(_host());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Start session'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
-
-    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    await tester.runAsync(
-      () => container.read(sessionRecorderProvider.notifier).stop(),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
-  });
-
-  testWidgets('dismissing the warning does not start anything', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Start session'));
-    await tester.pumpAndSettle();
-
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(StopwatchScreen, skipOffstage: false), findsNothing);
-  });
-
-  testWidgets('a logger that will not answer offers the phone instead', (
-    WidgetTester tester,
-  ) async {
-    // The complaint: a RaceBox that died left Start greyed out and the driver
-    // with no way to time the session on the phone in their hand.
-    await tester.pumpWidget(_host(pairedRaceBox: 'RACEBOX-123'));
-    await tester.pumpAndSettle();
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    expect(container.read(sessionReadinessProvider).canStart, isFalse);
-
-    await tester.tap(find.text('Start session'));
-    await tester.pumpAndSettle();
-
-    // Asked, not assumed. Switching receivers behind a driver's back would
-    // record a session at 1 Hz without ever saying so.
-    expect(find.text("Use your phone's GPS?"), findsOneWidget);
-    expect(
-      container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.device,
-    );
-
-    await tester.tap(find.text('Use phone GPS'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(
-      container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.phone,
-    );
-    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
-
-    await tester.runAsync(
-      () => container.read(sessionRecorderProvider.notifier).stop(),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
-  });
-
-  testWidgets('the fallback waits for a fix rather than opening a stopwatch '
-      'with nothing to show', (WidgetTester tester) async {
-    // The gate does not move just because the source did: a driver who has
-    // committed to a session can do nothing about a receiver still searching,
-    // and one still on this screen can put the phone on the dash.
-    final StreamController<PositionFix> fixes =
-        StreamController<PositionFix>.broadcast();
-    addTearDown(fixes.close);
-
-    await tester.pumpWidget(
-      _host(pairedRaceBox: 'RACEBOX-123', fixes: fixes.stream),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Start session'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Use phone GPS'));
-    // Not `pumpAndSettle`: the waiting state animates for as long as it is up,
-    // which is the point of it.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('Finding you'), findsOneWidget);
-    expect(find.byType(StopwatchScreen, skipOffstage: false), findsNothing);
-
-    fixes.add(_fix);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
-
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    await tester.runAsync(
-      () => container.read(sessionRecorderProvider.notifier).stop(),
-    );
-    await tester.pump(const Duration(milliseconds: 50));
   });
 
   testWidgets('taking the phone is undone by choosing the RaceBox on the GPS '
@@ -865,27 +727,6 @@ void main() {
     expect(find.text('25 Hz · In use'), findsOneWidget);
   });
 
-  testWidgets('backing out of the fallback starts nothing', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(_host(pairedRaceBox: 'RACEBOX-123'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Start session'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(StopwatchScreen, skipOffstage: false), findsNothing);
-    final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(LapTimerScreen)),
-    );
-    expect(
-      container.read(gpsSourcePreferenceProvider),
-      GpsSourcePreference.device,
-    );
-  });
-
   testWidgets(
     'a standing preference for the phone wins even with a connected RaceBox',
     (WidgetTester tester) async {
@@ -924,6 +765,185 @@ void main() {
     expect(find.text('Start session'), findsOneWidget);
   });
 
+  group('getting ready', () {
+    FakeBluetoothService bluetoothOf(WidgetTester tester) =>
+        ProviderScope.containerOf(
+              tester.element(find.byType(LapTimerScreen, skipOffstage: false)),
+            ).read(bluetoothServiceProvider)
+            as FakeBluetoothService;
+
+    LapTimerState stateOf(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(LapTimerScreen, skipOffstage: false)),
+    ).read(sessionRecorderProvider);
+
+    final Finder stopwatch = find.byType(StopwatchScreen, skipOffstage: false);
+
+    Future<void> open(WidgetTester tester, Widget host) async {
+      await tester.pumpWidget(host);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Start session'));
+      await _wait(tester);
+    }
+
+    testWidgets('no adapter means no row for one', (WidgetTester tester) async {
+      await open(tester, _host(hasFix: false));
+      expect(find.text('Getting ready'), findsOneWidget);
+      expect(find.text('Phone GPS · No GPS fix yet'), findsOneWidget);
+      expect(find.text('OBD-II'), findsNothing);
+      expect(find.text('Start without OBD'), findsNothing);
+      expect(find.text('Use phone GPS'), findsNothing);
+    });
+
+    testWidgets('it waits for the car to answer, not just the adapter', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, _host(pairedObdAdapter: 'obd-1'));
+      bluetoothOf(tester).setLink('obd-1', DeviceLinkState.connected);
+      await _wait(tester);
+      expect(find.text('Phone GPS · Receiving data'), findsOneWidget);
+      expect(find.textContaining('Waiting for the car'), findsOneWidget);
+      expect(stopwatch, findsNothing);
+      expect(stateOf(tester).recordingId, isNull);
+
+      bluetoothOf(tester).obdController.add(
+        ObdSnapshot(
+          values: const <String, double>{'RPM': 900},
+          at: DateTime.now(),
+        ),
+      );
+      await _wait(tester);
+      expect(stopwatch, findsOneWidget);
+      expect(stateOf(tester).phase, LapTimerPhase.armed);
+      expect(bluetoothOf(tester).obdRequests, hasLength(1));
+      await _stopSession(tester);
+    });
+
+    testWidgets('OBD can be skipped before GPS is there', (
+      WidgetTester tester,
+    ) async {
+      final StreamController<PositionFix> fixes =
+          StreamController<PositionFix>.broadcast();
+      addTearDown(fixes.close);
+      await open(tester, _host(pairedObdAdapter: 'obd-1', fixes: fixes.stream));
+      await tester.tap(find.text('Start without OBD'));
+      await _wait(tester);
+      expect(find.textContaining('Skipped'), findsOneWidget);
+      expect(stopwatch, findsNothing);
+
+      fixes.add(_fixNow());
+      await _wait(tester);
+      expect(stopwatch, findsOneWidget);
+      await _stopSession(tester);
+    });
+
+    testWidgets('a RaceBox that will not answer offers the phone', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, _host(pairedRaceBox: 'RACEBOX-123'));
+      expect(stopwatch, findsNothing);
+
+      await tester.tap(find.text('Use phone GPS'));
+      await _wait(tester);
+      expect(stopwatch, findsOneWidget);
+      await _stopSession(tester);
+    });
+
+    testWidgets('a signal lost while the checks are up stops the hand-over', (
+      WidgetTester tester,
+    ) async {
+      final StreamController<PositionFix> fixes =
+          StreamController<PositionFix>.broadcast();
+      await open(tester, _host(fixes: fixes.stream));
+      fixes.add(_fixNow());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Phone GPS · Receiving data'), findsOneWidget);
+
+      await fixes.close();
+      await _wait(tester);
+      expect(stopwatch, findsNothing);
+    });
+
+    testWidgets('a refused location is fixed from here', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, _host(availability: LocationAvailability.denied));
+      (ProviderScope.containerOf(
+                    tester.element(
+                      find.byType(LapTimerScreen, skipOffstage: false),
+                    ),
+                  ).read(locationServiceProvider)
+                  as FakeLocationService)
+              .grantOnRequest =
+          LocationAvailability.grantedWhileInUse;
+
+      await tester.tap(find.text('Allow location'));
+      await tester.pump(SessionRecorder.sourceRetryDelay);
+      await _wait(tester);
+      expect(stopwatch, findsOneWidget);
+      await _stopSession(tester);
+    });
+
+    testWidgets('Bluetooth being off is named, with a way to fix it', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(pairedObdAdapter: 'obd-1'));
+      bluetoothOf(tester).availabilityResult = BluetoothAvailability.adapterOff;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Start session'));
+      await _wait(tester);
+
+      expect(find.textContaining('Turn on Bluetooth'), findsOneWidget);
+      await tester.tap(find.text('Fix Bluetooth'));
+      await _wait(tester);
+      await tester.tap(find.text('Open settings'));
+      expect(bluetoothOf(tester).openSettingsCount, 1);
+    });
+
+    testWidgets('Cancel goes back, records nothing, and Start works again', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, _host(pairedObdAdapter: 'obd-1'));
+      await tester.tap(find.text('Cancel'));
+      await _wait(tester);
+      expect(find.text('Getting ready'), findsNothing);
+      expect(stateOf(tester), const LapTimerState());
+
+      await tester.tap(find.text('Start session'));
+      await _wait(tester);
+      await tester.tap(find.text('Start without OBD'));
+      await _wait(tester);
+      expect(stopwatch, findsOneWidget);
+      await _stopSession(tester);
+    });
+
+    for (final bool dark in <bool>[false, true]) {
+      testWidgets('fits a small phone with large text, dark: $dark', (
+        WidgetTester tester,
+      ) async {
+        tester.view
+          ..physicalSize = const Size(320, 568)
+          ..devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(
+          _host(pairedRaceBox: 'RB', pairedObdAdapter: 'obd-1', dark: dark),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        tester.takeException(); // The timer behind it is not what is measured.
+        await tester.tap(find.text('Start session'));
+        await _wait(tester);
+        expect(find.text('Start without OBD'), findsOneWidget);
+        expect(find.text('GPS').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   group('the discipline chooser', () {
     testWidgets('switching to a free drive drops the track requirement', (
       WidgetTester tester,
@@ -957,8 +977,7 @@ void main() {
       );
 
       await tester.tap(find.text('Start session'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await _wait(tester);
 
       expect(find.byType(StopwatchScreen, skipOffstage: false), findsOneWidget);
 
@@ -992,8 +1011,7 @@ void main() {
       );
 
       await tester.tap(find.text('Start session'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await _wait(tester);
 
       final String id = container.read(sessionRecorderProvider).recordingId!;
       final RecordedSession recording = (await store.recordingById(id))!;

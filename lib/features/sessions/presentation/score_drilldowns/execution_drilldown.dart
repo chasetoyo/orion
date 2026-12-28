@@ -208,7 +208,7 @@ class _LossTable extends StatelessWidget {
               ),
               Text(
                 row.gapMs <= 0
-                    ? strings.scoreExecutionOnBest
+                    ? strings.scoreExecutionNoneLost
                     : strings.scoreSignedSeconds(
                         ScoreNotes.signedSeconds(row.gapMs),
                       ),

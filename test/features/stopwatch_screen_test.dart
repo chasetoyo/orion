@@ -207,6 +207,7 @@ void main() {
     final LapTimerState state = container.read(sessionRecorderProvider);
     expect(state.phase, LapTimerPhase.running);
     expect(state.currentLapNumber, 1);
+    expect(find.text('Lap 1'), findsOneWidget);
     expect(find.text('Out lap'), findsNothing);
 
     await _stopRecorder(tester, container);
@@ -227,13 +228,13 @@ void main() {
 
     // Before any completed lap the delta is unset, so the readout, the last
     // lap and the best lap all show the placeholder — three dashes.
-    expect(find.text('Gap to last lap'), findsOneWidget);
+    expect(find.text('Gap to best lap'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(3));
 
     // Tapped on the label rather than at a coordinate: the readout's own
     // caption is inside its hit area, and a fraction of the screen height
     // moves the moment anything above it appears.
-    await tester.tap(find.text('Gap to last lap'));
+    await tester.tap(find.text('Gap to best lap'));
     await _settle(tester);
 
     // Switched to the lap's own elapsed time, which is never a dash — only
@@ -262,7 +263,7 @@ void main() {
 
     // Off the delta and onto the lap's own clock, which is the readout that
     // counts.
-    await tester.tap(find.text('Gap to last lap'));
+    await tester.tap(find.text('Gap to best lap'));
     await _settle(tester);
 
     expect(
@@ -274,6 +275,62 @@ void main() {
       ),
       findsWidgets,
     );
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
+  testWidgets('crossing the line holds the finished lap, then returns to the '
+      'gap', (WidgetTester tester) async {
+    // Landscape, with the best badge up: the least height the lap number has
+    // to share.
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+    expect(find.textContaining(RegExp(r'^Lap \d')), findsNothing);
+
+    final DateTime origin = DateTime.now().toUtc();
+    Future<void> cross(double at) async {
+      for (final PositionFix fix in _passAt(origin, at)) {
+        fixes.add(fix);
+        await _settle(tester, 1);
+      }
+      // Past the crossfade.
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    // Out of the out lap: nothing has been finished.
+    await cross(3);
+    expect(find.text('Lap 1'), findsOneWidget);
+    expect(find.text('Gap to best lap'), findsOneWidget);
+
+    // A 40 s lap, the first and so the best. Its time is the readout, the
+    // last lap tile and the best lap tile.
+    await cross(43);
+    expect(find.text('Lap 1'), findsOneWidget);
+    expect(find.text('Session best'), findsOneWidget);
+    expect(find.text('40.00'), findsNWidgets(3));
+    expect(find.text('Gap to best lap'), findsNothing);
+    expect(_fill(tester), AppPalette.carbon().timerBest);
+    expect(tester.takeException(), isNull);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Lap 2'), findsOneWidget);
+    expect(find.text('Gap to best lap'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^[+−]\d+\.\d\d$')), findsOneWidget);
+    expect(find.text('40.00'), findsNWidgets(2));
+
+    // Two seconds slower: held in the slower colour, not purple.
+    await cross(85);
+    expect(find.text('Lap 2'), findsOneWidget);
+    expect(find.text('42.00'), findsNWidgets(2));
+    expect(find.text('Session best'), findsNothing);
+    expect(_fill(tester), AppPalette.carbon().timerBehind);
 
     await _stopRecorder(
       tester,
@@ -306,8 +363,11 @@ void main() {
     expect(state.bestLap, isNotNull);
     expect(state.lastLap, state.bestLap);
 
+    // Past the finished lap's hold, and the crossfade out of it.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 1));
     final Color before = _fill(tester);
-    await tester.tap(find.text('Gap to last lap'));
+    await tester.tap(find.text('Gap to best lap'));
     // Past the end of the crossfade, so nothing read here is a point on the
     // way to somewhere else.
     await tester.pump(const Duration(milliseconds: 400));
