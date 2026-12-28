@@ -6,6 +6,10 @@ What `.github/workflows/ci.yml` does today, and what's still manual.
 
 ## What runs now
 
+> **Paused:** merging to `main` does not build or publish the app. The `push`
+> trigger in `.github/workflows/testflight.yml` is commented out; uncomment it
+> to resume. Until then, start a build by hand from the Actions tab.
+
 Every push to `main` and every PR against it:
 
 * `dart format --output=none --set-exit-if-changed .`
