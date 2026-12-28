@@ -76,13 +76,6 @@ class _GgPlotState extends State<GgPlot> {
 
     return Column(
       children: <Widget>[
-        Text(
-          strings.ggHowToRead,
-          style: context.typography.bodyMedium?.copyWith(
-            color: palette.inkMuted,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _maxSize),
           child: AspectRatio(
@@ -100,10 +93,8 @@ class _GgPlotState extends State<GgPlot> {
             ),
           ),
         ),
-        if (peakText != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          _PeakLegend(peakText: peakText),
-        ],
+        const SizedBox(height: AppSpacing.sm),
+        _Key(peakText: peakText),
         const SizedBox(height: AppSpacing.lg),
         _Readout(
           direction: selected,
@@ -165,29 +156,66 @@ class _Selectable extends StatelessWidget {
   }
 }
 
-class _PeakLegend extends StatelessWidget {
-  const _PeakLegend({required this.peakText});
+/// How to read the diagram: what a wedge's length means, and the ring.
+class _Key extends StatelessWidget {
+  const _Key({required this.peakText});
 
-  final String peakText;
+  /// Null when no peak was measured, and so no ring is drawn for one.
+  final String? peakText;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
+    final AppStrings strings = context.strings;
+    final Color accent = context.palette.accent;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppSpacing.lg,
+      runSpacing: AppSpacing.xs,
+      children: <Widget>[
+        _KeyEntry(
+          swatch: BoxDecoration(
+            color: accent.withValues(alpha: _GripPainter.restingAlpha),
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xs)),
+          ),
+          label: strings.ggHowToRead,
+        ),
+        if (peakText case final String peak)
+          _KeyEntry(
+            swatch: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: accent, width: 2),
+            ),
+            label: strings.scoreLegendPeak(peak),
+          ),
+      ],
+    );
+  }
+}
+
+class _KeyEntry extends StatelessWidget {
+  const _KeyEntry({required this.swatch, required this.label});
+
+  static const double _swatchSize = 10;
+
+  final Decoration swatch;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: palette.accent, width: 2),
-          ),
-          child: const SizedBox.square(dimension: 10),
+          decoration: swatch,
+          child: const SizedBox.square(dimension: _swatchSize),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Text(
-          context.strings.scoreLegendPeak(peakText),
-          style: context.typography.bodySmall?.copyWith(
-            color: palette.inkMuted,
+        Flexible(
+          child: Text(
+            label,
+            style: context.typography.bodySmall?.copyWith(
+              color: context.palette.inkMuted,
+            ),
           ),
         ),
       ],
@@ -310,6 +338,9 @@ class _GripPainter extends CustomPainter {
   final AppStrings strings;
   final TextDirection textDirection;
 
+  /// A wedge that isn't the selected one.
+  static const double restingAlpha = 0.35;
+
   /// Room outside the circle for the side labels.
   static const double _inset = AppSpacing.xxxl;
 
@@ -361,7 +392,7 @@ class _GripPainter extends CustomPainter {
           wedge,
           Paint()
             ..color = palette.accent.withValues(
-              alpha: direction == selected ? 1 : 0.35,
+              alpha: direction == selected ? 1 : restingAlpha,
             ),
         )
         ..drawPath(wedge, gap);

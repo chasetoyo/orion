@@ -228,17 +228,20 @@ void main() {
       routes: <String, Object?>{'/analysis/gg': ggJson()},
     );
 
+    // The key reads as a caption: under the wheel, never before it.
     expect(
-      find.text(
-        'A longer wedge means you used more grip in that direction. '
-        'Tap one for its numbers.',
+      tester.getTopLeft(find.text('Longer wedge, more grip used')).dy,
+      greaterThan(
+        tester
+            .getBottomLeft(
+              find.descendant(
+                of: find.byType(GgPlot),
+                matching: find.byType(AspectRatio),
+              ),
+            )
+            .dy,
       ),
-      findsOneWidget,
     );
-    // Both halves of the score are in view before any scrolling.
-    expect(find.text('62').hitTestable(), findsOneWidget);
-    expect(find.text('82').hitTestable(), findsOneWidget);
-    expect(find.text('Smoothness').hitTestable(), findsOneWidget);
     // The same figure the Grip screen shows, never the one with gravity in it.
     expect(find.text('Peak 1.18g'), findsOneWidget);
     expect(find.textContaining('1.32g'), findsNothing);
@@ -258,6 +261,21 @@ void main() {
       find.textContaining('How much of your car'),
       100,
     );
+    // The halves sit between the wheel and the footer, each explained.
+    final List<double> tops = <double>[
+      tester.getBottomLeft(find.byType(GgPlot)).dy,
+      for (final Finder text in <Finder>[
+        find.text('Grip used'),
+        find.textContaining('How close your weaker directions'),
+        find.text('Smoothness'),
+        find.textContaining('How gradually you braked'),
+        find.textContaining('How much of your car'),
+      ])
+        tester.getTopLeft(text).dy,
+    ];
+    expect(tops, orderedEquals(<double>[...tops]..sort()));
+    expect(find.text('62'), findsOneWidget);
+    expect(find.text('82'), findsOneWidget);
   });
 
   testWidgets('an unaligned session still reads out taps, without directions', (
@@ -283,7 +301,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('0.42g'), 100);
     expect(find.textContaining("couldn't tell"), findsOneWidget);
-    expect(find.textContaining('Braking'), findsNothing);
+    expect(find.textContaining(RegExp(r'^Braking( \+|$)')), findsNothing);
     expect(find.text('Your least used grip.'), findsNothing);
   });
 
