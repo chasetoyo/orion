@@ -1766,6 +1766,9 @@ class AppStringsEn extends AppStrings {
   String get obdChannelsRetired => 'No answer';
 
   @override
+  String get obdChannelsSkipped => 'Adapter too slow';
+
+  @override
   String obdChannelDetail(String request, String unit) {
     return '$request · $unit';
   }

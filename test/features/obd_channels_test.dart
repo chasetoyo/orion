@@ -266,6 +266,38 @@ void main() {
         boost,
       ]);
     });
+
+    const ObdChannel pedal = ObdChannel(
+      name: 'Accelerator Pedal (%)',
+      unit: '%',
+      mode: 1,
+      pidHex: '49',
+      isStandard: true,
+      sharedOnly: true,
+    );
+
+    test('gains the extras once if it predates them', () async {
+      final ObdChannel rpm = bluetooth.standardObdChannels.first;
+      final List<ObdChannel> catalogue = <ObdChannel>[rpm, pedal];
+
+      expect(withNewExtras(<ObdChannel>[rpm], catalogue), catalogue);
+      expect(withNewExtras(catalogue, catalogue), catalogue);
+      expect(withNewExtras(const <ObdChannel>[], catalogue), isEmpty);
+      expect(
+        withNewExtras(const <ObdChannel>[boost], catalogue),
+        const <ObdChannel>[boost],
+      );
+
+      // Any save from here on knows about them, so a missing one was turned
+      // off.
+      expect(prefs.getString(obdExtrasOfferedKey), isNull);
+      await saveObdChannels(prefs, <ObdChannel>[rpm]);
+      expect(prefs.getString(obdExtrasOfferedKey), isNotNull);
+    });
+
+    test('keeps which channels are extras', () {
+      expect(ObdChannel.fromJson(pedal.toJson()), pedal);
+    });
   });
 
   group('vehicle channels', () {
@@ -455,6 +487,27 @@ void main() {
       expect(find.text('2481 rpm'), findsOneWidget);
       // The channel that has not answered yet keeps its offer.
       expect(find.text('Test'), findsOneWidget);
+    });
+
+    testWidgets('a channel the adapter has no time for says so', (
+      WidgetTester tester,
+    ) async {
+      prefs.setString(pairedObdAdapterKey, 'OBD-1');
+      bluetooth.setLink('OBD-1', DeviceLinkState.connected);
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      bluetooth.obdController.add(
+        ObdSnapshot(
+          values: const <String, double>{'Engine RPM': 2480.5},
+          at: DateTime.utc(2026, 8),
+          skipped: <String>[bluetooth.standardObdChannels.last.name],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Adapter too slow'), findsOneWidget);
+      expect(find.text('Test'), findsNothing);
     });
 
     testWidgets('tapping a standard row deselects it', (

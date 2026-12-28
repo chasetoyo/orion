@@ -32,6 +32,7 @@ class ObdChannel {
     this.header,
     this.minInterval = Duration.zero,
     this.isStandard = false,
+    this.sharedOnly = false,
   });
 
   factory ObdChannel.fromJson(Map<String, Object?> json) {
@@ -49,6 +50,7 @@ class ObdChannel {
         milliseconds: (json['min_interval_ms'] as num?)?.toInt() ?? 0,
       ),
       isStandard: (json['standard'] as bool?) ?? false,
+      sharedOnly: (json['shared_only'] as bool?) ?? false,
     );
   }
 
@@ -84,6 +86,10 @@ class ObdChannel {
   /// into something the name no longer describes.
   final bool isStandard;
 
+  /// Whether this is read only when it can ride along in another channel's
+  /// request. Where it cannot, it is left out so it never slows the rest.
+  final bool sharedOnly;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
     'unit': unit,
@@ -96,6 +102,7 @@ class ObdChannel {
     if (header != null) 'header': header,
     'min_interval_ms': minInterval.inMilliseconds,
     'standard': isStandard,
+    if (sharedOnly) 'shared_only': true,
   };
 
   /// The hex actually sent to the adapter, for the editor to show.
@@ -117,7 +124,8 @@ class ObdChannel {
           other.offset == offset &&
           other.header == header &&
           other.minInterval == minInterval &&
-          other.isStandard == isStandard;
+          other.isStandard == isStandard &&
+          other.sharedOnly == sharedOnly;
 
   @override
   int get hashCode => Object.hash(
@@ -132,6 +140,7 @@ class ObdChannel {
     header,
     minInterval,
     isStandard,
+    sharedOnly,
   );
 }
 

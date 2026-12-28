@@ -877,14 +877,31 @@ class SpringBluetoothService implements BluetoothService {
       stop.poller = poller;
 
       final Map<String, double> values = <String, double>{};
+      int skippedCount = 0;
       await for (final ObdReading reading in poller.readings()) {
         values[reading.name] = reading.value.toDouble();
+        final List<String> retired = <String>[
+          for (final PidDefinition pid in poller.retired) pid.name,
+        ];
+        final List<String> skipped = <String>[
+          for (final PidDefinition pid in poller.skipped) pid.name,
+        ];
+        if (skipped.length != skippedCount) {
+          skippedCount = skipped.length;
+          debugPrint(
+            'Orion: OBD reads one channel per request, '
+            'skipping ${skipped.join(', ')}',
+          );
+        }
+        // Nothing reads these again, so their last value would be repeated on
+        // every later sample as if it were current.
+        retired.forEach(values.remove);
+        skipped.forEach(values.remove);
         yield ObdSnapshot(
           values: Map<String, double>.unmodifiable(values),
           at: reading.at,
-          retired: <String>[
-            for (final PidDefinition retired in poller.retired) retired.name,
-          ],
+          retired: retired,
+          skipped: skipped,
         );
       }
       if (stop.requested) return;
@@ -1056,6 +1073,7 @@ class SpringBluetoothService implements BluetoothService {
     header: definition.header,
     minInterval: definition.minInterval,
     isStandard: true,
+    sharedOnly: definition.sharedOnly,
   );
 
   static PidDefinition _toDefinition(ObdChannel channel) => PidDefinition(
@@ -1069,6 +1087,7 @@ class SpringBluetoothService implements BluetoothService {
     offset: channel.offset,
     header: channel.header,
     minInterval: channel.minInterval,
+    sharedOnly: channel.sharedOnly,
   );
 
   static PositionFix _toPositionFix(GnssReading reading) {

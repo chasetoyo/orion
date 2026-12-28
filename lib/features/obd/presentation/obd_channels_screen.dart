@@ -72,16 +72,17 @@ class ObdChannelsScreen extends ConsumerWidget {
 
     // Absent while nothing is connected, which is most of the time — every row
     // then falls back to offering a one-shot test instead of a live figure.
+    final ObdSnapshot? live = ref
+        .watch(obdPreviewProvider)
+        .whenOrNull(data: (ObdSnapshot snapshot) => snapshot);
     final Map<String, double> readings =
-        ref
-            .watch(obdPreviewProvider)
-            .whenOrNull(data: (ObdSnapshot snapshot) => snapshot.values) ??
-        const <String, double>{};
+        live?.values ?? const <String, double>{};
 
     Widget row(ObdChannel channel, {required bool custom}) => _ChannelRow(
       channel: channel,
       isSelected: custom || state.isSelected(channel),
       isRetired: state.isRetired(channel),
+      isSkipped: live?.skipped.contains(channel.name) ?? false,
       isTesting: state.testing == channel.name,
       reading: readings[channel.name],
       onToggle: () => custom
@@ -212,6 +213,7 @@ class _ChannelRow extends StatelessWidget {
     required this.channel,
     required this.isSelected,
     required this.isRetired,
+    required this.isSkipped,
     required this.isTesting,
     required this.reading,
     required this.onToggle,
@@ -225,6 +227,9 @@ class _ChannelRow extends StatelessWidget {
   /// The car refused this one, so the column it produces will be empty. Said
   /// here because the alternative is discovering it in the exported file.
   final bool isRetired;
+
+  /// The adapter reads one channel at a time, so this one is left out.
+  final bool isSkipped;
 
   final bool isTesting;
 
@@ -276,6 +281,12 @@ class _ChannelRow extends StatelessWidget {
           color: palette.ink,
           weight: FontWeight.w600,
         ),
+        maxLines: 1,
+      );
+    } else if (isSelected && isSkipped) {
+      trailing = Text(
+        strings.obdChannelsSkipped,
+        style: context.typography.labelSmall?.copyWith(color: palette.inkFaint),
         maxLines: 1,
       );
     } else if (isRetired) {
