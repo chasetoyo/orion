@@ -93,7 +93,7 @@ void main() {
   ) async {
     final FakeAuthService auth = FakeAuthService(initialUser: _driver);
     final FakeTrackStore tracks = FakeTrackStore(<StoredTrack>[
-      storedTrack(id: 'summit', name: 'Summit Point'),
+      storedTrack(id: 'own', name: 'My lot', userId: 'uid-1'),
     ]);
     await tester.pumpWidget(_app(auth, tracks: tracks));
     await tester.pumpAndSettle();

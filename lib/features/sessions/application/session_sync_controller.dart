@@ -70,6 +70,10 @@ class SessionSyncController extends Notifier<SessionSyncState> {
   static const String _sinceKey = 'sessions.changeSince';
 
   bool _running = false;
+
+  /// Moves when sign-out invalidates this, so a sync already waiting on the
+  /// network can tell that its answer belongs to an account that has left.
+  int _generation = 0;
   final ManualRefreshThrottle _manualRefreshThrottle = ManualRefreshThrottle();
 
   SessionStore get _store => ref.read(sessionStoreProvider);
@@ -77,14 +81,23 @@ class SessionSyncController extends Notifier<SessionSyncState> {
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
   @override
-  SessionSyncState build() => const SessionSyncState();
+  SessionSyncState build() {
+    ref.onDispose(() {
+      _generation++;
+      _running = false;
+    });
+    return const SessionSyncState();
+  }
 
   Future<void> sync() async {
     if (_running) return;
     _running = true;
+    final int generation = _generation;
     state = const SessionSyncState(isSyncing: true);
     try {
-      switch (await _run()) {
+      final Result<bool> result = await _run(generation);
+      if (generation != _generation) return;
+      switch (result) {
         case Err<bool>(:final AppFailure failure):
           state = SessionSyncState(failure: failure);
         case Ok<bool>(value: final bool changed):
@@ -92,7 +105,7 @@ class SessionSyncController extends Notifier<SessionSyncState> {
           state = const SessionSyncState();
       }
     } finally {
-      _running = false;
+      if (generation == _generation) _running = false;
     }
   }
 
@@ -105,7 +118,7 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     await sync();
   }
 
-  Future<Result<bool>> _run() async {
+  Future<Result<bool>> _run(int generation) async {
     // A saved time over an empty catalog is a cache that was wiped — a schema
     // upgrade rebuilds the database — and a delta onto nothing would leave the
     // driver with only what changed lately. An account that truly has no
@@ -118,12 +131,20 @@ class SessionSyncController extends Notifier<SessionSyncState> {
     String? cursor;
     bool changed = false;
     while (true) {
-      switch (await _api.sessionChanges(since: since, cursor: cursor)) {
+      final Result<ApiSessionChanges> answer = await _api.sessionChanges(
+        since: since,
+        cursor: cursor,
+      );
+      if (generation != _generation) return const Ok<bool>(false);
+      switch (answer) {
         case Err<ApiSessionChanges>(:final AppFailure failure):
           return Err<bool>(failure);
         case Ok<ApiSessionChanges>(value: final ApiSessionChanges page):
-          if (page.resyncRequired) return _rebuild(page.serverTime);
+          if (page.resyncRequired) {
+            return _rebuild(page.serverTime, generation);
+          }
           await _store.applyChanges(page.sessions, page.deletedIds);
+          if (generation != _generation) return const Ok<bool>(false);
           changed |= page.sessions.isNotEmpty || page.deletedIds.isNotEmpty;
           cursor = page.nextCursor;
           if (cursor == null) {
@@ -152,7 +173,7 @@ class SessionSyncController extends Notifier<SessionSyncState> {
   /// with it, the walk is run again. If it never agrees, the catalog is still
   /// replaced — what it holds is nearly right and better than stale — but no
   /// time is saved, so the next sync rebuilds again instead of trusting it.
-  Future<Result<bool>> _rebuild(DateTime? serverTime) async {
+  Future<Result<bool>> _rebuild(DateTime? serverTime, int generation) async {
     List<ApiSession> sessions = const <ApiSession>[];
     bool confirmed = false;
     for (int attempt = 0; attempt < _rebuildAttempts && !confirmed; attempt++) {
@@ -164,7 +185,9 @@ class SessionSyncController extends Notifier<SessionSyncState> {
           confirmed = value.confirmed;
       }
     }
+    if (generation != _generation) return const Ok<bool>(false);
     await _store.replaceAll(sessions);
+    if (generation != _generation) return const Ok<bool>(false);
     await _writeSince(confirmed ? serverTime : null);
     return const Ok<bool>(true);
   }

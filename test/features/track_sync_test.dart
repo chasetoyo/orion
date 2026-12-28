@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
@@ -117,6 +119,24 @@ void main() {
     await container.read(trackSyncControllerProvider.notifier).sync();
 
     expect(http.queries.single.containsKey('updated_after'), isFalse);
+  });
+
+  test('a sync that sign-out overtook saves nothing', () async {
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      _page(<ApiTrackWithConfigs>[summitPoint()]),
+    ])..gate = Completer<void>();
+    final ProviderContainer container = containerFor(http);
+    final Future<void> syncing = container
+        .read(trackSyncControllerProvider.notifier)
+        .sync();
+    await pumpEventQueue();
+
+    container.invalidate(trackSyncControllerProvider);
+    http.gate!.complete();
+    await syncing;
+
+    expect(await store.count(), 0);
+    expect(prefs.keys(), isEmpty);
   });
 
   test('a warm start syncs incrementally from the stored watermark', () async {

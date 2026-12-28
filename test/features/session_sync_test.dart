@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
@@ -83,6 +85,33 @@ void main() {
       '/api/v1/sessions/changes',
       '/api/v1/sessions',
     ]);
+  });
+
+  test('a sync that sign-out overtook saves nothing', () async {
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      sessionChangesJson(
+        sessions: <Map<String, Object?>>[sessionJson(status: 'active')],
+      ),
+      sessionChangesJson(resyncRequired: true),
+      _page(<Map<String, Object?>>[sessionJson(id: 'next-account')]),
+    ])..gate = Completer<void>();
+    final ProviderContainer container = containerFor(http);
+    final Future<void> syncing = container
+        .read(sessionSyncControllerProvider.notifier)
+        .sync();
+    await pumpEventQueue();
+
+    container.invalidate(sessionSyncControllerProvider);
+    http.gate!.complete();
+    await syncing;
+
+    expect(await store.count(), 0);
+    expect(prefs.keys(), isEmpty);
+
+    // The next account is not locked out by the abandoned sync.
+    await container.read(sessionSyncControllerProvider.notifier).sync();
+    expect(await store.count(), 1);
+    expect(prefs.getString('sessions.changeSince'), isNotNull);
   });
 
   test('never sends updated_after, on any sync', () async {

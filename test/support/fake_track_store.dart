@@ -47,8 +47,8 @@ class FakeTrackStore implements TrackStore {
   Future<DateTime?> latestUpdatedAt() async => null;
 
   @override
-  Future<void> clear() async {
-    _tracks.clear();
+  Future<void> clearPrivate() async {
+    _tracks.removeWhere((StoredTrack track) => !track.official);
     _controller.add(_tracks);
   }
 

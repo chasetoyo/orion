@@ -196,13 +196,51 @@ void main() {
       expect(await store.watchTracks().first, hasLength(1));
     });
 
-    test('clear empties everything', () async {
-      await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint()]);
+    test('clearPrivate keeps the official catalog', () async {
+      Map<String, Object?> config(
+        String id,
+        String track, {
+        bool mine = false,
+      }) {
+        return <String, Object?>{
+          'id': id,
+          'track_id': track,
+          'name': id,
+          if (mine) 'created_by': 'user-1' else 'official': true,
+        };
+      }
 
-      await store.clear();
+      await store.upsertTracks(<ApiTrackWithConfigs>[
+        ApiTrackWithConfigs.fromJson(<String, Object?>{
+          'track': <String, Object?>{
+            'id': 'shared',
+            'name': 'Shared',
+            'official': true,
+          },
+          'configs': <Object?>[
+            config('shared-club', 'shared'),
+            config('shared-mine', 'shared', mine: true),
+          ],
+        }),
+        ApiTrackWithConfigs.fromJson(<String, Object?>{
+          'track': <String, Object?>{
+            'id': 'own',
+            'name': 'Own',
+            'user_id': 'user-1',
+          },
+          'configs': <Object?>[config('own-lot', 'own', mine: true)],
+        }),
+      ]);
 
-      expect(await store.count(), 0);
-      expect(await store.allTracks(), isEmpty);
+      await store.clearPrivate();
+
+      final StoredTrack left = (await store.allTracks()).single;
+      expect(left.id, 'shared');
+      expect(left.configs.single.id, 'shared-club');
+      expect(
+        await database.select(database.trackConfigRows).get(),
+        hasLength(1),
+      );
     });
   });
 }

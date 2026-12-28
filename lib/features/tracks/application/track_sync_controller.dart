@@ -50,6 +50,10 @@ class TrackSyncController extends Notifier<TrackSyncState> {
   static const Duration fullResyncInterval = Duration(days: 7);
 
   bool _running = false;
+
+  /// Moves when sign-out invalidates this, so a sync already waiting on the
+  /// network can tell that its answer belongs to an account that has left.
+  int _generation = 0;
   final ManualRefreshThrottle _manualRefreshThrottle = ManualRefreshThrottle();
 
   TrackStore get _store => ref.read(trackStoreProvider);
@@ -59,13 +63,20 @@ class TrackSyncController extends Notifier<TrackSyncState> {
   KeyValueStore get _prefs => ref.read(keyValueStoreProvider);
 
   @override
-  TrackSyncState build() => const TrackSyncState();
+  TrackSyncState build() {
+    ref.onDispose(() {
+      _generation++;
+      _running = false;
+    });
+    return const TrackSyncState();
+  }
 
   /// Brings the catalog up to date. Safe to call repeatedly; overlapping calls
   /// are ignored rather than queued.
   Future<void> sync({DateTime? now}) async {
     if (_running) return;
     _running = true;
+    final int generation = _generation;
     state = const TrackSyncState(isSyncing: true);
 
     final DateTime moment = now ?? DateTime.now().toUtc();
@@ -74,6 +85,8 @@ class TrackSyncController extends Notifier<TrackSyncState> {
       final Result<List<ApiTrackWithConfigs>> fetched = await _fetchAll(
         updatedAfter: wantsFull ? null : await _store.latestUpdatedAt(),
       );
+
+      if (generation != _generation) return;
 
       switch (fetched) {
         case Err<List<ApiTrackWithConfigs>>(:final AppFailure failure):
@@ -85,17 +98,20 @@ class TrackSyncController extends Notifier<TrackSyncState> {
         ):
           if (wantsFull) {
             await _store.replaceAll(value);
+            if (generation != _generation) return;
             await _prefs.setString(_lastFullSyncKey, moment.toIso8601String());
           } else if (value.isNotEmpty) {
             // An empty incremental response means nothing changed; writing
             // anything at all would churn the stream for no reason.
             await _store.upsertTracks(value);
           }
+          if (generation != _generation) return;
           await _prefs.setString(_lastSyncedKey, moment.toIso8601String());
+          if (generation != _generation) return;
           state = const TrackSyncState();
       }
     } finally {
-      _running = false;
+      if (generation == _generation) _running = false;
     }
   }
 
