@@ -241,6 +241,33 @@ void main() {
     });
   });
 
+  group('a saved list', () {
+    test('picks up a corrected request, and drops what is gone', () async {
+      final ObdChannel rpm = bluetooth.standardObdChannels.first;
+      final ObdChannel outdated = ObdChannel(
+        name: rpm.name,
+        unit: rpm.unit,
+        mode: 0x21,
+        pidHex: '01',
+        header: '7E0',
+        isStandard: true,
+      );
+      const ObdChannel gone = ObdChannel(
+        name: 'No longer offered',
+        unit: 'C',
+        mode: 0x21,
+        pidHex: '02',
+        isStandard: true,
+      );
+      await saveObdChannels(prefs, <ObdChannel>[outdated, gone, boost]);
+
+      expect(makeContainer().read(obdChannelsProvider), <ObdChannel>[
+        rpm,
+        boost,
+      ]);
+    });
+  });
+
   group('vehicle channels', () {
     test('are off until asked for', () {
       final ObdChannelsState state = makeContainer().read(

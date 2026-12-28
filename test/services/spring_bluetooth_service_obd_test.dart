@@ -41,28 +41,21 @@ FakeBleBackend _backendWithAdapter() {
 }
 
 void main() {
-  test('the GR86 and BRZ share one vehicle group', () {
+  test('oil temperature is the standard request, for every car', () {
+    // A BRZ refused the manufacturer request, 2101, and answered this one.
     final SpringBluetoothService service = SpringBluetoothService(
       FakeBleBackend(),
     );
     addTearDown(service.dispose);
 
-    final ObdChannel oil = service.vehicleObdChannels
-        .singleWhere((ObdChannelGroup g) => g.name.contains('GR86'))
-        .channels
-        .single;
-    expect(oil.name, 'Engine Oil Temperature');
-    expect(oil.requestHex, '2101');
-    expect(oil.offset, -40);
-    // Without the header the wrong ECU is asked; without the interval the two
-    // extra commands per read come out of RPM.
-    expect(oil.header, '7E0');
-    expect(oil.minInterval, const Duration(seconds: 5));
-    expect(oil.isStandard, isTrue);
-    expect(
-      service.standardObdChannels.map((ObdChannel c) => c.name),
-      isNot(contains(oil.name)),
+    final ObdChannel oil = service.standardObdChannels.singleWhere(
+      (ObdChannel c) => c.name == 'Engine Oil Temperature',
     );
+    expect(oil.requestHex, '015C');
+    expect(oil.offset, -40);
+    expect(oil.header, isNull);
+    expect(oil.minInterval, const Duration(seconds: 5));
+    expect(service.vehicleObdChannels, isEmpty);
   });
 
   group('SpringBluetoothService.obdReadings', () {
