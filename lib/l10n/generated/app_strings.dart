@@ -2035,47 +2035,53 @@ abstract class AppStrings {
   /// **'Start anyway'**
   String get timerFarStart;
 
-  /// No description provided for @timerStartWaitingFix.
+  /// No description provided for @preflightTitle.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for a GPS fix…'**
-  String get timerStartWaitingFix;
+  /// **'Getting ready'**
+  String get preflightTitle;
 
-  /// No description provided for @timerPhoneGpsTitle.
+  /// No description provided for @preflightBody.
   ///
   /// In en, this message translates to:
-  /// **'Use your phone\'s GPS?'**
-  String get timerPhoneGpsTitle;
+  /// **'The timer opens as soon as everything is ready.'**
+  String get preflightBody;
 
-  /// No description provided for @timerPhoneGpsBody.
+  /// No description provided for @preflightReceiving.
   ///
   /// In en, this message translates to:
-  /// **'Your {device} is not sending data. Time with your phone instead?'**
-  String timerPhoneGpsBody(String device);
+  /// **'Receiving data'**
+  String get preflightReceiving;
+
+  /// No description provided for @preflightWaitingCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the car'**
+  String get preflightWaitingCar;
+
+  /// No description provided for @preflightSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get preflightSkipped;
+
+  /// No description provided for @preflightSkipObd.
+  ///
+  /// In en, this message translates to:
+  /// **'Start without OBD'**
+  String get preflightSkipObd;
+
+  /// No description provided for @preflightFixBluetooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix Bluetooth'**
+  String get preflightFixBluetooth;
 
   /// No description provided for @timerPhoneGpsConfirm.
   ///
   /// In en, this message translates to:
   /// **'Use phone GPS'**
   String get timerPhoneGpsConfirm;
-
-  /// No description provided for @timerPhoneGpsWaitingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Finding you'**
-  String get timerPhoneGpsWaitingTitle;
-
-  /// No description provided for @timerPhoneGpsWaitingBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep the phone where it can see the sky. The session starts as soon as there\'s a fix.'**
-  String get timerPhoneGpsWaitingBody;
-
-  /// No description provided for @timerPhoneGpsBlockedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Orion needs location'**
-  String get timerPhoneGpsBlockedTitle;
 
   /// No description provided for @timerPhoneGpsNeedsPermission.
   ///
@@ -2100,36 +2106,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Open settings'**
   String get timerPhoneGpsSettings;
-
-  /// No description provided for @timerWarnTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Start without your adapter?'**
-  String get timerWarnTitle;
-
-  /// No description provided for @timerWarnPhoneGps.
-  ///
-  /// In en, this message translates to:
-  /// **'GPS device isn\'t connected. Using phone GPS.'**
-  String get timerWarnPhoneGps;
-
-  /// No description provided for @timerWarnNoVehicle.
-  ///
-  /// In en, this message translates to:
-  /// **'OBD-II adapter isn\'t connected. Engine channels won\'t be recorded.'**
-  String get timerWarnNoVehicle;
-
-  /// No description provided for @timerWarnStartAnyway.
-  ///
-  /// In en, this message translates to:
-  /// **'Start anyway'**
-  String get timerWarnStartAnyway;
-
-  /// No description provided for @timerWarnFix.
-  ///
-  /// In en, this message translates to:
-  /// **'Check the adapter'**
-  String get timerWarnFix;
 
   /// No description provided for @stopwatchLastLap.
   ///
@@ -3412,7 +3388,7 @@ abstract class AppStrings {
   /// No description provided for @scoresInfoControlBody.
   ///
   /// In en, this message translates to:
-  /// **'How much of your car\'s grip you used, and how smoothly.'**
+  /// **'How much of your car\'s grip you used, and how smoothly you braked, turned and accelerated.'**
   String get scoresInfoControlBody;
 
   /// No description provided for @scoresInfoExecutionBody.
@@ -3708,6 +3684,18 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'{direction, select, power{Accelerating} powerLeft{Accelerating + left} powerRight{Accelerating + right} brake{Braking} brakeLeft{Braking + left} brakeRight{Braking + right} left{Left} other{Right}}'**
   String ggDirection(String direction);
+
+  /// No description provided for @ggHowToRead.
+  ///
+  /// In en, this message translates to:
+  /// **'A longer wedge means you used more grip in that direction. Tap one for its numbers.'**
+  String get ggHowToRead;
+
+  /// No description provided for @ggNoteUnaligned.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t tell which way your device was facing, so directions aren\'t labelled.'**
+  String get ggNoteUnaligned;
 
   /// No description provided for @ggNoteWeakest.
   ///
@@ -4063,11 +4051,11 @@ abstract class AppStrings {
   /// **'Where time was lost'**
   String get scoreExecutionLost;
 
-  /// No description provided for @scoreExecutionOnBest.
+  /// No description provided for @scoreExecutionNoneLost.
   ///
   /// In en, this message translates to:
-  /// **'On best'**
-  String get scoreExecutionOnBest;
+  /// **'No time lost'**
+  String get scoreExecutionNoneLost;
 
   /// No description provided for @scoreLeastConsistent.
   ///
@@ -4321,11 +4309,11 @@ abstract class AppStrings {
   /// **'Slower'**
   String get stopwatchSlower;
 
-  /// No description provided for @stopwatchGapToLast.
+  /// No description provided for @stopwatchGapToSessionBest.
   ///
   /// In en, this message translates to:
-  /// **'Gap to last lap'**
-  String get stopwatchGapToLast;
+  /// **'Gap to best lap'**
+  String get stopwatchGapToSessionBest;
 
   /// No description provided for @stopwatchGapToBest.
   ///

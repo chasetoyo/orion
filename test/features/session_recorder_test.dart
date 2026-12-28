@@ -28,6 +28,8 @@ import 'package:orion/services/obd/obd_collector.dart';
 import 'package:orion/services/obd/obd_providers.dart';
 import 'package:orion/services/obd/obd_snapshot.dart';
 import 'package:orion/services/telemetry/paired_gps_device.dart';
+import 'package:orion/services/telemetry/telemetry_providers.dart';
+import 'package:orion/services/telemetry/telemetry_source.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_recording_store.dart';
@@ -650,6 +652,29 @@ void main() {
       }
     });
 
+    for (final (double seconds, LapTimerPhase phase, GpsLinkState link)
+        in <(double, LapTimerPhase, GpsLinkState)>[
+          // What iOS sends a parked phone when the preview hands over, and
+          // then nothing until it moves.
+          (-0.784, LapTimerPhase.armed, GpsLinkState.live),
+          // Wherever the last drive ended says nothing about GPS now.
+          (-3600, LapTimerPhase.awaitingFix, GpsLinkState.acquiring),
+        ]) {
+      test('a lone fix from $seconds s leaves the session $phase', () async {
+        final ProviderContainer container = containerWith();
+        await container
+            .read(sessionRecorderProvider.notifier)
+            .start(setup, now: origin);
+
+        await drive(<PositionFix>[fixAt(lng: -0.004, seconds: seconds)]);
+
+        final LapTimerState state = container.read(sessionRecorderProvider);
+        expect(state.phase, phase);
+        expect(state.gpsLink, link);
+        expect(state.sampleCount, 0);
+      });
+    }
+
     test('a fix predating the session start is discarded', () async {
       final ProviderContainer container = containerWith();
       final SessionRecorder recorder = container.read(
@@ -1063,6 +1088,174 @@ void main() {
         container.read(sessionRecorderProvider).phase,
         LapTimerPhase.armed,
       );
+    });
+  });
+
+  group('getting ready', () {
+    (ProviderContainer, FakeBluetoothService, FakeLocationService, List<int>)
+    prepared({
+      String? raceBox,
+      LocationAvailability location = LocationAvailability.grantedAlways,
+    }) {
+      // How many times the phone's receiver was opened, and closed.
+      final List<int> phone = <int>[0, 0];
+      final Stream<PositionFix> feed = Stream<PositionFix>.multi((
+        MultiStreamController<PositionFix> out,
+      ) {
+        phone[0]++;
+        final StreamSubscription<PositionFix> relay = fixes.stream.listen(
+          out.add,
+        );
+        out.onCancel = () {
+          phone[1]++;
+          return relay.cancel();
+        };
+      });
+      final FakeBluetoothService bluetooth = FakeBluetoothService();
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore()
+        ..setString(pairedObdAdapterKey, 'OBD-1');
+      if (raceBox != null) prefs.setString(pairedRaceBoxKey, raceBox);
+      final FakeLocationService service = FakeLocationService(
+        state: location,
+        fixes: feed,
+      );
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          recordingStoreProvider.overrideWithValue(store),
+          keyValueStoreProvider.overrideWithValue(prefs),
+          bluetoothServiceProvider.overrideWithValue(bluetooth),
+          locationServiceProvider.overrideWithValue(service),
+        ],
+      );
+      addTearDown(container.dispose);
+      addTearDown(bluetooth.dispose);
+      return (container, bluetooth, service, phone);
+    }
+
+    Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+    test('the session takes over the same connections', () async {
+      final (
+        ProviderContainer container,
+        FakeBluetoothService bluetooth,
+        _,
+        List<int> phone,
+      ) = prepared();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      LapTimerState state() => container.read(sessionRecorderProvider);
+
+      await recorder.prepare(now: origin);
+      expect(state().phase, LapTimerPhase.preparing);
+      expect(state().gpsLink, GpsLinkState.acquiring);
+
+      await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1)]);
+      bluetooth.obdController.add(
+        ObdSnapshot(values: const <String, double>{'RPM': 900}, at: origin),
+      );
+      await settle();
+      expect(state().gpsLink, GpsLinkState.live);
+      expect(state().obdLink, ObdLinkState.live);
+      expect(state().recordingId, isNull);
+
+      // A phone standing still sends nothing more, and is still ready.
+      await recorder.start(setup, now: origin.add(const Duration(seconds: 10)));
+      expect(state().phase, LapTimerPhase.armed);
+      expect(state().gpsLink, GpsLinkState.live);
+      expect(state().obdLink, ObdLinkState.live);
+      expect(phone, <int>[1, 0]);
+      expect(bluetooth.obdRequests, hasLength(1));
+
+      await drive(<PositionFix>[fixAt(lng: -0.003, seconds: 11)]);
+      await recorder.stop();
+      final List<RecordedSample> samples = await store.samplesFor(
+        state().recordingId!,
+      );
+      expect(samples, hasLength(1));
+      expect(samples.single.obd, isNull, reason: 'read before the session');
+    });
+
+    test('cancelling lets go of both, and Start works again at once', () async {
+      final (
+        ProviderContainer container,
+        FakeBluetoothService bluetooth,
+        _,
+        List<int> phone,
+      ) = prepared();
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.prepare(now: origin);
+      recorder.cancelPreparation();
+      expect(container.read(sessionRecorderProvider), const LapTimerState());
+
+      await recorder.prepare(now: origin);
+      await settle();
+      expect(phone, <int>[2, 1]);
+      expect(bluetooth.obdRequests, hasLength(2));
+      // The first collector closing must not report over the second.
+      expect(
+        container.read(sessionRecorderProvider).obdLink,
+        ObdLinkState.connecting,
+      );
+    });
+
+    test('choosing the phone reopens GPS and leaves the adapter be', () async {
+      final (
+        ProviderContainer container,
+        FakeBluetoothService bluetooth,
+        _,
+        List<int> phone,
+      ) = prepared(
+        raceBox: 'RB-1',
+      );
+      bluetooth.gpsOpen = () => StreamController<PositionFix>().stream;
+      final SessionRecorder recorder = container.read(
+        sessionRecorderProvider.notifier,
+      );
+      await recorder.prepare(now: origin);
+      await settle();
+      expect(bluetooth.gpsRequests, hasLength(1));
+      expect(phone, <int>[0, 0]);
+
+      await container
+          .read(gpsSourcePreferenceProvider.notifier)
+          .set(GpsSourcePreference.phone);
+      await recorder.prepare(now: origin);
+      await drive(<PositionFix>[fixAt(lng: -0.004, seconds: 1)]);
+
+      expect(phone, <int>[1, 0]);
+      expect(
+        container.read(sessionRecorderProvider).gpsLink,
+        GpsLinkState.live,
+      );
+      expect(bluetooth.obdRequests, hasLength(1));
+    });
+
+    test('location allowed while waiting is noticed', () {
+      fakeAsync((FakeAsync async) {
+        final (
+          ProviderContainer container,
+          _,
+          FakeLocationService location,
+          List<int> phone,
+        ) = prepared(
+          location: LocationAvailability.denied,
+        );
+        unawaited(
+          container.read(sessionRecorderProvider.notifier).prepare(now: origin),
+        );
+        async.flushMicrotasks();
+        expect(phone, <int>[0, 0]);
+
+        location.state = LocationAvailability.grantedWhileInUse;
+        async
+          ..elapse(SessionRecorder.sourceRetryDelay)
+          ..flushMicrotasks();
+        expect(phone, <int>[1, 0]);
+        container.read(sessionRecorderProvider.notifier).cancelPreparation();
+      });
     });
   });
 

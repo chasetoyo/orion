@@ -1106,28 +1106,28 @@ class AppStringsEn extends AppStrings {
   String get timerFarStart => 'Start anyway';
 
   @override
-  String get timerStartWaitingFix => 'Waiting for a GPS fix…';
+  String get preflightTitle => 'Getting ready';
 
   @override
-  String get timerPhoneGpsTitle => 'Use your phone\'s GPS?';
+  String get preflightBody => 'The timer opens as soon as everything is ready.';
 
   @override
-  String timerPhoneGpsBody(String device) {
-    return 'Your $device is not sending data. Time with your phone instead?';
-  }
+  String get preflightReceiving => 'Receiving data';
+
+  @override
+  String get preflightWaitingCar => 'Waiting for the car';
+
+  @override
+  String get preflightSkipped => 'Skipped';
+
+  @override
+  String get preflightSkipObd => 'Start without OBD';
+
+  @override
+  String get preflightFixBluetooth => 'Fix Bluetooth';
 
   @override
   String get timerPhoneGpsConfirm => 'Use phone GPS';
-
-  @override
-  String get timerPhoneGpsWaitingTitle => 'Finding you';
-
-  @override
-  String get timerPhoneGpsWaitingBody =>
-      'Keep the phone where it can see the sky. The session starts as soon as there\'s a fix.';
-
-  @override
-  String get timerPhoneGpsBlockedTitle => 'Orion needs location';
 
   @override
   String get timerPhoneGpsNeedsPermission =>
@@ -1142,23 +1142,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get timerPhoneGpsSettings => 'Open settings';
-
-  @override
-  String get timerWarnTitle => 'Start without your adapter?';
-
-  @override
-  String get timerWarnPhoneGps =>
-      'GPS device isn\'t connected. Using phone GPS.';
-
-  @override
-  String get timerWarnNoVehicle =>
-      'OBD-II adapter isn\'t connected. Engine channels won\'t be recorded.';
-
-  @override
-  String get timerWarnStartAnyway => 'Start anyway';
-
-  @override
-  String get timerWarnFix => 'Check the adapter';
 
   @override
   String get stopwatchLastLap => 'Last lap';
@@ -1873,7 +1856,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get scoresInfoControlBody =>
-      'How much of your car\'s grip you used, and how smoothly.';
+      'How much of your car\'s grip you used, and how smoothly you braked, turned and accelerated.';
 
   @override
   String get scoresInfoExecutionBody =>
@@ -2049,6 +2032,14 @@ class AppStringsEn extends AppStrings {
     });
     return '$_temp0';
   }
+
+  @override
+  String get ggHowToRead =>
+      'A longer wedge means you used more grip in that direction. Tap one for its numbers.';
+
+  @override
+  String get ggNoteUnaligned =>
+      'We couldn\'t tell which way your device was facing, so directions aren\'t labelled.';
 
   @override
   String get ggNoteWeakest => 'Your least used grip.';
@@ -2251,7 +2242,7 @@ class AppStringsEn extends AppStrings {
   String get scoreExecutionLost => 'Where time was lost';
 
   @override
-  String get scoreExecutionOnBest => 'On best';
+  String get scoreExecutionNoneLost => 'No time lost';
 
   @override
   String get scoreLeastConsistent => 'Least consistent';
@@ -2409,7 +2400,7 @@ class AppStringsEn extends AppStrings {
   String get stopwatchSlower => 'Slower';
 
   @override
-  String get stopwatchGapToLast => 'Gap to last lap';
+  String get stopwatchGapToSessionBest => 'Gap to best lap';
 
   @override
   String get stopwatchGapToBest => 'Gap to personal best';

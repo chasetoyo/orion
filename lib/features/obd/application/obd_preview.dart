@@ -31,7 +31,7 @@ final AutoDisposeStreamProvider<ObdSnapshot> obdPreviewProvider =
       final LapTimerPhase phase = ref.watch(
         sessionRecorderProvider.select((LapTimerState state) => state.phase),
       );
-      if (phase.isRecording) return const Stream<ObdSnapshot>.empty();
+      if (phase.holdsReceivers) return const Stream<ObdSnapshot>.empty();
 
       final String? adapter = ref.watch(pairedObdAdapterProvider);
       if (adapter == null) return const Stream<ObdSnapshot>.empty();

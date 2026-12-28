@@ -32,9 +32,7 @@ import '../application/selected_track_controller.dart';
 import '../application/session_readiness.dart';
 import '../application/session_recorder.dart';
 import '../application/session_type_controller.dart';
-import 'stopwatch_screen.dart';
-import 'widgets/phone_gps_sheet.dart';
-import 'widgets/pre_start_sheet.dart';
+import 'preflight_screen.dart';
 import 'widgets/ready_tile.dart';
 import 'widgets/session_type_toggle.dart';
 import 'widgets/timer_track_card.dart';
@@ -207,18 +205,14 @@ class _Footer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final SessionType sessionType = ref.watch(sessionTypeProvider);
-    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
 
     if (!sessionType.timesLaps) {
-      return _UntimedStartFooter(
-        sessionType: sessionType,
-        readiness: readiness,
-      );
+      return const _UntimedStartFooter();
     }
 
     final TimerTrack? track = ref.watch(timerTrackProvider).valueOrNull;
     if (track == null) return const SizedBox.shrink();
-    return _StartFooter(timerTrack: track, readiness: readiness);
+    return _StartFooter(timerTrack: track);
   }
 }
 
@@ -381,83 +375,18 @@ class _UntimedBody extends ConsumerWidget {
 /// [_StartFooter] asks that this one does not is the one that would have no
 /// answer.
 class _UntimedStartFooter extends ConsumerWidget {
-  const _UntimedStartFooter({
-    required this.sessionType,
-    required this.readiness,
-  });
-
-  final SessionType sessionType;
-  final SessionReadiness readiness;
+  const _UntimedStartFooter();
 
   Future<void> _start(BuildContext context, WidgetRef ref) async {
-    if (!await _clearHardwareGates(context, ref, readiness)) return;
-    if (!context.mounted) return;
-
     final LapTimerSetup? setup = ref.read(untimedSetupProvider);
     if (setup == null) return;
 
-    await Navigator.of(context).push(StopwatchScreen.route(setup));
+    await Navigator.of(context).push(PreflightScreen.route(setup));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return _StartBar(
-      showWaitingNote:
-          !readiness.canStart &&
-          !readiness.canFallBackToPhone &&
-          readiness.isSettling,
-      onPressed: readiness.canStart || readiness.canFallBackToPhone
-          ? () => _start(context, ref)
-          : null,
-    );
-  }
-}
-
-/// The hardware half of the pre-flight, shared by both start footers.
-///
-/// Returns false the moment the driver backs out of anything — dismissing a
-/// warning is the clearest way they can say "wait", and that reading must not
-/// depend on which discipline they picked.
-Future<bool> _clearHardwareGates(
-  BuildContext context,
-  WidgetRef ref,
-  SessionReadiness readiness,
-) async {
-  // The button is live and GPS is not covered, which leaves exactly one
-  // reading: a paired logger that is not answering, and a driver who tapped
-  // Start anyway. The sheet takes the decision and then holds them until the
-  // handset actually has a fix, so nothing below this line has to care which
-  // receiver got them here.
-  if (!readiness.canStart) {
-    final bool onPhone = await showPhoneGpsSheet(context: context);
-    if (!onPhone || !context.mounted) return false;
-  }
-
-  // Re-read rather than trusting the value the footer was built with: the
-  // sheet above changed the GPS source and waited out a fix, which is long
-  // enough for the adapter to have come or gone as well.
-  final SessionReadiness current = ref.read(sessionReadinessProvider);
-
-  // Only ever about hardware the driver owns and we cannot reach. A slot with
-  // nothing paired is not a disappointment, and GPS never gets here at all —
-  // it is settled by the gate above.
-  if (current.warnings.isEmpty) return true;
-
-  final PreStartChoice? choice = await showPreStartSheet(
-    context: context,
-    readiness: current,
-  );
-  if (!context.mounted) return false;
-
-  switch (choice) {
-    // Dismissal is not consent.
-    case null:
-      return false;
-    case PreStartChoice.fix:
-      await _openSlot(context, current.warnings.first);
-      return false;
-    case PreStartChoice.start:
-      return context.mounted;
+    return _StartBar(onPressed: () => _start(context, ref));
   }
 }
 
@@ -507,10 +436,9 @@ class _ReadyRow extends ConsumerWidget {
 
 /// The one thing this screen exists to do, always in the same place.
 class _StartFooter extends ConsumerWidget {
-  const _StartFooter({required this.timerTrack, required this.readiness});
+  const _StartFooter({required this.timerTrack});
 
   final TimerTrack timerTrack;
-  final SessionReadiness readiness;
 
   /// The track is somewhere else entirely — say how far, and let them decide.
   ///
@@ -550,9 +478,6 @@ class _StartFooter extends ConsumerWidget {
     if (!await _confirmDistance(context, ref)) return;
     if (!context.mounted) return;
 
-    if (!await _clearHardwareGates(context, ref, readiness)) return;
-    if (!context.mounted) return;
-
     // A suggestion becomes a choice the moment it is driven on. Until then it
     // is never written, so a phone that merely passes a circuit does not
     // rewrite what the driver picked last weekend.
@@ -563,33 +488,18 @@ class _StartFooter extends ConsumerWidget {
       if (!context.mounted) return;
     }
 
-    await Navigator.of(context).push(StopwatchScreen.route(setup));
+    await Navigator.of(context).push(PreflightScreen.route(setup));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // **The pre-flight gate.** Grey rather than gone: a screen with no visible
-    // action reads as broken, and a dead button with the reason printed above
-    // it reads as blocked.
-    //
-    // The gate is why the stopwatch no longer opens on "Waiting for GPS…". A
-    // driver who has committed to a session can do nothing about a receiver
-    // with no fix; a driver still looking at this screen can move the car,
-    // wake the logger, or fall back to the handset.
-    //
-    // **Falling back is one of the ways through the gate, not a way around
-    // it.** A paired logger that will not answer used to grey the button out
-    // and leave the driver there — the phone in their hand has a receiver, and
-    // the only thing missing was somewhere to say so. Tapping Start with a
-    // quiet logger opens that conversation; it still does not open a stopwatch
-    // without a fix.
-    final bool canTime = timerTrack.track.canTimeLaps;
-    final bool canStart = canTime && readiness.canStart;
-    final bool canAsk = canTime && readiness.canFallBackToPhone;
-
+    // Grey rather than gone: a screen with no visible action reads as broken.
+    // Hardware never greys it out. The getting-ready screen it opens waits for
+    // GPS and the adapter, and is where a missing one is dealt with.
     return _StartBar(
-      showWaitingNote: !canStart && !canAsk && readiness.isSettling,
-      onPressed: canStart || canAsk ? () => _start(context, ref) : null,
+      onPressed: timerTrack.track.canTimeLaps
+          ? () => _start(context, ref)
+          : null,
     );
   }
 }
@@ -600,12 +510,7 @@ class _StartFooter extends ConsumerWidget {
 /// size — the button a driver reaches for in a helmet should not move because
 /// they picked a different thing to drive.
 class _StartBar extends StatelessWidget {
-  const _StartBar({required this.showWaitingNote, required this.onPressed});
-
-  /// Only ever true while the button is genuinely dead. Printed above a live
-  /// one it would read as an instruction to wait, when the whole point is that
-  /// the driver no longer has to.
-  final bool showWaitingNote;
+  const _StartBar({required this.onPressed});
 
   final VoidCallback? onPressed;
 
@@ -627,21 +532,7 @@ class _StartBar extends StatelessWidget {
             AppSpacing.lg,
           ),
           child: RlPageWidth(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (showWaitingNote) ...<Widget>[
-                  Text(
-                    strings.timerStartWaitingFix,
-                    style: context.typography.labelSmall?.copyWith(
-                      color: palette.inkFaint,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
-                RlButton(label: strings.lapTimerStart, onPressed: onPressed),
-              ],
-            ),
+            child: RlButton(label: strings.lapTimerStart, onPressed: onPressed),
           ),
         ),
       ),

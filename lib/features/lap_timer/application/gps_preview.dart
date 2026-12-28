@@ -74,7 +74,7 @@ Stream<PositionFix> _fixes(Ref ref, PairedGpsDevice? device) {
   final LapTimerPhase phase = ref.watch(
     sessionRecorderProvider.select((LapTimerState state) => state.phase),
   );
-  if (phase.isRecording) return const Stream<PositionFix>.empty();
+  if (phase.holdsReceivers) return const Stream<PositionFix>.empty();
 
   if (device != null) {
     final DeviceLinkState? link = ref.watch(

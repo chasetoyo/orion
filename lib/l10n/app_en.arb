@@ -465,27 +465,20 @@
   },
   "timerFarStart": "Start anyway",
 
-  "timerStartWaitingFix": "Waiting for a GPS fix\u2026",
 
-  "timerPhoneGpsTitle": "Use your phone's GPS?",
-  "timerPhoneGpsBody": "Your {device} is not sending data. Time with your phone instead?",
-  "@timerPhoneGpsBody": {
-    "placeholders": { "device": { "type": "String" } }
-  },
+  "preflightTitle": "Getting ready",
+  "preflightBody": "The timer opens as soon as everything is ready.",
+  "preflightReceiving": "Receiving data",
+  "preflightWaitingCar": "Waiting for the car",
+  "preflightSkipped": "Skipped",
+  "preflightSkipObd": "Start without OBD",
+  "preflightFixBluetooth": "Fix Bluetooth",
   "timerPhoneGpsConfirm": "Use phone GPS",
-  "timerPhoneGpsWaitingTitle": "Finding you",
-  "timerPhoneGpsWaitingBody": "Keep the phone where it can see the sky. The session starts as soon as there's a fix.",
-  "timerPhoneGpsBlockedTitle": "Orion needs location",
   "timerPhoneGpsNeedsPermission": "Allow location so Orion can time laps with this phone.",
   "timerPhoneGpsNeedsService": "Location is switched off on this phone, so there's nothing to record from.",
   "timerPhoneGpsAllow": "Allow location",
   "timerPhoneGpsSettings": "Open settings",
 
-  "timerWarnTitle": "Start without your adapter?",
-  "timerWarnPhoneGps": "GPS device isn't connected. Using phone GPS.",
-  "timerWarnNoVehicle": "OBD-II adapter isn't connected. Engine channels won't be recorded.",
-  "timerWarnStartAnyway": "Start anyway",
-  "timerWarnFix": "Check the adapter",
 
   "stopwatchLastLap": "Last lap",
   "stopwatchSessionBest": "Session best",
@@ -842,7 +835,7 @@
   "scoresInfoBody": "What each score measures.",
   "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track. Matching it scores in the middle; beating it scores higher, falling short scores lower. Needs a clean lap from an earlier session here first.",
   "scoresInfoConsistencyBody": "How repeatable your lap times were across the session. Tight, similar laps score high; laps that vary a lot score lower. Needs a few clean laps first.",
-  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly.",
+  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly you braked, turned and accelerated.",
   "scoresInfoExecutionBody": "How much of your own best driving you put on a single lap.",
   "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
 
@@ -916,6 +909,8 @@
       "direction": { "type": "String", "example": "brakeLeft" }
     }
   },
+  "ggHowToRead": "A longer wedge means you used more grip in that direction. Tap one for its numbers.",
+  "ggNoteUnaligned": "We couldn't tell which way your device was facing, so directions aren't labelled.",
   "ggNoteWeakest": "Your least used grip.",
   "ggNoteEngine": "Usually limited by engine power, not grip.",
   "ggNoteNearPeak": "Close to your peak.",
@@ -1065,7 +1060,7 @@
   "scoreExecutionBestLap": "Best clean lap",
   "scoreExecutionBestSectors": "Best sectors combined",
   "scoreExecutionLost": "Where time was lost",
-  "scoreExecutionOnBest": "On best",
+  "scoreExecutionNoneLost": "No time lost",
   "scoreLeastConsistent": "Least consistent",
   "scoreNoLaps": "Not enough clean laps to chart.",
   "scorePaceChart": "Best lap by session",
@@ -1155,7 +1150,7 @@
 
   "stopwatchFaster": "Faster",
   "stopwatchSlower": "Slower",
-  "stopwatchGapToLast": "Gap to last lap",
+  "stopwatchGapToSessionBest": "Gap to best lap",
   "stopwatchGapToBest": "Gap to personal best",
   "stopwatchBestLap": "Best lap",
   "stopwatchSessionClock": "Session",
