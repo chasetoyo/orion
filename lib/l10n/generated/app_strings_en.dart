@@ -2546,6 +2546,9 @@ class AppStringsEn extends AppStrings {
   String get stopwatchBestLap => 'Best lap';
 
   @override
+  String get stopwatchPredictedLap => 'Predicted lap';
+
+  @override
   String get stopwatchSessionClock => 'Session';
 
   @override

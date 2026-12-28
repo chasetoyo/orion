@@ -1198,6 +1198,7 @@
   "stopwatchGapToSessionBest": "Gap to best lap",
   "stopwatchGapToBest": "Gap to personal best",
   "stopwatchBestLap": "Best lap",
+  "stopwatchPredictedLap": "Predicted lap",
   "stopwatchSessionClock": "Session",
   "stopwatchEndSession": "End session",
   "stopwatchOutLapTitle": "Out lap",

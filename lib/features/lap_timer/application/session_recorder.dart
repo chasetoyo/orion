@@ -24,6 +24,7 @@ import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import 'derived_acceleration.dart';
 import 'lap_crossing_detector.dart';
+import 'lap_prediction.dart';
 import 'lap_timer_state.dart';
 import 'live_delta.dart';
 import 'personal_best.dart';
@@ -124,6 +125,10 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// receiver.
   static const Duration _maxProjection = Duration(milliseconds: 1500);
 
+  /// How often the predicted lap changes on screen. A 25 Hz receiver would
+  /// otherwise flicker its last digit faster than it can be read.
+  static const Duration predictionInterval = Duration(milliseconds: 500);
+
   static const double metresPerSecondPerMph = 0.44704;
 
   /// How long to leave a source that ended before asking for it again.
@@ -190,6 +195,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// it, because the point of this reference is the record itself.
   LapTrace? _personalBestTrace;
   LapTrace _currentLap = LapTrace();
+
+  LapPredictor _predictor = LapPredictor();
+  DateTime? _lastPredictionAt;
 
   /// The wall-clock instant and speed of the last fix folded into
   /// [_currentLap], used only to dead-reckon [projectedDelta] between fixes —
@@ -422,6 +430,14 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _personalBestTrace = configId != null && ref.exists(reference(configId))
         ? ref.read(reference(configId)).valueOrNull
         : null;
+    final AutoDisposeFutureProviderFamily<DrivenLap?, String> bestLap =
+        personalBestDrivenLapProvider;
+    _predictor = LapPredictor(
+      personalBest: configId != null && ref.exists(bestLap(configId))
+          ? ref.read(bestLap(configId)).valueOrNull
+          : null,
+    );
+    _lastPredictionAt = null;
 
     _set(
       LapTimerState(
@@ -615,6 +631,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
       liveDeltaAllTime: deltas.allTimeDelta,
       clearLiveDeltaAllTime: deltas.allTimeDelta == null,
     );
+    next = _updatePrediction(fix, next);
 
     _set(next);
     if (boundary != null) await _recordLapBoundary(boundary);
@@ -711,17 +728,22 @@ class SessionRecorder extends Notifier<LapTimerState> {
   LapTimerState _applyCrossing(LapTimerState current, DateTime crossing) {
     final DateTime? lapStart = current.currentLapStartedAt;
 
+    final GeoPoint? at = _detector?.lastAcceptedReport?.crossingPoint;
+    _lastPredictionAt = null;
+
     // The out-lap has no time worth reporting — it started when the driver
     // pressed go, not at a line — so crossing out of it only starts the clock.
     if (current.phase != LapTimerPhase.running || lapStart == null) {
       _bestLapTrace = null;
       _currentLap = LapTrace();
+      _predictor.startLap(at);
       return current.copyWith(
         phase: LapTimerPhase.running,
         currentLapNumber: 1,
         currentLapStartedAt: crossing,
         clearLiveDelta: true,
         clearLiveDeltaAllTime: true,
+        clearPredictedLap: true,
       );
     }
 
@@ -735,6 +757,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
     // and forgotten.
     if (isBest) _bestLapTrace = _currentLap;
     _currentLap = LapTrace();
+    _predictor
+      ..finishLap(at, lap.duration)
+      ..startLap(at);
 
     return current.copyWith(
       currentLapNumber: current.currentLapNumber + 1,
@@ -744,6 +769,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
       sessionBestSetAt: isBest ? crossing : current.sessionBestSetAt,
       clearLiveDelta: true,
       clearLiveDeltaAllTime: true,
+      clearPredictedLap: true,
     );
   }
 
@@ -917,6 +943,31 @@ class SessionRecorder extends Notifier<LapTimerState> {
       allTimeDelta: liveDelta(
         reference: _personalBestTrace,
         current: _currentLap,
+      ),
+    );
+  }
+
+  /// Extends the predictor's lap, and shows what it says every
+  /// [predictionInterval].
+  LapTimerState _updatePrediction(PositionFix fix, LapTimerState current) {
+    final DateTime? lapStart = current.currentLapStartedAt;
+    if (current.phase != LapTimerPhase.running || lapStart == null) {
+      return current;
+    }
+    _predictor.addFix(fix.position, fix.timestamp.difference(lapStart));
+
+    final DateTime? last = _lastPredictionAt;
+    if (last != null && fix.timestamp.difference(last) < predictionInterval) {
+      return current;
+    }
+    _lastPredictionAt = fix.timestamp;
+
+    final Duration? predicted = _predictor.predict();
+    if (predicted == null) return current.copyWith(clearPredictedLap: true);
+    // To the tenth, because the third and second digits would be made up.
+    return current.copyWith(
+      predictedLap: LapTime.fromMilliseconds(
+        (predicted.inMilliseconds / 100).round() * 100,
       ),
     );
   }

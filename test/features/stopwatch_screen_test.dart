@@ -226,10 +226,11 @@ void main() {
     }
     await _settle(tester);
 
-    // Before any completed lap the delta is unset, so the readout, the last
-    // lap and the best lap all show the placeholder — three dashes.
+    // Before any completed lap the delta is unset, so the readout, the
+    // prediction, the last lap and the best lap all show the placeholder.
     expect(find.text('Gap to best lap'), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text('Predicted lap'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(4));
 
     // Tapped on the label rather than at a coordinate: the readout's own
     // caption is inside its hit area, and a fraction of the screen height
@@ -238,9 +239,9 @@ void main() {
     await _settle(tester);
 
     // Switched to the lap's own elapsed time, which is never a dash — only
-    // the other two stat tiles are now.
+    // the prediction and the other two stat tiles are now.
     expect(find.text('Current lap'), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(2));
+    expect(find.text('—'), findsNWidgets(3));
 
     await _stopRecorder(
       tester,
@@ -331,6 +332,41 @@ void main() {
     expect(find.text('42.00'), findsNWidgets(2));
     expect(find.text('Session best'), findsNothing);
     expect(_fill(tester), AppPalette.carbon().timerBehind);
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
+  testWidgets('shows the predicted lap once there is a lap to go by', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(fixes));
+    await _settle(tester);
+
+    // A 40 s lap round a square, a fix a second, then half of another.
+    final DateTime origin = DateTime.now().toUtc();
+    for (int second = 0; second <= 63; second++) {
+      final double side = ((second - 3) % 40) / 10;
+      final double along = (side % 1) * 0.004;
+      final (double lat, double lng) = switch (side.floor()) {
+        0 => (0.0, along),
+        1 => (-along, 0.004),
+        2 => (-0.004, 0.004 - along),
+        _ => (-0.004 + along, 0.0),
+      };
+      fixes.add(
+        // Half a fix past the gate, so every lap crosses it cleanly.
+        _fixAt(origin, lat: lat, lng: lng - 0.0002, seconds: second.toDouble()),
+      );
+      await _settle(tester, 1);
+    }
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Lap 2'), findsOneWidget);
+    expect(find.text('40.0'), findsOneWidget);
 
     await _stopRecorder(
       tester,

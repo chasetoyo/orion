@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/features/lap_timer/application/lap_prediction.dart';
 import 'package:orion/features/lap_timer/application/live_delta.dart';
 import 'package:orion/features/lap_timer/application/personal_best.dart';
 import 'package:orion/features/sessions/application/sessions_providers.dart';
@@ -206,6 +207,34 @@ void main() {
       expect(trace.distanceMetres, closeTo(222.6, 1));
     },
   );
+
+  test('the best lap for predicting runs from the line to the line', () async {
+    await store.upsertSessions(<ApiSession>[
+      ApiSession.fromJson(
+        sessionJson(summaryStatus: 'ready', isPersonalBest: true),
+      ),
+    ]);
+    await store.seedLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 3000)),
+    ]);
+    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
+      ApiTelemetrySample.fromJson(pointJson(step: 0, elapsedS: 40.1)),
+      ApiTelemetrySample.fromJson(pointJson(step: 10, elapsedS: 41.1)),
+      ApiTelemetrySample.fromJson(pointJson(step: 20, elapsedS: 42.1)),
+    ]);
+
+    final DrivenLap? lap = await containerFor().read(
+      personalBestDrivenLapProvider(trackConfigId).future,
+    );
+
+    // Three seconds of lap around two of samples: half a second at each end.
+    expect(lap!.lapTime, const Duration(seconds: 3));
+    expect(lap.fixes.map((LapFix fix) => fix.elapsed), const <Duration>[
+      Duration(milliseconds: 500),
+      Duration(milliseconds: 1500),
+      Duration(milliseconds: 2500),
+    ]);
+  });
 
   test('null when nothing has samples cached for the best lap', () async {
     await store.upsertSessions(<ApiSession>[

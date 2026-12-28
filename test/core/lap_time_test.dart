@@ -56,6 +56,12 @@ void main() {
     });
   });
 
+  test('LapTimeLabels.tenthsLabel reads to the tenth', () {
+    expect(const LapTime.fromMilliseconds(88400).tenthsLabel, '1:28.4');
+    expect(const LapTime.fromMilliseconds(65000).tenthsLabel, '1:05.0');
+    expect(const LapTime.fromMilliseconds(45200).tenthsLabel, '45.2');
+  });
+
   group('LapTimeLabels.label', () {
     test('formats a lap over a minute as m:ss.SSS', () {
       expect(const LapTime.fromMilliseconds(88412).label, '1:28.412');

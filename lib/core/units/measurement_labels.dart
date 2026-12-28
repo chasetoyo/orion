@@ -115,6 +115,14 @@ extension LapTimeLabels on LapTime {
     return isUnderMinute ? '$secs.$hundredths' : '$minutes:$secs.$hundredths';
   }
 
+  /// `1:28.4`, or `45.2` under a minute, for a predicted lap: an estimate
+  /// read to the hundredth would claim more than it knows.
+  String get tenthsLabel {
+    final int tenths = thousandths ~/ 100;
+    final String secs = seconds.toString().padLeft(isUnderMinute ? 1 : 2, '0');
+    return isUnderMinute ? '$secs.$tenths' : '$minutes:$secs.$tenths';
+  }
+
   /// Elapsed wall time — `12:04`, or `1:05:22` once past the hour.
   ///
   /// For a session total, where the fractions [label] carries are noise: that

@@ -659,6 +659,11 @@ class _ReadoutArea extends StatelessWidget {
               color: palette.ink.withValues(alpha: 0.75),
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          _PredictedLap(
+            // Nothing new is known once the receiver goes quiet.
+            lap: link == GpsLinkState.lost ? null : state.predictedLap,
+          ),
         ],
       ),
     );
@@ -764,6 +769,39 @@ class _Centred extends StatelessWidget {
     return Align(
       alignment: const Alignment(0, -0.2),
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+}
+
+/// The time this lap is on course for, under whichever readout is up.
+///
+/// Always there while a lap is running, with a dash until there is something to
+/// predict from, so the number above it never moves.
+class _PredictedLap extends StatelessWidget {
+  const _PredictedLap({required this.lap});
+
+  final LapTime? lap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: <Widget>[
+        Text(
+          context.strings.stopwatchPredictedLap,
+          style: context.typography.titleMedium?.copyWith(
+            color: palette.ink.withValues(alpha: 0.75),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Text(
+          lap?.tenthsLabel ?? _dash,
+          style: AppTypography.numeric(size: 34, color: palette.ink),
+        ),
+      ],
     );
   }
 }

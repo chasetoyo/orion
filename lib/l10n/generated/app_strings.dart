@@ -4561,6 +4561,12 @@ abstract class AppStrings {
   /// **'Best lap'**
   String get stopwatchBestLap;
 
+  /// No description provided for @stopwatchPredictedLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Predicted lap'**
+  String get stopwatchPredictedLap;
+
   /// No description provided for @stopwatchSessionClock.
   ///
   /// In en, this message translates to:
