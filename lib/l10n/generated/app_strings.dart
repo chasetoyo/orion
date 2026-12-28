@@ -3079,6 +3079,12 @@ abstract class AppStrings {
   /// **'{name} didn’t answer as an OBD-II adapter.'**
   String pairingNotAnAdapter(String name);
 
+  /// No description provided for @pairingAdapterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn’t paired with this phone yet. Hold its button for 3 seconds until the green light flashes quickly, then tap it again and accept the pairing request.'**
+  String pairingAdapterButton(String name);
+
   /// No description provided for @pairingScanningLabel.
   ///
   /// In en, this message translates to:

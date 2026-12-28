@@ -1674,6 +1674,11 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String pairingAdapterButton(String name) {
+    return '$name isn’t paired with this phone yet. Hold its button for 3 seconds until the green light flashes quickly, then tap it again and accept the pairing request.';
+  }
+
+  @override
   String get pairingScanningLabel => 'Scanning…';
 
   @override

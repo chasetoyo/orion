@@ -59,6 +59,7 @@ void main() {
     'LELink',
     'KONNWEI',
     'ELM327-BLE',
+    'DauntlessOBD_1A2B3C',
   ];
   const List<String> others = <String>[
     'HM-10',
@@ -169,5 +170,72 @@ void main() {
     ).connect('PLAT-1', ApiDeviceType.veepeak);
 
     expect(result, isA<Ok<void>>());
+  });
+
+  group('a DauntlessOBD', () {
+    const String id = 'AA:BB:CC:DD:EE:FF';
+    const String hardwareId = 'DAUNTLESS-1A2B3C';
+    const BleDevice advertised = BleDevice(
+      id: id,
+      name: 'DauntlessOBD_1A2B3C',
+      rssi: -50,
+    );
+    const DiscoveredDevice picked = DiscoveredDevice(
+      platformId: id,
+      name: 'DauntlessOBD_1A2B3C',
+      rssi: -50,
+      type: ApiDeviceType.veepeak,
+    );
+
+    test('is recorded under its serial, the same on either platform', () async {
+      final FakeBleBackend backend = FakeBleBackend()
+        ..connections[id] = (FakeBleConnection(deviceId: id)
+          ..answersAsElm327 = true);
+
+      final Result<VerifiedDevice> result = await _service(
+        backend,
+      ).verify(picked);
+
+      final VerifiedDevice device = (result as Ok<VerifiedDevice>).value;
+      expect(device.hardwareId, hardwareId);
+      expect(device.identitySource, DeviceIdentitySource.deviceReported);
+    });
+
+    test('that stays silent asks for the phone to be paired', () async {
+      final FakeBleBackend backend = FakeBleBackend()
+        ..connections[id] = FakeBleConnection(deviceId: id);
+
+      final Result<VerifiedDevice> result = await _service(
+        backend,
+      ).verify(picked);
+
+      expect(
+        ((result as Err<VerifiedDevice>).failure
+                as AdapterPairingRequiredFailure)
+            .deviceName,
+        'DauntlessOBD_1A2B3C',
+      );
+      expect(
+        backend.connections[id]!.currentState,
+        BleConnectionState.disconnected,
+      );
+    });
+
+    test('is found again by its serial, or by the platform id an earlier '
+        'version recorded', () async {
+      for (final String recorded in <String>[hardwareId, id]) {
+        final Result<void> result = await _service(
+          FakeBleBackend(devices: <BleDevice>[advertised]),
+        ).connect(recorded, ApiDeviceType.veepeak);
+        expect(result, isA<Ok<void>>(), reason: recorded);
+      }
+    });
+
+    test('is not mistaken for another one', () async {
+      final Result<void> result = await _service(
+        FakeBleBackend(devices: <BleDevice>[advertised]),
+      ).connect('DAUNTLESS-FFFFFF', ApiDeviceType.veepeak);
+      expect(result, isA<Err<void>>());
+    });
   });
 }

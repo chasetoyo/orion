@@ -715,6 +715,10 @@
   "@pairingNotAnAdapter": {
     "placeholders": { "name": { "type": "String" } }
   },
+  "pairingAdapterButton": "{name} isn’t paired with this phone yet. Hold its button for 3 seconds until the green light flashes quickly, then tap it again and accept the pairing request.",
+  "@pairingAdapterButton": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "pairingScanningLabel": "Scanning…",
   "pairingScanDoneLabel": "Scan finished",
   "pairingRescanAction": "Scan again",

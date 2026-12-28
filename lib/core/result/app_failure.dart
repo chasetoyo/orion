@@ -205,6 +205,27 @@ class NotAnObdAdapterFailure extends AppFailure {
   String toString() => 'NotAnObdAdapterFailure($deviceName)';
 }
 
+/// An adapter will not talk until the phone has been paired with it.
+///
+/// Kept apart from [NotAnObdAdapterFailure] because the driver picked the right
+/// device and can fix this with the button on it.
+class AdapterPairingRequiredFailure extends AppFailure {
+  const AdapterPairingRequiredFailure(
+    this.deviceName, {
+    super.cause,
+    super.stackTrace,
+  });
+
+  final String deviceName;
+
+  @override
+  String describe(AppStrings strings) =>
+      strings.pairingAdapterButton(deviceName);
+
+  @override
+  String toString() => 'AdapterPairingRequiredFailure($deviceName)';
+}
+
 /// Perseus refused to pair a device because something already holds it.
 ///
 /// Its own type rather than a [ServerFailure] with a 409 in it, because the

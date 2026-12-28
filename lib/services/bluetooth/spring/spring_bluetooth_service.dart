@@ -220,7 +220,7 @@ class SpringBluetoothService implements BluetoothService {
         profiles,
       );
       if (device.type == ApiDeviceType.veepeak) {
-        await _confirmAdapter(connection);
+        await _confirmAdapter(connection, device.name);
       }
 
       final (String hardwareId, DeviceIdentitySource source) = _resolveIdentity(
@@ -253,6 +253,15 @@ class SpringBluetoothService implements BluetoothService {
       _setLink(device.platformId, DeviceLinkState.disconnected);
       _links.remove(device.platformId);
       _publish();
+      if (_isDauntless(device.name) && error is BlePairingRequiredException) {
+        return Err<VerifiedDevice>(
+          AdapterPairingRequiredFailure(
+            device.displayName,
+            cause: error,
+            stackTrace: stackTrace,
+          ),
+        );
+      }
       if (device.type == ApiDeviceType.veepeak &&
           error is BleProfileException) {
         return Err<VerifiedDevice>(
@@ -853,6 +862,9 @@ class SpringBluetoothService implements BluetoothService {
       // `sendRaw` waiting on a `>` prompt that is never coming — and the
       // vehicle tile would read "Connecting" for the rest of the session.
       await obd.connect().timeout(_obdInitTimeout);
+      if (_isDauntless(_advertisedNames[hardwareId])) {
+        await startDauntlessSession(obd);
+      }
       if (stop.requested) return;
       debugPrint('Orion: OBD adapter ready, polling ${channels.length}');
 
@@ -898,19 +910,27 @@ class SpringBluetoothService implements BluetoothService {
   ///
   /// A name and a serial-port service prove nothing: half the modules in a
   /// paddock have both. `ATI` only asks the adapter who it is.
-  Future<void> _confirmAdapter(BleConnection connection) async {
+  ///
+  /// A DauntlessOBD is known by its name and ignores everything until the
+  /// phone is paired with it, so its silence means that instead. It also gets
+  /// longer, because the driver may be reading the phone's pairing prompt.
+  Future<void> _confirmAdapter(BleConnection connection, String name) async {
+    final bool dauntless = _isDauntless(name);
+    final Duration limit = dauntless ? _obdInitTimeout : _adapterReplyTimeout;
     final Elm327Client obd = Elm327Client(
-      _ElmTransport(connection, replyTimeout: _adapterReplyTimeout),
+      _ElmTransport(connection, replyTimeout: limit),
     );
     try {
-      await obd.sendRawCommand('ATI').timeout(_adapterReplyTimeout);
+      await obd.sendRawCommand('ATI').timeout(limit);
     } on Elm327Exception {
       // It refused the command, which only an ELM327 would.
     } on TimeoutException {
       await connection.disconnect();
-      throw BleProfileException(
-        '${connection.deviceId} did not answer an ELM327 command',
-      );
+      final String message =
+          '${connection.deviceId} did not answer an ELM327 command';
+      throw dauntless
+          ? BlePairingRequiredException(message)
+          : BleProfileException(message);
     } catch (_) {
       await connection.disconnect();
       rethrow;
@@ -918,6 +938,9 @@ class SpringBluetoothService implements BluetoothService {
       await obd.dispose();
     }
   }
+
+  static bool _isDauntless(String? advertisedName) =>
+      advertisedName != null && dauntlessSerialFrom(advertisedName) != null;
 
   /// Whether [device] is the peripheral recorded under [hardwareId].
   ///
@@ -930,9 +953,11 @@ class SpringBluetoothService implements BluetoothService {
     ApiDeviceType type,
   ) {
     final String? reported = _deviceReportedId(device.name, type);
-    if (reported != null) return reported == hardwareId;
-    // An adapter publishes nothing unique about itself, so the id the driver
-    // paired is the only safe discriminator.
+    if (reported == hardwareId) return true;
+    // A GPS device is only ever recorded under what it reports. An adapter
+    // usually publishes nothing unique, and a DauntlessOBD paired before the
+    // app knew its serial is recorded under its platform id too.
+    if (reported != null && type.isGps) return false;
     return device.id.toUpperCase() == hardwareId.toUpperCase();
   }
 
@@ -1324,8 +1349,8 @@ class SpringBluetoothService implements BluetoothService {
   ///    at all and is therefore the last resort.
   ///
   /// Only rung 1 is device-specific, so it lives with the device family; a
-  /// RaceBox publishes its serial in the advertised name, while a generic
-  /// ELM327 clone publishes nothing and falls straight through.
+  /// RaceBox or DauntlessOBD publishes its serial in the advertised name, while
+  /// a generic ELM327 clone publishes nothing and falls straight through.
   (String, DeviceIdentitySource) _resolveIdentity(DiscoveredDevice device) {
     final String? reported = _deviceReportedId(device.name, device.type);
     if (reported != null) {
@@ -1365,7 +1390,10 @@ class SpringBluetoothService implements BluetoothService {
             .firstMatch(advertisedName.trim())
             ?.group(1);
         return suffix == null ? null : 'DRAGY-${suffix.toUpperCase()}';
-      case ApiDeviceType.veepeak || ApiDeviceType.unknown:
+      case ApiDeviceType.veepeak:
+        final String? serial = dauntlessSerialFrom(advertisedName);
+        return serial == null ? null : 'DAUNTLESS-$serial';
+      case ApiDeviceType.unknown:
         return null;
     }
   }
