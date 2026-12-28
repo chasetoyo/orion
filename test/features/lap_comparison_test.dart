@@ -26,7 +26,7 @@ void main() {
     for (int i = 0; i < expected.length; i++) {
       expect(comparison.atS[i], closeTo(expected[i], 0.001));
     }
-    expect(comparison.gapMs[2], closeTo(10000, 1));
-    expect(comparison.gapMs.last, closeTo(10000, 1));
+    expect(ghost.gapMsAt(share: 0.5, seconds: 15), closeTo(10000, 1));
+    expect(ghost.gapMsAt(share: 1, seconds: 20), closeTo(10000, 1));
   });
 }

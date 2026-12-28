@@ -565,6 +565,7 @@ class ApiLap {
     required this.lapNumber,
     this.quality = LapQuality.unclassified,
     this.qualityReason,
+    this.invalidReason,
     this.startedAt,
     this.endedAt,
     this.durationMs,
@@ -580,6 +581,9 @@ class ApiLap {
       lapNumber: json.integer('lap_number'),
       quality: LapQuality.fromApi(json.stringOrNull('quality')),
       qualityReason: json.stringOrNull('quality_reason'),
+      invalidReason: LapInvalidReason.fromApi(
+        json.stringOrNull('quality_reason_code'),
+      ),
       startedAt: json.dateTimeOrNull('started_at'),
       endedAt: json.dateTimeOrNull('ended_at'),
       durationMs: json.integerOrNull('duration_ms'),
@@ -601,6 +605,9 @@ class ApiLap {
   /// shown on demand as supporting detail beneath localized copy, never as the
   /// only thing a driver is given to read.
   final String? qualityReason;
+
+  /// The rule behind an invalid [quality], from `quality_reason_code`.
+  final LapInvalidReason? invalidReason;
 
   final DateTime? startedAt;
 

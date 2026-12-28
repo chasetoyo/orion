@@ -288,3 +288,25 @@ enum LapQuality {
     return LapQuality.unclassified;
   }
 }
+
+/// Which rule made a lap [LapQuality.invalid].
+enum LapInvalidReason {
+  tooFewSamples('too_few_samples'),
+  poorGpsAccuracy('poor_gps_accuracy'),
+  lowSampleRate('low_sample_rate'),
+  shortDistance('short_distance'),
+  gpsLostAtLine('gps_lost_at_line');
+
+  const LapInvalidReason(this.apiValue);
+
+  final String apiValue;
+
+  /// Null for a valid lap, a code this build predates, or a Perseus that sends
+  /// none.
+  static LapInvalidReason? fromApi(String? value) {
+    for (final LapInvalidReason reason in LapInvalidReason.values) {
+      if (reason.apiValue == value) return reason;
+    }
+    return null;
+  }
+}

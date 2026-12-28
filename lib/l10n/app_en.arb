@@ -890,6 +890,11 @@
   "lapQualityIncidentBody": "A spin or an off.",
   "lapQualityInvalidBody": "The data on this lap can't be trusted.",
   "lapQualityUnclassifiedBody": "Not judged yet.",
+  "lapInvalidTooFewSamples": "Too few GPS points were recorded on this lap.",
+  "lapInvalidPoorGpsAccuracy": "GPS accuracy was too poor on this lap.",
+  "lapInvalidLowSampleRate": "The recording had gaps too long to trust.",
+  "lapInvalidShortDistance": "It covered too little distance to be a full lap.",
+  "lapInvalidGpsLostAtLine": "GPS dropped out at the start line, so the time is uncertain.",
 
   "analysisNoRacingLine": "Lap comparison isn't available at this track yet. This layout has no racing line, so two laps can't be lined up against each other.",
   "analysisInvalidComparison": "Those two laps can't be compared. They don't cover the same stretch of track.",

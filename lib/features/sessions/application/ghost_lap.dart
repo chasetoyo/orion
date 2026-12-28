@@ -92,7 +92,6 @@ class LapComparison {
   const LapComparison._({
     required this.ghost,
     required this.atS,
-    required this.gapMs,
     required this.dropoutS,
   });
 
@@ -114,10 +113,6 @@ class LapComparison {
     return LapComparison._(
       ghost: ghost,
       atS: <double>[for (final double share in ghost.shares) momentAt(share)],
-      gapMs: <double>[
-        for (int i = 0; i < shares.length; i++)
-          ghost.gapMsAt(share: shares[i], seconds: elapsedS[i]),
-      ],
       dropoutS: dropoutGapS(ghost.elapsedS),
     );
   }
@@ -126,9 +121,6 @@ class LapComparison {
 
   /// When the replayed lap was where each of the ghost's samples is.
   final List<double> atS;
-
-  /// The gap at each of the replayed lap's samples. Negative is ahead.
-  final List<double> gapMs;
 
   /// The longest step between the ghost's samples that is not a dropout.
   final double dropoutS;

@@ -336,6 +336,7 @@ class StoredLap {
     required this.lapNumber,
     this.quality = LapQuality.unclassified,
     this.qualityReason,
+    this.invalidReason,
     this.startedAt,
     this.endedAt,
     this.durationMs,
@@ -348,6 +349,7 @@ class StoredLap {
     lapNumber: lap.lapNumber,
     quality: lap.quality,
     qualityReason: lap.qualityReason,
+    invalidReason: lap.invalidReason,
     startedAt: lap.startedAt?.toUtc(),
     endedAt: lap.endedAt?.toUtc(),
     durationMs: lap.durationMs,
@@ -363,8 +365,11 @@ class StoredLap {
   /// column existed reads as *not yet judged*, which is what it is.
   final LapQuality quality;
 
-  /// The server's English sentence behind [quality], shown on tap.
+  /// The server's English sentence behind [quality]. Never shown.
   final String? qualityReason;
+
+  /// The rule behind an invalid [quality], when the server says.
+  final LapInvalidReason? invalidReason;
 
   final DateTime? startedAt;
 

@@ -23,22 +23,32 @@ abstract final class LapQualityCopy {
         LapQuality.unclassified => strings.lapQualityUnclassified,
       };
 
-  static String body(LapQuality quality, AppStrings strings) =>
-      switch (quality) {
-        LapQuality.clean => strings.lapQualityCleanBody,
-        LapQuality.out => strings.lapQualityOutBody,
-        LapQuality.in_ => strings.lapQualityInBody,
-        LapQuality.traffic => strings.lapQualityTrafficBody,
-        LapQuality.incident => strings.lapQualityIncidentBody,
-        LapQuality.invalid => strings.lapQualityInvalidBody,
-        LapQuality.unclassified => strings.lapQualityUnclassifiedBody,
-      };
+  static String body(
+    LapQuality quality,
+    AppStrings strings, {
+    LapInvalidReason? reason,
+  }) => switch (quality) {
+    LapQuality.clean => strings.lapQualityCleanBody,
+    LapQuality.out => strings.lapQualityOutBody,
+    LapQuality.in_ => strings.lapQualityInBody,
+    LapQuality.traffic => strings.lapQualityTrafficBody,
+    LapQuality.incident => strings.lapQualityIncidentBody,
+    LapQuality.invalid => switch (reason) {
+      LapInvalidReason.tooFewSamples => strings.lapInvalidTooFewSamples,
+      LapInvalidReason.poorGpsAccuracy => strings.lapInvalidPoorGpsAccuracy,
+      LapInvalidReason.lowSampleRate => strings.lapInvalidLowSampleRate,
+      LapInvalidReason.shortDistance => strings.lapInvalidShortDistance,
+      LapInvalidReason.gpsLostAtLine => strings.lapInvalidGpsLostAtLine,
+      null => strings.lapQualityInvalidBody,
+    },
+    LapQuality.unclassified => strings.lapQualityUnclassifiedBody,
+  };
 }
 
 /// Why a lap isn't counted, on tap.
 ///
-/// A sheet rather than a dialog, per the house rule. Short on purpose: the
-/// server's English `quality_reason` is left out.
+/// A sheet rather than a dialog, per the house rule. Worded here from the
+/// reason code: the server's `quality_reason` is English only.
 Future<void> showLapQualitySheet(BuildContext context, StoredLap lap) {
   return showRlSheet<void>(
     context: context,
@@ -47,7 +57,11 @@ Future<void> showLapQualitySheet(BuildContext context, StoredLap lap) {
 
       return RlSheet(
         title: strings.lapQualitySheetTitle(lap.lapNumber),
-        message: LapQualityCopy.body(lap.quality, strings),
+        message: LapQualityCopy.body(
+          lap.quality,
+          strings,
+          reason: lap.invalidReason,
+        ),
         children: const <Widget>[],
       );
     },
