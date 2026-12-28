@@ -3,9 +3,11 @@ name: iOS TestFlight
 # Runs on a self-hosted macOS runner (your Mac), so builds cost no GitHub
 # macOS minutes. Only runs for pushes to main and manual dispatch, never for
 # pull requests, so code from outside the repo never reaches the runner.
+#
+# Paused: merges to main do not build for now. Uncomment `push` to resume.
 on:
-  push:
-    branches: [main]
+  # push:
+  #   branches: [main]
   workflow_dispatch:
 
 permissions:
