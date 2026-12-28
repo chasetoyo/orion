@@ -238,4 +238,37 @@ void main() {
       },
     );
   });
+
+  test('only a DauntlessOBD is sent its own commands, once set up', () async {
+    for (final (String name, bool expected) in <(String, bool)>[
+      ('DauntlessOBD_1A2B3C', true),
+      ('VEEPEAK', false),
+    ]) {
+      final FakeBleConnection connection = FakeBleConnection(
+        deviceId: _adapterId,
+      )..answersAsElm327 = true;
+      final SpringBluetoothService service = SpringBluetoothService(
+        FakeBleBackend(
+          devices: <BleDevice>[
+            BleDevice(id: _adapterId, name: name, rssi: -55),
+          ],
+        )..connections[_adapterId] = connection,
+      );
+      addTearDown(service.dispose);
+
+      await service.obdReadings(_adapterId, _channels).drain<void>();
+
+      final List<String> sent = connection.written
+          .map((List<int> bytes) => String.fromCharCodes(bytes).trim())
+          .toList();
+      expect(
+        sent.where((String c) => c.startsWith('DD')),
+        expected ? <String>['DD LEFAST 1', 'DD ACCEL T 1'] : isEmpty,
+        reason: name,
+      );
+      if (expected) {
+        expect(sent.indexOf('DD LEFAST 1'), greaterThan(sent.indexOf('ATZ')));
+      }
+    }
+  });
 }
