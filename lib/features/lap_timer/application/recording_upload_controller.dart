@@ -13,6 +13,7 @@ import '../../../services/database/database_providers.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/recording_store.dart';
 import '../../tracks/application/driving_line_backfill_controller.dart';
+import 'gear_finder.dart';
 
 /// Everything stored locally that hasn't reached the server, newest first.
 final StreamProvider<List<RecordedSession>> recordingsProvider =
@@ -198,7 +199,7 @@ class RecordingUploadController extends Notifier<bool> {
     final Result<ApiSession> result = await _api.backfill(
       BackfillRequest.fromRecording(
         recording: recording,
-        samples: samples,
+        samples: withGears(samples),
         laps: laps,
         endedAt: DateTime.now().toUtc(),
       ),

@@ -26,7 +26,7 @@ import '../../../core/units/geo_point.dart';
 import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
 import '../../api/models/api_device.dart';
-import '../../obd/engine_power.dart';
+import '../../obd/derived_channels.dart';
 import '../../obd/obd_channel.dart';
 import '../../obd/obd_snapshot.dart';
 import '../bluetooth_service.dart';
@@ -899,7 +899,15 @@ class SpringBluetoothService implements BluetoothService {
         retired.forEach(values.remove);
         skipped.forEach(values.remove);
         yield ObdSnapshot(
-          values: Map<String, double>.unmodifiable(withEnginePower(values)),
+          values: Map<String, double>.unmodifiable(
+            withDerivedChannels(
+              values,
+              torqueExpected: expectsTorque(
+                channels.map((ObdChannel c) => c.name),
+                <String>[...retired, ...skipped],
+              ),
+            ),
+          ),
           at: reading.at,
           retired: retired,
           skipped: skipped,
@@ -1075,6 +1083,10 @@ class SpringBluetoothService implements BluetoothService {
     minInterval: definition.minInterval,
     isStandard: true,
     sharedOnly: definition.sharedOnly,
+    alternatePidHex: switch (definition.alternatePidBytes) {
+      final List<int> bytes => formatPidHex(bytes),
+      null => null,
+    },
   );
 
   static PidDefinition _toDefinition(ObdChannel channel) => PidDefinition(
@@ -1089,6 +1101,10 @@ class SpringBluetoothService implements BluetoothService {
     header: channel.header,
     minInterval: channel.minInterval,
     sharedOnly: channel.sharedOnly,
+    alternatePidBytes: switch (channel.alternatePidHex) {
+      final String hex => parsePidHex(hex),
+      null => null,
+    },
   );
 
   static PositionFix _toPositionFix(GnssReading reading) {

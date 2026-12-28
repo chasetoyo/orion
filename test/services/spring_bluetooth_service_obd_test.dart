@@ -242,8 +242,8 @@ void main() {
         ..elm327Replies = <String, String>{
           'ATDPN': protocol,
           '010C': '41 0C 1A F8',
-          '0149': '41 49 FF',
-          '010C49': '41 0C 1A F8 49 FF',
+          '010D': '41 0D 64',
+          '010C0D': '41 0C 1A F8 0D 64',
         };
       final SpringBluetoothService service = SpringBluetoothService(backend);
       addTearDown(service.dispose);
@@ -252,7 +252,7 @@ void main() {
           .obdReadings(_adapterId, <ObdChannel>[
             ..._channels,
             service.standardObdChannels.singleWhere(
-              (ObdChannel c) => c.pidHex == '49',
+              (ObdChannel c) => c.pidHex == '0D',
             ),
           ])
           .take(8)
@@ -260,14 +260,14 @@ void main() {
 
       expect(snapshots.last.values, <String, double>{
         'Engine RPM': 1726,
-        if (shares) 'Accelerator Pedal (%)': 100,
+        if (shares) 'Vehicle Speed (km/h)': 100,
       });
       expect(snapshots.last.skipped, <String>[
-        if (!shares) 'Accelerator Pedal (%)',
+        if (!shares) 'Vehicle Speed (km/h)',
       ]);
       expect(
         adapter.written.map((List<int> b) => String.fromCharCodes(b).trim()),
-        shares ? contains('010C49') : isNot(contains('0149')),
+        shares ? contains('010C0D') : isNot(contains('010D')),
       );
     }
   });

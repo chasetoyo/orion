@@ -33,6 +33,7 @@ class ObdChannel {
     this.minInterval = Duration.zero,
     this.isStandard = false,
     this.sharedOnly = false,
+    this.alternatePidHex,
   });
 
   factory ObdChannel.fromJson(Map<String, Object?> json) {
@@ -51,6 +52,7 @@ class ObdChannel {
       ),
       isStandard: (json['standard'] as bool?) ?? false,
       sharedOnly: (json['shared_only'] as bool?) ?? false,
+      alternatePidHex: json['alternate_pid'] as String?,
     );
   }
 
@@ -90,6 +92,10 @@ class ObdChannel {
   /// request. Where it cannot, it is left out so it never slows the rest.
   final bool sharedOnly;
 
+  /// Asked for instead when the car refuses [pidHex]: the standard lets a car
+  /// report a few readings under either of two PIDs.
+  final String? alternatePidHex;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
     'unit': unit,
@@ -103,6 +109,7 @@ class ObdChannel {
     'min_interval_ms': minInterval.inMilliseconds,
     'standard': isStandard,
     if (sharedOnly) 'shared_only': true,
+    if (alternatePidHex != null) 'alternate_pid': alternatePidHex,
   };
 
   /// The hex actually sent to the adapter, for the editor to show.
@@ -125,7 +132,8 @@ class ObdChannel {
           other.header == header &&
           other.minInterval == minInterval &&
           other.isStandard == isStandard &&
-          other.sharedOnly == sharedOnly;
+          other.sharedOnly == sharedOnly &&
+          other.alternatePidHex == alternatePidHex;
 
   @override
   int get hashCode => Object.hash(
@@ -141,6 +149,7 @@ class ObdChannel {
     minInterval,
     isStandard,
     sharedOnly,
+    alternatePidHex,
   );
 }
 
