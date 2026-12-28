@@ -32,6 +32,10 @@ dependencies:
   # diagnostics}.
   path_provider: ^2.1.5
 
+  # The platform's file browser, for importing sessions. Confined to
+  # lib/services/files — nothing else imports it.
+  file_selector: ^1.1.0
+
   # Local database. Confined to lib/services/database/drift — nothing else
   # imports it. drift_flutter bundles the native sqlite3 libraries.
   drift: ^2.31.0

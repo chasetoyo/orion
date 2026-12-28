@@ -159,6 +159,19 @@ void main() {
       expect(find.text('1:28.412'), findsOneWidget);
     });
 
+    testWidgets('the plus button opens the import sheet', (
+      WidgetTester tester,
+    ) async {
+      _tall(tester);
+      await tester.pumpWidget(_host());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Import a session'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Choose a file'), findsOneWidget);
+    });
+
     testWidgets('divides itself into a section per month', (
       WidgetTester tester,
     ) async {

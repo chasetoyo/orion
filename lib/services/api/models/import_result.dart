@@ -1,6 +1,37 @@
 import 'api_session.dart';
 import 'json.dart';
 
+/// `ImportTrackResolution.outcome`: where the server filed, or would file, an
+/// imported session.
+enum ImportOutcome {
+  provided('provided'),
+  matched('matched'),
+
+  /// A private layout on a track the catalog has.
+  newLayout('new_layout'),
+
+  /// A private track, drawn from the recording.
+  newTrack('new_track'),
+
+  /// No layout: the recording has no complete lap.
+  none('none'),
+
+  /// A value this app does not know, which must not fail an import that
+  /// already succeeded.
+  unknown('');
+
+  const ImportOutcome(this.apiValue);
+
+  final String apiValue;
+
+  bool get createsTrack => this == newTrack || this == newLayout;
+
+  static ImportOutcome parse(String? value) => values.firstWhere(
+    (ImportOutcome outcome) => outcome.apiValue == value,
+    orElse: () => unknown,
+  );
+}
+
 /// `model.ImportResult` — what `POST /sessions/import` did, or on a dry run
 /// would do.
 class ImportResult {
@@ -39,7 +70,8 @@ class ImportResult {
     );
   }
 
-  /// The file was uploaded before; [session] is the first import.
+  /// The file was uploaded before; [session] is the first import, except on a
+  /// dry run.
   final bool alreadyImported;
   final bool dryRun;
 
@@ -95,6 +127,10 @@ class ImportRecordingSummary {
   final String? sha256;
   final String? speedUnit;
   final String? timeSource;
+
+  /// Whether the file said when it was recorded. Without that the server dates
+  /// the session at the upload.
+  bool get hasDate => timeSource != 'upload';
   final DateTime? startedAt;
   final DateTime? endedAt;
   final double? durationS;
@@ -109,7 +145,7 @@ class ImportRecordingSummary {
 /// `model.ImportTrackResolution` — which track the file was filed under.
 class ImportTrackResolution {
   const ImportTrackResolution({
-    this.outcome,
+    this.outcome = ImportOutcome.unknown,
     this.trackId,
     this.trackName,
     this.trackConfigId,
@@ -121,7 +157,7 @@ class ImportTrackResolution {
 
   factory ImportTrackResolution.fromJson(Map<String, Object?> json) {
     return ImportTrackResolution(
-      outcome: json.stringOrNull('outcome'),
+      outcome: ImportOutcome.parse(json.stringOrNull('outcome')),
       trackId: json.stringOrNull('track_id'),
       trackName: json.stringOrNull('track_name'),
       trackConfigId: json.stringOrNull('track_config_id'),
@@ -132,9 +168,7 @@ class ImportTrackResolution {
     );
   }
 
-  /// Kept as the server's string: the spec lists no enum, and an unknown
-  /// value should not fail an import that already succeeded.
-  final String? outcome;
+  final ImportOutcome outcome;
   final String? trackId;
   final String? trackName;
   final String? trackConfigId;

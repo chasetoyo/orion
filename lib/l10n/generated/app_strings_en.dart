@@ -523,6 +523,84 @@ class AppStringsEn extends AppStrings {
       'Pick a track, connect your adapter and your first session will show up here.';
 
   @override
+  String get sessionsImportAction => 'Import a session';
+
+  @override
+  String get sessionsImportTitle => 'Import a session';
+
+  @override
+  String get sessionsImportBody =>
+      'Bring in a recording from another lap timer. Orion reads VBO files and RaceRender CSV files.';
+
+  @override
+  String get sessionsImportChoose => 'Choose a file';
+
+  @override
+  String get sessionsImportChooseAnother => 'Choose another file';
+
+  @override
+  String get sessionsImportConfirm => 'Import';
+
+  @override
+  String get sessionsImportOpen => 'Open session';
+
+  @override
+  String get sessionsImportTrack => 'Track';
+
+  @override
+  String get sessionsImportTrackNew => 'New track';
+
+  @override
+  String get sessionsImportTrackNone => 'None';
+
+  @override
+  String get sessionsImportLayout => 'Layout';
+
+  @override
+  String get sessionsImportDate => 'Date';
+
+  @override
+  String get sessionsImportDateMissing => 'Not in the file';
+
+  @override
+  String sessionsImportMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get sessionsImportAlready => 'You\'ve already imported this file.';
+
+  @override
+  String get sessionsImportNewTrack =>
+      'We don\'t know this track yet. It will be added to your tracks, visible only to you.';
+
+  @override
+  String get sessionsImportNewLayout =>
+      'This layout is new. It will be added to the track, visible only to you.';
+
+  @override
+  String get sessionsImportNoLaps =>
+      'No complete laps found. This will be saved as a free drive.';
+
+  @override
+  String get sessionsImportTrackName => 'Track name (optional)';
+
+  @override
+  String get sessionsImportLayoutName => 'Layout name (optional)';
+
+  @override
+  String get sessionsImportUnopenable =>
+      'Couldn\'t open that file. Make sure it\'s downloaded, then try again.';
+
+  @override
+  String get sessionsImportTooLarge =>
+      'That file is too big. The limit is 64 MB.';
+
+  @override
+  String get sessionsImportUnreadable =>
+      'Couldn\'t read that file. Export it as VBO or RaceRender CSV and try again.';
+
+  @override
   String get sessionsSearchHint => 'Search track or layout';
 
   @override

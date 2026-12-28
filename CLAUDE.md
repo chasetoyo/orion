@@ -48,6 +48,7 @@ lib/
     location/            LocationService + geolocator implementation
     maps/                MapTileSource + OpenStreetMap, Mapbox satellite
     media/               PhotoPicker + ProfilePhotoStore
+    files/               DocumentPicker: the platform's file browser
     biometrics/          BiometricCredentialStore + Keychain/Keystore
     diagnostics/         AppLog: keeps every `debugPrint` in a shareable file
 
@@ -78,6 +79,7 @@ The app depends on **interfaces**, never on vendors.
   `services/http/http_providers.dart`.
 * `KeyValueStore` wraps preferences the same way, as do `PhotoPicker` and
   `ProfilePhotoStore` (`package:image_picker` only in `services/media/`),
+  `DocumentPicker` (`package:file_selector` only in `services/files/`),
   `TrackStore` (`package:drift` only in `services/database/drift/`) and
   `LocationService` (`package:geolocator` only in `services/location/`).
 * `BiometricCredentialStore` holds the password behind Face ID or a

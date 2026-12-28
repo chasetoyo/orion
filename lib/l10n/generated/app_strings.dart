@@ -1021,6 +1021,144 @@ abstract class AppStrings {
   /// **'Pick a track, connect your adapter and your first session will show up here.'**
   String get sessionsEmptyBody;
 
+  /// No description provided for @sessionsImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a session'**
+  String get sessionsImportAction;
+
+  /// No description provided for @sessionsImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a session'**
+  String get sessionsImportTitle;
+
+  /// No description provided for @sessionsImportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in a recording from another lap timer. Orion reads VBO files and RaceRender CSV files.'**
+  String get sessionsImportBody;
+
+  /// No description provided for @sessionsImportChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get sessionsImportChoose;
+
+  /// No description provided for @sessionsImportChooseAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file'**
+  String get sessionsImportChooseAnother;
+
+  /// No description provided for @sessionsImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get sessionsImportConfirm;
+
+  /// No description provided for @sessionsImportOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open session'**
+  String get sessionsImportOpen;
+
+  /// No description provided for @sessionsImportTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track'**
+  String get sessionsImportTrack;
+
+  /// No description provided for @sessionsImportTrackNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New track'**
+  String get sessionsImportTrackNew;
+
+  /// No description provided for @sessionsImportTrackNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get sessionsImportTrackNone;
+
+  /// No description provided for @sessionsImportLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get sessionsImportLayout;
+
+  /// No description provided for @sessionsImportDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get sessionsImportDate;
+
+  /// No description provided for @sessionsImportDateMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the file'**
+  String get sessionsImportDateMissing;
+
+  /// No description provided for @sessionsImportMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String sessionsImportMinutes(int minutes);
+
+  /// No description provided for @sessionsImportAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve already imported this file.'**
+  String get sessionsImportAlready;
+
+  /// No description provided for @sessionsImportNewTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'We don\'t know this track yet. It will be added to your tracks, visible only to you.'**
+  String get sessionsImportNewTrack;
+
+  /// No description provided for @sessionsImportNewLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'This layout is new. It will be added to the track, visible only to you.'**
+  String get sessionsImportNewLayout;
+
+  /// No description provided for @sessionsImportNoLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'No complete laps found. This will be saved as a free drive.'**
+  String get sessionsImportNoLaps;
+
+  /// No description provided for @sessionsImportTrackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track name (optional)'**
+  String get sessionsImportTrackName;
+
+  /// No description provided for @sessionsImportLayoutName.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout name (optional)'**
+  String get sessionsImportLayoutName;
+
+  /// No description provided for @sessionsImportUnopenable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open that file. Make sure it\'s downloaded, then try again.'**
+  String get sessionsImportUnopenable;
+
+  /// No description provided for @sessionsImportTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is too big. The limit is 64 MB.'**
+  String get sessionsImportTooLarge;
+
+  /// No description provided for @sessionsImportUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read that file. Export it as VBO or RaceRender CSV and try again.'**
+  String get sessionsImportUnreadable;
+
   /// No description provided for @sessionsSearchHint.
   ///
   /// In en, this message translates to:
