@@ -72,12 +72,6 @@ class PlaybackSpeedChip extends StatelessWidget {
 /// Null is all of it. A drive opens on the first: whole, it is too dense to read.
 const List<double?> playbackWindows = <double?>[60, 30, null];
 
-/// The ones shorter than a recording of [totalS] seconds, and all of it.
-List<double?> playbackWindowsFor(double totalS) => <double?>[
-  for (final double? w in playbackWindows)
-    if (w == null || w < totalS) w,
-];
-
 /// The graphs' zoom, cycled by tapping. Nothing on a recording too
 /// short to zoom.
 class PlaybackWindowChip extends StatelessWidget {
@@ -95,7 +89,10 @@ class PlaybackWindowChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final List<double?> offered = playbackWindowsFor(totalS);
+    final List<double?> offered = <double?>[
+      for (final double? w in playbackWindows)
+        if (w == null || w < totalS) w,
+    ];
     if (offered.length < 2) return const SizedBox.shrink();
     // A window longer than the drive already shows all of it.
     final int i = offered.contains(windowS)
@@ -164,6 +161,27 @@ class _TransportChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Swaps the drawn outline for map tiles. Floats in the map card's top
+/// corner, so it reads as a property of the picture rather than of playback.
+class PlaybackMapToggle extends StatelessWidget {
+  const PlaybackMapToggle({
+    required this.onMap,
+    required this.onChanged,
+    super.key,
+  });
+
+  final bool onMap;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => _MapCardToggle(
+    icon: Icons.map_outlined,
+    semanticLabel: context.strings.playbackMapToggle,
+    on: onMap,
+    onChanged: onChanged,
+  );
 }
 
 /// Zooms in on the car and keeps it centred, so the line reads corner by

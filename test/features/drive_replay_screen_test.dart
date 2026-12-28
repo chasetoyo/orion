@@ -336,6 +336,18 @@ void main() {
       expect(span(), closeTo(zoomed, 0.5));
     });
 
+    testWidgets('the map tiles switch off from a button on the map', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(host(driveColumnsJson()));
+      await tester.pumpAndSettle();
+      bool tiles() => tester.widget<RlMap>(find.byType(RlMap)).showTiles;
+      final bool before = tiles();
+      await tester.tap(find.byType(PlaybackMapToggle));
+      await tester.pumpAndSettle();
+      expect(tiles(), !before);
+    });
+
     testWidgets('the graph opens on a minute, pans, and zooms on tap', (
       WidgetTester tester,
     ) async {

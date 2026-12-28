@@ -312,6 +312,16 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       }
     }
 
+    final LapKey? ghostKey = _ghost;
+    final ComparedLap? ghostName = ghostKey == null
+        ? null
+        : watchComparedLap(
+            ref,
+            strings,
+            here: widget.sessionId,
+            other: ghostKey,
+          );
+
     return RlScaffold(
       appBar: RlAppBar(
         title: sessionValue?.trackName ?? strings.sessionsUnknownTrack,
@@ -323,6 +333,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         showTitle: false,
         showBackButton: true,
         actions: <Widget>[
+          ComparePill.header(
+            against: ghostName?.lap,
+            date: ghostName?.date,
+            onTap: _controller == null ? null : _pickGhost,
+          ),
           RlIconButton(
             icon: const RlGlyph(RlGlyphs.sliders, size: 18),
             semanticLabel: strings.playbackDisplayTitle,
@@ -331,12 +346,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 : () => showPlaybackChannelSheet(
                     context: context,
                     available: _available,
-                    zoom: (
-                      windowS: _windowS,
-                      totalS: _lapTime.inMicroseconds / 1e6,
-                      onChanged: (double? windowS) =>
-                          setState(() => _windowS = windowS),
-                    ),
                   ),
           ),
         ],
@@ -359,6 +368,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           lap: lap,
           analysis: analysisAsync.valueOrNull,
           gapDelta: gapDelta,
+          ghostName: ghostName,
         ),
       },
     );
@@ -385,6 +395,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     required StoredLap? lap,
     required LapPlaybackAnalysis? analysis,
     required ApiSessionDelta? gapDelta,
+    required ComparedLap? ghostName,
   }) {
     final AnimationController? controller = _controller;
     if (controller == null) return const SizedBox.shrink();
@@ -401,14 +412,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     // Settled with nothing to draw: the download failed, or it has no line.
     final bool ghostMissing =
         ghostAsync != null && !ghostAsync.isLoading && ghost == null;
-    final ComparedLap? ghostName = ghostKey == null
-        ? null
-        : watchComparedLap(
-            ref,
-            strings,
-            here: widget.sessionId,
-            other: ghostKey,
-          );
     final bool overImagery =
         view.onMap && ref.watch(replayTileSourceProvider).isImagery;
 
@@ -552,9 +555,20 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                         Positioned(
                           top: AppSpacing.sm,
                           right: AppSpacing.sm,
-                          child: PlaybackFollowToggle(
-                            following: following,
-                            onChanged: _setFollowing,
+                          child: Row(
+                            children: <Widget>[
+                              PlaybackFollowToggle(
+                                following: following,
+                                onChanged: _setFollowing,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              PlaybackMapToggle(
+                                onMap: view.onMap,
+                                onChanged: (bool onMap) => ref
+                                    .read(playbackViewProvider.notifier)
+                                    .setOnMap(onMap: onMap),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -597,17 +611,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                                       ).deltaLabel(const LapTime.zero()),
                               ),
                             ),
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: ComparePill(
-                                against: ghostName?.lap,
-                                date: ghostName?.date,
-                                onTap: _pickGhost,
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.sm),
@@ -639,6 +642,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             ),
                           ),
                           const SizedBox(width: AppSpacing.md),
+                          if (selected.isNotEmpty)
+                            PlaybackWindowChip(
+                              windowS: _windowS,
+                              totalS: lapSeconds,
+                              onChanged: (double? windowS) =>
+                                  setState(() => _windowS = windowS),
+                            ),
                           PlaybackSpeedChip(
                             speed: _speed,
                             onChanged: (double speed) => setState(() {
