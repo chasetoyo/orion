@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/date_formatting.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/result/app_failure.dart';
+import '../../../../core/result/result.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/import_result.dart';
+import '../../../../services/files/document_picker.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_notice.dart';
@@ -16,15 +20,30 @@ import '../../application/session_import_controller.dart';
 
 /// Imports a session from a file. Returns its id, or null when the driver
 /// backed out.
-Future<String?> showSessionImportSheet(BuildContext context) {
+///
+/// [shared] is a file another app handed over, checked straight away. When the
+/// sheet is already open it takes the file itself, and this returns null.
+Future<String?> showSessionImportSheet(
+  BuildContext context, {
+  Result<PickedDocument?>? shared,
+}) async {
+  final _SessionImportSheetState? open = _openSheet;
+  if (open != null && shared != null) {
+    open._receive(shared);
+    return null;
+  }
   return showRlSheet<String>(
     context: context,
-    builder: (BuildContext _) => const _SessionImportSheet(),
+    builder: (BuildContext _) => _SessionImportSheet(shared: shared),
   );
 }
 
+_SessionImportSheetState? _openSheet;
+
 class _SessionImportSheet extends ConsumerStatefulWidget {
-  const _SessionImportSheet();
+  const _SessionImportSheet({this.shared});
+
+  final Result<PickedDocument?>? shared;
 
   @override
   ConsumerState<_SessionImportSheet> createState() =>
@@ -39,9 +58,31 @@ class _SessionImportSheetState extends ConsumerState<_SessionImportSheet> {
       ref.read(sessionImportControllerProvider.notifier);
 
   @override
+  void initState() {
+    super.initState();
+    _openSheet = this;
+    final Result<PickedDocument?>? shared = widget.shared;
+    if (shared == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _receive(shared);
+    });
+  }
+
+  @override
   void dispose() {
+    _leave();
     _name.dispose();
     super.dispose();
+  }
+
+  /// A sheet on its way out can't take a file: it would close with it.
+  void _leave() {
+    if (_openSheet == this) _openSheet = null;
+  }
+
+  void _receive(Result<PickedDocument?> shared) {
+    _name.clear();
+    unawaited(_controller.open(shared));
   }
 
   Future<void> _choose() async {
@@ -52,7 +93,9 @@ class _SessionImportSheetState extends ConsumerState<_SessionImportSheet> {
   Future<void> _import() async {
     final NavigatorState navigator = Navigator.of(context);
     final String? id = await _controller.import(name: _name.text);
-    if (id != null && mounted) navigator.pop(id);
+    if (id == null || !mounted) return;
+    _leave();
+    navigator.pop(id);
   }
 
   @override

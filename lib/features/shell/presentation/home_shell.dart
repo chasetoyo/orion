@@ -11,6 +11,7 @@ import '../../lap_timer/presentation/lap_timer_screen.dart';
 import '../../profile/application/profile_providers.dart';
 import '../../sessions/application/session_auto_sync.dart';
 import '../../sessions/presentation/sessions_screen.dart';
+import '../../sessions/presentation/widgets/shared_recording_listener.dart';
 import '../../tracks/presentation/tracks_screen.dart';
 import '../application/upload_scheduler.dart';
 import '../shell_tab.dart';
@@ -60,41 +61,44 @@ class HomeShell extends ConsumerWidget {
         onError: (Object _, StackTrace _) {},
       );
 
-    return RlScaffold(
-      // No title bar: each tab sets its own large heading, with the initials
-      // that open this drawer beside it.
-      drawer: const AppDrawer(),
-      floatBottomBar: true,
-      bottomBar: RlTabBar(
-        currentIndex: current.index,
-        items: <RlTabItem>[
-          for (final ShellTab tab in ShellTab.values)
-            RlTabItem(label: tab.title(strings), glyph: tab.glyph),
-        ],
-        onSelected: (int index) =>
-            ref.read(shellTabProvider.notifier).select(ShellTab.values[index]),
-      ),
-      // Order matches ShellTab's declaration order — the enum's index selects
-      // both the tab and the body.
-      // The tabs' headers have no inset of their own, and the bottom is left
-      // to the floating tab bar, so only the status bar and notch are cleared.
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(
-          index: current.index,
-          children: <Widget>[
+    return SharedRecordingListener(
+      child: RlScaffold(
+        // No title bar: each tab sets its own large heading, with the initials
+        // that open this drawer beside it.
+        drawer: const AppDrawer(),
+        floatBottomBar: true,
+        bottomBar: RlTabBar(
+          currentIndex: current.index,
+          items: <RlTabItem>[
             for (final ShellTab tab in ShellTab.values)
-              // The screens' vertical scroll views adopt this by default, which
-              // is how a re-tap on the tab reaches them.
-              PrimaryScrollController(
-                controller: ref.watch(shellTabScrollProvider(tab)),
-                child: switch (tab) {
-                  ShellTab.sessions => const SessionsScreen(),
-                  ShellTab.lapTimer => const LapTimerScreen(),
-                  ShellTab.tracks => const TracksScreen(),
-                },
-              ),
+              RlTabItem(label: tab.title(strings), glyph: tab.glyph),
           ],
+          onSelected: (int index) => ref
+              .read(shellTabProvider.notifier)
+              .select(ShellTab.values[index]),
+        ),
+        // Order matches ShellTab's declaration order — the enum's index selects
+        // both the tab and the body.
+        // The tabs' headers have no inset of their own, and the bottom is left
+        // to the floating tab bar, so only the status bar and notch are cleared.
+        body: SafeArea(
+          bottom: false,
+          child: IndexedStack(
+            index: current.index,
+            children: <Widget>[
+              for (final ShellTab tab in ShellTab.values)
+                // The screens' vertical scroll views adopt this by default, which
+                // is how a re-tap on the tab reaches them.
+                PrimaryScrollController(
+                  controller: ref.watch(shellTabScrollProvider(tab)),
+                  child: switch (tab) {
+                    ShellTab.sessions => const SessionsScreen(),
+                    ShellTab.lapTimer => const LapTimerScreen(),
+                    ShellTab.tracks => const TracksScreen(),
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );

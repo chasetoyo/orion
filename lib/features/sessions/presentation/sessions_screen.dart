@@ -32,10 +32,10 @@ import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
 import '../application/session_sync_controller.dart';
 import '../application/sessions_providers.dart';
+import 'session_import_flow.dart';
 import 'session_summary_screen.dart';
 import 'widgets/pending_session_sheet.dart';
 import 'widgets/session_filter_sheet.dart';
-import 'widgets/session_import_sheet.dart';
 import 'widgets/session_row.dart';
 
 /// The session history.
@@ -62,13 +62,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
       if (!mounted) return;
       unawaited(ref.read(sessionSyncControllerProvider.notifier).sync());
     });
-  }
-
-  Future<void> _import() async {
-    final NavigatorState navigator = Navigator.of(context);
-    final String? id = await showSessionImportSheet(context);
-    if (id == null || !mounted) return;
-    await navigator.push(SessionSummaryScreen.route(id));
   }
 
   Future<void> _confirmRemove(SessionListing listing) async {
@@ -111,7 +104,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
         trailing: RlIconButton(
           icon: RlGlyph(RlGlyphs.plus, color: context.palette.ink),
           semanticLabel: strings.sessionsImportAction,
-          onPressed: _import,
+          onPressed: () => unawaited(importSession(context)),
         ),
       ),
       headerHeight: 72,

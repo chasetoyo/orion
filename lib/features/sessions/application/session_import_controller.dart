@@ -86,6 +86,11 @@ class SessionImportController extends AutoDisposeNotifier<SessionImportState> {
         .read(documentPickerProvider)
         .pick(maxBytes: SessionsApi.maxImportBytes);
     if (_disposed) return;
+    await open(picked);
+  }
+
+  /// Checks a file, in place of whichever one was there. Null changes nothing.
+  Future<void> open(Result<PickedDocument?> picked) async {
     switch (picked) {
       case Err<PickedDocument?>(:final AppFailure failure):
         _document = null;
@@ -93,6 +98,7 @@ class SessionImportController extends AutoDisposeNotifier<SessionImportState> {
       case Ok<PickedDocument?>(value: final PickedDocument? document):
         if (document == null) return;
         _document = document;
+        state = const SessionImportState();
         await check();
     }
   }
@@ -108,7 +114,8 @@ class SessionImportController extends AutoDisposeNotifier<SessionImportState> {
     final Result<ImportResult> result = await ref
         .read(sessionsApiProvider)
         .importFile(document.bytes, fileName: document.name, dryRun: true);
-    if (_disposed) return;
+    // A shared file can replace this one while the server is reading it.
+    if (_disposed || !identical(document, _document)) return;
     state = switch (result) {
       Err<ImportResult>(:final AppFailure failure) => SessionImportState(
         fileName: document.name,
@@ -141,47 +148,55 @@ class SessionImportController extends AutoDisposeNotifier<SessionImportState> {
     final TrackSyncController tracks = ref.read(
       trackSyncControllerProvider.notifier,
     );
+    final StateController<bool> running = ref.read(
+      sessionImportRunningProvider.notifier,
+    );
 
     state = SessionImportState(
       step: SessionImportStep.importing,
       fileName: document.name,
       preview: preview,
     );
-    final ImportOutcome outcome = preview.track.outcome;
-    final String? given = name.trim().isEmpty ? null : name.trim();
-    final Result<ImportResult> result = await ref
-        .read(sessionsApiProvider)
-        .importFile(
-          document.bytes,
-          fileName: document.name,
-          trackName: outcome == ImportOutcome.newTrack ? given : null,
-          layoutName: outcome == ImportOutcome.newLayout ? given : null,
-          // With no laps to time, a circuit session would open to nothing. A
-          // free drive shows its route and graphs.
-          sessionType: outcome == ImportOutcome.none
-              ? SessionType.freeDrive
-              : null,
-        );
+    running.state = true;
+    try {
+      final ImportOutcome outcome = preview.track.outcome;
+      final String? given = name.trim().isEmpty ? null : name.trim();
+      final Result<ImportResult> result = await ref
+          .read(sessionsApiProvider)
+          .importFile(
+            document.bytes,
+            fileName: document.name,
+            trackName: outcome == ImportOutcome.newTrack ? given : null,
+            layoutName: outcome == ImportOutcome.newLayout ? given : null,
+            // With no laps to time, a circuit session would open to nothing. A
+            // free drive shows its route and graphs.
+            sessionType: outcome == ImportOutcome.none
+                ? SessionType.freeDrive
+                : null,
+          );
 
-    switch (result) {
-      case Ok<ImportResult>(
-        value: ImportResult(
-          session: final ApiSession session?,
-          :final ImportTrackResolution track,
-        ),
-      ):
-        // Written straight away so the summary has a session to open; the syncs
-        // bring the rest.
-        await store.applyChanges(<ApiSession>[session], const <String>[]);
-        unawaited(sessions.sync());
-        if (track.outcome.createsTrack) unawaited(tracks.sync());
-        return session.id;
-      case Ok<ImportResult>():
-        _fail(document, preview, const UnknownFailure());
-      case Err<ImportResult>(:final AppFailure failure):
-        _fail(document, preview, failure);
+      switch (result) {
+        case Ok<ImportResult>(
+          value: ImportResult(
+            session: final ApiSession session?,
+            :final ImportTrackResolution track,
+          ),
+        ):
+          // Written straight away so the summary has a session to open; the syncs
+          // bring the rest.
+          await store.applyChanges(<ApiSession>[session], const <String>[]);
+          unawaited(sessions.sync());
+          if (track.outcome.createsTrack) unawaited(tracks.sync());
+          return session.id;
+        case Ok<ImportResult>():
+          _fail(document, preview, const UnknownFailure());
+        case Err<ImportResult>(:final AppFailure failure):
+          _fail(document, preview, failure);
+      }
+      return null;
+    } finally {
+      running.state = false;
     }
-    return null;
   }
 
   void _fail(
@@ -205,3 +220,12 @@ sessionImportControllerProvider =
       SessionImportController.new,
       name: 'sessionImport',
     );
+
+/// Whether an import is going up. A file shared meanwhile waits its turn.
+///
+/// Apart from the controller, which only lives as long as the sheet: an import
+/// outlasts a sheet that was dismissed.
+final StateProvider<bool> sessionImportRunningProvider = StateProvider<bool>(
+  (Ref ref) => false,
+  name: 'sessionImportRunning',
+);

@@ -204,7 +204,7 @@
 
   "sessionsImportAction": "Import a session",
   "sessionsImportTitle": "Import a session",
-  "sessionsImportBody": "Bring in a recording from another lap timer.",
+  "sessionsImportBody": "Bring in a recording from another lap timer. You can also share one to Orion from another app.",
   "sessionsImportChoose": "Choose a file",
   "sessionsImportChooseAnother": "Choose another file",
   "sessionsImportConfirm": "Import",

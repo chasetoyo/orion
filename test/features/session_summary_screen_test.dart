@@ -362,6 +362,28 @@ void main() {
     expect(find.byType(RlScoreBar), findsNothing);
   });
 
+  testWidgets('scoring in progress sits midway between heading and bottom', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(393, 852)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(top: 59, bottom: 34);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    final Finder state = find.byType(RlEmptyState);
+    final Rect content = tester.getRect(
+      find.descendant(of: state, matching: find.byType(Column)).first,
+    );
+    final double heading = tester.getRect(find.text('Club')).bottom;
+    expect(
+      content.top - heading,
+      moreOrLessEquals(852 - 34 - content.bottom, epsilon: 1),
+    );
+  });
+
   testWidgets('a session the server gave up on stops saying to check back', (
     WidgetTester tester,
   ) async {
@@ -459,7 +481,7 @@ void main() {
     final Offset moreAt = tester.getCenter(more);
     final double paceAt = tester.getTopLeft(find.text('Pace')).dy;
 
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('Pace')).dy, lessThan(paceAt));
     expect(tester.getCenter(back), backAt);
