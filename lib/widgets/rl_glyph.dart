@@ -201,12 +201,6 @@ enum RlGlyphs {
     _PathPart('M11 12l9-9'),
     _PathPart('M16 7l3 3'),
   ]),
-  plug(<_Part>[
-    _PathPart('M9 2v6'),
-    _PathPart('M15 2v6'),
-    _PathPart('M6 8h12v3a6 6 0 01-12 0z'),
-    _PathPart('M12 17v5'),
-  ]),
   play(<_Part>[
     _PathPart(
       'M7 4.5v15a1 1 0 001.5.86l12-7.5a1 1 0 000-1.72l-12-7.5A1 1 0 007 4.5z',

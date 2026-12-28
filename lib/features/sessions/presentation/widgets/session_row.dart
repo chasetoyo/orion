@@ -316,7 +316,7 @@ class _Trailing extends StatelessWidget {
 
 /// Where a free drive went, in the slot a circuit's outline has.
 ///
-/// Empty while the route loads, then a compass if there is none to draw: the
+/// Empty while the route loads, then a car if there is none to draw: the
 /// not-driven-yet ring would be wrong for a drive that happened.
 class _DriveMark extends ConsumerWidget {
   const _DriveMark({required this.sessionId});

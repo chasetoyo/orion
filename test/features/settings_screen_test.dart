@@ -62,24 +62,22 @@ Widget _host() {
 }
 
 void main() {
-  testWidgets('lists the four groups and nothing configurable', (
+  testWidgets('lists the three groups and nothing configurable', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    for (final String label in <String>[
-      'Appearance',
-      'Devices',
-      'Account',
-      'About',
-    ]) {
+    for (final String label in <String>['Appearance', 'Account', 'About']) {
       expect(find.text(label), findsOneWidget);
     }
 
     // The design gives each row a one-line blurb under its name.
     expect(find.text('Theme and units'), findsOneWidget);
     expect(find.text('Version and legal'), findsOneWidget);
+
+    // Devices are the menu's.
+    expect(find.text('Devices'), findsNothing);
 
     // The settings themselves live a level down — none of them are reachable
     // from the index.

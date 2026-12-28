@@ -17,11 +17,11 @@ extension SessionTypeDisplay on SessionType {
   };
 
   IconData get icon => switch (this) {
-    // A closed loop, a gradient, an open road and a light tree — each one the
-    // shape of the discipline rather than a badge that has to be learned.
+    // A flag, a gradient, a plain car and a bolt — each one read at a glance
+    // rather than a badge that has to be learned.
     SessionType.circuit => Icons.flag_outlined,
     SessionType.hillClimb => Icons.terrain_outlined,
-    SessionType.freeDrive => Icons.explore_outlined,
+    SessionType.freeDrive => Icons.directions_car_outlined,
     SessionType.drag => Icons.bolt_outlined,
   };
 }

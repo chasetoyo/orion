@@ -247,6 +247,9 @@ class AppStringsEn extends AppStrings {
   String get menuProfile => 'Profile';
 
   @override
+  String get menuDevices => 'Devices';
+
+  @override
   String get menuSettings => 'Settings';
 
   @override
@@ -2479,12 +2482,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get settingsAboutSubtitle => 'Version and legal';
-
-  @override
-  String get settingsDevices => 'Devices';
-
-  @override
-  String get settingsDevicesSubtitle => 'GPS and OBD-II';
 
   @override
   String get settingsUnitsImperialName => 'Imperial';

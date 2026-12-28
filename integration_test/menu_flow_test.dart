@@ -126,7 +126,12 @@ void main() {
 
     expect(find.text('Chase Toyo'), findsOneWidget);
     expect(find.textContaining('chase@example.com'), findsNothing);
-    for (final String label in <String>['Profile', 'Settings', 'Sign out']) {
+    for (final String label in <String>[
+      'Profile',
+      'Devices',
+      'Settings',
+      'Sign out',
+    ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     for (final String label in <String>['GPS', 'OBD-II', 'Leaderboard']) {
@@ -156,47 +161,16 @@ void main() {
     expect(find.byType(HomeShell), findsOneWidget);
   });
 
-  testWidgets('settings pages open, change what they say, and come back', (
+  testWidgets('devices opens the GPS and OBD hub and goes back to the tab', (
     WidgetTester tester,
   ) async {
     await launch(tester);
     await openDrawer(tester);
-    await tester.tap(find.text('Settings'));
-    await shot(tester, 'menu_03_settings');
-
-    expect(find.byType(SettingsScreen), findsOneWidget);
-    for (final String label in <String>[
-      'Appearance',
-      'Devices',
-      'Account',
-      'About',
-    ]) {
-      expect(find.text(label), findsOneWidget, reason: label);
-    }
-    // The driver lives in the menu, not on this page.
-    expect(find.text('@chasetoyo'), findsNothing);
-
-    // Appearance: a choice moves the tick and survives leaving the page.
-    await tester.tap(find.text('Appearance'));
-    await shot(tester, 'menu_04_appearance');
-    expect(find.byType(AppearanceSettingsScreen), findsOneWidget);
-    await tester.tap(find.text('Metric'));
-    await tester.pumpAndSettle();
-    await back(tester);
-    await tester.tap(find.text('Appearance'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dark'));
-    await shot(tester, 'menu_05_appearance_dark');
-    await tester.tap(find.text('Match system'));
-    await tester.pumpAndSettle();
-    await back(tester);
-
-    // Recording leads to the GPS and OBD hub.
     // Its link dots pulse for as long as they are on screen, so this page
     // never settles: advance by time instead.
     await tester.tap(find.text('Devices'));
     await tester.pump(const Duration(milliseconds: 600));
-    await binding.takeScreenshot('menu_06_recording');
+    await binding.takeScreenshot('menu_06_devices');
     expect(find.byType(DevicesSettingsScreen), findsOneWidget);
 
     // Each device page opens on its own and comes back to the hub.
@@ -218,6 +192,38 @@ void main() {
     await tester.tap(find.byType(RlIconButton).first);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
+    expect(find.byType(HomeShell), findsOneWidget);
+  });
+
+  testWidgets('settings pages open, change what they say, and come back', (
+    WidgetTester tester,
+  ) async {
+    await launch(tester);
+    await openDrawer(tester);
+    await tester.tap(find.text('Settings'));
+    await shot(tester, 'menu_03_settings');
+
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    for (final String label in <String>['Appearance', 'Account', 'About']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    // The driver lives in the menu, not on this page.
+    expect(find.text('@chasetoyo'), findsNothing);
+
+    // Appearance: a choice moves the tick and survives leaving the page.
+    await tester.tap(find.text('Appearance'));
+    await shot(tester, 'menu_04_appearance');
+    expect(find.byType(AppearanceSettingsScreen), findsOneWidget);
+    await tester.tap(find.text('Metric'));
+    await tester.pumpAndSettle();
+    await back(tester);
+    await tester.tap(find.text('Appearance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark'));
+    await shot(tester, 'menu_05_appearance_dark');
+    await tester.tap(find.text('Match system'));
+    await tester.pumpAndSettle();
+    await back(tester);
 
     // About: the build, and links that leave the app.
     await tester.tap(find.text('About'));

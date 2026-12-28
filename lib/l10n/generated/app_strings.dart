@@ -523,6 +523,12 @@ abstract class AppStrings {
   /// **'Profile'**
   String get menuProfile;
 
+  /// No description provided for @menuDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get menuDevices;
+
   /// No description provided for @menuSettings.
   ///
   /// In en, this message translates to:
@@ -4440,18 +4446,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Version and legal'**
   String get settingsAboutSubtitle;
-
-  /// No description provided for @settingsDevices.
-  ///
-  /// In en, this message translates to:
-  /// **'Devices'**
-  String get settingsDevices;
-
-  /// No description provided for @settingsDevicesSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'GPS and OBD-II'**
-  String get settingsDevicesSubtitle;
 
   /// No description provided for @settingsUnitsImperialName.
   ///
