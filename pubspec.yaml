@@ -101,11 +101,6 @@ dependencies:
   material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
 
-  # Sign-in credentials behind Face ID or a fingerprint. Both confined to
-  # lib/services/biometrics; nothing else imports them.
-  flutter_secure_storage: ^11.2.0
-  local_auth: ^3.0.4
-
 dev_dependencies:
   flutter_test:
     sdk: flutter

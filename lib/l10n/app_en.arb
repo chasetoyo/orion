@@ -25,13 +25,6 @@
   "authConfirmPasswordLabel": "Confirm password",
 
   "authSignInAction": "Sign in",
-  "authBiometricSignInAction": "Sign in with {method}",
-  "@authBiometricSignInAction": {
-    "placeholders": { "method": { "type": "String" } }
-  },
-  "biometricFaceId": "Face ID",
-  "biometricTouchId": "Touch ID",
-  "biometricAndroid": "biometrics",
   "authSignUpAction": "Create account",
   "authResetAction": "Send reset link",
   "authSignOutAction": "Sign out",
@@ -86,9 +79,6 @@
   "errorUserDisabled": "This account has been disabled.",
   "errorTooManyRequests": "Too many attempts. Wait a moment and try again.",
   "errorRequiresRecentLogin": "For your security, sign out and back in, then try again.",
-  "errorBiometricCanceled": "The scan was canceled. Try again.",
-  "errorBiometricUnavailable": "That didn't work. Check biometrics in your phone's settings.",
-  "errorBiometricStale": "Your saved password no longer works. Sign in with your password.",
   "errorAuthConfigMissing": "Auth isn't configured yet. Fill in the Firebase placeholders.",
   "errorBluetoothPermission": "Orion needs Bluetooth access to find your device.",
   "errorBluetoothOff": "Bluetooth is switched off. Turn it on to continue.",
@@ -621,8 +611,6 @@
   "@settingsChangePasswordSentBody": {
     "placeholders": { "email": { "type": "String" } }
   },
-  "settingsBiometricSheetBody": "Enter your password to save it on this phone.",
-  "settingsBiometricConfirm": "Turn on",
   "settingsDeleteAccount": "Delete account",
   "settingsDeleteAccountSheetTitle": "Delete your account?",
   "settingsDeleteAccountSheetBody": "This permanently removes your account.",
