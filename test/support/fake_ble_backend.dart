@@ -51,6 +51,9 @@ class FakeBleConnection implements BleConnection {
   /// its natural completion inside a test.
   bool answersAsElm327 = false;
 
+  /// Replies to particular commands, ahead of [answersAsElm327]'s own.
+  Map<String, String> elm327Replies = const <String, String>{};
+
   /// How many writes get an answer before the adapter goes quiet, or null for
   /// all of them.
   int? answersBeforeSilence;
@@ -62,9 +65,9 @@ class FakeBleConnection implements BleConnection {
     if (written.length > (answersBeforeSilence ?? written.length)) return;
 
     final String command = String.fromCharCodes(bytes).trim();
-    final String reply = command.toUpperCase().startsWith('AT')
-        ? 'OK'
-        : 'NO DATA';
+    final String reply =
+        elm327Replies[command] ??
+        (command.toUpperCase().startsWith('AT') ? 'OK' : 'NO DATA');
     // On its own turn, never inside the write: a device that answered
     // synchronously would let the poller's loop spin on the microtask queue
     // without a timer ever firing, which is the starvation `PidPoller`'s own

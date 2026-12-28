@@ -263,6 +263,20 @@ void main() {
       expect(altitude.unitFor(UnitSystem.metric), 'm');
     });
 
+    test('a preset plots the throttle over the accelerator pedal', () {
+      final List<PlaybackChannel> plotted = PlaybackPreset.all
+          .firstWhere((PlaybackPreset p) => p.id == PlaybackPreset.powerId)
+          .resolve(const <PlaybackChannel>[
+            PlaybackChannel.engine('Accelerator Pedal (%)'),
+            PlaybackChannel.engine('Engine RPM'),
+            PlaybackChannel.engine('Throttle (%)'),
+          ]);
+      expect(plotted, const <PlaybackChannel>[
+        PlaybackChannel.engine('Engine RPM'),
+        PlaybackChannel.engine('Throttle (%)'),
+      ]);
+    });
+
     test('other channels pass through', () {
       const PlaybackChannel engine = PlaybackChannel.engine('RPM');
       expect(engine.displayValue(3000, UnitSystem.metric), 3000);

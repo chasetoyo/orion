@@ -232,6 +232,46 @@ void main() {
     );
   });
 
+  test('an extra shares a request on CAN and is left out elsewhere', () async {
+    for (final (String protocol, bool shares) in <(String, bool)>[
+      ('A6', true),
+      ('A3', false),
+    ]) {
+      final FakeBleBackend backend = _backendWithAdapter();
+      final FakeBleConnection adapter = backend.connections[_adapterId]!
+        ..elm327Replies = <String, String>{
+          'ATDPN': protocol,
+          '010C': '41 0C 1A F8',
+          '0149': '41 49 FF',
+          '010C49': '41 0C 1A F8 49 FF',
+        };
+      final SpringBluetoothService service = SpringBluetoothService(backend);
+      addTearDown(service.dispose);
+
+      final List<ObdSnapshot> snapshots = await service
+          .obdReadings(_adapterId, <ObdChannel>[
+            ..._channels,
+            service.standardObdChannels.singleWhere(
+              (ObdChannel c) => c.pidHex == '49',
+            ),
+          ])
+          .take(8)
+          .toList();
+
+      expect(snapshots.last.values, <String, double>{
+        'Engine RPM': 1726,
+        if (shares) 'Accelerator Pedal (%)': 100,
+      });
+      expect(snapshots.last.skipped, <String>[
+        if (!shares) 'Accelerator Pedal (%)',
+      ]);
+      expect(
+        adapter.written.map((List<int> b) => String.fromCharCodes(b).trim()),
+        shares ? contains('010C49') : isNot(contains('0149')),
+      );
+    }
+  });
+
   test('only a DauntlessOBD is sent its own commands, once set up', () async {
     for (final (String name, bool expected) in <(String, bool)>[
       ('DauntlessOBD_1A2B3C', true),

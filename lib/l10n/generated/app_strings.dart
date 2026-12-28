@@ -3229,6 +3229,12 @@ abstract class AppStrings {
   /// **'No answer'**
   String get obdChannelsRetired;
 
+  /// No description provided for @obdChannelsSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Adapter too slow'**
+  String get obdChannelsSkipped;
+
   /// No description provided for @obdChannelDetail.
   ///
   /// In en, this message translates to:

@@ -268,8 +268,19 @@ class PlaybackPreset {
   /// first. Empty when the lap cannot answer the question, which includes
   /// having only one of the signals: a preset is a comparison.
   List<PlaybackChannel> resolve(List<PlaybackChannel> available) {
-    PlaybackChannel? find(PlaybackSignal signal) =>
-        available.where(signal.matches).firstOrNull;
+    // A lap can hold both a throttle and an accelerator pedal; the one that
+    // carries the signal's own name wins.
+    PlaybackChannel? find(PlaybackSignal signal) {
+      final Iterable<PlaybackChannel> matching = available.where(
+        signal.matches,
+      );
+      return matching
+              .where(
+                (PlaybackChannel c) => c.id.toLowerCase().contains(signal.name),
+              )
+              .firstOrNull ??
+          matching.firstOrNull;
+    }
 
     if (needs.any((PlaybackSignal s) => find(s) == null)) {
       return const <PlaybackChannel>[];

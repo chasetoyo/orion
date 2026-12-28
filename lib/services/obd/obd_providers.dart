@@ -20,6 +20,10 @@ const String pairedObdAdapterKey = 'devices.obdAdapterHardwareId';
 /// Where the chosen channel list is stored, as a JSON array.
 const String obdChannelsKey = 'obd.channels';
 
+/// Present once the driver has saved a list in a version that offers the
+/// [ObdChannel.sharedOnly] channels, so one missing from it was turned off.
+const String obdExtrasOfferedKey = 'obd.extrasOffered';
+
 /// Where channels the car refused are remembered, as a JSON array of names.
 ///
 /// Written at the end of a session rather than held in memory, because that is
@@ -78,6 +82,7 @@ Future<void> saveObdChannels(
       for (final ObdChannel channel in channels) channel.toJson(),
     ]),
   );
+  await store.setString(obdExtrasOfferedKey, 'true');
 }
 
 /// The adapter a session will poll, or null when there is none.
@@ -97,9 +102,8 @@ final Provider<List<ObdChannel>> obdChannelsProvider =
     Provider<List<ObdChannel>>((Ref ref) {
       final BluetoothService bluetooth = ref.watch(bluetoothServiceProvider);
       final List<ObdChannel> catalogue = bluetooth.standardObdChannels;
-      final String? stored = ref
-          .watch(keyValueStoreProvider)
-          .getString(obdChannelsKey);
+      final KeyValueStore store = ref.watch(keyValueStoreProvider);
+      final String? stored = store.getString(obdChannelsKey);
       if (stored == null) return defaultObdChannels(catalogue);
 
       final List<ObdChannel>? decoded = decodeObdChannels(stored);
@@ -107,11 +111,15 @@ final Provider<List<ObdChannel>> obdChannelsProvider =
       // than recording nothing. There is no honest way to guess what the driver
       // meant, and silence is the worst answer.
       if (decoded == null) return defaultObdChannels(catalogue);
-      return refreshBuiltInChannels(decoded, <ObdChannel>[
-        ...catalogue,
-        for (final ObdChannelGroup group in bluetooth.vehicleObdChannels)
-          ...group.channels,
-      ]);
+      final List<ObdChannel> channels =
+          refreshBuiltInChannels(decoded, <ObdChannel>[
+            ...catalogue,
+            for (final ObdChannelGroup group in bluetooth.vehicleObdChannels)
+              ...group.channels,
+          ]);
+      return store.getString(obdExtrasOfferedKey) == null
+          ? withNewExtras(channels, catalogue)
+          : channels;
     }, name: 'obdChannels');
 
 /// Takes built-in channels from [offered] rather than from storage.
@@ -130,6 +138,24 @@ List<ObdChannel> refreshBuiltInChannels(
   return <ObdChannel>[
     for (final ObdChannel channel in stored)
       if (!channel.isStandard) channel else ?byName[channel.name],
+  ];
+}
+
+/// Adds the [ObdChannel.sharedOnly] channels to a list saved before they
+/// existed. They ride along in requests the standard channels already make,
+/// so a list without any of those is left as it is.
+List<ObdChannel> withNewExtras(
+  List<ObdChannel> saved,
+  List<ObdChannel> catalogue,
+) {
+  if (!saved.any((ObdChannel c) => c.isStandard)) return saved;
+  final Set<String> names = <String>{
+    for (final ObdChannel channel in saved) channel.name,
+  };
+  return <ObdChannel>[
+    ...saved,
+    for (final ObdChannel channel in catalogue)
+      if (channel.sharedOnly && !names.contains(channel.name)) channel,
   ];
 }
 

@@ -765,6 +765,7 @@
   "obdChannelsAdd": "Add a channel",
   "obdChannelsEmptyBody": "Pick at least one channel and your next session will log it alongside your laps.",
   "obdChannelsRetired": "No answer",
+  "obdChannelsSkipped": "Adapter too slow",
   "obdChannelDetail": "{request} · {unit}",
   "@obdChannelDetail": {
     "placeholders": {

@@ -13,6 +13,7 @@ class ObdSnapshot {
     required this.values,
     required this.at,
     this.retired = const <String>[],
+    this.skipped = const <String>[],
   });
 
   /// Channel name to value. Keys are [ObdChannel.name], which is also the
@@ -28,13 +29,18 @@ class ObdSnapshot {
   /// wondering why a column is empty.
   final List<String> retired;
 
+  /// Channels left out because this adapter or car answers only one channel
+  /// per request. See [ObdChannel.sharedOnly].
+  final List<String> skipped;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ObdSnapshot &&
           other.at == at &&
           mapEquals(other.values, values) &&
-          listEquals(other.retired, retired);
+          listEquals(other.retired, retired) &&
+          listEquals(other.skipped, skipped);
 
   @override
   int get hashCode => Object.hash(
