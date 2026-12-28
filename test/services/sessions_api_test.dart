@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
@@ -11,39 +13,63 @@ import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
 void main() {
-  group('SessionsApi.importCsv', () {
-    test('sends csv, drops unset options, reads the resolution', () async {
-      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-        <String, Object?>{
-          'already_imported': true,
-          'dry_run': true,
-          'warnings': <Object?>['skipped 3 rows'],
-          'recording': <String, Object?>{'laps': 4, 'skipped_rows': 3},
-          'track': <String, Object?>{
-            'outcome': 'matched',
-            'track_config_id': 'c1',
-            'start_line_distance_m': 12.5,
+  group('SessionsApi.importFile', () {
+    test(
+      'sends the bytes, drops unset options, reads the resolution',
+      () async {
+        final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+          <String, Object?>{
+            'already_imported': true,
+            'dry_run': true,
+            'warnings': <Object?>['skipped 3 rows'],
+            'recording': <String, Object?>{'laps': 4, 'skipped_rows': 3},
+            'track': <String, Object?>{
+              'outcome': 'matched',
+              'track_config_id': 'c1',
+              'start_line_distance_m': 12.5,
+            },
           },
-        },
-      ]);
+        ]);
 
-      final Result<ImportResult> result = await SessionsApi(
-        http,
-      ).importCsv('time,lat,lon', dryRun: true, layoutName: 'Club');
+        final Uint8List bytes = Uint8List.fromList(<int>[1, 2, 0xac]);
+        final Result<ImportResult> result = await SessionsApi(http).importFile(
+          bytes,
+          fileName: 'day.vbo',
+          dryRun: true,
+          layoutName: 'Club',
+        );
 
-      final ImportResult value = (result as Ok<ImportResult>).value;
-      expect(http.paths.single, ApiEndpoints.sessionImport);
-      expect(http.writes.single.body, 'time,lat,lon');
-      expect(http.queries.single, <String, Object?>{
-        'dry_run': true,
-        'layout_name': 'Club',
-      });
-      expect(value.alreadyImported, isTrue);
-      expect(value.session, isNull);
-      expect(value.warnings, <String>['skipped 3 rows']);
-      expect(value.recording?.laps, 4);
-      expect(value.track.startLineDistanceM, 12.5);
-      expect(value.track.trackConfigId, 'c1');
+        final ImportResult value = (result as Ok<ImportResult>).value;
+        expect(http.paths.single, ApiEndpoints.sessionImport);
+        expect(http.writes.single.body, same(bytes));
+        expect(http.queries.single, <String, Object?>{
+          'filename': 'day.vbo',
+          'dry_run': true,
+          'layout_name': 'Club',
+        });
+        expect(value.alreadyImported, isTrue);
+        expect(value.session, isNull);
+        expect(value.warnings, <String>['skipped 3 rows']);
+        expect(value.recording?.laps, 4);
+        expect(value.track.startLineDistanceM, 12.5);
+        expect(value.track.trackConfigId, 'c1');
+        expect(value.track.outcome, ImportOutcome.matched);
+      },
+    );
+
+    test('a file the server refuses is about the file', () async {
+      for (final (int status, SessionImportFailureReason reason)
+          in <(int, SessionImportFailureReason)>[
+            (400, SessionImportFailureReason.unreadable),
+            (413, SessionImportFailureReason.tooLarge),
+          ]) {
+        final Result<ImportResult> result = await SessionsApi(
+          ScriptedHttpService(<Object?>[ServerFailure(statusCode: status)]),
+        ).importFile(Uint8List(1), fileName: 'day.vbo');
+
+        final AppFailure failure = (result as Err<ImportResult>).failure;
+        expect((failure as SessionImportFailure).reason, reason);
+      }
     });
   });
 

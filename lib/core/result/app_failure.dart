@@ -292,6 +292,32 @@ class DuplicateChannelNameFailure extends AppFailure {
   String describe(AppStrings strings) => strings.obdChannelDuplicateName;
 }
 
+/// A file could not be turned into a session, for a reason about the file.
+class SessionImportFailure extends AppFailure {
+  const SessionImportFailure(this.reason, {super.cause, super.stackTrace});
+
+  final SessionImportFailureReason reason;
+
+  @override
+  String describe(AppStrings strings) => switch (reason) {
+    SessionImportFailureReason.unopenable => strings.sessionsImportUnopenable,
+    SessionImportFailureReason.tooLarge => strings.sessionsImportTooLarge,
+    SessionImportFailureReason.unreadable => strings.sessionsImportUnreadable,
+  };
+
+  @override
+  String toString() => 'SessionImportFailure(${reason.name}, cause: $cause)';
+}
+
+enum SessionImportFailureReason {
+  /// The phone could not hand the file over.
+  unopenable,
+  tooLarge,
+
+  /// Not a format the server reads, or nothing usable inside.
+  unreadable,
+}
+
 /// An analysis endpoint declined, for a reason that is about the data rather
 /// than about the network.
 ///

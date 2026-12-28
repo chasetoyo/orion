@@ -7,11 +7,13 @@ import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_motion.dart';
 import '../../../widgets/rl_notice.dart';
@@ -33,6 +35,7 @@ import '../application/sessions_providers.dart';
 import 'session_summary_screen.dart';
 import 'widgets/pending_session_sheet.dart';
 import 'widgets/session_filter_sheet.dart';
+import 'widgets/session_import_sheet.dart';
 import 'widgets/session_row.dart';
 
 /// The session history.
@@ -59,6 +62,13 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
       if (!mounted) return;
       unawaited(ref.read(sessionSyncControllerProvider.notifier).sync());
     });
+  }
+
+  Future<void> _import() async {
+    final NavigatorState navigator = Navigator.of(context);
+    final String? id = await showSessionImportSheet(context);
+    if (id == null || !mounted) return;
+    await navigator.push(SessionSummaryScreen.route(id));
   }
 
   Future<void> _confirmRemove(SessionListing listing) async {
@@ -96,7 +106,14 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
     );
 
     return RlRevealHeader(
-      header: TabHeader(title: strings.sessionsTitle),
+      header: TabHeader(
+        title: strings.sessionsTitle,
+        trailing: RlIconButton(
+          icon: RlGlyph(RlGlyphs.plus, color: context.palette.ink),
+          semanticLabel: strings.sessionsImportAction,
+          onPressed: _import,
+        ),
+      ),
       headerHeight: 72,
       height: 48,
       controls: Row(

@@ -149,38 +149,61 @@ class SessionsApi {
     );
   }
 
-  /// `GET /api/v1/sessions/{id}/laps` — a bare JSON array, unpaginated.
-  /// `POST /api/v1/sessions/import` — a RaceRender CSV as the raw body.
+  /// The largest file the server takes, `ImportMaxBodyBytes`.
+  static const int maxImportBytes = 64 * 1024 * 1024;
+
+  /// `POST /api/v1/sessions/import` — a logger's file as the raw body.
+  ///
+  /// RaceRender CSV or VBO; the server tells them apart. [fileName] matters
+  /// because some files are dated only by their name.
   ///
   /// Uploading the same file twice returns the first session with
   /// `alreadyImported`. [dryRun] writes nothing and reports what would happen.
   /// The summary is computed in the background, so poll for it afterwards.
-  Future<Result<ImportResult>> importCsv(
-    String csv, {
+  Future<Result<ImportResult>> importFile(
+    Uint8List bytes, {
+    required String fileName,
     String? trackConfigId,
     String? vehicleId,
     String? trackName,
     String? layoutName,
-    String? sessionType,
+    SessionType? sessionType,
     bool dryRun = false,
-  }) {
-    return _http.post<ImportResult>(
+  }) async {
+    final Result<ImportResult> result = await _http.post<ImportResult>(
       ApiEndpoints.sessionImport,
-      body: csv,
-      contentType: 'text/csv',
+      body: bytes,
+      contentType: 'application/octet-stream',
       query: <String, Object?>{
+        'filename': fileName,
         'track_config_id': ?trackConfigId,
         'vehicle_id': ?vehicleId,
         'track_name': ?trackName,
         'layout_name': ?layoutName,
-        'session_type': ?sessionType,
+        'session_type': ?sessionType?.apiValue,
         if (dryRun) 'dry_run': true,
       },
       timeout: backfillTimeout,
       decode: Decode.object<ImportResult>(ImportResult.fromJson),
     );
+    return switch (result) {
+      Err<ImportResult>(
+        failure: ServerFailure(:final int statusCode) && final AppFailure cause,
+      )
+          when statusCode == 400 || statusCode == 413 =>
+        Err<ImportResult>(
+          SessionImportFailure(
+            statusCode == 413
+                ? SessionImportFailureReason.tooLarge
+                : SessionImportFailureReason.unreadable,
+            cause: cause,
+          ),
+        ),
+      _ => result,
+    };
   }
 
+  /// `GET /api/v1/sessions/{id}/laps` — a bare JSON array, unpaginated.
   Future<Result<List<ApiLap>>> laps(String sessionId, {BodySink? onBody}) {
     return _http.get<List<ApiLap>>(
       ApiEndpoints.sessionLaps(sessionId),
