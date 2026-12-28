@@ -17,9 +17,9 @@ import 'sessions_providers.dart' show LapKey;
 ///
 /// Everything here is measured from GPS and the phone's accelerometers, plus
 /// OBD when an adapter was paired. **Brake application is inferred from
-/// longitudinal G, not read from a brake sensor**, and steering angle, brake
-/// pressure and gear are not available at all — they need a CAN bus rather
-/// than the OBD-II port. Nothing in this file may claim to know them.
+/// longitudinal G, not read from a brake sensor**, and steering angle and
+/// brake pressure are not available at all — they need a CAN bus rather than
+/// the OBD-II port. Nothing in this file may claim to know them.
 
 /// Which third of a sector a measurement belongs to.
 ///

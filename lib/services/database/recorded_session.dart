@@ -230,4 +230,21 @@ class RecordedSample {
   final DateTime recordedAt;
 
   GeoPoint get position => GeoPoint(latitude: lat, longitude: lng);
+
+  RecordedSample withObd(Map<String, double> obd) => RecordedSample(
+    lapNumber: lapNumber,
+    elapsedS: elapsedS,
+    lat: lat,
+    lng: lng,
+    recordedAt: recordedAt,
+    accuracyM: accuracyM,
+    altitudeM: altitudeM,
+    speedMph: speedMph,
+    heading: heading,
+    accelX: accelX,
+    accelY: accelY,
+    accelZ: accelZ,
+    obd: obd,
+    obdUpdate: obdUpdate,
+  );
 }

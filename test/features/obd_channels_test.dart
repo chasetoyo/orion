@@ -82,7 +82,7 @@ void main() {
       ).read(obdChannelsControllerProvider.notifier);
 
   group('selection', () {
-    test('starts with the defaults, minus vehicle speed', () {
+    test('starts with every standard channel', () {
       final ProviderContainer container = makeContainer();
       final ObdChannelsState state = container.read(
         obdChannelsControllerProvider,
@@ -91,12 +91,7 @@ void main() {
       // Pairing an adapter is enough to start logging; nobody should have to
       // visit a settings screen before their first session records anything.
       expect(state.selected, isNotEmpty);
-      expect(
-        state.selected.any(
-          (ObdChannel c) => c.name.startsWith('Vehicle Speed'),
-        ),
-        isFalse,
-      );
+      expect(state.selected, state.catalogue);
     });
 
     test('toggling writes straight through to storage', () async {

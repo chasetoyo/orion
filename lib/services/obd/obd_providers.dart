@@ -104,13 +104,13 @@ final Provider<List<ObdChannel>> obdChannelsProvider =
       final List<ObdChannel> catalogue = bluetooth.standardObdChannels;
       final KeyValueStore store = ref.watch(keyValueStoreProvider);
       final String? stored = store.getString(obdChannelsKey);
-      if (stored == null) return defaultObdChannels(catalogue);
+      if (stored == null) return catalogue;
 
       final List<ObdChannel>? decoded = decodeObdChannels(stored);
       // A corrupt or half-written preference falls back to the defaults rather
       // than recording nothing. There is no honest way to guess what the driver
       // meant, and silence is the worst answer.
-      if (decoded == null) return defaultObdChannels(catalogue);
+      if (decoded == null) return catalogue;
       final List<ObdChannel> channels =
           refreshBuiltInChannels(decoded, <ObdChannel>[
             ...catalogue,
@@ -154,26 +154,10 @@ List<ObdChannel> withNewExtras(
   };
   return <ObdChannel>[
     ...saved,
-    for (final ObdChannel channel in defaultObdChannels(catalogue))
+    for (final ObdChannel channel in catalogue)
       if (channel.sharedOnly && !names.contains(channel.name)) channel,
   ];
 }
-
-/// The catalogue minus what few drivers want.
-///
-/// GPS measures vehicle speed better than the drivetrain reports it, and
-/// RaceRender already has a column for it.
-List<ObdChannel> defaultObdChannels(List<ObdChannel> catalogue) => <ObdChannel>[
-  for (final ObdChannel channel in catalogue)
-    if (!_offByDefault.contains(channel.name)) channel,
-];
-
-const Set<String> _offByDefault = <String>{
-  'Vehicle Speed (km/h)',
-  'Manifold Pressure (kPa)',
-  'Target Lambda',
-  'Timing Advance (deg)',
-};
 
 /// The "of M" beside how many channels are on: the standard catalogue plus
 /// whatever is selected from outside it, so M is never the smaller number.
