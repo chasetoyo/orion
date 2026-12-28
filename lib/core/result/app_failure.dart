@@ -121,35 +121,6 @@ enum AuthFailureReason {
   unknown,
 }
 
-/// Signing in with Face ID or a fingerprint did not get as far as a password
-/// the identity provider would take.
-class BiometricFailure extends AppFailure {
-  const BiometricFailure(this.reason, {super.cause, super.stackTrace});
-
-  final BiometricFailureReason reason;
-
-  @override
-  String describe(AppStrings strings) => switch (reason) {
-    BiometricFailureReason.canceled => strings.errorBiometricCanceled,
-    BiometricFailureReason.unavailable => strings.errorBiometricUnavailable,
-    BiometricFailureReason.credentialsStale => strings.errorBiometricStale,
-  };
-
-  @override
-  String toString() => 'BiometricFailure(${reason.name}, cause: $cause)';
-}
-
-enum BiometricFailureReason {
-  /// The driver dismissed the prompt.
-  canceled,
-
-  /// Locked out after failed scans, or permission refused.
-  unavailable,
-
-  /// The saved password is gone or no longer the account's.
-  credentialsStale,
-}
-
 /// The OS refused something the user has to grant — location, most of all.
 ///
 /// Distinct from [UnauthorizedFailure], which is about a bearer token: this

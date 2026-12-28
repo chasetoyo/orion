@@ -205,30 +205,6 @@ abstract class AppStrings {
   /// **'Sign in'**
   String get authSignInAction;
 
-  /// No description provided for @authBiometricSignInAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in with {method}'**
-  String authBiometricSignInAction(String method);
-
-  /// No description provided for @biometricFaceId.
-  ///
-  /// In en, this message translates to:
-  /// **'Face ID'**
-  String get biometricFaceId;
-
-  /// No description provided for @biometricTouchId.
-  ///
-  /// In en, this message translates to:
-  /// **'Touch ID'**
-  String get biometricTouchId;
-
-  /// No description provided for @biometricAndroid.
-  ///
-  /// In en, this message translates to:
-  /// **'biometrics'**
-  String get biometricAndroid;
-
   /// No description provided for @authSignUpAction.
   ///
   /// In en, this message translates to:
@@ -474,24 +450,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'For your security, sign out and back in, then try again.'**
   String get errorRequiresRecentLogin;
-
-  /// No description provided for @errorBiometricCanceled.
-  ///
-  /// In en, this message translates to:
-  /// **'The scan was canceled. Try again.'**
-  String get errorBiometricCanceled;
-
-  /// No description provided for @errorBiometricUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'That didn\'t work. Check biometrics in your phone\'s settings.'**
-  String get errorBiometricUnavailable;
-
-  /// No description provided for @errorBiometricStale.
-  ///
-  /// In en, this message translates to:
-  /// **'Your saved password no longer works. Sign in with your password.'**
-  String get errorBiometricStale;
 
   /// No description provided for @errorAuthConfigMissing.
   ///
@@ -2820,18 +2778,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'We sent a link to {email} to set a new password.'**
   String settingsChangePasswordSentBody(String email);
-
-  /// No description provided for @settingsBiometricSheetBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your password to save it on this phone.'**
-  String get settingsBiometricSheetBody;
-
-  /// No description provided for @settingsBiometricConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on'**
-  String get settingsBiometricConfirm;
 
   /// No description provided for @settingsDeleteAccount.
   ///

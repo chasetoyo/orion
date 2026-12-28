@@ -49,7 +49,6 @@ lib/
     maps/                MapTileSource + OpenStreetMap, Mapbox satellite
     media/               PhotoPicker + ProfilePhotoStore
     files/               DocumentPicker: the platform's file browser
-    biometrics/          BiometricCredentialStore + Keychain/Keystore
     diagnostics/         AppLog: keeps every `debugPrint` in a shareable file
 
   features/<name>/
@@ -82,9 +81,6 @@ The app depends on **interfaces**, never on vendors.
   `DocumentPicker` (`package:file_selector` only in `services/files/`),
   `TrackStore` (`package:drift` only in `services/database/drift/`) and
   `LocationService` (`package:geolocator` only in `services/location/`).
-* `BiometricCredentialStore` holds the password behind Face ID or a
-  fingerprint (`package:flutter_secure_storage` and `package:local_auth` only
-  in `services/biometrics/`). Every read must raise the system prompt.
 * `MapTileSource` is the app's entire dependency on a map provider — `RlMap`
   asks it for tiles and never names one. The OpenStreetMap URL template lives
   only in `services/maps/osm/`, and its attribution is not optional: showing

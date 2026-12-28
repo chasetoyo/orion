@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
 import '../../shell/presentation/home_shell.dart';
+import '../application/sign_out_controller.dart';
 import 'sign_in_screen.dart';
 import 'verify_email_screen.dart';
 
@@ -40,6 +43,17 @@ class AuthGate extends ConsumerWidget {
           (previous.valueOrNull == null) != (next.valueOrNull == null);
       if (changedSession) {
         Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
+      }
+
+      // Account deletion and a rejected session both end here without passing
+      // through sign-out, which does its own clearing and ignores this.
+      final String? lostUserId = previous.valueOrNull?.id;
+      if (lostUserId != null && next.valueOrNull == null) {
+        unawaited(
+          ref
+              .read(signOutControllerProvider.notifier)
+              .clearAfterLostSession(userId: lostUserId),
+        );
       }
     });
 

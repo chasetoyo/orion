@@ -13,6 +13,7 @@ import 'package:orion/features/shell/presentation/home_shell.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/database/database_providers.dart';
+import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/widgets/rl_avatar.dart';
 import 'package:orion/widgets/rl_button.dart';
@@ -39,12 +40,12 @@ const AuthUser _driver = AuthUser(
 /// tests ask their actual question, which is only ever which screen the gate
 /// chose. Sign-out clears both stores, so they are also what keeps it off the
 /// real database.
-Widget _app(FakeAuthService auth) {
+Widget _app(FakeAuthService auth, {FakeTrackStore? tracks}) {
   return ProviderScope(
     overrides: <Override>[
       authServiceProvider.overrideWithValue(auth),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
-      trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      trackStoreProvider.overrideWithValue(tracks ?? FakeTrackStore()),
       sessionStoreProvider.overrideWithValue(FakeSessionStore()),
       locationServiceProvider.overrideWithValue(FakeLocationService()),
     ],
@@ -85,6 +86,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SignInScreen), findsOneWidget);
+  });
+
+  testWidgets('clears the cached data when the account is deleted', (
+    WidgetTester tester,
+  ) async {
+    final FakeAuthService auth = FakeAuthService(initialUser: _driver);
+    final FakeTrackStore tracks = FakeTrackStore(<StoredTrack>[
+      storedTrack(id: 'summit', name: 'Summit Point'),
+    ]);
+    await tester.pumpWidget(_app(auth, tracks: tracks));
+    await tester.pumpAndSettle();
+    expect(await tracks.allTracks(), isNotEmpty);
+
+    await auth.deleteAccount();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(await tracks.allTracks(), isEmpty);
   });
 
   testWidgets(

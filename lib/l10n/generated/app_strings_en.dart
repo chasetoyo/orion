@@ -68,20 +68,6 @@ class AppStringsEn extends AppStrings {
   String get authSignInAction => 'Sign in';
 
   @override
-  String authBiometricSignInAction(String method) {
-    return 'Sign in with $method';
-  }
-
-  @override
-  String get biometricFaceId => 'Face ID';
-
-  @override
-  String get biometricTouchId => 'Touch ID';
-
-  @override
-  String get biometricAndroid => 'biometrics';
-
-  @override
   String get authSignUpAction => 'Create account';
 
   @override
@@ -216,17 +202,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get errorRequiresRecentLogin =>
       'For your security, sign out and back in, then try again.';
-
-  @override
-  String get errorBiometricCanceled => 'The scan was canceled. Try again.';
-
-  @override
-  String get errorBiometricUnavailable =>
-      'That didn\'t work. Check biometrics in your phone\'s settings.';
-
-  @override
-  String get errorBiometricStale =>
-      'Your saved password no longer works. Sign in with your password.';
 
   @override
   String get errorAuthConfigMissing =>
@@ -1532,13 +1507,6 @@ class AppStringsEn extends AppStrings {
   String settingsChangePasswordSentBody(String email) {
     return 'We sent a link to $email to set a new password.';
   }
-
-  @override
-  String get settingsBiometricSheetBody =>
-      'Enter your password to save it on this phone.';
-
-  @override
-  String get settingsBiometricConfirm => 'Turn on';
 
   @override
   String get settingsDeleteAccount => 'Delete account';
