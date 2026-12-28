@@ -154,17 +154,26 @@ List<ObdChannel> withNewExtras(
   };
   return <ObdChannel>[
     ...saved,
-    for (final ObdChannel channel in catalogue)
+    for (final ObdChannel channel in defaultObdChannels(catalogue))
       if (channel.sharedOnly && !names.contains(channel.name)) channel,
   ];
 }
 
-/// The catalogue minus vehicle speed, which GPS measures better than the
-/// drivetrain reports it — and which RaceRender already has a column for.
+/// The catalogue minus what few drivers want.
+///
+/// GPS measures vehicle speed better than the drivetrain reports it, and
+/// RaceRender already has a column for it.
 List<ObdChannel> defaultObdChannels(List<ObdChannel> catalogue) => <ObdChannel>[
   for (final ObdChannel channel in catalogue)
-    if (!channel.name.startsWith('Vehicle Speed')) channel,
+    if (!_offByDefault.contains(channel.name)) channel,
 ];
+
+const Set<String> _offByDefault = <String>{
+  'Vehicle Speed (km/h)',
+  'Manifold Pressure (kPa)',
+  'Target Lambda',
+  'Timing Advance (deg)',
+};
 
 /// The "of M" beside how many channels are on: the standard catalogue plus
 /// whatever is selected from outside it, so M is never the smaller number.

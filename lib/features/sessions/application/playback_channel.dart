@@ -206,6 +206,7 @@ enum PlaybackSignal {
   brake.engine(r'\bbrake\b(?!.*temp)'),
   steering.engine(r'\bsteering\b'),
   boost.engine(r'\bboost\b|manifold.*pressure'),
+  enginePower.engine(r'^(engine )?power$'),
   engineLoad.engine(r'\bload\b'),
   oilTemp.engine(r'^(engine )?oil temp'),
   coolantTemp.engine(r'^(engine )?coolant( temp|$)|^water temp'),
@@ -338,6 +339,7 @@ class PlaybackPreset {
       signals: <PlaybackSignal>[
         PlaybackSignal.rpm,
         PlaybackSignal.throttle,
+        PlaybackSignal.enginePower,
         PlaybackSignal.boost,
         PlaybackSignal.engineLoad,
       ],

@@ -263,6 +263,18 @@ void main() {
       expect(altitude.unitFor(UnitSystem.metric), 'm');
     });
 
+    test('the power preset plots engine power when it was recorded', () {
+      final List<PlaybackChannel> plotted = PlaybackPreset.all
+          .firstWhere((PlaybackPreset p) => p.id == PlaybackPreset.powerId)
+          .resolve(const <PlaybackChannel>[
+            PlaybackChannel.engine('Engine Load (%)'),
+            PlaybackChannel.engine('Engine Power (hp)'),
+            PlaybackChannel.engine('Engine RPM'),
+            PlaybackChannel.engine('Throttle (%)'),
+          ]);
+      expect(plotted.last, const PlaybackChannel.engine('Engine Power (hp)'));
+    });
+
     test('a preset plots the throttle over the accelerator pedal', () {
       final List<PlaybackChannel> plotted = PlaybackPreset.all
           .firstWhere((PlaybackPreset p) => p.id == PlaybackPreset.powerId)
