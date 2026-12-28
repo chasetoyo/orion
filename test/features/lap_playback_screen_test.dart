@@ -109,6 +109,29 @@ void main() {
     expect(find.textContaining('0.04'), findsNothing);
   });
 
+  testWidgets('the arrows go back to a lap the classifier rejected', (
+    WidgetTester tester,
+  ) async {
+    await store.seedLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(
+        lapJson(lapNumber: 1, id: 'l1', durationMs: 2000, quality: 'invalid'),
+      ),
+      ApiLap.fromJson(
+        lapJson(lapNumber: 2, id: 'l2', durationMs: 2000, quality: 'clean'),
+      ),
+    ]);
+    await tester.pumpWidget(host(lapNumber: 2));
+    await tester.pump();
+    await tester.pump();
+
+    final RlIconButton back = tester.widget<RlIconButton>(
+      find.byWidgetPredicate(
+        (Widget w) => w is RlIconButton && w.semanticLabel == 'Previous lap',
+      ),
+    );
+    expect(back.onPressed, isNotNull);
+  });
+
   testWidgets('no comparison shows no gap at all', (WidgetTester tester) async {
     await seedTwoSampleLap();
     await tester.pumpWidget(host());

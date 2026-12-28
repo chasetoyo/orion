@@ -73,8 +73,8 @@ class PlaybackLanes extends ConsumerStatefulWidget {
     super.key,
   });
 
-  /// A second lap, drawn under each channel's line, with the gap to it in a
-  /// lane of its own above them. Null draws the one recording.
+  /// A second lap, drawn under each channel's line. Null draws the one
+  /// recording.
   final LapComparison? comparison;
 
   /// How many seconds fit across the lanes, around the playhead. Null fits
@@ -163,23 +163,6 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                if (comparison != null)
-                  _LaneBody(
-                    label: context.strings.lapPlaybackGap,
-                    plotHeight: plotHeight,
-                    onTap: scrubTo,
-                    onDragStart: dragStart,
-                    onDragUpdate: dragUpdate,
-                    painter: _GapPainter(
-                      gapMs: comparison.gapMs,
-                      elapsedS: elapsedS,
-                      startS: startS,
-                      endS: endS,
-                      zero: palette.inkFaint,
-                      ahead: palette.success,
-                      behind: palette.danger,
-                    ),
-                  ),
                 Flexible(
                   child: ReorderableListView(
                     shrinkWrap: true,
@@ -622,69 +605,4 @@ class _LanePainter extends CustomPainter {
       old.startS != startS ||
       old.endS != endS ||
       old.color != color;
-}
-
-/// The gap to the compared lap: above the zero line and red while behind,
-/// below it and green while ahead.
-class _GapPainter extends CustomPainter {
-  const _GapPainter({
-    required this.gapMs,
-    required this.elapsedS,
-    required this.startS,
-    required this.endS,
-    required this.zero,
-    required this.ahead,
-    required this.behind,
-  });
-
-  final List<double> gapMs;
-  final List<double> elapsedS;
-  final double startS;
-  final double endS;
-  final Color zero;
-  final Color ahead;
-  final Color behind;
-
-  /// The least the lane spans either side of zero, so a dead heat draws flat.
-  static const double _minExtentMs = 100;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double extent = gapMs.fold(
-      _minExtentMs,
-      (double most, double ms) => math.max(most, ms.abs()),
-    );
-    final double middle = size.height / 2;
-    final Path path = Path();
-    for (int i = 0; i < gapMs.length; i++) {
-      final double x = (elapsedS[i] - startS) / (endS - startS) * size.width;
-      final double y = middle - gapMs[i] / extent * (middle - 2);
-      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
-    }
-    canvas
-      ..clipRect(Offset.zero & size)
-      ..drawLine(
-        Offset(0, middle),
-        Offset(size.width, middle),
-        Paint()..color = zero,
-      );
-    for (final (Rect half, Color color) in <(Rect, Color)>[
-      (Rect.fromLTRB(0, 0, size.width, middle), behind),
-      (Rect.fromLTRB(0, middle, size.width, size.height), ahead),
-    ]) {
-      canvas
-        ..save()
-        ..clipRect(half)
-        ..drawPath(path, _LanePainter._stroke(color, 1.8))
-        ..restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GapPainter old) =>
-      old.gapMs != gapMs ||
-      old.startS != startS ||
-      old.endS != endS ||
-      old.ahead != ahead ||
-      old.behind != behind;
 }
