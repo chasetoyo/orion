@@ -1000,7 +1000,7 @@ abstract class AppStrings {
   /// No description provided for @sessionsImportBody.
   ///
   /// In en, this message translates to:
-  /// **'Bring in a recording from another lap timer. Orion reads VBO files and RaceRender CSV files.'**
+  /// **'Bring in a recording from another lap timer.'**
   String get sessionsImportBody;
 
   /// No description provided for @sessionsImportChoose.
@@ -1075,18 +1075,6 @@ abstract class AppStrings {
   /// **'You\'ve already imported this file.'**
   String get sessionsImportAlready;
 
-  /// No description provided for @sessionsImportNewTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'We don\'t know this track yet. It will be added to your tracks, visible only to you.'**
-  String get sessionsImportNewTrack;
-
-  /// No description provided for @sessionsImportNewLayout.
-  ///
-  /// In en, this message translates to:
-  /// **'This layout is new. It will be added to the track, visible only to you.'**
-  String get sessionsImportNewLayout;
-
   /// No description provided for @sessionsImportNoLaps.
   ///
   /// In en, this message translates to:
@@ -1120,7 +1108,7 @@ abstract class AppStrings {
   /// No description provided for @sessionsImportUnreadable.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t read that file. Export it as VBO or RaceRender CSV and try again.'**
+  /// **'Couldn\'t read that file. Try a different one.'**
   String get sessionsImportUnreadable;
 
   /// No description provided for @sessionsSearchHint.

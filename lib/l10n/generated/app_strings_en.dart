@@ -508,7 +508,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsImportBody =>
-      'Bring in a recording from another lap timer. Orion reads VBO files and RaceRender CSV files.';
+      'Bring in a recording from another lap timer.';
 
   @override
   String get sessionsImportChoose => 'Choose a file';
@@ -549,14 +549,6 @@ class AppStringsEn extends AppStrings {
   String get sessionsImportAlready => 'You\'ve already imported this file.';
 
   @override
-  String get sessionsImportNewTrack =>
-      'We don\'t know this track yet. It will be added to your tracks, visible only to you.';
-
-  @override
-  String get sessionsImportNewLayout =>
-      'This layout is new. It will be added to the track, visible only to you.';
-
-  @override
   String get sessionsImportNoLaps =>
       'No complete laps found. This will be saved as a free drive.';
 
@@ -576,7 +568,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsImportUnreadable =>
-      'Couldn\'t read that file. Export it as VBO or RaceRender CSV and try again.';
+      'Couldn\'t read that file. Try a different one.';
 
   @override
   String get sessionsSearchHint => 'Search track or layout';
