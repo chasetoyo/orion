@@ -6,9 +6,6 @@ import '../../../core/result/result.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_service.dart';
 import '../../../services/auth/auth_user.dart';
-import '../../../services/biometrics/biometric_credential_store.dart';
-import '../../../services/biometrics/biometric_providers.dart';
-import 'biometric_sign_in_controller.dart';
 
 /// Submission state shared by the sign-in, sign-up and reset forms.
 @immutable
@@ -67,42 +64,6 @@ class AuthFormController extends AutoDisposeNotifier<AuthFormState> {
     return _submit(() => _auth.signIn(email: email, password: password));
   }
 
-  /// Signs in with the password saved behind the phone's biometrics.
-  Future<void> signInWithBiometrics({required String prompt}) async {
-    if (state.isSubmitting) return;
-    final BiometricSignInController saved = ref.read(
-      biometricSignInControllerProvider.notifier,
-    );
-    await _submit(() async {
-      final Result<SavedCredentials?> read = await ref
-          .read(biometricCredentialStoreProvider)
-          .read(prompt: prompt);
-      if (read case Err<SavedCredentials?>(:final AppFailure failure)) {
-        return Err<AuthUser>(failure);
-      }
-
-      final SavedCredentials? credentials = read.valueOrNull;
-      if (credentials != null) {
-        final Result<AuthUser> result = await _auth.signIn(
-          email: credentials.email,
-          password: credentials.password,
-        );
-        final AppFailure? failure = result.failureOrNull;
-        final bool rejected =
-            failure is AuthFailure &&
-            failure.reason == AuthFailureReason.invalidCredentials;
-        if (!rejected) return result;
-      }
-
-      // Kept, a password that no longer works would fail on every press and
-      // run the account into the provider's rate limit.
-      await saved.disable();
-      return const Err<AuthUser>(
-        BiometricFailure(BiometricFailureReason.credentialsStale),
-      );
-    });
-  }
-
   Future<void> signUp({required String email, required String password}) {
     return _submit(() async {
       final Result<AuthUser> result = await _auth.signUp(
@@ -139,11 +100,6 @@ class AuthFormController extends AutoDisposeNotifier<AuthFormState> {
     final Result<AuthUser> result = await action();
     state = switch (result) {
       Ok<AuthUser>() => const AuthFormState(),
-      // Dismissing the prompt is an answer, not an error to show.
-      Err<AuthUser>(
-        failure: BiometricFailure(reason: BiometricFailureReason.canceled),
-      ) =>
-        const AuthFormState(),
       Err<AuthUser>(:final AppFailure failure) => AuthFormState(
         failure: failure,
       ),

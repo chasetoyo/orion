@@ -25,7 +25,6 @@ import '../../settings/application/units_controller.dart';
 import '../../shell/shell_tab.dart';
 import '../../tracks/application/track_sync_controller.dart';
 import '../../tracks/application/tracks_providers.dart';
-import 'biometric_sign_in_controller.dart';
 
 /// Signing out, and everything that has to leave with the session.
 ///
@@ -36,7 +35,7 @@ import 'biometric_sign_in_controller.dart';
 /// describes is gone, so this ends the session *and* takes the account's data
 /// on this device with it.
 ///
-/// Three things deliberately survive:
+/// Two things deliberately survive:
 ///
 /// * **Recordings that have not uploaded.** A recorded session is the only copy
 ///   of a drive that happened — nothing re-fetches it — and the sign-out sheet
@@ -47,7 +46,6 @@ import 'biometric_sign_in_controller.dart';
 ///   recording with the account that made it is the right fix when it comes.
 /// * **Theme, colors, units and the replay's map view.** They describe the phone in the cradle, not the
 ///   account that was signed into it. Everything else in [KeyValueStore] goes.
-/// * **Biometric sign-in**, which the driver turned on for exactly this moment.
 class SignOutController extends Notifier<bool> {
   /// The preferences a sign-out leaves behind. Everything else is account
   /// data, including keys added after this was written — see
@@ -58,7 +56,6 @@ class SignOutController extends Notifier<bool> {
     ColorSafeController.storageKey,
     PlaybackViewController.onMapKey,
     PlaybackViewController.followingKey,
-    BiometricSignInController.storageKey,
   };
 
   /// Whether a sign-out is running. Every entry point reads it to refuse a

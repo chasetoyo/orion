@@ -8,17 +8,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
-import '../../../services/biometrics/biometric_credential_store.dart';
-import '../../../services/biometrics/biometric_providers.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_sheet.dart';
-import '../../../widgets/rl_switch_row.dart';
-import '../../auth/application/biometric_sign_in_controller.dart';
 import '../../auth/application/sign_out_controller.dart';
-import 'widgets/biometric_password_sheet.dart';
 import 'widgets/settings_list.dart';
 import 'widgets/settings_outcome_sheet.dart';
 
@@ -83,29 +78,6 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     );
   }
 
-  Future<void> _setBiometricSignIn(bool enabled, String label) async {
-    if (_isBusy) return;
-    if (enabled) {
-      await showRlSheet<void>(
-        context: context,
-        builder: (_) => BiometricPasswordSheet(title: label),
-      );
-      return;
-    }
-    final AppStrings strings = context.strings;
-    final VoidResult result = await ref
-        .read(biometricSignInControllerProvider.notifier)
-        .disable();
-    if (!mounted) return;
-    if (result case Err<void>(:final AppFailure failure)) {
-      await showSettingsOutcomeSheet(
-        context,
-        title: strings.errorTitle,
-        message: failure.describe(strings),
-      );
-    }
-  }
-
   Future<void> _confirmDeleteAccount() async {
     if (_isBusy) return;
     final AppStrings strings = context.strings;
@@ -120,17 +92,9 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     if (confirmed != true || !mounted || _isBusy) return;
 
     setState(() => _running = _AccountAction.deleteAccount);
-    // Read up front: a delete that works takes this screen down with it.
-    final BiometricSignInController biometrics = ref.read(
-      biometricSignInControllerProvider.notifier,
-    );
-    final bool savedHere =
-        ref.read(biometricSignInControllerProvider) ==
-        ref.read(currentUserProvider)?.id;
     final VoidResult result = await ref
         .read(authServiceProvider)
         .deleteAccount();
-    if (result.isOk && savedHere) await biometrics.disable();
     // A success needs nothing here: deleting the account signs it out at
     // the provider, `authStateChanges` emits null, and AuthGate swaps the
     // tree and unwinds back to it — this screen never navigates itself.
@@ -182,15 +146,6 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final AuthUser? user = ref.watch(currentUserProvider);
-    final BiometricKind? biometricKind = ref
-        .watch(biometricKindProvider)
-        .valueOrNull;
-    final String? biometricLabel = biometricKind == null
-        ? null
-        : strings.authBiometricSignInAction(biometricKind.label(strings));
-    final String? biometricUserId = ref.watch(
-      biometricSignInControllerProvider,
-    );
 
     return RlScaffold(
       appBar: RlAppBar(title: strings.settingsAccount, showBackButton: true),
@@ -230,16 +185,6 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
             running: _running,
             onTap: _changePassword,
           ),
-          if (biometricLabel != null)
-            RlSwitchRow(
-              label: biometricLabel,
-              icon: biometricKind == BiometricKind.faceId
-                  ? Icons.face_rounded
-                  : Icons.fingerprint_rounded,
-              value: user != null && biometricUserId == user.id,
-              onChanged: (bool enabled) =>
-                  _setBiometricSignIn(enabled, biometricLabel),
-            ),
         ],
       ),
     );
