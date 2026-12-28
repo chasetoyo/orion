@@ -508,7 +508,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsImportBody =>
-      'Bring in a recording from another lap timer.';
+      'Bring in a recording from another lap timer. You can also share one to Orion from another app.';
 
   @override
   String get sessionsImportChoose => 'Choose a file';

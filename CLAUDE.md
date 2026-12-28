@@ -48,7 +48,8 @@ lib/
     location/            LocationService + geolocator implementation
     maps/                MapTileSource + OpenStreetMap, Mapbox satellite
     media/               PhotoPicker + ProfilePhotoStore
-    files/               DocumentPicker: the platform's file browser
+    files/               DocumentPicker: the platform's file browser;
+                         SharedDocuments: files other apps share to Orion
     diagnostics/         AppLog: keeps every `debugPrint` in a shareable file
 
   features/<name>/
@@ -81,6 +82,10 @@ The app depends on **interfaces**, never on vendors.
   `DocumentPicker` (`package:file_selector` only in `services/files/`),
   `TrackStore` (`package:drift` only in `services/database/drift/`) and
   `LocationService` (`package:geolocator` only in `services/location/`).
+* `SharedDocuments` is backed by our own native code, not a package:
+  `SharedDocumentsPlugin.swift` and `SharedDocuments.kt` / `ShareActivity.kt`.
+  A shared file is untrusted. It gets the size limit and the server's checks a
+  picked one gets, and Android refuses links to Orion's own files.
 * `MapTileSource` is the app's entire dependency on a map provider — `RlMap`
   asks it for tiles and never names one. The OpenStreetMap URL template lives
   only in `services/maps/osm/`, and its attribution is not optional: showing

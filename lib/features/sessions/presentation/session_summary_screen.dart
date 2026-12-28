@@ -172,77 +172,101 @@ class _SummaryBody extends ConsumerWidget {
     );
     final StoredSessionSummary? summary = session.summary;
     final bool scored = summary != null && !session.isFreeDrive;
+    // A session that never times laps stays blank: nothing will ever score it,
+    // so "scoring in progress" would be a wait that never ends.
+    final bool unscored = summary == null && session.timesLaps;
 
     final double inset = MediaQuery.paddingOf(context).top;
-    final Widget page = ListView(
-      padding: EdgeInsets.only(top: inset, bottom: AppSpacing.xxl),
-      children: <Widget>[
-        _Hero(session: session),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              _Heading(session: session),
-              if (export.failure != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
-                RlNotice(message: strings.sessionExportFailed),
-              ],
-              const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
-              if (scored) ...<Widget>[
-                _BestLapCard(sessionId: sessionId, summary: summary),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              switch (summary) {
-                null => _Unscored(session: session),
-                // Decided by the server's own reason rather than
-                // the session type: the reason is what the scorer actually
-                // concluded, and a session recorded before the type column
-                // existed still has one.
-                final StoredSessionSummary s when session.isFreeDrive =>
-                  FreeDriveCard(
-                    sessionId: sessionId,
-                    summary: s,
-                    units: units,
-                    wallClock: _wallClockOf(session),
-                  ),
-                final StoredSessionSummary s => _KeyFigures(
+    const double gap = AppSpacing.lg + AppSpacing.xxs;
+    final List<Widget> content = <Widget>[
+      _Hero(session: session),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _Heading(session: session),
+            if (export.failure != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.md),
+              RlNotice(message: strings.sessionExportFailed),
+            ],
+            const SizedBox(height: gap),
+            if (scored) ...<Widget>[
+              _BestLapCard(sessionId: sessionId, summary: summary),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            switch (summary) {
+              null => const SizedBox.shrink(),
+              // Decided by the server's own reason rather than
+              // the session type: the reason is what the scorer actually
+              // concluded, and a session recorded before the type column
+              // existed still has one.
+              final StoredSessionSummary s when session.isFreeDrive =>
+                FreeDriveCard(
+                  sessionId: sessionId,
                   summary: s,
                   units: units,
+                  wallClock: _wallClockOf(session),
                 ),
-              },
-              if (scored) ...<Widget>[
-                const SizedBox(height: AppSpacing.xxl),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    context.strings.summaryDriverScore,
-                    style: context.typography.titleLarge?.copyWith(
-                      fontSize: 22,
-                      letterSpacing: -0.4,
-                    ),
+              final StoredSessionSummary s => _KeyFigures(
+                summary: s,
+                units: units,
+              ),
+            },
+            if (scored) ...<Widget>[
+              const SizedBox(height: AppSpacing.xxl),
+              Semantics(
+                header: true,
+                child: Text(
+                  context.strings.summaryDriverScore,
+                  style: context.typography.titleLarge?.copyWith(
+                    fontSize: 22,
+                    letterSpacing: -0.4,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                ScoreSummaryCard(sessionId: sessionId, summary: summary),
-                // Each section brings its own gap, so one that has
-                // nothing to show leaves no hole behind it.
-                _LapTimesSection(sessionId: sessionId),
-                const SizedBox(height: AppSpacing.xxl),
-                SummarySectionHeader(title: strings.analysisTitle),
-                const SizedBox(height: AppSpacing.sm),
-                RlNavCard(
-                  glyph: RlGlyphs.trend,
-                  title: strings.analysisCardTitle,
-                  subtitle: strings.analysisCardBody,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(SessionAnalysisScreen.route(sessionId)),
-                ),
-              ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              ScoreSummaryCard(sessionId: sessionId, summary: summary),
+              // Each section brings its own gap, so one that has
+              // nothing to show leaves no hole behind it.
+              _LapTimesSection(sessionId: sessionId),
+              const SizedBox(height: AppSpacing.xxl),
+              SummarySectionHeader(title: strings.analysisTitle),
+              const SizedBox(height: AppSpacing.sm),
+              RlNavCard(
+                glyph: RlGlyphs.trend,
+                title: strings.analysisCardTitle,
+                subtitle: strings.analysisCardBody,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(SessionAnalysisScreen.route(sessionId)),
+              ),
             ],
-          ),
+          ],
         ),
+      ),
+    ];
+    final Widget page = CustomScrollView(
+      slivers: <Widget>[
+        SliverPadding(
+          padding: EdgeInsets.only(
+            top: inset,
+            bottom: unscored ? 0 : AppSpacing.xxl,
+          ),
+          sliver: SliverList.list(children: content),
+        ),
+        // Fills what the heading leaves, so the message sits in the middle of
+        // it. The bottom matches the gap the heading has already left on top.
+        if (unscored)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom + gap,
+              ),
+              child: _Unscored(session: session),
+            ),
+          ),
       ],
     );
 
@@ -851,9 +875,6 @@ class _LapTimesSection extends ConsumerWidget {
 }
 
 /// Why a circuit session has no score yet.
-///
-/// Blank for a session that never times laps: nothing will ever score it, so
-/// "scoring in progress" would be a wait that never ends.
 class _Unscored extends StatelessWidget {
   const _Unscored({required this.session});
 
@@ -861,8 +882,6 @@ class _Unscored extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!session.timesLaps) return const SizedBox.shrink();
-
     final AppStrings strings = context.strings;
     // Stalled is told apart because "check back shortly" is wrong once the
     // server has stopped retrying: nothing is working on it any more.
