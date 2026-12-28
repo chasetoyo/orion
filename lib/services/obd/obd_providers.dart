@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/storage/key_value_store.dart';
 import '../../core/storage/storage_providers.dart';
 import '../bluetooth/bluetooth_providers.dart';
+import '../bluetooth/bluetooth_service.dart';
 import 'obd_channel.dart';
 
 /// Where the hardware id of the driver's OBD-II adapter is remembered.
@@ -94,9 +95,8 @@ final Provider<String?> pairedObdAdapterProvider = Provider<String?>((Ref ref) {
 /// screen before their first session records anything.
 final Provider<List<ObdChannel>> obdChannelsProvider =
     Provider<List<ObdChannel>>((Ref ref) {
-      final List<ObdChannel> catalogue = ref
-          .watch(bluetoothServiceProvider)
-          .standardObdChannels;
+      final BluetoothService bluetooth = ref.watch(bluetoothServiceProvider);
+      final List<ObdChannel> catalogue = bluetooth.standardObdChannels;
       final String? stored = ref
           .watch(keyValueStoreProvider)
           .getString(obdChannelsKey);
@@ -107,8 +107,31 @@ final Provider<List<ObdChannel>> obdChannelsProvider =
       // than recording nothing. There is no honest way to guess what the driver
       // meant, and silence is the worst answer.
       if (decoded == null) return defaultObdChannels(catalogue);
-      return decoded;
+      return refreshBuiltInChannels(decoded, <ObdChannel>[
+        ...catalogue,
+        for (final ObdChannelGroup group in bluetooth.vehicleObdChannels)
+          ...group.channels,
+      ]);
     }, name: 'obdChannels');
+
+/// Takes built-in channels from [offered] rather than from storage.
+///
+/// The stored copy holds the request as it was when the driver switched the
+/// channel on, so a corrected one would never reach them. A built-in channel
+/// this build no longer offers is dropped: the editor has no row for it, so
+/// nobody could switch it off.
+List<ObdChannel> refreshBuiltInChannels(
+  List<ObdChannel> stored,
+  List<ObdChannel> offered,
+) {
+  final Map<String, ObdChannel> byName = <String, ObdChannel>{
+    for (final ObdChannel channel in offered) channel.name: channel,
+  };
+  return <ObdChannel>[
+    for (final ObdChannel channel in stored)
+      if (!channel.isStandard) channel else ?byName[channel.name],
+  ];
+}
 
 /// The catalogue minus vehicle speed, which GPS measures better than the
 /// drivetrain reports it — and which RaceRender already has a column for.
