@@ -97,6 +97,22 @@ class SignOutController extends Notifier<bool> {
     }
   }
 
+  /// Clears what belonged to [userId] after a session that ended without
+  /// [signOut]: the account was deleted, or its session was rejected.
+  ///
+  /// Skipped while a drive is recording. Nobody asked for that one to end, and
+  /// the leftover cache costs less than the rest of the drive.
+  Future<void> clearAfterLostSession({required String userId}) async {
+    if (state || ref.read(sessionRecorderProvider).phase.holdsReceivers) return;
+    state = true;
+    try {
+      await _quietly(_closeDeviceLinks);
+      await _clearAccountData(userId: userId);
+    } finally {
+      state = false;
+    }
+  }
+
   /// Drops the radio links to the account's hardware.
   ///
   /// The reconnect sweep dies with the signed-in tree, but an open GATT

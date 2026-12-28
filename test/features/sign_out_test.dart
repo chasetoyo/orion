@@ -6,7 +6,9 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/theme_controller.dart';
 import 'package:orion/features/auth/application/sign_out_controller.dart';
+import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/selected_track_controller.dart';
+import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/settings/application/units_controller.dart';
 import 'package:orion/features/shell/shell_tab.dart';
@@ -32,6 +34,11 @@ const AuthUser _driver = AuthUser(
   email: 'driver@example.com',
   isEmailVerified: true,
 );
+
+class _RunningRecorder extends SessionRecorder {
+  @override
+  LapTimerState build() => const LapTimerState(phase: LapTimerPhase.running);
+}
 
 /// Signing out is the one action in the app that deletes things a driver did
 /// not ask to delete, so what it takes and what it leaves are both tested.
@@ -170,6 +177,41 @@ void main() {
     expect(readPairedGpsDevice(prefs)?.hardwareId, 'racebox-1');
     expect(await tracks.allTracks(), isNotEmpty);
     expect(photos.cleared, isEmpty);
+  });
+
+  group('a session that ended without sign-out', () {
+    test('takes the cached data and keeps the phone settings', () async {
+      await seedAnAccountsData();
+
+      await container
+          .read(signOutControllerProvider.notifier)
+          .clearAfterLostSession(userId: 'uid-1');
+
+      expect(await tracks.allTracks(), isEmpty);
+      expect(await sessions.count(), 0);
+      expect(photos.cleared, contains('uid-1'));
+      expect(prefs.getString(ThemeModeController.storageKey), 'dark');
+    });
+
+    test('leaves everything while a drive is recording', () async {
+      await seedAnAccountsData();
+      final ProviderContainer recording = ProviderContainer(
+        parent: container,
+        overrides: <Override>[
+          sessionRecorderProvider.overrideWith(_RunningRecorder.new),
+          signOutControllerProvider.overrideWith(SignOutController.new),
+        ],
+      );
+      addTearDown(recording.dispose);
+
+      await recording
+          .read(signOutControllerProvider.notifier)
+          .clearAfterLostSession(userId: 'uid-1');
+
+      expect(await tracks.allTracks(), isNotEmpty);
+      expect(readPairedGpsDevice(prefs)?.hardwareId, 'racebox-1');
+      expect(bluetooth.disconnected, isEmpty);
+    });
   });
 
   test('the shell opens on the timer', () {
