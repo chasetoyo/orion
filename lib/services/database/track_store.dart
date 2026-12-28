@@ -47,5 +47,8 @@ abstract interface class TrackStore {
   /// Removes one configuration, leaving its track alone.
   Future<void> deleteConfig(String configId);
 
-  Future<void> clear();
+  /// Removes the tracks and layouts only their owner can see, for sign-out.
+  ///
+  /// The official catalog is the same for every account, so it stays.
+  Future<void> clearPrivate();
 }

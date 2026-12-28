@@ -35,7 +35,7 @@ import '../../tracks/application/tracks_providers.dart';
 /// describes is gone, so this ends the session *and* takes the account's data
 /// on this device with it.
 ///
-/// Two things deliberately survive:
+/// Three things deliberately survive:
 ///
 /// * **Recordings that have not uploaded.** A recorded session is the only copy
 ///   of a drive that happened — nothing re-fetches it — and the sign-out sheet
@@ -44,6 +44,7 @@ import '../../tracks/application/tracks_providers.dart';
 ///   so a *different* account signing in on the same phone would upload it.
 ///   Deleting a drive to close that hole is the worse trade; stamping the
 ///   recording with the account that made it is the right fix when it comes.
+/// * **The official tracks**, which are the same for every account.
 /// * **Theme, colors, units and the replay's map view.** They describe the phone in the cradle, not the
 ///   account that was signed into it. Everything else in [KeyValueStore] goes.
 class SignOutController extends Notifier<bool> {
@@ -133,9 +134,17 @@ class SignOutController extends Notifier<bool> {
   }
 
   Future<void> _clearAccountData({required String? userId}) async {
+    // Before anything is cleared, so a sync still waiting on the network
+    // cannot save the old account's rows, or its sync times, afterwards.
+    ref
+      ..invalidate(trackSyncControllerProvider)
+      ..invalidate(sessionSyncControllerProvider);
+
     // The caches first: they are the visible half — a track list and a session
-    // list belonging to someone else.
-    await _quietly(ref.read(trackStoreProvider).clear);
+    // list belonging to someone else. The official catalog stays, but its sync
+    // times go with the preferences below: only a full sync finds the next
+    // account's own tracks, which can be older than anything stored here.
+    await _quietly(ref.read(trackStoreProvider).clearPrivate);
     await _quietly(ref.read(sessionStoreProvider).clear);
 
     final KeyValueStore prefs = ref.read(keyValueStoreProvider);
@@ -181,8 +190,6 @@ class SignOutController extends Notifier<bool> {
       ..invalidate(selectedTrackConfigIdProvider)
       ..invalidate(trackFiltersProvider)
       ..invalidate(sessionFiltersProvider)
-      ..invalidate(trackSyncControllerProvider)
-      ..invalidate(sessionSyncControllerProvider)
       ..invalidate(manualDisconnectsProvider)
       // Not autoDispose any more, and it holds the previous account's device
       // list and their unsent pairings. The keys behind both are already gone

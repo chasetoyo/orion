@@ -128,10 +128,20 @@ class DriftTrackStore implements TrackStore {
   }
 
   @override
-  Future<void> clear() async {
+  Future<void> clearPrivate() async {
     await _db.transaction(() async {
-      await _db.delete(_db.trackConfigRows).go();
-      await _db.delete(_db.trackRows).go();
+      final JoinedSelectStatement<HasResultSet, dynamic> privateTracks =
+          _db.selectOnly(_db.trackRows)
+            ..addColumns(<Expression<Object>>[_db.trackRows.id])
+            ..where(_db.trackRows.official.equals(false));
+      await (_db.delete(_db.trackConfigRows)..where(
+            ($TrackConfigRowsTable t) =>
+                t.official.equals(false) | t.trackId.isInQuery(privateTracks),
+          ))
+          .go();
+      await (_db.delete(
+        _db.trackRows,
+      )..where(($TrackRowsTable t) => t.official.equals(false))).go();
     });
   }
 

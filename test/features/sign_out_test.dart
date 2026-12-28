@@ -55,6 +55,7 @@ void main() {
     auth = FakeAuthService(initialUser: _driver);
     tracks = FakeTrackStore(<StoredTrack>[
       storedTrack(id: 'summit', name: 'Summit Point'),
+      storedTrack(id: 'own', name: 'My lot', userId: 'uid-1'),
     ]);
     sessions = FakeSessionStore();
     bluetooth = FakeBluetoothService();
@@ -105,7 +106,7 @@ void main() {
 
     await signOut();
 
-    expect(await tracks.allTracks(), isEmpty);
+    expect((await tracks.allTracks()).single.id, 'summit');
     expect(await sessions.count(), 0);
     expect(readPairedGpsDevice(prefs)?.hardwareId, isNull);
     expect(prefs.getString(pairedObdAdapterKey), isNull);
@@ -175,7 +176,7 @@ void main() {
     // Wiping the phone under a driver who is still signed in is the worse of
     // the two failures.
     expect(readPairedGpsDevice(prefs)?.hardwareId, 'racebox-1');
-    expect(await tracks.allTracks(), isNotEmpty);
+    expect(await tracks.allTracks(), hasLength(2));
     expect(photos.cleared, isEmpty);
   });
 
@@ -187,7 +188,7 @@ void main() {
           .read(signOutControllerProvider.notifier)
           .clearAfterLostSession(userId: 'uid-1');
 
-      expect(await tracks.allTracks(), isEmpty);
+      expect((await tracks.allTracks()).single.id, 'summit');
       expect(await sessions.count(), 0);
       expect(photos.cleared, contains('uid-1'));
       expect(prefs.getString(ThemeModeController.storageKey), 'dark');
@@ -208,7 +209,7 @@ void main() {
           .read(signOutControllerProvider.notifier)
           .clearAfterLostSession(userId: 'uid-1');
 
-      expect(await tracks.allTracks(), isNotEmpty);
+      expect(await tracks.allTracks(), hasLength(2));
       expect(readPairedGpsDevice(prefs)?.hardwareId, 'racebox-1');
       expect(bluetooth.disconnected, isEmpty);
     });
