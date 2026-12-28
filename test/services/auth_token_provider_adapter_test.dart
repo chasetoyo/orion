@@ -75,6 +75,18 @@ void main() {
       },
     );
 
+    test('stays signed in when the provider could not be reached', () async {
+      final _TokenFailingAuthService auth = _TokenFailingAuthService(
+        initialUser: _user,
+        failure: const AuthFailure(AuthFailureReason.network),
+      );
+      final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
+
+      expect(await adapter.token(forceRefresh: true), isNull);
+      expect(auth.calls, isNot(contains('signOut')));
+      expect(auth.currentUser, isNotNull);
+    });
+
     test('stays signed in when a timeout is what failed', () async {
       final _TokenFailingAuthService auth = _TokenFailingAuthService(
         initialUser: _user,

@@ -88,13 +88,9 @@ class AuthInterceptor extends Interceptor {
     }
 
     final String? token = await _tokenProvider.token(forceRefresh: true);
-    if (token == null) {
-      // No token to retry with: the refresh itself failed, so the session is
-      // over. (The token provider may already have signed out; this call is
-      // idempotent.)
-      await _tokenProvider.onAuthenticationLost();
-      return null;
-    }
+    // No token to retry with. The provider has already signed out if the
+    // session is dead; if it is only offline, the session has to survive.
+    if (token == null) return null;
 
     try {
       final Response<dynamic> retried = await _dio.fetch<dynamic>(

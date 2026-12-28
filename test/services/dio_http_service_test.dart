@@ -206,6 +206,25 @@ void main() {
       expect(tokens.authenticationLost, isTrue);
     });
 
+    test('a refresh that yields no token does not end the session', () async {
+      final _StubTokenProvider tokens = _StubTokenProvider(<String?>['stale']);
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[
+          _json(<String, Object?>{'error': 'expired'}, 401),
+        ]),
+        tokens,
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/users/me',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<UnauthorizedFailure>());
+      expect(tokens.refreshRequests, <bool>[false, true]);
+      expect(tokens.authenticationLost, isFalse);
+    });
+
     test('maps 404 to NotFoundFailure', () async {
       final DioHttpService http = _service(
         _ScriptedAdapter(<ResponseBody>[

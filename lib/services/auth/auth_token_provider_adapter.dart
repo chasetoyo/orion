@@ -53,6 +53,13 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
   /// likely still valid and the next attempt will succeed. Everything else
   /// (rejected credentials, a disabled account, missing configuration) means
   /// the session cannot be recovered on this device.
-  bool _isUnrecoverable(AppFailure failure) =>
-      failure is! NetworkFailure && failure is! TimeoutFailure;
+  ///
+  /// The identity provider reports its own lost connection as an
+  /// [AuthFailure], not a [NetworkFailure].
+  bool _isUnrecoverable(AppFailure failure) => switch (failure) {
+    NetworkFailure() || TimeoutFailure() => false,
+    AuthFailure(:final AuthFailureReason reason) =>
+      reason != AuthFailureReason.network,
+    _ => true,
+  };
 }
