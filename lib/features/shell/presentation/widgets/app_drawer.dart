@@ -17,12 +17,13 @@ import '../../../../widgets/rl_skeleton.dart';
 import '../../../auth/application/sign_out_controller.dart';
 import '../../../profile/application/profile_providers.dart';
 import '../../../profile/presentation/profile_screen.dart';
+import '../../../settings/presentation/devices_settings_screen.dart';
 import '../../../settings/presentation/settings_screen.dart';
 
 /// The hamburger menu.
 ///
-/// Holds the destinations that don't earn a tab: profile, settings,
-/// and the account actions. GPS and OBD-II live under Settings, Recording.
+/// Holds the destinations that don't earn a tab: profile, devices, settings,
+/// and the account actions. GPS and OBD-II live under Devices.
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
@@ -84,6 +85,11 @@ class AppDrawer extends ConsumerWidget {
                     label: strings.menuProfile,
                     glyph: RlGlyphs.person,
                     onTap: () => _open(context, ProfileScreen.route()),
+                  ),
+                  RlListRow(
+                    label: strings.menuDevices,
+                    glyph: RlGlyphs.bluetooth,
+                    onTap: () => _open(context, DevicesSettingsScreen.route()),
                   ),
                   RlListRow(
                     label: strings.menuSettings,

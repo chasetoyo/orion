@@ -93,6 +93,7 @@
 
   "menuTitle": "Menu",
   "menuProfile": "Profile",
+  "menuDevices": "Devices",
   "menuSettings": "Settings",
   "menuSignedOutName": "Your profile",
 
@@ -1173,8 +1174,6 @@
   "settingsAppearanceSubtitle": "Theme and units",
   "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAboutSubtitle": "Version and legal",
-  "settingsDevices": "Devices",
-  "settingsDevicesSubtitle": "GPS and OBD-II",
 
   "settingsUnitsImperialName": "Imperial",
   "settingsUnitsImperialDetail": "mph, ft, lb",

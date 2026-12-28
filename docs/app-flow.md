@@ -66,6 +66,7 @@ flowchart TD
     PD -->|Edit| PF2[ProfileEditorScreen<br/>edit]
     H -->|hamburger| D[AppDrawer]
     H -->|title bar / drawer| ST[SettingsScreen]
+    D -->|Devices| DV[DevicesSettingsScreen]
     D -->|Sign out sheet| SO
     ST -->|Sign out sheet| SO
 ```

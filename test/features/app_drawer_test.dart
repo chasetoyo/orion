@@ -8,6 +8,7 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/profile/presentation/profile_screen.dart';
+import 'package:orion/features/settings/presentation/devices_settings_screen.dart';
 import 'package:orion/features/shell/presentation/widgets/app_drawer.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/auth/auth_providers.dart';
@@ -71,7 +72,12 @@ void main() {
     // The email is an account credential, not an identity: not in the menu.
     expect(find.textContaining('driver@example.com'), findsNothing);
     expect(find.textContaining('Signed in as'), findsNothing);
-    for (final String label in <String>['Profile', 'Settings', 'Sign out']) {
+    for (final String label in <String>[
+      'Profile',
+      'Devices',
+      'Settings',
+      'Sign out',
+    ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     for (final String label in <String>['GPS', 'OBD-II', 'Leaderboard']) {
@@ -95,6 +101,23 @@ void main() {
       expect(find.byType(ProfileScreen), findsOneWidget);
     });
   }
+
+  testWidgets('tapping "Devices" opens the devices page', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(<Object?>[_userJson(), _profileJson()]));
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Devices'));
+    // By time: the page's link dots can pulse for as long as it is open.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(DevicesSettingsScreen), findsOneWidget);
+    expect(find.text('GPS'), findsOneWidget);
+    expect(find.text('OBD-II'), findsOneWidget);
+  });
 
   testWidgets('falls back to the email before the profile arrives', (
     WidgetTester tester,

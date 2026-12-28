@@ -12,12 +12,11 @@ import '../../../widgets/rl_scaffold.dart';
 import 'about_settings_screen.dart';
 import 'account_settings_screen.dart';
 import 'appearance_settings_screen.dart';
-import 'devices_settings_screen.dart';
 
 /// Settings: an index of what can be configured, one page per group.
 ///
-/// Who is driving lives in the menu's Profile, so nothing here competes with
-/// it.
+/// Who is driving and what they record with are the menu's Profile and
+/// Devices, so nothing here competes with them.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -35,12 +34,6 @@ class SettingsScreen extends ConsumerWidget {
         glyph: RlGlyphs.appearance,
         subtitle: strings.settingsAppearanceSubtitle,
         onTap: () => navigator.push(AppearanceSettingsScreen.route()),
-      ),
-      RlNavCard(
-        title: strings.settingsDevices,
-        glyph: RlGlyphs.plug,
-        subtitle: strings.settingsDevicesSubtitle,
-        onTap: () => navigator.push(DevicesSettingsScreen.route()),
       ),
       RlNavCard(
         title: strings.settingsAccount,
