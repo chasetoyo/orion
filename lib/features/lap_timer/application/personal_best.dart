@@ -4,6 +4,7 @@ import '../../../core/units/lap_time.dart';
 import '../../../services/database/stored_session.dart';
 import '../../sessions/application/lap_analysis.dart';
 import '../../sessions/application/sessions_providers.dart';
+import 'lap_prediction.dart';
 import 'live_delta.dart';
 
 /// The session Perseus flagged as the driver's best at [configId].
@@ -99,6 +100,54 @@ personalBestReferenceProvider = FutureProvider.autoDispose
       }
       return trace.isUsable ? trace : null;
     }, name: 'personalBestReference');
+
+/// The all-time best lap, from the line to the line, for [LapPredictor] to go
+/// by until the session has a lap of its own.
+final AutoDisposeFutureProviderFamily<DrivenLap?, String>
+personalBestDrivenLapProvider = FutureProvider.autoDispose
+    .family<DrivenLap?, String>((Ref ref, String configId) async {
+      final LapKey? key = await ref.watch(
+        personalBestLapLocationProvider(configId).future,
+      );
+      if (key == null) return null;
+
+      final List<StoredLap> laps = await ref.watch(
+        sessionLapsProvider(key.sessionId).future,
+      );
+      final int? lapMs = laps
+          .where((StoredLap lap) => lap.lapNumber == key.lapNumber)
+          .firstOrNull
+          ?.durationMs;
+      final List<StoredSample> samples = await ref.watch(
+        sessionLapSamplesProvider(key).future,
+      );
+      if (lapMs == null || samples.isEmpty) return null;
+
+      final List<StoredSample> ordered = List<StoredSample>.of(samples)
+        ..sort(
+          (StoredSample a, StoredSample b) => a.elapsedS.compareTo(b.elapsedS),
+        );
+      final double firstS = ordered.first.elapsedS;
+      // The samples stop short of the line at both ends, and nothing saved
+      // says by how much at each, so the difference is shared between them.
+      final double shortS = lapMs / 1000 - (ordered.last.elapsedS - firstS);
+      final double leadS = shortS > 0 ? shortS / 2 : 0;
+
+      final DrivenLap lap = DrivenLap(
+        lapTime: Duration(milliseconds: lapMs),
+        fixes: <LapFix>[
+          for (final StoredSample sample in ordered)
+            (
+              position: sample.position,
+              elapsed: Duration(
+                microseconds: ((sample.elapsedS - firstS + leadS) * 1e6)
+                    .round(),
+              ),
+            ),
+        ],
+      );
+      return lap.isUsable ? lap : null;
+    }, name: 'personalBestDrivenLap');
 
 /// The driver's best session on one track configuration, or null when it has
 /// nothing to show: neither a lap time nor a score, which is how a first drive

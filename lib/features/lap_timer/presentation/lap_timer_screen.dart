@@ -309,7 +309,9 @@ class _TrackReady extends ConsumerWidget {
     // this screen, so it's already cached by the time Start is pressed.
     // The first time, that saves the best session's whole telemetry; after
     // that it needs no signal.
-    ref.watch(personalBestReferenceProvider(track.config.id));
+    ref
+      ..watch(personalBestReferenceProvider(track.config.id))
+      ..watch(personalBestDrivenLapProvider(track.config.id));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -77,6 +77,7 @@ class LapTimerState {
     this.bestLap,
     this.liveDelta,
     this.liveDeltaAllTime,
+    this.predictedLap,
     this.sessionBestSetAt,
     this.sampleCount = 0,
     this.isOutsideBounds = false,
@@ -115,6 +116,10 @@ class LapTimerState {
   /// terms as [liveDelta]. Null whenever that is — no all-time reference
   /// cached for this configuration, or nothing to place on it yet.
   final Duration? liveDeltaAllTime;
+
+  /// What the lap being driven is on course to take, to the tenth. Null until
+  /// there is a lap to go by, and at the very start of each one.
+  final LapTime? predictedLap;
 
   /// When the current best lap was set. Equal to [currentLapStartedAt] while the
   /// lap just finished is the best, which is how the screen knows to flash.
@@ -173,6 +178,7 @@ class LapTimerState {
     LapTime? bestLap,
     Duration? liveDelta,
     Duration? liveDeltaAllTime,
+    LapTime? predictedLap,
     DateTime? sessionBestSetAt,
     int? sampleCount,
     bool? isOutsideBounds,
@@ -185,6 +191,7 @@ class LapTimerState {
     bool clearFailure = false,
     bool clearLiveDelta = false,
     bool clearLiveDeltaAllTime = false,
+    bool clearPredictedLap = false,
   }) {
     return LapTimerState(
       phase: phase ?? this.phase,
@@ -198,6 +205,9 @@ class LapTimerState {
       liveDeltaAllTime: clearLiveDeltaAllTime
           ? null
           : liveDeltaAllTime ?? this.liveDeltaAllTime,
+      predictedLap: clearPredictedLap
+          ? null
+          : predictedLap ?? this.predictedLap,
       sessionBestSetAt: sessionBestSetAt ?? this.sessionBestSetAt,
       sampleCount: sampleCount ?? this.sampleCount,
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
@@ -225,6 +235,7 @@ class LapTimerState {
           other.bestLap == bestLap &&
           other.liveDelta == liveDelta &&
           other.liveDeltaAllTime == liveDeltaAllTime &&
+          other.predictedLap == predictedLap &&
           other.sessionBestSetAt == sessionBestSetAt &&
           other.sampleCount == sampleCount &&
           other.isOutsideBounds == isOutsideBounds &&
@@ -246,6 +257,7 @@ class LapTimerState {
     bestLap,
     liveDelta,
     liveDeltaAllTime,
+    predictedLap,
     sessionBestSetAt,
     sampleCount,
     isOutsideBounds,
