@@ -83,7 +83,7 @@ final class SharedDocumentsPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycl
       return [
         "name": file.url.lastPathComponent,
         "bytes": FlutterStandardTypedData(bytes: data),
-      ]
+      ] as [String: Any]
     } catch {
       return FlutterError(code: "unopenable", message: error.localizedDescription, details: nil)
     }
