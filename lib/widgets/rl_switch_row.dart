@@ -14,6 +14,7 @@ class RlSwitchRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
+    this.icon,
     super.key,
   });
 
@@ -21,6 +22,8 @@ class RlSwitchRow extends StatelessWidget {
 
   /// Muted second line, for a setting whose name does not explain it.
   final String? subtitle;
+
+  final IconData? icon;
 
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -35,6 +38,7 @@ class RlSwitchRow extends StatelessWidget {
         child: RlListRow(
           label: label,
           subtitle: subtitle,
+          icon: icon,
           onTap: () => onChanged(!value),
           // Excluded from semantics: the row already announces itself as a
           // toggle, and a nested one would read the setting out twice.

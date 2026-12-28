@@ -36,6 +36,8 @@
 	<string>Orion uses Bluetooth to find and read your timing hardware, such as a RaceBox or an OBD-II adapter. It only scans while you are pairing a device.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Orion uses the camera so you can take a profile photo.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Orion uses Face ID to sign you in without typing your password.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Orion needs access to your photos so you can pick a profile photo.</string>
 	<!-- Lets Core Location keep delivering fixes once the app is backgrounded

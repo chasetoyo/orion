@@ -227,6 +227,11 @@ requests are made. The confirmation screen talks only to Firebase.
 | 2 | `GET /api/v1/users/me` | `HttpService` | Only if the account is confirmed, since the gate must reach `HomeShell` first |
 | 3 | `GET /api/v1/profiles/{user_id}` | `HttpService` | As above |
 
+Signing in with Face ID or a fingerprint makes the same requests: the scan
+unlocks the password saved in `BiometricCredentialStore`, which then goes
+through `AuthService.signIn`. It is turned on in Account settings and survives
+sign-out. A saved password that Firebase rejects is deleted.
+
 ### Saving a profile
 
 | # | Request | When |
