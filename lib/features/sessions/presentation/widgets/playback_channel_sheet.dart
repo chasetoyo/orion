@@ -16,19 +16,9 @@ import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_radio_mark.dart';
 import '../../../../widgets/rl_segmented.dart';
 import '../../../../widgets/rl_sheet.dart';
-import '../../../../widgets/rl_switch_row.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/playback_channel.dart';
 import '../../application/playback_channels_controller.dart';
-import '../../application/playback_view_controller.dart';
-import 'playback_controls.dart';
-
-/// The graphs' zoom, for a screen that has no control of its own for it.
-typedef GraphZoom = ({
-  double? windowS,
-  double totalS,
-  ValueChanged<double?> onChanged,
-});
 
 /// The Display sheet: what colours the map, and which graphs sit under it in
 /// what order. Shared by lap playback and drive replay.
@@ -41,12 +31,11 @@ Future<void> showPlaybackChannelSheet({
   required BuildContext context,
   required List<PlaybackChannel> available,
   bool forLap = true,
-  GraphZoom? zoom,
 }) {
   return showRlSheet<void>(
     context: context,
     builder: (BuildContext sheetContext) =>
-        PlaybackDisplaySheet(available: available, forLap: forLap, zoom: zoom),
+        PlaybackDisplaySheet(available: available, forLap: forLap),
   );
 }
 
@@ -54,7 +43,6 @@ class PlaybackDisplaySheet extends ConsumerStatefulWidget {
   const PlaybackDisplaySheet({
     required this.available,
     required this.forLap,
-    this.zoom,
     super.key,
   });
 
@@ -64,9 +52,6 @@ class PlaybackDisplaySheet extends ConsumerStatefulWidget {
   /// fall back on, and its trace never carries engine channels, so the
   /// "pair an adapter" note would be wrong even when one was paired.
   final bool forLap;
-
-  /// As it was when the sheet opened.
-  final GraphZoom? zoom;
 
   @override
   ConsumerState<PlaybackDisplaySheet> createState() =>
@@ -184,7 +169,6 @@ class _PlaybackDisplaySheetState extends ConsumerState<PlaybackDisplaySheet> {
                       : _GraphTab(
                           available: widget.available,
                           onCustom: _openCustom,
-                          zoom: widget.zoom,
                         ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -274,13 +258,6 @@ class _MapTab extends ConsumerWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: <Widget>[
-        RlSwitchRow(
-          label: strings.playbackMapToggle,
-          value: ref.watch(playbackViewProvider).onMap,
-          onChanged: (bool onMap) =>
-              ref.read(playbackViewProvider.notifier).setOnMap(onMap: onMap),
-        ),
-        const SizedBox(height: AppSpacing.md),
         _GroupHeader(label: strings.playbackMapColourBy),
         _Group(
           children: <Widget>[
@@ -336,13 +313,7 @@ typedef _MapOption = ({String? id, String label});
 /// One row is selected at a time, like the map tab beside it. Which channels
 /// a preset plots is said on its own row and nowhere else.
 class _GraphTab extends ConsumerWidget {
-  const _GraphTab({
-    required this.available,
-    required this.onCustom,
-    required this.zoom,
-  });
-
-  final GraphZoom? zoom;
+  const _GraphTab({required this.available, required this.onCustom});
 
   final List<PlaybackChannel> available;
 
@@ -394,7 +365,6 @@ class _GraphTab extends ConsumerWidget {
             ),
           ],
         ),
-        if (zoom case final GraphZoom zoom) _ZoomGroup(zoom: zoom),
       ],
     );
   }
@@ -415,55 +385,6 @@ class _GraphTab extends ConsumerWidget {
       PlaybackPreset.temperaturesId => strings.lapPlaybackPresetTemperatures,
       _ => strings.lapPlaybackPresetElevation,
     };
-  }
-}
-
-/// How many seconds of the lap the graphs show. Nothing on a lap too short to
-/// zoom.
-class _ZoomGroup extends StatefulWidget {
-  const _ZoomGroup({required this.zoom});
-
-  final GraphZoom zoom;
-
-  @override
-  State<_ZoomGroup> createState() => _ZoomGroupState();
-}
-
-class _ZoomGroupState extends State<_ZoomGroup> {
-  late double? _windowS = widget.zoom.windowS;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final List<double?> offered = playbackWindowsFor(widget.zoom.totalS);
-    if (offered.length < 2) return const SizedBox.shrink();
-    final int at = offered.indexOf(_windowS);
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          _GroupHeader(label: strings.playbackWindowLabel),
-          RlSegmented(
-            semanticLabel: strings.playbackWindowLabel,
-            segments: <RlSegment>[
-              for (final double? w in offered)
-                RlSegment(
-                  label: w == null
-                      ? strings.playbackWindowAll
-                      : strings.playbackWindow(w.toInt()),
-                ),
-            ],
-            // A window longer than the lap already shows all of it.
-            selectedIndex: at < 0 ? offered.length - 1 : at,
-            onSelected: (int i) {
-              setState(() => _windowS = offered[i]);
-              widget.zoom.onChanged(offered[i]);
-            },
-          ),
-        ],
-      ),
-    );
   }
 }
 

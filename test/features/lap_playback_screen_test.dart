@@ -9,6 +9,7 @@ import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
+import 'package:orion/features/sessions/presentation/widgets/compare_pill.dart';
 import 'package:orion/features/sessions/presentation/widgets/ghost_lap_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
@@ -346,9 +347,7 @@ void main() {
 
     await tester.tap(find.byType(PlaybackFollowToggle));
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Display'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Show the map'));
+    await tester.tap(find.byType(PlaybackMapToggle));
     await tester.pumpAndSettle();
     await open(prefs);
     expect(onMap(), isFalse);
@@ -380,46 +379,46 @@ void main() {
     expect(find.text('© Mapbox'), findsNothing);
   });
 
-  testWidgets(
-    'the display sheet zooms the graphs, which open on the whole lap',
-    (WidgetTester tester) async {
-      await store.seedLaps(sessionId, <ApiLap>[
-        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
-      ]);
-      await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
-        for (final double t in <double>[0, 45, 90])
-          ApiTelemetrySample.fromJson(
-            sampleJson(
-              elapsedS: t,
-              lat: 39.23 + t / 9000,
-              lng: -77.97,
-              lapNumber: 1,
-            ),
+  testWidgets('the zoom chip cycles the graphs, which open on the whole lap', (
+    WidgetTester tester,
+  ) async {
+    await store.seedLaps(sessionId, <ApiLap>[
+      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
+    ]);
+    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
+      for (final double t in <double>[0, 45, 90])
+        ApiTelemetrySample.fromJson(
+          sampleJson(
+            elapsedS: t,
+            lat: 39.23 + t / 9000,
+            lng: -77.97,
+            lapNumber: 1,
           ),
-      ]);
-      await tester.pumpWidget(host());
-      await tester.pump();
-      await tester.pump();
-      double? windowS() =>
-          tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
-      expect(windowS(), isNull);
+        ),
+    ]);
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.pump();
+    double? windowS() =>
+        tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
+    expect(windowS(), isNull);
 
-      await tester.tap(find.bySemanticsLabel('Display'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Graph'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('30s'));
-      for (final (String label, double? next) in <(String, double?)>[
-        ('60s', 60),
-        ('30s', 30),
-        ('All', null),
-      ]) {
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        expect(windowS(), next);
-      }
-    },
-  );
+    // In the transport row, beside the speed.
+    expect(
+      tester.getCenter(find.byType(PlaybackWindowChip)).dy,
+      tester.getCenter(find.byType(PlaybackSpeedChip)).dy,
+    );
+    for (final (String label, double? next) in <(String, double?)>[
+      ('60s', 60),
+      ('30s', 30),
+      ('All', null),
+    ]) {
+      await tester.tap(find.byType(PlaybackWindowChip));
+      await tester.pump();
+      expect(windowS(), next);
+      expect(find.text(label), findsOneWidget);
+    }
+  });
 
   group('a compared lap', () {
     const String older = 'older-session';
@@ -789,8 +788,19 @@ void main() {
           tester.getSize(find.byType(PlaybackViewport)).height / 2,
         ),
       );
-      // The map toggle floats on the map; speed rides the transport row.
+      // Both toggles float on the map; speed rides the transport row.
+      expect(
+        tester
+            .getRect(map)
+            .overlaps(tester.getRect(find.byType(PlaybackMapToggle))),
+        isTrue,
+      );
       expect(find.byType(PlaybackFollowToggle), findsOneWidget);
+      // Compare sits in line with the back button, clear of the lap arrows.
+      final Rect compare = tester.getRect(find.byType(ComparePill));
+      final Rect next = tester.getRect(find.bySemanticsLabel('Next lap'));
+      expect(compare.center.dy, closeTo(next.center.dy, 0.01));
+      expect(compare.left, greaterThanOrEqualTo(next.right));
       expect(find.byType(PlaybackSpeedChip), findsOneWidget);
     });
 
