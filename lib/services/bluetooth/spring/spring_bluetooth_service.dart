@@ -26,6 +26,7 @@ import '../../../core/units/geo_point.dart';
 import '../../../core/units/measured_acceleration.dart';
 import '../../../core/units/position_fix.dart';
 import '../../api/models/api_device.dart';
+import '../../obd/engine_power.dart';
 import '../../obd/obd_channel.dart';
 import '../../obd/obd_snapshot.dart';
 import '../bluetooth_service.dart';
@@ -898,7 +899,7 @@ class SpringBluetoothService implements BluetoothService {
         retired.forEach(values.remove);
         skipped.forEach(values.remove);
         yield ObdSnapshot(
-          values: Map<String, double>.unmodifiable(values),
+          values: Map<String, double>.unmodifiable(withEnginePower(values)),
           at: reading.at,
           retired: retired,
           skipped: skipped,

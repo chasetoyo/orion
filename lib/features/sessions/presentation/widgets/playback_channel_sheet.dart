@@ -533,6 +533,7 @@ int _engineHue(String channelId) =>
       PlaybackSignal.gear ||
       PlaybackSignal.steering ||
       PlaybackSignal.boost ||
+      PlaybackSignal.enginePower ||
       PlaybackSignal.engineLoad ||
       PlaybackSignal.intakeTemp => _engineHues[2],
       _ => _engineHues[_nameHash(channelId) % _engineHues.length],
