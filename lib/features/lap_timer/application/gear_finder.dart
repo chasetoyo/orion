@@ -18,9 +18,8 @@ const String _speedChannel = 'Vehicle Speed (km/h)';
 /// away from a standstill gets no gears. Nor does a car whose readings do not
 /// pile up, such as one with a CVT.
 ///
-/// Road speed has to be the car's own, read together with engine speed. GPS
-/// speed trails it, and on two real drives that was enough to turn up gears
-/// the car does not have.
+/// Road speed is the car's own, read together with engine speed. GPS speed
+/// trails it, which blurs the piles while the car speeds up or slows down.
 List<RecordedSample> withGears(List<RecordedSample> samples) {
   // The car, or a channel the driver added, already says.
   if (samples.any((RecordedSample s) => s.obd?[gearChannel] != null)) {
