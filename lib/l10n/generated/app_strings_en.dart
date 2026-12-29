@@ -1392,7 +1392,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profileEmptyBody =>
-      'Add your name and a few details so your lap times have someone attached to them.';
+      'Add your name so your lap times have someone attached to them.';
 
   @override
   String get profileEmptyAction => 'Create profile';
@@ -1404,10 +1404,128 @@ class AppStringsEn extends AppStrings {
   String get profileEditTitle => 'Edit profile';
 
   @override
-  String get profileDetailsSection => 'Details';
+  String profileSessionsSince(int count, String month) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0 since $month';
+  }
 
   @override
-  String get profileMeasurementsSection => 'Demographics';
+  String get profileNotSetLabel => 'Not set';
+
+  @override
+  String get profileEditAction => 'Edit';
+
+  @override
+  String get profileBestScoreSection => 'Best score';
+
+  @override
+  String get profileAverageScore => 'Average score';
+
+  @override
+  String get profileNoScores =>
+      'Finish a session with timed laps to get your first score.';
+
+  @override
+  String get profileAllTimeSection => 'All time';
+
+  @override
+  String get profileDrivingTime => 'Driving time';
+
+  @override
+  String get profileLaps => 'Laps';
+
+  @override
+  String profileHoursMinutes(String hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String profileMinutes(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String profileTracksSection(int tracks, int layouts) {
+    String _temp0 = intl.Intl.pluralLogic(
+      tracks,
+      locale: localeName,
+      other: '$tracks tracks',
+      one: '1 track',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      layouts,
+      locale: localeName,
+      other: '$layouts layouts',
+      one: '1 layout',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String get profileSeeAll => 'See all';
+
+  @override
+  String profileSessionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get drivenTracksTitle => 'Your tracks';
+
+  @override
+  String get drivenTracksOrder => 'Most driven first';
+
+  @override
+  String get drivenTracksBestLap => 'Best lap';
+
+  @override
+  String get scoreHistoryTitle => 'Scores';
+
+  @override
+  String get scoreHistoryAverage => 'Average';
+
+  @override
+  String get scoreHistoryHighest => 'Highest';
+
+  @override
+  String get scoreHistorySession => 'Session';
+
+  @override
+  String get scoreHistoryOrder => 'Highest first';
+
+  @override
+  String scoreHistoryChart(int count, int average, int highest) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sessions',
+      one: '1 session',
+    );
+    return 'Scores of $_temp0, average $average, highest $highest';
+  }
+
+  @override
+  String get whereYouDroveTitle => 'Where you drove';
+
+  @override
+  String get whereYouDroveDistance => 'Distance';
+
+  @override
+  String get whereYouDroveTime => 'Time';
+
+  @override
+  String get whereYouDroveFreeDrives => 'Free drives';
 
   @override
   String get profileUsernameLabel => 'Username';
@@ -1420,21 +1538,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profileLastNameLabel => 'Last name';
-
-  @override
-  String get profileGenderLabel => 'Gender';
-
-  @override
-  String get profileHeightLabel => 'Height';
-
-  @override
-  String get profileWeightLabel => 'Weight';
-
-  @override
-  String get profileBirthdayLabel => 'Birthday';
-
-  @override
-  String get profileNotSetLabel => 'Not set';
 
   @override
   String get profilePhotoSheetTitle => 'Profile photo';
@@ -1451,30 +1554,6 @@ class AppStringsEn extends AppStrings {
   @override
   String get profilePhotoFailed =>
       'That photo couldn\'t be used. Check the app\'s camera and photo permissions.';
-
-  @override
-  String get profileGenderMale => 'Male';
-
-  @override
-  String get profileGenderFemale => 'Female';
-
-  @override
-  String get profileGenderOther => 'Other';
-
-  @override
-  String get profileGenderUnspecified => 'Prefer not to say';
-
-  @override
-  String get profileHeightSheetTitle => 'Your height';
-
-  @override
-  String get profileWeightSheetTitle => 'Your weight';
-
-  @override
-  String get profileBirthdaySheetTitle => 'Your birthday';
-
-  @override
-  String get profileGenderSheetTitle => 'Gender';
 
   @override
   String get unitGShort => 'g';
@@ -1496,38 +1575,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get unitKphShort => 'km/h';
-
-  @override
-  String get unitInchesShort => 'in';
-
-  @override
-  String get unitCentimetresShort => 'cm';
-
-  @override
-  String get unitPoundsShort => 'lb';
-
-  @override
-  String get unitKilogramsShort => 'kg';
-
-  @override
-  String profileHeightImperial(int feet, int inches) {
-    return '$feet′ $inches″';
-  }
-
-  @override
-  String profileHeightMetric(int centimetres) {
-    return '$centimetres cm';
-  }
-
-  @override
-  String profileWeightImperial(int pounds) {
-    return '$pounds lb';
-  }
-
-  @override
-  String profileWeightMetric(int kilograms) {
-    return '$kilograms kg';
-  }
 
   @override
   String get validationUsernameRequired => 'Pick a username';

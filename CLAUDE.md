@@ -171,7 +171,7 @@ AI generated it.**
   `showDatePicker`, which is a dialog. Dependent columns go through
   `columnsBuilder` so an impossible value can't be returned.
 * **Measurements are stored metric and displayed per `UnitSystem`.** Convert at
-  the edges through `Height` / `Weight`; never store a display unit, and never
+  the edges through `Distance` / `Speed`; never store a display unit, and never
   default an unset field into the payload.
 * **Custom painting over assets** for marks and motifs, so they inherit the
   palette and scale cleanly.

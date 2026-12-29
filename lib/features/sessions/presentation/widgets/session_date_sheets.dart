@@ -8,10 +8,8 @@ import '../../../../widgets/rl_spinner.dart';
 
 /// A single calendar-date spinner sheet, for the sessions custom date range.
 ///
-/// Separate from `MeasurementSheets.birthday`: that picker's year range is
-/// age-based (13–100 years old), which is the wrong window for "when was
-/// this session". This one spans a plain window of recent years, and both
-/// [earliest] and [latest] can bound it — the "to" picker is given the
+/// Spans a plain window of recent years, and both [earliest] and [latest] can
+/// bound it — the "to" picker is given the
 /// already-chosen "from" date as [earliest], so an end date before the start
 /// is never offerable in the first place rather than being validated away
 /// after the fact.

@@ -540,7 +540,6 @@
   },
   "timerFarStart": "Start anyway",
 
-
   "preflightTitle": "Getting ready",
   "preflightBody": "The timer opens as soon as everything is ready.",
   "preflightReceiving": "Receiving data",
@@ -554,7 +553,6 @@
   "timerPhoneGpsAllow": "Allow location",
   "timerPhoneGpsSettings": "Open settings",
 
-
   "stopwatchLastLap": "Last lap",
   "stopwatchSessionBest": "Session best",
   "stopwatchPersonalBest": "Personal best",
@@ -566,39 +564,56 @@
 
   "profileTitle": "Profile",
   "profileEmptyTitle": "Set up your profile",
-  "profileEmptyBody": "Add your name and a few details so your lap times have someone attached to them.",
+  "profileEmptyBody": "Add your name so your lap times have someone attached to them.",
   "profileEmptyAction": "Create profile",
 
   "profileCreateTitle": "Create profile",
   "profileEditTitle": "Edit profile",
-  "profileDetailsSection": "Details",
-  "profileMeasurementsSection": "Demographics",
+
+  "profileSessionsSince": "{count, plural, =1{1 session} other{{count} sessions}} since {month}",
+  "@profileSessionsSince": { "placeholders": { "count": { "type": "int" }, "month": { "type": "String" } } },
+  "profileNotSetLabel": "Not set",
+  "profileEditAction": "Edit",
+  "profileBestScoreSection": "Best score",
+  "profileAverageScore": "Average score",
+  "profileNoScores": "Finish a session with timed laps to get your first score.",
+  "profileAllTimeSection": "All time",
+  "profileDrivingTime": "Driving time",
+  "profileLaps": "Laps",
+  "profileHoursMinutes": "{hours}h {minutes}m",
+  "@profileHoursMinutes": { "placeholders": { "hours": { "type": "String" }, "minutes": { "type": "int" } } },
+  "profileMinutes": "{minutes}m",
+  "@profileMinutes": { "placeholders": { "minutes": { "type": "int" } } },
+  "profileTracksSection": "{tracks, plural, =1{1 track} other{{tracks} tracks}}, {layouts, plural, =1{1 layout} other{{layouts} layouts}}",
+  "@profileTracksSection": { "placeholders": { "tracks": { "type": "int" }, "layouts": { "type": "int" } } },
+  "profileSeeAll": "See all",
+  "profileSessionCount": "{count, plural, =1{1 session} other{{count} sessions}}",
+  "@profileSessionCount": { "placeholders": { "count": { "type": "int" } } },
+  "drivenTracksTitle": "Your tracks",
+  "drivenTracksOrder": "Most driven first",
+  "drivenTracksBestLap": "Best lap",
+  "scoreHistoryTitle": "Scores",
+  "scoreHistoryAverage": "Average",
+  "scoreHistoryHighest": "Highest",
+  "scoreHistorySession": "Session",
+  "scoreHistoryOrder": "Highest first",
+  "scoreHistoryChart": "Scores of {count, plural, =1{1 session} other{{count} sessions}}, average {average}, highest {highest}",
+  "@scoreHistoryChart": { "placeholders": { "count": { "type": "int" }, "average": { "type": "int" }, "highest": { "type": "int" } } },
+  "whereYouDroveTitle": "Where you drove",
+  "whereYouDroveDistance": "Distance",
+  "whereYouDroveTime": "Time",
+  "whereYouDroveFreeDrives": "Free drives",
 
   "profileUsernameLabel": "Username",
   "profileUsernameHint": "How other drivers see you",
   "profileFirstNameLabel": "First name",
   "profileLastNameLabel": "Last name",
-  "profileGenderLabel": "Gender",
-  "profileHeightLabel": "Height",
-  "profileWeightLabel": "Weight",
-  "profileBirthdayLabel": "Birthday",
-  "profileNotSetLabel": "Not set",
 
   "profilePhotoSheetTitle": "Profile photo",
   "profilePhotoTakePhoto": "Take a photo",
   "profilePhotoChooseFromLibrary": "Choose from library",
   "profilePhotoRemove": "Remove photo",
   "profilePhotoFailed": "That photo couldn't be used. Check the app's camera and photo permissions.",
-
-  "profileGenderMale": "Male",
-  "profileGenderFemale": "Female",
-  "profileGenderOther": "Other",
-  "profileGenderUnspecified": "Prefer not to say",
-
-  "profileHeightSheetTitle": "Your height",
-  "profileWeightSheetTitle": "Your weight",
-  "profileBirthdaySheetTitle": "Your birthday",
-  "profileGenderSheetTitle": "Gender",
 
   "unitGShort": "g",
   "unitRpmShort": "rpm",
@@ -607,29 +622,6 @@
   "unitMetresShort": "m",
   "unitMphShort": "mph",
   "unitKphShort": "km/h",
-  "unitInchesShort": "in",
-  "unitCentimetresShort": "cm",
-  "unitPoundsShort": "lb",
-  "unitKilogramsShort": "kg",
-  "profileHeightImperial": "{feet}′ {inches}″",
-  "@profileHeightImperial": {
-    "placeholders": {
-      "feet": { "type": "int" },
-      "inches": { "type": "int" }
-    }
-  },
-  "profileHeightMetric": "{centimetres} cm",
-  "@profileHeightMetric": {
-    "placeholders": { "centimetres": { "type": "int" } }
-  },
-  "profileWeightImperial": "{pounds} lb",
-  "@profileWeightImperial": {
-    "placeholders": { "pounds": { "type": "int" } }
-  },
-  "profileWeightMetric": "{kilograms} kg",
-  "@profileWeightMetric": {
-    "placeholders": { "kilograms": { "type": "int" } }
-  },
 
   "validationUsernameRequired": "Pick a username",
   "validationUsernameTooShort": "Use at least 3 characters",
@@ -1008,7 +1000,6 @@
   "ggNoteRoom": "Some grip left here.",
   "ggNoteNoData": "Too little driving in this direction to measure.",
 
-
   "sessionsEmptyAction": "Start timing",
   "sessionsErrorTitle": "Couldn't load sessions",
   "sessionsErrorBody": "Check your connection and try again.",
@@ -1228,7 +1219,6 @@
   "timerTitle": "Timer",
 
   "lapTimesLegendBest": "Best",
-
 
   "settingsAppearanceSubtitle": "Theme and units",
   "settingsAccountSubtitle": "Email, password and sign-out",

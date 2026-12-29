@@ -92,10 +92,12 @@ void main() {
                 'username': 'chasetoyo',
                 'first_name': 'Chase',
                 'last_name': 'Toyo',
-                'gender': 'male',
-                'height_cm': 178,
-                'weight_kg': 78,
-                'birthday': '1994-03-14',
+              },
+              ApiEndpoints.myStats: <String, Object?>{
+                'distance_m': 0,
+                'driving_time_ms': 0,
+                'lap_count': 0,
+                'tracks': <Object?>[],
               },
               ApiEndpoints.devices: <Object?>[],
               ApiEndpoints.tracks: <String, Object?>{},
@@ -154,8 +156,8 @@ void main() {
 
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(find.text('@chasetoyo'), findsOneWidget);
-    expect(find.text('Demographics'), findsOneWidget);
-    expect(find.text('Male'), findsOneWidget);
+    expect(find.text('Best score'), findsOneWidget);
+    expect(find.text('All time'), findsOneWidget);
 
     await back(tester);
     expect(find.byType(HomeShell), findsOneWidget);

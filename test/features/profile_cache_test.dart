@@ -5,6 +5,7 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/features/profile/application/profile_cache.dart';
 import 'package:orion/features/profile/application/profile_providers.dart';
+import 'package:orion/services/api/models/api_driver_stats.dart';
 import 'package:orion/services/api/models/api_profile.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
@@ -31,8 +32,6 @@ Map<String, Object?> _profileJson({String firstName = 'Dale'}) =>
       'username': 'apexhunter',
       'first_name': firstName,
       'last_name': 'Fisher',
-      'height_cm': 177.8,
-      'birthday': '1993-03-14T00:00:00Z',
     };
 
 /// One handset across two launches: the store outlives the container the way
@@ -198,10 +197,29 @@ void main() {
     ).readProfile('user-uuid')?.profile;
 
     expect(cached, isNotNull);
-    expect(cached!.heightCm, closeTo(177.8, 0.01));
-    // The birthday is the one field a careless round trip moves a day.
-    expect(cached.birthday?.year, 1993);
-    expect(cached.birthday?.month, 3);
-    expect(cached.birthday?.day, 14);
+    expect(cached!.username, 'apexhunter');
+    expect(cached.displayName, 'Dale Fisher');
+  });
+
+  test('saved totals belong to one account', () async {
+    final ProfileCache cache = ProfileCache(InMemoryKeyValueStore());
+    const ApiDriverStats stats = ApiDriverStats(
+      distanceM: 1200.5,
+      drivingTimeMs: 90000,
+      lapCount: 4,
+      tracks: <ApiTrackTotals>[
+        ApiTrackTotals(
+          trackId: 'track-1',
+          distanceM: 1000,
+          drivingTimeMs: 60000,
+          lapCount: 4,
+        ),
+        ApiTrackTotals(distanceM: 200.5, drivingTimeMs: 30000, lapCount: 0),
+      ],
+    );
+    await cache.writeStats(firebaseAuthId: 'uid-1', stats: stats);
+
+    expect(cache.readStats('uid-1'), stats);
+    expect(cache.readStats('someone-else'), isNull);
   });
 }

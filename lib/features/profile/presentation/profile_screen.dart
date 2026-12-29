@@ -6,24 +6,28 @@ import '../../../core/localization/strings_context.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/units/measurement_labels.dart';
-import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
+import '../../../services/api/models/api_driver_stats.dart';
 import '../../../services/api/models/api_profile.dart';
-import '../../../services/auth/auth_providers.dart';
-import '../../../services/auth/auth_user.dart';
+import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_avatar.dart';
 import '../../../widgets/rl_button.dart';
+import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
-import '../../../widgets/rl_pressable.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../settings/application/units_controller.dart';
-import '../application/gender.dart';
+import '../../../widgets/rl_skeleton.dart';
+import '../../sessions/application/session_sync_controller.dart';
+import '../../tracks/application/track_config_names.dart';
+import '../application/driver_history.dart';
+import '../application/driver_stats_controller.dart';
 import '../application/profile_providers.dart';
 import 'profile_editor_screen.dart';
+import 'widgets/all_time_totals.dart';
+import 'widgets/best_score_card.dart';
+import 'widgets/driven_tracks_strip.dart';
 
 /// Driver profile.
 ///
@@ -31,35 +35,42 @@ import 'profile_editor_screen.dart';
 /// no profile yet (a 404, which is the normal state of a new account), or a
 /// profile to show.
 ///
-/// Reached from the drawer rather than a tab — it doesn't have its own
-/// [RlScaffold], so [route] supplies one; nothing about the widget itself
-/// assumes a back button.
+/// Every figure opens what it was worked out from: a session, the list of
+/// scores, the tracks, or the totals split by track.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  static Route<void> route() {
-    return MaterialPageRoute<void>(
-      builder: (BuildContext context) => RlScaffold(
-        appBar: RlAppBar(
-          title: context.strings.profileTitle,
-          showBackButton: true,
-        ),
-        body: const ProfileScreen(),
-      ),
-    );
-  }
+  static Route<void> route() => MaterialPageRoute<void>(
+    builder: (BuildContext context) => const ProfileScreen(),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AsyncValue<ApiProfile?> profile = ref.watch(profileProvider);
 
-    return profile.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (Object error, StackTrace _) => _ProfileError(error: error),
-      data: (ApiProfile? value) => value == null
-          ? _NoProfileYet(strings: strings)
-          : _ProfileDetail(profile: value),
+    return RlScaffold(
+      appBar: RlAppBar(
+        title: strings.profileTitle,
+        showBackButton: true,
+        actions: <Widget>[
+          // Only with something to edit. Without a profile the empty state's
+          // own button is the way in.
+          if (profile.valueOrNull != null)
+            RlAppBarTextAction(
+              label: strings.profileEditAction,
+              onPressed: () =>
+                  Navigator.of(context).push(ProfileEditorScreen.route()),
+            ),
+        ],
+      ),
+      body: profile.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (Object error, StackTrace _) => _ProfileError(error: error),
+        data: (ApiProfile? value) => value == null
+            ? _NoProfileYet(strings: strings)
+            : _ProfileDetail(profile: value),
+      ),
     );
   }
 }
@@ -140,92 +151,141 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
   bool _refreshFailed = false;
 
   Future<void> _refresh() async {
-    final AppFailure? failure = await ref
-        .read(profileProvider.notifier)
-        .refresh();
+    final List<AppFailure?> results = await Future.wait(<Future<AppFailure?>>[
+      ref.read(profileProvider.notifier).refresh(),
+      ref.read(driverStatsProvider.notifier).refresh(),
+      ref
+          .read(sessionSyncControllerProvider.notifier)
+          .refreshManually()
+          .then((_) => null),
+    ]);
     if (!mounted) return;
-    setState(() => _refreshFailed = failure != null);
+    // The profile's answer speaks for the pull. Totals that couldn't be
+    // fetched say so in their own place, when there are none to show.
+    setState(() => _refreshFailed = results.first != null);
   }
 
   @override
   Widget build(BuildContext context) {
-    final ApiProfile profile = widget.profile;
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final UnitSystem units = ref.watch(unitsProvider);
-    final AuthUser? user = ref.watch(currentUserProvider);
-    final String? localPhoto = ref.watch(localProfilePhotoProvider).valueOrNull;
-
-    final Height? height = profile.heightCm == null
-        ? null
-        : Height.fromCentimetres(profile.heightCm!);
-    final Weight? weight = profile.weightKg == null
-        ? null
-        : Weight.fromKilograms(profile.weightKg!);
-    final Gender? gender = Gender.fromApi(profile.gender);
-
-    // Every row on this screen leads to the same place — the editor opens on
-    // the whole profile, not on one field — so the taps are all this one call.
-    void edit() => Navigator.of(context).push(ProfileEditorScreen.route());
+    final DriverHistory? history = ref.watch(driverHistoryProvider);
 
     return RefreshIndicator(
       color: palette.accent,
       backgroundColor: palette.surface,
       onRefresh: _refresh,
       child: ListView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutter,
-          vertical: AppSpacing.lg,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.only(
+          top: AppSpacing.lg,
+          bottom: AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
         ),
         children: <Widget>[
-          // Word for word what a failed sync says on the Tracks and Sessions
-          // tabs, and deliberately not the failure's own message: a pull that
-          // doesn't land is one thing to a driver, and telling them the
-          // request timed out here and that there is no connection there
-          // makes one problem read as two. There is nothing about the cache
-          // either — the profile below is still the profile.
-          if (_refreshFailed) ...<Widget>[
-            RlNotice(message: strings.errorNetwork),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-          _IdentityCard(
-            profile: profile,
-            email: user?.email,
-            localPhotoPath: localPhoto,
-            onTap: edit,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // Word for word what a failed sync says on the Tracks and
+                // Sessions tabs, and deliberately not the failure's own
+                // message: a pull that doesn't land is one thing to a driver,
+                // and telling them the request timed out here and that there
+                // is no connection there makes one problem read as two. There
+                // is nothing about the cache either — the profile below is
+                // still the profile.
+                if (_refreshFailed) ...<Widget>[
+                  RlNotice(message: strings.errorNetwork),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+                _Identity(
+                  profile: widget.profile,
+                  localPhotoPath: ref
+                      .watch(localProfilePhotoProvider)
+                      .valueOrNull,
+                  history: history,
+                ),
+                RlSectionHeader(label: strings.profileBestScoreSection),
+                _BestScore(history: history),
+                RlSectionHeader(label: strings.profileAllTimeSection),
+                _AllTime(history: history),
+              ],
+            ),
           ),
+          if (history != null && history.tracks.isNotEmpty)
+            DrivenTracksStrip(history: history),
+        ],
+      ),
+    );
+  }
+}
 
-          RlSectionHeader(label: strings.profileMeasurementsSection),
-          RlGroup(
-            children: <Widget>[
-              RlListRow(
-                label: strings.profileGenderLabel,
-                value: gender?.label(strings) ?? strings.profileNotSetLabel,
-                onTap: edit,
-              ),
-              RlListRow(
-                label: strings.profileHeightLabel,
-                value:
-                    height?.label(units, strings) ?? strings.profileNotSetLabel,
-                onTap: edit,
-              ),
-              RlListRow(
-                label: strings.profileWeightLabel,
-                value:
-                    weight?.label(units, strings) ?? strings.profileNotSetLabel,
-                onTap: edit,
-              ),
-              RlListRow(
-                label: strings.profileBirthdayLabel,
-                value: profile.birthday == null
-                    ? strings.profileNotSetLabel
-                    : DateFormatting.mediumDate(
-                        profile.birthday!,
-                        strings.localeName,
-                      ),
-                onTap: edit,
-              ),
-            ],
+/// Photo, name, username, and how long they have been at it. On the page
+/// rather than in a card: this is the heading, not one more group of facts.
+class _Identity extends StatelessWidget {
+  const _Identity({
+    required this.profile,
+    required this.localPhotoPath,
+    required this.history,
+  });
+
+  final ApiProfile profile;
+  final String? localPhotoPath;
+  final DriverHistory? history;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final int sessions = history?.sessionCount ?? 0;
+    final DateTime? first = history?.firstSession;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      child: Row(
+        children: <Widget>[
+          RlAvatar(
+            diameter: 68,
+            localPath: localPhotoPath,
+            imageUrl: profile.profilePhotoUrl,
+            fallbackLabel: profile.displayName,
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  profile.displayName,
+                  style: context.typography.titleLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  '@${profile.username}',
+                  style: context.typography.bodySmall?.copyWith(
+                    color: context.palette.accent,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (sessions > 0) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    first == null
+                        ? strings.profileSessionCount(sessions)
+                        : strings.profileSessionsSince(
+                            sessions,
+                            DateFormatting.monthYear(
+                              first.toLocal(),
+                              strings.localeName,
+                            ),
+                          ),
+                    style: context.typography.bodySmall,
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -233,78 +293,78 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
   }
 }
 
-/// Photo, name, username, email.
-class _IdentityCard extends StatelessWidget {
-  const _IdentityCard({
-    required this.profile,
-    required this.email,
-    required this.localPhotoPath,
-    required this.onTap,
-  });
+class _BestScore extends ConsumerWidget {
+  const _BestScore({required this.history});
 
-  final ApiProfile profile;
-  final String? email;
-  final String? localPhotoPath;
-  final VoidCallback onTap;
+  final DriverHistory? history;
 
   @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DriverHistory? history = this.history;
+    // On a new phone the sessions take a moment to arrive, and telling a
+    // driver with years of them to go and finish one would be wrong.
+    final bool isWaiting =
+        history == null ||
+        history.sessionCount == 0 &&
+            (ref.watch(
+                  sessionSyncControllerProvider.select(
+                    (SessionSyncState sync) => sync.isSyncing,
+                  ),
+                ) ||
+                (ref.watch(driverStatsProvider).valueOrNull?.distanceM ?? 0) >
+                    0);
+    if (isWaiting) return const _Placeholder();
 
-    return RlPressable(
-      onPressed: onTap,
-      scale: 0.99,
-      highlightRadius: AppRadii.lg,
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.lg)),
-          border: Border.all(color: palette.hairline),
+    final StoredSession? best = history.best;
+    if (best == null) {
+      return RlCard(
+        child: Text(
+          context.strings.profileNoScores,
+          style: context.typography.bodyMedium,
         ),
-        child: Row(
-          children: <Widget>[
-            RlAvatar(
-              diameter: 68,
-              localPath: localPhotoPath,
-              imageUrl: profile.profilePhotoUrl,
-              fallbackLabel: profile.displayName,
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    profile.displayName,
-                    style: context.typography.titleLarge,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    '@${profile.username}',
-                    style: context.typography.bodySmall?.copyWith(
-                      color: palette.accent,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (email != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      email!,
-                      style: context.typography.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      );
+    }
+    return BestScoreCard(
+      history: history,
+      best: best,
+      config: ref.watch(trackConfigsByIdProvider)[best.trackConfigId],
     );
   }
+}
+
+class _AllTime extends ConsumerWidget {
+  const _AllTime({required this.history});
+
+  final DriverHistory? history;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final AsyncValue<ApiDriverStats> stats = ref.watch(driverStatsProvider);
+
+    return switch (stats) {
+      AsyncValue<ApiDriverStats>(valueOrNull: final ApiDriverStats value) =>
+        AllTimeTotals(stats: value, history: history),
+      AsyncError<ApiDriverStats>(:final Object error) => RlNotice(
+        message: switch (error) {
+          final AppFailure failure => failure.describe(strings),
+          _ => strings.errorUnknown,
+        },
+      ),
+      _ => const _Placeholder(),
+    };
+  }
+}
+
+/// Holds a card's space until its figures arrive.
+class _Placeholder extends StatelessWidget {
+  const _Placeholder();
+
+  @override
+  Widget build(BuildContext context) => const RlCard(
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: RlSkeleton(width: 160, height: 92),
+    ),
+  );
 }

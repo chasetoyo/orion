@@ -2554,7 +2554,7 @@ abstract class AppStrings {
   /// No description provided for @profileEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Add your name and a few details so your lap times have someone attached to them.'**
+  /// **'Add your name so your lap times have someone attached to them.'**
   String get profileEmptyBody;
 
   /// No description provided for @profileEmptyAction.
@@ -2575,17 +2575,167 @@ abstract class AppStrings {
   /// **'Edit profile'**
   String get profileEditTitle;
 
-  /// No description provided for @profileDetailsSection.
+  /// No description provided for @profileSessionsSince.
   ///
   /// In en, this message translates to:
-  /// **'Details'**
-  String get profileDetailsSection;
+  /// **'{count, plural, =1{1 session} other{{count} sessions}} since {month}'**
+  String profileSessionsSince(int count, String month);
 
-  /// No description provided for @profileMeasurementsSection.
+  /// No description provided for @profileNotSetLabel.
   ///
   /// In en, this message translates to:
-  /// **'Demographics'**
-  String get profileMeasurementsSection;
+  /// **'Not set'**
+  String get profileNotSetLabel;
+
+  /// No description provided for @profileEditAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get profileEditAction;
+
+  /// No description provided for @profileBestScoreSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Best score'**
+  String get profileBestScoreSection;
+
+  /// No description provided for @profileAverageScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average score'**
+  String get profileAverageScore;
+
+  /// No description provided for @profileNoScores.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a session with timed laps to get your first score.'**
+  String get profileNoScores;
+
+  /// No description provided for @profileAllTimeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get profileAllTimeSection;
+
+  /// No description provided for @profileDrivingTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving time'**
+  String get profileDrivingTime;
+
+  /// No description provided for @profileLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Laps'**
+  String get profileLaps;
+
+  /// No description provided for @profileHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String profileHoursMinutes(String hours, int minutes);
+
+  /// No description provided for @profileMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String profileMinutes(int minutes);
+
+  /// No description provided for @profileTracksSection.
+  ///
+  /// In en, this message translates to:
+  /// **'{tracks, plural, =1{1 track} other{{tracks} tracks}}, {layouts, plural, =1{1 layout} other{{layouts} layouts}}'**
+  String profileTracksSection(int tracks, int layouts);
+
+  /// No description provided for @profileSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get profileSeeAll;
+
+  /// No description provided for @profileSessionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 session} other{{count} sessions}}'**
+  String profileSessionCount(int count);
+
+  /// No description provided for @drivenTracksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tracks'**
+  String get drivenTracksTitle;
+
+  /// No description provided for @drivenTracksOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Most driven first'**
+  String get drivenTracksOrder;
+
+  /// No description provided for @drivenTracksBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get drivenTracksBestLap;
+
+  /// No description provided for @scoreHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores'**
+  String get scoreHistoryTitle;
+
+  /// No description provided for @scoreHistoryAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get scoreHistoryAverage;
+
+  /// No description provided for @scoreHistoryHighest.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get scoreHistoryHighest;
+
+  /// No description provided for @scoreHistorySession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get scoreHistorySession;
+
+  /// No description provided for @scoreHistoryOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest first'**
+  String get scoreHistoryOrder;
+
+  /// No description provided for @scoreHistoryChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores of {count, plural, =1{1 session} other{{count} sessions}}, average {average}, highest {highest}'**
+  String scoreHistoryChart(int count, int average, int highest);
+
+  /// No description provided for @whereYouDroveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you drove'**
+  String get whereYouDroveTitle;
+
+  /// No description provided for @whereYouDroveDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get whereYouDroveDistance;
+
+  /// No description provided for @whereYouDroveTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get whereYouDroveTime;
+
+  /// No description provided for @whereYouDroveFreeDrives.
+  ///
+  /// In en, this message translates to:
+  /// **'Free drives'**
+  String get whereYouDroveFreeDrives;
 
   /// No description provided for @profileUsernameLabel.
   ///
@@ -2610,36 +2760,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Last name'**
   String get profileLastNameLabel;
-
-  /// No description provided for @profileGenderLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Gender'**
-  String get profileGenderLabel;
-
-  /// No description provided for @profileHeightLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Height'**
-  String get profileHeightLabel;
-
-  /// No description provided for @profileWeightLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Weight'**
-  String get profileWeightLabel;
-
-  /// No description provided for @profileBirthdayLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Birthday'**
-  String get profileBirthdayLabel;
-
-  /// No description provided for @profileNotSetLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get profileNotSetLabel;
 
   /// No description provided for @profilePhotoSheetTitle.
   ///
@@ -2670,54 +2790,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'That photo couldn\'t be used. Check the app\'s camera and photo permissions.'**
   String get profilePhotoFailed;
-
-  /// No description provided for @profileGenderMale.
-  ///
-  /// In en, this message translates to:
-  /// **'Male'**
-  String get profileGenderMale;
-
-  /// No description provided for @profileGenderFemale.
-  ///
-  /// In en, this message translates to:
-  /// **'Female'**
-  String get profileGenderFemale;
-
-  /// No description provided for @profileGenderOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get profileGenderOther;
-
-  /// No description provided for @profileGenderUnspecified.
-  ///
-  /// In en, this message translates to:
-  /// **'Prefer not to say'**
-  String get profileGenderUnspecified;
-
-  /// No description provided for @profileHeightSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your height'**
-  String get profileHeightSheetTitle;
-
-  /// No description provided for @profileWeightSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your weight'**
-  String get profileWeightSheetTitle;
-
-  /// No description provided for @profileBirthdaySheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your birthday'**
-  String get profileBirthdaySheetTitle;
-
-  /// No description provided for @profileGenderSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Gender'**
-  String get profileGenderSheetTitle;
 
   /// No description provided for @unitGShort.
   ///
@@ -2760,54 +2832,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'km/h'**
   String get unitKphShort;
-
-  /// No description provided for @unitInchesShort.
-  ///
-  /// In en, this message translates to:
-  /// **'in'**
-  String get unitInchesShort;
-
-  /// No description provided for @unitCentimetresShort.
-  ///
-  /// In en, this message translates to:
-  /// **'cm'**
-  String get unitCentimetresShort;
-
-  /// No description provided for @unitPoundsShort.
-  ///
-  /// In en, this message translates to:
-  /// **'lb'**
-  String get unitPoundsShort;
-
-  /// No description provided for @unitKilogramsShort.
-  ///
-  /// In en, this message translates to:
-  /// **'kg'**
-  String get unitKilogramsShort;
-
-  /// No description provided for @profileHeightImperial.
-  ///
-  /// In en, this message translates to:
-  /// **'{feet}′ {inches}″'**
-  String profileHeightImperial(int feet, int inches);
-
-  /// No description provided for @profileHeightMetric.
-  ///
-  /// In en, this message translates to:
-  /// **'{centimetres} cm'**
-  String profileHeightMetric(int centimetres);
-
-  /// No description provided for @profileWeightImperial.
-  ///
-  /// In en, this message translates to:
-  /// **'{pounds} lb'**
-  String profileWeightImperial(int pounds);
-
-  /// No description provided for @profileWeightMetric.
-  ///
-  /// In en, this message translates to:
-  /// **'{kilograms} kg'**
-  String profileWeightMetric(int kilograms);
 
   /// No description provided for @validationUsernameRequired.
   ///

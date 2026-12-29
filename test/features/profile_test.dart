@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
-import 'package:orion/features/profile/application/gender.dart';
 import 'package:orion/features/profile/application/profile_providers.dart';
 import 'package:orion/services/api/models/api_profile.dart';
 import 'package:orion/services/auth/auth_providers.dart';
@@ -30,10 +29,6 @@ Map<String, Object?> _profileJson() => <String, Object?>{
   'username': 'apexhunter',
   'first_name': 'Dale',
   'last_name': 'Fisher',
-  'gender': 'male',
-  'height_cm': 177.8,
-  'weight_kg': 72.5748,
-  'birthday': '1993-03-14T00:00:00Z',
 };
 
 ProviderContainer _container(ScriptedHttpService http) {
@@ -115,26 +110,8 @@ void main() {
     test('reads the fields the API sends', () {
       final ApiProfile profile = ApiProfile.fromJson(_profileJson());
 
-      expect(profile.heightCm, closeTo(177.8, 0.01));
-      expect(profile.weightKg, closeTo(72.57, 0.01));
-      expect(profile.birthday?.year, 1993);
-      expect(Gender.fromApi(profile.gender), Gender.male);
-    });
-
-    test('keeps the birthday on the day the server stored it', () {
-      // Go sends the date as midnight UTC. Dragged into a local zone west of
-      // Greenwich that lands on the day before, and the driver's birthday
-      // reads a day early on every screen that shows it.
-      final ApiProfile profile = ApiProfile.fromJson(<String, Object?>{
-        'id': 'profile-uuid',
-        'user_id': 'user-uuid',
-        'username': 'apexhunter',
-        'birthday': '1993-03-14T00:00:00Z',
-      });
-
-      expect(profile.birthday?.year, 1993);
-      expect(profile.birthday?.month, 3);
-      expect(profile.birthday?.day, 14);
+      expect(profile.username, 'apexhunter');
+      expect(profile.displayName, 'Dale Fisher');
     });
 
     test('tolerates the fields Go omits when they are zero', () {
@@ -145,9 +122,6 @@ void main() {
       });
 
       expect(profile.firstName, isNull);
-      expect(profile.heightCm, isNull);
-      expect(profile.weightKg, isNull);
-      expect(profile.birthday, isNull);
       // Falls back to the username when there is no name to show.
       expect(profile.displayName, 'apexhunter');
     });
@@ -160,49 +134,18 @@ void main() {
       expect(input.toJson(), <String, Object?>{'username': 'apexhunter'});
     });
 
-    test('sends measurements in the units the API stores', () {
-      final ProfileInput input = ProfileInput(
+    test('sends the name', () {
+      const ProfileInput input = ProfileInput(
         username: 'apexhunter',
         firstName: 'Dale',
         lastName: 'Fisher',
-        gender: Gender.male.apiValue,
-        heightCm: 177.8,
-        weightKg: 72.5748,
-        birthday: DateTime(1993, 3, 14),
       );
 
-      final Map<String, Object?> json = input.toJson();
-
-      expect(json['height_cm'], 177.8);
-      expect(json['weight_kg'], 72.5748);
-      expect(json['gender'], 'male');
-      // Date only. Perseus parses this with `time.Parse("2006-01-02", …)` and
-      // stores NULL when that fails, so a full RFC3339 timestamp is not a
-      // more precise version of the same thing — it is a birthday thrown away.
-      expect(json['birthday'], '1993-03-14');
-    });
-
-    test('sends the birthday as written, whatever the zone', () {
-      // A birthday is a date on a calendar, not an instant. Normalising to UTC
-      // first moves it a day for anyone east of Greenwich.
-      final ProfileInput input = ProfileInput(
-        birthday: DateTime(1993, 3, 14, 23, 30),
-      );
-
-      expect(input.toJson()['birthday'], '1993-03-14');
-    });
-  });
-
-  group('Gender', () {
-    test('maps known API values', () {
-      expect(Gender.fromApi('female'), Gender.female);
-      expect(Gender.fromApi('  MALE '), Gender.male);
-    });
-
-    test('maps absent and unrecognised values to null', () {
-      expect(Gender.fromApi(null), isNull);
-      expect(Gender.fromApi(''), isNull);
-      expect(Gender.fromApi('helicopter'), isNull);
+      expect(input.toJson(), <String, Object?>{
+        'username': 'apexhunter',
+        'first_name': 'Dale',
+        'last_name': 'Fisher',
+      });
     });
   });
 }
