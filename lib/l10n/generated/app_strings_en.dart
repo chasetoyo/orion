@@ -961,10 +961,76 @@ class AppStringsEn extends AppStrings {
   String get compareUnavailable => 'Couldn\'t load that lap.';
 
   @override
-  String get lapPlaybackPrevious => 'Previous lap';
+  String get lapPlaybackLaps => 'Laps';
 
   @override
-  String get lapPlaybackNext => 'Next lap';
+  String lapPlaybackChooseLap(String lap, String time) {
+    return '$lap, $time. Choose another lap';
+  }
+
+  @override
+  String compareChangeLap(String lap) {
+    return 'Compared with $lap. Change';
+  }
+
+  @override
+  String get playbackViewLabel => 'View';
+
+  @override
+  String get playbackViewLine => 'Line';
+
+  @override
+  String get playbackViewGraphs => 'Graphs';
+
+  @override
+  String get playbackGraphsEmpty => 'No graphs picked. Choose some in Display.';
+
+  @override
+  String get playbackWholeTrack => 'Whole track';
+
+  @override
+  String get playbackFollowCar => 'Follow car';
+
+  @override
+  String get playbackBraking => 'Braking';
+
+  @override
+  String get playbackSteady => 'Steady';
+
+  @override
+  String get playbackAccelerating => 'Accelerating';
+
+  @override
+  String get playbackMapPhases => 'Braking and acceleration';
+
+  @override
+  String turnNumber(int number) {
+    return 'Turn $number';
+  }
+
+  @override
+  String get turnPrevious => 'Previous turn';
+
+  @override
+  String get turnNext => 'Next turn';
+
+  @override
+  String get turnEntry => 'Entry';
+
+  @override
+  String get turnSlowest => 'Slowest';
+
+  @override
+  String get turnExit => 'Exit';
+
+  @override
+  String get turnBrakesAt => 'Brakes at';
+
+  @override
+  String get turnNoBraking => 'None';
+
+  @override
+  String get turnBrakePin => 'Brakes';
 
   @override
   String get playbackMapToggle => 'Show the map';
@@ -1335,6 +1401,15 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get unitFeetShort => 'ft';
+
+  @override
+  String get unitMetresShort => 'm';
+
+  @override
+  String get unitMphShort => 'mph';
+
+  @override
+  String get unitKphShort => 'km/h';
 
   @override
   String get unitInchesShort => 'in';

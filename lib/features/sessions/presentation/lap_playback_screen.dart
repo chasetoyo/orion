@@ -15,7 +15,6 @@ import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
-import '../../../services/maps/map_providers.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
@@ -25,14 +24,17 @@ import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_scroll_cue.dart';
 import '../../../widgets/rl_scrubber.dart';
+import '../../../widgets/rl_segmented.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/drive_trace.dart';
 import '../application/ghost_lap.dart';
 import '../application/lap_analysis.dart';
+import '../application/lap_turns.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
 import '../application/playback_view_controller.dart';
 import '../application/session_delta_controller.dart';
+import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/compare_pill.dart';
 import 'widgets/comparison_splits.dart';
@@ -41,14 +43,17 @@ import 'widgets/lap_line_painter.dart';
 import 'widgets/lap_picker_sheet.dart';
 import 'widgets/playback_channel_sheet.dart';
 import 'widgets/playback_controls.dart';
+import 'widgets/playback_header.dart';
 import 'widgets/playback_lanes.dart';
+import 'widgets/playback_line_view.dart';
+import 'widgets/turn_panel.dart';
 
 /// A single lap's racing line, played back over its own recorded position, and
 /// the one place two laps are compared.
 ///
-/// The map keeps at least half the height and stays put; the graphs scroll
-/// under it. The header steps through the session's laps in place, keeping the
-/// comparison, so one lap can be held against each of the others in turn.
+/// Two views of the same moment, over one set of controls: the line on the
+/// track, turn by turn, and the graphs. The header swaps the lap in place,
+/// keeping the comparison, so one lap can be held against each of the others.
 ///
 /// Auto-plays on entry and stops cleanly at the end of the lap — it never
 /// loops, which matters for tests: a free-running animation would make
@@ -80,6 +85,14 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
   ConsumerState<LapPlaybackScreen> createState() => _LapPlaybackScreenState();
 }
 
+enum _View { line, graphs }
+
+/// How far before a turn's slowest point a jump to it lands.
+const double _turnLeadM = 45;
+
+/// Close enough to tell two lines through one corner apart.
+const double _lineZoom = 18.3;
+
 class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     with TickerProviderStateMixin {
   late int _lapNumber = widget.lapNumber;
@@ -107,6 +120,16 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// Opens on the whole lap, which unlike a drive is short enough to read.
   double? _windowS;
 
+  _View _view = _View.line;
+
+  /// Where the car braked and accelerated, one per sample. Null when the lap
+  /// cannot say.
+  List<DrivePhase>? _phases;
+
+  /// Counts the jumps to another turn, so the map glides to each instead of
+  /// cutting.
+  int _jumps = 0;
+
   /// The lap compared with. Lasts until this screen closes.
   LapKey? _ghost;
 
@@ -118,7 +141,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// look around is not a change of the saved preference.
   bool _letGo = false;
 
-  /// Only the lap the screen opens on. One stepped to waits at its start line.
+  /// Only the lap the screen opens on. One switched to waits at its start line.
   bool _autoPlay = true;
 
   /// The first lap's, kept for the rest: every lap covers the same ground, and
@@ -134,7 +157,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   LapKey get _key => (sessionId: widget.sessionId, lapNumber: _lapNumber);
 
   /// Swaps the lap in place, paused at its start. The comparison stays, unless it is the lap being
-  /// stepped onto: a lap against itself says nothing.
+  /// switched to: a lap against itself says nothing.
   void _showLap(int lapNumber) {
     final AnimationController? old = _controller;
     setState(() {
@@ -167,6 +190,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
     _positions = <GeoPoint>[for (final StoredSample s in samples) s.position];
     _bounds ??= GeoBounds.fromPoints(_positions);
+    _phases = drivePhases(samples);
     _miniSectorIndexForPoint = LapAnalysis.miniSectorIndexForSamples(samples);
     final List<Map<String, double>> filled = fillObdForward(samples);
     _available = channelsForLap(samples);
@@ -213,6 +237,39 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   void _setFollowing(bool following) {
     setState(() => _letGo = false);
     ref.read(playbackViewProvider.notifier).setFollowing(following: following);
+  }
+
+  Future<void> _pickLap() async {
+    final int? lap = await showLapListSheet(context: context, playing: _key);
+    if (lap != null && lap != _lapNumber && mounted) _showLap(lap);
+  }
+
+  /// Moves the playhead to [seconds] into the lap. A running replay runs on.
+  void _seek(double seconds, {bool stop = false}) {
+    final AnimationController? controller = _controller;
+    if (controller == null) return;
+    final bool wasPlaying = controller.isAnimating;
+    controller.value = (seconds * 1e6 / _realTime.inMicroseconds).clamp(
+      0.0,
+      1.0,
+    );
+    if (wasPlaying && !stop) controller.forward();
+    setState(() {});
+  }
+
+  /// Goes to just before [turn], and back to following the car.
+  void _goTo(LapTurn turn) {
+    final double at = math.max(turn.startM, turn.apexM - _turnLeadM);
+    final (int i, double t) = LapAnalysis.bracketFor(_metres, at);
+    if (!ref.read(playbackViewProvider).following) {
+      ref.read(playbackViewProvider.notifier).setFollowing(following: true);
+    }
+    _letGo = false;
+    _jumps++;
+    _seek(
+      _relativeElapsedS[i] +
+          (_relativeElapsedS[i + 1] - _relativeElapsedS[i]) * t,
+    );
   }
 
   Future<void> _pickGhost() async {
@@ -296,22 +353,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     // Before the app bar, whose Display button needs the lap's channels.
     if (samples != null) _ensureController(samples, lap);
 
-    final (int? previous, int? next) = _neighbours(
-      lapsAsync.valueOrNull ?? const <StoredLap>[],
-    );
-    // Held ready, colours included, so stepping swaps the lap without a blank
-    // or grey frame. This watches the samples too.
-    for (final int? near in <int?>[previous, next]) {
-      if (near != null) {
-        ref.watch(
-          lapPlaybackAnalysisProvider((
-            sessionId: widget.sessionId,
-            lapNumber: near,
-          )),
-        );
-      }
-    }
-
     final LapKey? ghostKey = _ghost;
     final ComparedLap? ghostName = ghostKey == null
         ? null
@@ -325,19 +366,26 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     return RlScaffold(
       appBar: RlAppBar(
         title: sessionValue?.trackName ?? strings.sessionsUnknownTrack,
-        centre: _LapStepper(
+        content: PlaybackHeader(
           lapNumber: _lapNumber,
-          onPrevious: previous == null ? null : () => _showLap(previous),
-          onNext: next == null ? null : () => _showLap(next),
+          lapTime: lap?.duration,
+          against: ghostName,
+          againstTime: switch (ghostKey) {
+            final LapKey key =>
+              ref
+                  .watch(sessionLapsProvider(key.sessionId))
+                  .valueOrNull
+                  ?.where((StoredLap l) => l.lapNumber == key.lapNumber)
+                  .firstOrNull
+                  ?.duration,
+            null => null,
+          },
+          onChooseLap: _pickLap,
+          onCompare: _controller == null ? null : _pickGhost,
         ),
         showTitle: false,
         showBackButton: true,
         actions: <Widget>[
-          ComparePill.header(
-            against: ghostName?.lap,
-            date: ghostName?.date,
-            onTap: _controller == null ? null : _pickGhost,
-          ),
           RlIconButton(
             icon: const RlGlyph(RlGlyphs.sliders, size: 18),
             semanticLabel: strings.playbackDisplayTitle,
@@ -374,19 +422,23 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     );
   }
 
-  /// The raced laps either side of this one, whatever the classifier made of
-  /// them: any of them can be opened, so each can be stepped back to. Null at
-  /// each end.
-  (int?, int?) _neighbours(List<StoredLap> laps) {
-    int? previous;
-    int? next;
-    for (final StoredLap lap in laps) {
-      final int n = lap.lapNumber;
-      if (!lap.isRaced) continue;
-      if (n < _lapNumber && n > (previous ?? -1)) previous = n;
-      if (n > _lapNumber && (next == null || n < next)) next = n;
-    }
-    return (previous, next);
+  /// What Perseus measured of [key], placed on that lap's own samples.
+  List<LapTurn> _turnsOf(
+    LapKey key, {
+    required List<double> metres,
+    required List<double?>? speeds,
+  }) {
+    final ApiSessionCorners? corners = ref
+        .watch(sessionCornersProvider(key.sessionId))
+        .valueOrNull;
+    if (corners == null || speeds == null) return const <LapTurn>[];
+    return lapTurns(
+      corners: corners.corners.where(
+        (ApiLapCorner c) => c.lapNumber == key.lapNumber,
+      ),
+      metres: metres,
+      speeds: speeds,
+    );
   }
 
   Widget _buildPlayback({
@@ -412,8 +464,37 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     // Settled with nothing to draw: the download failed, or it has no line.
     final bool ghostMissing =
         ghostAsync != null && !ghostAsync.isLoading && ghost == null;
-    final bool overImagery =
-        view.onMap && ref.watch(replayTileSourceProvider).isImagery;
+    final List<LapTurn> turns = _turnsOf(
+      _key,
+      metres: _metres,
+      speeds: _values[PlaybackChannel.speedId],
+    );
+    final List<LapTurn> otherTurns = ghost == null || ghostKey == null
+        ? const <LapTurn>[]
+        : _turnsOf(
+            ghostKey,
+            metres: <double>[
+              for (final double share in ghost.shares) share * ghost.lengthM,
+            ],
+            speeds: ghost.values[PlaybackChannel.speedId],
+          );
+    final String? mapChannelId = ref.watch(playbackMapChannelProvider);
+    final List<Color>? lineColors = _lineColors(
+      context.palette,
+      mapChannelId,
+      onTiles: view.onMap,
+      comparing: ghost != null,
+    );
+    final bool showsPhases =
+        ghost == null &&
+        _phases != null &&
+        mapChannelId != playbackMapPace &&
+        !_values.containsKey(mapChannelId);
+    // In the driver's order, which they set by dragging the lanes.
+    final List<PlaybackChannel> selected = shownChannels(
+      ref.watch(playbackChannelsControllerProvider),
+      _available,
+    );
 
     return AnimatedBuilder(
       animation: controller,
@@ -460,21 +541,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
             )],
           _ => null,
         };
-        final List<String> selectedIds = ref.watch(
-          playbackChannelsControllerProvider,
-        );
-        final String? mapChannelId = ref.watch(playbackMapChannelProvider);
-        // In the driver's order, which they set by dragging the lanes.
-        final List<PlaybackChannel> selected = shownChannels(
-          selectedIds,
-          _available,
-        );
-
-        final GeoPoint car = GeoPoint.lerp(
-          _positions[index],
-          _positions[index + 1],
-          fraction,
-        );
+        final double atM =
+            _metres[index] + (_metres[index + 1] - _metres[index]) * fraction;
+        final bool closed = lap?.isClosed ?? false;
+        final LapTurn? turn = turnAt(turns, atM);
+        final Widget clock = _Clock(elapsedS: liveElapsedS, gapMs: gapMs);
 
         LapLinePainter linePainter(List<Offset> points) => LapLinePainter(
           points: points,
@@ -482,7 +553,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           miniSectorIndexForPoint: _miniSectorIndexForPoint,
           tones: analysis?.tones ?? const <MiniSectorTone>[],
           liveElapsedS: liveElapsedS,
-          closed: lap?.isClosed ?? false,
+          closed: closed,
           widenSlower: palette.colorSafe,
           lineColorFor: (MiniSectorTone tone) => switch (tone) {
             MiniSectorTone.faster => palette.success,
@@ -491,262 +562,253 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
             MiniSectorTone.neutral => palette.inkFaint,
           },
           neutralColor: palette.inkFaint,
-          carColor: palette.accent,
-          pointColors: _mapLineColors(palette, mapChannelId),
-          casing: overImagery ? palette.surfaceRaised : null,
+          carColor: view.onMap ? palette.mapLap : palette.accent,
+          pointColors: lineColors,
+          casing: view.onMap ? palette.mapCasing : null,
         );
 
         return PlaybackViewport(
-          builder: (BuildContext context, double height) => Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.gutter,
-              vertical: AppSpacing.sm,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                // The map takes whatever the rest leaves and never scrolls, so
-                // a pan on it is only ever a pan.
-                Expanded(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: palette.surface,
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(AppRadii.lg),
-                      ),
-                      border: Border.all(color: palette.hairline),
+          builder: (BuildContext context, double height) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.sm,
+                  AppSpacing.gutter,
+                  AppSpacing.sm,
+                ),
+                child: RlSegmented(
+                  semanticLabel: strings.playbackViewLabel,
+                  segments: <RlSegment>[
+                    RlSegment(label: strings.playbackViewLine),
+                    RlSegment(label: strings.playbackViewGraphs),
+                  ],
+                  selectedIndex: _view.index,
+                  onSelected: (int i) =>
+                      setState(() => _view = _View.values[i]),
+                ),
+              ),
+              if (ghostMissing)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.gutter,
+                    0,
+                    AppSpacing.gutter,
+                    AppSpacing.sm,
+                  ),
+                  child: RlNotice(message: strings.compareUnavailable),
+                ),
+              Expanded(
+                child: switch (_view) {
+                  _View.line => PlaybackLineView(
+                    map: PlaybackGroundMap(
+                      positions: _positions,
+                      bounds: _bounds,
+                      showTiles: view.onMap,
+                      follow: following
+                          ? followPoint(
+                              _positions,
+                              _metres,
+                              atM,
+                              closed: closed,
+                            )
+                          : null,
+                      followId: (_lapNumber, _jumps),
+                      followZoom: _lineZoom,
+                      onFollowReleased: () => setState(() => _letGo = true),
+                      painterFor: linePainter,
+                      underlayFor: ghost == null
+                          ? null
+                          : (MapCamera camera) => GhostLapPainter(
+                              points: <Offset>[
+                                for (final GeoPoint p in ghost.positions)
+                                  camera.toScreen(p),
+                              ],
+                              car: camera.toScreen(ghost.positionAt(replayS)),
+                              ink: view.onMap
+                                  ? palette.mapCompareLap
+                                  : palette.compareLap,
+                              fill: palette.surface,
+                              casing: view.onMap ? palette.mapCasing : null,
+                            ),
+                      labelsFor: turns.isEmpty
+                          ? null
+                          : (MapCamera camera) => turnLabels(
+                              context,
+                              camera: camera,
+                              positions: _positions,
+                              turns: turns,
+                              current: turn,
+                              ghost: ghost,
+                              ghostTurns: otherTurns,
+                              units: units,
+                              whole: !following,
+                            ),
+                      onTap: following || turns.isEmpty
+                          ? null
+                          : (Offset at, List<Offset> points) {
+                              final LapTurn? tapped = turnNear(
+                                at,
+                                points: points,
+                                turns: turns,
+                              );
+                              if (tapped != null) _goTo(tapped);
+                            },
                     ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: <Widget>[
-                        // One map for both looks, so switching the tiles on
-                        // keeps the zoom and the place.
-                        ClipRRect(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(AppRadii.lg),
-                          ),
-                          child: PlaybackGroundMap(
-                            positions: _positions,
-                            bounds: _bounds,
-                            showTiles: view.onMap,
-                            follow: following ? car : null,
-                            followId: _lapNumber,
-                            onFollowReleased: () =>
-                                setState(() => _letGo = true),
-                            painterFor: linePainter,
-                            underlayFor: ghost == null
+                    mapControl: PlaybackMapToggle(
+                      onMap: view.onMap,
+                      onChanged: (bool onMap) => ref
+                          .read(playbackViewProvider.notifier)
+                          .setOnMap(onMap: onMap),
+                    ),
+                    legend: PlaybackLegend(
+                      lap: ghost == null
+                          ? null
+                          : strings.sessionSummaryLapNumber(_lapNumber),
+                      other: ghost == null ? null : ghostName,
+                      showsPhases: showsPhases,
+                      onTiles: view.onMap,
+                    ),
+                    clock: clock,
+                    following: following,
+                    onFollowing: _setFollowing,
+                    turn: turn == null
+                        ? null
+                        : TurnPanel(
+                            corner: turn.corner,
+                            comparing: ghost != null,
+                            other: otherTurns
+                                .where((LapTurn t) => t.number == turn.number)
+                                .firstOrNull
+                                ?.corner,
+                            costMs: ghost == null
                                 ? null
-                                : (MapCamera camera) => GhostLapPainter(
-                                    points: <Offset>[
-                                      for (final GeoPoint p in ghost.positions)
-                                        camera.toScreen(p),
-                                    ],
-                                    car: camera.toScreen(
-                                      ghost.positionAt(replayS),
-                                    ),
-                                    ink: palette.ink,
-                                    fill: palette.surface,
-                                    casing: overImagery
-                                        ? palette.surfaceRaised
-                                        : null,
+                                : turnCostMs(
+                                    turn,
+                                    ghost,
+                                    metres: _metres,
+                                    elapsedS: _relativeElapsedS,
                                   ),
+                            onPrevious: () => _goTo(_beside(turns, turn, -1)),
+                            onNext: () => _goTo(_beside(turns, turn, 1)),
                           ),
-                        ),
-                        Positioned(
-                          top: AppSpacing.sm,
-                          right: AppSpacing.sm,
-                          child: Row(
-                            children: <Widget>[
-                              PlaybackFollowToggle(
-                                following: following,
-                                onChanged: _setFollowing,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              PlaybackMapToggle(
-                                onMap: view.onMap,
-                                onChanged: (bool onMap) => ref
-                                    .read(playbackViewProvider.notifier)
-                                    .setOnMap(onMap: onMap),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                  ),
+                  _View.graphs => _GraphsView(
+                    clock: clock,
+                    lapKey: _key,
+                    ghostKey: ghost == null ? null : ghostKey,
+                    ghostName: ghostName,
+                    hasGraphs: selected.isNotEmpty,
+                    // One lap's graphs dissolve into the next's.
+                    lanes: PlaybackLanes(
+                      key: ValueKey<int>(_lapNumber),
+                      channels: selected,
+                      values: _values,
+                      elapsedS: _relativeElapsedS,
+                      gapS: _gapS,
+                      progress: liveElapsedS / lapSeconds,
+                      index: index,
+                      fraction: fraction,
+                      windowS: _windowS,
+                      comparison: comparison,
+                      maxPlotHeight: _GraphsView.maxPlotHeight,
+                      onScrub: (double value) =>
+                          _seek(value.clamp(0.0, 1.0) * lapSeconds, stop: true),
                     ),
                   ),
+                },
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutter,
+                  vertical: AppSpacing.sm,
                 ),
-                // Capped, so the map always keeps a good share. A little over
-                // half is what three graphs need on a small phone.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: height * 0.55 - AppSpacing.sm * 2,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      const SizedBox(height: AppSpacing.md),
-                      if (ghostMissing) ...<Widget>[
-                        RlNotice(message: strings.compareUnavailable),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: _Readout(
-                              label: strings.lapPlaybackTime,
-                              value: LapTime.fromMilliseconds(
-                                (liveElapsedS * 1000).round(),
-                              ).label,
-                            ),
-                          ),
-                          if (gapMs != null || (ghostAsync?.isLoading ?? false))
-                            Expanded(
-                              child: _Readout(
-                                label: strings.lapPlaybackGap,
-                                value: gapMs == null
-                                    ? '—'
-                                    : LapTime.fromMilliseconds(
-                                        gapMs.round(),
-                                      ).deltaLabel(const LapTime.zero()),
-                              ),
-                            ),
-                        ],
+                child: Row(
+                  children: <Widget>[
+                    RlIconButton(
+                      icon: Icon(
+                        controller.isAnimating
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: palette.ink,
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(
-                        children: <Widget>[
-                          RlIconButton(
-                            icon: Icon(
-                              controller.isAnimating
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
-                              color: palette.ink,
-                            ),
-                            semanticLabel: controller.isAnimating
-                                ? strings.lapPlaybackPause
-                                : strings.lapPlaybackPlay,
-                            onPressed: _togglePlayback,
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: RlScrubber(
-                              progress: controller.value,
-                              onScrubStart: controller.stop,
-                              onScrub: (double value) =>
-                                  setState(() => controller.value = value),
-                              onScrubEnd: () {
-                                if (controller.value < 1) controller.forward();
-                              },
-                              semanticLabel: strings.lapPlaybackTimelineLabel,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          if (selected.isNotEmpty)
-                            PlaybackWindowChip(
-                              windowS: _windowS,
-                              totalS: lapSeconds,
-                              onChanged: (double? windowS) =>
-                                  setState(() => _windowS = windowS),
-                            ),
-                          PlaybackSpeedChip(
-                            speed: _speed,
-                            onChanged: (double speed) => setState(() {
-                              _speed = speed;
-                              setPlaybackRate(controller, _realTime, speed);
-                            }),
-                          ),
-                        ],
+                      semanticLabel: controller.isAnimating
+                          ? strings.lapPlaybackPause
+                          : strings.lapPlaybackPlay,
+                      onPressed: _togglePlayback,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: RlScrubber(
+                        progress: controller.value,
+                        onScrubStart: controller.stop,
+                        onScrub: (double value) =>
+                            setState(() => controller.value = value),
+                        onScrubEnd: () {
+                          if (controller.value < 1) controller.forward();
+                        },
+                        semanticLabel: strings.lapPlaybackTimelineLabel,
                       ),
-
-                      if (selected.isNotEmpty || comparison != null)
-                        Flexible(
-                          // Measured out here: inside the scroll the graphs
-                          // cannot tell how much room there is to fit into.
-                          child: LayoutBuilder(
-                            builder:
-                                (
-                                  BuildContext context,
-                                  BoxConstraints panel,
-                                ) => RlScrollCue(
-                                  padding: const EdgeInsets.only(
-                                    top: AppSpacing.sm,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: <Widget>[
-                                      // One lap's graphs dissolve into the next's.
-                                      AnimatedSwitcher(
-                                        duration:
-                                            MediaQuery.disableAnimationsOf(
-                                              context,
-                                            )
-                                            ? Duration.zero
-                                            : AppDurations.quick,
-                                        child: ConstrainedBox(
-                                          key: ValueKey<int>(_lapNumber),
-                                          constraints: BoxConstraints(
-                                            maxHeight: math.max(
-                                              0,
-                                              panel.maxHeight - AppSpacing.sm,
-                                            ),
-                                          ),
-                                          child: PlaybackLanes(
-                                            channels: selected,
-                                            values: _values,
-                                            elapsedS: _relativeElapsedS,
-                                            gapS: _gapS,
-                                            progress: liveElapsedS / lapSeconds,
-                                            index: index,
-                                            fraction: fraction,
-                                            windowS: _windowS,
-                                            comparison: comparison,
-                                            onScrub: (double value) {
-                                              controller.stop();
-                                              setState(
-                                                () => controller.value =
-                                                    value.clamp(0.0, 1.0) *
-                                                    lapSeconds /
-                                                    totalSeconds,
-                                              );
-                                            },
-                                          ),
-                                        ),
-                                      ),
-
-                                      if (comparison != null)
-                                        ComparisonSplits(
-                                          lap: _key,
-                                          other: ghostKey!,
-                                          otherName: ghostName!,
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                          ),
-                        ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    if (_view == _View.graphs && selected.isNotEmpty)
+                      PlaybackWindowChip(
+                        windowS: _windowS,
+                        totalS: lapSeconds,
+                        onChanged: (double? windowS) =>
+                            setState(() => _windowS = windowS),
+                      ),
+                    PlaybackSpeedChip(
+                      speed: _speed,
+                      onChanged: (double speed) => setState(() {
+                        _speed = speed;
+                        setPlaybackRate(controller, _realTime, speed);
+                      }),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
     );
   }
 
-  /// One colour per point when a channel paints the map line, or null to leave
-  /// the mini-sector delta colouring alone.
+  /// The turn [step] away from [turn], round the end of the lap.
+  static LapTurn _beside(List<LapTurn> turns, LapTurn turn, int step) =>
+      turns[(turns.indexOf(turn) + step) % turns.length];
+
+  /// One colour per point, or null to colour by pace. Two laps are told apart
+  /// by colour, so then the line is all one.
+  List<Color>? _lineColors(
+    AppPalette palette,
+    String? channelId, {
+    required bool onTiles,
+    required bool comparing,
+  }) {
+    final Color lap = onTiles ? palette.mapLap : palette.accent;
+    if (comparing) return List<Color>.filled(_positions.length, lap);
+    // A saved channel this lap never recorded falls back to the default.
+    if (_values.containsKey(channelId)) {
+      return _mapLineColors(palette, channelId);
+    }
+    final List<DrivePhase>? phases = _phases;
+    if (phases == null || channelId == playbackMapPace) return null;
+    return <Color>[
+      for (final DrivePhase phase in phases)
+        phaseColor(palette, phase, onTiles: onTiles),
+    ];
+  }
+
+  /// One colour per point when a channel paints the map line.
   ///
   /// Scaled to the channel's own range across this lap rather than to any
   /// absolute figure: a lap that never left third gear should still show where
   /// the revs were highest, and there is no universal "hot" for a channel a
   /// driver typed in themselves.
   List<Color>? _mapLineColors(AppPalette palette, String? channelId) {
-    // A saved choice this lap never recorded falls back to the pace colours,
-    // the default, rather than quietly painting speed.
     final List<double?>? values = _values[channelId];
     if (values == null) return null;
     double min = double.infinity;
@@ -772,66 +834,123 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 }
 
-class _Readout extends StatelessWidget {
-  const _Readout({required this.label, required this.value});
+/// The time into the lap, and the gap to the other lap when there is one.
+class _Clock extends StatelessWidget {
+  const _Clock({required this.elapsedS, required this.gapMs});
 
-  final String label;
-  final String value;
+  final double elapsedS;
+  final double? gapMs;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final double? gapMs = this.gapMs;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(value, style: AppTypography.numeric(size: 22, color: palette.ink)),
-        Text(
-          label,
-          style: context.typography.labelMedium?.copyWith(
-            color: palette.inkMuted,
+        Semantics(
+          label: context.strings.lapPlaybackTime,
+          child: Text(
+            LapTime.fromMilliseconds((elapsedS * 1000).round()).shortLabel,
+            style: AppTypography.numeric(size: 17, color: palette.ink),
           ),
         ),
+        if (gapMs != null) ...<Widget>[
+          const SizedBox(width: AppSpacing.sm),
+          Semantics(
+            label: context.strings.lapPlaybackGap,
+            child: Text(
+              LapTime.fromMilliseconds(
+                gapMs.round(),
+              ).deltaLabel(const LapTime.zero()),
+              style: AppTypography.numeric(
+                size: 17,
+                color: deltaInk(palette, gapMs),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
-/// "Lap 5" between its neighbours. An arrow with nowhere to go is greyed.
-class _LapStepper extends StatelessWidget {
-  const _LapStepper({
-    required this.lapNumber,
-    required this.onPrevious,
-    required this.onNext,
+/// The graphs, and both laps segment by segment under them.
+class _GraphsView extends StatelessWidget {
+  const _GraphsView({
+    required this.clock,
+    required this.lanes,
+    required this.hasGraphs,
+    required this.lapKey,
+    required this.ghostKey,
+    required this.ghostName,
   });
 
-  final int lapNumber;
-  final VoidCallback? onPrevious;
-  final VoidCallback? onNext;
+  /// Three graphs fill a tall phone, and one does not fill it alone.
+  static const double maxPlotHeight = 150;
+
+  final Widget clock;
+  final Widget lanes;
+  final bool hasGraphs;
+  final LapKey lapKey;
+  final LapKey? ghostKey;
+  final ComparedLap? ghostName;
 
   @override
   Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    Widget arrow(RlGlyphs glyph, String label, VoidCallback? onPressed) =>
-        RlIconButton.plain(
-          icon: RlGlyph(
-            glyph,
-            size: 20,
-            color: onPressed == null ? palette.inkFaint : palette.ink,
+    final LapKey? ghostKey = this.ghostKey;
+    final ComparedLap? ghostName = this.ghostName;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const SizedBox(height: AppSpacing.xs),
+          Align(alignment: Alignment.centerLeft, child: clock),
+          Expanded(
+            // Measured out here: inside the scroll the graphs cannot tell how
+            // much room there is to fit into.
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints panel) =>
+                  RlScrollCue(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        if (hasGraphs)
+                          AnimatedSwitcher(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : AppDurations.quick,
+                            child: ConstrainedBox(
+                              key: lanes.key,
+                              constraints: BoxConstraints(
+                                maxHeight: math.max(
+                                  0,
+                                  panel.maxHeight - AppSpacing.sm,
+                                ),
+                              ),
+                              child: lanes,
+                            ),
+                          )
+                        else
+                          Text(
+                            context.strings.playbackGraphsEmpty,
+                            style: context.typography.bodyMedium,
+                          ),
+                        if (ghostKey != null && ghostName != null)
+                          ComparisonSplits(
+                            lap: lapKey,
+                            other: ghostKey,
+                            otherName: ghostName,
+                          ),
+                      ],
+                    ),
+                  ),
+            ),
           ),
-          semanticLabel: label,
-          onPressed: onPressed,
-        );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        arrow(RlGlyphs.chevronLeft, strings.lapPlaybackPrevious, onPrevious),
-        Text(
-          strings.sessionSummaryLapNumber(lapNumber),
-          style: context.typography.titleMedium,
-        ),
-        arrow(RlGlyphs.chevronRight, strings.lapPlaybackNext, onNext),
-      ],
+        ],
+      ),
     );
   }
 }

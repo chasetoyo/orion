@@ -48,6 +48,7 @@ void main() {
     },
     '/segments': segmentsJson(),
     '/opportunities': emptyOpportunitiesJson(),
+    '/corners': sessionCornersJson(),
   };
 
   ScriptedHttpService serving(Map<String, Object?> routes) =>
@@ -72,7 +73,7 @@ void main() {
       await analysed(scored);
       final ScriptedHttpService online = serving(routes());
       await dataOver(online).download(sessionId);
-      expect(online.paths, hasLength(5));
+      expect(online.paths, hasLength(6));
 
       final ScriptedHttpService none = offline();
       final ProviderContainer container = ProviderContainer(
@@ -108,6 +109,7 @@ void main() {
         isNotEmpty,
       );
       await container.read(sessionOpportunitiesProvider(sessionId).future);
+      await container.read(sessionCornersProvider(sessionId).future);
       expect(none.paths, isEmpty);
     },
   );

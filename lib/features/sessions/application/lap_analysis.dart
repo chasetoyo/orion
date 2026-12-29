@@ -217,16 +217,19 @@ abstract final class LapAnalysis {
   ) {
     if (elapsedS <= times.first) return (0, 0);
     if (elapsedS >= times.last) return (times.length - 2, 1);
-    for (int i = 1; i < times.length; i++) {
-      if (times[i] >= elapsedS) {
-        final double span = times[i] - times[i - 1];
-        final double fraction = span <= 0
-            ? 0
-            : (elapsedS - times[i - 1]) / span;
-        return (i - 1, fraction);
+    // Halving rather than walking: playback asks this many times a frame.
+    int before = 0;
+    int after = times.length - 1;
+    while (after - before > 1) {
+      final int middle = (before + after) ~/ 2;
+      if (times[middle] >= elapsedS) {
+        after = middle;
+      } else {
+        before = middle;
       }
     }
-    return (times.length - 2, 1);
+    final double span = times[after] - times[before];
+    return (before, span <= 0 ? 0 : (elapsedS - times[before]) / span);
   }
 
   /// Sector durations for one lap, derived from the track config's

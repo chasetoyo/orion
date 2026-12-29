@@ -70,8 +70,12 @@ class PlaybackLanes extends ConsumerStatefulWidget {
     required this.onScrub,
     this.windowS,
     this.comparison,
+    this.maxPlotHeight = 44,
     super.key,
   });
+
+  /// How tall a lane's plot grows when there is room.
+  final double maxPlotHeight;
 
   /// A second lap, drawn under each channel's line. Null draws the one
   /// recording.
@@ -133,10 +137,10 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         );
         final double fitted = constraints.hasBoundedHeight
             ? constraints.maxHeight / channels.length - chrome
-            : _LaneBody.maxPlotHeight;
+            : widget.maxPlotHeight;
         final double plotHeight = fitted.clamp(
           _LaneBody.minPlotHeight,
-          _LaneBody.maxPlotHeight,
+          widget.maxPlotHeight,
         );
         final bool overflows = fitted < _LaneBody.minPlotHeight;
         void dragStart(double dx) {
@@ -303,14 +307,17 @@ class _Lane extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final Color color = playbackChannelColor(palette, channel.id);
+    // Two laps are told apart by colour, so the channel gives up its own.
+    final Color color = comparison == null
+        ? playbackChannelColor(palette, channel.id)
+        : palette.accent;
     String shown(double value) => channel
         .displayValue(value, units)
         .toStringAsFixed(playbackDecimals(channel));
     final TextStyle figure = AppTypography.numeric(
       size: _LaneBody.labelSize,
-      color: palette.ink,
-      weight: FontWeight.w400,
+      color: comparison == null ? palette.ink : palette.accent,
+      weight: comparison == null ? FontWeight.w400 : FontWeight.w700,
     ).copyWith(letterSpacing: 0, height: _LaneBody.labelLineHeight);
     // A hold anywhere lifts the lane. The delay is what lets a quick
     // horizontal drag on the plot claim the gesture first and scrub.
@@ -320,15 +327,15 @@ class _Lane extends StatelessWidget {
         hint: strings.playbackMoveChannel(channel.label),
         child: _LaneBody(
           label: channel.label,
-          color: color,
+          color: comparison == null ? color : null,
           reading: TextSpan(
             text: now == null ? strings.gpsValueUnknown : shown(now!),
             style: figure,
             children: <InlineSpan>[
               if (otherNow case final double other)
                 TextSpan(
-                  text: ' / ${shown(other)}',
-                  style: TextStyle(color: palette.inkMuted),
+                  text: '  ${shown(other)}',
+                  style: TextStyle(color: palette.compareLap),
                 ),
               if (channel.unitFor(units).isNotEmpty)
                 TextSpan(
@@ -352,7 +359,7 @@ class _Lane extends StatelessWidget {
             gapS: gapS,
             color: color,
             comparison: comparison,
-            otherColor: palette.inkMuted,
+            otherColor: palette.compareLap,
           ),
         ),
       ),
@@ -374,7 +381,6 @@ class _LaneBody extends StatelessWidget {
   });
 
   static const double minPlotHeight = 28;
-  static const double maxPlotHeight = 44;
   static const double labelSize = 13;
   static const double labelLineHeight = 1.3;
   static const double _padding = AppSpacing.xs + AppSpacing.xxs;
@@ -547,12 +553,12 @@ class _LanePainter extends CustomPainter {
           clock: comparison.ghost.elapsedS,
           dropoutS: comparison.dropoutS,
         ),
-        _stroke(otherColor, 1.2),
+        _stroke(otherColor, 1.5),
       );
     }
     canvas.drawPath(
       _line(size, scale, values, at: elapsedS, clock: elapsedS, dropoutS: gapS),
-      _stroke(color, 1.8),
+      _stroke(color, 1.5),
     );
   }
 
@@ -604,5 +610,6 @@ class _LanePainter extends CustomPainter {
       old.comparison != comparison ||
       old.startS != startS ||
       old.endS != endS ||
-      old.color != color;
+      old.color != color ||
+      old.otherColor != otherColor;
 }

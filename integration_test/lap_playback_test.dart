@@ -19,7 +19,7 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
-import 'package:orion/widgets/rl_scroll_cue.dart';
+import 'package:orion/widgets/rl_sheet.dart';
 
 import '../test/support/fake_session_store.dart';
 import '../test/support/fake_track_store.dart';
@@ -583,23 +583,34 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lap 4'));
       await shoot('06_comparing');
-      expect(find.text('vs Lap 4'), findsOneWidget);
+      final Finder compared = find.bySemanticsLabel(
+        RegExp('Compared with Lap 4'),
+      );
+      expect(compared, findsOneWidget);
 
-      await tester.tap(find.text('vs Lap 4'));
+      await tester.tap(compared);
       await shoot('06b_stop_comparing');
       await tester.tap(find.text('3 Oct 2026'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lap 4').hitTestable().last);
       await shoot('07_comparing_another_day');
-      expect(find.text('3 Oct'), findsWidgets);
+      expect(find.textContaining('3 Oct'), findsWidgets);
 
-      await tester.tap(find.text('Scroll for more'));
+      await tester.tap(find.text('Graphs'));
+      await shoot('08_comparing_graphs');
+      await tester.tap(find.text('Line'));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(RlScrollCue), const Offset(0, -500));
-      await shoot('08_comparing_scrolled');
 
       // Three moments of one lap giving way to the next.
-      await tester.tap(find.bySemanticsLabel('Next lap'));
+      Future<void> chooseLap(String lap) async {
+        await tester.tap(find.bySemanticsLabel(RegExp('Choose another lap')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(of: find.byType(RlSheet), matching: find.text(lap)),
+        );
+      }
+
+      await chooseLap('Lap 6');
       await tester.pump();
       for (final int ms in <int>[0, 60, 80]) {
         await tester.pump(Duration(milliseconds: ms));
@@ -607,7 +618,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Next lap'));
+      await chooseLap('Lap 8');
       await shoot('10_last_lap');
       expect(find.text('Lap 8'), findsWidgets);
 

@@ -30,6 +30,14 @@ sessionSegmentsProvider = StreamProvider.autoDispose
       name: 'sessionSegments',
     );
 
+/// What every lap did through every turn. Empty on a layout with no corners.
+final AutoDisposeStreamProviderFamily<ApiSessionCorners, String>
+sessionCornersProvider = StreamProvider.autoDispose
+    .family<ApiSessionCorners, String>(
+      (Ref ref, String sessionId) => watchSaved(ref, sessionId, cornersPiece),
+      name: 'sessionCorners',
+    );
+
 /// The friction circle, and whether its axes mean anything.
 final AutoDisposeStreamProviderFamily<ApiSessionGg, String> sessionGgProvider =
     StreamProvider.autoDispose.family<ApiSessionGg, String>(

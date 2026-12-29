@@ -1777,17 +1777,137 @@ abstract class AppStrings {
   /// **'Couldn\'t load that lap.'**
   String get compareUnavailable;
 
-  /// No description provided for @lapPlaybackPrevious.
+  /// No description provided for @lapPlaybackLaps.
   ///
   /// In en, this message translates to:
-  /// **'Previous lap'**
-  String get lapPlaybackPrevious;
+  /// **'Laps'**
+  String get lapPlaybackLaps;
 
-  /// No description provided for @lapPlaybackNext.
+  /// No description provided for @lapPlaybackChooseLap.
   ///
   /// In en, this message translates to:
-  /// **'Next lap'**
-  String get lapPlaybackNext;
+  /// **'{lap}, {time}. Choose another lap'**
+  String lapPlaybackChooseLap(String lap, String time);
+
+  /// No description provided for @compareChangeLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with {lap}. Change'**
+  String compareChangeLap(String lap);
+
+  /// No description provided for @playbackViewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get playbackViewLabel;
+
+  /// No description provided for @playbackViewLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get playbackViewLine;
+
+  /// No description provided for @playbackViewGraphs.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphs'**
+  String get playbackViewGraphs;
+
+  /// No description provided for @playbackGraphsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No graphs picked. Choose some in Display.'**
+  String get playbackGraphsEmpty;
+
+  /// No description provided for @playbackWholeTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole track'**
+  String get playbackWholeTrack;
+
+  /// No description provided for @playbackFollowCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow car'**
+  String get playbackFollowCar;
+
+  /// No description provided for @playbackBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking'**
+  String get playbackBraking;
+
+  /// No description provided for @playbackSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get playbackSteady;
+
+  /// No description provided for @playbackAccelerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Accelerating'**
+  String get playbackAccelerating;
+
+  /// No description provided for @playbackMapPhases.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking and acceleration'**
+  String get playbackMapPhases;
+
+  /// No description provided for @turnNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn {number}'**
+  String turnNumber(int number);
+
+  /// No description provided for @turnPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous turn'**
+  String get turnPrevious;
+
+  /// No description provided for @turnNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next turn'**
+  String get turnNext;
+
+  /// No description provided for @turnEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get turnEntry;
+
+  /// No description provided for @turnSlowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Slowest'**
+  String get turnSlowest;
+
+  /// No description provided for @turnExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get turnExit;
+
+  /// No description provided for @turnBrakesAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Brakes at'**
+  String get turnBrakesAt;
+
+  /// No description provided for @turnNoBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get turnNoBraking;
+
+  /// No description provided for @turnBrakePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Brakes'**
+  String get turnBrakePin;
 
   /// No description provided for @playbackMapToggle.
   ///
@@ -2472,6 +2592,24 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'ft'**
   String get unitFeetShort;
+
+  /// No description provided for @unitMetresShort.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get unitMetresShort;
+
+  /// No description provided for @unitMphShort.
+  ///
+  /// In en, this message translates to:
+  /// **'mph'**
+  String get unitMphShort;
+
+  /// No description provided for @unitKphShort.
+  ///
+  /// In en, this message translates to:
+  /// **'km/h'**
+  String get unitKphShort;
 
   /// No description provided for @unitInchesShort.
   ///

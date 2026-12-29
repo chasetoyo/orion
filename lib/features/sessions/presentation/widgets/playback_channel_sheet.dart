@@ -241,15 +241,22 @@ class _MapTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final String? mapChannel = ref.watch(playbackMapChannelProvider);
+    final String? stored = ref.watch(playbackMapChannelProvider);
+    // A drive has no pace to colour by, so for one that choice is Off.
+    final String? mapChannel = !forLap && stored == playbackMapPace
+        ? null
+        : stored;
     final PlaybackChannelsController controller = ref.read(
       playbackChannelsControllerProvider.notifier,
     );
 
     // A drive leads with what it can colour by and ends on Off; a lap leads
-    // with its own timing, which is what the map shows when nothing else does.
+    // with where it braked, which is what the map shows when nothing else does.
     final List<_MapOption> options = <_MapOption>[
-      if (forLap) (id: null, label: strings.lapPlaybackMapNone),
+      if (forLap) ...<_MapOption>[
+        (id: null, label: strings.playbackMapPhases),
+        (id: playbackMapPace, label: strings.lapPlaybackMapNone),
+      ],
       for (final PlaybackChannel channel in _overlayOrder(available))
         (id: channel.id, label: channel.label),
       if (!forLap) (id: null, label: strings.freeDriveMapNone),

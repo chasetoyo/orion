@@ -10,9 +10,13 @@ import 'playback_channel.dart';
 /// Which channels the graph plots, as a JSON array of channel ids.
 const String playbackChannelsKey = 'playback.channels';
 
-/// Which single channel paints the map line, or absent for the mini-sector
-/// delta colours.
+/// Which single channel paints the map line, or absent for the default: where
+/// a lap braked and accelerated.
 const String playbackMapChannelKey = 'playback.mapChannel';
+
+/// Stored in place of a channel to colour a lap by its pace through each
+/// mini-sector.
+const String playbackMapPace = 'pace';
 
 /// The driver's chosen traces.
 ///
@@ -29,7 +33,8 @@ final Provider<List<String>> playbackChannelIdsProvider =
           PlaybackChannel.defaultSelection;
     }, name: 'playbackChannelIds');
 
-/// The channel painting the map line, or null for the delta colours.
+/// The channel painting the map line, [playbackMapPace], or null for the
+/// default.
 final Provider<String?> playbackMapChannelProvider = Provider<String?>((
   Ref ref,
 ) {
@@ -123,8 +128,8 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
         );
   }
 
-  /// Chooses which channel paints the map line; null restores the mini-sector
-  /// delta colours.
+  /// Chooses which channel paints the map line; null restores the
+  /// default.
   Future<void> setMapChannel(String? id) async {
     if (id == null) {
       await _prefs.remove(playbackMapChannelKey);

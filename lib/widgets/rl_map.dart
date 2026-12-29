@@ -124,6 +124,7 @@ class RlMap extends StatefulWidget {
     this.follow,
     this.onFollowReleased,
     this.followId,
+    this.followZoom = defaultFollowZoom,
     super.key,
   }) : assert(
          follow == null || onFollowReleased != null,
@@ -180,6 +181,9 @@ class RlMap extends StatefulWidget {
   /// instead of cutting to it.
   final Object? followId;
 
+  /// How close it holds [follow], before the driver pinches.
+  final double followZoom;
+
   /// Breathing room between the framed bounds and the edge of the viewport.
   static const double framePadding = AppSpacing.xxl;
 
@@ -188,8 +192,8 @@ class RlMap extends StatefulWidget {
   /// a stray fling leaves the driver looking at an empty field.
   static const Distance panMargin = Distance.fromKilometres(2);
 
-  /// How close [follow] looks: a corner and its approach on a phone.
-  static const double followZoom = 17.5;
+  /// How close [follow] looks unless told otherwise: a corner and its approach on a phone.
+  static const double defaultFollowZoom = 17.5;
 
   @override
   State<RlMap> createState() => _RlMapState();
@@ -459,7 +463,7 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
   /// Always closer than the framing, even on a kart track that opens tight.
   double get _followZoom => math
-      .max(RlMap.followZoom, _fit(_size).zoom + 1)
+      .max(widget.followZoom, _fit(_size).zoom + 1)
       .clamp(_minZoom, _maxZoom);
 
   double get _maxZoom => widget.tiles.maxZoom.toDouble();

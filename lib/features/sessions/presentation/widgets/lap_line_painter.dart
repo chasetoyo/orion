@@ -73,7 +73,7 @@ class LapLinePainter extends CustomPainter {
   static const double _lineWidth = 2.5;
   static const double _wideLineWidth = 5;
   static const double _casingWidth = 1;
-  static const double _carRadius = 8;
+  static const double _carRadius = 7;
 
   @override
   void paint(Canvas canvas, Size size) {

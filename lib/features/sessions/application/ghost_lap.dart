@@ -15,6 +15,7 @@ class GhostLap {
     required this.positions,
     required this.elapsedS,
     required this.shares,
+    required this.lengthM,
     required this.durationMs,
     required this.values,
   });
@@ -40,6 +41,7 @@ class GhostLap {
       elapsedS: <double>[
         for (final StoredSample s in samples) s.elapsedS - startS,
       ],
+      lengthM: metres.last,
       shares: <double>[for (final double m in metres) m / metres.last],
       durationMs:
           durationMs ?? ((samples.last.elapsedS - startS) * 1000).round(),
@@ -57,6 +59,9 @@ class GhostLap {
 
   /// How much of the lap's distance each position is at, 0 to 1.
   final List<double> shares;
+
+  /// How far the lap was driven.
+  final double lengthM;
 
   final int durationMs;
 
