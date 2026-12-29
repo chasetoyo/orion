@@ -262,6 +262,21 @@ class LayoutLockedFailure extends AppFailure {
   String toString() => 'LayoutLockedFailure';
 }
 
+/// Another profile already has the username.
+///
+/// Its own type for the same reason as [DeviceConflictFailure]: picking a
+/// different name fixes it, where "something went wrong" invites a retry that
+/// can only fail again.
+class UsernameTakenFailure extends AppFailure {
+  const UsernameTakenFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorUsernameTaken;
+
+  @override
+  String toString() => 'UsernameTakenFailure';
+}
+
 /// Which of the two uniqueness rules on `devices` was broken.
 enum DeviceConflictReason {
   /// The hardware is paired to some account — possibly this one, possibly

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/result/app_failure.dart';
 import '../../core/result/result.dart';
 import '../http/http_providers.dart';
 import '../http/http_service.dart';
@@ -38,22 +39,37 @@ class AccountApi {
     );
   }
 
-  /// `POST /api/v1/profile` — first-run profile creation.
-  Future<Result<ApiProfile>> createProfile(ProfileInput input) {
-    return _http.post<ApiProfile>(
-      ApiEndpoints.profile,
-      body: input.toJson(),
-      decode: Decode.object<ApiProfile>(ApiProfile.fromJson),
+  /// `POST /api/v1/profile` — first-run profile creation. A username someone
+  /// else has comes back as [UsernameTakenFailure].
+  Future<Result<ApiProfile>> createProfile(ProfileInput input) async {
+    return _usernameChecked(
+      await _http.post<ApiProfile>(
+        ApiEndpoints.profile,
+        body: input.toJson(),
+        decode: Decode.object<ApiProfile>(ApiProfile.fromJson),
+      ),
     );
   }
 
   /// `PUT /api/v1/profile` — partial update; unset fields are left alone.
-  Future<Result<ApiProfile>> updateProfile(ProfileInput input) {
-    return _http.put<ApiProfile>(
-      ApiEndpoints.profile,
-      body: input.toJson(),
-      decode: Decode.object<ApiProfile>(ApiProfile.fromJson),
+  /// Fails like [createProfile] on a username someone else has.
+  Future<Result<ApiProfile>> updateProfile(ProfileInput input) async {
+    return _usernameChecked(
+      await _http.put<ApiProfile>(
+        ApiEndpoints.profile,
+        body: input.toJson(),
+        decode: Decode.object<ApiProfile>(ApiProfile.fromJson),
+      ),
     );
+  }
+
+  static Result<ApiProfile> _usernameChecked(Result<ApiProfile> result) {
+    if (result case Err<ApiProfile>(
+      :final AppFailure failure,
+    ) when failure is ServerFailure && failure.statusCode == 409) {
+      return Err<ApiProfile>(UsernameTakenFailure(cause: failure));
+    }
+    return result;
   }
 
   /// `PUT /api/v1/profile/photo` — uploads the image file itself.

@@ -10,6 +10,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/profile/presentation/profile_screen.dart';
 import 'package:orion/features/settings/presentation/devices_settings_screen.dart';
 import 'package:orion/features/shell/presentation/widgets/app_drawer.dart';
+import 'package:orion/features/shell/presentation/widgets/tab_header.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/api_endpoints.dart';
 import 'package:orion/services/auth/auth_providers.dart';
@@ -144,6 +145,50 @@ void main() {
 
     expect(find.text('Your profile'), findsOneWidget);
     expect(find.byType(RlAvatar), findsOneWidget);
+  });
+
+  testWidgets('the tab header shows the initial the drawer does', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          authServiceProvider.overrideWithValue(
+            // Signed up by email: the auth provider's name is empty, not null.
+            FakeAuthService(
+              initialUser: const AuthUser(
+                id: 'uid-1',
+                email: 'testuser@example.com',
+                displayName: '',
+                isEmailVerified: true,
+              ),
+            ),
+          ),
+          httpServiceProvider.overrideWithValue(
+            ScriptedHttpService(<Object?>[
+              _userJson(),
+              const NotFoundFailure(),
+            ]),
+          ),
+          keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppStrings.localizationsDelegates,
+          supportedLocales: AppStrings.supportedLocales,
+          home: const Scaffold(
+            drawer: AppDrawer(),
+            body: TabHeader(title: 'Sessions'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('T'), findsOneWidget);
+
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    expect(find.text('T'), findsNWidgets(2));
   });
 
   testWidgets('the header shows placeholders, not a stand-in value', (
