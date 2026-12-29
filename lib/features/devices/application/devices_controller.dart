@@ -54,8 +54,7 @@ class DevicesState {
   /// refused.
   final AppFailure? removalFailure;
 
-  /// A queued op the server refused outright — almost always a 409 on a
-  /// pairing made offline, because the hardware was claimed in the meantime.
+  /// A queued op the server refused outright.
   ///
   /// Distinct from [failure] and [removalFailure] because it reports on
   /// something the driver did minutes or days ago and has already been told
@@ -127,7 +126,7 @@ class DevicesState {
 ///
 /// * **The server still decides, when it can answer.** Every change is tried
 ///   against Perseus first. Only a *transport* failure — offline, timed out —
-///   is queued; a 409 or a 500 is the server saying no, and that still stops
+///   is queued; a 500 is the server saying no, and that still stops
 ///   the change and tells the driver. Queueing a refusal would be inventing an
 ///   answer nobody gave.
 /// * **A local pair that never shipped is cancelled, not deleted.** Unpairing
@@ -349,7 +348,7 @@ class DevicesController extends Notifier<DevicesState> {
   /// Server first, and the ordering is still the point: a card that vanished
   /// while the account genuinely still held the device would be a lie the
   /// driver could only discover by reinstalling. What changed is what happens
-  /// when the server does not answer at all. A refusal (a 409, a 500) still
+  /// when the server does not answer at all. A refusal (a 500) still
   /// leaves the row exactly where it was and reports itself; a dead network
   /// queues the delete and removes the device here, because being in a paddock
   /// is not the server saying no.
@@ -555,9 +554,7 @@ class DevicesController extends Notifier<DevicesState> {
       return true;
     }
 
-    // The server answered, and the answer was no. Almost always a 409 on a
-    // pairing made offline: the hardware was claimed by another account, or
-    // this one took a second device of the type in between. The local row
+    // The server answered, and the answer was no. The local row
     // goes, because keeping a card for a device the account does not hold is
     // the lie this controller exists to avoid.
     await _apply(

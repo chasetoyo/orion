@@ -779,8 +779,6 @@
   "@pairingConnectingLabel": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "pairingAlreadyPaired": "That device is already paired.",
-  "pairingTypeAlreadyPaired": "You already have one of these paired. Remove it first.",
   "pairingSignalLabel": "{rssi} dBm",
   "@pairingSignalLabel": {
     "placeholders": { "rssi": { "type": "int" } }

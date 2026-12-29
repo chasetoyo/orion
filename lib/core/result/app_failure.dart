@@ -226,31 +226,11 @@ class AdapterPairingRequiredFailure extends AppFailure {
   String toString() => 'AdapterPairingRequiredFailure($deviceName)';
 }
 
-/// Perseus refused to pair a device because something already holds it.
-///
-/// Its own type rather than a [ServerFailure] with a 409 in it, because the
-/// two reasons need different copy and a widget must never switch on a status
-/// code to choose which — the failure describes itself, per the house rule.
-class DeviceConflictFailure extends AppFailure {
-  const DeviceConflictFailure(this.reason, {super.cause, super.stackTrace});
-
-  final DeviceConflictReason reason;
-
-  @override
-  String describe(AppStrings strings) => switch (reason) {
-    DeviceConflictReason.hardwareClaimed => strings.pairingAlreadyPaired,
-    DeviceConflictReason.typeAlreadyPaired => strings.pairingTypeAlreadyPaired,
-  };
-
-  @override
-  String toString() => 'DeviceConflictFailure(${reason.name})';
-}
-
 /// Perseus refused an edit because sessions have been timed on the track or
 /// layout.
 ///
-/// Its own type for the same reason as [DeviceConflictFailure]: a 409 here
-/// means something a driver can act on — copy the layout and edit that — and
+/// Its own type rather than a [ServerFailure] with a 409 in it, because a 409
+/// here means something a driver can act on — copy the layout and edit that — and
 /// the copy has to say so rather than "something went wrong".
 class LayoutLockedFailure extends AppFailure {
   const LayoutLockedFailure({super.cause, super.stackTrace});
@@ -264,7 +244,7 @@ class LayoutLockedFailure extends AppFailure {
 
 /// Another profile already has the username.
 ///
-/// Its own type for the same reason as [DeviceConflictFailure]: picking a
+/// Its own type for the same reason as [LayoutLockedFailure]: picking a
 /// different name fixes it, where "something went wrong" invites a retry that
 /// can only fail again.
 class UsernameTakenFailure extends AppFailure {
@@ -275,17 +255,6 @@ class UsernameTakenFailure extends AppFailure {
 
   @override
   String toString() => 'UsernameTakenFailure';
-}
-
-/// Which of the two uniqueness rules on `devices` was broken.
-enum DeviceConflictReason {
-  /// The hardware is paired to some account — possibly this one, possibly
-  /// someone else's. Nothing the driver can do from here.
-  hardwareClaimed,
-
-  /// This account already has a device of that type. One of each is the rule,
-  /// so the fix is to unpair the one they have.
-  typeAlreadyPaired,
 }
 
 /// Two engine channels cannot share a name.
@@ -329,7 +298,7 @@ enum SessionImportFailureReason {
 /// than about the network.
 ///
 /// Its own type rather than a [ServerFailure] with a status code in it, for the
-/// same reason as [DeviceConflictFailure]: these four outcomes need four
+/// same reason as [LayoutLockedFailure]: these four outcomes need four
 /// different sentences, and a widget must never switch on a status code to pick
 /// which. The failure describes itself.
 class AnalysisFailure extends AppFailure {

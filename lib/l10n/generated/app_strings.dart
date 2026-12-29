@@ -3451,18 +3451,6 @@ abstract class AppStrings {
   /// **'Connecting to {name}…'**
   String pairingConnectingLabel(String name);
 
-  /// No description provided for @pairingAlreadyPaired.
-  ///
-  /// In en, this message translates to:
-  /// **'That device is already paired.'**
-  String get pairingAlreadyPaired;
-
-  /// No description provided for @pairingTypeAlreadyPaired.
-  ///
-  /// In en, this message translates to:
-  /// **'You already have one of these paired. Remove it first.'**
-  String get pairingTypeAlreadyPaired;
-
   /// No description provided for @pairingSignalLabel.
   ///
   /// In en, this message translates to:
