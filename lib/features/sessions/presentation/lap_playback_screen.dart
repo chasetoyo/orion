@@ -26,6 +26,7 @@ import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_scrubber.dart';
 import '../../../widgets/rl_segmented.dart';
 import '../../settings/application/units_controller.dart';
+import '../application/drive_line.dart';
 import '../application/drive_trace.dart';
 import '../application/ghost_lap.dart';
 import '../application/lap_analysis.dart';
@@ -44,6 +45,7 @@ import 'widgets/lap_line_painter.dart';
 import 'widgets/lap_picker_sheet.dart';
 import 'widgets/playback_channel_sheet.dart';
 import 'widgets/playback_controls.dart';
+import 'widgets/playback_drive_view.dart';
 import 'widgets/playback_graphs_view.dart';
 import 'widgets/playback_header.dart';
 import 'widgets/playback_lanes.dart';
@@ -54,8 +56,8 @@ import 'widgets/turn_panel.dart';
 /// A single lap's racing line, played back over its own recorded position, and
 /// the one place two laps are compared.
 ///
-/// Two views of the same moment, over one set of controls: the line on the
-/// track, turn by turn, and the graphs. The header swaps the lap in place,
+/// Three views of the same moment, over one set of controls: the drive from
+/// behind the car, the line on the track turn by turn, and the graphs. The header swaps the lap in place,
 /// keeping the comparison, so one lap can be held against each of the others.
 ///
 /// Auto-plays on entry and stops cleanly at the end of the lap — it never
@@ -87,8 +89,6 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<LapPlaybackScreen> createState() => _LapPlaybackScreenState();
 }
-
-enum _View { line, graphs }
 
 /// How far before a turn's slowest point a jump to it lands.
 const double _turnLeadM = 45;
@@ -129,11 +129,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
   WallPath? _wallPath;
 
+  /// This lap, and the compared one, made ready to be driven along.
+  DriveLap? _drive;
+  (GhostLap, DriveLap?)? _ghostDrive;
+
   /// The wall last worked out, and what for. It only changes with the lane or
   /// the laps, not with the playhead.
   (Object?, TrackWall)? _wall;
-
-  _View _view = _View.line;
 
   /// Where the car braked and accelerated, one per sample. Null when the lap
   /// cannot say.
@@ -230,6 +232,14 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     _metres = metres;
     _wallPath = WallPath.from(_positions, metres);
     _wall = null;
+    _drive = DriveLap.from(
+      positions: _positions,
+      elapsedS: _relativeElapsedS,
+      metres: metres,
+      values: _values,
+      origin: _positions.first,
+    );
+    _ghostDrive = null;
 
     final Duration fromSamples = Duration(
       milliseconds: (_relativeElapsedS.last * 1000).round(),
@@ -269,6 +279,23 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           );
     _wall = (of, wall);
     return wall;
+  }
+
+  /// [ghost] to be driven beside this lap, from the same origin.
+  DriveLap? _driveOf(GhostLap ghost) {
+    final (GhostLap, DriveLap?)? held = _ghostDrive;
+    if (held != null && identical(held.$1, ghost)) return held.$2;
+    final DriveLap? drive = DriveLap.from(
+      positions: ghost.positions,
+      elapsedS: ghost.elapsedS,
+      metres: <double>[
+        for (final double share in ghost.shares) share * ghost.lengthM,
+      ],
+      values: ghost.values,
+      origin: _positions.first,
+    );
+    _ghostDrive = (ghost, drive);
+    return drive;
   }
 
   void _showPreset(PlaybackPreset preset) {
@@ -519,6 +546,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final AnimationController? controller = _controller;
     if (controller == null) return const SizedBox.shrink();
     final PlaybackView view = ref.watch(playbackViewProvider);
+    final PlaybackTab tab = ref.watch(playbackTabProvider);
     final bool following = view.following && !_letGo;
     final LapKey? ghostKey = _ghost;
     final AsyncValue<GhostLap?>? ghostAsync = ghostKey == null
@@ -585,6 +613,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final TrackWall? wall = wallPath == null
         ? null
         : _wallOf(wallPath, wallChannel, ghost);
+
+    final DriveLap? drive = _drive;
+    final DriveLap? ghostDrive = ghost == null ? null : _driveOf(ghost);
+    final Widget presetBar = PlaybackPresetBar(
+      presets: presets,
+      selected: preset,
+      onPreset: _showPreset,
+      onCustom: () => _pickGraphs(selected),
+    );
 
     return AnimatedBuilder(
       animation: controller,
@@ -671,12 +708,14 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 child: RlSegmented(
                   semanticLabel: strings.playbackViewLabel,
                   segments: <RlSegment>[
+                    RlSegment(label: strings.playbackViewDrive),
                     RlSegment(label: strings.playbackViewLine),
                     RlSegment(label: strings.playbackViewGraphs),
                   ],
-                  selectedIndex: _view.index,
-                  onSelected: (int i) =>
-                      setState(() => _view = _View.values[i]),
+                  selectedIndex: tab.index,
+                  onSelected: (int i) => ref
+                      .read(playbackTabProvider.notifier)
+                      .show(PlaybackTab.values[i]),
                 ),
               ),
               if (ghostMissing)
@@ -690,8 +729,32 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                   child: RlNotice(message: strings.compareUnavailable),
                 ),
               Expanded(
-                child: switch (_view) {
-                  _View.line => PlaybackLineView(
+                child: switch (tab) {
+                  PlaybackTab.drive when drive == null =>
+                    const SizedBox.shrink(),
+                  PlaybackTab.drive => PlaybackDriveView(
+                    lap: drive!,
+                    seconds: liveElapsedS,
+                    phases: _phases,
+                    turns: turns,
+                    turn: turn,
+                    gapMs: gapMs,
+                    rival: ghostDrive == null
+                        ? null
+                        : (
+                            lap: ghostDrive,
+                            seconds: replayS,
+                            corner: otherTurns
+                                .where((LapTurn t) => t.number == turn?.number)
+                                .firstOrNull
+                                ?.corner,
+                          ),
+                    units: units,
+                    presetId: preset?.id,
+                    presets: presetBar,
+                    graphs: selected,
+                  ),
+                  PlaybackTab.line => PlaybackLineView(
                     map: PlaybackGroundMap(
                       positions: _positions,
                       bounds: _bounds,
@@ -784,7 +847,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             onNext: () => _goTo(_beside(turns, turn, 1)),
                           ),
                   ),
-                  _View.graphs => PlaybackGraphsView(
+                  PlaybackTab.graphs => PlaybackGraphsView(
                     title: wallChannel?.name ?? strings.playbackGapWall,
                     whole: _wholeLap,
                     onWhole: (bool whole) => setState(() => _wholeLap = whole),
@@ -802,12 +865,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             fraction: fraction,
                             turns: turns,
                           ),
-                    presets: PlaybackPresetBar(
-                      presets: presets,
-                      selected: preset,
-                      onPreset: _showPreset,
-                      onCustom: () => _pickGraphs(selected),
-                    ),
+                    presets: presetBar,
                     laneCount: selected.length + (ghost == null ? 0 : 1),
                     splits:
                         ghost == null || ghostKey == null || ghostName == null

@@ -573,7 +573,11 @@ void main() {
 
       await tester.tap(find.text('Lap 5'));
       await playFor(6);
-      await shoot('03_replay');
+      await shoot('03_replay_drive');
+      await tester.tap(find.text('Line'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await shoot('03b_replay_line');
 
       await tester.tap(find.text('Compare'));
       await shoot('04_pick_a_lap');
@@ -598,6 +602,8 @@ void main() {
 
       await tester.tap(find.text('Graphs'));
       await shoot('08_comparing_graphs');
+      await tester.tap(find.text('Drive'));
+      await shoot('08b_comparing_drive');
       await tester.tap(find.text('Line'));
       await tester.pumpAndSettle();
 

@@ -117,12 +117,14 @@ void main() {
 
   test('keeps the settings that describe the phone, not the account', () async {
     await seedAnAccountsData();
+    await prefs.setString(PlaybackTabController.storageKey, 'graphs');
 
     await signOut();
 
     expect(prefs.getString(ThemeModeController.storageKey), 'dark');
     expect(prefs.getString(UnitsController.storageKey), 'metric');
     expect(prefs.getBool(PlaybackViewController.onMapKey), isFalse);
+    expect(prefs.getString(PlaybackTabController.storageKey), 'graphs');
   });
 
   test('takes a preference no one remembered to name', () async {

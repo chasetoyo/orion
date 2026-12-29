@@ -1801,6 +1801,84 @@ abstract class AppStrings {
   /// **'View'**
   String get playbackViewLabel;
 
+  /// No description provided for @playbackViewDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive'**
+  String get playbackViewDrive;
+
+  /// No description provided for @driveSceneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'The road ahead of the car'**
+  String get driveSceneLabel;
+
+  /// No description provided for @driveTrackMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Track map'**
+  String get driveTrackMap;
+
+  /// No description provided for @driveSpeedDial.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get driveSpeedDial;
+
+  /// No description provided for @driveSpeedRpmDial.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed and RPM'**
+  String get driveSpeedRpmDial;
+
+  /// No description provided for @driveGMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'G meter'**
+  String get driveGMeter;
+
+  /// No description provided for @driveBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking'**
+  String get driveBraking;
+
+  /// No description provided for @driveCornering.
+  ///
+  /// In en, this message translates to:
+  /// **'Cornering'**
+  String get driveCornering;
+
+  /// No description provided for @driveTurnEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn {number} entry'**
+  String driveTurnEntry(int number);
+
+  /// No description provided for @driveTurnSlowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn {number} slowest'**
+  String driveTurnSlowest(int number);
+
+  /// No description provided for @driveTurnExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn {number} exit'**
+  String driveTurnExit(int number);
+
+  /// No description provided for @driveBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'{gap} s, {distance} {unit} behind'**
+  String driveBehind(String gap, int distance, String unit);
+
+  /// No description provided for @driveAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'{gap} s, {distance} {unit} ahead'**
+  String driveAhead(String gap, int distance, String unit);
+
   /// No description provided for @playbackViewLine.
   ///
   /// In en, this message translates to:
@@ -2640,6 +2718,18 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Gender'**
   String get profileGenderSheetTitle;
+
+  /// No description provided for @unitGShort.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get unitGShort;
+
+  /// No description provided for @unitRpmShort.
+  ///
+  /// In en, this message translates to:
+  /// **'rpm'**
+  String get unitRpmShort;
 
   /// No description provided for @unitSecondsShort.
   ///

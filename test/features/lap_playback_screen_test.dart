@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,9 +13,11 @@ import 'package:orion/features/sessions/application/playback_view_controller.dar
 import 'package:orion/features/sessions/application/track_wall.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/compare_pill.dart';
+import 'package:orion/features/sessions/presentation/widgets/drive_dials.dart';
 import 'package:orion/features/sessions/presentation/widgets/ghost_lap_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
+import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
 import 'package:orion/features/sessions/presentation/widgets/track_wall_view.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
@@ -48,16 +52,19 @@ void main() {
     InMemoryKeyValueStore? prefs,
     MapTileSource? tiles,
     int lapNumber = 1,
+    PlaybackTab? tab = PlaybackTab.line,
   }) {
+    final InMemoryKeyValueStore kept = prefs ?? InMemoryKeyValueStore();
+    if (tab != null) {
+      unawaited(kept.setString(PlaybackTabController.storageKey, tab.name));
+    }
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
         httpServiceProvider.overrideWithValue(
           http ?? ScriptedHttpService(<Object?>[]),
         ),
-        keyValueStoreProvider.overrideWithValue(
-          prefs ?? InMemoryKeyValueStore(),
-        ),
+        keyValueStoreProvider.overrideWithValue(kept),
         if (tiles != null) replayTileSourceProvider.overrideWithValue(tiles),
       ],
       child: MaterialApp(
@@ -461,8 +468,11 @@ void main() {
       ]);
     }
 
-    Future<void> openSheet(WidgetTester tester) async {
-      await tester.pumpWidget(host());
+    Future<void> openSheet(
+      WidgetTester tester, {
+      PlaybackTab tab = PlaybackTab.line,
+    }) async {
+      await tester.pumpWidget(host(tab: tab));
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(seconds: 5));
@@ -506,6 +516,37 @@ void main() {
       await tester.tap(find.text('Stop comparing'));
       await tester.pumpAndSettle();
       expect(ghost(), findsNothing);
+    });
+
+    testWidgets('on the Drive tab is up the road, both cars on the dials', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 667));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await seedGhosts();
+      await openSheet(tester, tab: PlaybackTab.drive);
+      await tester.tap(lapRow('Lap 2'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining(RegExp(r'^\+2\.50 s, .* behind$')), findsOne);
+      final PlaybackDriveView view = tester.widget<PlaybackDriveView>(
+        find.byType(PlaybackDriveView),
+      );
+      // Five seconds in: a quarter of the way round, and half.
+      expect(
+        view.lap.metresAt(view.seconds) / view.lap.line.lengthM,
+        closeTo(0.25, 0.01),
+      );
+      expect(
+        view.rival!.lap.metresAt(view.rival!.seconds) /
+            view.rival!.lap.line.lengthM,
+        closeTo(0.5, 0.01),
+      );
+      expect(
+        tester.widget<SpeedDial>(find.byType(SpeedDial)).otherSpeed,
+        isNotNull,
+      );
     });
 
     testWidgets('leads the graphs with the time lost and gained', (
@@ -670,7 +711,10 @@ void main() {
 
   group('turns', () {
     /// A straight road, slowing for two turns: 200 m in and 600 m in.
-    Future<void> seedTurns(WidgetTester tester) async {
+    Future<void> seedTurns(
+      WidgetTester tester, {
+      PlaybackTab tab = PlaybackTab.line,
+    }) async {
       await store.seedLaps(sessionId, <ApiLap>[
         ApiLap.fromJson(lapJson(lapNumber: 1, id: 'l1', durationMs: 40000)),
         ApiLap.fromJson(lapJson(lapNumber: 2, id: 'l2', durationMs: 40000)),
@@ -709,6 +753,7 @@ void main() {
           };
       await tester.pumpWidget(
         host(
+          tab: tab,
           http: ScriptedHttpService(
             <Object?>[],
             routes: <String, Object?>{
@@ -732,6 +777,19 @@ void main() {
       await tester.tap(find.byIcon(Icons.pause_rounded));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('the Drive tab reads out the turn the car is in', (
+      WidgetTester tester,
+    ) async {
+      await seedTurns(tester, tab: PlaybackTab.drive);
+      expect(find.text('Turn 1'), findsOneWidget);
+      await tester.tap(find.text('Turns'));
+      await tester.pumpAndSettle();
+      expect(find.text('Turn 1 entry'), findsOneWidget);
+      expect(find.text('Turn 1 slowest'), findsOneWidget);
+      expect(find.text('Turn 1 exit'), findsOneWidget);
+      expect(find.byType(GMeter), findsOneWidget);
+    });
 
     testWidgets('the panel follows the car, and its arrows move it', (
       WidgetTester tester,
@@ -882,6 +940,42 @@ void main() {
         ),
       ]);
     }
+
+    testWidgets('opens on Drive, and then on the tab last used', (
+      WidgetTester tester,
+    ) async {
+      await seedWithObd(tester);
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await tester.pumpWidget(host(prefs: prefs, tab: null));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(PlaybackDriveView), findsOneWidget);
+      final SpeedDial dial = tester.widget<SpeedDial>(find.byType(SpeedDial));
+      expect(dial.rpm, greaterThanOrEqualTo(3200));
+
+      await showGraphs(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(host(prefs: prefs, tab: null));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(PlaybackDriveView), findsNothing);
+      expect(find.byType(PlaybackLanes), findsOneWidget);
+    });
+
+    testWidgets('Drive makes do with speed when that is all a lap has', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 667));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await seedTwoSampleLap();
+      await tester.pumpWidget(host(tab: PlaybackTab.drive));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.widget<SpeedDial>(find.byType(SpeedDial)).rpm, isNull);
+      expect(find.byType(GMeter), findsNothing);
+    });
 
     testWidgets('the graphs have a view of their own', (
       WidgetTester tester,
