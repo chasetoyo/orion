@@ -5,6 +5,7 @@ import 'package:orion/app.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/features/auth/application/account_check.dart';
 import 'package:orion/features/auth/application/email_verification_controller.dart';
 import 'package:orion/features/auth/presentation/sign_in_screen.dart';
 import 'package:orion/features/auth/presentation/verify_email_screen.dart';
@@ -31,6 +32,7 @@ const AuthUser _unconfirmed = AuthUser(
 Widget _app(FakeAuthService auth) {
   return ProviderScope(
     overrides: <Override>[
+      accountCheckProvider.overrideWith((_) => true),
       authServiceProvider.overrideWithValue(auth),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       trackStoreProvider.overrideWithValue(FakeTrackStore()),

@@ -9,6 +9,7 @@ import 'package:orion/app.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/units/measurements.dart';
+import 'package:orion/features/auth/application/account_check.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
@@ -230,6 +231,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
+          accountCheckProvider.overrideWith((_) => true),
           authServiceProvider.overrideWithValue(
             FakeAuthService(
               initialUser: const AuthUser(

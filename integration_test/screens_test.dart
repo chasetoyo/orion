@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/features/auth/application/account_check.dart';
 import 'package:orion/features/shell/presentation/home_shell.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
@@ -24,6 +25,7 @@ void main() {
     await pumpOrionApp(
       tester,
       mock: <Override>[
+        accountCheckProvider.overrideWith((_) => true),
         authServiceProvider.overrideWithValue(
           FakeAuthService(
             initialUser: const AuthUser(

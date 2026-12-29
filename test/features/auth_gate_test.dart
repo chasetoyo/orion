@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/app.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/features/auth/application/account_check.dart';
 import 'package:orion/features/auth/presentation/sign_in_screen.dart';
 import 'package:orion/features/auth/presentation/sign_up_screen.dart';
 import 'package:orion/features/auth/presentation/verify_email_screen.dart';
@@ -43,6 +44,7 @@ const AuthUser _driver = AuthUser(
 Widget _app(FakeAuthService auth, {FakeTrackStore? tracks}) {
   return ProviderScope(
     overrides: <Override>[
+      accountCheckProvider.overrideWith((_) => true),
       authServiceProvider.overrideWithValue(auth),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       trackStoreProvider.overrideWithValue(tracks ?? FakeTrackStore()),
