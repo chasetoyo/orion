@@ -120,7 +120,10 @@ class _ProfileError extends ConsumerWidget {
               variant: RlButtonVariant.secondary,
               expand: false,
               size: RlButtonSize.compact,
-              onPressed: () => ref.invalidate(profileProvider),
+              // A failed user lookup is held one level down, so ask both again.
+              onPressed: () => ref
+                ..invalidate(backendUserProvider)
+                ..invalidate(profileProvider),
             ),
           ],
         ),

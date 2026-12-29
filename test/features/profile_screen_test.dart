@@ -187,6 +187,21 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
+  testWidgets('retry asks again for a user id that failed to load', (
+    WidgetTester tester,
+  ) async {
+    final ScriptedHttpService http = _http();
+    http.routes[ApiEndpoints.currentUser] = const NetworkFailure();
+    await tester.pumpWidget(_host(http));
+    await tester.pumpAndSettle();
+
+    http.routes[ApiEndpoints.currentUser] = _userJson();
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dale Fisher'), findsOneWidget);
+  });
+
   testWidgets('shows who the driver is, and Edit opens the editor', (
     WidgetTester tester,
   ) async {
