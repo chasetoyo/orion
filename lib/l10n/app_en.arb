@@ -605,7 +605,6 @@
   "whereYouDroveFreeDrives": "Free drives",
 
   "profileUsernameLabel": "Username",
-  "profileUsernameHint": "How other drivers see you",
   "profileFirstNameLabel": "First name",
   "profileLastNameLabel": "Last name",
 
@@ -627,6 +626,7 @@
   "validationUsernameRequired": "Pick a username",
   "validationUsernameTooShort": "Use at least 3 characters",
   "validationUsernameTooLong": "Use 30 characters or fewer",
+  "errorUsernameTaken": "That username is unavailable",
   "validationFirstNameRequired": "Enter your first name",
   "validationLastNameRequired": "Enter your last name",
 

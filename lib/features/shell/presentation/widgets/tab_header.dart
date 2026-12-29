@@ -133,7 +133,9 @@ class _MenuAvatar extends ConsumerWidget {
       child: RlAvatar(
         diameter: 36,
         path: photoPath,
-        fallbackLabel: profile?.displayName ?? user?.displayName ?? user?.email,
+        // The drawer's own rule, so opening it never changes the initial. The
+        // auth provider's name is left out: it can be an empty string.
+        fallbackLabel: profile?.displayName ?? user?.email,
       ),
     );
   }

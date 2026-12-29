@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
@@ -146,6 +147,10 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     final AppStrings strings = context.strings;
     final ProfileFormState state = ref.watch(profileEditorControllerProvider);
 
+    // Shown under the field it is about rather than at the foot of the form.
+    final AppFailure? failure = state.failure;
+    final bool usernameTaken = failure is UsernameTakenFailure;
+
     final String? savedPhoto = ref.watch(localProfilePhotoProvider).valueOrNull;
     // The profile rather than the file, which may not have downloaded: a photo
     // that can't be shown can still be removed.
@@ -199,9 +204,10 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
           const SizedBox(height: AppSpacing.section),
           RlTextField(
             label: strings.profileUsernameLabel,
-            hint: strings.profileUsernameHint,
             controller: _username,
-            errorText: _usernameError,
+            errorText:
+                _usernameError ??
+                (usernameTaken ? failure.describe(strings) : null),
             textInputAction: TextInputAction.next,
             enabled: !state.isSaving,
             onChanged: (_) => _clearErrors(),
@@ -228,9 +234,9 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
             onChanged: (_) => _clearErrors(),
           ),
 
-          if (state.failure != null) ...<Widget>[
+          if (failure != null && !usernameTaken) ...<Widget>[
             const SizedBox(height: AppSpacing.xl),
-            RlNotice(message: state.failure!.describe(strings)),
+            RlNotice(message: failure.describe(strings)),
           ],
           if (state.photoNotSaved) ...<Widget>[
             const SizedBox(height: AppSpacing.xl),

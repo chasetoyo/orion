@@ -1531,9 +1531,6 @@ class AppStringsEn extends AppStrings {
   String get profileUsernameLabel => 'Username';
 
   @override
-  String get profileUsernameHint => 'How other drivers see you';
-
-  @override
   String get profileFirstNameLabel => 'First name';
 
   @override
@@ -1588,6 +1585,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get validationUsernameTooLong => 'Use 30 characters or fewer';
+
+  @override
+  String get errorUsernameTaken => 'That username is unavailable';
 
   @override
   String get validationFirstNameRequired => 'Enter your first name';

@@ -2743,12 +2743,6 @@ abstract class AppStrings {
   /// **'Username'**
   String get profileUsernameLabel;
 
-  /// No description provided for @profileUsernameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'How other drivers see you'**
-  String get profileUsernameHint;
-
   /// No description provided for @profileFirstNameLabel.
   ///
   /// In en, this message translates to:
@@ -2856,6 +2850,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Use 30 characters or fewer'**
   String get validationUsernameTooLong;
+
+  /// No description provided for @errorUsernameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That username is unavailable'**
+  String get errorUsernameTaken;
 
   /// No description provided for @validationFirstNameRequired.
   ///
