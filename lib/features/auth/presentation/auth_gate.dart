@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
 import '../../shell/presentation/home_shell.dart';
+import '../application/account_check.dart';
 import '../application/sign_out_controller.dart';
 import 'sign_in_screen.dart';
 import 'verify_email_screen.dart';
@@ -71,6 +72,9 @@ class AuthGate extends ConsumerWidget {
           AuthUser(isEmailVerified: false) => const VerifyEmailScreen(
             key: ValueKey<String>('verify'),
           ),
+          // The shell starts syncing as soon as it builds, so it waits.
+          _ when ref.watch(accountCheckProvider).valueOrNull != true =>
+            const SizedBox.expand(key: ValueKey<String>('loading')),
           _ => const HomeShell(key: ValueKey<String>('home')),
         },
       ),

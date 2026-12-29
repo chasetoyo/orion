@@ -191,6 +191,8 @@ request, it signs out and the gate returns to the auth flow.
 | Token fetch fails — account disabled, credentials rejected, config missing | **Yes** |
 | A user is present but the provider returns no token | **Yes** |
 | A replay with a freshly refreshed token still returns 401 | **Yes** |
+| `/users/me` answers with an error status at launch or sign-in (`accountCheckProvider`) | **Yes** |
+| `/users/me` gets no answer | No — the app opens offline |
 | Token fetch fails with `NetworkFailure` | No — being offline is not a reason |
 | Token fetch fails with `TimeoutFailure` | No — same |
 | No token and nobody signed in | No — that's just an anonymous request |
@@ -209,7 +211,7 @@ recovered on this device.
 |---|---|---|---|
 | 1 | Local disk read | Firebase SDK | Persisted session restored from device storage |
 | 2 | `POST securetoken.googleapis.com/v1/token` | Firebase SDK | ID-token refresh, only if the cached one is stale. **Not** through `HttpService` |
-| 3 | `GET /api/v1/users/me` | `HttpService` | Fires when `HomeShell` builds |
+| 3 | `GET /api/v1/users/me` | `HttpService` | `AuthGate` waits for it before building `HomeShell` |
 | 4 | `GET /api/v1/profiles/{user_id}` | `HttpService` | Chained off 3 — the internal UUID addresses the profile |
 
 **Perseus calls on launch: two, in sequence.** Everything before the gate
@@ -225,7 +227,7 @@ requests are made. The confirmation screen talks only to Firebase.
 | # | Request | Layer | Notes |
 |---|---|---|---|
 | 1 | `POST identitytoolkit.googleapis.com/…:signInWithPassword` | Firebase SDK | |
-| 2 | `GET /api/v1/users/me` | `HttpService` | Only if the account is confirmed, since the gate must reach `HomeShell` first |
+| 2 | `GET /api/v1/users/me` | `HttpService` | Only if the account is confirmed, since the `AuthGate` waits for it before building `HomeShell` |
 | 3 | `GET /api/v1/profiles/{user_id}` | `HttpService` | As above |
 
 ### Saving a profile

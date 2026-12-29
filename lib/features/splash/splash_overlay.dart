@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/auth/auth_providers.dart';
+import '../auth/application/account_check.dart';
 import 'splash_screen.dart';
 
 /// Covers the app with the splash until the session is known, once per launch.
@@ -30,7 +31,9 @@ class _SplashOverlayState extends ConsumerState<SplashOverlay> {
         widget.child,
         if (!_finished)
           SplashScreen(
-            ready: !ref.watch(authStateProvider).isLoading,
+            ready:
+                !ref.watch(authStateProvider).isLoading &&
+                !ref.watch(accountCheckProvider).isLoading,
             onFinished: () => setState(() => _finished = true),
           ),
       ],

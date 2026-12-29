@@ -7,6 +7,7 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/measurements.dart';
+import 'package:orion/features/auth/application/account_check.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -68,6 +69,7 @@ void main() {
       _session(3, const StoredSessionSummary(scoreOverall: 6.0, lapCount: 0)),
     ];
     final List<Override> overrides = <Override>[
+      accountCheckProvider.overrideWith((_) => true),
       authServiceProvider.overrideWithValue(
         FakeAuthService(
           initialUser: const AuthUser(

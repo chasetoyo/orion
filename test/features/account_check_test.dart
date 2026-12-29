@@ -1,0 +1,56 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/features/auth/application/account_check.dart';
+import 'package:orion/services/auth/auth_providers.dart';
+import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/services/http/http_providers.dart';
+
+import '../support/fake_auth_service.dart';
+import '../support/scripted_http_service.dart';
+
+const AuthUser _user = AuthUser(
+  id: 'uid-1',
+  email: 'driver@example.com',
+  isEmailVerified: true,
+);
+
+/// Runs the check against [answer] and reports whether the account was let in
+/// and whether it is still signed in.
+Future<(bool, bool)> _check(Object answer) async {
+  final FakeAuthService auth = FakeAuthService(initialUser: _user);
+  final ProviderContainer container = ProviderContainer(
+    overrides: <Override>[
+      authServiceProvider.overrideWithValue(auth),
+      httpServiceProvider.overrideWithValue(
+        ScriptedHttpService(<Object?>[answer]),
+      ),
+    ],
+  );
+  addTearDown(container.dispose);
+  container.listen<AsyncValue<bool>>(accountCheckProvider, (_, _) {});
+  final bool allowed = await container.read(accountCheckProvider.future);
+  return (allowed, auth.currentUser != null);
+}
+
+void main() {
+  test('an answer lets the account in', () async {
+    final Map<String, Object?> user = <String, Object?>{'id': 'user-uuid'};
+    expect(await _check(user), (true, true));
+  });
+
+  test('no answer keeps the account signed in', () async {
+    expect(await _check(const NetworkFailure()), (true, true));
+    expect(await _check(const TimeoutFailure()), (true, true));
+  });
+
+  test('an error response signs out', () async {
+    for (final AppFailure failure in const <AppFailure>[
+      UnauthorizedFailure(),
+      NotFoundFailure(),
+      ServerFailure(statusCode: 500),
+    ]) {
+      expect((await _check(failure)).$2, isFalse, reason: '$failure');
+    }
+  });
+}
