@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../widgets/rl_button.dart';
@@ -20,8 +19,8 @@ import '../../../settings/application/units_controller.dart';
 import '../../application/playback_channel.dart';
 import '../../application/playback_channels_controller.dart';
 
-/// The Display sheet: what colours the map, and which graphs sit under it in
-/// what order. Shared by lap playback and drive replay.
+/// The Display sheet: what colours the map and, on a drive, which graphs sit
+/// under it in what order. A lap picks its graphs beside them.
 ///
 /// Two tabs because they are two halves of the screen. The map and the graphs
 /// used to be set from one long list, and a driver had to read the whole thing
@@ -36,6 +35,41 @@ Future<void> showPlaybackChannelSheet({
     context: context,
     builder: (BuildContext sheetContext) =>
         PlaybackDisplaySheet(available: available, forLap: forLap),
+  );
+}
+
+/// The driver's own graphs, for a lap. They change behind the sheet as they
+/// are picked.
+Future<void> showPlaybackGraphSheet({
+  required BuildContext context,
+  required List<PlaybackChannel> available,
+  required List<String> picks,
+  required ValueChanged<List<String>> onChanged,
+}) {
+  List<String> current = picks;
+  return showRlSheet<void>(
+    context: context,
+    builder: (_) => StatefulBuilder(
+      builder: (BuildContext context, StateSetter setState) => RlSheet(
+        title: context.strings.playbackViewGraphs,
+        actions: <Widget>[
+          RlButton(
+            label: context.strings.actionDone,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+        children: <Widget>[
+          _ChannelRows(
+            available: available,
+            picks: current,
+            onChanged: (List<String> next) {
+              setState(() => current = next);
+              onChanged(next);
+            },
+          ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -142,7 +176,7 @@ class _PlaybackDisplaySheetState extends ConsumerState<PlaybackDisplaySheet> {
                   onBack: picks == null ? null : _closeCustom,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                if (picks == null) ...<Widget>[
+                if (picks == null && !widget.forLap) ...<Widget>[
                   RlSegmented(
                     segments: <RlSegment>[
                       RlSegment(label: strings.playbackTabMap),
@@ -362,9 +396,7 @@ class _GraphTab extends ConsumerWidget {
             _GraphOption(
               label: strings.playbackGraphsCustom,
               detail: custom.isEmpty
-                  ? strings.playbackGraphsCustomHint(
-                      PlaybackChannel.maxSelected,
-                    )
+                  ? strings.playbackGraphsCustomHint
                   : _names(custom),
               selected: custom.isNotEmpty,
               opensMenu: true,
@@ -463,10 +495,46 @@ class _GraphOption extends StatelessWidget {
 
 /// Every channel the recording has, to pick up to three from.
 ///
-/// The number on a row is its place in the stack. That is also what explains
-/// a fourth pick: the 3 moves from the old row to the new one.
-class _CustomMenu extends ConsumerWidget {
+/// Once three are picked the rest dim until one is put back.
+class _CustomMenu extends StatelessWidget {
   const _CustomMenu({
+    required this.available,
+    required this.picks,
+    required this.onChanged,
+  });
+
+  final List<PlaybackChannel> available;
+  final List<String> picks;
+  final ValueChanged<List<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _PickCount(
+          count: picks.length,
+          onClear: picks.isEmpty ? null : () => onChanged(const <String>[]),
+        ),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: <Widget>[
+              _ChannelRows(
+                available: available,
+                picks: picks,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChannelRows extends ConsumerWidget {
+  const _ChannelRows({
     required this.available,
     required this.picks,
     required this.onChanged,
@@ -479,35 +547,19 @@ class _CustomMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final UnitSystem units = ref.watch(unitsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final bool full = picks.length >= PlaybackChannel.maxSelected;
+    return _Group(
       children: <Widget>[
-        _PickCount(
-          count: picks.length,
-          onClear: picks.isEmpty ? null : () => onChanged(const <String>[]),
-        ),
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: <Widget>[
-              _Group(
-                children: <Widget>[
-                  for (int i = 0; i < available.length; i++)
-                    _ChannelRow(
-                      channel: available[i],
-                      units: units,
-                      place: picks.contains(available[i].id)
-                          ? picks.indexOf(available[i].id) + 1
-                          : null,
-                      isLast: i == available.length - 1,
-                      onTap: () =>
-                          onChanged(toggledGraphs(picks, available[i].id)),
-                    ),
-                ],
-              ),
-            ],
+        for (int i = 0; i < available.length; i++)
+          _ChannelRow(
+            channel: available[i],
+            units: units,
+            picked: picks.contains(available[i].id),
+            isLast: i == available.length - 1,
+            onTap: full && !picks.contains(available[i].id)
+                ? null
+                : () => onChanged(toggledGraphs(picks, available[i].id)),
           ),
-        ),
       ],
     );
   }
@@ -652,7 +704,7 @@ class _ChannelRow extends StatelessWidget {
   const _ChannelRow({
     required this.channel,
     required this.units,
-    required this.place,
+    required this.picked,
     required this.isLast,
     required this.onTap,
   });
@@ -660,10 +712,11 @@ class _ChannelRow extends StatelessWidget {
   final PlaybackChannel channel;
   final UnitSystem units;
 
-  /// Its place in the stack, counting from 1 at the top; null when off.
-  final int? place;
+  final bool picked;
   final bool isLast;
-  final VoidCallback onTap;
+
+  /// Null when there is no room for another.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -672,7 +725,8 @@ class _ChannelRow extends StatelessWidget {
       show: !isLast,
       child: MergeSemantics(
         child: Semantics(
-          checked: place != null,
+          checked: picked,
+          enabled: onTap != null,
           child: RlPressable(
             onPressed: onTap,
             scale: 0.99,
@@ -681,21 +735,25 @@ class _ChannelRow extends StatelessWidget {
               height: 52,
               child: Row(
                 children: <Widget>[
-                  _PlaceMark(place: place),
+                  _PickMark(picked: picked, enabled: onTap != null),
                   const SizedBox(width: AppSpacing.md + AppSpacing.xxs),
                   Expanded(
                     child: Text(
-                      channel.label,
+                      channel.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.typography.bodyLarge,
+                      style: context.typography.bodyLarge?.copyWith(
+                        color: onTap == null ? context.palette.inkFaint : null,
+                      ),
                     ),
                   ),
                   if (unit.isNotEmpty)
                     Text(
                       unit,
                       style: context.typography.bodySmall?.copyWith(
-                        color: context.palette.inkMuted,
+                        color: onTap == null
+                            ? context.palette.inkFaint
+                            : context.palette.inkMuted,
                       ),
                     ),
                 ],
@@ -708,36 +766,40 @@ class _ChannelRow extends StatelessWidget {
   }
 }
 
-/// The check mark, carrying the pick's place in the stack.
-class _PlaceMark extends StatelessWidget {
-  const _PlaceMark({required this.place});
+class _PickMark extends StatelessWidget {
+  const _PickMark({required this.picked, required this.enabled});
 
-  final int? place;
+  final bool picked;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
-    final int? place = this.place;
     return AnimatedContainer(
       duration: AppDurations.instant,
       width: 24,
       height: 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: palette.accent.withValues(alpha: place == null ? 0 : 1),
-        shape: BoxShape.circle,
+        color: palette.accent.withValues(alpha: picked ? 1 : 0),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
         border: Border.all(
-          color: place == null ? palette.hairline : palette.accent,
+          color: picked
+              ? palette.accent
+              : enabled
+              ? palette.inkFaint
+              : palette.hairline,
           width: 2,
         ),
       ),
-      child: place == null
-          ? null
-          : Text(
-              '$place',
-              textScaler: TextScaler.noScaling,
-              style: AppTypography.numeric(size: 12, color: palette.onAccent),
-            ),
+      child: picked
+          ? RlGlyph(
+              RlGlyphs.check,
+              size: 16,
+              color: palette.onAccent,
+              strokeWidth: 2.4,
+            )
+          : null,
     );
   }
 }

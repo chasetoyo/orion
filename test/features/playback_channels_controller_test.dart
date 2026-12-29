@@ -148,7 +148,7 @@ void main() {
       );
     });
 
-    test('a fourth channel takes the bottom lane', () async {
+    test('a fourth channel is not added', () async {
       final ProviderContainer container = makeContainer();
 
       // Speed is already on, so these two fill the plot.
@@ -159,7 +159,7 @@ void main() {
       expect(container.read(playbackChannelsControllerProvider), <String>[
         PlaybackChannel.speedId,
         PlaybackChannel.longitudinalGId,
-        'Engine RPM',
+        PlaybackChannel.lateralGId,
       ]);
     });
 

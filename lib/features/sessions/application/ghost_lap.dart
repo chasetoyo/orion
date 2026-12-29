@@ -98,6 +98,8 @@ class LapComparison {
     required this.ghost,
     required this.atS,
     required this.dropoutS,
+    required this.gapMs,
+    required this.losing,
   });
 
   /// [elapsedS] and [metres] are the replayed lap's, one per sample.
@@ -115,7 +117,28 @@ class LapComparison {
       return elapsedS[i] + (elapsedS[i + 1] - elapsedS[i]) * t;
     }
 
+    final List<double> gapMs = <double>[
+      for (int i = 0; i < shares.length; i++)
+        ghost.gapMsAt(share: shares[i], seconds: elapsedS[i]),
+    ];
+    // Which way the gap is going, over a stretch: from one sample to the next
+    // it is mostly GPS noise.
+    final List<bool> losing = <bool>[];
+    int from = 0;
+    int to = 0;
+    for (int i = 0; i < gapMs.length; i++) {
+      while (elapsedS[from] < elapsedS[i] - _trendS) {
+        from++;
+      }
+      while (to + 1 < gapMs.length && elapsedS[to] < elapsedS[i] + _trendS) {
+        to++;
+      }
+      losing.add(gapMs[to] > gapMs[from]);
+    }
+
     return LapComparison._(
+      gapMs: gapMs,
+      losing: losing,
       ghost: ghost,
       atS: <double>[for (final double share in ghost.shares) momentAt(share)],
       dropoutS: dropoutGapS(ghost.elapsedS),
@@ -126,6 +149,14 @@ class LapComparison {
 
   /// When the replayed lap was where each of the ghost's samples is.
   final List<double> atS;
+
+  /// How far behind the ghost the replayed lap was at each of its samples.
+  final List<double> gapMs;
+
+  /// Whether time was being lost there rather than gained.
+  final List<bool> losing;
+
+  static const double _trendS = 0.6;
 
   /// The longest step between the ghost's samples that is not a dropout.
   final double dropoutS;

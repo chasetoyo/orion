@@ -8,13 +8,14 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
+import 'package:orion/features/sessions/application/track_wall.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/compare_pill.dart';
 import 'package:orion/features/sessions/presentation/widgets/ghost_lap_painter.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
-import 'package:orion/features/sessions/presentation/widgets/playback_channel_sheet.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
+import 'package:orion/features/sessions/presentation/widgets/track_wall_view.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -396,46 +397,23 @@ void main() {
     expect(find.text('© Mapbox'), findsNothing);
   });
 
-  testWidgets('the zoom chip cycles the graphs, which open on the whole lap', (
+  testWidgets('the graphs follow the car, or fit the whole lap', (
     WidgetTester tester,
   ) async {
-    await store.seedLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 90000)),
-    ]);
-    await store.seedSamples(sessionId, 1, <ApiTelemetrySample>[
-      for (final double t in <double>[0, 45, 90])
-        ApiTelemetrySample.fromJson(
-          sampleJson(
-            elapsedS: t,
-            lat: 39.23 + t / 9000,
-            lng: -77.97,
-            lapNumber: 1,
-          ),
-        ),
-    ]);
+    await seedTwoSampleLap();
     await tester.pumpWidget(host());
-    await tester.pump();
-    await tester.pump();
+    await tester.pumpAndSettle();
     await showGraphs(tester);
     double? windowS() =>
         tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
-    expect(windowS(), isNull);
 
-    // In the transport row, beside the speed.
-    expect(
-      tester.getCenter(find.byType(PlaybackWindowChip)).dy,
-      tester.getCenter(find.byType(PlaybackSpeedChip)).dy,
-    );
-    for (final (String label, double? next) in <(String, double?)>[
-      ('60s', 60),
-      ('30s', 30),
-      ('All', null),
-    ]) {
-      await tester.tap(find.byType(PlaybackWindowChip));
-      await tester.pump();
-      expect(windowS(), next);
-      expect(find.text(label), findsOneWidget);
-    }
+    expect(windowS(), isNotNull);
+    await tester.tap(find.text('Whole lap'));
+    await tester.pump();
+    expect(windowS(), isNull);
+    await tester.tap(find.text('Follow car'));
+    await tester.pump();
+    expect(windowS(), isNotNull);
   });
 
   group('a compared lap', () {
@@ -528,6 +506,28 @@ void main() {
       await tester.tap(find.text('Stop comparing'));
       await tester.pumpAndSettle();
       expect(ghost(), findsNothing);
+    });
+
+    testWidgets('leads the graphs with the time lost and gained', (
+      WidgetTester tester,
+    ) async {
+      await seedGhosts();
+      await openSheet(tester);
+      await tester.tap(lapRow('Lap 2'));
+      await tester.pumpAndSettle();
+      await showGraphs(tester);
+
+      expect(find.text('Time lost and gained'), findsOneWidget);
+      expect(find.text('Gap'), findsOneWidget);
+      final TrackWallView wall = tester.widget<TrackWallView>(
+        find.byType(TrackWallView),
+      );
+      expect(wall.isGap, isTrue);
+      // Lap 1 takes twice as long, so it is losing time all the way round.
+      expect(
+        wall.wall.posts.every((WallPost p) => p.tone == 1 && p.height > 0),
+        isTrue,
+      );
     });
 
     testWidgets('stays while the lap is switched', (WidgetTester tester) async {
@@ -972,7 +972,7 @@ void main() {
       expect(scroll.position.maxScrollExtent, 0);
     });
 
-    testWidgets('scrubbing a lane moves the playhead', (
+    testWidgets('tapping a lane stands it around the track', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
@@ -980,19 +980,21 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
+      TrackWallView wall() =>
+          tester.widget<TrackWallView>(find.byType(TrackWallView));
+      final double before = tester
+          .widget<RlScrubber>(find.byType(RlScrubber))
+          .progress;
 
-      await tester.ensureVisible(find.byType(PlaybackLanes));
-      await tester.pumpAndSettle();
-      final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
-      // Into the first lane's plot, under its label.
-      await tester.tapAt(
-        Offset(lanes.left + lanes.width * 0.75, lanes.top + 45),
-      );
+      expect(wall().semanticLabel, 'Speed around the track');
+      expect(wall().high, '80 mph');
+      await tester.tap(find.text('Engine RPM'));
       await tester.pump();
-
+      expect(wall().semanticLabel, 'Engine RPM around the track');
+      expect(wall().high, '5400');
       expect(
         tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
-        closeTo(0.75, 0.02),
+        before,
       );
     });
 
@@ -1005,6 +1007,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
 
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.tap(find.text('Whole lap'));
       await tester.ensureVisible(find.byType(PlaybackLanes));
       await tester.pumpAndSettle();
       final ProviderContainer container = ProviderScope.containerOf(
@@ -1052,99 +1056,93 @@ void main() {
       expect(find.text('Speed'), findsWidgets);
     });
 
-    Future<void> openGraphs(WidgetTester tester) async {
-      await tester.tap(find.bySemanticsLabel('Display'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Graph'));
-      await tester.pumpAndSettle();
-    }
+    Finder inSheet(String text) =>
+        find.descendant(of: find.byType(RlSheet), matching: find.text(text));
 
-    Finder inSheet(String text) => find.descendant(
-      of: find.byType(PlaybackDisplaySheet),
-      matching: find.text(text),
-    );
+    List<String> plotted(WidgetTester tester) => <String>[
+      for (final PlaybackChannel c
+          in tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).channels)
+        c.id,
+    ];
 
-    List<String> plotted(WidgetTester tester) => ProviderScope.containerOf(
-      tester.element(find.byType(LapPlaybackScreen)),
-    ).read(playbackChannelsControllerProvider);
-
-    testWidgets('a preset is one row, and a second tap takes it down', (
+    testWidgets('opens on the first preset the lap can fill', (
       WidgetTester tester,
     ) async {
       await seedTwoSampleLap();
       await tester.pumpWidget(host());
-      await tester.pumpAndSettle();
-      await openGraphs(tester);
-
-      await tester.tap(find.text('Handling'));
-      await tester.pumpAndSettle();
-
-      expect(inSheet('Speed, Lateral G, Longitudinal G'), findsOneWidget);
-      // Its channels are not also ticked off somewhere else.
-      expect(inSheet('Speed'), findsNothing);
-      expect(inSheet('Pick up to 3 channels'), findsOneWidget);
-      expect(plotted(tester), hasLength(3));
-
-      await tester.tap(find.text('Handling'));
-      await tester.pumpAndSettle();
-
-      expect(plotted(tester), isEmpty);
-      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       await showGraphs(tester);
-      expect(find.byType(PlaybackLanes), findsNothing);
-      expect(tester.takeException(), isNull);
+
+      // Nothing from the engine, so there is no driving or engine to show.
+      expect(find.text('Driving'), findsNothing);
+      expect(find.text('Engine'), findsNothing);
+      expect(find.text('Turns'), findsOneWidget);
+      expect(plotted(tester), <String>[
+        PlaybackChannel.speedId,
+        PlaybackChannel.lateralGId,
+        PlaybackChannel.longitudinalGId,
+      ]);
     });
 
-    testWidgets('custom picks apply on Done, which closes the sheet', (
+    testWidgets('a fourth graph waits until one is put back', (
       WidgetTester tester,
     ) async {
       await seedTwoSampleLap();
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
-      await openGraphs(tester);
-      await tester.tap(find.text('Handling'));
-      await tester.pumpAndSettle();
-      final List<String> handling = plotted(tester);
+      await showGraphs(tester);
+      final List<String> turns = plotted(tester);
 
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
-      // A preset's channels are not the driver's picks.
-      expect(find.text('0 of 3'), findsOneWidget);
-      // Nothing chosen, so there is nothing for Done to apply.
-      await tester.tap(find.text('Done'));
+      await tester.tap(inSheet('Altitude'), warnIfMissed: false);
       await tester.pumpAndSettle();
-      expect(find.byType(PlaybackDisplaySheet), findsOneWidget);
+      expect(plotted(tester), turns);
+      expect(find.textContaining('of 3'), findsNothing);
 
-      await tester.tap(inSheet('Altitude'));
-      await tester.pumpAndSettle();
-      expect(find.text('1 of 3'), findsOneWidget);
-      expect(plotted(tester), handling);
-
-      // Back leaves the graphs alone, and so does the system back button.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(PlaybackDisplaySheet),
-          matching: find.bySemanticsLabel('Back'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(plotted(tester), handling);
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Handling'), findsOneWidget);
-
-      await tester.tap(find.text('Custom'));
+      await tester.tap(inSheet('Lateral G'));
       await tester.pumpAndSettle();
       await tester.tap(inSheet('Altitude'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
+      const List<String> own = <String>[
+        PlaybackChannel.speedId,
+        PlaybackChannel.longitudinalGId,
+        PlaybackChannel.altitudeId,
+      ];
+      expect(plotted(tester), own);
 
-      expect(find.byType(PlaybackDisplaySheet), findsNothing);
-      expect(plotted(tester), <String>[PlaybackChannel.altitudeId]);
+      // A preset does not cost the driver their own pick.
+      await tester.tap(find.text('Turns'));
+      await tester.pumpAndSettle();
+      expect(plotted(tester), turns);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      expect(plotted(tester), own);
+    });
+
+    testWidgets('every graph can be taken down', (WidgetTester tester) async {
+      await seedTwoSampleLap();
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await showGraphs(tester);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      for (final String name in <String>[
+        'Speed',
+        'Lateral G',
+        'Longitudinal G',
+      ]) {
+        await tester.tap(inSheet(name));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PlaybackLanes), findsNothing);
+      expect(find.textContaining('No graphs picked'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the display button works from the first frame of the lap', (
@@ -1177,49 +1175,16 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-
-      await tester.tap(find.bySemanticsLabel('Display'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Graph'));
-      await tester.pumpAndSettle();
-
-      // Handling is all built-ins, so it is offered on every lap.
-      expect(find.text('Handling'), findsOneWidget);
-      expect(inSheet('Speed, Engine RPM'), findsOneWidget);
+      await showGraphs(tester);
+      expect(find.text('Driving'), findsOneWidget);
 
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
       expect(inSheet('Engine RPM'), findsOneWidget);
       // And the built-ins, which every lap has.
       expect(inSheet('Lateral G'), findsOneWidget);
-    });
-
-    testWidgets('toggling a channel adds its readout', (
-      WidgetTester tester,
-    ) async {
-      await seedWithObd(tester);
-      await tester.pumpWidget(host());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      await showGraphs(tester);
-
-      await tester.tap(find.bySemanticsLabel('Display'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Graph'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(inSheet('Engine RPM'));
-      await tester.pumpAndSettle();
-      await tester.tap(inSheet('Engine RPM'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
-      expect(find.byType(PlaybackDisplaySheet), findsNothing);
-
-      // Its lane reads the value at the playhead.
-      expect(find.text('Engine RPM'), findsWidgets);
       // The lap has played to its end, where the last reading was 5400.
       expect(find.textContaining('5400'), findsWidgets);
     });
@@ -1233,11 +1198,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
 
-      await tester.tap(find.bySemanticsLabel('Display'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Graph'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Handling'));
+      await tester.tap(find.text('Turns'));
       await tester.pumpAndSettle();
       // Nothing draws a grip: a held lane is its own handle.
       expect(
@@ -1246,8 +1207,6 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
 
       final ProviderContainer container = ProviderScope.containerOf(
         tester.element(find.byType(LapPlaybackScreen)),
