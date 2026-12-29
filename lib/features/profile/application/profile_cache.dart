@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/key_value_store.dart';
 import '../../../core/storage/storage_providers.dart';
+import '../../../services/api/models/api_driver_stats.dart';
 import '../../../services/api/models/api_profile.dart';
 import '../../../services/api/models/api_user.dart';
 
-/// The last known answers to `GET /users/me` and `GET /profiles/{id}`.
+/// The last known answers to `GET /users/me`, `GET /profiles/{id}` and
+/// `GET /me/stats`.
 ///
 /// Who the driver is does not change between launches, but the two round trips
 /// that establish it used to run on every one of them — and with no signal
@@ -21,7 +23,7 @@ import '../../../services/api/models/api_user.dart';
 /// returned in the same turn the provider builds, so nothing flashes a
 /// skeleton on the way to a value it already had.
 ///
-/// Both entries are keyed to the identity they describe and refuse to answer
+/// Every entry is keyed to the identity they describes and refuses to answer
 /// for another one — belt and braces beside sign-out, which clears the store
 /// anyway. Nothing here is authoritative: a cache miss or a shape that no
 /// longer parses is simply a fetch, never an error.
@@ -32,6 +34,8 @@ class ProfileCache {
   /// told to keep, so a second account on the same handset never sees these.
   static const String userKey = 'profile.cache.user';
   static const String profileKey = 'profile.cache.profile';
+
+  static const String statsKey = 'profile.cache.stats';
 
   final KeyValueStore _store;
 
@@ -74,6 +78,29 @@ class ProfileCache {
       jsonEncode(<String, Object?>{
         'user_id': userId,
         'profile': profile?.toJson(),
+      }),
+    );
+  }
+
+  /// The last totals fetched for [firebaseAuthId].
+  ApiDriverStats? readStats(String firebaseAuthId) {
+    final Map<String, Object?>? stored = _decode(statsKey);
+    final Object? stats = stored?['stats'];
+    if (stored?['firebase_auth_id'] != firebaseAuthId) return null;
+    return stats is Map<String, Object?>
+        ? ApiDriverStats.fromJson(stats)
+        : null;
+  }
+
+  Future<void> writeStats({
+    required String firebaseAuthId,
+    required ApiDriverStats stats,
+  }) {
+    return _store.setString(
+      statsKey,
+      jsonEncode(<String, Object?>{
+        'firebase_auth_id': firebaseAuthId,
+        'stats': stats.toJson(),
       }),
     );
   }

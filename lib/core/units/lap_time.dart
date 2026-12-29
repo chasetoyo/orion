@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 /// A lap or sector time, stored in whole milliseconds because that is what the
 /// API stores (`duration_ms`, `best_lap_ms`, `avg_lap_ms` are all `int`).
 ///
-/// Unlike [Height] and [Weight] there is no unit system to resolve — a lap time
+/// Unlike a distance or a speed there is no unit system to resolve — a lap time
 /// reads the same everywhere — so this carries no [UnitSystem] parameter.
 @immutable
 class LapTime implements Comparable<LapTime> {

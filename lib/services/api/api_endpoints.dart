@@ -80,4 +80,5 @@ abstract final class ApiEndpoints {
 
   // Driver history.
   static const String myProgress = '$_v1/me/progress';
+  static const String myStats = '$_v1/me/stats';
 }

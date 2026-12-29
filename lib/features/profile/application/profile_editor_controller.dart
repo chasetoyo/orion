@@ -3,27 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
-import '../../../core/units/measurements.dart';
 import '../../../services/api/account_api.dart';
 import '../../../services/api/models/api_profile.dart';
 import '../../../services/api/models/api_user.dart';
 import '../../../services/media/media_providers.dart';
 import '../../../services/media/photo_picker.dart';
 import '../../../services/media/profile_photo_store.dart';
-import 'gender.dart';
 import 'profile_providers.dart';
 
 /// The non-text fields of the editor, plus submission state.
 ///
 /// Username and the two name fields live in `TextEditingController`s on the
-/// screen, matching the auth forms; everything set through a sheet lives here.
+/// screen, matching the auth forms; the photo, set through a sheet, lives here.
 @immutable
 class ProfileFormState {
   const ProfileFormState({
-    this.gender,
-    this.height,
-    this.weight,
-    this.birthday,
     this.photoPath,
     this.photoRemoteUrl,
     this.isSaving = false,
@@ -32,11 +26,6 @@ class ProfileFormState {
     this.photoFailed = false,
     this.saved = false,
   });
-
-  final Gender? gender;
-  final Height? height;
-  final Weight? weight;
-  final DateTime? birthday;
 
   /// On-device path of the chosen photo, shown in the preview.
   final String? photoPath;
@@ -58,10 +47,6 @@ class ProfileFormState {
   final bool saved;
 
   ProfileFormState copyWith({
-    Gender? gender,
-    Height? height,
-    Weight? weight,
-    DateTime? birthday,
     String? photoPath,
     String? photoRemoteUrl,
     bool? isSaving,
@@ -73,10 +58,6 @@ class ProfileFormState {
     bool clearPhoto = false,
   }) {
     return ProfileFormState(
-      gender: gender ?? this.gender,
-      height: height ?? this.height,
-      weight: weight ?? this.weight,
-      birthday: birthday ?? this.birthday,
       photoPath: clearPhoto ? null : photoPath ?? this.photoPath,
       photoRemoteUrl: clearPhoto ? null : photoRemoteUrl ?? this.photoRemoteUrl,
       isSaving: isSaving ?? this.isSaving,
@@ -101,33 +82,10 @@ class ProfileEditorController extends AutoDisposeNotifier<ProfileFormState> {
 
   @override
   ProfileFormState build() {
-    final ApiProfile? profile = existing;
     return ProfileFormState(
-      gender: Gender.fromApi(profile?.gender),
-      // Left unset rather than defaulted: an invented height is worse data than
-      // no height. The spinner opens at a typical value instead.
-      height: profile?.heightCm == null
-          ? null
-          : Height.fromCentimetres(profile!.heightCm!),
-      weight: profile?.weightKg == null
-          ? null
-          : Weight.fromKilograms(profile!.weightKg!),
-      birthday: profile?.birthday,
       photoPath: ref.read(localProfilePhotoProvider).valueOrNull,
     );
   }
-
-  void setGender(Gender value) =>
-      state = state.copyWith(gender: value, clearFailure: true);
-
-  void setHeight(Height value) =>
-      state = state.copyWith(height: value, clearFailure: true);
-
-  void setWeight(Weight value) =>
-      state = state.copyWith(weight: value, clearFailure: true);
-
-  void setBirthday(DateTime value) =>
-      state = state.copyWith(birthday: value, clearFailure: true);
 
   void clearFailure() {
     if (state.failure == null && !state.photoFailed) return;
@@ -185,10 +143,6 @@ class ProfileEditorController extends AutoDisposeNotifier<ProfileFormState> {
       username: username.trim(),
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      gender: state.gender?.apiValue,
-      birthday: state.birthday,
-      heightCm: state.height?.centimetres,
-      weightKg: state.weight?.kilograms,
     );
 
     final Result<ApiProfile> result = existing == null

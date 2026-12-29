@@ -237,6 +237,16 @@ requests are made. The confirmation screen talks only to Firebase.
 | 2 | `PUT /api/v1/profile/photo` | Only when the photo store produced a URL the backend can resolve. The device-local store does not, so this call does not currently fire |
 | 3 | `GET /api/v1/profiles/{user_id}` | The provider is invalidated after a save, so the detail screen reloads |
 
+### Opening the profile
+
+| # | Request | When |
+|---|---|---|
+| 1 | `GET /api/v1/me/stats` | Every time `ProfileScreen` opens, and again when a sync changes the sessions. The saved totals show meanwhile |
+| 2 | `GET /api/v1/me/stats` | Every 5 seconds for up to a minute while the answer says `updating` |
+
+The best score, average score, top speed and tracks are not fetched. They come
+from the session list already on the phone.
+
 ### Sign-up
 
 | # | Request | Layer | Notes |
@@ -301,7 +311,7 @@ lib/
 │   │   ├── result.dart             Ok / Err
 │   │   └── app_failure.dart        failure hierarchy + describe(strings)
 │   ├── units/
-│   │   ├── measurements.dart       Height/Weight value objects, spinner ranges
+│   │   ├── measurements.dart       Distance/Speed value objects, date spinner ranges
 │   │   └── measurement_labels.dart per-UnitSystem display strings
 │   ├── storage/
 │   │   ├── key_value_store.dart    interface + prefs and in-memory impls
@@ -372,11 +382,14 @@ lib/
 │   │   ├── application/
 │   │   │   ├── profile_providers.dart      fetch, 404 → null
 │   │   │   ├── profile_editor_controller.dart  create/edit + photo
-│   │   │   └── gender.dart
+│   │   │   ├── driver_stats_controller.dart    all-time totals: saved first, then fetched
+│   │   │   └── driver_history.dart     best score, top speed and tracks, from the saved sessions
 │   │   └── presentation/
 │   │       ├── profile_screen.dart         loading / none / detail
 │   │       ├── profile_editor_screen.dart  create and edit, one screen
-│   │       └── widgets/measurement_sheets.dart  the spinner sheets
+│   │       ├── driven_tracks_screen.dart   every track driven, best lap per layout
+│   │       ├── score_history_screen.dart   every scored session
+│   │       └── where_you_drove_screen.dart totals split by track
 │   └── settings/                   theme, units, account — all via sheets
 │
 └── widgets/                        the shared Rl* library
@@ -452,20 +465,9 @@ itself does not branch.
 
 ### Units
 
-One preference — `UnitSystem`, in Settings — governs speed, height and weight
-together. Canonical values are always metric, matching what the API stores
-(`height_cm`, `weight_kg`); conversion happens only at the display and picker
-edges, through the `Height` and `Weight` value objects.
-
-| Preference | Height | Weight |
-|---|---|---|
-| Imperial | two wheels — feet and inches | one wheel, lb |
-| Metric | one wheel, cm | one wheel, kg |
-
-Nothing is defaulted into the stored data: a field the user never set stays
-"Not set" and is omitted from the request. The **spinner** opens at a typical
-value instead — 5′10″ and 160 lb — so the wheels never start at the bottom of
-their range. An invented height is worse data than no height.
+One preference — `UnitSystem`, in Settings — governs speed and distance
+together. Conversion happens only at the display edges, through the `Distance`
+and `Speed` value objects.
 
 ### Spinners
 
@@ -476,7 +478,7 @@ toy, an accent band marking the selection across all columns, and a
 `HapticFeedback.selectionClick` per row so the wheel is felt as well as seen.
 
 `showRlSpinnerSheet` takes a `columnsBuilder` rather than a fixed column list,
-so one column can depend on another. The birthday picker uses it: the day
+so one column can depend on another. The session date picker uses it: the day
 column is rebuilt from the selected month and year, and a wheel left out of
 range — 31 January, then February — animates back to the last valid entry
 rather than returning an impossible date.

@@ -11,13 +11,17 @@ import 'package:orion/features/profile/presentation/profile_screen.dart';
 import 'package:orion/features/settings/presentation/devices_settings_screen.dart';
 import 'package:orion/features/shell/presentation/widgets/app_drawer.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
+import 'package:orion/services/api/api_endpoints.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
+import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_avatar.dart';
 import 'package:orion/widgets/rl_skeleton.dart';
 
 import '../support/fake_auth_service.dart';
+import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 
 const AuthUser _user = AuthUser(
@@ -49,6 +53,8 @@ Widget _host(List<Object?> script, {ScriptedHttpService? http}) {
         http ?? ScriptedHttpService(script),
       ),
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+      sessionStoreProvider.overrideWithValue(FakeSessionStore()),
+      trackStoreProvider.overrideWithValue(FakeTrackStore()),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),
@@ -90,7 +96,15 @@ void main() {
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
-        _host(<Object?>[_userJson(), _profileJson(), _profileJson()]),
+        _host(
+          const <Object?>[],
+          http: ScriptedHttpService(
+            <Object?>[_userJson(), _profileJson()],
+            routes: const <String, Object?>{
+              ApiEndpoints.myStats: <String, Object?>{},
+            },
+          ),
+        ),
       );
       tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
       await tester.pumpAndSettle();

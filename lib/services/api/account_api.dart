@@ -4,6 +4,7 @@ import '../../core/result/result.dart';
 import '../http/http_providers.dart';
 import '../http/http_service.dart';
 import 'api_endpoints.dart';
+import 'models/api_driver_stats.dart';
 import 'models/api_profile.dart';
 import 'models/api_user.dart';
 
@@ -59,6 +60,14 @@ class AccountApi {
       ApiEndpoints.profilePhoto,
       body: <String, Object?>{'profile_photo_url': url},
       decode: Decode.object<ApiProfile>(ApiProfile.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/me/stats` — the signed-in driver's all-time totals.
+  Future<Result<ApiDriverStats>> driverStats() {
+    return _http.get<ApiDriverStats>(
+      ApiEndpoints.myStats,
+      decode: Decode.object<ApiDriverStats>(ApiDriverStats.fromJson),
     );
   }
 
