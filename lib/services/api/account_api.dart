@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/result/result.dart';
 import '../http/http_providers.dart';
 import '../http/http_service.dart';
 import 'api_endpoints.dart';
+import 'api_timeouts.dart';
 import 'models/api_driver_stats.dart';
 import 'models/api_profile.dart';
 import 'models/api_user.dart';
@@ -53,13 +56,38 @@ class AccountApi {
     );
   }
 
-  /// `PUT /api/v1/profile/photo` — points the profile at an already-hosted
-  /// image. The API takes a URL, never bytes.
-  Future<Result<ApiProfile>> updateProfilePhotoUrl(String url) {
+  /// `PUT /api/v1/profile/photo` — uploads the image file itself.
+  ///
+  /// The server works out the format from the bytes and keeps its own copy,
+  /// without the location a phone writes into a photo. Allowed longer than an
+  /// ordinary call, because a few hundred kilobytes over a paddock's signal
+  /// does not go out in five seconds.
+  Future<Result<ApiProfile>> uploadProfilePhoto(Uint8List image) {
     return _http.put<ApiProfile>(
       ApiEndpoints.profilePhoto,
-      body: <String, Object?>{'profile_photo_url': url},
+      body: image,
+      contentType: 'application/octet-stream',
+      timeout: ApiTimeouts.bulk,
       decode: Decode.object<ApiProfile>(ApiProfile.fromJson),
+    );
+  }
+
+  /// `DELETE /api/v1/profile/photo`.
+  Future<Result<ApiProfile>> deleteProfilePhoto() {
+    return _http.delete<ApiProfile>(
+      ApiEndpoints.profilePhoto,
+      decode: Decode.object<ApiProfile>(ApiProfile.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/profiles/{user_id}/photo` — the image file.
+  ///
+  /// Addressed by user rather than by `profile_photo_url`, so the bearer token
+  /// can only ever go to Perseus, whatever that field holds.
+  Future<Result<Uint8List>> profilePhoto(String userId) {
+    return _http.getBytes(
+      ApiEndpoints.profilePhotoOf(userId),
+      timeout: ApiTimeouts.bulk,
     );
   }
 

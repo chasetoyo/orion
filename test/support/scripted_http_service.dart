@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/result/result.dart';
@@ -60,6 +61,19 @@ class ScriptedHttpService implements HttpService {
     return _next<T>('GET', path, null, query, decode);
   }
 
+  @override
+  Future<Result<Uint8List>> getBytes(String path, {Duration? timeout}) async {
+    timeouts.add(timeout);
+    await gate?.future;
+    return _next<Uint8List>(
+      'GET',
+      path,
+      null,
+      null,
+      (Object? body) => body! as Uint8List,
+    );
+  }
+
   /// Timeouts requested per request, in order, so a test can assert that a
   /// large upload asked for more than the client's default.
   final List<Duration?> timeouts = <Duration?>[];
@@ -85,6 +99,8 @@ class ScriptedHttpService implements HttpService {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated = true,
+    Duration? timeout,
+    String? contentType,
   }) async => _next<T>('PUT', path, body, query, decode);
 
   @override

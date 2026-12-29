@@ -30,6 +30,9 @@ class ApiProfile {
   final String username;
   final String? firstName;
   final String? lastName;
+
+  /// Null when there is no photo. Changes whenever the photo does, which is
+  /// what makes it the key the photo is kept under on this device.
   final String? profilePhotoUrl;
 
   /// The wire shape, as the server would have sent it.

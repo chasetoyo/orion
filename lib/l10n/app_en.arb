@@ -613,6 +613,7 @@
   "profilePhotoTakePhoto": "Take a photo",
   "profilePhotoChooseFromLibrary": "Choose from library",
   "profilePhotoRemove": "Remove photo",
+  "profilePhotoNotSaved": "Your details were saved, but your photo wasn't. Tap Save to try again.",
   "profilePhotoFailed": "That photo couldn't be used. Check the app's camera and photo permissions.",
 
   "unitGShort": "g",

@@ -7,14 +7,13 @@ import 'rl_pressable.dart';
 
 /// A circular profile photo.
 ///
-/// Takes an on-device path and a remote URL and prefers the local file, so a
-/// just-chosen photo appears immediately rather than after an upload. With
-/// neither, it falls back to the initial on a tinted disc.
+/// Takes a file on this device, because the photo needs a sign-in to download:
+/// `localProfilePhotoProvider` does that. Without one, it falls back to the
+/// initial on a tinted disc.
 class RlAvatar extends StatelessWidget {
   const RlAvatar({
     required this.diameter,
-    this.localPath,
-    this.imageUrl,
+    this.path,
     this.fallbackLabel,
     this.onTap,
     this.isBusy = false,
@@ -23,10 +22,7 @@ class RlAvatar extends StatelessWidget {
 
   final double diameter;
 
-  /// Wins over [imageUrl] — it needs no network and is the newer of the two.
-  final String? localPath;
-
-  final String? imageUrl;
+  final String? path;
 
   /// The first character becomes the placeholder.
   final String? fallbackLabel;
@@ -98,7 +94,7 @@ class RlAvatar extends StatelessWidget {
       );
     }
 
-    final String? path = localPath;
+    final String? path = this.path;
     if (path != null) {
       return Image.file(
         File(path),
@@ -106,17 +102,6 @@ class RlAvatar extends StatelessWidget {
         width: diameter,
         height: diameter,
         // A file deleted out from under us shouldn't blank the screen.
-        errorBuilder: (_, _, _) => _initial(context, palette),
-      );
-    }
-
-    final String? url = imageUrl;
-    if (url != null && url.isNotEmpty) {
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        width: diameter,
-        height: diameter,
         errorBuilder: (_, _, _) => _initial(context, palette),
       );
     }

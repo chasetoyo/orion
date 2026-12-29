@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 // Dio ships its own `ResponseDecoder`; ours is the one this app is written
 // against, so theirs is hidden rather than aliased at every use site.
 import 'package:dio/dio.dart' hide ResponseDecoder;
@@ -83,6 +85,20 @@ class DioHttpService implements HttpService {
   }
 
   @override
+  Future<Result<Uint8List>> getBytes(String path, {Duration? timeout}) {
+    return _send<Uint8List>(
+      method: 'GET',
+      path: path,
+      decode: (Object? body) => body is Uint8List
+          ? body
+          : throw FormatException('Expected bytes, got ${body.runtimeType}'),
+      authenticated: true,
+      timeout: timeout,
+      responseType: ResponseType.bytes,
+    );
+  }
+
+  @override
   Future<Result<T>> post<T>(
     String path, {
     required ResponseDecoder<T> decode,
@@ -111,6 +127,8 @@ class DioHttpService implements HttpService {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated = true,
+    Duration? timeout,
+    String? contentType,
   }) {
     return _send<T>(
       method: 'PUT',
@@ -119,6 +137,8 @@ class DioHttpService implements HttpService {
       query: query,
       decode: decode,
       authenticated: authenticated,
+      timeout: timeout,
+      contentType: contentType,
     );
   }
 
@@ -152,6 +172,7 @@ class DioHttpService implements HttpService {
     Map<String, Object?>? query,
     Duration? timeout,
     String? contentType,
+    ResponseType? responseType,
   }) async {
     try {
       final Response<Object?> response = await _dio.request<Object?>(
@@ -162,6 +183,7 @@ class DioHttpService implements HttpService {
           method: method,
           // Null keeps the client's JSON default. A raw CSV body needs its own.
           contentType: contentType,
+          responseType: responseType,
           // Null leaves the client's configured timeouts alone. Both are
           // widened together: a large upload needs time to go out as well as
           // time for the answer to come back.

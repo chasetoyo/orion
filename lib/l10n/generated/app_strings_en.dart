@@ -1552,6 +1552,10 @@ class AppStringsEn extends AppStrings {
   String get profilePhotoRemove => 'Remove photo';
 
   @override
+  String get profilePhotoNotSaved =>
+      'Your details were saved, but your photo wasn\'t. Tap Save to try again.';
+
+  @override
   String get profilePhotoFailed =>
       'That photo couldn\'t be used. Check the app\'s camera and photo permissions.';
 

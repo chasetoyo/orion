@@ -47,12 +47,9 @@ class AuthGate extends ConsumerWidget {
 
       // Account deletion and a rejected session both end here without passing
       // through sign-out, which does its own clearing and ignores this.
-      final String? lostUserId = previous.valueOrNull?.id;
-      if (lostUserId != null && next.valueOrNull == null) {
+      if (previous.valueOrNull != null && next.valueOrNull == null) {
         unawaited(
-          ref
-              .read(signOutControllerProvider.notifier)
-              .clearAfterLostSession(userId: lostUserId),
+          ref.read(signOutControllerProvider.notifier).clearAfterLostSession(),
         );
       }
     });

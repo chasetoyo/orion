@@ -176,8 +176,7 @@ class _DrawerIdentity extends ConsumerWidget {
             else
               RlAvatar(
                 diameter: 56,
-                localPath: photoPath,
-                imageUrl: profile?.profilePhotoUrl,
+                path: photoPath,
                 fallbackLabel: name ?? fallbackEmail,
               ),
             const SizedBox(width: AppSpacing.md),

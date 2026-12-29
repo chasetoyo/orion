@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../core/result/result.dart';
 
 /// Turns a decoded JSON body into a domain object.
@@ -21,6 +23,9 @@ abstract interface class HttpService {
     bool authenticated,
     Duration? timeout,
   });
+
+  /// Fetches a file, such as an image, instead of a JSON document.
+  Future<Result<Uint8List>> getBytes(String path, {Duration? timeout});
 
   /// [timeout] overrides the client's configured send and receive timeouts
   /// for this one request.
@@ -46,6 +51,8 @@ abstract interface class HttpService {
     Object? body,
     Map<String, Object?>? query,
     bool authenticated,
+    Duration? timeout,
+    String? contentType,
   });
 
   Future<Result<T>> delete<T>(

@@ -1,33 +1,26 @@
+import 'dart:typed_data';
+
 import 'package:orion/core/result/result.dart';
-import 'package:orion/services/media/photo_picker.dart';
 import 'package:orion/services/media/profile_photo_store.dart';
 
-/// A [ProfilePhotoStore] that remembers a path instead of copying a file.
-///
-/// The real one reaches for the application support directory, which is a
-/// plugin call and so unavailable under `flutter test`.
+/// A [ProfilePhotoStore] in memory.
 class FakeProfilePhotoStore implements ProfilePhotoStore {
-  final Map<String, String> photosByUser = <String, String>{};
+  final Map<String, Uint8List> photos = <String, Uint8List>{};
 
-  /// Every user id [clear] was asked about, in order.
-  final List<String> cleared = <String>[];
+  static String pathOf(String url) => '/fake$url';
 
   @override
-  Future<Result<StoredPhoto>> save(
-    PickedPhoto photo, {
-    required String userId,
-  }) async {
-    photosByUser[userId] = photo.path;
-    return Ok<StoredPhoto>(StoredPhoto(localPath: photo.path));
+  Future<String?> cached(String url) async =>
+      photos.containsKey(url) ? pathOf(url) : null;
+
+  @override
+  Future<Result<String>> save(Uint8List image, {required String url}) async {
+    photos
+      ..clear()
+      ..[url] = image;
+    return Ok<String>(pathOf(url));
   }
 
   @override
-  Future<String?> savedPath({required String userId}) async =>
-      photosByUser[userId];
-
-  @override
-  Future<void> clear({required String userId}) async {
-    cleared.add(userId);
-    photosByUser.remove(userId);
-  }
+  Future<void> clear() async => photos.clear();
 }
