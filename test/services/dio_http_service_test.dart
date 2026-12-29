@@ -121,6 +121,37 @@ void main() {
       expect(adapter.received.single.headers['Authorization'], 'Bearer t0');
     });
 
+    test('sends and receives a file as it is', () async {
+      final Uint8List image = Uint8List.fromList(<int>[0xFF, 0xD8, 0, 0x7B]);
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        _json(<String, Object?>{'id': 'abc'}, 200),
+        ResponseBody.fromBytes(image, 200),
+        _json(<String, Object?>{'error': 'photo not found'}, 404),
+      ]);
+      final DioHttpService http = _service(
+        adapter,
+        _StubTokenProvider(<String?>['t0', 't0', 't0']),
+      );
+
+      await http.put<String>(
+        '/photo',
+        body: image,
+        contentType: 'application/octet-stream',
+        decode: Decode.object<String>(_id),
+      );
+      expect(adapter.received.first.data, image);
+      expect(
+        adapter.received.first.headers[Headers.contentTypeHeader],
+        'application/octet-stream',
+      );
+
+      expect((await http.getBytes('/photo')).valueOrNull, image);
+      expect(
+        (await http.getBytes('/photo')).failureOrNull,
+        isA<NotFoundFailure>(),
+      );
+    });
+
     test('omits the token when the request opts out of auth', () async {
       final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
         _json(<String, Object?>{'status': 'ok'}, 200),

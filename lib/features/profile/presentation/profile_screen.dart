@@ -160,6 +160,10 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
           .then((_) => null),
     ]);
     if (!mounted) return;
+    // A photo that couldn't be downloaded earlier gets another try.
+    if (ref.read(localProfilePhotoProvider).hasError) {
+      ref.invalidate(localProfilePhotoProvider);
+    }
     // The profile's answer speaks for the pull. Totals that couldn't be
     // fetched say so in their own place, when there are none to show.
     setState(() => _refreshFailed = results.first != null);
@@ -245,8 +249,7 @@ class _Identity extends StatelessWidget {
         children: <Widget>[
           RlAvatar(
             diameter: 68,
-            localPath: localPhotoPath,
-            imageUrl: profile.profilePhotoUrl,
+            path: localPhotoPath,
             fallbackLabel: profile.displayName,
           ),
           const SizedBox(width: AppSpacing.lg),

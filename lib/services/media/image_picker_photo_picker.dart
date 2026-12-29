@@ -35,7 +35,7 @@ class ImagePickerPhotoPicker implements PhotoPicker {
       return Ok<PickedPhoto?>(
         file == null
             ? null
-            : PickedPhoto(path: file.path, mimeType: file.mimeType),
+            : PickedPhoto(path: file.path, bytes: await file.readAsBytes()),
       );
     } catch (error, stackTrace) {
       // Denied permissions and unavailable cameras both land here.

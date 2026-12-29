@@ -2785,6 +2785,12 @@ abstract class AppStrings {
   /// **'Remove photo'**
   String get profilePhotoRemove;
 
+  /// No description provided for @profilePhotoNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details were saved, but your photo wasn\'t. Tap Save to try again.'**
+  String get profilePhotoNotSaved;
+
   /// No description provided for @profilePhotoFailed.
   ///
   /// In en, this message translates to:

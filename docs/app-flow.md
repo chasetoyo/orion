@@ -234,7 +234,7 @@ requests are made. The confirmation screen talks only to Firebase.
 |---|---|---|
 | 1 | `POST /api/v1/profile` | No profile existed — the create case |
 | 1 | `PUT /api/v1/profile` | A profile existed — partial update, unset fields untouched |
-| 2 | `PUT /api/v1/profile/photo` | Only when the photo store produced a URL the backend can resolve. The device-local store does not, so this call does not currently fire |
+| 2 | `PUT` or `DELETE /api/v1/profile/photo` | Only when the driver chose or removed a photo. If it fails, the names stay saved and the screen stays open to retry |
 | 3 | `GET /api/v1/profiles/{user_id}` | The provider is invalidated after a save, so the detail screen reloads |
 
 ### Opening the profile
@@ -346,7 +346,7 @@ lib/
 │   │       └── auth_interceptor.dart          bearer + 401 refresh-and-replay
 │   ├── media/
 │   │   ├── photo_picker.dart       ← the camera/library interface
-│   │   ├── profile_photo_store.dart← where a chosen photo is kept
+│   │   ├── profile_photo_store.dart← this device's copy of the photo
 │   │   ├── image_picker_photo_picker.dart  only file importing image_picker
 │   │   └── media_providers.dart    ← SWAP POINTS
 │   └── api/
@@ -398,7 +398,7 @@ lib/
     ├── rl_button.dart · rl_text_field.dart · rl_pressable.dart
     ├── rl_sheet.dart               showRlSheet — the app has no dialogs
     ├── rl_spinner.dart             wheel pickers with fling momentum
-    ├── rl_avatar.dart              circular photo, local file wins over URL
+    ├── rl_avatar.dart              circular photo from a file on this device
     ├── rl_notice.dart · rl_empty_state.dart · rl_list_row.dart
     └── rl_logo.dart                custom-painted mark
 
@@ -490,19 +490,15 @@ interface (`image_picker` is confined to `services/media/`). The picked image
 is downsized on the way in — a 12-megapixel capture is pointless for a 96px
 avatar.
 
-**There is no upload endpoint.** `PUT /api/v1/profile/photo` takes a
-`profile_photo_url` — a URL to something already hosted — and the spec exposes
-nothing that accepts bytes. So the shipped `ProfilePhotoStore` is device-local:
-the photo is copied into app storage and shown, and the photo endpoint is
-**not** called, because a `file://` path on one handset is meaningless to the
-server and to every other client. The screen says so, in an inline notice.
+The photo is a draft until Save, like the text fields. Save then uploads the
+file itself to `PUT /api/v1/profile/photo`. Perseus stores it without its
+metadata, location included, and answers with a `profile_photo_url` that
+changes whenever the photo does.
 
-`ProfilePhotoStore` is the seam for fixing that. An implementation that PUTs to
-object storage — Firebase Storage, or an S3 presigned URL vended by Perseus —
-returns a real `StoredPhoto.remoteUrl`, and `ProfileEditorController` then
-calls the photo endpoint with no other change. `RlAvatar` already prefers the
-local file over the remote URL, so a just-chosen photo appears immediately
-either way.
+`localProfilePhotoProvider` turns that URL into a file on this device. It uses
+the copy `ProfilePhotoStore` keeps under the URL, or downloads the photo from
+`GET /api/v1/profiles/{user_id}/photo` with the driver's token. So it shows with
+no signal, and a photo changed on another phone is picked up with the profile.
 
 ---
 
@@ -617,4 +613,3 @@ Neither blocks the app.
 2. **Add `city`.** A migration and model field are easy; backfilling 295 seeded
    tracks with real city names is the actual work, and that data isn't in the
    seed file today.
-3. **Photo upload.** Still no endpoint that accepts bytes — see section 8.

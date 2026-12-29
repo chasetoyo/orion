@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -109,7 +107,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     );
   }
 
-  Future<void> _pickPhoto(ProfileFormState state) async {
+  Future<void> _pickPhoto({required bool hasPhoto}) async {
     final AppStrings strings = context.strings;
 
     final PhotoSource? source = await showRlSheet<PhotoSource>(
@@ -127,14 +125,14 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
             icon: Icons.photo_library_outlined,
             onTap: () => Navigator.of(sheetContext).pop(PhotoSource.library),
           ),
-          if (state.photoPath != null)
+          if (hasPhoto)
             RlListRow(
               label: strings.profilePhotoRemove,
               icon: Icons.delete_outline_rounded,
               tone: context.palette.danger,
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                unawaited(_controller.removePhoto());
+                _controller.removePhoto();
               },
             ),
         ],
@@ -147,6 +145,15 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final ProfileFormState state = ref.watch(profileEditorControllerProvider);
+
+    final String? savedPhoto = ref.watch(localProfilePhotoProvider).valueOrNull;
+    // The profile rather than the file, which may not have downloaded: a photo
+    // that can't be shown can still be removed.
+    final bool hasSavedPhoto = ref.watch(
+      profileProvider.select(
+        (AsyncValue<ApiProfile?> it) => it.valueOrNull?.profilePhotoUrl != null,
+      ),
+    );
 
     // The save round-tripped; leave, and let the profile screen show the result.
     ref.listen<ProfileFormState>(profileEditorControllerProvider, (
@@ -172,11 +179,16 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
           Center(
             child: RlAvatar(
               diameter: 108,
-              localPath: state.photoPath,
-              imageUrl: _existing?.profilePhotoUrl,
+              path:
+                  state.newPhoto?.path ??
+                  (state.photoRemoved ? null : savedPhoto),
               fallbackLabel: _firstName.text,
               isBusy: state.isPickingPhoto,
-              onTap: () => _pickPhoto(state),
+              onTap: () => _pickPhoto(
+                hasPhoto:
+                    state.newPhoto != null ||
+                    (hasSavedPhoto && !state.photoRemoved),
+              ),
             ),
           ),
           if (state.photoFailed) ...<Widget>[
@@ -219,6 +231,10 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
           if (state.failure != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xl),
             RlNotice(message: state.failure!.describe(strings)),
+          ],
+          if (state.photoNotSaved) ...<Widget>[
+            const SizedBox(height: AppSpacing.xl),
+            RlNotice(message: strings.profilePhotoNotSaved),
           ],
           const SizedBox(height: AppSpacing.xl),
           RlButton(

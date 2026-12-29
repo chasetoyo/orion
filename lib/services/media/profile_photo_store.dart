@@ -1,88 +1,74 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/result/app_failure.dart';
 import '../../core/result/result.dart';
-import 'photo_picker.dart';
 
-/// A profile photo that has been kept somewhere.
-class StoredPhoto {
-  const StoredPhoto({required this.localPath, this.remoteUrl});
-
-  /// Always set — the preview renders from here, so the photo appears the
-  /// instant it is chosen rather than after a round trip.
-  final String localPath;
-
-  /// Set only once the photo lives somewhere the backend can reach. Null means
-  /// device-only.
-  final String? remoteUrl;
-
-  bool get isUploaded => remoteUrl != null;
-}
-
-/// Keeps the chosen profile photo.
+/// This device's copy of the signed-in driver's profile photo.
 ///
-/// **The API has no upload endpoint.** `PUT /api/v1/profile/photo` takes a
-/// `profile_photo_url` — a URL to something already hosted — and the spec
-/// exposes nothing that accepts bytes. So the implementation that ships is
-/// device-local: the photo is copied into app storage and shown, and the URL is
-/// not sent, because a `file://` path on one handset is meaningless to the
-/// server and to every other client.
-///
-/// This interface is the seam for fixing that. An implementation that PUTs to
-/// object storage (Firebase Storage, or an S3 presigned URL vended by Perseus)
-/// returns a real [StoredPhoto.remoteUrl], and the controller then calls the
-/// photo endpoint without any other change.
+/// Perseus holds the photo; this keeps the last one seen, so it shows with no
+/// signal and is downloaded once rather than on every launch. A copy is kept
+/// under the profile's `profile_photo_url`, which changes with the photo, so a
+/// photo changed on another phone is simply not found here and gets fetched.
 abstract interface class ProfilePhotoStore {
-  Future<Result<StoredPhoto>> save(PickedPhoto photo, {required String userId});
+  /// The path of the copy of [url], or null when there isn't one.
+  Future<String?> cached(String url);
 
-  /// The photo saved for [userId] on a previous run, if there is one.
-  Future<String?> savedPath({required String userId});
+  /// Keeps [image] as the copy of [url], in place of any other, and returns
+  /// its path.
+  Future<Result<String>> save(Uint8List image, {required String url});
 
-  Future<void> clear({required String userId});
+  Future<void> clear();
 }
 
-/// Copies the photo into app storage and keeps it there.
+/// Keeps the photo in app storage.
 class LocalProfilePhotoStore implements ProfilePhotoStore {
-  const LocalProfilePhotoStore();
+  const LocalProfilePhotoStore({
+    Future<Directory> Function() baseDirectory = getApplicationSupportDirectory,
+  }) : _baseDirectory = baseDirectory;
 
   static const String _directoryName = 'profile_photos';
 
+  final Future<Directory> Function() _baseDirectory;
+
   @override
-  Future<Result<StoredPhoto>> save(
-    PickedPhoto photo, {
-    required String userId,
-  }) async {
+  Future<String?> cached(String url) async {
+    final File file = await _fileFor(url);
+    return file.existsSync() ? file.path : null;
+  }
+
+  @override
+  Future<Result<String>> save(Uint8List image, {required String url}) async {
     try {
-      final File destination = File(await _pathFor(userId));
-      await destination.parent.create(recursive: true);
-      await File(photo.path).copy(destination.path);
-      return Ok<StoredPhoto>(StoredPhoto(localPath: destination.path));
+      await clear();
+      final File file = await _fileFor(url);
+      await file.parent.create(recursive: true);
+      // Written aside and then renamed: a write cut short must not leave half
+      // a photo that would be shown from then on.
+      final File partial = File('${file.path}.part');
+      await partial.writeAsBytes(image, flush: true);
+      await partial.rename(file.path);
+      return Ok<String>(file.path);
     } on FileSystemException catch (error, stackTrace) {
-      return Err<StoredPhoto>(
-        UnknownFailure(cause: error, stackTrace: stackTrace),
-      );
+      return Err<String>(UnknownFailure(cause: error, stackTrace: stackTrace));
     }
   }
 
   @override
-  Future<String?> savedPath({required String userId}) async {
-    final String path = await _pathFor(userId);
-    return File(path).exists().then((bool exists) => exists ? path : null);
+  Future<void> clear() async {
+    final Directory directory = await _directory();
+    if (directory.existsSync()) await directory.delete(recursive: true);
   }
 
-  @override
-  Future<void> clear({required String userId}) async {
-    final File file = File(await _pathFor(userId));
-    if (file.existsSync()) await file.delete();
-  }
+  Future<Directory> _directory() async =>
+      Directory('${(await _baseDirectory()).path}/$_directoryName');
 
-  /// Keyed by user so a shared device doesn't show one driver's photo to
-  /// another. Application support rather than documents: this is a cache of a
-  /// server-side value, not a user document.
-  Future<String> _pathFor(String userId) async {
-    final Directory base = await getApplicationSupportDirectory();
-    return '${base.path}/$_directoryName/$userId.jpg';
+  /// One file name per URL. A new name for a new photo also keeps Flutter's
+  /// image cache, which goes by path, from showing the old one.
+  Future<File> _fileFor(String url) async {
+    final String name = url.replaceAll(RegExp('[^A-Za-z0-9]+'), '_');
+    return File('${(await _directory()).path}/$name.jpg');
   }
 }

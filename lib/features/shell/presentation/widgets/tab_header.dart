@@ -132,8 +132,7 @@ class _MenuAvatar extends ConsumerWidget {
       onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
       child: RlAvatar(
         diameter: 36,
-        localPath: photoPath,
-        imageUrl: profile?.profilePhotoUrl,
+        path: photoPath,
         fallbackLabel: profile?.displayName ?? user?.displayName ?? user?.email,
       ),
     );

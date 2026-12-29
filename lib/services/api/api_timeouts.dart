@@ -16,5 +16,7 @@ abstract final class ApiTimeouts {
   /// keep. A full track catalog or a hundred sessions with their summaries is
   /// a real amount of work for Perseus, and timing that out means a sync that
   /// never completes rather than a spinner that resolves late.
+  ///
+  /// Also for the profile photo, which is a file rather than a document.
   static const Duration bulk = Duration(seconds: 30);
 }

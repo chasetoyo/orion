@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
@@ -90,7 +92,7 @@ void main() {
     await prefs.setString(ThemeModeController.storageKey, 'dark');
     await prefs.setString(UnitsController.storageKey, 'metric');
     await prefs.setBool(PlaybackViewController.onMapKey, value: false);
-    photos.photosByUser['uid-1'] = '/tmp/uid-1.jpg';
+    photos.photos['/photo?v=1'] = Uint8List(1);
   }
 
   test('ends the session', () async {
@@ -112,7 +114,7 @@ void main() {
     expect(prefs.getString(pairedObdAdapterKey), isNull);
     expect(prefs.getString('lapTimer.trackConfigId'), isNull);
     expect(prefs.getString('tracks.lastSyncedAt'), isNull);
-    expect(photos.cleared, contains('uid-1'));
+    expect(photos.photos, isEmpty);
   });
 
   test('keeps the settings that describe the phone, not the account', () async {
@@ -179,7 +181,7 @@ void main() {
     // the two failures.
     expect(readPairedGpsDevice(prefs)?.hardwareId, 'racebox-1');
     expect(await tracks.allTracks(), hasLength(2));
-    expect(photos.cleared, isEmpty);
+    expect(photos.photos, hasLength(1));
   });
 
   group('a session that ended without sign-out', () {
@@ -188,11 +190,11 @@ void main() {
 
       await container
           .read(signOutControllerProvider.notifier)
-          .clearAfterLostSession(userId: 'uid-1');
+          .clearAfterLostSession();
 
       expect((await tracks.allTracks()).single.id, 'summit');
       expect(await sessions.count(), 0);
-      expect(photos.cleared, contains('uid-1'));
+      expect(photos.photos, isEmpty);
       expect(prefs.getString(ThemeModeController.storageKey), 'dark');
     });
 
@@ -209,7 +211,7 @@ void main() {
 
       await recording
           .read(signOutControllerProvider.notifier)
-          .clearAfterLostSession(userId: 'uid-1');
+          .clearAfterLostSession();
 
       expect(await tracks.allTracks(), hasLength(2));
       expect(readPairedGpsDevice(prefs)?.hardwareId, 'racebox-1');

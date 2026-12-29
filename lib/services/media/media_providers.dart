@@ -11,8 +11,7 @@ final Provider<PhotoPicker> photoPickerProvider = Provider<PhotoPicker>(
   name: 'photoPicker',
 );
 
-/// **A swap point.** Replace with an uploading implementation once there is
-/// somewhere to upload to; see [ProfilePhotoStore].
+/// **A swap point.** Overridden in tests, where there is no app storage.
 final Provider<ProfilePhotoStore> profilePhotoStoreProvider =
     Provider<ProfilePhotoStore>(
       (Ref ref) => const LocalProfilePhotoStore(),

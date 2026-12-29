@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -250,16 +251,47 @@ profileProvider =
       name: 'profile',
     );
 
-/// The locally stored profile photo, if one was chosen on this device.
+/// Where the driver's photo is on this device, or null when they have none.
 ///
-/// Separate from [profileProvider] because the two have different lifetimes:
-/// the photo survives on disk while `profile_photo_url` stays empty, since the
-/// API has nowhere to upload it to. See [ProfilePhotoStore].
+/// Follows [profileProvider], and downloads the photo when the profile names
+/// one this device has no copy of: a new sign-in, or a photo changed on
+/// another phone.
 final AutoDisposeFutureProvider<String?> localProfilePhotoProvider =
     FutureProvider.autoDispose<String?>((Ref ref) async {
-      final ApiUser user = await ref.watch(backendUserProvider.future);
+      final (String userId, String? url)? photo = ref.watch(
+        profileProvider.select((AsyncValue<ApiProfile?> value) {
+          final ApiProfile? profile = value.valueOrNull;
+          return profile == null
+              ? null
+              : (profile.userId, profile.profilePhotoUrl);
+        }),
+      );
+      if (photo == null) return null;
+      final (String userId, String? url) = photo;
+      if (url == null) return null;
+
       final ProfilePhotoStore store = ref.watch(profilePhotoStoreProvider);
-      final String? path = await store.savedPath(userId: user.id);
-      _pin(ref);
-      return path;
+      final AccountApi api = ref.watch(accountApiProvider);
+      final KeepAliveLink link = ref.keepAlive();
+      try {
+        final String? cached = await store.cached(url);
+        if (cached != null) return cached;
+
+        final Result<Uint8List> image = await api.profilePhoto(userId);
+        final Result<String> saved = switch (image) {
+          Ok<Uint8List>(:final Uint8List value) => await store.save(
+            value,
+            url: url,
+          ),
+          Err<Uint8List>(:final AppFailure failure) => throw failure,
+        };
+        return switch (saved) {
+          Ok<String>(:final String value) => value,
+          Err<String>(:final AppFailure failure) => throw failure,
+        };
+      } on Object {
+        // Only successes stay, for the reason given on [_pin].
+        link.close();
+        rethrow;
+      }
     }, name: 'localProfilePhoto');

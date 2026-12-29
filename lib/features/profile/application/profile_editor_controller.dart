@@ -5,7 +5,6 @@ import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
 import '../../../services/api/account_api.dart';
 import '../../../services/api/models/api_profile.dart';
-import '../../../services/api/models/api_user.dart';
 import '../../../services/media/media_providers.dart';
 import '../../../services/media/photo_picker.dart';
 import '../../../services/media/profile_photo_store.dart';
@@ -15,55 +14,58 @@ import 'profile_providers.dart';
 ///
 /// Username and the two name fields live in `TextEditingController`s on the
 /// screen, matching the auth forms; the photo, set through a sheet, lives here.
+/// Like them it is only a draft until the driver saves.
 @immutable
 class ProfileFormState {
   const ProfileFormState({
-    this.photoPath,
-    this.photoRemoteUrl,
+    this.newPhoto,
+    this.photoRemoved = false,
     this.isSaving = false,
     this.isPickingPhoto = false,
     this.failure,
     this.photoFailed = false,
+    this.photoNotSaved = false,
     this.saved = false,
   });
 
-  /// On-device path of the chosen photo, shown in the preview.
-  final String? photoPath;
+  /// Chosen but not yet uploaded.
+  final PickedPhoto? newPhoto;
 
-  /// Set only when the photo store put the image somewhere the backend can
-  /// reach. Null with the device-local store, which is why the photo endpoint
-  /// is not called in that case.
-  final String? photoRemoteUrl;
+  /// The saved photo is to be removed.
+  final bool photoRemoved;
 
   final bool isSaving;
   final bool isPickingPhoto;
   final AppFailure? failure;
 
-  /// Picking or storing the photo failed — usually a denied permission, which
-  /// deserves its own message rather than the generic one.
+  /// Picking the photo failed — usually a denied permission, which deserves
+  /// its own message rather than the generic one.
   final bool photoFailed;
 
-  /// Set once the save round-trips, so the screen can pop.
+  /// The names were saved but the photo change wasn't. The change is still
+  /// here, so saving again retries it.
+  final bool photoNotSaved;
+
+  /// Set once everything round-trips, so the screen can pop.
   final bool saved;
 
   ProfileFormState copyWith({
-    String? photoPath,
-    String? photoRemoteUrl,
     bool? isSaving,
     bool? isPickingPhoto,
     AppFailure? failure,
     bool? photoFailed,
+    bool? photoNotSaved,
     bool? saved,
     bool clearFailure = false,
-    bool clearPhoto = false,
   }) {
     return ProfileFormState(
-      photoPath: clearPhoto ? null : photoPath ?? this.photoPath,
-      photoRemoteUrl: clearPhoto ? null : photoRemoteUrl ?? this.photoRemoteUrl,
+      newPhoto: newPhoto,
+      photoRemoved: photoRemoved,
       isSaving: isSaving ?? this.isSaving,
       isPickingPhoto: isPickingPhoto ?? this.isPickingPhoto,
       failure: clearFailure ? null : failure ?? this.failure,
       photoFailed: photoFailed ?? this.photoFailed,
+      photoNotSaved: photoNotSaved ?? this.photoNotSaved,
       saved: saved ?? this.saved,
     );
   }
@@ -81,52 +83,49 @@ class ProfileEditorController extends AutoDisposeNotifier<ProfileFormState> {
   ApiProfile? get existing => ref.read(profileProvider).valueOrNull;
 
   @override
-  ProfileFormState build() {
-    return ProfileFormState(
-      photoPath: ref.read(localProfilePhotoProvider).valueOrNull,
+  ProfileFormState build() => const ProfileFormState();
+
+  void clearFailure() {
+    if (state.failure == null && !state.photoFailed && !state.photoNotSaved) {
+      return;
+    }
+    state = state.copyWith(
+      clearFailure: true,
+      photoFailed: false,
+      photoNotSaved: false,
     );
   }
 
-  void clearFailure() {
-    if (state.failure == null && !state.photoFailed) return;
-    state = state.copyWith(clearFailure: true, photoFailed: false);
-  }
-
-  /// Picks a photo and keeps it. The preview updates from the local copy
-  /// immediately; whether it also reaches the server depends on the
-  /// [ProfilePhotoStore] implementation in play.
+  /// Picks a photo for the preview. It is uploaded by [save].
   Future<void> pickPhoto(PhotoSource source) async {
-    if (state.isPickingPhoto) return;
+    if (state.isPickingPhoto || state.isSaving) return;
     state = state.copyWith(
       isPickingPhoto: true,
       clearFailure: true,
       photoFailed: false,
+      photoNotSaved: false,
     );
 
     final Result<PickedPhoto?> picked = await ref
         .read(photoPickerProvider)
         .pick(source);
 
-    switch (picked) {
-      case Err<PickedPhoto?>():
-        state = state.copyWith(isPickingPhoto: false, photoFailed: true);
-        return;
-      case Ok<PickedPhoto?>(value: null):
-        // Dismissed the picker; nothing happened and nothing to report.
-        state = state.copyWith(isPickingPhoto: false);
-        return;
-      case Ok<PickedPhoto?>(value: final PickedPhoto photo):
-        await _store(photo);
-    }
+    state = switch (picked) {
+      Err<PickedPhoto?>() => state.copyWith(
+        isPickingPhoto: false,
+        photoFailed: true,
+      ),
+      // Dismissed the picker; nothing happened and nothing to report.
+      Ok<PickedPhoto?>(value: null) => state.copyWith(isPickingPhoto: false),
+      Ok<PickedPhoto?>(value: final PickedPhoto photo) => ProfileFormState(
+        newPhoto: photo,
+      ),
+    };
   }
 
-  Future<void> removePhoto() async {
-    final String? userId = await _userId();
-    if (userId != null) {
-      await ref.read(profilePhotoStoreProvider).clear(userId: userId);
-    }
-    state = state.copyWith(clearPhoto: true);
-    ref.invalidate(localProfilePhotoProvider);
+  void removePhoto() {
+    if (state.isPickingPhoto || state.isSaving) return;
+    state = const ProfileFormState(photoRemoved: true);
   }
 
   /// Saves the form. [username], [firstName] and [lastName] come from the
@@ -137,8 +136,23 @@ class ProfileEditorController extends AutoDisposeNotifier<ProfileFormState> {
     required String lastName,
   }) async {
     if (state.isSaving) return;
-    state = state.copyWith(isSaving: true, clearFailure: true);
+    state = state.copyWith(
+      isSaving: true,
+      clearFailure: true,
+      photoNotSaved: false,
+    );
 
+    // A photo takes long enough to upload that the driver may leave first. The
+    // save finishes either way.
+    final KeepAliveLink link = ref.keepAlive();
+    try {
+      await _save(username, firstName, lastName);
+    } finally {
+      link.close();
+    }
+  }
+
+  Future<void> _save(String username, String firstName, String lastName) async {
     final ProfileInput input = ProfileInput(
       username: username.trim(),
       firstName: firstName.trim(),
@@ -154,10 +168,6 @@ class ProfileEditorController extends AutoDisposeNotifier<ProfileFormState> {
       return;
     }
 
-    // The profile itself is saved; a photo that failed to sync must not undo
-    // that, so the photo call is separate and its failure is not fatal.
-    await _syncPhotoUrl();
-
     // Adopted rather than invalidated: the server just handed back the saved
     // record, so refetching it would be a round trip to be told what we
     // already know — and one that fails on the connection this whole change is
@@ -165,51 +175,37 @@ class ProfileEditorController extends AutoDisposeNotifier<ProfileFormState> {
     if (result case Ok<ApiProfile>(:final ApiProfile value)) {
       await ref.read(profileProvider.notifier).adopt(value);
     }
-    ref.invalidate(localProfilePhotoProvider);
-    state = state.copyWith(isSaving: false, saved: true);
+
+    // After the profile, which has to exist before it can have a photo.
+    final bool photoSaved = await _savePhoto();
+    state = photoSaved
+        ? state.copyWith(isSaving: false, saved: true)
+        : state.copyWith(isSaving: false, photoNotSaved: true);
   }
 
-  Future<void> _store(PickedPhoto photo) async {
-    final String? userId = await _userId();
-    if (userId == null) {
-      state = state.copyWith(isPickingPhoto: false, photoFailed: true);
-      return;
+  /// Uploads or removes the photo, if either was asked for. False when that
+  /// didn't reach the server.
+  Future<bool> _savePhoto() async {
+    final PickedPhoto? photo = state.newPhoto;
+    if (photo == null && !state.photoRemoved) return true;
+
+    final Result<ApiProfile> result = photo == null
+        ? await _api.deleteProfilePhoto()
+        : await _api.uploadProfilePhoto(photo.bytes);
+    if (result case Ok<ApiProfile>(:final ApiProfile value)) {
+      final ProfilePhotoStore store = ref.read(profilePhotoStoreProvider);
+      final String? url = value.profilePhotoUrl;
+      // Before the profile is adopted, so the new photo is found on this
+      // device rather than downloaded straight back.
+      if (photo != null && url != null) {
+        await store.save(photo.bytes, url: url);
+      } else {
+        await store.clear();
+      }
+      await ref.read(profileProvider.notifier).adopt(value);
+      return true;
     }
-
-    final Result<StoredPhoto> stored = await ref
-        .read(profilePhotoStoreProvider)
-        .save(photo, userId: userId);
-
-    state = switch (stored) {
-      Ok<StoredPhoto>(:final StoredPhoto value) => state.copyWith(
-        isPickingPhoto: false,
-        photoPath: value.localPath,
-        photoRemoteUrl: value.remoteUrl,
-      ),
-      Err<StoredPhoto>() => state.copyWith(
-        isPickingPhoto: false,
-        photoFailed: true,
-      ),
-    };
-  }
-
-  /// Points the backend at the photo, but only when there is a URL it can
-  /// actually resolve. The device-local store produces none, and sending a
-  /// `file://` path would write a value to the server that nothing can open.
-  Future<void> _syncPhotoUrl() async {
-    final String? url = state.photoRemoteUrl;
-    if (url == null) return;
-    await _api.updateProfilePhotoUrl(url);
-  }
-
-  Future<String?> _userId() async {
-    try {
-      final ApiUser user = await ref.read(backendUserProvider.future);
-      return user.id;
-    } on Object {
-      // No backend user means no per-user photo path; the caller reports it.
-      return null;
-    }
+    return false;
   }
 }
 

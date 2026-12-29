@@ -21,6 +21,8 @@ abstract final class ApiEndpoints {
 
   static String profileOf(String userId) => '$_v1/profiles/$userId';
 
+  static String profilePhotoOf(String userId) => '$_v1/profiles/$userId/photo';
+
   // Tracks.
   static const String tracks = '$_v1/tracks';
 

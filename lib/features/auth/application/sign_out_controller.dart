@@ -81,8 +81,6 @@ class SignOutController extends Notifier<bool> {
     if (state) return const Ok<void>(null);
     state = true;
     try {
-      final String? userId = ref.read(currentUserProvider)?.id;
-
       // Ends a running session before its account goes away — `stop()` closes
       // the recording and keeps it, so this never costs a drive. A no-op when
       // nothing is recording.
@@ -92,24 +90,24 @@ class SignOutController extends Notifier<bool> {
       final VoidResult result = await ref.read(authServiceProvider).signOut();
       if (result case Err<void>()) return result;
 
-      await _clearAccountData(userId: userId);
+      await _clearAccountData();
       return const Ok<void>(null);
     } finally {
       state = false;
     }
   }
 
-  /// Clears what belonged to [userId] after a session that ended without
+  /// Clears what belonged to the account after a session that ended without
   /// [signOut]: the account was deleted, or its session was rejected.
   ///
   /// Skipped while a drive is recording. Nobody asked for that one to end, and
   /// the leftover cache costs less than the rest of the drive.
-  Future<void> clearAfterLostSession({required String userId}) async {
+  Future<void> clearAfterLostSession() async {
     if (state || ref.read(sessionRecorderProvider).phase.holdsReceivers) return;
     state = true;
     try {
       await _quietly(_closeDeviceLinks);
-      await _clearAccountData(userId: userId);
+      await _clearAccountData();
     } finally {
       state = false;
     }
@@ -134,7 +132,7 @@ class SignOutController extends Notifier<bool> {
     }
   }
 
-  Future<void> _clearAccountData({required String? userId}) async {
+  Future<void> _clearAccountData() async {
     // Before anything is cleared, so a sync still waiting on the network
     // cannot save the old account's rows, or its sync times, afterwards.
     ref
@@ -154,11 +152,7 @@ class SignOutController extends Notifier<bool> {
       await _quietly(() => prefs.remove(key));
     }
 
-    if (userId != null) {
-      await _quietly(
-        () => ref.read(profilePhotoStoreProvider).clear(userId: userId),
-      );
-    }
+    await _quietly(ref.read(profilePhotoStoreProvider).clear);
 
     _invalidateAccountState();
   }
