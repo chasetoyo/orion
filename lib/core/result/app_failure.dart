@@ -226,6 +226,20 @@ class AdapterPairingRequiredFailure extends AppFailure {
   String toString() => 'AdapterPairingRequiredFailure($deviceName)';
 }
 
+/// Perseus refused a pairing because this account already has that device type.
+///
+/// Its own type rather than a [ServerFailure] with a 409 in it, so that no
+/// widget switches on a status code to pick the copy.
+class DeviceTypeConflictFailure extends AppFailure {
+  const DeviceTypeConflictFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.pairingTypeAlreadyPaired;
+
+  @override
+  String toString() => 'DeviceTypeConflictFailure';
+}
+
 /// Perseus refused an edit because sessions have been timed on the track or
 /// layout.
 ///

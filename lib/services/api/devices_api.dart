@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/result/app_failure.dart';
 import '../../core/result/result.dart';
 import '../http/http_providers.dart';
 import '../http/http_service.dart';
@@ -25,12 +26,21 @@ class DevicesApi {
 
   /// `POST /api/v1/devices` — pairs a device to this account.
   ///
-  Future<Result<ApiDevice>> createDevice(CreateDeviceRequest request) {
-    return _http.post<ApiDevice>(
+  ///
+  /// A 409 means this account already holds a device of that type.
+  Future<Result<ApiDevice>> createDevice(CreateDeviceRequest request) async {
+    final Result<ApiDevice> result = await _http.post<ApiDevice>(
       ApiEndpoints.devices,
       body: request.toJson(),
       decode: Decode.object<ApiDevice>(ApiDevice.fromJson),
     );
+
+    if (result case Err<ApiDevice>(
+      :final AppFailure failure,
+    ) when failure is ServerFailure && failure.statusCode == 409) {
+      return Err<ApiDevice>(DeviceTypeConflictFailure(cause: failure));
+    }
+    return result;
   }
 
   /// `DELETE /api/v1/devices/{deviceID}` — unpairs a device. 204 on success.

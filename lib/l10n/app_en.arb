@@ -779,6 +779,7 @@
   "@pairingConnectingLabel": {
     "placeholders": { "name": { "type": "String" } }
   },
+  "pairingTypeAlreadyPaired": "You already have one of these paired. Remove it first.",
   "pairingSignalLabel": "{rssi} dBm",
   "@pairingSignalLabel": {
     "placeholders": { "rssi": { "type": "int" } }

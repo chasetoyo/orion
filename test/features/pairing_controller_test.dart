@@ -148,7 +148,7 @@ void main() {
       scanResults: <DiscoveredDevice>[adapter],
     );
     final result = makeContainer(
-      script: <Object?>[const ServerFailure(statusCode: 500)],
+      script: <Object?>[const ServerFailure(statusCode: 409)],
       bluetooth: bluetooth,
     );
 
@@ -160,7 +160,7 @@ void main() {
       pairingControllerProvider(ApiDeviceType.veepeak),
     );
     expect(state.paired, isNull);
-    expect(state.failure, isA<ServerFailure>());
+    expect(state.failure, isA<DeviceTypeConflictFailure>());
     expect(bluetooth.disconnected, <String>['AA:BB:CC:DD:EE:FF']);
   });
 
