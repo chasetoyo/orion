@@ -68,6 +68,24 @@ void main() {
     );
   }
 
+  bool following(WidgetTester tester) =>
+      find.text('Whole track').evaluate().isNotEmpty;
+
+  Future<void> showGraphs(WidgetTester tester) async {
+    await tester.tap(find.text('Graphs'));
+    await tester.pump();
+  }
+
+  Future<void> chooseLap(WidgetTester tester, String from, String to) async {
+    await tester.tap(
+      find.bySemanticsLabel(RegExp('$from.*Choose another lap')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(RlSheet), matching: find.text(to)),
+    );
+  }
+
   Future<void> seedTwoSampleLap() async {
     await store.seedLaps(sessionId, <ApiLap>[
       ApiLap.fromJson(lapJson(lapNumber: 1, id: 'lap-1', durationMs: 2000)),
@@ -100,7 +118,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1)); // halfway
-    expect(find.text('Gap'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Gap')), findsOneWidget);
     // Mid-lap it reads off the grid: index 2 of 4, 31 ms ahead.
     expect(find.textContaining('0.03'), findsOneWidget);
 
@@ -111,7 +129,7 @@ void main() {
     expect(find.textContaining('0.04'), findsNothing);
   });
 
-  testWidgets('the arrows go back to a lap the classifier rejected', (
+  testWidgets('the lap list offers a lap the classifier rejected', (
     WidgetTester tester,
   ) async {
     await store.seedLaps(sessionId, <ApiLap>[
@@ -126,12 +144,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    final RlIconButton back = tester.widget<RlIconButton>(
-      find.byWidgetPredicate(
-        (Widget w) => w is RlIconButton && w.semanticLabel == 'Previous lap',
-      ),
-    );
-    expect(back.onPressed, isNotNull);
+    await tester.tap(find.text('Lap 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lap 1'), findsOneWidget);
   });
 
   testWidgets('no comparison shows no gap at all', (WidgetTester tester) async {
@@ -139,7 +154,7 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pump();
     await tester.pump();
-    expect(find.text('Gap'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Gap')), findsNothing);
     expect(find.text('—'), findsNothing);
   });
 
@@ -178,7 +193,7 @@ void main() {
     expect(find.byType(RlScrubber), findsOneWidget);
     // Auto-plays on entry.
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
-    // The readout, and the Speed lane under the map.
+    await showGraphs(tester);
     expect(find.text('40 mph'), findsWidgets);
 
     await tester.pump(const Duration(seconds: 1)); // halfway through the lap
@@ -281,18 +296,24 @@ void main() {
           .getSize(find.byType(RlMap))
           .center(Offset.zero);
 
-      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.tap(
+        following(tester) ? find.text('Whole track') : find.text('Follow car'),
+      );
       await tester.pumpAndSettle();
       expect(span(tester), greaterThan(before * 2));
-      expect((car(tester) - centre).distance, lessThan(1));
+      // It looks a little ahead of the car, not at it.
+      expect((car(tester) - centre).distance, lessThan(60));
 
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(painter(tester).liveElapsedS, greaterThan(1.2));
-      expect((car(tester) - centre).distance, lessThan(1));
+      // It looks a little ahead of the car, not at it.
+      expect((car(tester) - centre).distance, lessThan(60));
 
-      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.tap(
+        following(tester) ? find.text('Whole track') : find.text('Follow car'),
+      );
       await tester.pumpAndSettle();
       expect(span(tester), closeTo(before, 0.5));
     });
@@ -301,19 +322,16 @@ void main() {
       WidgetTester tester,
     ) async {
       await pauseHalfway(tester);
-      await tester.tap(find.byType(PlaybackFollowToggle));
+      await tester.tap(
+        following(tester) ? find.text('Whole track') : find.text('Follow car'),
+      );
       await tester.pumpAndSettle();
       final double zoomed = span(tester);
 
       await tester.drag(find.byType(RlMap), const Offset(0, 100));
       await tester.pumpAndSettle();
 
-      expect(
-        tester
-            .widget<PlaybackFollowToggle>(find.byType(PlaybackFollowToggle))
-            .following,
-        isFalse,
-      );
+      expect(following(tester), isFalse);
       expect(span(tester), closeTo(zoomed, 0.5));
     });
   });
@@ -322,9 +340,6 @@ void main() {
     WidgetTester tester,
   ) async {
     bool onMap() => tester.widget<RlMap>(find.byType(RlMap)).showTiles;
-    bool following() => tester
-        .widget<PlaybackFollowToggle>(find.byType(PlaybackFollowToggle))
-        .following;
     Future<void> open(InMemoryKeyValueStore prefs) async {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(host(prefs: prefs));
@@ -336,22 +351,24 @@ void main() {
     final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
     await open(prefs);
     expect(onMap(), isTrue);
-    expect(following(), isTrue);
+    expect(following(tester), isTrue);
 
     // Dragging looks around this once; it is not a saved choice.
     await tester.drag(find.byType(RlMap), const Offset(0, 100));
     await tester.pump();
-    expect(following(), isFalse);
+    expect(following(tester), isFalse);
     await open(prefs);
-    expect(following(), isTrue);
+    expect(following(tester), isTrue);
 
-    await tester.tap(find.byType(PlaybackFollowToggle));
+    await tester.tap(
+      following(tester) ? find.text('Whole track') : find.text('Follow car'),
+    );
     await tester.pump();
     await tester.tap(find.byType(PlaybackMapToggle));
     await tester.pumpAndSettle();
     await open(prefs);
     expect(onMap(), isFalse);
-    expect(following(), isFalse);
+    expect(following(tester), isFalse);
   });
 
   testWidgets('satellite imagery shows every credit, and the map only one', (
@@ -399,6 +416,7 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pump();
     await tester.pump();
+    await showGraphs(tester);
     double? windowS() =>
         tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
     expect(windowS(), isNull);
@@ -493,7 +511,7 @@ void main() {
       await tester.tap(lapRow('Lap 2'));
       await tester.pumpAndSettle();
 
-      expect(find.text('vs Lap 2'), findsOneWidget);
+      expect(find.text('Lap 2'), findsWidgets);
       // A quarter round at 5 s, where the ghost was at 2.5 s.
       expect(find.text('+2.50'), findsOneWidget);
       final CustomPaint paint = tester.widget<CustomPaint>(ghost());
@@ -505,16 +523,14 @@ void main() {
       )!;
       expect((painter.car - half).distance, lessThan(1));
 
-      await tester.tap(find.byIcon(Icons.compare_arrows_rounded));
+      await tester.tap(find.bySemanticsLabel(RegExp('Compared with Lap 2')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Stop comparing'));
       await tester.pumpAndSettle();
       expect(ghost(), findsNothing);
     });
 
-    testWidgets('stays while the arrows step through the laps', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('stays while the lap is switched', (WidgetTester tester) async {
       await seedGhosts();
       await openSheet(tester);
       await tester.tap(find.text('12 Sep 2026'));
@@ -522,33 +538,23 @@ void main() {
       await tester.tap(lapRow('Lap 4'));
       await tester.pumpAndSettle();
 
-      VoidCallback? arrow(String label) => tester
-          .widget<RlIconButton>(
-            find.byWidgetPredicate(
-              (Widget w) => w is RlIconButton && w.semanticLabel == label,
-            ),
-          )
-          .onPressed;
-      expect(arrow('Previous lap'), isNull);
-      await tester.tap(find.bySemanticsLabel('Next lap'));
+      await chooseLap(tester, 'Lap 1', 'Lap 2');
       await tester.pump();
       // No blank frame between the two laps.
       expect(find.byType(RlMap), findsOneWidget);
       await tester.pumpAndSettle();
 
-      expect(find.text('Lap 2'), findsOneWidget);
-      expect(find.text('vs Lap 4'), findsOneWidget);
-      expect(find.text('12 Sep'), findsOneWidget);
+      expect(find.text('Lap 2'), findsWidgets);
+      expect(find.text('Lap 4'), findsOneWidget);
+      expect(find.text('12 Sep, 10.00'), findsOneWidget);
       expect(ghost(), findsOneWidget);
       // Back at the start line and waiting, though lap 1 was 5 s in.
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
       expect(tester.widget<RlScrubber>(find.byType(RlScrubber)).progress, 0);
       expect(find.text('+0.00'), findsOneWidget);
-      expect(arrow('Next lap'), isNull);
-      expect(arrow('Previous lap'), isNotNull);
     });
 
-    testWidgets('stepping keeps the pace colours and glides to the start', (
+    testWidgets('switching laps glides to the start', (
       WidgetTester tester,
     ) async {
       await seedGhosts();
@@ -561,11 +567,13 @@ void main() {
           .map((CustomPaint p) => p.foregroundPainter)
           .whereType<LapLinePainter>()
           .single;
+      await tester.tap(find.text('Lap 1'));
+      await tester.pumpAndSettle();
       final Offset before = line().points.first;
-
-      await tester.tap(find.bySemanticsLabel('Next lap'));
+      await tester.tap(
+        find.descendant(of: find.byType(RlSheet), matching: find.text('Lap 2')),
+      );
       await tester.pump();
-      expect(line().tones, isNotEmpty);
       // The camera has not cut away from where it was.
       expect((line().points.first - before).distance, lessThan(1));
 
@@ -573,17 +581,17 @@ void main() {
       final Offset centre = tester
           .getSize(find.byType(RlMap))
           .center(Offset.zero);
-      expect((line().points.first - centre).distance, lessThan(1));
+      expect((line().points.first - centre).distance, lessThan(60));
     });
 
-    testWidgets('is dropped when the arrows land on it', (
+    testWidgets('is dropped when it becomes the lap playing', (
       WidgetTester tester,
     ) async {
       await seedGhosts();
       await openSheet(tester);
       await tester.tap(lapRow('Lap 2'));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Next lap'));
+      await chooseLap(tester, 'Lap 1', 'Lap 2');
       await tester.pumpAndSettle();
       expect(ghost(), findsNothing);
       expect(find.text('Compare'), findsOneWidget);
@@ -604,7 +612,7 @@ void main() {
       await tester.tap(lapRow('Lap 1'));
       await tester.pumpAndSettle();
       // A longer replay, at the same moment of it.
-      expect(find.text('5.000'), findsOneWidget);
+      expect(find.text('5.00'), findsOneWidget);
 
       double ghostShare() {
         final GhostLapPainter painter =
@@ -617,13 +625,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 10));
       // 15 s in: home in 10, the 20 s ghost three quarters round.
-      expect(find.text('10.000'), findsOneWidget);
+      expect(find.text('10.00'), findsWidgets);
       expect(find.text('−10.00'), findsOneWidget);
       expect(ghostShare(), closeTo(0.75, 0.02));
 
       await tester.pump(const Duration(seconds: 6));
       expect(ghostShare(), closeTo(1, 0.001));
-      expect(find.text('10.000'), findsOneWidget);
+      expect(find.text('10.00'), findsWidgets);
     });
 
     testWidgets('can come from another session at the same layout', (
@@ -639,8 +647,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(ghost(), findsOneWidget);
-      expect(find.text('vs Lap 4'), findsOneWidget);
-      expect(find.text('12 Sep'), findsOneWidget);
+      expect(find.text('Lap 4'), findsOneWidget);
+      expect(find.text('12 Sep, 10.00'), findsOneWidget);
     });
 
     testWidgets('that has no telemetry says so', (WidgetTester tester) async {
@@ -657,6 +665,135 @@ void main() {
 
       expect(ghost(), findsNothing);
       expect(find.text("Couldn't load that lap."), findsOneWidget);
+    });
+  });
+
+  group('turns', () {
+    /// A straight road, slowing for two turns: 200 m in and 600 m in.
+    Future<void> seedTurns(WidgetTester tester) async {
+      await store.seedLaps(sessionId, <ApiLap>[
+        ApiLap.fromJson(lapJson(lapNumber: 1, id: 'l1', durationMs: 40000)),
+        ApiLap.fromJson(lapJson(lapNumber: 2, id: 'l2', durationMs: 40000)),
+      ]);
+      for (final int lap in <int>[1, 2]) {
+        await store.seedSamples(sessionId, lap, <ApiTelemetrySample>[
+          for (int i = 0; i <= 80; i++)
+            ApiTelemetrySample.fromJson(
+              sampleJson(
+                elapsedS: i / 2,
+                lat: 39.23 + i * 10 / 111195,
+                lng: -77.97,
+                lapNumber: lap,
+                speedMph: switch (i) {
+                  20 => 41.0 + lap,
+                  60 => 51.0 + lap,
+                  _ => 90,
+                },
+                accelX: i.isEven ? -0.5 : 0.4,
+              ),
+            ),
+        ]);
+      }
+      Map<String, Object?> corner(int lap, int index, double at, double mph) =>
+          <String, Object?>{
+            'id': '$lap-$index',
+            'lap_id': 'l$lap',
+            'session_id': sessionId,
+            'lap_number': lap,
+            'corner_index': index,
+            'apex_distance_m': at,
+            'min_speed_mph': mph,
+            'entry_speed_mph': 101.0 + lap,
+            'exit_speed_mph': 71.0 + lap,
+            if (index == 0) 'brake_point_m': 80.0 + lap * 10,
+          };
+      await tester.pumpWidget(
+        host(
+          http: ScriptedHttpService(
+            <Object?>[],
+            routes: <String, Object?>{
+              '/corners': <String, Object?>{
+                'session_id': sessionId,
+                'corner_count': 2,
+                'corners': <Object?>[
+                  for (final int lap in <int>[1, 2]) ...<Object?>[
+                    corner(lap, 0, 206, 41.0 + lap),
+                    corner(lap, 1, 594, 51.0 + lap),
+                  ],
+                ],
+              },
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the panel follows the car, and its arrows move it', (
+      WidgetTester tester,
+    ) async {
+      await seedTurns(tester);
+      expect(find.text('Turn 1'), findsOneWidget);
+      expect(find.text('102'), findsOneWidget);
+      expect(find.text('42'), findsOneWidget);
+      // 90 m, in feet.
+      expect(find.text('295'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Next turn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Turn 2'), findsOneWidget);
+      expect(find.text('52'), findsOneWidget);
+      expect(find.text('None'), findsOneWidget);
+      // 45 m before it, at 20 m/s.
+      expect(
+        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
+        closeTo(555 / 800, 0.01),
+      );
+      // Paused stays paused, and the last turn leads back to the first.
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Next turn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Turn 1'), findsOneWidget);
+    });
+
+    testWidgets('two laps are given side by side, with one unit', (
+      WidgetTester tester,
+    ) async {
+      await seedTurns(tester);
+      final int units = find.text('mph').evaluate().length;
+      await tester.tap(find.byIcon(Icons.compare_arrows_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(RlSheet), matching: find.text('Lap 2')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('42'), findsOneWidget);
+      expect(find.text('43'), findsOneWidget);
+      expect(find.text('mph'), findsNWidgets(units));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the whole track is one tap from any turn', (
+      WidgetTester tester,
+    ) async {
+      await seedTurns(tester);
+      await tester.tap(find.text('Whole track'));
+      await tester.pumpAndSettle();
+      final LapLinePainter line = tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((CustomPaint c) => c.foregroundPainter)
+          .whereType<LapLinePainter>()
+          .single;
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(RlMap)) + line.points[60],
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Turn 2'), findsOneWidget);
+      expect(following(tester), isTrue);
     });
   });
 
@@ -746,7 +883,7 @@ void main() {
       ]);
     }
 
-    testWidgets('the graphs sit under the map rather than replacing it', (
+    testWidgets('the graphs have a view of their own', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
@@ -760,6 +897,9 @@ void main() {
             .where((CustomPaint c) => c.foregroundPainter is LapLinePainter),
         hasLength(1),
       );
+      expect(find.byType(PlaybackLanes), findsNothing);
+      await showGraphs(tester);
+      expect(find.byType(RlMap), findsNothing);
       // Speed is on by default, so there is something to draw immediately.
       expect(find.byType(PlaybackLanes), findsOneWidget);
     });
@@ -775,8 +915,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(tester.takeException(), isNull);
-      // The graphs scroll under the map. A scroll around it would steal its
-      // pans, and it never gives up half the height.
+      // A scroll around the map would steal its pans, and it never gives up
+      // half the height.
       final Finder map = find.byType(RlMap);
       expect(
         find.ancestor(of: map, matching: find.byType(SingleChildScrollView)),
@@ -788,19 +928,19 @@ void main() {
           tester.getSize(find.byType(PlaybackViewport)).height / 2,
         ),
       );
-      // Both toggles float on the map; speed rides the transport row.
+      // The toggle floats on the map; speed rides the transport row.
       expect(
         tester
             .getRect(map)
             .overlaps(tester.getRect(find.byType(PlaybackMapToggle))),
         isTrue,
       );
-      expect(find.byType(PlaybackFollowToggle), findsOneWidget);
-      // Compare sits in line with the back button, clear of the lap arrows.
+      // Compare sits in line with the lap's name, clear of it.
       final Rect compare = tester.getRect(find.byType(ComparePill));
-      final Rect next = tester.getRect(find.bySemanticsLabel('Next lap'));
-      expect(compare.center.dy, closeTo(next.center.dy, 0.01));
-      expect(compare.left, greaterThanOrEqualTo(next.right));
+      expect(
+        compare.left,
+        greaterThanOrEqualTo(tester.getRect(find.text('Lap 1')).right),
+      );
       expect(find.byType(PlaybackSpeedChip), findsOneWidget);
     });
 
@@ -815,6 +955,7 @@ void main() {
       await tester.pumpWidget(host(prefs: prefs));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
 
       expect(
         tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).channels,
@@ -829,11 +970,6 @@ void main() {
             .first,
       );
       expect(scroll.position.maxScrollExtent, 0);
-      // The controls sit under the map, not on it.
-      expect(
-        tester.getTopLeft(find.byType(RlScrubber)).dy,
-        greaterThan(tester.getBottomLeft(find.byType(RlMap)).dy),
-      );
     });
 
     testWidgets('scrubbing a lane moves the playhead', (
@@ -843,6 +979,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
 
       await tester.ensureVisible(find.byType(PlaybackLanes));
       await tester.pumpAndSettle();
@@ -866,6 +1003,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
 
       await tester.ensureVisible(find.byType(PlaybackLanes));
       await tester.pumpAndSettle();
@@ -906,6 +1044,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
 
       // Built-ins are recorded on every session ever driven, so a lap from
       // before any adapter existed is not an empty screen.
@@ -949,8 +1088,10 @@ void main() {
       await tester.tap(find.text('Handling'));
       await tester.pumpAndSettle();
 
-      // No graphs: the map has the room to itself.
       expect(plotted(tester), isEmpty);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await showGraphs(tester);
       expect(find.byType(PlaybackLanes), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -1013,7 +1154,7 @@ void main() {
       await tester.pumpWidget(host());
       for (int i = 0; i < 10; i++) {
         await tester.pump();
-        if (find.byType(PlaybackLanes).evaluate().isNotEmpty) break;
+        if (find.byType(RlMap).evaluate().isNotEmpty) break;
       }
 
       expect(
@@ -1060,6 +1201,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
 
       await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();
@@ -1089,6 +1231,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
 
       await tester.tap(find.bySemanticsLabel('Display'));
       await tester.pumpAndSettle();

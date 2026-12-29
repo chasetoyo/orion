@@ -85,8 +85,8 @@ class ComparisonSplits extends ConsumerWidget {
                     color: palette.inkMuted,
                   ),
                 ),
-                figure(own.label, palette.ink),
-                figure(reference.label, palette.inkMuted),
+                figure(own.shortLabel, palette.accent),
+                figure(reference.shortLabel, palette.compareLap),
                 figure(
                   own.deltaLabel(reference),
                   // Judged on what is printed, so 0.00 never wears a colour.

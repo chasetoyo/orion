@@ -276,6 +276,8 @@ class PlaybackGroundMap extends ConsumerWidget {
     this.onFollowReleased,
     this.followId,
     this.underlayFor,
+    this.labelsFor,
+    this.followZoom = RlMap.defaultFollowZoom,
     this.bounds,
     this.onTap,
     super.key,
@@ -305,6 +307,12 @@ class PlaybackGroundMap extends ConsumerWidget {
 
   /// Drawn beneath the route, placed by the same camera.
   final CustomPainter? Function(MapCamera camera)? underlayFor;
+
+  /// Drawn over the route, by the same camera.
+  final CustomPainter? Function(MapCamera camera)? labelsFor;
+
+  /// See [RlMap.followZoom].
+  final double followZoom;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -348,18 +356,23 @@ class PlaybackGroundMap extends ConsumerWidget {
       follow: follow,
       onFollowReleased: onFollowReleased,
       followId: followId,
+      followZoom: followZoom,
       onAttributionTap: () =>
           ref.read(linkServiceProvider).open(tiles.copyright),
       overlayBuilder: (BuildContext context, MapCamera camera) {
         final List<Offset> points = <Offset>[
           for (final GeoPoint p in positions) camera.toScreen(p),
         ];
-        final Widget route = CustomPaint(
+        final Widget line = CustomPaint(
           size: Size.infinite,
           // The base painter goes under the foreground one.
           painter: underlayFor?.call(camera),
           foregroundPainter: painterFor(points),
         );
+        final CustomPainter? labels = labelsFor?.call(camera);
+        final Widget route = labels == null
+            ? line
+            : CustomPaint(foregroundPainter: labels, child: line);
         final void Function(Offset, List<Offset>)? onTap = this.onTap;
         // Taps only: drags and pinches still reach the map.
         return onTap == null

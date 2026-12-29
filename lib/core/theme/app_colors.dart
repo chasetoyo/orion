@@ -155,6 +155,18 @@ abstract final class AppColors {
   static const Color channelRampCool = Color(0xFF2B4C8C);
   static const Color channelRampHot = Color(0xFFE8A33D);
 
+  // The second lap of a comparison: far from the azure of the first, and from
+  // the green, red and purple that already mean something about a lap.
+  static const Color compareLapDeep = Color(0xFFA8328A);
+
+  // Drawn over map tiles, so bright in both themes and edged in the dark.
+  static const Color mapLap = azureBright;
+  static const Color mapCompareLap = Color(0xFFF29AD8);
+  static const Color mapBraking = Color(0xFFFFA32E);
+  static const Color mapSteady = Color(0xFFFFFFFF);
+  static const Color mapCasing = Color(0x990B0F14);
+  static const Color mapLabel = Color(0xDB0B0F14);
+
   // Full-bleed variants of the delta hues above, for the stopwatch
   // background. The same signal — ahead, behind, session best — just deeper,
   // because [deltaFaster]/[deltaSlower]/[deltaBest] are calibrated as mid-tone
@@ -218,6 +230,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.channelSeries,
     required this.channelRampCool,
     required this.channelRampHot,
+    required this.compareLap,
+    required this.mapLap,
+    required this.mapCompareLap,
+    required this.mapBraking,
+    required this.mapSteady,
+    required this.mapCasing,
+    required this.mapLabel,
     required this.timerAhead,
     required this.timerBehind,
     required this.timerBest,
@@ -284,6 +303,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     channelSeries: AppColors.channelSeries,
     channelRampCool: AppColors.channelRampCool,
     channelRampHot: AppColors.channelRampHot,
+    compareLap: AppColors.compareLapDeep,
+    mapLap: AppColors.mapLap,
+    mapCompareLap: AppColors.mapCompareLap,
+    mapBraking: AppColors.mapBraking,
+    mapSteady: AppColors.mapSteady,
+    mapCasing: AppColors.mapCasing,
+    mapLabel: AppColors.mapLabel,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
@@ -339,6 +365,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     channelSeries: AppColors.channelSeries,
     channelRampCool: AppColors.channelRampCool,
     channelRampHot: AppColors.channelRampHot,
+    compareLap: AppColors.mapCompareLap,
+    mapLap: AppColors.mapLap,
+    mapCompareLap: AppColors.mapCompareLap,
+    mapBraking: AppColors.mapBraking,
+    mapSteady: AppColors.mapSteady,
+    mapCasing: AppColors.mapCasing,
+    mapLabel: AppColors.mapLabel,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
@@ -418,6 +451,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
               Color(0xFF7B8794),
               Color(0xFF5C3A00),
             ],
+      // Blue is the first lap and orange is "slower", so the second is neutral.
+      compareLap: ink,
+      mapCompareLap: AppColors.white,
       // One hue, so speed reads by brightness alone.
       channelRampCool: isDark
           ? const Color(0xFF2F5D9B)
@@ -505,6 +541,22 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// The two stops the map line lerps between when a channel paints it.
   final Color channelRampCool;
   final Color channelRampHot;
+
+  /// The second lap of a comparison. The first is [accent].
+  final Color compareLap;
+
+  /// Ink for what is drawn over map tiles, which look the same in both themes:
+  /// the lap, the one it is compared with, where the car braked and where it
+  /// did neither.
+  final Color mapLap;
+  final Color mapCompareLap;
+  final Color mapBraking;
+  final Color mapSteady;
+
+  /// The dark edge that holds a line up over the ground, and the plate behind
+  /// a label.
+  final Color mapCasing;
+  final Color mapLabel;
 
   /// Full-screen stopwatch fills. Same meaning as [success]/[danger]/[best] —
   /// ahead, behind, session best — deepened for a background rather than
@@ -598,6 +650,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     List<Color>? channelSeries,
     Color? channelRampCool,
     Color? channelRampHot,
+    Color? compareLap,
+    Color? mapLap,
+    Color? mapCompareLap,
+    Color? mapBraking,
+    Color? mapSteady,
+    Color? mapCasing,
+    Color? mapLabel,
     Color? timerAhead,
     Color? timerBehind,
     Color? timerBest,
@@ -645,6 +704,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
       channelSeries: channelSeries ?? this.channelSeries,
       channelRampCool: channelRampCool ?? this.channelRampCool,
       channelRampHot: channelRampHot ?? this.channelRampHot,
+      compareLap: compareLap ?? this.compareLap,
+      mapLap: mapLap ?? this.mapLap,
+      mapCompareLap: mapCompareLap ?? this.mapCompareLap,
+      mapBraking: mapBraking ?? this.mapBraking,
+      mapSteady: mapSteady ?? this.mapSteady,
+      mapCasing: mapCasing ?? this.mapCasing,
+      mapLabel: mapLabel ?? this.mapLabel,
       timerAhead: timerAhead ?? this.timerAhead,
       timerBehind: timerBehind ?? this.timerBehind,
       timerBest: timerBest ?? this.timerBest,
@@ -708,6 +774,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
       ],
       channelRampCool: Color.lerp(channelRampCool, other.channelRampCool, t)!,
       channelRampHot: Color.lerp(channelRampHot, other.channelRampHot, t)!,
+      compareLap: Color.lerp(compareLap, other.compareLap, t)!,
+      mapLap: Color.lerp(mapLap, other.mapLap, t)!,
+      mapCompareLap: Color.lerp(mapCompareLap, other.mapCompareLap, t)!,
+      mapBraking: Color.lerp(mapBraking, other.mapBraking, t)!,
+      mapSteady: Color.lerp(mapSteady, other.mapSteady, t)!,
+      mapCasing: Color.lerp(mapCasing, other.mapCasing, t)!,
+      mapLabel: Color.lerp(mapLabel, other.mapLabel, t)!,
       timerAhead: Color.lerp(timerAhead, other.timerAhead, t)!,
       timerBehind: Color.lerp(timerBehind, other.timerBehind, t)!,
       timerBest: Color.lerp(timerBest, other.timerBest, t)!,

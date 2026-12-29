@@ -138,7 +138,7 @@ class _PersonalBestCard extends StatelessWidget {
     return RlPressable(
       onPressed: onTap,
       scale: 0.99,
-      semanticLabel: <String>[label, ?time?.label].join(', '),
+      semanticLabel: <String>[label, ?time?.shortLabel].join(', '),
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
@@ -151,7 +151,7 @@ class _PersonalBestCard extends StatelessWidget {
             const RlBestMark(),
             if (time case final LapTime time)
               Text(
-                time.label,
+                time.shortLabel,
                 style: AppTypography.numeric(
                   size: 17,
                   color: palette.success,
@@ -255,7 +255,7 @@ class _SessionCard extends ConsumerWidget {
                           children: <Widget>[
                             if (summary?.bestLap case final LapTime best)
                               Text(
-                                best.label,
+                                best.shortLabel,
                                 style: AppTypography.numeric(
                                   size: 16,
                                   color: palette.ink,
@@ -343,7 +343,7 @@ class _LapRows extends ConsumerWidget {
               for (final StoredLap lap in laps)
                 if ((sessionId: sessionId, lapNumber: lap.lapNumber)
                     case final LapKey key when lap.isRaced && key != replayed)
-                  _LapRow(
+                  LapChoiceRow(
                     lap: lap,
                     best: best,
                     selected: key == current,
@@ -358,12 +358,14 @@ class _LapRows extends ConsumerWidget {
   }
 }
 
-class _LapRow extends StatelessWidget {
-  const _LapRow({
+/// One lap in a list to choose from, with its gap to the session's best.
+class LapChoiceRow extends StatelessWidget {
+  const LapChoiceRow({
     required this.lap,
     required this.best,
     required this.selected,
     required this.onTap,
+    super.key,
   });
 
   final StoredLap lap;
@@ -382,7 +384,7 @@ class _LapRow extends StatelessWidget {
       scale: 1,
       highlightRadius: 0,
       semanticLabel:
-          '${strings.sessionSummaryLapNumber(lap.lapNumber)}, ${time.label}',
+          '${strings.sessionSummaryLapNumber(lap.lapNumber)}, ${time.shortLabel}',
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
@@ -418,7 +420,7 @@ class _LapRow extends StatelessWidget {
             ),
             if (isBest) const RlBestMark(),
             Text(
-              time.label,
+              time.shortLabel,
               style: AppTypography.numeric(
                 size: 17,
                 color: isBest ? palette.success : palette.ink,

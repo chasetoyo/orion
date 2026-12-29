@@ -85,6 +85,14 @@ final SavedPiece<ApiSessionOpportunities> opportunitiesPiece =
       _object(ApiSessionOpportunities.fromJson),
     );
 
+final SavedPiece<ApiSessionCorners> cornersPiece =
+    SavedPiece<ApiSessionCorners>(
+      'corners',
+      (SessionsApi api, String id, BodySink onBody) =>
+          api.corners(id, onBody: onBody),
+      _object(ApiSessionCorners.fromJson),
+    );
+
 /// Enough for the summary hero, the larger of the two places it is drawn.
 const int _routePoints = 300;
 
@@ -192,6 +200,7 @@ class SavedSessionData {
               ggPiece,
               segmentsPiece,
               opportunitiesPiece,
+              cornersPiece,
             ],
           ].where((SavedPiece<Object?> piece) {
             return !saved.containsKey(piece.key) ||
