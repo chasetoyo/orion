@@ -57,6 +57,7 @@ class SignOutController extends Notifier<bool> {
     ColorSafeController.storageKey,
     PlaybackViewController.onMapKey,
     PlaybackViewController.followingKey,
+    PlaybackTabController.storageKey,
   };
 
   /// Whether a sign-out is running. Every entry point reads it to refuse a

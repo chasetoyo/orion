@@ -977,6 +977,55 @@ class AppStringsEn extends AppStrings {
   String get playbackViewLabel => 'View';
 
   @override
+  String get playbackViewDrive => 'Drive';
+
+  @override
+  String get driveSceneLabel => 'The road ahead of the car';
+
+  @override
+  String get driveTrackMap => 'Track map';
+
+  @override
+  String get driveSpeedDial => 'Speed';
+
+  @override
+  String get driveSpeedRpmDial => 'Speed and RPM';
+
+  @override
+  String get driveGMeter => 'G meter';
+
+  @override
+  String get driveBraking => 'Braking';
+
+  @override
+  String get driveCornering => 'Cornering';
+
+  @override
+  String driveTurnEntry(int number) {
+    return 'Turn $number entry';
+  }
+
+  @override
+  String driveTurnSlowest(int number) {
+    return 'Turn $number slowest';
+  }
+
+  @override
+  String driveTurnExit(int number) {
+    return 'Turn $number exit';
+  }
+
+  @override
+  String driveBehind(String gap, int distance, String unit) {
+    return '$gap s, $distance $unit behind';
+  }
+
+  @override
+  String driveAhead(String gap, int distance, String unit) {
+    return '$gap s, $distance $unit ahead';
+  }
+
+  @override
   String get playbackViewLine => 'Line';
 
   @override
@@ -1426,6 +1475,12 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profileGenderSheetTitle => 'Gender';
+
+  @override
+  String get unitGShort => 'g';
+
+  @override
+  String get unitRpmShort => 'rpm';
 
   @override
   String get unitSecondsShort => 's';
