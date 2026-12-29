@@ -1813,12 +1813,6 @@ abstract class AppStrings {
   /// **'Graphs'**
   String get playbackViewGraphs;
 
-  /// No description provided for @playbackGraphsEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No graphs picked. Choose some in Display.'**
-  String get playbackGraphsEmpty;
-
   /// No description provided for @playbackWholeTrack.
   ///
   /// In en, this message translates to:
@@ -1990,8 +1984,68 @@ abstract class AppStrings {
   /// No description provided for @playbackGraphsCustomHint.
   ///
   /// In en, this message translates to:
-  /// **'Pick up to {max} channels'**
-  String playbackGraphsCustomHint(int max);
+  /// **'Choose your own'**
+  String get playbackGraphsCustomHint;
+
+  /// No description provided for @playbackGraphsPickEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No graphs picked. Tap Custom to choose some.'**
+  String get playbackGraphsPickEmpty;
+
+  /// No description provided for @playbackPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'What to graph'**
+  String get playbackPresets;
+
+  /// No description provided for @playbackPresetDriving.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving'**
+  String get playbackPresetDriving;
+
+  /// No description provided for @playbackPresetTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns'**
+  String get playbackPresetTurns;
+
+  /// No description provided for @playbackPresetEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine'**
+  String get playbackPresetEngine;
+
+  /// No description provided for @playbackWholeLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole lap'**
+  String get playbackWholeLap;
+
+  /// No description provided for @playbackGapWall.
+  ///
+  /// In en, this message translates to:
+  /// **'Time lost and gained'**
+  String get playbackGapWall;
+
+  /// No description provided for @playbackGapWallGained.
+  ///
+  /// In en, this message translates to:
+  /// **'Gained'**
+  String get playbackGapWallGained;
+
+  /// No description provided for @playbackGapWallLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get playbackGapWallLost;
+
+  /// No description provided for @playbackWallLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} around the track'**
+  String playbackWallLabel(String name);
 
   /// No description provided for @playbackGraphsClear.
   ///
@@ -2586,6 +2640,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Gender'**
   String get profileGenderSheetTitle;
+
+  /// No description provided for @unitSecondsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'s'**
+  String get unitSecondsShort;
 
   /// No description provided for @unitFeetShort.
   ///

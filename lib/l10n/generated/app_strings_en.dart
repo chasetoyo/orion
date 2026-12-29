@@ -983,9 +983,6 @@ class AppStringsEn extends AppStrings {
   String get playbackViewGraphs => 'Graphs';
 
   @override
-  String get playbackGraphsEmpty => 'No graphs picked. Choose some in Display.';
-
-  @override
   String get playbackWholeTrack => 'Whole track';
 
   @override
@@ -1075,8 +1072,39 @@ class AppStringsEn extends AppStrings {
   String get playbackGraphsCustom => 'Custom';
 
   @override
-  String playbackGraphsCustomHint(int max) {
-    return 'Pick up to $max channels';
+  String get playbackGraphsCustomHint => 'Choose your own';
+
+  @override
+  String get playbackGraphsPickEmpty =>
+      'No graphs picked. Tap Custom to choose some.';
+
+  @override
+  String get playbackPresets => 'What to graph';
+
+  @override
+  String get playbackPresetDriving => 'Driving';
+
+  @override
+  String get playbackPresetTurns => 'Turns';
+
+  @override
+  String get playbackPresetEngine => 'Engine';
+
+  @override
+  String get playbackWholeLap => 'Whole lap';
+
+  @override
+  String get playbackGapWall => 'Time lost and gained';
+
+  @override
+  String get playbackGapWallGained => 'Gained';
+
+  @override
+  String get playbackGapWallLost => 'Lost';
+
+  @override
+  String playbackWallLabel(String name) {
+    return '$name around the track';
   }
 
   @override
@@ -1398,6 +1426,9 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get profileGenderSheetTitle => 'Gender';
+
+  @override
+  String get unitSecondsShort => 's';
 
   @override
   String get unitFeetShort => 'ft';

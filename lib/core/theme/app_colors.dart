@@ -153,6 +153,7 @@ abstract final class AppColors {
   // channel's own range, hot for the high — again off the delta hues, because
   // the same screen colours mini-sectors green and red for time.
   static const Color channelRampCool = Color(0xFF2B4C8C);
+  static const Color channelRampMid = Color(0xFFB0588F);
   static const Color channelRampHot = Color(0xFFE8A33D);
 
   // The second lap of a comparison: far from the azure of the first, and from
@@ -229,6 +230,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.linkDown,
     required this.channelSeries,
     required this.channelRampCool,
+    required this.channelRampMid,
     required this.channelRampHot,
     required this.compareLap,
     required this.mapLap,
@@ -302,6 +304,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     linkDown: AppColors.linkDown,
     channelSeries: AppColors.channelSeries,
     channelRampCool: AppColors.channelRampCool,
+    channelRampMid: AppColors.channelRampMid,
     channelRampHot: AppColors.channelRampHot,
     compareLap: AppColors.compareLapDeep,
     mapLap: AppColors.mapLap,
@@ -364,6 +367,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     linkDown: AppColors.linkDown,
     channelSeries: AppColors.channelSeries,
     channelRampCool: AppColors.channelRampCool,
+    channelRampMid: AppColors.channelRampMid,
     channelRampHot: AppColors.channelRampHot,
     compareLap: AppColors.mapCompareLap,
     mapLap: AppColors.mapLap,
@@ -458,6 +462,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       channelRampCool: isDark
           ? const Color(0xFF2F5D9B)
           : const Color(0xFF9CCBEA),
+      channelRampMid: isDark
+          ? const Color(0xFF8BA9CD)
+          : const Color(0xFF4E7EA2),
       channelRampHot: isDark
           ? const Color(0xFFE8F6FF)
           : const Color(0xFF00325A),
@@ -540,6 +547,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   /// The two stops the map line lerps between when a channel paints it.
   final Color channelRampCool;
+  final Color channelRampMid;
   final Color channelRampHot;
 
   /// The second lap of a comparison. The first is [accent].
@@ -649,6 +657,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? linkDown,
     List<Color>? channelSeries,
     Color? channelRampCool,
+    Color? channelRampMid,
     Color? channelRampHot,
     Color? compareLap,
     Color? mapLap,
@@ -703,6 +712,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       linkDown: linkDown ?? this.linkDown,
       channelSeries: channelSeries ?? this.channelSeries,
       channelRampCool: channelRampCool ?? this.channelRampCool,
+      channelRampMid: channelRampMid ?? this.channelRampMid,
       channelRampHot: channelRampHot ?? this.channelRampHot,
       compareLap: compareLap ?? this.compareLap,
       mapLap: mapLap ?? this.mapLap,
@@ -773,6 +783,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
           )!,
       ],
       channelRampCool: Color.lerp(channelRampCool, other.channelRampCool, t)!,
+      channelRampMid: Color.lerp(channelRampMid, other.channelRampMid, t)!,
       channelRampHot: Color.lerp(channelRampHot, other.channelRampHot, t)!,
       compareLap: Color.lerp(compareLap, other.compareLap, t)!,
       mapLap: Color.lerp(mapLap, other.mapLap, t)!,

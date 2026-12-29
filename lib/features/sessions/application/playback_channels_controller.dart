@@ -10,6 +10,9 @@ import 'playback_channel.dart';
 /// Which channels the graph plots, as a JSON array of channel ids.
 const String playbackChannelsKey = 'playback.channels';
 
+/// The driver's own pick of graphs, kept while a preset is up.
+const String playbackCustomKey = 'playback.customChannels';
+
 /// Which single channel paints the map line, or absent for the default: where
 /// a lap braked and accelerated.
 const String playbackMapChannelKey = 'playback.mapChannel';
@@ -32,6 +35,14 @@ final Provider<List<String>> playbackChannelIdsProvider =
       return decodePlaybackChannelIds(stored) ??
           PlaybackChannel.defaultSelection;
     }, name: 'playbackChannelIds');
+
+/// Whether the driver has ever chosen graphs. Until then a lap opens on its
+/// first preset.
+final Provider<bool> playbackGraphsChosenProvider = Provider<bool>(
+  (Ref ref) =>
+      ref.watch(keyValueStoreProvider).getString(playbackChannelsKey) != null,
+  name: 'playbackGraphsChosen',
+);
 
 /// The channel painting the map line, [playbackMapPace], or null for the
 /// default.
@@ -87,13 +98,28 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
     );
   }
 
+  /// The driver's own pick, or none if they never made one.
+  List<String> get custom => switch (_prefs.getString(playbackCustomKey)) {
+    null => const <String>[],
+    final String stored => decodePlaybackChannelIds(stored) ?? const <String>[],
+  };
+
+  /// Plots the driver's own pick, and keeps it for the next time they leave a
+  /// preset.
+  Future<void> showCustom(
+    List<String> ids,
+    List<PlaybackChannel> available,
+  ) async {
+    await _prefs.setString(playbackCustomKey, jsonEncode(ids));
+    await show(ids, available);
+  }
+
   /// Restacks the graphs in [order], top first. Ids the current screen
   /// cannot plot keep their place at the end rather than being forgotten, so
   /// reordering on one lap does not drop an engine channel another lap has.
   Future<void> reorder(List<String> order) async {
     await _write(<String>[
-      for (final String id in order)
-        if (state.contains(id)) id,
+      ...order,
       for (final String id in state)
         if (!order.contains(id)) id,
     ]);
@@ -144,7 +170,9 @@ class PlaybackChannelsController extends AutoDisposeNotifier<List<String>> {
     state = ids;
     // The store mutates in place, so nothing tells the provider that reads it
     // to look again — the same trap already fixed twice in the OBD work.
-    ref.invalidate(playbackChannelIdsProvider);
+    ref
+      ..invalidate(playbackChannelIdsProvider)
+      ..invalidate(playbackGraphsChosenProvider);
   }
 }
 

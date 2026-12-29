@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,7 +23,6 @@ import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_map.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
-import '../../../widgets/rl_scroll_cue.dart';
 import '../../../widgets/rl_scrubber.dart';
 import '../../../widgets/rl_segmented.dart';
 import '../../settings/application/units_controller.dart';
@@ -36,6 +36,7 @@ import '../application/playback_view_controller.dart';
 import '../application/session_delta_controller.dart';
 import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
+import '../application/track_wall.dart';
 import 'widgets/compare_pill.dart';
 import 'widgets/comparison_splits.dart';
 import 'widgets/ghost_lap_painter.dart';
@@ -43,9 +44,11 @@ import 'widgets/lap_line_painter.dart';
 import 'widgets/lap_picker_sheet.dart';
 import 'widgets/playback_channel_sheet.dart';
 import 'widgets/playback_controls.dart';
+import 'widgets/playback_graphs_view.dart';
 import 'widgets/playback_header.dart';
 import 'widgets/playback_lanes.dart';
 import 'widgets/playback_line_view.dart';
+import 'widgets/track_wall_view.dart';
 import 'widgets/turn_panel.dart';
 
 /// A single lap's racing line, played back over its own recorded position, and
@@ -117,8 +120,18 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   Duration _realTime = Duration.zero;
   double _speed = playbackSpeeds.first;
 
-  /// Opens on the whole lap, which unlike a drive is short enough to read.
-  double? _windowS;
+  /// The graphs fit the whole lap instead of following the car.
+  bool _wholeLap = false;
+
+  /// The lane standing around the track: a channel, or [gapLaneId]. Null is
+  /// the top one.
+  String? _wallId;
+
+  WallPath? _wallPath;
+
+  /// The wall last worked out, and what for. It only changes with the lane or
+  /// the laps, not with the playhead.
+  (Object?, TrackWall)? _wall;
 
   _View _view = _View.line;
 
@@ -215,6 +228,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       );
     }
     _metres = metres;
+    _wallPath = WallPath.from(_positions, metres);
+    _wall = null;
 
     final Duration fromSamples = Duration(
       milliseconds: (_relativeElapsedS.last * 1000).round(),
@@ -232,6 +247,58 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     setPlaybackRate(controller, _realTime, _speed);
     _controller = controller;
     if (_autoPlay) controller.forward();
+  }
+
+  /// The wall for [channel], or for the gap when it is null.
+  TrackWall _wallOf(WallPath path, PlaybackChannel? channel, GhostLap? ghost) {
+    final Object? of = channel?.id ?? ghost;
+    final (Object?, TrackWall)? held = _wall;
+    if (held != null && held.$1 == of) return held.$2;
+    final TrackWall wall = channel == null && ghost != null
+        ? TrackWall.ofGap(
+            ghost,
+            path: path,
+            metres: _metres,
+            elapsedS: _relativeElapsedS,
+          )
+        : TrackWall.ofChannel(
+            channel!,
+            _values[channel.id]!,
+            path: path,
+            metres: _metres,
+          );
+    _wall = (of, wall);
+    return wall;
+  }
+
+  void _showPreset(PlaybackPreset preset) {
+    setState(() => _wallId = null);
+    ref.read(playbackChannelsControllerProvider.notifier).show(<String>[
+      for (final PlaybackChannel c in preset.resolve(_available)) c.id,
+    ], _available);
+  }
+
+  /// Puts the driver's own graphs up, and opens the list to change them.
+  Future<void> _pickGraphs(List<PlaybackChannel> shown) async {
+    final PlaybackChannelsController controller = ref.read(
+      playbackChannelsControllerProvider.notifier,
+    );
+    final List<String> own = <String>[
+      for (final String id in controller.custom)
+        if (_available.any((PlaybackChannel c) => c.id == id)) id,
+    ];
+    final List<String> picks = own.isEmpty
+        ? <String>[for (final PlaybackChannel c in shown) c.id]
+        : own;
+    setState(() => _wallId = null);
+    await controller.show(picks, _available);
+    if (!mounted) return;
+    await showPlaybackGraphSheet(
+      context: context,
+      available: _available,
+      picks: picks,
+      onChanged: (List<String> next) => controller.showCustom(next, _available),
+    );
   }
 
   void _setFollowing(bool following) {
@@ -491,10 +558,33 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         mapChannelId != playbackMapPace &&
         !_values.containsKey(mapChannelId);
     // In the driver's order, which they set by dragging the lanes.
-    final List<PlaybackChannel> selected = shownChannels(
-      ref.watch(playbackChannelsControllerProvider),
-      _available,
-    );
+    final List<String> chosen = ref.watch(playbackChannelsControllerProvider);
+    final List<PlaybackPreset> presets = <PlaybackPreset>[
+      for (final PlaybackPreset preset in PlaybackPreset.forLap)
+        if (preset.resolve(_available).isNotEmpty) preset,
+    ];
+    final List<PlaybackChannel> selected =
+        !ref.watch(playbackGraphsChosenProvider) && presets.isNotEmpty
+        ? presets.first.resolve(_available)
+        : shownChannels(chosen, _available);
+    final PlaybackPreset? preset = presets
+        .where(
+          (PlaybackPreset p) =>
+              setEquals(p.resolve(_available).toSet(), selected.toSet()),
+        )
+        .firstOrNull;
+    // The gap leads when there is one. With every graph taken down, speed
+    // still stands around the track.
+    final List<PlaybackChannel> wallable = selected.isEmpty
+        ? shownChannels(PlaybackChannel.defaultSelection, _available)
+        : selected;
+    final PlaybackChannel? wallChannel =
+        wallable.where((PlaybackChannel c) => c.id == _wallId).firstOrNull ??
+        (ghost == null ? wallable.first : null);
+    final WallPath? wallPath = _wallPath;
+    final TrackWall? wall = wallPath == null
+        ? null
+        : _wallOf(wallPath, wallChannel, ghost);
 
     return AnimatedBuilder(
       animation: controller,
@@ -694,12 +784,39 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             onNext: () => _goTo(_beside(turns, turn, 1)),
                           ),
                   ),
-                  _View.graphs => _GraphsView(
-                    clock: clock,
-                    lapKey: _key,
-                    ghostKey: ghost == null ? null : ghostKey,
-                    ghostName: ghostName,
-                    hasGraphs: selected.isNotEmpty,
+                  _View.graphs => PlaybackGraphsView(
+                    title: wallChannel?.name ?? strings.playbackGapWall,
+                    whole: _wholeLap,
+                    onWhole: (bool whole) => setState(() => _wholeLap = whole),
+                    wall: wallPath == null || wall == null
+                        ? null
+                        : _wallView(
+                            strings,
+                            units,
+                            path: wallPath,
+                            wall: wall,
+                            channel: wallChannel,
+                            atM: atM,
+                            gapMs: gapMs,
+                            index: index,
+                            fraction: fraction,
+                            turns: turns,
+                          ),
+                    presets: PlaybackPresetBar(
+                      presets: presets,
+                      selected: preset,
+                      onPreset: _showPreset,
+                      onCustom: () => _pickGraphs(selected),
+                    ),
+                    laneCount: selected.length + (ghost == null ? 0 : 1),
+                    splits:
+                        ghost == null || ghostKey == null || ghostName == null
+                        ? null
+                        : ComparisonSplits(
+                            lap: _key,
+                            other: ghostKey,
+                            otherName: ghostName,
+                          ),
                     // One lap's graphs dissolve into the next's.
                     lanes: PlaybackLanes(
                       key: ValueKey<int>(_lapNumber),
@@ -710,9 +827,16 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       progress: liveElapsedS / lapSeconds,
                       index: index,
                       fraction: fraction,
-                      windowS: _windowS,
+                      // Enough either side to see a corner coming.
+                      windowS: _wholeLap ? null : lapSeconds / 8,
                       comparison: comparison,
-                      maxPlotHeight: _GraphsView.maxPlotHeight,
+                      // Three fill a tall phone, and one does not fill it
+                      // alone.
+                      maxPlotHeight: 150,
+                      inset: AppSpacing.gutter,
+                      gapMs: ghost == null ? null : gapMs,
+                      selectedId: wallChannel?.id ?? gapLaneId,
+                      onSelect: (String id) => setState(() => _wallId = id),
                       onScrub: (double value) =>
                           _seek(value.clamp(0.0, 1.0) * lapSeconds, stop: true),
                     ),
@@ -752,13 +876,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       ),
                     ),
                     const SizedBox(width: AppSpacing.md),
-                    if (_view == _View.graphs && selected.isNotEmpty)
-                      PlaybackWindowChip(
-                        windowS: _windowS,
-                        totalS: lapSeconds,
-                        onChanged: (double? windowS) =>
-                            setState(() => _windowS = windowS),
-                      ),
                     PlaybackSpeedChip(
                       speed: _speed,
                       onChanged: (double speed) => setState(() {
@@ -773,6 +890,44 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           ),
         );
       },
+    );
+  }
+
+  Widget _wallView(
+    AppStrings strings,
+    UnitSystem units, {
+    required WallPath path,
+    required TrackWall wall,
+    required PlaybackChannel? channel,
+    required double atM,
+    required double? gapMs,
+    required int index,
+    required double fraction,
+    required List<LapTurn> turns,
+  }) {
+    String shown(double value) =>
+        channel == null ? '' : playbackReading(channel, value, units);
+    final double? now = channel == null
+        ? null
+        : laneValueAt(_values[channel.id]!, index, fraction);
+    return TrackWallView(
+      path: path,
+      wall: wall,
+      isGap: channel == null,
+      atM: atM,
+      reading: channel == null
+          ? '${LapTime.fromMilliseconds((gapMs ?? 0).round()).deltaLabel(const LapTime.zero())} ${strings.unitSecondsShort}'
+          : now == null
+          ? strings.gpsValueUnknown
+          : '${shown(now)} ${channel.unitFor(units)}'.trim(),
+      low: channel == null ? strings.playbackGapWallGained : shown(wall.low),
+      high: channel == null
+          ? strings.playbackGapWallLost
+          : '${shown(wall.high)} ${channel.unitFor(units)}'.trim(),
+      turns: turns,
+      semanticLabel: strings.playbackWallLabel(
+        channel?.name ?? strings.playbackGapWall,
+      ),
     );
   }
 
@@ -871,86 +1026,6 @@ class _Clock extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// The graphs, and both laps segment by segment under them.
-class _GraphsView extends StatelessWidget {
-  const _GraphsView({
-    required this.clock,
-    required this.lanes,
-    required this.hasGraphs,
-    required this.lapKey,
-    required this.ghostKey,
-    required this.ghostName,
-  });
-
-  /// Three graphs fill a tall phone, and one does not fill it alone.
-  static const double maxPlotHeight = 150;
-
-  final Widget clock;
-  final Widget lanes;
-  final bool hasGraphs;
-  final LapKey lapKey;
-  final LapKey? ghostKey;
-  final ComparedLap? ghostName;
-
-  @override
-  Widget build(BuildContext context) {
-    final LapKey? ghostKey = this.ghostKey;
-    final ComparedLap? ghostName = this.ghostName;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const SizedBox(height: AppSpacing.xs),
-          Align(alignment: Alignment.centerLeft, child: clock),
-          Expanded(
-            // Measured out here: inside the scroll the graphs cannot tell how
-            // much room there is to fit into.
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints panel) =>
-                  RlScrollCue(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        if (hasGraphs)
-                          AnimatedSwitcher(
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : AppDurations.quick,
-                            child: ConstrainedBox(
-                              key: lanes.key,
-                              constraints: BoxConstraints(
-                                maxHeight: math.max(
-                                  0,
-                                  panel.maxHeight - AppSpacing.sm,
-                                ),
-                              ),
-                              child: lanes,
-                            ),
-                          )
-                        else
-                          Text(
-                            context.strings.playbackGraphsEmpty,
-                            style: context.typography.bodyMedium,
-                          ),
-                        if (ghostKey != null && ghostName != null)
-                          ComparisonSplits(
-                            lap: lapKey,
-                            other: ghostKey,
-                            otherName: ghostName,
-                          ),
-                      ],
-                    ),
-                  ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

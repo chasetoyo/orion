@@ -90,6 +90,9 @@ class PlaybackChannel {
     _ => peak * 0.1,
   };
 
+  /// [label] beside a reading, which brings its own percent sign.
+  String get name => label.replaceAll(RegExp(r'\s*\(%\)'), '');
+
   /// The unit [displayValue] returns, for [system].
   String unitFor(UnitSystem system) => switch (id) {
     speedId => system == UnitSystem.metric ? 'km/h' : 'mph',
@@ -293,6 +296,9 @@ class PlaybackPreset {
     return found.take(PlaybackChannel.maxSelected).toList();
   }
 
+  static const String drivingId = 'driving';
+  static const String turnsId = 'turns';
+  static const String engineId = 'engine';
   static const String handlingId = 'handling';
   static const String shiftingId = 'shifting';
   static const String inputsId = 'inputs';
@@ -300,6 +306,42 @@ class PlaybackPreset {
   static const String temperaturesId = 'temperatures';
   static const String elevationId = 'elevation';
 
+  /// The three a lap is read by, on its Graphs view. Turns needs nothing but
+  /// the phone, so every lap has at least that one.
+  static const List<PlaybackPreset> forLap = <PlaybackPreset>[
+    PlaybackPreset(
+      id: drivingId,
+      needs: <PlaybackSignal>[PlaybackSignal.speed],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.speed,
+        PlaybackSignal.throttle,
+        PlaybackSignal.rpm,
+      ],
+    ),
+    PlaybackPreset(
+      id: turnsId,
+      needs: <PlaybackSignal>[PlaybackSignal.lateralG],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.speed,
+        PlaybackSignal.lateralG,
+        PlaybackSignal.longitudinalG,
+      ],
+    ),
+    PlaybackPreset(
+      id: engineId,
+      needs: <PlaybackSignal>[PlaybackSignal.rpm],
+      signals: <PlaybackSignal>[
+        PlaybackSignal.rpm,
+        PlaybackSignal.oilTemp,
+        PlaybackSignal.coolantTemp,
+        PlaybackSignal.intakeTemp,
+        PlaybackSignal.boost,
+      ],
+    ),
+  ];
+
+  /// For a whole drive.
+  ///
   /// Ordered most generally useful first. Handling and elevation need nothing
   /// but the phone, so every lap has something to offer.
   static const List<PlaybackPreset> all = <PlaybackPreset>[
@@ -401,16 +443,17 @@ List<PlaybackChannel> channelsForLap(List<StoredSample> samples) {
 /// [graphs] with [id] turned on or off. A new one goes to the bottom, so the
 /// graphs already picked keep their places.
 ///
-/// When all [PlaybackChannel.maxSelected] are taken it replaces the bottom
-/// one. The ones above were picked first, usually speed, so tapping down a
-/// list compares each channel in turn against the same two.
+/// With all [PlaybackChannel.maxSelected] taken another is not added. The
+/// lists show the rest as unavailable until one is turned off.
 List<String> toggledGraphs(List<String> graphs, String id) =>
     graphs.contains(id)
     ? <String>[
         for (final String other in graphs)
           if (other != id) other,
       ]
-    : <String>[...graphs.take(PlaybackChannel.maxSelected - 1), id];
+    : graphs.length >= PlaybackChannel.maxSelected
+    ? graphs
+    : <String>[...graphs, id];
 
 /// The graphs to draw for a [selection], in the driver's order.
 ///
