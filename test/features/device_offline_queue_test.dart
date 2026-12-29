@@ -191,12 +191,7 @@ void main() {
 
   test('a queued pairing the server refuses drops the local device', () async {
     final ProviderContainer container = makeContainer(
-      script: <Object?>[
-        const ServerFailure(
-          statusCode: 409,
-          serverMessage: 'device type already paired',
-        ),
-      ],
+      script: <Object?>[const ServerFailure(statusCode: 500)],
     );
     await container
         .read(devicesControllerProvider.notifier)
@@ -209,7 +204,7 @@ void main() {
     // lie the server-first ordering exists to prevent.
     expect(state.devices, isEmpty);
     expect(state.pending, isEmpty);
-    expect(state.queueFailure, isA<DeviceConflictFailure>());
+    expect(state.queueFailure, isA<ServerFailure>());
   });
 
   test('a flush with no network leaves the whole queue alone', () async {

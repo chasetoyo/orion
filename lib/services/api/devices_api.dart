@@ -26,14 +26,8 @@ class DevicesApi {
 
   /// `POST /api/v1/devices` — pairs a device to this account.
   ///
-  /// Two different 409s, told apart here so the screen can say which:
   ///
-  /// * the hardware is already paired, to this account or any other — the
-  ///   identifier names a physical device and is unique globally;
-  /// * this account already holds a device of that type, which Perseus permits
-  ///   one of.
-  ///
-  /// Only the second is something the driver can act on.
+  /// A 409 means this account already holds a device of that type.
   Future<Result<ApiDevice>> createDevice(CreateDeviceRequest request) async {
     final Result<ApiDevice> result = await _http.post<ApiDevice>(
       ApiEndpoints.devices,
@@ -44,34 +38,9 @@ class DevicesApi {
     if (result case Err<ApiDevice>(
       :final AppFailure failure,
     ) when failure is ServerFailure && failure.statusCode == 409) {
-      return Err<ApiDevice>(
-        DeviceConflictFailure(
-          _conflictReason(failure.serverMessage),
-          cause: failure,
-        ),
-      );
+      return Err<ApiDevice>(DeviceTypeConflictFailure(cause: failure));
     }
     return result;
-  }
-
-  /// The message Perseus sends for a `(user_id, device_type)` conflict.
-  ///
-  /// Matching on the body text is a contract between the two repos, written
-  /// down on both sides: `device_handler.go` picks these strings precisely so
-  /// this can tell them apart. It is not machine-readable because
-  /// `{"error": "..."}` is the shape every endpoint already returns, and
-  /// adding a code field for one route would be a wider change than the
-  /// problem deserves.
-  static const String _typeConflictMessage = 'device type already paired';
-
-  /// Anything unrecognised reads as the hardware conflict, which is what every
-  /// 409 on this route meant before the second rule existed — so an older
-  /// server keeps behaving exactly as it used to.
-  static DeviceConflictReason _conflictReason(String? serverMessage) {
-    return serverMessage != null &&
-            serverMessage.toLowerCase().contains(_typeConflictMessage)
-        ? DeviceConflictReason.typeAlreadyPaired
-        : DeviceConflictReason.hardwareClaimed;
   }
 
   /// `DELETE /api/v1/devices/{deviceID}` — unpairs a device. 204 on success.

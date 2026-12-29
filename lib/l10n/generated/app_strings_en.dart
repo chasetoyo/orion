@@ -1919,9 +1919,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get pairingAlreadyPaired => 'That device is already paired.';
-
-  @override
   String get pairingTypeAlreadyPaired =>
       'You already have one of these paired. Remove it first.';
 

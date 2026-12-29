@@ -107,7 +107,8 @@ CREATE UNIQUE INDEX idx_devices_mac_address ON devices (mac_address);
 No `user_id` in the index, so it is **global**. A second account POSTing the
 same hardware id trips `23505`, which
 `internal/repository/device_repository.go` maps to `model.ErrConflict` → 409,
-and Orion shows `pairingAlreadyPaired`. Unpairing is a hard delete (there is no
+and Orion no longer expects that 409: the cloud stopped returning it. The one
+left is a second device of a type (`DeviceTypeConflictFailure`). Unpairing is a hard delete (there is no
 `deleted` column on `devices`), so a device genuinely frees up for someone else
 once removed.
 
@@ -210,9 +211,6 @@ Perseus (`2cc8610`):
 
 Orion (`this commit`):
 
-* `DeviceConflictFailure` + `DeviceConflictReason`, mapped in `devices_api.dart`
-  by matching Perseus' 409 body. That text is a contract written on both sides;
-  anything unrecognised reads as the hardware conflict.
 * `showDeviceKindSheet` takes the paired types and disables those rows; the `+`
   action and the empty state's action disable when nothing is left to pair.
 
