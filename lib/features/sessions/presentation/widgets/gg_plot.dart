@@ -59,9 +59,8 @@ class _GgPlotState extends State<GgPlot> {
               reached[b.index] > reached[a.index] ? b : a,
         );
     final double g = reached[selected.index];
-    String figure(double value) => value <= 0
-        ? '—'
-        : strings.scoreG(value.toStringAsFixed(2));
+    String figure(double value) =>
+        value <= 0 ? '—' : strings.scoreG(value.toStringAsFixed(2));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

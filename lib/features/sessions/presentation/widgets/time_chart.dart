@@ -123,11 +123,7 @@ List<int> timeAxisTicks(double fastestMs, double slowestMs) {
     orElse: () => _steps.last,
   );
   return <int>[
-    for (
-      int ms = (fastestMs / step).ceil() * step;
-      ms <= slowestMs;
-      ms += step
-    )
+    for (int ms = (fastestMs / step).ceil() * step; ms <= slowestMs; ms += step)
       ms,
   ];
 }
@@ -151,10 +147,7 @@ class _Geometry {
         low,
         high,
       ],
-      if (chart.trend case final LapGraphTrend t) ...<double>[
-        t.fromMs,
-        t.toMs,
-      ],
+      if (chart.trend case final LapGraphTrend t) ...<double>[t.fromMs, t.toMs],
     ];
     fastestMs = values.reduce(math.min);
     // A floor, so laps a hundredth apart don't fill the chart.
@@ -190,9 +183,8 @@ class _Geometry {
       ((ms - fastestMs) / (slowestMs - fastestMs)).clamp(0.0, 1.0) *
           (_bottom - _top);
 
-  int nearest(double dx) => count <= 1
-      ? 0
-      : ((dx - _side) / column).round().clamp(0, count - 1);
+  int nearest(double dx) =>
+      count <= 1 ? 0 : ((dx - _side) / column).round().clamp(0, count - 1);
 }
 
 class _ChartPainter extends CustomPainter {

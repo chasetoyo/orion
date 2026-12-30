@@ -3817,48 +3817,6 @@ abstract class AppStrings {
   /// **'Low confidence'**
   String get scoreLowConfidence;
 
-  /// No description provided for @scoreOutOfHundred.
-  ///
-  /// In en, this message translates to:
-  /// **'/100'**
-  String get scoreOutOfHundred;
-
-  /// No description provided for @scoresInfoBody.
-  ///
-  /// In en, this message translates to:
-  /// **'What each score measures.'**
-  String get scoresInfoBody;
-
-  /// No description provided for @scoresInfoPaceBody.
-  ///
-  /// In en, this message translates to:
-  /// **'How fast you were, compared to your own best clean lap at this track.'**
-  String get scoresInfoPaceBody;
-
-  /// No description provided for @scoresInfoConsistencyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'How repeatable your lap times were across the session.'**
-  String get scoresInfoConsistencyBody;
-
-  /// No description provided for @scoresInfoControlBody.
-  ///
-  /// In en, this message translates to:
-  /// **'How much of your car\'s grip you used, and how smoothly you braked, turned and accelerated.'**
-  String get scoresInfoControlBody;
-
-  /// No description provided for @scoresInfoExecutionBody.
-  ///
-  /// In en, this message translates to:
-  /// **'How much of your own best driving you put on a single lap.'**
-  String get scoresInfoExecutionBody;
-
-  /// No description provided for @scoresInfoImprovementBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.'**
-  String get scoresInfoImprovementBody;
-
   /// No description provided for @scoreReasonNoLaps.
   ///
   /// In en, this message translates to:
@@ -4171,47 +4129,11 @@ abstract class AppStrings {
   /// **'{direction, select, power{Accelerating} powerLeft{Accelerating + left} powerRight{Accelerating + right} brake{Braking} brakeLeft{Braking + left} brakeRight{Braking + right} left{Left} other{Right}}'**
   String ggDirection(String direction);
 
-  /// No description provided for @ggHowToRead.
-  ///
-  /// In en, this message translates to:
-  /// **'Longer wedge, more grip used'**
-  String get ggHowToRead;
-
   /// No description provided for @ggNoteUnaligned.
   ///
   /// In en, this message translates to:
   /// **'We couldn\'t tell which way your device was facing, so directions aren\'t labelled.'**
   String get ggNoteUnaligned;
-
-  /// No description provided for @ggNoteWeakest.
-  ///
-  /// In en, this message translates to:
-  /// **'Your least used grip.'**
-  String get ggNoteWeakest;
-
-  /// No description provided for @ggNoteEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'Usually limited by engine power, not grip.'**
-  String get ggNoteEngine;
-
-  /// No description provided for @ggNoteNearPeak.
-  ///
-  /// In en, this message translates to:
-  /// **'Close to your peak.'**
-  String get ggNoteNearPeak;
-
-  /// No description provided for @ggNoteRoom.
-  ///
-  /// In en, this message translates to:
-  /// **'Some grip left here.'**
-  String get ggNoteRoom;
-
-  /// No description provided for @ggNoteNoData.
-  ///
-  /// In en, this message translates to:
-  /// **'Too little driving in this direction to measure.'**
-  String get ggNoteNoData;
 
   /// No description provided for @sessionsEmptyAction.
   ///
@@ -4411,71 +4333,11 @@ abstract class AppStrings {
   /// **'best sectors in one lap'**
   String get scoreStrengthExecutionGreat;
 
-  /// No description provided for @scoreNotePaceOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Best lap is {percent} off your previous best.'**
-  String scoreNotePaceOff(String percent);
-
-  /// No description provided for @scoreNotePaceUnder.
-  ///
-  /// In en, this message translates to:
-  /// **'Best lap is {percent} under your previous best.'**
-  String scoreNotePaceUnder(String percent);
-
-  /// No description provided for @scoreNoteConsistency.
-  ///
-  /// In en, this message translates to:
-  /// **'±{spread}s around {mean}'**
-  String scoreNoteConsistency(String spread, String mean);
-
-  /// No description provided for @scoreNoteImprovementNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No clear trend from lap to lap'**
-  String get scoreNoteImprovementNone;
-
-  /// No description provided for @scoreNoteImprovementSlower.
-  ///
-  /// In en, this message translates to:
-  /// **'{perLap}s slower each lap · {percent} slower by the end'**
-  String scoreNoteImprovementSlower(String perLap, String percent);
-
-  /// No description provided for @scoreNoteImprovementFaster.
-  ///
-  /// In en, this message translates to:
-  /// **'{perLap}s faster each lap · {percent} faster by the end'**
-  String scoreNoteImprovementFaster(String perLap, String percent);
-
-  /// No description provided for @scorePaceBestLaps.
-  ///
-  /// In en, this message translates to:
-  /// **'Best laps'**
-  String get scorePaceBestLaps;
-
-  /// No description provided for @scorePaceThisSession.
-  ///
-  /// In en, this message translates to:
-  /// **'This session'**
-  String get scorePaceThisSession;
-
   /// No description provided for @scorePacePreviousBest.
   ///
   /// In en, this message translates to:
   /// **'Previous best'**
   String get scorePacePreviousBest;
-
-  /// No description provided for @scoreChartLapTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap time'**
-  String get scoreChartLapTime;
-
-  /// No description provided for @scoreChartLap.
-  ///
-  /// In en, this message translates to:
-  /// **'LAP'**
-  String get scoreChartLap;
 
   /// No description provided for @scoreChartLapNumber.
   ///
@@ -4483,101 +4345,215 @@ abstract class AppStrings {
   /// **'Lap {number}'**
   String scoreChartLapNumber(int number);
 
-  /// No description provided for @scoreLegendInRange.
+  /// No description provided for @driverScoreTitle.
   ///
   /// In en, this message translates to:
-  /// **'In range'**
-  String get scoreLegendInRange;
+  /// **'Driver score'**
+  String get driverScoreTitle;
 
-  /// No description provided for @scoreLegendOutlier.
+  /// No description provided for @scoreG.
   ///
   /// In en, this message translates to:
-  /// **'Outlier'**
-  String get scoreLegendOutlier;
+  /// **'{g} g'**
+  String scoreG(String g);
 
-  /// No description provided for @scoreLegendBest.
+  /// No description provided for @ggMax.
   ///
   /// In en, this message translates to:
-  /// **'Best'**
-  String get scoreLegendBest;
+  /// **'Max g'**
+  String get ggMax;
 
-  /// No description provided for @scoreLegendLap.
+  /// No description provided for @ggMaxDirection.
   ///
   /// In en, this message translates to:
-  /// **'Lap'**
-  String get scoreLegendLap;
+  /// **'{direction, select, power{Max g, accelerating} powerLeft{Max g, accelerating left} powerRight{Max g, accelerating right} brake{Max g, braking} brakeLeft{Max g, braking left} brakeRight{Max g, braking right} left{Max g, turning left} other{Max g, turning right}}'**
+  String ggMaxDirection(String direction);
 
-  /// No description provided for @scoreConsistencyChart.
+  /// No description provided for @ggShareOfPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of {peak} g peak'**
+  String ggShareOfPeak(int percent, String peak);
+
+  /// No description provided for @scoreSecondsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'s'**
+  String get scoreSecondsUnit;
+
+  /// No description provided for @scorePaceVsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'vs previous best'**
+  String get scorePaceVsPrevious;
+
+  /// No description provided for @scorePaceVsEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'vs estimated best'**
+  String get scorePaceVsEstimate;
+
+  /// No description provided for @scorePaceSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String scorePaceSince(String date);
+
+  /// No description provided for @scorePaceSessionsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions on {date}'**
+  String scorePaceSessionsOn(String date);
+
+  /// No description provided for @scoreLapTimes.
   ///
   /// In en, this message translates to:
   /// **'Lap times'**
-  String get scoreConsistencyChart;
+  String get scoreLapTimes;
 
-  /// No description provided for @scoreImprovementChart.
+  /// No description provided for @scoreAverage.
   ///
   /// In en, this message translates to:
-  /// **'Lap trend'**
-  String get scoreImprovementChart;
+  /// **'Average'**
+  String get scoreAverage;
 
-  /// No description provided for @scoreControlChart.
+  /// No description provided for @scoreSpread.
   ///
   /// In en, this message translates to:
-  /// **'Grip by direction'**
-  String get scoreControlChart;
+  /// **'Spread'**
+  String get scoreSpread;
 
-  /// No description provided for @scoreLegendPeak.
+  /// No description provided for @scoreBySector.
   ///
   /// In en, this message translates to:
-  /// **'Peak {g}g'**
-  String scoreLegendPeak(String g);
+  /// **'By sector'**
+  String get scoreBySector;
 
-  /// No description provided for @scoreNoteExecution.
+  /// No description provided for @scoreSector.
   ///
   /// In en, this message translates to:
-  /// **'{seconds}s ({percent}) off your best sectors'**
-  String scoreNoteExecution(String seconds, String percent);
+  /// **'Sector {number}'**
+  String scoreSector(int number);
 
-  /// No description provided for @scoreNoteExecutionNone.
+  /// No description provided for @scoreSectorShort.
   ///
   /// In en, this message translates to:
-  /// **'Your best lap already matches your best sectors.'**
-  String get scoreNoteExecutionNone;
+  /// **'S{number}'**
+  String scoreSectorShort(int number);
 
-  /// No description provided for @scoreExecutionChart.
+  /// No description provided for @scoreTurnShort.
   ///
   /// In en, this message translates to:
-  /// **'Best lap and best sectors'**
-  String get scoreExecutionChart;
+  /// **'T{number}'**
+  String scoreTurnShort(int number);
 
-  /// No description provided for @scoreExecutionBestLap.
+  /// No description provided for @scoreSectorGraph.
   ///
   /// In en, this message translates to:
-  /// **'Best clean lap'**
-  String get scoreExecutionBestLap;
+  /// **'{sector}, every lap'**
+  String scoreSectorGraph(String sector);
 
-  /// No description provided for @scoreExecutionBestSectors.
+  /// No description provided for @scoreSectorLosses.
   ///
   /// In en, this message translates to:
-  /// **'Best sectors combined'**
-  String get scoreExecutionBestSectors;
+  /// **'Time lost in each sector'**
+  String get scoreSectorLosses;
 
-  /// No description provided for @scoreExecutionLost.
+  /// No description provided for @scoreSectorRange.
   ///
   /// In en, this message translates to:
-  /// **'Where time was lost'**
-  String get scoreExecutionLost;
+  /// **'Sector range'**
+  String get scoreSectorRange;
 
-  /// No description provided for @scoreExecutionNoneLost.
+  /// No description provided for @scoreCornerSpeed.
   ///
   /// In en, this message translates to:
-  /// **'No time lost'**
-  String get scoreExecutionNoneLost;
+  /// **'Corner speed'**
+  String get scoreCornerSpeed;
 
-  /// No description provided for @scoreLeastConsistent.
+  /// No description provided for @scoreCornerSpeedGap.
   ///
   /// In en, this message translates to:
-  /// **'Least consistent'**
-  String get scoreLeastConsistent;
+  /// **'Lap-to-lap gap'**
+  String get scoreCornerSpeedGap;
+
+  /// No description provided for @scoreFirstLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{First lap} other{First {count} laps}}'**
+  String scoreFirstLaps(int count);
+
+  /// No description provided for @scoreLastLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Last lap} other{Last {count} laps}}'**
+  String scoreLastLaps(int count);
+
+  /// No description provided for @scorePerLap.
+  ///
+  /// In en, this message translates to:
+  /// **'{change}s a lap'**
+  String scorePerLap(String change);
+
+  /// No description provided for @scoreLoadBraking.
+  ///
+  /// In en, this message translates to:
+  /// **'Braking'**
+  String get scoreLoadBraking;
+
+  /// No description provided for @scoreLoadCornering.
+  ///
+  /// In en, this message translates to:
+  /// **'Cornering'**
+  String get scoreLoadCornering;
+
+  /// No description provided for @scoreLoadAccelerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Accelerating'**
+  String get scoreLoadAccelerating;
+
+  /// No description provided for @scoreShareOfLap.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of lap'**
+  String scoreShareOfLap(int percent);
+
+  /// No description provided for @scoreZoneLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap'**
+  String get scoreZoneLap;
+
+  /// No description provided for @scoreBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get scoreBest;
+
+  /// No description provided for @scoreBestLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Best lap'**
+  String get scoreBestLap;
+
+  /// No description provided for @scoreBestSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sectors'**
+  String get scoreBestSectors;
+
+  /// No description provided for @scoreOptimalLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Optimal lap'**
+  String get scoreOptimalLap;
+
+  /// No description provided for @scoreSpeedChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed on lap {lap} and on your best sectors'**
+  String scoreSpeedChart(int lap);
 
   /// No description provided for @scoreNoLaps.
   ///
@@ -4588,44 +4564,8 @@ abstract class AppStrings {
   /// No description provided for @scorePaceChart.
   ///
   /// In en, this message translates to:
-  /// **'Best lap by session'**
+  /// **'Best lap by day'**
   String get scorePaceChart;
-
-  /// No description provided for @scorePaceChartHeader.
-  ///
-  /// In en, this message translates to:
-  /// **'Best lap'**
-  String get scorePaceChartHeader;
-
-  /// No description provided for @scorePaceAllTimeBest.
-  ///
-  /// In en, this message translates to:
-  /// **'All-time best'**
-  String get scorePaceAllTimeBest;
-
-  /// No description provided for @scoreLegendSession.
-  ///
-  /// In en, this message translates to:
-  /// **'Session'**
-  String get scoreLegendSession;
-
-  /// No description provided for @scoreLegendAllTimeBest.
-  ///
-  /// In en, this message translates to:
-  /// **'All-time best'**
-  String get scoreLegendAllTimeBest;
-
-  /// No description provided for @scorePaceReferenceLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous best {time}'**
-  String scorePaceReferenceLine(String time);
-
-  /// No description provided for @scorePaceFirstVisit.
-  ///
-  /// In en, this message translates to:
-  /// **'Your first session at this layout. Come back for another and the trend starts here.'**
-  String get scorePaceFirstVisit;
 
   /// No description provided for @scoreSignedSeconds.
   ///
@@ -4633,46 +4573,16 @@ abstract class AppStrings {
   /// **'{delta}s'**
   String scoreSignedSeconds(String delta);
 
-  /// No description provided for @scoreLeastConsistentRow.
-  ///
-  /// In en, this message translates to:
-  /// **'Sector {number}'**
-  String scoreLeastConsistentRow(int number);
-
-  /// No description provided for @scoreLeastConsistentSpread.
-  ///
-  /// In en, this message translates to:
-  /// **'±{spread}s'**
-  String scoreLeastConsistentSpread(String spread);
-
-  /// No description provided for @scoreLeastConsistentRange.
-  ///
-  /// In en, this message translates to:
-  /// **'{best} to {worst}'**
-  String scoreLeastConsistentRange(String best, String worst);
-
-  /// No description provided for @scoreLeastConsistentNoSplits.
-  ///
-  /// In en, this message translates to:
-  /// **'No splits or corners recorded for this layout.'**
-  String get scoreLeastConsistentNoSplits;
-
-  /// No description provided for @scoreLeastConsistentTooFew.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs a few clean laps with sector times.'**
-  String get scoreLeastConsistentTooFew;
-
   /// No description provided for @scoreGgAccel.
   ///
   /// In en, this message translates to:
-  /// **'Accelerating'**
+  /// **'Accelerate'**
   String get scoreGgAccel;
 
   /// No description provided for @scoreGgBrake.
   ///
   /// In en, this message translates to:
-  /// **'Braking'**
+  /// **'Brake'**
   String get scoreGgBrake;
 
   /// No description provided for @scoreGgLeft.
@@ -4705,23 +4615,11 @@ abstract class AppStrings {
   /// **'Grip used'**
   String get scoreControlGrip;
 
-  /// No description provided for @scoreControlGripBody.
-  ///
-  /// In en, this message translates to:
-  /// **'How close your weaker directions come to your strongest. Braking or accelerating mid-turn raises it.'**
-  String get scoreControlGripBody;
-
   /// No description provided for @scoreControlSmoothness.
   ///
   /// In en, this message translates to:
   /// **'Smoothness'**
   String get scoreControlSmoothness;
-
-  /// No description provided for @scoreControlSmoothnessBody.
-  ///
-  /// In en, this message translates to:
-  /// **'How gradually you braked, turned and accelerated. Sudden inputs lower it.'**
-  String get scoreControlSmoothnessBody;
 
   /// No description provided for @scoreDrilldownOpen.
   ///

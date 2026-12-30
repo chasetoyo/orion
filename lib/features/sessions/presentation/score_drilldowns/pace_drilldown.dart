@@ -76,9 +76,8 @@ class _PaceState extends State<_Pace> {
 
   /// The day this session was driven on, or -1.
   int get _today => widget.days.indexWhere(
-    (PaceDay day) => day.sessions.any(
-      (PaceSession s) => s.sessionId == widget.sessionId,
-    ),
+    (PaceDay day) =>
+        day.sessions.any((PaceSession s) => s.sessionId == widget.sessionId),
   );
 
   @override

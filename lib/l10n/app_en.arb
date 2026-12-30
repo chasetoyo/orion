@@ -909,13 +909,6 @@
   "scoreOverall": "Overall",
   "scoreUnavailable": "Not scored",
   "scoreLowConfidence": "Low confidence",
-  "scoreOutOfHundred": "/100",
-  "scoresInfoBody": "What each score measures.",
-  "scoresInfoPaceBody": "How fast you were, compared to your own best clean lap at this track.",
-  "scoresInfoConsistencyBody": "How repeatable your lap times were across the session.",
-  "scoresInfoControlBody": "How much of your car's grip you used, and how smoothly you braked, turned and accelerated.",
-  "scoresInfoExecutionBody": "How much of your own best driving you put on a single lap.",
-  "scoresInfoImprovementBody": "Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.",
 
   "scoreReasonNoLaps": "Not applicable to a free drive",
   "scoreReasonInsufficientLaps": "Not enough clean laps",
@@ -992,13 +985,7 @@
       "direction": { "type": "String", "example": "brakeLeft" }
     }
   },
-  "ggHowToRead": "Longer wedge, more grip used",
   "ggNoteUnaligned": "We couldn't tell which way your device was facing, so directions aren't labelled.",
-  "ggNoteWeakest": "Your least used grip.",
-  "ggNoteEngine": "Usually limited by engine power, not grip.",
-  "ggNoteNearPeak": "Close to your peak.",
-  "ggNoteRoom": "Some grip left here.",
-  "ggNoteNoData": "Too little driving in this direction to measure.",
 
   "sessionsEmptyAction": "Start timing",
   "sessionsErrorTitle": "Couldn't load sessions",
@@ -1058,61 +1045,7 @@
   "scoreStrengthControlGreat": "great car control",
   "scoreStrengthExecution": "close to your best sectors",
   "scoreStrengthExecutionGreat": "best sectors in one lap",
-  "scoreNotePaceOff": "Best lap is {percent} off your previous best.",
-  "@scoreNotePaceOff": {
-    "placeholders": {
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "scoreNotePaceUnder": "Best lap is {percent} under your previous best.",
-  "@scoreNotePaceUnder": {
-    "placeholders": {
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "scoreNoteConsistency": "±{spread}s around {mean}",
-  "@scoreNoteConsistency": {
-    "placeholders": {
-      "spread": {
-        "type": "String"
-      },
-      "mean": {
-        "type": "String"
-      }
-    }
-  },
-  "scoreNoteImprovementNone": "No clear trend from lap to lap",
-  "scoreNoteImprovementSlower": "{perLap}s slower each lap · {percent} slower by the end",
-  "@scoreNoteImprovementSlower": {
-    "placeholders": {
-      "perLap": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "scoreNoteImprovementFaster": "{perLap}s faster each lap · {percent} faster by the end",
-  "@scoreNoteImprovementFaster": {
-    "placeholders": {
-      "perLap": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "scorePaceBestLaps": "Best laps",
-  "scorePaceThisSession": "This session",
   "scorePacePreviousBest": "Previous best",
-  "scoreChartLapTime": "Lap time",
-  "scoreChartLap": "LAP",
   "scoreChartLapNumber": "Lap {number}",
   "@scoreChartLapNumber": {
     "placeholders": {
@@ -1121,77 +1054,122 @@
       }
     }
   },
-  "scoreLegendInRange": "In range",
-  "scoreLegendOutlier": "Outlier",
-  "scoreLegendBest": "Best",
-  "scoreLegendLap": "Lap",
-  "scoreConsistencyChart": "Lap times",
-  "scoreImprovementChart": "Lap trend",
-  "scoreControlChart": "Grip by direction",
-  "scoreLegendPeak": "Peak {g}g",
-  "@scoreLegendPeak": {
+  "driverScoreTitle": "Driver score",
+  "scoreG": "{g} g",
+  "@scoreG": {
     "placeholders": {
-      "g": {
-        "type": "String"
-      }
+      "g": { "type": "String", "example": "1.18" }
     }
   },
-  "scoreNoteExecution": "{seconds}s ({percent}) off your best sectors",
-  "@scoreNoteExecution": {
+  "ggMax": "Max g",
+  "ggMaxDirection": "{direction, select, power{Max g, accelerating} powerLeft{Max g, accelerating left} powerRight{Max g, accelerating right} brake{Max g, braking} brakeLeft{Max g, braking left} brakeRight{Max g, braking right} left{Max g, turning left} other{Max g, turning right}}",
+  "@ggMaxDirection": {
     "placeholders": {
-      "seconds": { "type": "String", "example": "0.88" },
-      "percent": { "type": "String", "example": "0.9%" }
+      "direction": { "type": "String", "example": "brakeLeft" }
     }
   },
-  "scoreNoteExecutionNone": "Your best lap already matches your best sectors.",
-  "scoreExecutionChart": "Best lap and best sectors",
-  "scoreExecutionBestLap": "Best clean lap",
-  "scoreExecutionBestSectors": "Best sectors combined",
-  "scoreExecutionLost": "Where time was lost",
-  "scoreExecutionNoneLost": "No time lost",
-  "scoreLeastConsistent": "Least consistent",
+  "ggShareOfPeak": "{percent}% of {peak} g peak",
+  "@ggShareOfPeak": {
+    "placeholders": {
+      "percent": { "type": "int", "example": "44" },
+      "peak": { "type": "String", "example": "1.18" }
+    }
+  },
+  "scoreSecondsUnit": "s",
+  "scorePaceVsPrevious": "vs previous best",
+  "scorePaceVsEstimate": "vs estimated best",
+  "scorePaceSince": "Since {date}",
+  "@scorePaceSince": {
+    "placeholders": {
+      "date": { "type": "String", "example": "March" }
+    }
+  },
+  "scorePaceSessionsOn": "Sessions on {date}",
+  "@scorePaceSessionsOn": {
+    "placeholders": {
+      "date": { "type": "String", "example": "28 Dec" }
+    }
+  },
+  "scoreLapTimes": "Lap times",
+  "scoreAverage": "Average",
+  "scoreSpread": "Spread",
+  "scoreBySector": "By sector",
+  "scoreSector": "Sector {number}",
+  "@scoreSector": {
+    "placeholders": {
+      "number": { "type": "int", "example": "2" }
+    }
+  },
+  "scoreSectorShort": "S{number}",
+  "@scoreSectorShort": {
+    "placeholders": {
+      "number": { "type": "int", "example": "2" }
+    }
+  },
+  "scoreTurnShort": "T{number}",
+  "@scoreTurnShort": {
+    "placeholders": {
+      "number": { "type": "int", "example": "7" }
+    }
+  },
+  "scoreSectorGraph": "{sector}, every lap",
+  "@scoreSectorGraph": {
+    "placeholders": {
+      "sector": { "type": "String", "example": "Sector 2" }
+    }
+  },
+  "scoreSectorLosses": "Time lost in each sector",
+  "scoreSectorRange": "Sector range",
+  "scoreCornerSpeed": "Corner speed",
+  "scoreCornerSpeedGap": "Lap-to-lap gap",
+  "scoreFirstLaps": "{count, plural, =1{First lap} other{First {count} laps}}",
+  "@scoreFirstLaps": {
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "scoreLastLaps": "{count, plural, =1{Last lap} other{Last {count} laps}}",
+  "@scoreLastLaps": {
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "scorePerLap": "{change}s a lap",
+  "@scorePerLap": {
+    "placeholders": {
+      "change": { "type": "String", "example": "−0.27" }
+    }
+  },
+  "scoreLoadBraking": "Braking",
+  "scoreLoadCornering": "Cornering",
+  "scoreLoadAccelerating": "Accelerating",
+  "scoreShareOfLap": "{percent}% of lap",
+  "@scoreShareOfLap": {
+    "placeholders": {
+      "percent": { "type": "int", "example": "29" }
+    }
+  },
+  "scoreZoneLap": "Lap",
+  "scoreBest": "Best",
+  "scoreBestLap": "Best lap",
+  "scoreBestSectors": "Best sectors",
+  "scoreOptimalLap": "Optimal lap",
+  "scoreSpeedChart": "Speed on lap {lap} and on your best sectors",
+  "@scoreSpeedChart": {
+    "placeholders": {
+      "lap": { "type": "int", "example": "9" }
+    }
+  },
   "scoreNoLaps": "Not enough clean laps to chart.",
-  "scorePaceChart": "Best lap by session",
-  "scorePaceChartHeader": "Best lap",
-  "scorePaceAllTimeBest": "All-time best",
-  "scoreLegendSession": "Session",
-  "scoreLegendAllTimeBest": "All-time best",
-  "scorePaceReferenceLine": "Previous best {time}",
-  "@scorePaceReferenceLine": {
-    "placeholders": {
-      "time": { "type": "String", "example": "1:40.88" }
-    }
-  },
-  "scorePaceFirstVisit": "Your first session at this layout. Come back for another and the trend starts here.",
+  "scorePaceChart": "Best lap by day",
   "scoreSignedSeconds": "{delta}s",
   "@scoreSignedSeconds": {
     "placeholders": {
       "delta": { "type": "String", "example": "+0.35" }
     }
   },
-  "scoreLeastConsistentRow": "Sector {number}",
-  "@scoreLeastConsistentRow": {
-    "placeholders": {
-      "number": { "type": "int", "example": "3" }
-    }
-  },
-  "scoreLeastConsistentSpread": "±{spread}s",
-  "@scoreLeastConsistentSpread": {
-    "placeholders": {
-      "spread": { "type": "String", "example": "0.42" }
-    }
-  },
-  "scoreLeastConsistentRange": "{best} to {worst}",
-  "@scoreLeastConsistentRange": {
-    "placeholders": {
-      "best": { "type": "String", "example": "21.40" },
-      "worst": { "type": "String", "example": "22.36" }
-    }
-  },
-  "scoreLeastConsistentNoSplits": "No splits or corners recorded for this layout.",
-  "scoreLeastConsistentTooFew": "Needs a few clean laps with sector times.",
-  "scoreGgAccel": "Accelerating",
-  "scoreGgBrake": "Braking",
+  "scoreGgAccel": "Accelerate",
+  "scoreGgBrake": "Brake",
   "scoreGgLeft": "Left",
   "scoreGgRight": "Right",
   "scoreGgDiagramLabel": "Grip used in each direction, peak {g}g",
@@ -1202,9 +1180,7 @@
   },
   "scoreGgDiagramLabelNoPeak": "Grip used in each direction",
   "scoreControlGrip": "Grip used",
-  "scoreControlGripBody": "How close your weaker directions come to your strongest. Braking or accelerating mid-turn raises it.",
   "scoreControlSmoothness": "Smoothness",
-  "scoreControlSmoothnessBody": "How gradually you braked, turned and accelerated. Sudden inputs lower it.",
   "scoreDrilldownOpen": "{score}, {value}. Open details",
   "@scoreDrilldownOpen": {
     "placeholders": {

@@ -308,9 +308,7 @@ class _ScoreBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final double? v = value;
-    const BorderRadius corners = BorderRadius.all(
-      Radius.circular(AppRadii.xs),
-    );
+    const BorderRadius corners = BorderRadius.all(Radius.circular(AppRadii.xs));
     return ClipRRect(
       borderRadius: corners,
       child: SizedBox(
