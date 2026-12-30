@@ -13,11 +13,15 @@ class RlChoiceRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.subtitle,
+    this.leading,
     super.key,
   });
 
   final String label;
   final String? subtitle;
+
+  /// A picture of the option, for choices easier to recognise than to name.
+  final Widget? leading;
   final bool selected;
   final VoidCallback onTap;
 
@@ -29,6 +33,7 @@ class RlChoiceRow extends StatelessWidget {
       // The current choice is named in the accent, not only ticked.
       labelColor: selected ? palette.accent : null,
       subtitle: subtitle,
+      leading: leading,
       onTap: onTap,
       showChevron: false,
       trailing: selected

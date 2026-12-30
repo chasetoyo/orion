@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_spacing.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/measurements.dart';
@@ -11,6 +12,7 @@ import 'package:orion/features/shell/shell_tab.dart';
 import 'package:orion/features/tracks/presentation/track_detail_screen.dart';
 import 'package:orion/features/tracks/presentation/track_map_screen.dart';
 import 'package:orion/features/tracks/presentation/tracks_screen.dart';
+import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/features/tracks/presentation/widgets/track_map_overlay.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -20,6 +22,9 @@ import 'package:orion/services/links/link_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
 import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/maps/map_tile_source.dart';
+import 'package:orion/widgets/rl_app_bar.dart';
+import 'package:orion/widgets/rl_button.dart';
+import 'package:orion/widgets/rl_choice_row.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_icon_button.dart';
 import 'package:orion/widgets/rl_map.dart';
@@ -140,6 +145,43 @@ void main() {
     expect(_container(tester).read(selectedTrackConfigIdProvider), isNull);
   });
 
+  testWidgets('the layout picker draws each layout beside its name', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(tiles: FakeMapTileSource()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Summit Point'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Layout'));
+    await tester.tap(find.text('Layout'));
+    await tester.pumpAndSettle();
+
+    for (final String name in <String>['Default', 'Short']) {
+      final Finder mark = find.descendant(
+        of: find.widgetWithText(RlChoiceRow, name),
+        matching: find.byType(TrackLayoutMark),
+      );
+      expect(tester.widget<TrackLayoutMark>(mark).config?.id, 'summit-$name');
+    }
+  });
+
+  testWidgets('the map keeps clear of the title and the button', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(tiles: FakeMapTileSource()));
+    await _openMap(tester);
+
+    final Rect map = tester.getRect(find.byType(RlMap));
+    expect(
+      map.top - tester.getRect(find.byType(RlAppBar)).bottom,
+      AppSpacing.lg,
+    );
+    expect(
+      tester.getRect(find.byType(RlButton)).top - map.bottom,
+      AppSpacing.lg,
+    );
+  });
+
   testWidgets('the map draws the layout over the tiles it asked for', (
     WidgetTester tester,
   ) async {
@@ -226,7 +268,9 @@ void main() {
     await tester.pumpWidget(_host(tiles: tiles));
     await _openMap(tester);
 
-    await tester.tap(find.text('Back'));
+    // The header's is the only way back; the bottom bar holds one decision.
+    expect(find.text('Back'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
 
     // Back to the layouts, so another one can be looked at.

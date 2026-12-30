@@ -81,6 +81,7 @@ class RlListRow extends StatelessWidget {
     required this.label,
     this.icon,
     this.glyph,
+    this.leading,
     this.subtitle,
     this.value,
     this.trailing,
@@ -104,6 +105,9 @@ class RlListRow extends StatelessWidget {
 
   /// A drawn leading mark; preferred over [icon].
   final RlGlyphs? glyph;
+
+  /// A leading picture of what the row names; preferred over [glyph].
+  final Widget? leading;
 
   /// Whether a tappable row with no [trailing] ends in a chevron. Off for a
   /// row that acts in place — "Sign out" — rather than leading somewhere.
@@ -141,7 +145,10 @@ class RlListRow extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          if (glyph != null) ...<Widget>[
+          if (leading != null) ...<Widget>[
+            leading!,
+            const SizedBox(width: AppSpacing.md),
+          ] else if (glyph != null) ...<Widget>[
             RlGlyph(glyph!, color: tone ?? palette.inkMuted),
             const SizedBox(width: AppSpacing.md),
           ] else if (icon != null) ...<Widget>[
