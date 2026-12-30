@@ -1250,8 +1250,21 @@
   "sessionSavedAutoEnded": "Ended when you left the track.",
   "sessionSavedBestLap": "best lap",
   "sessionSavedUploading": "Uploading…",
+  "sessionSavedUploadingPercent": "Uploading {percent}%",
+  "@sessionSavedUploadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionSavedUploadFinishing": "Finishing upload…",
+  "sessionSavedUploadingBody": "You can leave this screen. If you close Orion, it uploads next time you open it.",
   "sessionSavedUploaded": "Uploaded",
+  "sessionSavedSyncingBody": "Loading your summary…",
+  "sessionSavedSyncWaitingBody": "Your summary opens here when you have a better connection.",
   "sessionSavedWaiting": "Uploads when you have signal",
+  "sessionSavedWaitingBody": "You can leave this screen. Orion keeps trying while it's open, and when you next open it.",
   "sessionSavedViewSummary": "View summary",
 
   "trackLockedFailure": "Sessions have been recorded on this layout, so it can't be changed. Copy it and edit the copy instead.",

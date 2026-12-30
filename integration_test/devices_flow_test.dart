@@ -444,6 +444,7 @@ class _DevicesBackend extends ScriptedHttpService {
     bool authenticated = true,
     Duration? timeout,
     String? contentType,
+    SendProgress? onSendProgress,
   }) {
     if (path == ApiEndpoints.devices) {
       created.add(body);

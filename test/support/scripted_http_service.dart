@@ -87,8 +87,10 @@ class ScriptedHttpService implements HttpService {
     bool authenticated = true,
     Duration? timeout,
     String? contentType,
+    SendProgress? onSendProgress,
   }) async {
     timeouts.add(timeout);
+    onSendProgress?.call(1, 2);
     return _next<T>('POST', path, body, query, decode);
   }
 

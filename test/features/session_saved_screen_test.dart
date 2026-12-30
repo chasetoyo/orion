@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/core/units/lap_time.dart';
+import 'package:orion/features/lap_timer/application/recording_upload_controller.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/session_saved_screen.dart';
 import 'package:orion/features/shell/application/upload_scheduler.dart';
@@ -17,7 +18,9 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
+import 'package:orion/widgets/rl_activity_dots.dart';
 import 'package:orion/widgets/rl_button.dart';
+import 'package:orion/widgets/rl_progress_bar.dart';
 
 import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
@@ -60,6 +63,13 @@ class _HeldScheduler extends UploadScheduler {
 
   @override
   Future<void> uploadNow() => attempt;
+}
+
+/// Long enough for a rebuild. The dots never settle while an upload runs.
+Future<void> settle(WidgetTester tester) async {
+  for (int i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 void main() {
@@ -116,8 +126,16 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
   }
+
+  void sent(WidgetTester tester, int percent) =>
+      ProviderScope.containerOf(
+        tester.element(find.byType(SessionSavedScreen)),
+      ).read(uploadProgressProvider.notifier).state = (
+        recordingId: _id,
+        percent: percent,
+      );
 
   bool canViewSummary(WidgetTester tester) =>
       tester
@@ -140,12 +158,53 @@ void main() {
     expect(canViewSummary(tester), isFalse);
   });
 
+  testWidgets('shows how much is sent, then that the server is storing it', (
+    WidgetTester tester,
+  ) async {
+    await pump(tester);
+    expect(find.textContaining('You can leave this screen.'), findsOneWidget);
+
+    sent(tester, 45);
+    await settle(tester);
+    expect(find.text('Uploading 45%'), findsOneWidget);
+    expect(find.byType(RlProgressBar), findsOneWidget);
+    expect(find.byType(RlActivityDots), findsNothing);
+
+    sent(tester, 100);
+    await settle(tester);
+    expect(find.text('Finishing upload…'), findsOneWidget);
+    expect(find.byType(RlProgressBar), findsNothing);
+    expect(find.byType(RlActivityDots), findsOneWidget);
+  });
+
+  testWidgets('says what an uploaded session is still waiting for', (
+    WidgetTester tester,
+  ) async {
+    await pump(tester);
+    await recordings.setUploadState(
+      _id,
+      RecordingUploadState.uploaded,
+      remoteSessionId: 'server-1',
+    );
+    await settle(tester);
+    expect(find.text('Loading your summary…'), findsOneWidget);
+
+    attempt.complete();
+    await settle(tester);
+    expect(find.text('Uploaded'), findsOneWidget);
+    expect(
+      find.text('Your summary opens here when you have a better connection.'),
+      findsOneWidget,
+    );
+    expect(find.byType(RlActivityDots), findsNothing);
+  });
+
   testWidgets('says it is waiting once the attempt gave up', (
     WidgetTester tester,
   ) async {
     await pump(tester);
     attempt.complete();
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Uploads when you have signal'), findsOneWidget);
     expect(canViewSummary(tester), isFalse);
@@ -165,9 +224,9 @@ void main() {
       RecordingUploadState.uploaded,
       remoteSessionId: 'server-1',
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
     await recordings.deleteRecording(_id);
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Uploaded'), findsOneWidget);
     expect(find.text('23:58'), findsOneWidget);
@@ -183,7 +242,7 @@ void main() {
       RecordingUploadState.uploaded,
       remoteSessionId: 'server-1',
     );
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text('Uploaded'), findsOneWidget);
     expect(canViewSummary(tester), isFalse);
@@ -194,7 +253,7 @@ void main() {
   ) async {
     await pump(tester);
     await recordings.setUploadState(_id, RecordingUploadState.failed);
-    await tester.pumpAndSettle();
+    await settle(tester);
 
     expect(find.text("This session couldn't be uploaded."), findsOneWidget);
   });

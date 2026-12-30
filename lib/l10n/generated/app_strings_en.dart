@@ -2798,10 +2798,33 @@ class AppStringsEn extends AppStrings {
   String get sessionSavedUploading => 'Uploading…';
 
   @override
+  String sessionSavedUploadingPercent(int percent) {
+    return 'Uploading $percent%';
+  }
+
+  @override
+  String get sessionSavedUploadFinishing => 'Finishing upload…';
+
+  @override
+  String get sessionSavedUploadingBody =>
+      'You can leave this screen. If you close Orion, it uploads next time you open it.';
+
+  @override
   String get sessionSavedUploaded => 'Uploaded';
 
   @override
+  String get sessionSavedSyncingBody => 'Loading your summary…';
+
+  @override
+  String get sessionSavedSyncWaitingBody =>
+      'Your summary opens here when you have a better connection.';
+
+  @override
   String get sessionSavedWaiting => 'Uploads when you have signal';
+
+  @override
+  String get sessionSavedWaitingBody =>
+      'You can leave this screen. Orion keeps trying while it\'s open, and when you next open it.';
 
   @override
   String get sessionSavedViewSummary => 'View summary';

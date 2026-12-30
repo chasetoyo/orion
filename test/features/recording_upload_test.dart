@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/features/lap_timer/application/recording_upload_controller.dart';
+import 'package:orion/features/tracks/application/driving_line_backfill_controller.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/backfill_request.dart';
 import 'package:orion/services/api/sessions_api.dart';
@@ -46,6 +49,15 @@ Map<String, Object?> sessionJson({String id = 'server-session-1'}) {
   };
 }
 
+/// A driving line whose request never comes back.
+class _StuckDrawing extends DrivingLineBackfillController {
+  @override
+  Future<bool> backfillFor({
+    required RecordedSession recording,
+    required List<RecordedSample> samples,
+  }) => Completer<bool>().future;
+}
+
 void main() {
   late AppDatabase database;
   late RecordingStore store;
@@ -56,7 +68,10 @@ void main() {
     addTearDown(database.close);
   });
 
-  ProviderContainer containerWith(ScriptedHttpService http) {
+  ProviderContainer containerWith(
+    ScriptedHttpService http, {
+    List<Override> overrides = const <Override>[],
+  }) {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         recordingStoreProvider.overrideWithValue(store),
@@ -64,6 +79,7 @@ void main() {
         // layout is still waiting for its first driving line.
         trackStoreProvider.overrideWithValue(FakeTrackStore()),
         httpServiceProvider.overrideWithValue(http),
+        ...overrides,
       ],
     );
     addTearDown(container.dispose);
@@ -776,6 +792,36 @@ void main() {
         expect(http.paths, hasLength(1));
       },
     );
+
+    test('is uploaded once accepted, not once the layout is drawn', () async {
+      await seedFinishedRecording();
+      final ProviderContainer container = containerWith(
+        ScriptedHttpService(<Object?>[sessionJson()]),
+        overrides: <Override>[
+          drivingLineBackfillControllerProvider.overrideWith(_StuckDrawing.new),
+        ],
+      );
+      final List<UploadProgress?> progress = <UploadProgress?>[];
+      container.listen<UploadProgress?>(
+        uploadProgressProvider,
+        (UploadProgress? _, UploadProgress? next) => progress.add(next),
+      );
+
+      expect(
+        await container
+            .read(recordingUploadControllerProvider.notifier)
+            .uploadPending(),
+        1,
+      );
+      expect(
+        (await store.recordingById('rec-1'))!.uploadState,
+        RecordingUploadState.uploaded,
+      );
+      expect(progress, <UploadProgress?>[
+        (recordingId: 'rec-1', percent: 50),
+        null,
+      ]);
+    });
 
     test('an explicit retry can rescue a parked recording', () async {
       await seedFinishedRecording();

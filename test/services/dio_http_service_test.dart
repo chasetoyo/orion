@@ -30,6 +30,7 @@ class _ScriptedAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     received.add(options);
+    await requestStream?.drain<void>();
     if (error != null) throw error!;
     return responses.removeAt(0);
   }
@@ -103,6 +104,29 @@ void main() {
       );
 
       expect(result.valueOrNull, 'abc');
+    });
+
+    test('reports how much of a posted body has been sent', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[_json(<String, Object?>{}, 200)]),
+        _StubTokenProvider(<String?>['t0']),
+      );
+      final List<int> sent = <int>[];
+      int? size;
+
+      await http.post<void>(
+        '/api/v1/sessions/backfill',
+        body: <String, Object?>{'samples': 'x' * 10000},
+        decode: Decode.nothing,
+        onSendProgress: (int bytes, int total) {
+          sent.add(bytes);
+          size = total;
+        },
+      );
+
+      expect(sent.length, greaterThan(1));
+      expect(sent.first, lessThan(size!));
+      expect(sent.last, size);
     });
 
     test('attaches the bearer token to authenticated requests', () async {

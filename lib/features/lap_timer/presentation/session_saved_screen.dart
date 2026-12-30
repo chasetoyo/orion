@@ -11,10 +11,13 @@ import '../../../core/units/lap_time.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/recorded_session.dart';
+import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
+import '../../../widgets/rl_progress_bar.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../sessions/application/session_sync_controller.dart';
 import '../../sessions/application/sessions_providers.dart';
 import '../../sessions/presentation/session_summary_screen.dart';
 import '../../shell/application/upload_scheduler.dart';
@@ -106,6 +109,9 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
     final bool uploading =
         _attempting || ref.watch(recordingUploadControllerProvider);
 
+    final UploadProgress? progress = ref.watch(uploadProgressProvider);
+    final bool syncing = ref.watch(sessionSyncControllerProvider).isSyncing;
+
     // Enabled by the session arriving, not by the upload finishing: until the
     // sync after it lands, the summary would open on "not found".
     final String? sessionId = recording?.remoteSessionId;
@@ -153,6 +159,11 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
                   _UploadStatus(
                     state: recording?.uploadState,
                     uploading: uploading,
+                    percent: progress?.recordingId == widget.recordingId
+                        ? progress?.percent
+                        : null,
+                    syncing: _attempting || syncing,
+                    ready: canView,
                   ),
                 ],
               ),
@@ -341,30 +352,55 @@ class _Figure extends StatelessWidget {
   }
 }
 
-/// Where the upload has got to, in one line.
+/// Where the upload has got to, and whether the driver has to wait for it.
 class _UploadStatus extends StatelessWidget {
-  const _UploadStatus({required this.state, required this.uploading});
+  const _UploadStatus({
+    required this.state,
+    required this.uploading,
+    required this.percent,
+    required this.syncing,
+    required this.ready,
+  });
 
   final RecordingUploadState? state;
 
   /// An attempt is running, whether or not it has reached this recording yet.
   final bool uploading;
 
+  /// How much has been sent, or null while nothing is.
+  final int? percent;
+
+  /// The uploaded session is on its way back down.
+  final bool syncing;
+
+  /// The summary can be opened.
+  final bool ready;
+
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
+    final int? sent = percent;
+    final bool sending = sent != null && sent < 100;
     final (
       RlGlyphs glyph,
       Color tint,
       Color ink,
       String label,
+      String? body,
+      bool busy,
     ) = switch (state) {
       RecordingUploadState.uploaded => (
         RlGlyphs.check,
         palette.linkUp,
         palette.linkUp,
         strings.sessionSavedUploaded,
+        ready
+            ? null
+            : syncing
+            ? strings.sessionSavedSyncingBody
+            : strings.sessionSavedSyncWaitingBody,
+        !ready && syncing,
       ),
       // Retry and discard live on its card in Sessions.
       RecordingUploadState.failed => (
@@ -372,18 +408,28 @@ class _UploadStatus extends StatelessWidget {
         palette.destructive,
         palette.destructive,
         strings.sessionsPendingSheetFailedBody,
+        null,
+        false,
       ),
       RecordingUploadState.pending when !uploading => (
         RlGlyphs.cloudOff,
         palette.linkPending,
         palette.linkPending,
         strings.sessionSavedWaiting,
+        strings.sessionSavedWaitingBody,
+        false,
       ),
       _ => (
         RlGlyphs.cloud,
         palette.inkMuted,
         palette.ink,
-        strings.sessionSavedUploading,
+        sending
+            ? strings.sessionSavedUploadingPercent(sent)
+            : sent == null
+            ? strings.sessionSavedUploading
+            : strings.sessionSavedUploadFinishing,
+        strings.sessionSavedUploadingBody,
+        true,
       ),
     };
 
@@ -407,18 +453,45 @@ class _UploadStatus extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  label,
-                  style: context.typography.titleMedium?.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: ink,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Semantics(
+                    liveRegion: true,
+                    // Without the number, or a screen reader says every one.
+                    label: sending ? strings.sessionSavedUploading : label,
+                    excludeSemantics: true,
+                    child: Text(
+                      label,
+                      style: context.typography.titleMedium?.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                      ),
+                    ),
                   ),
-                ),
+                  if (sending) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    RlProgressBar(value: sent / 100),
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
+                  if (body != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      body,
+                      style: context.typography.bodySmall?.copyWith(
+                        fontSize: 13,
+                        color: palette.inkMuted,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
+            if (busy && !sending) ...<Widget>[
+              const SizedBox(width: AppSpacing.md),
+              const RlActivityDots(),
+            ],
           ],
         ),
       ),

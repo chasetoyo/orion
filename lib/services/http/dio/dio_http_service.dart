@@ -107,6 +107,7 @@ class DioHttpService implements HttpService {
     bool authenticated = true,
     Duration? timeout,
     String? contentType,
+    SendProgress? onSendProgress,
   }) {
     return _send<T>(
       method: 'POST',
@@ -117,6 +118,7 @@ class DioHttpService implements HttpService {
       authenticated: authenticated,
       timeout: timeout,
       contentType: contentType,
+      onSendProgress: onSendProgress,
     );
   }
 
@@ -173,12 +175,14 @@ class DioHttpService implements HttpService {
     Duration? timeout,
     String? contentType,
     ResponseType? responseType,
+    SendProgress? onSendProgress,
   }) async {
     try {
       final Response<Object?> response = await _dio.request<Object?>(
         path,
         data: body,
         queryParameters: _pruneNulls(query),
+        onSendProgress: onSendProgress,
         options: Options(
           method: method,
           // Null keeps the client's JSON default. A raw CSV body needs its own.
