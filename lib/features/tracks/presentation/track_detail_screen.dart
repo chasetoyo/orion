@@ -108,6 +108,10 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
   /// top of the second: a list that ends flush with the bar looks finished.
   static const double _belowMap = 344;
 
+  /// The outline beside each name in the layout picker.
+  static const double _previewWidth = 64;
+  static const double _previewHeight = 44;
+
   /// Which layout is showing. Starts on the one the timer has selected, if it
   /// is on this track, else the track's default.
   String? _configId;
@@ -123,6 +127,7 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
 
   Future<void> _pickLayout(StoredTrack track) async {
     final AppStrings strings = context.strings;
+    final AppPalette palette = context.palette;
     final StoredTrackConfig? current = _viewed(track);
     final String? picked = await showRlSheet<String>(
       context: context,
@@ -132,6 +137,14 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
           for (final StoredTrackConfig config in track.configs)
             RlChoiceRow(
               label: config.name,
+              leading: TrackLayoutMark(
+                config: config,
+                size: _previewWidth,
+                height: _previewHeight,
+                strokeWidth: 2,
+                padding: AppSpacing.xs,
+                color: config.id == current?.id ? palette.accent : palette.ink,
+              ),
               selected: config.id == current?.id,
               onTap: () => Navigator.of(sheet).pop(config.id),
             ),

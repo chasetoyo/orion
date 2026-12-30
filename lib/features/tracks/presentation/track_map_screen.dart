@@ -33,7 +33,8 @@ import 'widgets/track_map_overlay.dart';
 /// before a driver drives somewhere.
 ///
 /// So the layout row leads here rather than selecting outright, and the choice
-/// is made against the map: take this one, or go back and look at another.
+/// is made against the map: take this one, or go back and look at another. The
+/// header's back button is the only one.
 class TrackMapScreen extends ConsumerStatefulWidget {
   const TrackMapScreen({
     required this.trackId,
@@ -127,12 +128,27 @@ class _TrackMapScreenState extends ConsumerState<TrackMapScreen> {
               title: strings.trackMapEmptyTitle,
               message: strings.trackMapEmptyBody,
             )
-          : _Map(
-              outline: _outline,
-              startLine: _startLine,
-              finishLine: _finishLine,
-              splitLines: _splitLines,
-              bounds: bounds,
+          // A card, like the track wizard's map. Run edge to edge, its cut-off
+          // streets butt against the title and the button and read as clipped.
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.gutter,
+                AppSpacing.lg,
+                AppSpacing.gutter,
+                AppSpacing.xs,
+              ),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(AppRadii.xxl),
+                ),
+                child: _Map(
+                  outline: _outline,
+                  startLine: _startLine,
+                  finishLine: _finishLine,
+                  splitLines: _splitLines,
+                  bounds: bounds,
+                ),
+              ),
             ),
       bottomBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -210,54 +226,48 @@ class _NotDrivenYet extends StatelessWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        border: Border(top: BorderSide(color: palette.hairline)),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.md,
+        AppSpacing.page,
+        0,
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.gutter,
-          AppSpacing.md,
-          AppSpacing.gutter,
-          AppSpacing.md,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(Icons.schedule_rounded, size: 14, color: palette.inkMuted),
-                const SizedBox(width: AppSpacing.xs),
-                Text(
-                  strings.trackMapNotDriven.toUpperCase(),
-                  style: context.typography.labelSmall,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _LegendLine(
-              kind: TimingLineKind.start,
-              label: strings.trackMapLegendStart,
-            ),
-            _LegendLine(
-              kind: TimingLineKind.finish,
-              label: strings.trackMapLegendFinish,
-            ),
-            if (splitCount > 0)
-              _LegendLine(
-                kind: TimingLineKind.split,
-                label: strings.trackMapLegendSector,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.schedule_rounded, size: 14, color: palette.inkMuted),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                strings.trackMapNotDriven.toUpperCase(),
+                style: context.typography.labelSmall,
               ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              strings.trackMapOutlinePending,
-              style: context.typography.bodySmall?.copyWith(
-                color: palette.inkFaint,
-              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _LegendLine(
+            kind: TimingLineKind.start,
+            label: strings.trackMapLegendStart,
+          ),
+          _LegendLine(
+            kind: TimingLineKind.finish,
+            label: strings.trackMapLegendFinish,
+          ),
+          if (splitCount > 0)
+            _LegendLine(
+              kind: TimingLineKind.split,
+              label: strings.trackMapLegendSector,
             ),
-          ],
-        ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            strings.trackMapOutlinePending,
+            style: context.typography.bodySmall?.copyWith(
+              color: palette.inkFaint,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -288,7 +298,7 @@ class _LegendLine extends StatelessWidget {
                 marks: TimingLinePainter(
                   accent: palette.accent,
                   muted: palette.inkMuted,
-                  halo: palette.surface,
+                  halo: palette.canvas,
                   onAccent: palette.onAccent,
                   numberStyle: context.typography.labelSmall!,
                 ),
@@ -347,51 +357,29 @@ class _Actions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final bool isSelected =
         ref.watch(selectedTrackConfigIdProvider) == configId;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.canvas,
-        border: Border(top: BorderSide(color: palette.hairline)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.gutter,
-            AppSpacing.md,
-            AppSpacing.gutter,
-            AppSpacing.md,
-          ),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: RlButton(
-                  label: strings.actionBack,
-                  variant: RlButtonVariant.secondary,
-                  onPressed: Navigator.of(context).maybePop,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: isSelected
-                    ? RlButton(
-                        label: strings.trackMapDeselect,
-                        variant: RlButtonVariant.secondary,
-                        onPressed: () => ref
-                            .read(selectedTrackConfigIdProvider.notifier)
-                            .clear(),
-                      )
-                    : RlButton(
-                        label: strings.trackMapSelect,
-                        onPressed: () => _select(context, ref),
-                      ),
-              ),
-            ],
-          ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.gutter,
+          AppSpacing.md,
+          AppSpacing.gutter,
+          AppSpacing.md,
         ),
+        child: isSelected
+            ? RlButton(
+                label: strings.trackMapDeselect,
+                variant: RlButtonVariant.secondary,
+                onPressed: () =>
+                    ref.read(selectedTrackConfigIdProvider.notifier).clear(),
+              )
+            : RlButton(
+                label: strings.trackMapSelect,
+                onPressed: () => _select(context, ref),
+              ),
       ),
     );
   }
