@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -87,6 +89,13 @@ class RoadTileImage extends ImageProvider<RoadTileImage> {
   /// The deepest level OpenFreeMap makes. Past it, one tile is cut up smaller.
   static const int _deepestData = 14;
 
+  static const List<Duration> _retries = <Duration>[
+    Duration(seconds: 1),
+    Duration(seconds: 3),
+    Duration(seconds: 10),
+    Duration(seconds: 30),
+  ];
+
   /// Three pixels to a point, the sharpest screen a phone has.
   static const double _pixels = 768;
 
@@ -103,6 +112,21 @@ class RoadTileImage extends ImageProvider<RoadTileImage> {
     ImageDecoderCallback decode,
   ) => OneFrameImageStreamCompleter(_paint());
 
+  /// Asks again when a download fails. A square on screen is only asked for
+  /// once, so on a parked phone one dropped request would leave a hole.
+  Future<VectorTile> _data(MapTile tile) async {
+    for (final Duration wait in _retries) {
+      try {
+        return await client.tile(tile);
+      } on IOException catch (_) {
+        await Future<void>.delayed(wait);
+      } on TimeoutException catch (_) {
+        await Future<void>.delayed(wait);
+      }
+    }
+    return client.tile(tile);
+  }
+
   Future<ImageInfo> _paint() async {
     try {
       // One level up: these tiles carry the detail of a square twice the size
@@ -110,7 +134,7 @@ class RoadTileImage extends ImageProvider<RoadTileImage> {
       // for roads too fine to see.
       final int zoom = math.max(0, math.min(tile.zoom - 1, _deepestData));
       final int split = 1 << (tile.zoom - zoom);
-      final VectorTile data = await client.tile(
+      final VectorTile data = await _data(
         MapTile(zoom: zoom, x: tile.x ~/ split, y: tile.y ~/ split),
       );
 

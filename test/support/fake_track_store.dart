@@ -149,6 +149,12 @@ class FakeLocationService implements LocationService {
   @override
   Future<GeoPoint?> current() async => state.isGranted ? position : null;
 
+  /// What the phone remembers, before [position] has been found.
+  GeoPoint? remembered;
+
+  @override
+  Future<GeoPoint?> lastKnown() async => state.isGranted ? remembered : null;
+
   @override
   Stream<PositionFix> watch() => _fixes ?? const Stream<PositionFix>.empty();
 

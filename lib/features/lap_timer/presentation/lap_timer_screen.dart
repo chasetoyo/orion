@@ -185,13 +185,61 @@ class _FreeDriveMap extends ConsumerWidget {
         ) ??
         ref.watch(currentPositionProvider).valueOrNull;
 
-    return RoadMap(
-      position: here,
-      focus: _focus,
-      creditsInset: EdgeInsets.only(
-        left: AppSpacing.md,
-        right: AppSpacing.md,
-        bottom: _Footer.heightOf(context),
+    final GeoPoint? lastKnown = ref
+        .watch(lastKnownPositionProvider)
+        .valueOrNull;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        RoadMap(
+          position: here ?? lastKnown,
+          isLastKnown: here == null,
+          focus: _focus,
+          creditsInset: EdgeInsets.only(
+            left: AppSpacing.md,
+            right: AppSpacing.md,
+            bottom: _Footer.heightOf(context),
+          ),
+        ),
+        const Align(alignment: Alignment.topCenter, child: _TitleBackdrop()),
+      ],
+    );
+  }
+}
+
+/// Clears the roads from behind the status bar and the title, and lets them
+/// back in under the chooser.
+class _TitleBackdrop extends StatelessWidget {
+  const _TitleBackdrop();
+
+  /// The title's row, which stays covered, and the chooser's, where it fades.
+  static const double _title = 72;
+  static const double _fade = 72;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color land = context.palette.mapLand;
+    final double covered = MediaQuery.paddingOf(context).top + _title;
+    final double height = covered + _fade;
+    return IgnorePointer(
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                land.withValues(alpha: 0.94),
+                land.withValues(alpha: 0.86),
+                land.withValues(alpha: 0),
+              ],
+              stops: <double>[0, covered / height, 1],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -363,7 +363,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
-    timerNeutral: AppColors.timerNeutral,
+    timerNeutral: AppColors.paper200,
     timerBestInk: AppColors.timerBestInk,
     onTimer: AppColors.white,
     destructive: AppColors.deltaSlower,

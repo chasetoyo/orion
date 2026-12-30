@@ -31,6 +31,16 @@ final FutureProvider<GeoPoint?> currentPositionProvider =
       return ref.watch(locationServiceProvider).current();
     }, name: 'currentPosition');
 
+/// Where the phone last was, or null, for a map to open on while
+/// [currentPositionProvider] is still waiting.
+///
+/// Follows the permission, so a driver who has just allowed it gets a map.
+final FutureProvider<GeoPoint?> lastKnownPositionProvider =
+    FutureProvider<GeoPoint?>((Ref ref) {
+      ref.watch(locationAvailabilityProvider);
+      return ref.watch(locationServiceProvider).lastKnown();
+    }, name: 'lastKnownPosition');
+
 /// The permission state, for the screens that need to explain themselves.
 ///
 /// Re-read on every resume, because the grant usually happens somewhere we

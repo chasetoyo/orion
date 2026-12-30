@@ -458,6 +458,9 @@ class SessionRecorder extends Notifier<LapTimerState> {
         recordingId: id,
         sessionStartedAt: startedAt,
         currentLapStartedAt: startedAt,
+        // For the map to open on, before the session's own first fix.
+        position: isPrepared ? state.position : null,
+        speed: isPrepared ? state.speed : null,
         gpsLink: isPrepared ? state.gpsLink : GpsLinkState.acquiring,
         obdLink: isPrepared ? state.obdLink : ObdLinkState.off,
       ),
@@ -577,7 +580,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     if (state.phase == LapTimerPhase.preparing) {
       // An old cached position says nothing about GPS now.
       if (_preparedAt!.difference(fix.timestamp) <= recentFixAge) {
-        _set(_withLiveGps(state));
+        _set(_placedAt(fix, _withLiveGps(state)));
       }
       return;
     }
@@ -600,8 +603,10 @@ class SessionRecorder extends Notifier<LapTimerState> {
         );
       }
       // Not recorded, but the driver is no longer waiting for GPS.
+      // Its place is still where the car is, and a parked phone may send no
+      // other for a while.
       if (sessionStart.difference(fix.timestamp) <= recentFixAge) {
-        _set(_withLiveGps(state));
+        _set(_placedAt(fix, _withLiveGps(state)));
       }
       return;
     }
@@ -634,10 +639,8 @@ class SessionRecorder extends Notifier<LapTimerState> {
     final ({Duration? sessionDelta, Duration? allTimeDelta}) deltas =
         _updateTraces(fix, next);
     if (!_setup!.timesLaps) _trail.add(fix);
-    next = next.copyWith(
+    next = _placedAt(fix, next).copyWith(
       sampleCount: next.sampleCount + 1,
-      position: fix.position,
-      speed: fix.speedMph == null ? null : Speed.fromMph(fix.speedMph!),
       distance: _trail.distance,
       liveDelta: deltas.sessionDelta,
       clearLiveDelta: deltas.sessionDelta == null,
@@ -654,6 +657,12 @@ class SessionRecorder extends Notifier<LapTimerState> {
       await stop();
     }
   }
+
+  static LapTimerState _placedAt(PositionFix fix, LapTimerState current) =>
+      current.copyWith(
+        position: fix.position,
+        speed: fix.speedMph == null ? null : Speed.fromMph(fix.speedMph!),
+      );
 
   LapTimerState _withLiveGps(LapTimerState current) {
     LapTimerState next = current;
