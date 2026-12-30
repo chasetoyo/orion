@@ -184,10 +184,7 @@ class PlaybackDriveView extends StatelessWidget {
   /// A round figure past the hardest either lap pulled, so the rings mean
   /// something.
   double _fullG() {
-    double most = 0;
-    for (final Offset g in <Offset>[...?lap.loads, ...?rival?.lap.loads]) {
-      most = math.max(most, g.distance);
-    }
+    final double most = math.max(lap.peakG, rival?.lap.peakG ?? 0);
     return math.max(1, (most * 4).ceil() / 4);
   }
 
@@ -200,15 +197,11 @@ class PlaybackDriveView extends StatelessWidget {
     final String? otherRevs = rival == null
         ? null
         : _find(rival.lap, PlaybackSignal.rpm)?.id;
-    double most(DriveLap? lap, String? id) => <double?>[
-      ...?lap?.values[id],
-    ].fold(0, (double top, double? v) => math.max(top, v ?? 0));
-
     final double full = math.max(
       1,
       math.max(
-        most(lap, revs ?? speed.id),
-        most(rival?.lap, revs == null ? speed.id : otherRevs),
+        lap.peakOf(revs ?? speed.id),
+        rival?.lap.peakOf(revs == null ? speed.id : otherRevs) ?? 0,
       ),
     );
     final double? rpm = revs == null ? null : lap.valueAt(revs, seconds);

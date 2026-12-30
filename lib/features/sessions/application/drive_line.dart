@@ -3,15 +3,15 @@ import 'dart:ui';
 
 import '../../../core/units/geo_point.dart';
 import 'lap_analysis.dart';
+import 'lap_motion.dart';
 import 'playback_channel.dart';
 
 /// A lap ready to be driven along: its line on flat ground, smooth enough to
 /// sit a camera on, and the G the car was under.
 class DriveLap {
-  const DriveLap._({
+  DriveLap._({
     required this.line,
-    required this.elapsedS,
-    required this.metres,
+    required this.motion,
     required this.values,
     required this.loads,
   });
@@ -19,34 +19,64 @@ class DriveLap {
   /// Null for a lap that went nowhere. [origin] is shared by two laps that are
   /// to be drawn together.
   static DriveLap? from({
-    required List<GeoPoint> positions,
-    required List<double> elapsedS,
-    required List<double> metres,
+    required LapMotion motion,
     required Map<String, List<double?>> values,
     required GeoPoint origin,
   }) {
-    if (positions.length < 2 || metres.last <= 0) return null;
+    if (motion.metres.last <= 0) return null;
     return DriveLap._(
-      line: DriveLine._from(positions, metres, origin),
-      elapsedS: elapsedS,
-      metres: metres,
+      line: DriveLine._from(motion, origin),
+      motion: motion,
       values: values,
       loads: _loadsOf(values),
     );
   }
 
   final DriveLine line;
-  final List<double> elapsedS;
+  final LapMotion motion;
+
+  List<double> get elapsedS => motion.elapsedS;
 
   /// Each sample's distance into the lap.
-  final List<double> metres;
+  List<double> get metres => motion.metres;
   final Map<String, List<double?>> values;
 
   /// The G at each sample, right and forward. Null when the lap has none worth
   /// showing, as some imports do not.
   final List<Offset>? loads;
 
-  double metresAt(double seconds) => _read(metres, seconds);
+  /// [loads] without the points too close together to see, for drawing the
+  /// whole lap on every frame.
+  late final List<Offset> loadTrace = <Offset>[
+    ...?loads?.fold<List<Offset>>(
+      <Offset>[],
+      (List<Offset> kept, Offset g) =>
+          kept.isEmpty || (g - kept.last).distance >= _seenG
+          ? (kept..add(g))
+          : kept,
+    ),
+  ];
+
+  /// The hardest the lap pulled.
+  late final double peakG = <Offset>[
+    ...?loads,
+  ].fold(0, (double top, Offset g) => math.max(top, g.distance));
+
+  final Map<String, double> _peaks = <String, double>{};
+
+  /// A channel's highest reading. Zero when it has none.
+  double peakOf(String? channelId) => channelId == null
+      ? 0
+      : _peaks.putIfAbsent(
+          channelId,
+          () => <double?>[
+            ...?values[channelId],
+          ].fold(0, (double top, double? v) => math.max(top, v ?? 0)),
+        );
+
+  static const double _seenG = 0.05;
+
+  double metresAt(double seconds) => motion.metresAt(seconds);
 
   Offset? loadAt(double seconds) {
     final List<Offset>? loads = this.loads;
@@ -64,11 +94,6 @@ class DriveLap {
     final double? b = of[i + 1];
     if (a == null || b == null) return t < 0.5 ? a ?? b : b ?? a;
     return a + (b - a) * t;
-  }
-
-  double _read(List<double> of, double seconds) {
-    final (int i, double t) = LapAnalysis.bracketFor(elapsedS, seconds);
-    return of[i] + (of[i + 1] - of[i]) * t;
   }
 
   /// Averaged a little, as the braking colours are: a bump is not a load.
@@ -93,34 +118,25 @@ class DriveLine {
     required this.joins,
   });
 
-  factory DriveLine._from(
-    List<GeoPoint> positions,
-    List<double> metres,
-    GeoPoint origin,
-  ) {
+  factory DriveLine._from(LapMotion motion, GeoPoint origin) {
     final double lngScale =
         _metresPerDegree * math.cos(origin.latitude * math.pi / 180);
-    final double length = metres.last;
+    final double length = motion.metres.last;
     final int steps = (length / _stepM).ceil().clamp(2, 6000);
     final List<Offset> points = <Offset>[
       for (int s = 0; s <= steps; s++)
-        if (LapAnalysis.bracketFor(metres, length * s / steps) case (
-          final int i,
-          final double t,
-        ))
-          if (GeoPoint.lerp(positions[i], positions[i + 1], t)
-              case final GeoPoint p)
-            Offset(
-              (p.longitude - origin.longitude) * lngScale,
-              (origin.latitude - p.latitude) * _metresPerDegree,
-            ),
+        if (motion.pointAt(length * s / steps) case final GeoPoint p)
+          Offset(
+            (p.longitude - origin.longitude) * lngScale,
+            (origin.latitude - p.latitude) * _metresPerDegree,
+          ),
     ];
     final bool joins =
         length > _joinM * 4 && (points.first - points.last).distance < _joinM;
     // A phone fixes its place once a second, which is a corner every forty
     // metres of a straight. Rounded off by about that spacing, and by no more
     // than it takes, so a hairpin keeps its shape.
-    final double spacing = length / (positions.length - 1);
+    final double spacing = length / (motion.fixCount - 1);
     final int reach = ((spacing * 0.4).clamp(4, 16) / _stepM).round();
     List<Offset> smooth = points;
     for (int pass = 0; pass < 3; pass++) {

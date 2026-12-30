@@ -8,6 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../application/drive_line.dart';
+import '../../application/lap_analysis.dart';
 
 /// One reading, or both laps' side by side with the unit said once.
 class DrivePair extends StatelessWidget {
@@ -354,23 +355,26 @@ class _GPainter extends CustomPainter {
       ..save()
       ..clipPath(
         Path()..addOval(Rect.fromCircle(center: centre, radius: radius + 2)),
-      );
-    if (lap.loads case final List<Offset> all) {
-      canvas.drawPath(
-        Path()..addPolygon(<Offset>[for (final Offset g in all) at(g)], false),
+      )
+      ..drawPath(
+        Path()..addPolygon(<Offset>[
+          for (final Offset g in lap.loadTrace) at(g),
+        ], false),
         stroke(palette.inkFaint.withValues(alpha: 0.35), 1.2),
       );
-    }
     void trail(DriveLap lap, double seconds, Color color) {
       final List<Offset>? loads = lap.loads;
       final Offset? now = lap.loadAt(seconds);
       if (loads == null || now == null) return;
+      final List<double> times = lap.elapsedS;
       canvas.drawPath(
         Path()..addPolygon(<Offset>[
-          for (int i = 0; i < loads.length; i++)
-            if (lap.elapsedS[i] > seconds - _trailS &&
-                lap.elapsedS[i] <= seconds)
-              at(loads[i]),
+          for (
+            int i = LapAnalysis.bracketFor(times, seconds - _trailS).$1;
+            i < times.length && times[i] <= seconds;
+            i++
+          )
+            if (times[i] > seconds - _trailS) at(loads[i]),
           at(now),
         ], false),
         stroke(color, 1.8),

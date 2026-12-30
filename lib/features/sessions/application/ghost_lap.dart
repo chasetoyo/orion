@@ -5,6 +5,7 @@ import '../../../core/units/geo_point.dart';
 import '../../../services/database/stored_session.dart';
 import 'drive_trace.dart';
 import 'lap_analysis.dart';
+import 'lap_motion.dart';
 import 'playback_channel.dart';
 import 'sessions_providers.dart';
 
@@ -12,10 +13,8 @@ import 'sessions_providers.dart';
 @immutable
 class GhostLap {
   const GhostLap._({
-    required this.positions,
-    required this.elapsedS,
+    required this.motion,
     required this.shares,
-    required this.lengthM,
     required this.durationMs,
     required this.values,
   });
@@ -23,28 +22,14 @@ class GhostLap {
   /// Null when the lap has no line to draw.
   static GhostLap? from(List<StoredSample> samples, {int? durationMs}) {
     if (samples.length < 2) return null;
-    final double startS = samples.first.elapsedS;
-    final List<double> metres = <double>[0];
-    for (int i = 1; i < samples.length; i++) {
-      metres.add(
-        metres.last +
-            haversineBetween(
-              samples[i - 1].position,
-              samples[i].position,
-            ).metres,
-      );
-    }
-    if (metres.last <= 0) return null;
+    final LapMotion motion = LapMotion.of(samples);
+    final double lengthM = motion.metres.last;
+    if (lengthM <= 0) return null;
     final List<Map<String, double>> filled = fillObdForward(samples);
     return GhostLap._(
-      positions: <GeoPoint>[for (final StoredSample s in samples) s.position],
-      elapsedS: <double>[
-        for (final StoredSample s in samples) s.elapsedS - startS,
-      ],
-      lengthM: metres.last,
-      shares: <double>[for (final double m in metres) m / metres.last],
-      durationMs:
-          durationMs ?? ((samples.last.elapsedS - startS) * 1000).round(),
+      motion: motion,
+      shares: <double>[for (final double m in motion.metres) m / lengthM],
+      durationMs: durationMs ?? (motion.elapsedS.last * 1000).round(),
       values: <String, List<double?>>{
         for (final PlaybackChannel c in channelsForLap(samples))
           c.id: seriesFor(c, samples, filled),
@@ -52,16 +37,18 @@ class GhostLap {
     );
   }
 
-  final List<GeoPoint> positions;
+  final LapMotion motion;
+
+  List<GeoPoint> get positions => motion.positions;
 
   /// Seconds since the lap began, one per position.
-  final List<double> elapsedS;
+  List<double> get elapsedS => motion.elapsedS;
 
   /// How much of the lap's distance each position is at, 0 to 1.
   final List<double> shares;
 
   /// How far the lap was driven.
-  final double lengthM;
+  double get lengthM => motion.metres.last;
 
   final int durationMs;
 
