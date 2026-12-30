@@ -12,11 +12,11 @@ import '../../../services/database/stored_session.dart';
 class ScoreFacts {
   const ScoreFacts._({
     required this.racingLaps,
+    required this.chartedLaps,
     required this.meanMs,
     required this.spreadMs,
     required this.slopeMsPerLap,
     required this.interceptMs,
-    required this.endChangeFraction,
   });
 
   factory ScoreFacts.of(List<StoredLap> laps) {
@@ -24,14 +24,18 @@ class ScoreFacts {
       for (final StoredLap lap in laps)
         if (!lap.isOutLap && lap.isClosed && lap.quality.isClean) lap,
     ];
+    final List<StoredLap> charted = <StoredLap>[
+      for (final StoredLap lap in laps)
+        if (lap.isRaced) lap,
+    ];
     if (racing.isEmpty) {
-      return const ScoreFacts._(
-        racingLaps: <StoredLap>[],
+      return ScoreFacts._(
+        racingLaps: const <StoredLap>[],
+        chartedLaps: charted,
         meanMs: null,
         spreadMs: null,
         slopeMsPerLap: null,
         interceptMs: null,
-        endChangeFraction: null,
       );
     }
 
@@ -49,7 +53,6 @@ class ScoreFacts {
 
     double? slope;
     double? intercept;
-    double? endChange;
     if (racing.length >= 3) {
       // Least squares over lap index, so one wild lap moves the line rather
       // than deciding it.
@@ -68,24 +71,57 @@ class ScoreFacts {
       if (denominator != 0) {
         slope = (n * sumXY - sumX * sumY) / denominator;
         intercept = (sumY - slope * sumX) / n;
-        final double first = intercept;
-        final double last = intercept + slope * (n - 1);
-        if (first > 0) endChange = (last - first) / first;
       }
     }
 
     return ScoreFacts._(
       racingLaps: racing,
+      chartedLaps: charted,
       meanMs: mean,
       spreadMs: math.sqrt(variance),
       slopeMsPerLap: slope,
       interceptMs: intercept,
-      endChangeFraction: endChange,
     );
   }
 
   /// The laps the figures are taken over, in lap order.
   final List<StoredLap> racingLaps;
+
+  /// Every lap a graph shows: [racingLaps] and the ones that don't count, such
+  /// as a lap behind traffic. Not the out and in laps.
+  final List<StoredLap> chartedLaps;
+
+  /// The quickest of them. The first one, when two tie.
+  int? get bestLapNumber {
+    StoredLap? best;
+    for (final StoredLap lap in racingLaps) {
+      if (best == null || lap.durationMs! < best.durationMs!) best = lap;
+    }
+    return best?.lapNumber;
+  }
+
+  Set<int> get racingLapNumbers => <int>{
+    for (final StoredLap lap in racingLaps) lap.lapNumber,
+  };
+
+  /// The mean of the first and of the last laps driven, over as many of each
+  /// as there are without counting one twice, three at most. Null with fewer
+  /// than two laps.
+  ({int count, int firstMs, int lastMs})? get ends {
+    final int count = math.min(3, racingLaps.length ~/ 2);
+    if (count == 0) return null;
+    int mean(Iterable<StoredLap> laps) =>
+        (laps
+                    .map((StoredLap l) => l.durationMs!)
+                    .reduce((int a, int b) => a + b) /
+                count)
+            .round();
+    return (
+      count: count,
+      firstMs: mean(racingLaps.take(count)),
+      lastMs: mean(racingLaps.skip(racingLaps.length - count)),
+    );
+  }
 
   /// Mean racing lap.
   final double? meanMs;
@@ -100,10 +136,6 @@ class ScoreFacts {
   /// over the same laps it was fitted to. Null whenever the slope is.
   final double? interceptMs;
 
-  /// The fitted line's last lap against its first, as a fraction: negative
-  /// is faster by the end.
-  final double? endChangeFraction;
-
   /// Whether [score] is the midpoint as the app shows it: no trend that stands
   /// out from the lap-to-lap variation.
   static bool isNoTrend(double score) => (score * 10).round() == 50;
@@ -115,21 +147,5 @@ class ScoreFacts {
     final double? slope = slopeMsPerLap;
     if (score == null || slope == null || isNoTrend(score)) return false;
     return score > 5 ? slope < 0 : slope > 0;
-  }
-
-  /// Whether [durationMs] falls outside one standard deviation of the mean —
-  /// the band the Consistency chart shades. False when there is no spread to
-  /// measure against.
-  bool isOutlier(int durationMs) {
-    final double? mean = meanMs;
-    final double? spread = spreadMs;
-    if (mean == null || spread == null || spread == 0) return false;
-    return (durationMs - mean).abs() > spread;
-  }
-
-  /// How far [best] sits off [reference], as a fraction: 0.013 is 1.3% off.
-  static double? offReference(int? bestMs, int? referenceMs) {
-    if (bestMs == null || referenceMs == null || referenceMs <= 0) return null;
-    return (bestMs - referenceMs) / referenceMs;
   }
 }

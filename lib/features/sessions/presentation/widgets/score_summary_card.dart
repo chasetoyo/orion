@@ -16,7 +16,6 @@ import '../../../../widgets/rl_score_chip.dart';
 import '../../application/score_display.dart';
 import '../../application/score_message.dart';
 import '../score_drilldown_screen.dart';
-import '../score_drilldowns/drilldown_parts.dart';
 
 /// The driver score as the summary's focal card: the overall in a ring, the
 /// verdict beside it, and the four sub-scores underneath, each a way in to its
@@ -250,7 +249,9 @@ class _SubScoreRow extends StatelessWidget {
                         Expanded(
                           child: Text(
                             label,
-                            style: DrilldownText.rowLabel(context),
+                            style: context.typography.titleMedium?.copyWith(
+                              fontSize: 17,
+                            ),
                           ),
                         ),
                         Text(
@@ -266,7 +267,7 @@ class _SubScoreRow extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    DrilldownBar(value: v, thickness: 4, dimmed: lowConfidence),
+                    _ScoreBar(value: v, thickness: 4, dimmed: lowConfidence),
                     if (v == null) ...<Widget>[
                       const SizedBox(height: AppSpacing.sm),
                       Text(
@@ -283,6 +284,57 @@ class _SubScoreRow extends StatelessWidget {
               RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A 0–10 figure as a filled bar, toned the way the score chip tones it.
+class _ScoreBar extends StatelessWidget {
+  const _ScoreBar({
+    required this.value,
+    required this.thickness,
+    this.dimmed = false,
+  });
+
+  final double? value;
+  final double thickness;
+
+  /// Fills in grey instead of the score's tone.
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final double? v = value;
+    const BorderRadius corners = BorderRadius.all(
+      Radius.circular(AppRadii.xs),
+    );
+    return ClipRRect(
+      borderRadius: corners,
+      child: SizedBox(
+        height: thickness,
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(child: ColoredBox(color: palette.hairline)),
+            Positioned.fill(
+              child: FractionallySizedBox(
+                alignment: AlignmentDirectional.centerStart,
+                widthFactor: v == null ? 0 : (v / 10).clamp(0.0, 1.0),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: v == null
+                        ? palette.hairline
+                        : dimmed
+                        ? palette.inkMuted
+                        : RlScoreChip.tone(palette, v),
+                    borderRadius: corners,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

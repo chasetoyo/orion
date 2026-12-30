@@ -3,16 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_scoring.dart';
 import '../../../services/database/stored_session.dart';
-import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_title_bar.dart';
 import '../application/score_display.dart';
 import '../application/score_facts.dart';
-import '../application/score_notes.dart';
 import '../application/sessions_providers.dart';
 import 'score_drilldowns/consistency_drilldown.dart';
 import 'score_drilldowns/control_drilldown.dart';
@@ -22,10 +21,10 @@ import 'score_drilldowns/improvement_drilldown.dart';
 import 'score_drilldowns/pace_drilldown.dart';
 import 'widgets/session_title.dart';
 
-/// One of the four sub-scores, opened up: the figure, the chart it was
-/// measured from, and a paragraph on what it measures.
+/// One of the five sub-scores, opened up: the figure and its band, one large
+/// chart of what it was measured from, and the detail under that.
 ///
-/// **One screen for all four**, chosen by [score]. The bodies differ in what
+/// **One screen for all five**, chosen by [score]. The bodies differ in what
 /// they draw, not in how the page is laid out, so the header, the headline and
 /// the missing-score path are written once.
 class ScoreDrilldownScreen extends ConsumerWidget {
@@ -43,7 +42,8 @@ class ScoreDrilldownScreen extends ConsumerWidget {
 
   final String sessionId;
 
-  /// A sub-score. [SessionScore.overall] has its own screen — the score list.
+  /// A sub-score. [SessionScore.overall] has its own screen,
+  /// `DriverScoreScreen`.
   final SessionScore score;
 
   @override
@@ -56,10 +56,9 @@ class ScoreDrilldownScreen extends ConsumerWidget {
     final StoredSessionSummary? summary = value?.summary;
 
     return RlScaffold(
-      appBar: RlAppBar(
+      appBar: RlTitleBar(
         title: ScoreDisplay.label(score, strings),
-        eyebrow: value == null ? null : sessionTitle(value, strings),
-        showBackButton: true,
+        subtitle: value == null ? null : sessionTitle(value, strings),
       ),
       body: switch (summary) {
         _ when session.isLoading => const SizedBox.shrink(),
@@ -68,11 +67,13 @@ class ScoreDrilldownScreen extends ConsumerWidget {
           title: strings.sessionSummaryScoringTitle,
           message: strings.sessionSummaryScoringBody,
         ),
-        final StoredSessionSummary summary => _Body(
-          sessionId: sessionId,
-          session: value!,
-          summary: summary,
-          score: score,
+        final StoredSessionSummary summary => RlPageWidth(
+          child: _Body(
+            sessionId: sessionId,
+            session: value!,
+            summary: summary,
+            score: score,
+          ),
         ),
       },
     );
@@ -94,44 +95,39 @@ class _Body extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final ScoreFacts facts = ScoreFacts.of(
-      ref.watch(sessionLapsProvider(sessionId)).valueOrNull ??
-          const <StoredLap>[],
-    );
+    final List<StoredLap>? laps = ref
+        .watch(sessionLapsProvider(sessionId))
+        .valueOrNull;
+    final ScoreFacts facts = ScoreFacts.of(laps ?? const <StoredLap>[]);
     final double? value = summary.score(score);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.page,
-        AppSpacing.xl,
+        AppSpacing.lg,
         AppSpacing.page,
-        AppSpacing.xxl,
+        AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
       ),
       children: <Widget>[
         DrilldownHeadline(
           value: value,
           lowConfidence: summary.isLowConfidence,
-          caption: value == null
-              ? ScoreDisplay.explainOrDefault(
-                  score,
-                  summary.scoreReasons,
-                  strings,
-                )
-              : ScoreNotes.of(strings, score, summary, facts),
+          unavailable: ScoreDisplay.explainOrDefault(
+            score,
+            summary.scoreReasons,
+            context.strings,
+          ),
         ),
-        // A missing score keeps the page — the sentence above says what would
-        // make it appear — but draws no chart, because every chart here is
-        // the evidence for a figure that doesn't exist.
-        if (value != null)
+        const SizedBox(height: AppSpacing.xl),
+        // A missing score keeps the page, and the sentence above says what
+        // would make it appear. Pace still has its history to show; the other
+        // charts are the evidence for a figure that doesn't exist.
+        if (score == SessionScore.pace)
+          PaceDrilldown(session: session, summary: summary)
+        else if (value != null && laps != null)
           switch (score) {
-            SessionScore.pace => PaceDrilldown(
-              session: session,
-              summary: summary,
-            ),
             SessionScore.consistency => ConsistencyDrilldown(
               sessionId: sessionId,
-              summary: summary,
               facts: facts,
             ),
             SessionScore.execution => ExecutionDrilldown(
@@ -140,22 +136,18 @@ class _Body extends ConsumerWidget {
               facts: facts,
             ),
             SessionScore.improvement => ImprovementDrilldown(
+              sessionId: sessionId,
               facts: facts,
               score: value,
             ),
             SessionScore.control => ControlDrilldown(
               sessionId: sessionId,
               summary: summary,
+              facts: facts,
             ),
+            SessionScore.pace ||
             SessionScore.overall => const SizedBox.shrink(),
           },
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          ScoreDisplay.infoBody(score, strings),
-          style: context.typography.bodyMedium?.copyWith(
-            color: context.palette.inkMuted,
-          ),
-        ),
       ],
     );
   }
