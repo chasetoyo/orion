@@ -27,10 +27,10 @@ dependencies:
   shared_preferences: ^2.5.6
 
   # Photo capture. Confined to lib/services/media — nothing else imports it.
-  image_picker: ^1.2.2
+  image_picker: ^1.2.4
   # Where on-device files live. Confined to lib/services/{media,export,
   # diagnostics}.
-  path_provider: ^2.1.5
+  path_provider: ^2.1.7
 
   # The platform's file browser, for importing sessions. Confined to
   # lib/services/files — nothing else imports it.
@@ -38,19 +38,19 @@ dependencies:
 
   # Local database. Confined to lib/services/database/drift — nothing else
   # imports it. drift_flutter bundles the native sqlite3 libraries.
-  drift: ^2.31.0
+  drift: ^2.36.0
   drift_flutter: ^0.3.1
 
   # Device position. Confined to lib/services/location — nothing else imports it.
-  geolocator: ^14.0.2
+  geolocator: ^14.2.0
 
   # Keeps the screen lit while the lap timer is up. Confined to
   # lib/services/screen — nothing else imports it.
-  wakelock_plus: ^1.2.10
+  wakelock_plus: ^1.8.0
 
   # Opens external URLs (About section links). Confined to
   # lib/services/links — nothing else imports it.
-  url_launcher: ^6.3.1
+  url_launcher: ^6.3.3
 
   # Reads the installed app's version for the About section. Confined to
   # lib/services/app_info — nothing else imports it.
@@ -101,7 +101,7 @@ dependencies:
 
   # Hands an exported file to the OS share sheet. Confined to
   # lib/services/export — nothing else imports it.
-  share_plus: ^13.3.0
+  share_plus: ^13.3.1
   material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
 

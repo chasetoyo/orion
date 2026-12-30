@@ -65,9 +65,14 @@ flutter build ipa --release --dart-define-from-file=config/prod.json
 
 ## Dependabot auto-merge
 
-`.github/workflows/dependabot-auto-merge.yml` turns on auto-merge for **patch
-updates of pub packages** only. Minor and major bumps, Gradle and GitHub
-Actions updates need a human, because PR checks never build the native apps.
+`.github/workflows/dependabot-auto-merge.yml` turns on auto-merge for **minor
+and patch updates of pub packages**. Majors, Gradle and GitHub Actions updates
+need a human. PR checks never build the native apps, so they say nothing about
+a Gradle update, and a plugin that breaks the iOS or Android build shows up in
+the next local build, not in the PR.
+
+`.github/dependabot.yml` looks for updates every weekday and puts all minor and
+patch updates of one ecosystem in a single PR. Each major gets its own PR.
 
 * The ruleset on `main` does the gating. The workflow refuses to run if the
   three required checks are missing from it.
