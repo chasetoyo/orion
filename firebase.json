@@ -26,5 +26,23 @@
                 }
             }
         }
+    },
+    "hosting": {
+        "public": "hosting/public",
+        "ignore": [
+            "**/.DS_Store"
+        ],
+        "appAssociation": "NONE",
+        "headers": [
+            {
+                "source": "/.well-known/*",
+                "headers": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ]
+            }
+        ]
     }
 }

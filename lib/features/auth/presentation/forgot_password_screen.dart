@@ -104,7 +104,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             errorText: _emailError,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.done,
-            autofillHints: const <String>[AutofillHints.username],
+            autofillHints: emailAutofillHints,
             enabled: !formState.isSubmitting,
             autofocus: widget.initialEmail == null,
             onChanged: (_) => _clearErrors(),
