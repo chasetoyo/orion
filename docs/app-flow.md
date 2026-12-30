@@ -534,6 +534,10 @@ no keystroke waits on a request.
 
 ### Sync
 
+Every request sends `exclude_kart_only=true`, so a track that takes karts and
+nothing else never reaches the phone. One that takes both stays. The sync also
+drops any that arrive anyway, from a Perseus without that filter.
+
 Runs when the Tracks tab first builds, **not** in `bootstrap` — the track
 endpoints are authenticated, and at bootstrap there is no token yet.
 

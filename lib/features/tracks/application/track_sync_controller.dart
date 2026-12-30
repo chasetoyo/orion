@@ -39,7 +39,11 @@ class TrackSyncState {
 /// auth gate has not even decided whether anyone is signed in.
 class TrackSyncController extends Notifier<TrackSyncState> {
   static const String _lastSyncedKey = 'tracks.lastSyncedAt';
-  static const String _lastFullSyncKey = 'tracks.lastFullSyncAt';
+
+  /// Named for the catalog it dates. Phones that last synced under the old
+  /// `tracks.lastFullSyncAt` still hold kart-only tracks, and finding nothing
+  /// here makes their next sync the full rebuild that clears them.
+  static const String _lastFullSyncKey = 'tracks.noKartOnly.lastFullSyncAt';
 
   /// How often to rebuild the catalog from scratch.
   ///
@@ -160,7 +164,11 @@ class TrackSyncController extends Notifier<TrackSyncState> {
         case Ok<List<ApiTrackWithConfigs>>(
           :final List<ApiTrackWithConfigs> value,
         ):
-          collected.addAll(value);
+          // A Perseus from before `exclude_kart_only` ignores it and sends
+          // them anyway. The page is still measured by what was sent.
+          collected.addAll(
+            value.where((ApiTrackWithConfigs e) => !e.track.isKartOnly),
+          );
           if (value.length < TracksApi.pageSize) {
             return Ok<List<ApiTrackWithConfigs>>(_deduplicate(collected));
           }
