@@ -98,6 +98,8 @@ void main() {
       ForbiddenFailure(),
       ServerFailure(statusCode: 429),
       ServerFailure(statusCode: 400),
+      // A reply that could not be read and carried no status.
+      ServerFailure(statusCode: 0),
     ]) {
       expect(await _check(failure), (true, true), reason: '$failure');
     }
