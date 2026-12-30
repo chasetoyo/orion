@@ -29,14 +29,11 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
     switch (result) {
       case Err<String?>(:final AppFailure failure):
         if (!_isUnrecoverable(failure)) {
-          // Neutral, so callers see an ordinary lost connection.
-          return Err<String?>(
-            failure is TimeoutFailure
-                ? failure
-                : NetworkFailure(cause: failure),
-          );
+          return Err<String?>(_neutral(failure));
         }
-        await onAuthenticationLost();
+        // Someone who signed out while the token was being fetched has nothing
+        // left to sign out of.
+        if (_authService.currentUser != null) await onAuthenticationLost();
         return const Ok<String?>(null);
 
       case Ok<String?>(:final String? value):
@@ -56,6 +53,19 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
     // flow through the normal gate rather than by imperative navigation.
     await _authService.signOut();
   }
+
+  /// [failure] without the provider's own reasons, whose messages are written
+  /// for the sign-in form.
+  ///
+  /// Only a lost connection reads as one. A rate limit or a fault at the
+  /// provider is unexplained to whoever wanted the token.
+  AppFailure _neutral(AppFailure failure) => switch (failure) {
+    AuthFailure(reason: AuthFailureReason.network) => NetworkFailure(
+      cause: failure,
+    ),
+    AuthFailure() => UnknownFailure(cause: failure),
+    _ => failure,
+  };
 
   /// Only an answer that the account or session is no longer valid ends it.
   ///

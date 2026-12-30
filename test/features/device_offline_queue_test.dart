@@ -195,6 +195,7 @@ void main() {
       ServerFailure(statusCode: 500),
       ServerFailure(statusCode: 503),
       UnauthorizedFailure(),
+      UnknownFailure(),
     ]) {
       final ProviderContainer container = makeContainer(
         script: <Object?>[failure, deviceJson()],

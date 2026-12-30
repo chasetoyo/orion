@@ -73,6 +73,30 @@ void main() {
       }
     });
 
+    test('only a lost connection reads as one', () async {
+      Future<AppFailure?> tokenFailure(AppFailure failure) async =>
+          (await AuthTokenProviderAdapter(
+            _TokenFailingAuthService(initialUser: _user, failure: failure),
+          ).token()).failureOrNull;
+
+      for (final AppFailure failure in const <AppFailure>[
+        AuthFailure(AuthFailureReason.tooManyRequests),
+        AuthFailure(AuthFailureReason.unknown),
+        UnknownFailure(),
+      ]) {
+        expect(await tokenFailure(failure), isA<UnknownFailure>());
+      }
+    });
+
+    test('a session that ends with nobody signed in changes nothing', () async {
+      final _TokenFailingAuthService auth = _TokenFailingAuthService(
+        failure: const AuthFailure(AuthFailureReason.sessionExpired),
+      );
+
+      expect(await AuthTokenProviderAdapter(auth).token(), isA<Ok<String?>>());
+      expect(auth.calls, isNot(contains('signOut')));
+    });
+
     test('signs out when a signed-in user yields no token', () async {
       final _TokenFailingAuthService auth = _TokenFailingAuthService(
         initialUser: _user,

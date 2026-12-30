@@ -598,17 +598,20 @@ class DevicesController extends Notifier<DevicesState> {
   ///
   /// The same distinction `AuthTokenProviderAdapter` draws before it signs
   /// anyone out, and for the same reason: being offline is not an answer.
-  static bool _isOffline(AppFailure failure) => failure is ConnectionFailure;
+  static bool _isOffline(AppFailure failure) =>
+      failure is ConnectionFailure ||
+      // Nothing was sent: the sign-in token couldn't be fetched.
+      failure is UnknownFailure;
 
   /// Whether a queued change that met [failure] is worth sending again.
   ///
   /// No connection, a busy or failing server, or a session that ended: none of
   /// them says anything about the device.
   static bool _mayPass(AppFailure failure) => switch (failure) {
-    ConnectionFailure() || UnauthorizedFailure() => true,
+    UnauthorizedFailure() => true,
     ServerFailure(:final int statusCode) =>
       statusCode >= 500 || statusCode == 408 || statusCode == 429,
-    _ => false,
+    _ => _isOffline(failure),
   };
 
   void clearQueueFailure() {
