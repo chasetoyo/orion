@@ -1,8 +1,9 @@
 name: Dependabot auto-merge
 
-# Turns on GitHub's auto-merge for patch updates of pub packages. It never
-# merges by itself: the ruleset on main still decides, so CI, Gitleaks and
-# Trivy must pass first. Everything else waits for a human. See docs/ci-cd.md.
+# Turns on GitHub's auto-merge for minor and patch updates of pub packages and
+# Gradle. It never merges by itself: the ruleset on main still decides, so CI,
+# Gitleaks and Trivy must pass first. Majors and GitHub Actions updates wait for
+# a human. See docs/ci-cd.md.
 #
 # `pull_request`, not `pull_request_target`, and no checkout: this job holds a
 # write token, so it must never run code from the PR.
@@ -53,9 +54,10 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
       - name: Enable auto-merge
+        # For a grouped PR, update-type is the biggest jump in the group.
         if: >-
-          steps.metadata.outputs.package-ecosystem == 'pub' &&
-          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+          contains(fromJSON('["pub", "gradle"]'), steps.metadata.outputs.package-ecosystem) &&
+          contains(fromJSON('["version-update:semver-patch", "version-update:semver-minor"]'), steps.metadata.outputs.update-type)
         run: |
           # Without required checks, --auto would merge at once. Refuse instead.
           gh api "repos/$REPO/rules/branches/main" | jq -e '
