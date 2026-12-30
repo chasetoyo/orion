@@ -14,7 +14,19 @@ class SummaryCard extends StatelessWidget {
     this.note,
     this.route,
     super.key,
-  });
+  }) : gapAbove = 0;
+
+  /// A card under another. The gap is its own, so a card that turns out to
+  /// have nothing to show leaves no hole behind it.
+  const SummaryCard.next({
+    required this.title,
+    required this.child,
+    this.note,
+    this.route,
+    super.key,
+  }) : gapAbove = AppSpacing.sm + AppSpacing.xxs;
+
+  final double gapAbove;
 
   final String title;
   final Widget child;
@@ -44,27 +56,32 @@ class SummaryCard extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
+                // At large type the note drops under the title.
                 Expanded(
-                  child: Text(
-                    title,
-                    style: context.typography.titleMedium?.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                    ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        style: context.typography.titleMedium?.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      if (note != null)
+                        Text(
+                          note,
+                          style: context.typography.bodySmall?.copyWith(
+                            fontSize: 13,
+                            color: palette.inkMuted,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                if (note != null)
-                  Flexible(
-                    child: Text(
-                      note,
-                      textAlign: TextAlign.end,
-                      style: context.typography.bodySmall?.copyWith(
-                        fontSize: 13,
-                        color: palette.inkMuted,
-                      ),
-                    ),
-                  ),
                 if (route != null) ...<Widget>[
                   const SizedBox(width: AppSpacing.sm),
                   RlGlyph(
@@ -81,12 +98,16 @@ class SummaryCard extends StatelessWidget {
         ),
       ),
     );
-    if (route == null) return card;
-    return RlPressable(
-      onPressed: () => Navigator.of(context).push(route()),
-      scale: 0.99,
-      highlightRadius: AppRadii.sheet,
-      child: card,
+    return Padding(
+      padding: EdgeInsets.only(top: gapAbove),
+      child: route == null
+          ? card
+          : RlPressable(
+              onPressed: () => Navigator.of(context).push(route()),
+              scale: 0.99,
+              highlightRadius: AppRadii.sheet,
+              child: card,
+            ),
     );
   }
 }

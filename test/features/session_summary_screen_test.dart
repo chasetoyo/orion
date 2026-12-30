@@ -5,22 +5,23 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
+import 'package:orion/features/sessions/presentation/driver_score_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_times_screen.dart';
-import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/summary/driver_score_card.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
-import 'package:orion/features/sessions/presentation/widgets/lap_gap_chart.dart';
-import 'package:orion/features/sessions/presentation/widgets/score_summary_card.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
+import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
 
 import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
@@ -32,10 +33,16 @@ void main() {
     store = FakeSessionStore(<StoredSession>[storedSession(id: sessionId)]);
   });
 
-  Widget host({ScriptedHttpService? http, Widget? home}) {
+  Widget host({
+    ScriptedHttpService? http,
+    Widget? home,
+    List<StoredTrack> tracks = const <StoredTrack>[],
+    List<Override> overrides = const <Override>[],
+  }) {
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
+        trackStoreProvider.overrideWithValue(FakeTrackStore(tracks)),
         // sessionSummaryFetchProvider fires on every open where the store
         // doesn't already have a summary — a "still computing" response
         // keeps that a no-op rather than an error for every test that isn't
@@ -54,6 +61,7 @@ void main() {
               ),
         ),
         keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+        ...overrides,
       ],
       child: MaterialApp(
         theme: AppTheme.light(),
@@ -64,8 +72,27 @@ void main() {
     );
   }
 
+  /// The page's list is lazy, so what is off screen isn't built.
+  Future<void> scrollTo(WidgetTester tester, String text) async {
+    await tester.scrollUntilVisible(
+      find.text(text),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> showTiles(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.text('Max G'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
   testWidgets(
-    'a scored session shows the overall and four scores on the summary',
+    'a scored session shows the overall and the four scores it is made of',
     (WidgetTester tester) async {
       await store.upsertSummary(sessionId, summary());
 
@@ -77,11 +104,13 @@ void main() {
       expect(find.text('64'), findsOneWidget); // Pace
       expect(find.text('79'), findsOneWidget); // Consistency
       expect(find.text('71'), findsOneWidget); // Control
-      expect(find.text('59'), findsOneWidget); // Improvement
+      expect(find.text('82'), findsOneWidget); // Execution
       expect(find.text('Pace'), findsOneWidget);
       expect(find.text('Consistency'), findsOneWidget);
       expect(find.text('Control'), findsOneWidget);
-      expect(find.text('Improvement'), findsOneWidget);
+      expect(find.text('Execution'), findsOneWidget);
+      // Carries no weight, so it lives on the driver score page.
+      expect(find.text('Improvement'), findsNothing);
     },
   );
 
@@ -111,44 +140,13 @@ void main() {
     expect(find.text('Low confidence'), findsOneWidget);
     expect(thin, isNot(confident));
 
-    // The same goes for a score's own page.
+    // The same goes for the page behind the card.
     await tester.ensureVisible(find.text('Pace'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pace'));
     await tester.pumpAndSettle();
-    expect(find.byType(ScoreDrilldownScreen), findsOneWidget);
+    expect(find.byType(DriverScoreScreen), findsOneWidget);
     expect(find.text('Low confidence'), findsOneWidget);
-  });
-
-  testWidgets('a scored session leads with its best lap and six figures', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(sessionId, summary());
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    // The best-lap card, then the six flat figures.
-    expect(find.text('1:28.412'), findsOneWidget);
-    expect(find.textContaining('Best lap'), findsOneWidget);
-    expect(find.text('12:01.840'), findsOneWidget); // total time
-    expect(find.text('118 mph'), findsOneWidget); // top speed
-    // The server's figure, not total distance over clean-lap time (75 mph).
-    expect(find.text('68 mph'), findsOneWidget);
-    expect(find.text('Avg speed'), findsOneWidget);
-    expect(find.text('1.1 / 0.9g'), findsOneWidget);
-    expect(find.text('Max G · lat / long'), findsOneWidget);
-
-    // The score card, then the lap chart, all on the one page.
-    expect(find.text('Driver score'), findsOneWidget);
-    expect(find.text('Pace'), findsOneWidget);
-    expect(find.text('Improvement'), findsOneWidget);
-
-    // 7.6 shows as 76 in the ring. Scores carry no band words, only numbers.
-    expect(find.text('76'), findsOneWidget);
-    expect(find.text('GOOD'), findsNothing);
-    expect(find.text('Fair'), findsNothing);
-    expect(find.text('Good'), findsNothing);
   });
 
   testWidgets('Max G is a dash, not the gravity figure, when unaligned', (
@@ -170,89 +168,12 @@ void main() {
     await tester.pumpWidget(host(http: http));
     await tester.pumpAndSettle();
 
+    await showTiles(tester);
     // A second request for this figure is what made the tile change on screen.
     expect(http.paths.where((String p) => p.endsWith('/gg')), isEmpty);
-    expect(find.text('Max G · lat / long'), findsOneWidget);
+    expect(find.text('Max G'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
     expect(find.text('1.3g'), findsNothing);
-  });
-
-  testWidgets(
-    'the score card opens a sub-score row, and the figure goes nowhere',
-    (WidgetTester tester) async {
-      await store.upsertSummary(sessionId, summary());
-
-      await tester.pumpWidget(host());
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(find.text('Driver score'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Driver score'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ScoreDrilldownScreen), findsNothing);
-      expect(find.byType(SessionSummaryScreen), findsOneWidget);
-
-      await tester.ensureVisible(find.text('Pace'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Pace'));
-      await tester.pumpAndSettle();
-      expect(find.byType(ScoreDrilldownScreen), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'a null score draws its bar unavailable and still names its reason',
-    (WidgetTester tester) async {
-      await store.upsertSummary(
-        sessionId,
-        ApiSessionSummary.fromJson(
-          summaryJson(
-            scoreReasons: <String, String>{
-              'score_improvement': 'insufficient_laps',
-              'score_pace': 'no_reference',
-            },
-            overrides: <String, Object?>{
-              'score_improvement': null,
-              'score_pace': null,
-            },
-          ),
-        ),
-      );
-
-      await tester.pumpWidget(host());
-      await tester.pumpAndSettle();
-
-      // A null score draws its bar unavailable — no number, the reason in
-      // its place — rather than the ring-and-zero simplification.
-      expect(find.text('No personal best here yet'), findsOneWidget);
-      // Improvement needs four clean laps; the copy names its own threshold
-      // rather than quoting Consistency's three.
-      expect(find.text('Not enough clean laps'), findsOneWidget);
-
-      // The two present scores still read; the two missing ones show a dash.
-      expect(find.text('—'), findsNWidgets(2));
-    },
-  );
-
-  testWidgets('a reason this build does not recognise still reads as one', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(
-          scoreReasons: <String, String>{'score_control': 'sensor_on_fire'},
-          overrides: <String, Object?>{'score_control': null},
-        ),
-      ),
-    );
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    // The server explained itself in a word this build predates. That is
-    // still an explanation, and a bare dash would throw it away.
-    expect(find.text('Not enough data for this one'), findsOneWidget);
   });
 
   testWidgets('a withheld overall renders the sub-scores plus the reason', (
@@ -272,8 +193,7 @@ void main() {
     // The headline gives its reason, but the four sub-scores are unaffected.
     expect(find.text('—'), findsNothing);
     expect(find.text('64'), findsOneWidget);
-    expect(find.text('59'), findsOneWidget);
-    expect(find.text('64'), findsOneWidget);
+    expect(find.text('82'), findsOneWidget);
     expect(find.text('Error'), findsNothing);
   });
 
@@ -306,15 +226,14 @@ void main() {
     expect(find.text('Free drive'), findsOneWidget);
     expect(find.text('Unknown track'), findsNothing);
     // The route, drawn from the trace, stands in for a layout outline.
-    expect(find.byType(DriveRouteMark), findsOneWidget);
-    // Distance leads; duration, average moving and top speed follow. No
-    // scorecard: a free drive is never scored.
-    expect(find.text('driven'), findsOneWidget);
-    expect(find.text('Avg moving'), findsOneWidget);
-    expect(find.byType(ScoreSummaryCard), findsNothing);
-    // The server's first-to-last-sample duration, not end minus start, to
-    // the second: milliseconds are noise on a half-hour drive.
-    expect(find.text('29:06'), findsOneWidget);
+    // Drawn again small, for where the top speed was.
+    expect(find.byType(DriveRouteMark), findsNWidgets(2));
+    // No scorecard: a free drive is never scored.
+    expect(find.textContaining('miles driven', findRichText: true), findsOne);
+    expect(find.text('Avg speed'), findsOneWidget);
+    expect(find.byType(DriverScoreCard), findsNothing);
+    // The server's first-to-last-sample duration, not end minus start.
+    expect(find.text('29m', findRichText: true), findsOneWidget);
     // No score row: a drive with no laps is not graded.
     expect(find.text('Control'), findsNothing);
     expect(find.text('68'), findsNothing);
@@ -346,6 +265,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Replay drive'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Replay drive'));
     await tester.pumpAndSettle();
 
@@ -360,28 +280,6 @@ void main() {
 
     expect(find.text('Scoring in progress'), findsOneWidget);
     expect(find.byType(RlScoreBar), findsNothing);
-  });
-
-  testWidgets('scoring in progress sits midway between heading and bottom', (
-    WidgetTester tester,
-  ) async {
-    tester.view
-      ..physicalSize = const Size(393, 852)
-      ..devicePixelRatio = 1
-      ..padding = const FakeViewPadding(top: 59, bottom: 34);
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    final Finder state = find.byType(RlEmptyState);
-    final Rect content = tester.getRect(
-      find.descendant(of: state, matching: find.byType(Column)).first,
-    );
-    final double heading = tester.getRect(find.text('Club')).bottom;
-    expect(
-      content.top - heading,
-      moreOrLessEquals(852 - 34 - content.bottom, epsilon: 1),
-    );
   });
 
   testWidgets('a session the server gave up on stops saying to check back', (
@@ -492,127 +390,6 @@ void main() {
     expect(find.text('Export'), findsOneWidget);
   });
 
-  testWidgets('the lap chart gives the fastest lap the longest bar', (
-    WidgetTester tester,
-  ) async {
-    await store.seedLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(
-        lapJson(lapNumber: 0, id: 'lap-0', durationMs: 120000, quality: 'out'),
-      ),
-      ApiLap.fromJson(
-        lapJson(lapNumber: 1, id: 'lap-1', durationMs: 88412, quality: 'clean'),
-      ),
-      ApiLap.fromJson(
-        lapJson(lapNumber: 2, id: 'lap-2', durationMs: 90000, quality: 'clean'),
-      ),
-    ]);
-
-    await store.upsertSummary(sessionId, summary());
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    double barWidth(String time) {
-      final Finder row = find.ancestor(
-        of: find.text(time),
-        matching: find.byType(Row),
-      );
-      return tester
-          .getSize(
-            find
-                .descendant(of: row.first, matching: find.byType(DecoratedBox))
-                .first,
-          )
-          .width;
-    }
-
-    final Finder chart = find.byType(LapGapChart);
-    expect(
-      find.descendant(of: chart, matching: find.text('Best')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: chart, matching: find.text('+1.588')),
-      findsOneWidget,
-    );
-    // No one races an out lap.
-    expect(
-      find.descendant(of: chart, matching: find.text('2:00.000')),
-      findsNothing,
-    );
-    expect(barWidth('1:28.412'), greaterThan(barWidth('1:30.000')));
-  });
-
-  testWidgets('the lap chart starts at lap 1 and stops after ten', (
-    WidgetTester tester,
-  ) async {
-    await store.seedLaps(sessionId, <ApiLap>[
-      for (int n = 0; n <= 20; n++)
-        ApiLap.fromJson(
-          lapJson(
-            lapNumber: n,
-            id: 'lap-$n',
-            // The last lap is a cool-down that must not flatten the bars.
-            durationMs: n == 20 ? 177720 : 88000 + n * 100,
-            quality: n == 0 ? 'out' : 'clean',
-          ),
-        ),
-    ]);
-    await store.upsertSummary(sessionId, summary());
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    Finder inChart(String text) => find.descendant(
-      of: find.byType(LapGapChart),
-      matching: find.text(text),
-    );
-    expect(inChart('0'), findsNothing);
-    expect(inChart('1'), findsOneWidget);
-    expect(inChart('10'), findsOneWidget);
-    expect(inChart('11'), findsNothing);
-    expect(inChart('20'), findsNothing);
-
-    double share(String time) => tester
-        .widget<FractionallySizedBox>(
-          find.descendant(
-            of: find
-                .ancestor(of: inChart(time), matching: find.byType(Row))
-                .first,
-            matching: find.byType(FractionallySizedBox),
-          ),
-        )
-        .widthFactor!;
-    expect(share('1:28.100'), 1);
-    expect(share('1:29.000'), closeTo(0.28, 0.001));
-  });
-
-  testWidgets('a long lap time or number stays on one line in the lap chart', (
-    WidgetTester tester,
-  ) async {
-    await store.seedLaps(sessionId, <ApiLap>[
-      ApiLap.fromJson(
-        lapJson(
-          lapNumber: 100,
-          id: 'lap-100',
-          durationMs: 720985,
-          quality: 'clean',
-        ),
-      ),
-    ]);
-
-    await store.upsertSummary(sessionId, summary());
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    final Finder chart = find.byType(LapGapChart);
-    for (final String text in <String>['12:00.985', '100']) {
-      final Finder label = find.descendant(
-        of: chart,
-        matching: find.text(text),
-      );
-      expect(tester.getSize(label).height, lessThan(20), reason: text);
-    }
-  });
-
   testWidgets('a zero-time last lap is neither best nor a reference', (
     WidgetTester tester,
   ) async {
@@ -685,27 +462,11 @@ void main() {
 
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Optimal lap'));
-      expect(find.text('1:27.100'), findsOneWidget);
+      await scrollTo(tester, '1.31s');
+      // 1:28.412 against that same 1:27.100.
+      expect(find.text('1.31s'), findsOneWidget);
     },
   );
-
-  testWidgets('the best lap card shows a dash when there is no optimal lap', (
-    WidgetTester tester,
-  ) async {
-    await store.upsertSummary(
-      sessionId,
-      ApiSessionSummary.fromJson(
-        summaryJson(overrides: <String, Object?>{'theoretical_best_ms': null}),
-      ),
-    );
-
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    expect(find.text('Optimal lap'), findsOneWidget);
-    expect(find.text('\u2014'), findsWidgets);
-  });
 
   testWidgets('tapping a closed lap pushes lap playback', (
     WidgetTester tester,
@@ -776,5 +537,195 @@ void main() {
 
     expect(find.byType(LapPlaybackScreen), findsNothing);
     expect(find.textContaining('Not judged yet'), findsOneWidget);
+  });
+
+  Future<void> seedLapTimes(List<int> times) =>
+      store.seedLaps(sessionId, <ApiLap>[
+        for (final (int i, int ms) in times.indexed)
+          ApiLap.fromJson(
+            lapJson(
+              lapNumber: i + 1,
+              id: 'lap-${i + 1}',
+              durationMs: ms,
+              quality: 'clean',
+            ),
+          ),
+      ]);
+
+  testWidgets('the best lap leads, with its gap to the previous best', (
+    WidgetTester tester,
+  ) async {
+    await seedLapTimes(<int>[90000, 88412]);
+    await store.upsertSummary(sessionId, summary());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Best lap · Lap 2'), findsOneWidget);
+    expect(find.text('1:28.41'), findsOneWidget);
+    expect(find.text('+2.11'), findsOneWidget);
+    expect(find.text('vs previous best'), findsOneWidget);
+    expect(find.text('First time here'), findsNothing);
+  });
+
+  group('without a previous best', () {
+    Future<void> open(
+      WidgetTester tester, {
+      List<StoredSession> earlier = const <StoredSession>[],
+      Map<String, Object?> overrides = const <String, Object?>{},
+    }) async {
+      store = FakeSessionStore(<StoredSession>[
+        storedSession(
+          id: sessionId,
+          trackConfigId: 'layout',
+          startedAt: DateTime.utc(2026, 7, 20),
+        ),
+        ...earlier,
+      ]);
+      await store.upsertSummary(
+        sessionId,
+        ApiSessionSummary.fromJson(
+          summaryJson(
+            scoreReasons: <String, String>{'score_pace': 'no_reference'},
+            overrides: <String, Object?>{
+              'score_pace': null,
+              'pace_reference_ms': null,
+              'pace_reference_source': null,
+              ...overrides,
+            },
+          ),
+        ),
+      );
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a first visit says so', (WidgetTester tester) async {
+      await open(tester);
+      expect(find.text('First time here'), findsOneWidget);
+      expect(find.text('Now your time to beat'), findsOneWidget);
+      expect(find.text('vs previous best'), findsNothing);
+      // Pace has nothing to be scored against.
+      expect(find.text('—'), findsOneWidget);
+    });
+
+    testWidgets('a return after a visit with no good lap does not', (
+      WidgetTester tester,
+    ) async {
+      await open(
+        tester,
+        earlier: <StoredSession>[
+          storedSession(
+            id: 'earlier',
+            trackConfigId: 'layout',
+            startedAt: DateTime.utc(2026, 5),
+          ),
+        ],
+      );
+      expect(find.text('First time here'), findsNothing);
+      expect(find.text('Now your time to beat'), findsOneWidget);
+    });
+
+    testWidgets("another car's scaled time is not a previous best", (
+      WidgetTester tester,
+    ) async {
+      await open(
+        tester,
+        overrides: <String, Object?>{
+          'pace_reference_ms': 86300,
+          'pace_reference_source': 'personal_best_scaled',
+        },
+      );
+      expect(find.text('First time in this car'), findsOneWidget);
+      expect(find.text('vs previous best'), findsNothing);
+    });
+  });
+
+  testWidgets('a layout with no sectors hides Time lost and Execution', (
+    WidgetTester tester,
+  ) async {
+    await seedLapTimes(<int>[90000, 88412]);
+    await store.upsertSummary(
+      sessionId,
+      ApiSessionSummary.fromJson(
+        summaryJson(
+          scoreReasons: <String, String>{'score_execution': 'no_segments'},
+          overrides: <String, Object?>{
+            'score_execution': null,
+            'theoretical_best_ms': null,
+          },
+        ),
+      ),
+    );
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Time lost'), findsNothing);
+    expect(find.text('Execution'), findsNothing);
+    expect(find.text('Control'), findsOneWidget);
+    expect(find.text('Laps'), findsOneWidget);
+    await showTiles(tester);
+    expect(find.text('Overall'), findsOneWidget);
+  });
+
+  testWidgets('time lost is the best lap against the best sectors', (
+    WidgetTester tester,
+  ) async {
+    await seedLapTimes(<int>[90000, 88412]);
+    await store.upsertSummary(sessionId, summary());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, '1.47s');
+    expect(find.text('Lap 2 vs best sectors'), findsOneWidget);
+    expect(find.text('1.47s'), findsOneWidget);
+  });
+
+  testWidgets('the laps card opens the lap times', (WidgetTester tester) async {
+    await seedLapTimes(<int>[90000, 88412]);
+    await store.upsertSummary(sessionId, summary());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, 'Laps');
+    await tester.tap(find.text('Laps'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LapTimesScreen), findsOneWidget);
+  });
+
+  testWidgets('the header takes over the best lap once it scrolls away', (
+    WidgetTester tester,
+  ) async {
+    await seedLapTimes(<int>[90000, 88412]);
+    await store.upsertSummary(sessionId, summary());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    final Finder inHeader = find.textContaining(
+      '1:28.41  Best lap',
+      findRichText: true,
+    );
+    expect(inHeader, findsNothing);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(inHeader, findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await tester.pumpAndSettle();
+    expect(inHeader, findsNothing);
+  });
+
+  testWidgets('large type on a small phone fits', (WidgetTester tester) async {
+    tester.view
+      ..physicalSize = const Size(320, 568)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await seedLapTimes(<int>[90000, 88412, 131000]);
+    await store.upsertSummary(sessionId, summary());
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    await showTiles(tester);
+    expect(tester.takeException(), isNull);
   });
 }

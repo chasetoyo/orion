@@ -578,9 +578,9 @@ void main() {
       if (dark) await binding.convertFlutterSurfaceToImage();
       await shoot('01_summary');
 
-      await tester.ensureVisible(find.text('Lap times'));
+      await tester.ensureVisible(find.text('Laps'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('See all').hitTestable().last);
+      await tester.tap(find.text('Laps'));
       await shoot('02_lap_times');
 
       await tester.tap(find.text('Lap 5'));

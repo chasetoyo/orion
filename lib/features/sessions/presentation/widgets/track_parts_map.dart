@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/geo_point.dart';
+import '../../../../l10n/generated/app_strings.dart';
 import '../../application/driving_line.dart';
+import '../../application/session_time_lost.dart';
 import '../../application/session_turns.dart';
 
 /// A piece of the track to pick out, in metres from the start line.
@@ -297,6 +299,33 @@ class _TrackPartsPainter extends CustomPainter {
       old.palette != palette ||
       old.labelStyle != labelStyle ||
       old.textScaler != textScaler;
+}
+
+/// What [sector] usually costs, in tenths of a second. As shown, so two that
+/// read the same are marked the same.
+int sectorTenths(SessionTimeLost lost, BestSector sector) =>
+    (lost.usualLossMs(sector) / 100).round();
+
+/// Every sector with what it usually costs, the biggest in red. Each sector of
+/// [lost] must have a place on the track.
+List<TrackPart> sectorParts(AppStrings strings, SessionTimeLost lost) {
+  final int most = lost.sectors.fold(
+    0,
+    (int most, BestSector s) => math.max(most, sectorTenths(lost, s)),
+  );
+  return <TrackPart>[
+    for (final BestSector s in lost.sectors)
+      TrackPart(
+        fromM: s.startM!,
+        toM: s.endM!,
+        atM: (s.startM! + s.endM!) / 2,
+        label: strings.analysisSector(s.number),
+        detail: strings.timeLostSeconds(
+          (sectorTenths(lost, s) / 10).toStringAsFixed(1),
+        ),
+        isLost: most > 0 && sectorTenths(lost, s) == most,
+      ),
+  ];
 }
 
 /// The costliest [count] turns of [turns], to pick out on the map.

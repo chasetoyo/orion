@@ -5,6 +5,7 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
+import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/summary/summary_routes.dart';
 import 'package:orion/features/sessions/presentation/time_lost_screen.dart';
 import 'package:orion/features/sessions/presentation/turns_screen.dart';
@@ -53,6 +54,7 @@ void main() {
     Size size = const Size(402, 874),
     double textScale = 1,
     ThemeData? theme,
+    Map<String, Object?>? summary,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -60,6 +62,9 @@ void main() {
     final FakeSessionStore store = FakeSessionStore(<StoredSession>[
       storedSession(id: sessionId, trackConfigId: 'circuit'),
     ]);
+    if (summary != null) {
+      await store.upsertSummary(sessionId, ApiSessionSummary.fromJson(summary));
+    }
     await store.seedLaps(sessionId, <ApiLap>[
       for (final int lap in driven.keys)
         ApiLap.fromJson(
@@ -286,6 +291,74 @@ void main() {
     testWidgets('a layout without turns says so', (WidgetTester tester) async {
       await open(tester, SummaryRoutes.turns(sessionId), withCorners: false);
       expect(find.text('No turns to compare'), findsOneWidget);
+    });
+  });
+
+  group('On the summary', () {
+    Future<void> openSummary(
+      WidgetTester tester, {
+      double everyS = 0.1,
+      bool withCorners = true,
+      bool withSegments = true,
+    }) => open(
+      tester,
+      SessionSummaryScreen.route(sessionId),
+      everyS: everyS,
+      withCorners: withCorners,
+      withSegments: withSegments,
+      size: const Size(402, 2400),
+      summary: summaryJson(
+        overrides: <String, Object?>{
+          'best_lap_ms': driven.keys
+              .map((int lap) => msTo(lap, 1))
+              .reduce((int a, int b) => a < b ? a : b),
+          'theoretical_best_ms': null,
+        },
+      ),
+    );
+
+    testWidgets('Time lost and Costliest turns match the pages they open', (
+      WidgetTester tester,
+    ) async {
+      final Finder seconds = find.textContaining(RegExp(r'^\d+\.\d\ds$'));
+      await openSummary(tester);
+      expect(find.byType(LossCurve), findsOneWidget);
+      // The loss, then the only two turns that usually cost anything.
+      final List<String> shown = <String>[
+        for (final Text t in tester.widgetList<Text>(seconds)) t.data!,
+      ];
+      expect(shown, hasLength(3));
+      expect(find.text('Turn 4'), findsOneWidget);
+
+      await tester.tap(find.text('Time lost'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TimeLostScreen), findsOneWidget);
+      expect(tester.widget<Text>(seconds).data, shown[0]);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Costliest turns'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TurnsScreen), findsOneWidget);
+      expect(find.text('+${shown[1]}'), findsOneWidget);
+    });
+
+    testWidgets('phone GPS names sectors, not turns', (
+      WidgetTester tester,
+    ) async {
+      await openSummary(tester, everyS: 1);
+      expect(find.text('Costliest sectors'), findsOneWidget);
+      expect(find.text('Costliest turns'), findsNothing);
+      expect(find.byType(TrackPartsMap), findsOneWidget);
+    });
+
+    testWidgets('cards with nothing to show are left out', (
+      WidgetTester tester,
+    ) async {
+      await openSummary(tester, withCorners: false, withSegments: false);
+      expect(find.text('Overall'), findsOneWidget);
+      expect(find.text('Time lost'), findsNothing);
+      expect(find.byType(TrackPartsMap), findsNothing);
     });
   });
 

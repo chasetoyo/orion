@@ -1429,18 +1429,6 @@ abstract class AppStrings {
   /// **'Coaching'**
   String get analysisTitle;
 
-  /// No description provided for @analysisCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'What to change next'**
-  String get analysisCardTitle;
-
-  /// No description provided for @analysisCardBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Where your quickest lap lost time, and what to do about it.'**
-  String get analysisCardBody;
-
   /// No description provided for @analysisSector.
   ///
   /// In en, this message translates to:
@@ -3643,35 +3631,11 @@ abstract class AppStrings {
   /// **'Not enough data for this one'**
   String get scoreReasonUnknown;
 
-  /// No description provided for @freeDriveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Free drive'**
-  String get freeDriveTitle;
-
-  /// No description provided for @freeDriveBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Average speed counts only time spent moving.'**
-  String get freeDriveBody;
-
-  /// No description provided for @freeDriveDistance.
-  ///
-  /// In en, this message translates to:
-  /// **'Distance'**
-  String get freeDriveDistance;
-
   /// No description provided for @freeDriveDuration.
   ///
   /// In en, this message translates to:
   /// **'Duration'**
   String get freeDriveDuration;
-
-  /// No description provided for @freeDriveAverageSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Avg moving'**
-  String get freeDriveAverageSpeed;
 
   /// No description provided for @freeDriveReplay.
   ///
@@ -3943,35 +3907,11 @@ abstract class AppStrings {
   /// **'Avg speed'**
   String get summaryAvgSpeed;
 
-  /// No description provided for @summaryAvgLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Avg lap'**
-  String get summaryAvgLap;
-
-  /// No description provided for @summaryMaxGAxes.
-  ///
-  /// In en, this message translates to:
-  /// **'Max G · lat / long'**
-  String get summaryMaxGAxes;
-
-  /// No description provided for @summaryGForceAxes.
-  ///
-  /// In en, this message translates to:
-  /// **'{lat} / {long}g'**
-  String summaryGForceAxes(String lat, String long);
-
   /// No description provided for @summaryDriverScore.
   ///
   /// In en, this message translates to:
   /// **'Driver score'**
   String get summaryDriverScore;
-
-  /// No description provided for @summaryLapTimes.
-  ///
-  /// In en, this message translates to:
-  /// **'Lap times'**
-  String get summaryLapTimes;
 
   /// No description provided for @summaryBestLapTitle.
   ///
@@ -3985,11 +3925,143 @@ abstract class AppStrings {
   /// **'Best lap · Lap {number}'**
   String summaryBestLapOnLap(int number);
 
-  /// No description provided for @summarySeeAll.
+  /// No description provided for @summaryVsPreviousBest.
   ///
   /// In en, this message translates to:
-  /// **'See all'**
-  String get summarySeeAll;
+  /// **'vs previous best'**
+  String get summaryVsPreviousBest;
+
+  /// No description provided for @summaryFirstTimeHere.
+  ///
+  /// In en, this message translates to:
+  /// **'First time here'**
+  String get summaryFirstTimeHere;
+
+  /// No description provided for @summaryFirstTimeInCar.
+  ///
+  /// In en, this message translates to:
+  /// **'First time in this car'**
+  String get summaryFirstTimeInCar;
+
+  /// No description provided for @summaryTimeToBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Now your time to beat'**
+  String get summaryTimeToBeat;
+
+  /// No description provided for @summaryLaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Laps'**
+  String get summaryLaps;
+
+  /// No description provided for @summaryLapAxis.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap'**
+  String get summaryLapAxis;
+
+  /// No description provided for @summaryLapsChartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap times by lap. Higher is quicker.'**
+  String get summaryLapsChartLabel;
+
+  /// No description provided for @summaryTimeLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Time lost'**
+  String get summaryTimeLost;
+
+  /// No description provided for @summaryVsBestSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number} vs best sectors'**
+  String summaryVsBestSectors(int number);
+
+  /// No description provided for @summaryGForce.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} g'**
+  String summaryGForce(String value);
+
+  /// No description provided for @summaryCostliestTurns.
+  ///
+  /// In en, this message translates to:
+  /// **'Costliest turns'**
+  String get summaryCostliestTurns;
+
+  /// No description provided for @summaryCostliestSectors.
+  ///
+  /// In en, this message translates to:
+  /// **'Costliest sectors'**
+  String get summaryCostliestSectors;
+
+  /// No description provided for @summaryOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get summaryOverall;
+
+  /// No description provided for @summaryOnLap.
+  ///
+  /// In en, this message translates to:
+  /// **'On lap {number}'**
+  String summaryOnLap(int number);
+
+  /// No description provided for @summaryOnOutLap.
+  ///
+  /// In en, this message translates to:
+  /// **'On the out lap'**
+  String get summaryOnOutLap;
+
+  /// No description provided for @summaryTopSpeedMapLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Where top speed was reached'**
+  String get summaryTopSpeedMapLabel;
+
+  /// No description provided for @summaryMaxG.
+  ///
+  /// In en, this message translates to:
+  /// **'Max G'**
+  String get summaryMaxG;
+
+  /// No description provided for @summaryLateral.
+  ///
+  /// In en, this message translates to:
+  /// **'Lat'**
+  String get summaryLateral;
+
+  /// No description provided for @summaryLongitudinal.
+  ///
+  /// In en, this message translates to:
+  /// **'Long'**
+  String get summaryLongitudinal;
+
+  /// No description provided for @freeDriveMilesDriven.
+  ///
+  /// In en, this message translates to:
+  /// **'miles driven'**
+  String get freeDriveMilesDriven;
+
+  /// No description provided for @freeDriveKilometresDriven.
+  ///
+  /// In en, this message translates to:
+  /// **'km driven'**
+  String get freeDriveKilometresDriven;
+
+  /// No description provided for @freeDriveSpeedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed, {unit}'**
+  String freeDriveSpeedIn(String unit);
+
+  /// No description provided for @freeDriveSpeedChartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed over the drive'**
+  String get freeDriveSpeedChartLabel;
 
   /// No description provided for @summaryMoreOptions.
   ///

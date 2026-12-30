@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/units/geo_point.dart';
 import '../../../../services/database/stored_track.dart';
 import 'track_layout_geometry.dart';
 
@@ -45,17 +47,24 @@ class TrackLayoutMark extends StatelessWidget {
     this.color,
     this.strokeWidth,
     this.padding,
-    this.halo,
     this.dot,
+    this.dotRing,
+    this.marker,
+    this.markerColor,
     super.key,
   });
 
-  /// A wide, quiet band drawn under the line — the tarmac the line is the
-  /// racing line on. Only for a hero-sized mark.
-  final Color? halo;
-
   /// A dot where the outline starts, for a hero-sized mark.
   final Color? dot;
+
+  /// What the mark sits on, to part a dot from the line under it.
+  final Color? dotRing;
+
+  /// A place on the track to point out, moved onto the outline.
+  final GeoPoint? marker;
+
+  /// Null draws [marker] in the accent.
+  final Color? markerColor;
 
   /// Null renders the not-driven-yet ring.
   final StoredTrackConfig? config;
@@ -91,8 +100,10 @@ class TrackLayoutMark extends StatelessWidget {
           pending: palette.inkMuted,
           strokeWidth: strokeWidth,
           padding: padding,
-          halo: halo,
           dot: dot,
+          dotRing: dotRing,
+          marker: marker,
+          markerColor: markerColor ?? palette.accent,
         ),
       ),
     );
@@ -133,12 +144,16 @@ class _TrackLayoutPainter extends CustomPainter {
     required this.pending,
     this.strokeWidth,
     this.padding,
-    this.halo,
+    required this.markerColor,
     this.dot,
+    this.dotRing,
+    this.marker,
   });
 
-  final Color? halo;
   final Color? dot;
+  final Color? dotRing;
+  final GeoPoint? marker;
+  final Color markerColor;
   final TrackLayoutGeometry? geometry;
   final Color stroke;
   final double? strokeWidth;
@@ -207,17 +222,6 @@ class _TrackLayoutPainter extends CustomPainter {
       closed: layout.closed,
     );
     final double line = strokeWidth ?? size.shortestSide * 0.03;
-    if (halo case final Color band) {
-      canvas.drawPath(
-        outline,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = line * 5.6
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round
-          ..color = band,
-      );
-    }
     canvas.drawPath(
       outline,
       Paint()
@@ -232,10 +236,14 @@ class _TrackLayoutPainter extends CustomPainter {
         ..color = stroke,
     );
     if (dot case final Color mark when layout.points.isNotEmpty) {
-      canvas.drawCircle(
-        toCanvas(layout.points.first),
+      _dot(canvas, toCanvas(layout.points.first), line * 1.5, mark);
+    }
+    if (marker case final GeoPoint place) {
+      _dot(
+        canvas,
+        _onto(outline, toCanvas(layout.projection.project(place))),
         line * 1.8,
-        Paint()..color = mark,
+        markerColor,
       );
     }
 
@@ -245,6 +253,32 @@ class _TrackLayoutPainter extends CustomPainter {
     // recognisable from another, which the outline alone does.
     // `TrackLayoutOutline` still carries it, for the map, where there is room
     // for it to mean something.
+  }
+
+  void _dot(Canvas canvas, Offset at, double radius, Color color) {
+    if (dotRing case final Color ring) {
+      canvas.drawCircle(at, radius + 2, Paint()..color = ring);
+    }
+    canvas.drawCircle(at, radius, Paint()..color = color);
+  }
+
+  /// The point of [outline] nearest [place]. A car is a few metres off the
+  /// sampled line, and an outline joined up from corner apexes cuts further
+  /// inside, so a bare fix would float beside the track.
+  static Offset _onto(Path outline, Offset place) {
+    Offset nearest = place;
+    double best = double.infinity;
+    for (final PathMetric metric in outline.computeMetrics()) {
+      for (double at = 0; at <= metric.length; at++) {
+        final Offset? point = metric.getTangentForOffset(at)?.position;
+        if (point == null) continue;
+        final double gap = (point - place).distanceSquared;
+        if (gap >= best) continue;
+        best = gap;
+        nearest = point;
+      }
+    }
+    return nearest;
   }
 
   /// A configuration with no shape yet: a plain ring, in the muted ink.
@@ -279,6 +313,8 @@ class _TrackLayoutPainter extends CustomPainter {
       oldDelegate.pending != pending ||
       oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.padding != padding ||
-      oldDelegate.halo != halo ||
-      oldDelegate.dot != dot;
+      oldDelegate.dot != dot ||
+      oldDelegate.dotRing != dotRing ||
+      oldDelegate.marker != marker ||
+      oldDelegate.markerColor != markerColor;
 }

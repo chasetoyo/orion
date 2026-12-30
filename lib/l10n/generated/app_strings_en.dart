@@ -753,13 +753,6 @@ class AppStringsEn extends AppStrings {
   String get analysisTitle => 'Coaching';
 
   @override
-  String get analysisCardTitle => 'What to change next';
-
-  @override
-  String get analysisCardBody =>
-      'Where your quickest lap lost time, and what to do about it.';
-
-  @override
   String analysisSector(int number) {
     return 'Sector $number';
   }
@@ -2019,19 +2012,7 @@ class AppStringsEn extends AppStrings {
   String get scoreReasonUnknown => 'Not enough data for this one';
 
   @override
-  String get freeDriveTitle => 'Free drive';
-
-  @override
-  String get freeDriveBody => 'Average speed counts only time spent moving.';
-
-  @override
-  String get freeDriveDistance => 'Distance';
-
-  @override
   String get freeDriveDuration => 'Duration';
-
-  @override
-  String get freeDriveAverageSpeed => 'Avg moving';
 
   @override
   String get freeDriveReplay => 'Replay drive';
@@ -2201,21 +2182,7 @@ class AppStringsEn extends AppStrings {
   String get summaryAvgSpeed => 'Avg speed';
 
   @override
-  String get summaryAvgLap => 'Avg lap';
-
-  @override
-  String get summaryMaxGAxes => 'Max G · lat / long';
-
-  @override
-  String summaryGForceAxes(String lat, String long) {
-    return '$lat / ${long}g';
-  }
-
-  @override
   String get summaryDriverScore => 'Driver score';
-
-  @override
-  String get summaryLapTimes => 'Lap times';
 
   @override
   String get summaryBestLapTitle => 'Best lap';
@@ -2226,7 +2193,81 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get summarySeeAll => 'See all';
+  String get summaryVsPreviousBest => 'vs previous best';
+
+  @override
+  String get summaryFirstTimeHere => 'First time here';
+
+  @override
+  String get summaryFirstTimeInCar => 'First time in this car';
+
+  @override
+  String get summaryTimeToBeat => 'Now your time to beat';
+
+  @override
+  String get summaryLaps => 'Laps';
+
+  @override
+  String get summaryLapAxis => 'Lap';
+
+  @override
+  String get summaryLapsChartLabel => 'Lap times by lap. Higher is quicker.';
+
+  @override
+  String get summaryTimeLost => 'Time lost';
+
+  @override
+  String summaryVsBestSectors(int number) {
+    return 'Lap $number vs best sectors';
+  }
+
+  @override
+  String summaryGForce(String value) {
+    return '$value g';
+  }
+
+  @override
+  String get summaryCostliestTurns => 'Costliest turns';
+
+  @override
+  String get summaryCostliestSectors => 'Costliest sectors';
+
+  @override
+  String get summaryOverall => 'Overall';
+
+  @override
+  String summaryOnLap(int number) {
+    return 'On lap $number';
+  }
+
+  @override
+  String get summaryOnOutLap => 'On the out lap';
+
+  @override
+  String get summaryTopSpeedMapLabel => 'Where top speed was reached';
+
+  @override
+  String get summaryMaxG => 'Max G';
+
+  @override
+  String get summaryLateral => 'Lat';
+
+  @override
+  String get summaryLongitudinal => 'Long';
+
+  @override
+  String get freeDriveMilesDriven => 'miles driven';
+
+  @override
+  String get freeDriveKilometresDriven => 'km driven';
+
+  @override
+  String freeDriveSpeedIn(String unit) {
+    return 'Speed, $unit';
+  }
+
+  @override
+  String get freeDriveSpeedChartLabel => 'Speed over the drive';
 
   @override
   String get summaryMoreOptions => 'More options';
