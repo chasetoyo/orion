@@ -86,9 +86,20 @@ void main() {
     for (final AppFailure failure in const <AppFailure>[
       UnauthorizedFailure(),
       NotFoundFailure(),
-      ForbiddenFailure(),
+      // A 200 whose body could not be read.
+      ServerFailure(statusCode: 200),
     ]) {
       expect((await _check(failure)).$2, isFalse, reason: '$failure');
+    }
+  });
+
+  test('a refusal that is not about the account keeps it signed in', () async {
+    for (final AppFailure failure in const <AppFailure>[
+      ForbiddenFailure(),
+      ServerFailure(statusCode: 429),
+      ServerFailure(statusCode: 400),
+    ]) {
+      expect(await _check(failure), (true, true), reason: '$failure');
     }
   });
 }

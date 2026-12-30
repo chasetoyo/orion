@@ -12,9 +12,10 @@ import '../../../services/http/http_providers.dart';
 /// Whether Perseus lets this account into the app: `GET /users/me`, asked once
 /// per launch and sign-in, before anything else calls the backend.
 ///
-/// A rejection signs out. No answer at all, or a server that is failing, does
-/// not: the app has to open at a paddock with no signal, and within
-/// [AppConfig.longestWait].
+/// Only a 401 or a 404 is a rejection, and signs out: the token is no good, or
+/// there is no such account. A 403 or a 429 says nothing about either. No answer
+/// at all, or a server that is failing, does not sign out: the app has to open
+/// at a paddock with no signal, and within [AppConfig.longestWait].
 final AutoDisposeFutureProvider<bool> accountCheckProvider =
     FutureProvider.autoDispose<bool>((Ref ref) async {
       final String? userId = ref.watch(
@@ -33,14 +34,11 @@ final AutoDisposeFutureProvider<bool> accountCheckProvider =
             onTimeout: () => const Err<ApiUser>(TimeoutFailure()),
           );
       final bool rejected = switch (result) {
-        Err<ApiUser>(failure: ServerFailure(:final int statusCode)) =>
-          statusCode < 500,
-        Err<ApiUser>(
-          failure: UnauthorizedFailure() ||
-              ForbiddenFailure() ||
-              NotFoundFailure(),
-        ) =>
+        Err<ApiUser>(failure: UnauthorizedFailure() || NotFoundFailure()) =>
           true,
+        // A success whose body could not be read, so no account came back.
+        Err<ApiUser>(failure: ServerFailure(:final int statusCode)) =>
+          statusCode < 300,
         _ => false,
       };
       if (rejected) {

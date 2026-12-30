@@ -197,8 +197,8 @@ request, it signs out and the gate returns to the auth flow.
 | Token fetch fails — account disabled or deleted, session revoked, config missing | **Yes** |
 | A user is present but the provider returns no token | **Yes** |
 | A replay with a freshly refreshed token still returns 401 | **Yes** |
-| `/users/me` answers with a status below 500 other than success, at launch or sign-in (`accountCheckProvider`) | **Yes** |
-| `/users/me` answers with a 5xx | No — the app opens offline |
+| `/users/me` answers with a 401 or a 404, or a success that can't be read, at launch or sign-in (`accountCheckProvider`) | **Yes** |
+| `/users/me` answers with a 403, a 429, any other 4xx or a 5xx | No — the app opens offline |
 | `/users/me` gets no answer within `AppConfig.longestWait` (10 s) | No — the app opens offline |
 | Token fetch fails for any other reason — offline, rate limited, a fault at Firebase | No — it may pass |
 | Token fetch fails with `TimeoutFailure` | No — same |

@@ -136,7 +136,7 @@ the design is wrong, not the rule.
 * **A session the provider says is over is signed out**, in
   `AuthTokenProviderAdapter`. A token that couldn't be fetched for any other
   reason — offline, rate limited, a fault at the provider — signs nobody out,
-  and neither does a 5xx from the launch check.
+  and neither does a 403, a 429 or a 5xx from the launch check.
 * **One retry on 401, never a loop.** Refresh, replay once, and if that is
   rejected too, sign out.
 * Controllers that own a `Timer` must give their state value equality and skip
