@@ -767,6 +767,12 @@ class AppStringsEn extends AppStrings {
   String get lapPlaybackPause => 'Pause';
 
   @override
+  String get lapPlaybackPreviousLap => 'Previous lap';
+
+  @override
+  String get lapPlaybackNextLap => 'Next lap';
+
+  @override
   String get lapPlaybackGap => 'Gap';
 
   @override

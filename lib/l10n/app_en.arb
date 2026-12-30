@@ -313,6 +313,8 @@
   },
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
+  "lapPlaybackPreviousLap": "Previous lap",
+  "lapPlaybackNextLap": "Next lap",
   "lapPlaybackGap": "Gap",
   "lapPlaybackTime": "Lap time",
   "playbackSpeed": "{speed}x",

@@ -409,6 +409,24 @@ sessionLapSamplesProvider = FutureProvider.autoDispose
       ];
     }, name: 'sessionLapSamples');
 
+/// The laps a replay steps through, in order: the ones the lap list offers,
+/// less any with no telemetry to play.
+final AutoDisposeProviderFamily<List<int>, String> playableLapsProvider =
+    Provider.autoDispose.family<List<int>, String>((Ref ref, String sessionId) {
+      final Map<int, int> samples = <int, int>{};
+      for (final StoredSample s
+          in ref.watch(sessionTelemetryProvider(sessionId)).valueOrNull ??
+              const <StoredSample>[]) {
+        if (s.lapNumber case final int n) samples[n] = (samples[n] ?? 0) + 1;
+      }
+      return <int>[
+        for (final StoredLap lap
+            in ref.watch(sessionLapsProvider(sessionId)).valueOrNull ??
+                const <StoredLap>[])
+          if (lap.isRaced && (samples[lap.lapNumber] ?? 0) >= 2) lap.lapNumber,
+      ]..sort();
+    }, name: 'playableLaps');
+
 /// The mini-sector colouring for one lap's playback, against every other timed
 /// lap of the session.
 final AutoDisposeFutureProviderFamily<LapPlaybackAnalysis, LapKey>

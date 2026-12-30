@@ -603,6 +603,9 @@ void main() {
           .map((CustomPaint p) => p.foregroundPainter)
           .whereType<LapLinePainter>()
           .single;
+      // Playing, lap 2 would run on from its start.
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Lap 1'));
       await tester.pumpAndSettle();
       final Offset before = line().points.first;
@@ -847,6 +850,163 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Turn 2'), findsOneWidget);
       expect(following(tester), isTrue);
+    });
+  });
+
+  group('stepping through laps', () {
+    /// Three laps of 10 s with telemetry, then one without, and an in lap.
+    Future<void> seedSession() async {
+      await store.seedLaps(sessionId, <ApiLap>[
+        for (final int lap in <int>[1, 2, 3, 4])
+          ApiLap.fromJson(
+            lapJson(lapNumber: lap, id: 'l$lap', durationMs: 10000),
+          ),
+        ApiLap.fromJson(
+          lapJson(lapNumber: 5, id: 'l5', durationMs: 10000, quality: 'in'),
+        ),
+      ]);
+      for (final int lap in <int>[1, 2, 3, 5]) {
+        await store.seedSamples(sessionId, lap, <ApiTelemetrySample>[
+          for (final int i in <int>[0, 1])
+            ApiTelemetrySample.fromJson(
+              sampleJson(
+                elapsedS: i * 10,
+                lat: 39.23 + i * 0.01,
+                lng: -77.97 + i * 0.01,
+                lapNumber: lap,
+              ),
+            ),
+        ]);
+      }
+    }
+
+    Future<void> open(WidgetTester tester, {int lapNumber = 1}) async {
+      await seedSession();
+      await tester.pumpWidget(host(lapNumber: lapNumber));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<void> tap(WidgetTester tester, String label) async {
+      await tester.tap(find.bySemanticsLabel(label));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    double progress(WidgetTester tester) =>
+        tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
+    bool enabled(WidgetTester tester, IconData icon) =>
+        tester
+            .widget<RlIconButton>(
+              find.ancestor(
+                of: find.byIcon(icon),
+                matching: find.byType(RlIconButton),
+              ),
+            )
+            .onPressed !=
+        null;
+    final Finder playing = find.byIcon(Icons.pause_rounded);
+
+    testWidgets('the buttons go forward and back, and stop at the ends', (
+      WidgetTester tester,
+    ) async {
+      await open(tester);
+      expect(enabled(tester, Icons.skip_previous_rounded), isFalse);
+      await tester.pump(const Duration(seconds: 4));
+
+      await tap(tester, 'Next lap');
+      expect(find.text('Lap 2'), findsOneWidget);
+      expect(progress(tester), 0);
+      expect(playing, findsOneWidget);
+      await tap(tester, 'Next lap');
+      expect(find.text('Lap 3'), findsOneWidget);
+      // Lap 4 has nothing to play, and lap 5 is the in lap.
+      expect(enabled(tester, Icons.skip_next_rounded), isFalse);
+
+      await tester.tap(playing);
+      await tester.pump(const Duration(seconds: 1));
+      await tap(tester, 'Previous lap');
+      expect(find.text('Lap 2'), findsOneWidget);
+      // Paused stays paused.
+      expect(playing, findsNothing);
+      await tap(tester, 'Previous lap');
+      expect(find.text('Lap 1'), findsOneWidget);
+    });
+
+    testWidgets('a finished lap runs into the next, up to the last', (
+      WidgetTester tester,
+    ) async {
+      await open(tester);
+      // The speed carries over: 1x to 0.5x to 2x.
+      await tester.tap(find.text('1x'));
+      await tester.pump();
+      await tester.tap(find.text('0.5x'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 6));
+      // No blank frame between the two.
+      expect(find.byType(RlMap), findsOneWidget);
+      await tester.pump();
+      expect(find.text('Lap 2'), findsOneWidget);
+      expect(find.text('2x'), findsOneWidget);
+      expect(playing, findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(progress(tester), closeTo(0.6, 0.02));
+
+      await tester.pumpAndSettle();
+      expect(find.text('Lap 3'), findsOneWidget);
+      expect(playing, findsNothing);
+      expect(progress(tester), 1);
+    });
+
+    testWidgets('dragging to the end does not change lap', (
+      WidgetTester tester,
+    ) async {
+      await open(tester);
+      await tester.drag(find.byType(RlScrubber), const Offset(600, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Lap 1'), findsOneWidget);
+      expect(progress(tester), 1);
+    });
+
+    testWidgets('the replay waits while a lap is being chosen', (
+      WidgetTester tester,
+    ) async {
+      await open(tester);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.tap(find.text('Lap 1'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 20));
+      expect(progress(tester), closeTo(0.4, 0.02));
+      await tester.tapAt(const Offset(200, 10));
+      await tester.pump();
+      await tester.pump();
+      expect(playing, findsOneWidget);
+    });
+
+    testWidgets('the comparison comes back after the lap it is with', (
+      WidgetTester tester,
+    ) async {
+      await open(tester);
+      await tester.tap(playing);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.compare_arrows_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(RlSheet), matching: find.text('Lap 2')),
+      );
+      await tester.pumpAndSettle();
+      final Finder compared = find.bySemanticsLabel(
+        RegExp('Compared with Lap 2'),
+      );
+      expect(compared, findsOneWidget);
+      await tap(tester, 'Next lap');
+      expect(compared, findsNothing);
+      await tap(tester, 'Next lap');
+      expect(
+        find.bySemanticsLabel(RegExp('Lap 3.*Choose another lap')),
+        findsOneWidget,
+      );
+      expect(compared, findsOneWidget);
     });
   });
 
