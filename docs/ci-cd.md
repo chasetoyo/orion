@@ -42,6 +42,27 @@ plugin isn't applied.
 
 ---
 
+## Release config
+
+TestFlight builds use `config/prod.json`. `fastlane beta` stops before building
+if that file or `ios/Runner/GoogleService-Info.plist` is missing, or if the
+config is not a production one. Both files are gitignored, so the TestFlight
+workflow writes them from two Actions secrets. Set them once from the repo root,
+and again whenever either file changes:
+
+```sh
+gh secret set PROD_CONFIG_JSON < config/prod.json
+gh secret set GOOGLE_SERVICE_INFO_PLIST < ios/Runner/GoogleService-Info.plist
+```
+
+To build by hand instead, pass the file yourself:
+
+```sh
+flutter build ipa --release --dart-define-from-file=config/prod.json
+```
+
+---
+
 ## Dependabot auto-merge
 
 `.github/workflows/dependabot-auto-merge.yml` turns on auto-merge for **patch
