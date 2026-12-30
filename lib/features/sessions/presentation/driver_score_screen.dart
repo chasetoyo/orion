@@ -395,7 +395,7 @@ class _Grip extends ConsumerWidget {
       child: gg == null || gg.isEmpty
           ? null
           : Center(
-              child: GripPetals(gg: gg, peakG: peakG, size: _size),
+              child: GripPetals(gg: gg, peakG: peakG),
             ),
     );
   }
@@ -491,7 +491,7 @@ class _LossBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.all(
-          Radius.circular(math.min(AppRadii.xs, height / 2)),
+          Radius.circular(math.min(AppRadii.sm, height / 2)),
         ),
       ),
     );

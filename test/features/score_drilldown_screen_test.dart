@@ -1,510 +1,388 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:orion/core/storage/key_value_store.dart';
-import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/core/units/lap_time.dart';
+import 'package:orion/core/units/measurement_labels.dart';
 import 'package:orion/features/sessions/application/score_notes.dart';
+import 'package:orion/features/sessions/presentation/driver_score_screen.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
-import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/gg_plot.dart';
-import 'package:orion/features/sessions/presentation/widgets/score_dot_chart.dart';
+import 'package:orion/features/sessions/presentation/widgets/lap_graph.dart';
+import 'package:orion/features/sessions/presentation/widgets/speed_chart.dart';
+import 'package:orion/features/sessions/presentation/widgets/time_chart.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
-import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/session_scoring.dart';
-import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
-import 'package:orion/services/http/http_providers.dart';
 
-import '../support/fake_session_store.dart';
-import '../support/saved_session_seeds.dart';
-import '../support/scripted_http_service.dart';
+import '../support/scored_session.dart';
 import '../support/session_fixtures.dart';
 
+String _clock(int ms) => LapTime.fromMilliseconds(ms).shortLabel;
+
 void main() {
-  const StoredSessionSummary summary = StoredSessionSummary(
-    isDetailed: true,
-    bestLapMs: 88_412,
-    topAccelG: 1.32,
-    peakG: 1.18,
-    scorePace: 6.4,
-    scoreConsistency: 7.9,
-    scoreControl: 7.0,
-    controlGripScore: 6.2,
-    controlSmoothScore: 8.2,
-    scoreOverall: 7.6,
-    // Improvement withheld, with the scorer's reason.
-    scoreReasons: ScoreReasons(<String, String>{
-      'score_improvement': 'insufficient_laps',
-    }),
-    paceReferenceMs: 87_900,
-    segmentCount: 3,
-  );
-
-  // Lap 0 is the out lap and lap 6 never closed: neither may be charted.
-  const List<int?> durations = <int?>[
-    120_000,
-    90_100,
-    89_300,
-    93_900,
-    88_412,
-    89_700,
-    null,
-  ];
-
-  Future<FakeSessionStore> seededStore({
-    StoredSessionSummary current = summary,
-    List<StoredSession> others = const <StoredSession>[],
-  }) async {
-    final FakeSessionStore store = FakeSessionStore(<StoredSession>[
-      storedSession(
-        id: sessionId,
-        trackConfigId: trackConfigId,
-        startedAt: DateTime.utc(2026, 7, 20, 14),
-        summary: current,
-      ),
-      ...others,
-    ]);
-    await store.seedLaps(sessionId, <ApiLap>[
-      for (int i = 0; i < durations.length; i++)
-        ApiLap(
-          id: 'lap-$i',
-          sessionId: sessionId,
-          lapNumber: i,
-          quality: i == 0
-              ? LapQuality.out
-              : durations[i] == null
-              ? LapQuality.unclassified
-              : LapQuality.clean,
-          durationMs: durations[i],
-        ),
-    ]);
-    return store;
-  }
-
   Future<void> pump(
     WidgetTester tester,
-    Widget home, {
-    Map<String, Object?> routes = const <String, Object?>{},
-    StoredSessionSummary current = summary,
-    List<StoredSession> others = const <StoredSession>[],
+    SessionScore score, {
+    StoredSessionSummary? current,
+    Map<String, Object?>? routes,
+    double textScale = 1,
   }) async {
-    final FakeSessionStore store = await seededStore(
-      current: current,
-      others: others,
-    );
+    // Tall enough to hold a whole page, so nothing has to be scrolled to.
+    tester.view
+      ..physicalSize = const Size(402, 3000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
-          sessionStoreProvider.overrideWithValue(store),
-          httpServiceProvider.overrideWithValue(
-            ScriptedHttpService(<Object?>[], routes: routes),
-          ),
-          keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
-        ],
+        overrides: await ScoredSession.overrides(
+          current: current,
+          routes: routes,
+        ),
         child: MaterialApp(
           theme: AppTheme.dark(),
           localizationsDelegates: AppStrings.localizationsDelegates,
           supportedLocales: AppStrings.supportedLocales,
-          home: home,
+          builder: (BuildContext context, Widget? child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: score == SessionScore.overall
+              ? const DriverScoreScreen(sessionId: sessionId)
+              : ScoreDrilldownScreen(sessionId: sessionId, score: score),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('pace charts best laps by session against the reference', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const ScoreDrilldownScreen(
-        sessionId: sessionId,
-        score: SessionScore.pace,
-      ),
-      routes: <String, Object?>{'/me/progress': progressJson()},
-    );
-
-    expect(find.text('Pace'), findsOneWidget);
-    expect(find.text('64'), findsOneWidget);
-    expect(find.text('Best lap is 0.6% off your previous best.'), findsOne);
-    expect(find.text('Best lap by session'), findsOneWidget);
-    // Opens on this session's own dot, wherever it falls in the run.
-    final ScoreDotChart chart = tester.widget(find.byType(ScoreDotChart));
-    expect(chart.initialIndex, 1);
-    expect(chart.referenceMs, 87_900);
-
-    await tester.scrollUntilVisible(find.text('Previous best'), 200);
-    // Both signed against the all-time best, which is this session's lap.
-    expect(find.text('−0.51s'), findsOneWidget);
-    expect(find.text('All-time best'), findsWidgets);
-  });
-
-  testWidgets('consistency leaves out the out lap and the unclosed lap', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const ScoreDrilldownScreen(
-        sessionId: sessionId,
-        score: SessionScore.consistency,
-      ),
-      routes: <String, Object?>{'/segments': segmentsJson()},
-    );
-
-    final ScoreDotChart chart = tester.widget(find.byType(ScoreDotChart));
-    expect(chart.points, hasLength(5));
-    expect(chart.bandMs, isNotNull);
-    expect(chart.startLabel, '1');
-    expect(chart.endLabel, '5');
-    // The segments fixture covers laps 3 and 7 only, too few of the racing
-    // laps to rank a sector honestly.
-    await tester.scrollUntilVisible(find.text('Least consistent'), 200);
-    expect(
-      find.textContaining('Needs a few clean laps with sector times'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a withheld score explains itself and draws no chart', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const ScoreDrilldownScreen(
-        sessionId: sessionId,
-        score: SessionScore.improvement,
-      ),
-    );
-
-    expect(find.text('Not enough clean laps'), findsOneWidget);
-    expect(find.byType(ScoreDotChart), findsNothing);
-    expect(find.textContaining('Whether you got faster'), findsOneWidget);
-  });
-
-  // The fixture's laps fit a line 0.17s faster each lap.
-  for (final (double value, String? note, bool drawsTrend)
-      in <(double, String?, bool)>[
-        (7.0, '0.17s faster each lap · 0.7% faster by the end', true),
-        // Shown as 50: the server found nothing beyond ordinary variation.
-        (5.04, 'No clear trend from lap to lap', false),
-        // The server's fit went the other way, so ours is not quoted.
-        (3.0, null, false),
-      ]) {
-    testWidgets('an improvement of $value only quotes a trend it agrees with', (
+  group('driver score', () {
+    testWidgets('orders the scores by weight and opens each one', (
       WidgetTester tester,
     ) async {
+      await pump(tester, SessionScore.overall);
+
+      expect(find.text('Good'), findsOneWidget);
+      expect(find.textContaining('/100'), findsNothing);
+      Offset at(String name) => tester.getTopLeft(find.text(name));
+      expect(at('Pace').dy, at('Consistency').dy);
+      expect(at('Pace').dx, lessThan(at('Consistency').dx));
+      expect(at('Control').dy, greaterThan(at('Pace').dy));
+      expect(at('Control').dx, lessThan(at('Execution').dx));
+      expect(at('Improvement').dy, greaterThan(at('Execution').dy));
+      expect(find.text('−0.84s'), findsOneWidget);
+
+      await tester.tap(find.text('Consistency'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ScoreDrilldownScreen), findsOneWidget);
+      expect(find.byType(TimeChart), findsOneWidget);
+    });
+
+    testWidgets('a missing score says why, and sectors a layout lacks are not '
+        'mentioned', (WidgetTester tester) async {
       await pump(
         tester,
-        const ScoreDrilldownScreen(
-          sessionId: sessionId,
-          score: SessionScore.improvement,
-        ),
-        current: StoredSessionSummary(
+        SessionScore.overall,
+        current: const StoredSessionSummary(
           isDetailed: true,
-          bestLapMs: 88_412,
-          scoreImprovement: value,
+          scoreConsistency: 8.9,
+          scoreReasons: ScoreReasons(<String, String>{
+            'score_overall': 'low_confidence',
+            'score_pace': 'no_reference',
+            'score_execution': 'no_segments',
+          }),
         ),
       );
 
-      expect(
-        tester.widget<ScoreDotChart>(find.byType(ScoreDotChart)).trend,
-        drawsTrend ? isNotNull : isNull,
-      );
-      if (note != null) expect(find.text(note), findsOneWidget);
-      if (!drawsTrend) expect(find.textContaining('each lap'), findsNothing);
+      expect(find.text('No personal best here yet'), findsOneWidget);
+      expect(find.text('Not enough data for an overall score'), findsOneWidget);
+      expect(find.text('Execution'), findsNothing);
+    });
+  });
+
+  for (final SessionScore score in SessionScore.values) {
+    testWidgets('${score.name} fits in large text', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester, score, textScale: 2);
+      expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('control reads out the direction that is tapped', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const ScoreDrilldownScreen(
-        sessionId: sessionId,
-        score: SessionScore.control,
-      ),
-      routes: <String, Object?>{'/analysis/gg': ggJson()},
-    );
+  group('pace', () {
+    testWidgets('is one point a day, and lists the chosen day', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester, SessionScore.pace);
 
-    // The key reads as a caption: under the wheel, never before it.
-    expect(
-      tester.getTopLeft(find.text('Longer wedge, more grip used')).dy,
-      greaterThan(
-        tester
-            .getBottomLeft(
-              find.descendant(
-                of: find.byType(GgPlot),
-                matching: find.byType(AspectRatio),
-              ),
-            )
-            .dy,
-      ),
-    );
-    // The same figure the Grip screen shows, never the one with gravity in it.
-    expect(find.text('Peak 1.18g'), findsOneWidget);
-    expect(find.textContaining('1.32g'), findsNothing);
+      final TimeChart chart = tester.widget(find.byType(TimeChart));
+      // Seven sessions on six days.
+      expect(chart.points, hasLength(6));
+      expect(chart.selected, 5);
+      expect(find.text('Sessions on 28 Dec'), findsOneWidget);
+      expect(find.text('Since March'), findsOneWidget);
+      // Latest first.
+      final int best = ScoredSession.lapMs(ScoredSession.bestLap);
+      expect(
+        tester.getTopLeft(find.text('2:00 PM')).dy,
+        lessThan(tester.getTopLeft(find.text('9:30 AM')).dy),
+      );
+      expect(find.text(_clock(best + 1100)), findsOneWidget);
 
-    final Finder circle = find.descendant(
-      of: find.byType(GgPlot),
-      matching: find.byType(AspectRatio),
-    );
-    await tester.ensureVisible(circle);
-    await tester.pumpAndSettle();
-    await tester.tapAt(tester.getCenter(circle) + const Offset(40, 0));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Close to your peak.'), 100);
-    expect(find.text('Right'), findsOneWidget);
-    expect(find.text('1.02g'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.textContaining('How much of your car'),
-      100,
-    );
-    // The halves sit between the wheel and the footer, each explained.
-    final List<double> tops = <double>[
-      tester.getBottomLeft(find.byType(GgPlot)).dy,
-      for (final Finder text in <Finder>[
-        find.text('Grip used'),
-        find.textContaining('How close your weaker directions'),
-        find.text('Smoothness'),
-        find.textContaining('How gradually you braked'),
-        find.textContaining('How much of your car'),
-      ])
-        tester.getTopLeft(text).dy,
-    ];
-    expect(tops, orderedEquals(<double>[...tops]..sort()));
-    expect(find.text('62'), findsOneWidget);
-    expect(find.text('82'), findsOneWidget);
-  });
+      chart.onSelected(0);
+      await tester.pumpAndSettle();
+      expect(find.text('Sessions on 9 Mar'), findsOneWidget);
+      expect(find.text(_clock(best + 1100)), findsNothing);
+    });
 
-  testWidgets('an unaligned session still reads out taps, without directions', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const ScoreDrilldownScreen(
-        sessionId: sessionId,
-        score: SessionScore.control,
-      ),
-      routes: <String, Object?>{'/analysis/gg': ggJson(aligned: false)},
-    );
-
-    final Finder circle = find.descendant(
-      of: find.byType(GgPlot),
-      matching: find.byType(AspectRatio),
-    );
-    await tester.ensureVisible(circle);
-    await tester.pumpAndSettle();
-    // Down and left, the fixture's short wedge.
-    await tester.tapAt(tester.getCenter(circle) + const Offset(-30, 30));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('0.42g'), 100);
-    expect(find.textContaining("couldn't tell"), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^Braking( \+|$)')), findsNothing);
-    expect(find.text('Your least used grip.'), findsNothing);
-  });
-
-  testWidgets('execution ranks the sectors on one zero-based scale', (
-    WidgetTester tester,
-  ) async {
-    // Lap 4 is the best racing lap: 0.40s, 0.10s and nothing lost.
-    await pump(
-      tester,
-      const ScoreDrilldownScreen(
-        sessionId: sessionId,
-        score: SessionScore.execution,
-      ),
-      routes: <String, Object?>{
-        '/opportunities': <String, Object?>{
-          'session_id': sessionId,
-          'clean_lap_count': 5,
-          'segment_source': 'split_lines',
-          'opportunities': <Map<String, Object?>>[
-            for (final (int index, int best) in <(int, int)>[
-              (0, 29_412),
-              (1, 28_900),
-              (2, 29_600),
-            ])
-              <String, Object?>{
-                'segment_index': index,
-                'best_ms': best,
-                'best_lap_number': 3,
-              },
-          ],
-        },
-        '/segments': <String, Object?>{
-          'session_id': sessionId,
-          'segments': <Map<String, Object?>>[
-            for (final (int index, int ms) in <(int, int)>[
-              (0, 29_412),
-              (1, 29_000),
-              (2, 30_000),
-            ])
-              <String, Object?>{
-                'lap_number': 4,
-                'segment_index': index,
-                'duration_ms': ms,
-              },
-          ],
-        },
-      },
-      current: const StoredSessionSummary(
-        isDetailed: true,
-        bestLapMs: 88_412,
-        theoreticalBestMs: 87_912,
-        scoreExecution: 8.6,
-      ),
-    );
-    await tester.scrollUntilVisible(find.text('No time lost'), 200);
-
-    final List<double> tops = <double>[
-      for (final String sector in <String>['Sector 3', 'Sector 2', 'Sector 1'])
-        tester.getTopLeft(find.text(sector)).dy,
-    ];
-    expect(tops, orderedEquals(<double>[...tops]..sort()));
-
-    final List<double> factors = <double>[
-      for (final FractionallySizedBox bar
-          in tester.widgetList<FractionallySizedBox>(
-            find.descendant(
-              of: find.byType(Table),
-              matching: find.byType(FractionallySizedBox),
-            ),
-          ))
-        bar.widthFactor!,
-    ];
-    expect(factors, <double>[1, 0.25, 0]);
-    expect(
-      tester.getTopRight(find.text('+0.40s')).dx,
-      tester.getTopRight(find.text('No time lost')).dx,
-    );
-    expect(find.textContaining('clean laps'), findsNothing);
-  });
-
-  testWidgets('a perfect execution shows the same figures as any other', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const ScoreDrilldownScreen(
-        sessionId: sessionId,
-        score: SessionScore.execution,
-      ),
-      routes: <String, Object?>{
-        // Nothing to gain anywhere, so the server ranks nothing.
-        '/opportunities': emptyOpportunitiesJson(),
-        '/segments': <String, Object?>{
-          'session_id': sessionId,
-          'segments': <Map<String, Object?>>[
-            for (final (int index, int ms) in <(int, int)>[
-              (0, 29_412),
-              (1, 59_000),
-            ])
-              <String, Object?>{
-                'lap_number': 4,
-                'segment_index': index,
-                'duration_ms': ms,
-              },
-          ],
-        },
-      },
-      current: const StoredSessionSummary(
-        isDetailed: true,
-        bestLapMs: 88_412,
-        theoreticalBestMs: 88_412,
-        scoreExecution: 10,
-      ),
-    );
-
-    expect(
-      find.text('Your best lap already matches your best sectors.'),
-      findsOneWidget,
-    );
-    expect(find.text('Best clean lap'), findsOneWidget);
-    expect(find.text('Best sectors combined'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Sector 2'), 200);
-    expect(find.text('No time lost'), findsNWidgets(2));
-  });
-
-  testWidgets('each row of the score card opens its drilldown', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const SessionSummaryScreen(sessionId: sessionId),
-      routes: <String, Object?>{
-        '/opportunities': emptyOpportunitiesJson(),
-        '/segments': segmentsJson(),
-      },
-    );
-
-    await tester.ensureVisible(find.text('Consistency'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Consistency'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ScoreDrilldownScreen), findsOneWidget);
-    expect(find.text('Lap times'), findsOneWidget);
-  });
-
-  testWidgets('a session scored before the halves existed has no smoothness', (
-    WidgetTester tester,
-  ) async {
-    await pump(
-      tester,
-      const ScoreDrilldownScreen(
-        sessionId: sessionId,
-        score: SessionScore.control,
-      ),
-      routes: <String, Object?>{'/analysis/gg': ggJson()},
-      current: const StoredSessionSummary(
-        isDetailed: true,
-        topAccelG: 1.32,
-        peakG: 1.18,
-        scoreControl: 7.0,
-      ),
-    );
-
-    await tester.drag(find.byType(ListView), const Offset(0, -2000));
-    await tester.pumpAndSettle();
-    expect(find.text('Smoothness'), findsNothing);
-    await tester.drag(find.byType(ListView), const Offset(0, 2000));
-    await tester.pumpAndSettle();
-    expect(find.text('Peak 1.18g'), findsOneWidget);
-  });
-
-  for (final (double ggPeak, Matcher legend) in <(double, Matcher)>[
-    (1.18, findsOneWidget),
-    (0, findsNothing),
-  ]) {
-    testWidgets('a summary without peak_g has no caption, g-g peak $ggPeak', (
+    testWidgets('a first visit has a list and no chart', (
       WidgetTester tester,
     ) async {
       await pump(
         tester,
-        const ScoreDrilldownScreen(
-          sessionId: sessionId,
-          score: SessionScore.control,
+        SessionScore.pace,
+        current: StoredSessionSummary(
+          isDetailed: true,
+          bestLapMs: ScoredSession.lapMs(ScoredSession.bestLap),
+          scoreReasons: const ScoreReasons(<String, String>{
+            'score_pace': 'no_reference',
+          }),
         ),
         routes: <String, Object?>{
-          '/analysis/gg': ggJson()..['peak_g'] = ggPeak,
+          ...ScoredSession.routes,
+          '/me/progress': <String, Object?>{
+            'track_config_id': trackConfigId,
+            'points': <Map<String, Object?>>[
+              <String, Object?>{
+                'session_id': sessionId,
+                'session_date': DateTime(
+                  2025,
+                  12,
+                  28,
+                  14,
+                ).toUtc().toIso8601String(),
+                'best_lap_ms': ScoredSession.lapMs(ScoredSession.bestLap),
+                'lap_id': 'lap-9',
+                'clean_lap_count': 8,
+              },
+            ],
+          },
         },
+      );
+
+      expect(find.text('No personal best here yet'), findsOneWidget);
+      expect(find.byType(TimeChart), findsNothing);
+      expect(find.text('Sessions on 28 Dec'), findsOneWidget);
+      expect(find.textContaining('Since'), findsNothing);
+    });
+  });
+
+  testWidgets('consistency charts every raced lap, and the sectors follow it', (
+    WidgetTester tester,
+  ) async {
+    await pump(tester, SessionScore.consistency);
+
+    final TimeChart chart = tester.widget(find.byType(TimeChart));
+    // Neither the out lap nor the one that never closed; the lap in traffic
+    // is there.
+    expect(
+      <String>[for (final TimeChartPoint p in chart.points) p.label],
+      <String>[for (int i = 1; i <= 11; i++) '$i'],
+    );
+    expect(chart.selected, ScoredSession.bestLap - 1);
+    expect(find.text(_clock(ScoredSession.sectorMs(9, 2))), findsOneWidget);
+    expect(find.text('Corner speed'), findsOneWidget);
+    // Five of the six turns.
+    expect(find.textContaining(RegExp(r'^Turn \d')), findsNWidgets(5));
+
+    chart.onSelected(0);
+    await tester.pumpAndSettle();
+    expect(find.text('Lap 1'), findsNWidgets(2));
+    expect(find.text(_clock(ScoredSession.sectorMs(1, 2))), findsOneWidget);
+  });
+
+  group('improvement', () {
+    for (final (double value, bool drawsTrend) in <(double, bool)>[
+      (8.4, true),
+      // Shown as 50: the server found nothing beyond ordinary variation.
+      (5.04, false),
+      // The server's fit went the other way, so ours is not quoted.
+      (3.0, false),
+    ]) {
+      testWidgets('a score of $value only quotes a trend it agrees with', (
+        WidgetTester tester,
+      ) async {
+        await pump(
+          tester,
+          SessionScore.improvement,
+          current: StoredSessionSummary(
+            isDetailed: true,
+            bestLapMs: ScoredSession.lapMs(ScoredSession.bestLap),
+            scoreImprovement: value,
+          ),
+        );
+
+        expect(
+          tester.widget<TimeChart>(find.byType(TimeChart)).trend,
+          drawsTrend ? isNotNull : isNull,
+        );
+        expect(
+          find.textContaining('s a lap'),
+          drawsTrend ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('First 3 laps'), findsOneWidget);
+        expect(find.byType(LapGraph), findsNWidgets(4));
+      });
+    }
+
+    testWidgets('a withheld score explains itself and draws no chart', (
+      WidgetTester tester,
+    ) async {
+      await pump(
+        tester,
+        SessionScore.improvement,
+        current: const StoredSessionSummary(
+          isDetailed: true,
+          scoreReasons: ScoreReasons(<String, String>{
+            'score_improvement': 'insufficient_laps',
+          }),
+        ),
+      );
+
+      expect(find.text('Not enough clean laps'), findsOneWidget);
+      expect(find.byType(TimeChart), findsNothing);
+    });
+  });
+
+  group('control', () {
+    final Finder circle = find.descendant(
+      of: find.byType(GgPlot),
+      matching: find.byType(AspectRatio),
+    );
+
+    testWidgets('opens on the weakest direction and reads out a tapped one', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester, SessionScore.control);
+
+      expect(find.text('Max g, braking left'), findsOneWidget);
+      expect(find.text('0.42 g'), findsOneWidget);
+      expect(find.text('36% of 1.18 g peak'), findsOneWidget);
+      expect(find.text('62'), findsOneWidget);
+      expect(find.text('82'), findsOneWidget);
+      expect(find.text('Lap 9'), findsOneWidget);
+      expect(find.textContaining('% of lap'), findsNWidgets(3));
+
+      await tester.tapAt(tester.getCenter(circle) + const Offset(40, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Max g, turning right'), findsOneWidget);
+      expect(find.text('1.02 g'), findsOneWidget);
+    });
+
+    testWidgets('an unaligned session names no directions and no lap', (
+      WidgetTester tester,
+    ) async {
+      await pump(
+        tester,
+        SessionScore.control,
+        routes: <String, Object?>{
+          ...ScoredSession.routes,
+          '/analysis/gg': ggJson(aligned: false),
+        },
+      );
+
+      await tester.tapAt(tester.getCenter(circle) + const Offset(-30, 30));
+      await tester.pumpAndSettle();
+      expect(find.text('Max g'), findsOneWidget);
+      expect(find.text('0.42 g'), findsOneWidget);
+      expect(find.textContaining("couldn't tell"), findsOneWidget);
+      expect(find.text('Brake'), findsNothing);
+      expect(find.textContaining('% of lap'), findsNothing);
+    });
+
+    testWidgets('a session scored before the halves existed leaves them out', (
+      WidgetTester tester,
+    ) async {
+      await pump(
+        tester,
+        SessionScore.control,
         current: const StoredSessionSummary(
           isDetailed: true,
           topAccelG: 1.32,
           scoreControl: 7.0,
-          controlGripScore: 6.2,
-          controlSmoothScore: 8.2,
         ),
       );
 
-      // The legend alone can borrow the g-g figure, and only a real one.
-      expect(find.byType(GgPlot), findsOneWidget);
-      expect(find.textContaining('Peak'), legend);
-      expect(find.textContaining('1.32g'), findsNothing);
+      expect(find.text('Smoothness'), findsNothing);
+      // The wheel borrows its own peak, never the figure with gravity in it.
+      expect(find.textContaining('of 1.18 g peak'), findsOneWidget);
     });
-  }
+  });
+
+  group('execution', () {
+    testWidgets('compares the best lap with the best sectors', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester, SessionScore.execution);
+
+      final int best = ScoredSession.lapMs(9);
+      final int loss = best - ScoredSession.optimalMs;
+      expect(find.text(ScoreNotes.signedSeconds(loss)), findsOneWidget);
+      expect(find.text(_clock(ScoredSession.optimalMs)), findsOneWidget);
+      expect(
+        tester.widget<SpeedChart>(find.byType(SpeedChart)).dividersM,
+        hasLength(3),
+      );
+
+      // Lap 9 drove the best first sector, and lost time in the third.
+      await tester.tap(find.text('S1').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Sector 1'), findsOneWidget);
+      expect(find.text('Best'), findsOneWidget);
+
+      await tester.tap(find.text('S3').first);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          ScoreNotes.signedSeconds(
+            ScoredSession.sectorMs(9, 2) - ScoredSession.bestSectorMs(2),
+          ),
+        ),
+        findsOneWidget,
+      );
+      final SpeedChart zoomed = tester.widget(find.byType(SpeedChart));
+      expect(
+        <String>[for (final SpeedChartLabel l in zoomed.labels) l.text],
+        <String>['T4', 'T5'],
+      );
+      // Slower through turn 4 than the best pass.
+      final int slowest = zoomed.lap.indexed
+          .reduce(((int, double?) a, (int, double?) b) => a.$2! < b.$2! ? a : b)
+          .$1;
+      expect(zoomed.lap[slowest], lessThan(zoomed.best[slowest]! - 3));
+    });
+
+    testWidgets('keeps its figures when nothing was lost', (
+      WidgetTester tester,
+    ) async {
+      final int best = ScoredSession.lapMs(9);
+      await pump(
+        tester,
+        SessionScore.execution,
+        current: StoredSessionSummary(
+          isDetailed: true,
+          bestLapMs: best,
+          // Timed apart from the lap, so it can land a hair over.
+          theoreticalBestMs: best + 3,
+          scoreExecution: 10,
+        ),
+      );
+      expect(find.text('Best'), findsOneWidget);
+      expect(find.text(_clock(best)), findsNWidgets(3));
+    });
+  });
 
   test('signed seconds keep a true minus and the sign on a tie', () {
     expect(ScoreNotes.signedSeconds(-960), '−0.96');

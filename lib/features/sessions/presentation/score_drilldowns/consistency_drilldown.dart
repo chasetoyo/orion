@@ -145,14 +145,13 @@ class _Sectors extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // One scale for all of them, so a sector that looks uneven is.
+    // One scale for all of them, so a sector that looks uneven is. The clean
+    // laps set it: one lap behind traffic would flatten all the others.
     final double span = sectors
         .map((SectorTimes s) {
-          final LapGraphScale scale = LapGraphScale.of(
-            columns.sector(s.byLap),
-            bandMs: _band(s),
-          )!;
-          return scale.slowestMs - scale.fastestMs;
+          final (double low, double high) = _band(s) ?? (s.meanMs, s.meanMs);
+          return math.max(high, s.worstMs.toDouble()) -
+              math.min(low, s.bestMs.toDouble());
         })
         .reduce(math.max);
     return DrilldownGrid(

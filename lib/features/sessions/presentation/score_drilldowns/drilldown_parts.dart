@@ -119,7 +119,8 @@ class DrilldownBox extends StatelessWidget {
 }
 
 /// Boxes two to a row, each row as tall as its taller box. One left over
-/// takes the full width.
+/// takes the full width, and so does every box in large text, where half the
+/// width would break words.
 class DrilldownGrid extends StatelessWidget {
   const DrilldownGrid({required this.children, super.key});
 
@@ -127,14 +128,20 @@ class DrilldownGrid extends StatelessWidget {
 
   static const double gap = AppSpacing.sm + AppSpacing.xxs;
 
+  /// The text size past which a row holds one box.
+  static const double _largeText = 1.35;
+
   @override
   Widget build(BuildContext context) {
+    final int columns = MediaQuery.textScalerOf(context).scale(1) > _largeText
+        ? 1
+        : 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        for (int i = 0; i < children.length; i += 2) ...<Widget>[
+        for (int i = 0; i < children.length; i += columns) ...<Widget>[
           if (i > 0) const SizedBox(height: gap),
-          if (i + 1 == children.length)
+          if (columns == 1 || i + 1 == children.length)
             children[i]
           else
             IntrinsicHeight(
@@ -225,17 +232,16 @@ class DrilldownSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.md,
             children: <Widget>[
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    style: context.typography.titleLarge?.copyWith(
-                      fontSize: 18,
-                    ),
-                  ),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: context.typography.titleLarge?.copyWith(fontSize: 18),
                 ),
               ),
               ?trailing,
@@ -303,7 +309,7 @@ class DrilldownKey extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        Text(label, style: scoreLabelStyle(context)),
+        Flexible(child: Text(label, style: scoreLabelStyle(context))),
       ],
     );
   }

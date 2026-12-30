@@ -35,33 +35,34 @@ class ScoreReadout extends StatelessWidget {
           children: <Widget>[
             Text(label, style: scoreLabelStyle(context)),
             const SizedBox(height: AppSpacing.xs),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+            // The comparison drops under the figure when large text leaves no
+            // room beside it.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: AppSpacing.md,
               children: <Widget>[
-                Text(
-                  value,
-                  style: AppTypography.numeric(
-                    size: 34,
-                    color: palette.ink,
-                  ).copyWith(letterSpacing: -1.2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value,
+                    style: AppTypography.numeric(
+                      size: 34,
+                      color: palette.ink,
+                    ).copyWith(letterSpacing: -1.2),
+                  ),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: aside == null
-                      ? const SizedBox.shrink()
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: Text(
-                            aside!,
-                            style: AppTypography.numeric(
-                              size: 20,
-                              color: asideColor ?? palette.ink,
-                            ),
-                          ),
-                        ),
-                ),
+                if (aside case final String aside)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      aside,
+                      style: AppTypography.numeric(
+                        size: 20,
+                        color: asideColor ?? palette.ink,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],

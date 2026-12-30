@@ -49,9 +49,13 @@ class RlTickGauge extends StatelessWidget {
         ),
         child: Center(
           child: SizedBox(
-            // Inside the ticks, so large text shrinks rather than meets them.
+            // The dial doesn't grow with text, so what is inside it can't
+            // either without meeting the ticks.
             width: _GaugePainter.radius * 1.4,
-            child: FittedBox(fit: BoxFit.scaleDown, child: child),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.1,
+              child: FittedBox(fit: BoxFit.scaleDown, child: child),
+            ),
           ),
         ),
       ),
