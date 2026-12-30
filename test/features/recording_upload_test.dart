@@ -730,6 +730,8 @@ void main() {
     test('a rejected payload is parked rather than retried forever', () async {
       await seedFinishedRecording();
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        // Compressed, then plain: neither is taken.
+        const ServerFailure(statusCode: 400),
         const ServerFailure(statusCode: 400),
       ]);
       final ProviderContainer container = containerWith(http);
@@ -823,9 +825,42 @@ void main() {
       ]);
     });
 
+    test('a server that cannot read gzip is sent plain JSON', () async {
+      await seedFinishedRecording();
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        const ServerFailure(statusCode: 400, serverMessage: 'invalid payload'),
+        sessionJson(),
+      ]);
+      final ProviderContainer container = containerWith(http);
+
+      await container
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+
+      expect(http.gzipped, <bool>[true, false]);
+      expect(
+        (await store.recordingById('rec-1'))!.uploadState,
+        RecordingUploadState.uploaded,
+      );
+    });
+
+    test('a connection that drops is not sent again as plain JSON', () async {
+      await seedFinishedRecording();
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        const TimeoutFailure(),
+      ]);
+
+      await containerWith(
+        http,
+      ).read(recordingUploadControllerProvider.notifier).uploadPending();
+
+      expect(http.gzipped, <bool>[true]);
+    });
+
     test('an explicit retry can rescue a parked recording', () async {
       await seedFinishedRecording();
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        const ServerFailure(statusCode: 400),
         const ServerFailure(statusCode: 400),
         sessionJson(),
       ]);
@@ -847,7 +882,7 @@ void main() {
         (await store.recordingById('rec-1'))!.uploadState,
         RecordingUploadState.uploaded,
       );
-      expect(http.paths, hasLength(2));
+      expect(http.paths, hasLength(3));
     });
 
     test('the request carries the recording id as its upload id', () async {
@@ -1007,7 +1042,10 @@ void main() {
       // on a request that cannot succeed.
       await seedFinishedRecording(id: 'rec-refused');
       final ProviderContainer container = containerWith(
-        ScriptedHttpService(<Object?>[const ServerFailure(statusCode: 400)]),
+        ScriptedHttpService(<Object?>[
+          const ServerFailure(statusCode: 400),
+          const ServerFailure(statusCode: 400),
+        ]),
       );
       final RecordingUploadController controller = container.read(
         recordingUploadControllerProvider.notifier,

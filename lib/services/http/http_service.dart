@@ -41,6 +41,8 @@ abstract interface class HttpService {
   ///
   /// [onSendProgress] hears how much of the body has gone out. The last call
   /// means the body is sent, not that the server has answered.
+  ///
+  /// [gzipBody] sends the JSON compressed. Only for a route that takes it.
   Future<Result<T>> post<T>(
     String path, {
     required ResponseDecoder<T> decode,
@@ -50,6 +52,7 @@ abstract interface class HttpService {
     Duration? timeout,
     String? contentType,
     SendProgress? onSendProgress,
+    bool gzipBody,
   });
 
   Future<Result<T>> put<T>(

@@ -140,17 +140,33 @@ class SessionsApi {
   ///
   /// The returned session usually has **no summary yet**: scoring runs in the
   /// background. `SessionSyncController` fills it in on a later sync.
+  ///
+  /// **Sent gzipped, then once more as plain JSON if that is refused.** A
+  /// Perseus from before it took gzip cannot read the body and answers 400,
+  /// the same as for a bad payload. Without the second try, an app released
+  /// ahead of the server would park every drive as failed.
   Future<Result<ApiSession>> backfill(
     BackfillRequest request, {
     SendProgress? onSendProgress,
-  }) {
-    return _http.post<ApiSession>(
-      ApiEndpoints.sessionBackfill,
-      body: request.toJson(),
-      timeout: backfillTimeout,
-      onSendProgress: onSendProgress,
-      decode: Decode.object<ApiSession>(ApiSession.fromJson),
-    );
+  }) async {
+    final Map<String, Object?> body = request.toJson();
+    Future<Result<ApiSession>> send({required bool gzipBody}) =>
+        _http.post<ApiSession>(
+          ApiEndpoints.sessionBackfill,
+          body: body,
+          timeout: backfillTimeout,
+          onSendProgress: onSendProgress,
+          gzipBody: gzipBody,
+          decode: Decode.object<ApiSession>(ApiSession.fromJson),
+        );
+
+    final Result<ApiSession> result = await send(gzipBody: true);
+    return switch (result) {
+      Err<ApiSession>(failure: ServerFailure(statusCode: 400 || 415)) => send(
+        gzipBody: false,
+      ),
+      _ => result,
+    };
   }
 
   /// The largest file the server takes, `ImportMaxBodyBytes`.

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show gzip;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart' hide ResponseDecoder;
@@ -23,6 +24,9 @@ class _ScriptedAdapter implements HttpClientAdapter {
 
   final List<RequestOptions> received = <RequestOptions>[];
 
+  /// What went over the wire for each request.
+  final List<Uint8List> bodies = <Uint8List>[];
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -30,7 +34,9 @@ class _ScriptedAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     received.add(options);
-    await requestStream?.drain<void>();
+    final BytesBuilder body = BytesBuilder();
+    await requestStream?.forEach(body.add);
+    bodies.add(body.takeBytes());
     if (error != null) throw error!;
     return responses.removeAt(0);
   }
@@ -127,6 +133,33 @@ void main() {
       expect(sent.length, greaterThan(1));
       expect(sent.first, lessThan(size!));
       expect(sent.last, size);
+    });
+
+    test('gzips a body when asked, and again on the 401 replay', () async {
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        _json(<String, Object?>{}, 401),
+        _json(<String, Object?>{}, 200),
+      ]);
+      final DioHttpService http = _service(
+        adapter,
+        _StubTokenProvider(<String?>['t0', 't1']),
+      );
+      final Map<String, Object?> body = <String, Object?>{'samples': 'x' * 999};
+
+      final Result<void> result = await http.post<void>(
+        '/api/v1/sessions/backfill',
+        body: body,
+        decode: Decode.nothing,
+        gzipBody: true,
+      );
+
+      expect(result, isA<Ok<void>>());
+      expect(adapter.received, hasLength(2));
+      for (int i = 0; i < 2; i++) {
+        expect(adapter.received[i].headers['Content-Encoding'], 'gzip');
+        expect(adapter.received[i].contentType, startsWith('application/json'));
+        expect(jsonDecode(utf8.decode(gzip.decode(adapter.bodies[i]))), body);
+      }
     });
 
     test('attaches the bearer token to authenticated requests', () async {
