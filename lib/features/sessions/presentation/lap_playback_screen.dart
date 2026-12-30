@@ -35,6 +35,7 @@ import '../application/driving_line.dart';
 import '../application/ghost_lap.dart';
 import '../application/lap_analysis.dart';
 import '../application/lap_motion.dart';
+import '../application/lap_shape.dart';
 import '../application/lap_trace.dart';
 import '../application/lap_trace_providers.dart';
 import '../application/lap_turns.dart';
@@ -45,12 +46,13 @@ import '../application/retry_saved_session.dart';
 import '../application/session_delta_controller.dart';
 import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
-import '../application/track_wall.dart';
 import 'widgets/compare_pill.dart';
 import 'widgets/comparison_splits.dart';
 import 'widgets/ghost_lap_painter.dart';
+import 'widgets/lane_guide.dart';
 import 'widgets/lap_line_painter.dart';
 import 'widgets/lap_picker_sheet.dart';
+import 'widgets/lap_shape_view.dart';
 import 'widgets/playback_channel_sheet.dart';
 import 'widgets/playback_controls.dart';
 import 'widgets/playback_drive_view.dart';
@@ -58,7 +60,7 @@ import 'widgets/playback_graphs_view.dart';
 import 'widgets/playback_header.dart';
 import 'widgets/playback_lanes.dart';
 import 'widgets/playback_line_view.dart';
-import 'widgets/track_wall_view.dart';
+import 'widgets/turn_close_up.dart';
 import 'widgets/turn_panel.dart';
 
 /// A single lap's racing line, played back over its own recorded position, and
@@ -116,6 +118,9 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
 /// How far before a turn's slowest point a jump to it lands.
 const double _turnLeadM = 45;
 
+/// How far either side of a turn's slowest point its band on a graph runs.
+const double _turnBandM = 40;
+
 /// Close enough to tell two lines through one corner apart.
 const double _lineZoom = 18.3;
 
@@ -143,22 +148,18 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   Duration _realTime = Duration.zero;
   double _speed = playbackSpeeds.first;
 
-  /// The graphs fit the whole lap instead of following the car.
-  bool _wholeLap = false;
+  /// The Graphs tab shows the turn the car is in rather than the whole lap.
+  bool _closeUp = false;
 
-  /// The lane standing around the track: a channel, or [gapLaneId]. Null is
-  /// the top one.
-  String? _wallId;
-
-  WallPath? _wallPath;
+  LapShape? _shape;
 
   /// This lap, and the compared one, made ready to be driven along.
   DriveLap? _drive;
   (GhostLap, DriveLap?)? _ghostDrive;
 
-  /// The wall last worked out, and what for. It only changes with the lane or
-  /// the laps, not with the playhead.
-  (Object?, TrackWall)? _wall;
+  /// The colours of [_shape] last worked out, and the lap they compare with.
+  /// They do not change with the playhead.
+  (GhostLap?, List<LapTone>)? _tones;
 
   /// Where the car braked and accelerated, one per sample. Null when the lap
   /// cannot say.
@@ -253,8 +254,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     _relativeElapsedS = motion.elapsedS;
     _gapS = dropoutGapS(_relativeElapsedS);
     _metres = motion.metres;
-    _wallPath = WallPath.from(_positions, _metres);
-    _wall = null;
+    _shape = LapShape.from(_positions, _metres);
+    _tones = null;
     _drive = DriveLap.from(
       motion: motion,
       values: _values,
@@ -280,26 +281,28 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     if (_autoPlay) controller.forward();
   }
 
-  /// The wall for [channel], or for the gap when it is null.
-  TrackWall _wallOf(WallPath path, PlaybackChannel? channel, GhostLap? ghost) {
-    final Object? of = channel?.id ?? ghost;
-    final (Object?, TrackWall)? held = _wall;
-    if (held != null && held.$1 == of) return held.$2;
-    final TrackWall wall = channel == null && ghost != null
-        ? TrackWall.ofGap(
+  /// What [shape] is coloured by: the time lost and gained to [ghost], or
+  /// what the car was doing when the lap is on its own.
+  List<LapTone> _tonesOf(LapShape shape, GhostLap? ghost) {
+    final (GhostLap?, List<LapTone>)? held = _tones;
+    if (held != null && identical(held.$1, ghost)) return held.$2;
+    final List<LapTone> tones = ghost == null
+        ? phaseTones(_phases, shape: shape, metres: _metres)
+        : gapTones(
             ghost,
-            path: path,
+            shape: shape,
             metres: _metres,
             elapsedS: _relativeElapsedS,
-          )
-        : TrackWall.ofChannel(
-            channel!,
-            _values[channel.id]!,
-            path: path,
-            metres: _metres,
           );
-    _wall = (of, wall);
-    return wall;
+    _tones = (ghost, tones);
+    return tones;
+  }
+
+  /// When the car was [atM] metres into the lap.
+  double _secondsAt(double atM) {
+    final (int i, double t) = LapAnalysis.bracketFor(_metres, atM);
+    return _relativeElapsedS[i] +
+        (_relativeElapsedS[i + 1] - _relativeElapsedS[i]) * t;
   }
 
   /// [ghost] to be driven beside this lap, from the same origin.
@@ -316,7 +319,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   void _showPreset(PlaybackPreset preset) {
-    setState(() => _wallId = null);
     ref.read(playbackChannelsControllerProvider.notifier).show(<String>[
       for (final PlaybackChannel c in preset.resolve(_available)) c.id,
     ], _available);
@@ -334,7 +336,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final List<String> picks = own.isEmpty
         ? <String>[for (final PlaybackChannel c in shown) c.id]
         : own;
-    setState(() => _wallId = null);
     await controller.show(picks, _available);
     if (!mounted) return;
     await showPlaybackGraphSheet(
@@ -392,17 +393,22 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   void _goTo(LapTurn turn) {
-    final double at = math.max(turn.startM, turn.apexM - _turnLeadM);
-    final (int i, double t) = LapAnalysis.bracketFor(_metres, at);
     if (!ref.read(playbackViewProvider).following) {
       ref.read(playbackViewProvider.notifier).setFollowing(following: true);
     }
     _letGo = false;
     _jumps++;
-    _seek(
-      _relativeElapsedS[i] +
-          (_relativeElapsedS[i + 1] - _relativeElapsedS[i]) * t,
-    );
+    _seekTurn(turn);
+  }
+
+  /// Puts the car just before [turn], and inside its stretch of the lap.
+  void _seekTurn(LapTurn turn) =>
+      _seek(_secondsAt(math.max(turn.startM + 1, turn.apexM - _turnLeadM)));
+
+  /// Shows [turn] close up on the Graphs tab.
+  void _openTurn(LapTurn turn) {
+    setState(() => _closeUp = true);
+    _seekTurn(turn);
   }
 
   Future<void> _pickGhost() async {
@@ -661,18 +667,41 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
               setEquals(p.resolve(_available).toSet(), selected.toSet()),
         )
         .firstOrNull;
-    // The gap leads when there is one. With every graph taken down, speed
-    // still stands around the track.
-    final List<PlaybackChannel> wallable = selected.isEmpty
-        ? shownChannels(PlaybackChannel.defaultSelection, _available)
-        : selected;
-    final PlaybackChannel? wallChannel =
-        wallable.where((PlaybackChannel c) => c.id == _wallId).firstOrNull ??
-        (ghost == null ? wallable.first : null);
-    final WallPath? wallPath = _wallPath;
-    final TrackWall? wall = wallPath == null
-        ? null
-        : _wallOf(wallPath, wallChannel, ghost);
+    final LapShape? shape = _shape;
+    final List<LapTone> tones = shape == null
+        ? const <LapTone>[]
+        : _tonesOf(shape, ghost);
+    final List<LaneTurn> laneTurns = <LaneTurn>[
+      for (final LapTurn turn in turns)
+        (
+          number: turn.number,
+          fromS: _secondsAt(turn.apexM - _turnBandM),
+          toS: _secondsAt(turn.apexM + _turnBandM),
+        ),
+    ];
+    final List<TurnCost> costs = <TurnCost>[
+      for (final LapTurn turn in turns)
+        (
+          number: turn.number,
+          ms: ghost == null
+              ? null
+              : turnCostMs(
+                  turn.number,
+                  line: drivingLine,
+                  lap: trace,
+                  other: otherTrace,
+                ),
+        ),
+    ];
+    final Widget toneKey = LapToneKey(
+      tones: ghost != null
+          ? const <LapTone>[LapTone.lost, LapTone.gained]
+          : _phases != null
+          ? const <LapTone>[LapTone.braking, LapTone.accelerating]
+          : const <LapTone>[],
+    );
+    LapTurn numbered(int number) =>
+        turns.firstWhere((LapTurn t) => t.number == number);
 
     final DriveLap? drive = _drive;
     final DriveLap? ghostDrive = ghost == null ? null : _driveOf(ghost);
@@ -917,24 +946,67 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             onNext: () => _goTo(_beside(turns, turn, 1)),
                           ),
                   ),
-                  PlaybackTab.graphs => PlaybackGraphsView(
-                    title: wallChannel?.name ?? strings.playbackGapWall,
-                    whole: _wholeLap,
-                    onWhole: (bool whole) => setState(() => _wholeLap = whole),
-                    wall: wallPath == null || wall == null
-                        ? null
-                        : _wallView(
-                            strings,
-                            units,
-                            path: wallPath,
-                            wall: wall,
-                            channel: wallChannel,
-                            atM: atM,
-                            gapMs: gapMs,
-                            index: index,
-                            fraction: fraction,
-                            turns: turns,
+                  PlaybackTab.graphs
+                      when _closeUp && turn != null && shape != null =>
+                    TurnCloseUp(
+                      turn: turn,
+                      other: otherTurns
+                          .where((LapTurn t) => t.number == turn.number)
+                          .firstOrNull
+                          ?.corner,
+                      comparing: ghost != null,
+                      costs: costs,
+                      map: LapShapeView(
+                        shape: shape,
+                        tones: tones,
+                        atM: atM,
+                        stretch: (turn.startM, turn.endM),
+                        semanticLabel: strings.playbackTurnShape(turn.number),
+                      ),
+                      legend: toneKey,
+                      graph: PlaybackLanes(
+                        channels: shownChannels(
+                          PlaybackChannel.defaultSelection,
+                          _available,
+                        ),
+                        values: _values,
+                        elapsedS: _relativeElapsedS,
+                        gapS: _gapS,
+                        progress: liveElapsedS / lapSeconds,
+                        index: index,
+                        fraction: fraction,
+                        comparison: comparison,
+                        maxPlotHeight: 260,
+                        guide: LaneGuide(
+                          turns: const <LaneTurn>[],
+                          stretchS: (
+                            _secondsAt(turn.startM),
+                            _secondsAt(turn.endM),
                           ),
+                        ),
+                        onScrub: (double value) =>
+                            _seek(value * lapSeconds, stop: true),
+                      ),
+                      onTurn: (int number) => _seekTurn(numbered(number)),
+                      onPrevious: () => _seekTurn(_beside(turns, turn, -1)),
+                      onNext: () => _seekTurn(_beside(turns, turn, 1)),
+                      onWhole: () => setState(() => _closeUp = false),
+                    ),
+                  PlaybackTab.graphs => PlaybackGraphsView(
+                    map: shape == null
+                        ? null
+                        : LapShapeView(
+                            shape: shape,
+                            tones: tones,
+                            atM: atM,
+                            turns: turns,
+                            onTurn: _openTurn,
+                            semanticLabel: strings.playbackLapShape,
+                          ),
+                    legend: toneKey,
+                    turn: turn?.number,
+                    // The car is already in it, so it stays where it is.
+                    onTurn: () => setState(() => _closeUp = true),
                     presets: presetBar,
                     laneCount: selected.length + (ghost == null ? 0 : 1),
                     splits:
@@ -955,16 +1027,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       progress: liveElapsedS / lapSeconds,
                       index: index,
                       fraction: fraction,
-                      // Enough either side to see a corner coming.
-                      windowS: _wholeLap ? null : lapSeconds / 8,
                       comparison: comparison,
                       // Three fill a tall phone, and one does not fill it
                       // alone.
-                      maxPlotHeight: 150,
-                      inset: AppSpacing.gutter,
+                      maxPlotHeight: 180,
                       gapMs: ghost == null ? null : gapMs,
-                      selectedId: wallChannel?.id ?? gapLaneId,
-                      onSelect: (String id) => setState(() => _wallId = id),
+                      guide: LaneGuide(
+                        turns: laneTurns,
+                        onTurn: (int number) => _openTurn(numbered(number)),
+                      ),
                       onScrub: (double value) =>
                           _seek(value.clamp(0.0, 1.0) * lapSeconds, stop: true),
                     ),
@@ -1018,44 +1089,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           ),
         );
       },
-    );
-  }
-
-  Widget _wallView(
-    AppStrings strings,
-    UnitSystem units, {
-    required WallPath path,
-    required TrackWall wall,
-    required PlaybackChannel? channel,
-    required double atM,
-    required double? gapMs,
-    required int index,
-    required double fraction,
-    required List<LapTurn> turns,
-  }) {
-    String shown(double value) =>
-        channel == null ? '' : playbackReading(channel, value, units);
-    final double? now = channel == null
-        ? null
-        : laneValueAt(_values[channel.id]!, index, fraction);
-    return TrackWallView(
-      path: path,
-      wall: wall,
-      isGap: channel == null,
-      atM: atM,
-      reading: channel == null
-          ? '${LapTime.fromMilliseconds((gapMs ?? 0).round()).deltaLabel(const LapTime.zero())} ${strings.unitSecondsShort}'
-          : now == null
-          ? strings.gpsValueUnknown
-          : '${shown(now)} ${channel.unitFor(units)}'.trim(),
-      low: channel == null ? strings.playbackGapWallGained : shown(wall.low),
-      high: channel == null
-          ? strings.playbackGapWallLost
-          : '${shown(wall.high)} ${channel.unitFor(units)}'.trim(),
-      turns: turns,
-      semanticLabel: strings.playbackWallLabel(
-        channel?.name ?? strings.playbackGapWall,
-      ),
     );
   }
 

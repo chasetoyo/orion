@@ -1657,12 +1657,6 @@ abstract class AppStrings {
   /// **'Graphs'**
   String get playbackViewGraphs;
 
-  /// No description provided for @playbackFollowCar.
-  ///
-  /// In en, this message translates to:
-  /// **'Follow car'**
-  String get playbackFollowCar;
-
   /// No description provided for @playbackBraking.
   ///
   /// In en, this message translates to:
@@ -1861,29 +1855,47 @@ abstract class AppStrings {
   /// **'Whole lap'**
   String get playbackWholeLap;
 
-  /// No description provided for @playbackGapWall.
-  ///
-  /// In en, this message translates to:
-  /// **'Time lost and gained'**
-  String get playbackGapWall;
-
-  /// No description provided for @playbackGapWallGained.
+  /// No description provided for @playbackGapGained.
   ///
   /// In en, this message translates to:
   /// **'Gained'**
-  String get playbackGapWallGained;
+  String get playbackGapGained;
 
-  /// No description provided for @playbackGapWallLost.
+  /// No description provided for @playbackGapLost.
   ///
   /// In en, this message translates to:
   /// **'Lost'**
-  String get playbackGapWallLost;
+  String get playbackGapLost;
 
-  /// No description provided for @playbackWallLabel.
+  /// No description provided for @playbackLapShape.
   ///
   /// In en, this message translates to:
-  /// **'{name} around the track'**
-  String playbackWallLabel(String name);
+  /// **'The lap from above'**
+  String get playbackLapShape;
+
+  /// No description provided for @playbackTurnShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn {number} from above'**
+  String playbackTurnShape(int number);
+
+  /// No description provided for @turnCostLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost {seconds}s'**
+  String turnCostLost(String seconds);
+
+  /// No description provided for @turnCostGained.
+  ///
+  /// In en, this message translates to:
+  /// **'Gained {seconds}s'**
+  String turnCostGained(String seconds);
+
+  /// No description provided for @turnCostEven.
+  ///
+  /// In en, this message translates to:
+  /// **'Even'**
+  String get turnCostEven;
 
   /// No description provided for @playbackGraphsClear.
   ///

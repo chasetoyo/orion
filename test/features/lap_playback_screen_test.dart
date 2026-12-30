@@ -7,19 +7,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/sessions/application/lap_shape.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/application/playback_channels_controller.dart';
 import 'package:orion/features/sessions/application/playback_view_controller.dart';
-import 'package:orion/features/sessions/application/track_wall.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/compare_pill.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_dials.dart';
 import 'package:orion/features/sessions/presentation/widgets/ghost_lap_painter.dart';
+import 'package:orion/features/sessions/presentation/widgets/lane_guide.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_line_painter.dart';
+import 'package:orion/features/sessions/presentation/widgets/lap_shape_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_controls.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_drive_view.dart';
 import 'package:orion/features/sessions/presentation/widgets/playback_lanes.dart';
-import 'package:orion/features/sessions/presentation/widgets/track_wall_view.dart';
+import 'package:orion/features/sessions/presentation/widgets/turn_close_up.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
@@ -399,25 +401,6 @@ void main() {
     expect(find.text('© Mapbox'), findsNothing);
   });
 
-  testWidgets('the graphs follow the car, or fit the whole lap', (
-    WidgetTester tester,
-  ) async {
-    await seedTwoSampleLap();
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-    await showGraphs(tester);
-    double? windowS() =>
-        tester.widget<PlaybackLanes>(find.byType(PlaybackLanes)).windowS;
-
-    expect(windowS(), isNotNull);
-    await tester.tap(find.text('Whole lap'));
-    await tester.pump();
-    expect(windowS(), isNull);
-    await tester.tap(find.text('Follow car'));
-    await tester.pump();
-    expect(windowS(), isNotNull);
-  });
-
   group('a compared lap', () {
     const String older = 'older-session';
 
@@ -544,7 +527,7 @@ void main() {
       );
     });
 
-    testWidgets('leads the graphs with the time lost and gained', (
+    testWidgets('colours the graphs by the time lost and gained', (
       WidgetTester tester,
     ) async {
       await seedGhosts();
@@ -553,16 +536,21 @@ void main() {
       await tester.pumpAndSettle();
       await showGraphs(tester);
 
-      expect(find.text('Time lost and gained'), findsOneWidget);
-      expect(find.text('Gap'), findsOneWidget);
-      final TrackWallView wall = tester.widget<TrackWallView>(
-        find.byType(TrackWallView),
+      expect(find.text('Lost'), findsOneWidget);
+      expect(find.text('Gained'), findsOneWidget);
+      // Under the top graph: where, and then what it cost.
+      expect(
+        tester.getTopLeft(find.text('Gap')).dy,
+        greaterThan(tester.getTopLeft(find.text('Speed')).dy),
       );
-      expect(wall.isGap, isTrue);
+      expect(
+        tester.getTopLeft(find.text('Gap')).dy,
+        lessThan(tester.getTopLeft(find.text('Lateral G')).dy),
+      );
       // Lap 1 takes twice as long, so it is losing time all the way round.
       expect(
-        wall.wall.posts.every((WallPost p) => p.tone == 1 && p.height > 0),
-        isTrue,
+        tester.widget<LapShapeView>(find.byType(LapShapeView)).tones,
+        everyElement(LapTone.lost),
       );
     });
 
@@ -830,6 +818,83 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a turn opens close up from the graphs, and back', (
+      WidgetTester tester,
+    ) async {
+      await seedTurns(tester, tab: PlaybackTab.graphs);
+      double progress() =>
+          tester.widget<RlScrubber>(find.byType(RlScrubber)).progress;
+      expect(find.byType(TurnCloseUp), findsNothing);
+      expect(find.text('Turn 1'), findsOneWidget);
+
+      // The second turn is three quarters of the way round.
+      final Rect strip = tester.getRect(find.byType(LaneTurnStrip));
+      await tester.tapAt(
+        Offset(
+          strip.left +
+              LaneGuide.left +
+              (strip.width - LaneGuide.left - LaneGuide.right) * 0.74,
+          strip.center.dy,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TurnCloseUp), findsOneWidget);
+      expect(find.text('Turn 2'), findsOneWidget);
+      expect(find.text('52'), findsOneWidget);
+      expect(progress(), closeTo(555 / 800, 0.01));
+      final (double, double) shown = tester
+          .widget<PlaybackLanes>(find.byType(PlaybackLanes))
+          .guide!
+          .stretchS!;
+      expect(shown.$1, closeTo(20, 0.5));
+      expect(shown.$2, closeTo(40, 0.5));
+
+      // A drag off the end of the turn stays in it.
+      await tester.drag(find.byType(PlaybackLanes), const Offset(600, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Turn 2'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Turn 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Turn 1'), findsOneWidget);
+      expect(find.text('42'), findsOneWidget);
+
+      await tester.tap(find.text('Whole lap'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TurnCloseUp), findsNothing);
+      // The car stays put, and the turn it is in opens from its name.
+      final double before = progress();
+      await tester.tap(find.text('Turn 1'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TurnCloseUp), findsOneWidget);
+      expect(progress(), before);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a turn on the graphs map opens it, on a small phone too', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 667));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await seedTurns(tester, tab: PlaybackTab.graphs);
+      final LapShapeView map = tester.widget<LapShapeView>(
+        find.byType(LapShapeView),
+      );
+      final Rect panel = tester.getRect(find.byType(LapShapeView));
+      final LapFit fit = LapFit.of(
+        map.shape.posts,
+        size: panel.size,
+        mayTurn: true,
+      );
+      await tester.tapAt(
+        panel.topLeft + fit.toScreen(map.shape.pointAt(map.turns.last.apexM)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Turn 2'), findsOneWidget);
+      expect(find.byType(TurnCloseUp), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the whole track is one tap from any turn', (
       WidgetTester tester,
     ) async {
@@ -1065,7 +1130,7 @@ void main() {
       expect(scroll.position.maxScrollExtent, 0);
     });
 
-    testWidgets('tapping a lane stands it around the track', (
+    testWidgets('a tap on a graph moves the car there', (
       WidgetTester tester,
     ) async {
       await seedWithObd(tester);
@@ -1073,21 +1138,18 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       await showGraphs(tester);
-      TrackWallView wall() =>
-          tester.widget<TrackWallView>(find.byType(TrackWallView));
-      final double before = tester
-          .widget<RlScrubber>(find.byType(RlScrubber))
-          .progress;
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await tester.pumpAndSettle();
 
-      expect(wall().semanticLabel, 'Speed around the track');
-      expect(wall().high, '80 mph');
-      await tester.tap(find.text('Engine RPM'));
-      await tester.pump();
-      expect(wall().semanticLabel, 'Engine RPM around the track');
-      expect(wall().high, '5400');
+      final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
+      final double plot = lanes.width - LaneGuide.left - LaneGuide.right;
+      await tester.tapAt(
+        Offset(lanes.left + LaneGuide.left + plot * 0.25, lanes.top + 60),
+      );
+      await tester.pumpAndSettle();
       expect(
         tester.widget<RlScrubber>(find.byType(RlScrubber)).progress,
-        before,
+        closeTo(0.25, 0.01),
       );
     });
 
@@ -1101,7 +1163,6 @@ void main() {
       await showGraphs(tester);
 
       await tester.tap(find.byIcon(Icons.pause_rounded));
-      await tester.tap(find.text('Whole lap'));
       await tester.ensureVisible(find.byType(PlaybackLanes));
       await tester.pumpAndSettle();
       final ProviderContainer container = ProviderScope.containerOf(
@@ -1111,9 +1172,10 @@ void main() {
         playbackChannelsControllerProvider,
       );
       final Rect lanes = tester.getRect(find.byType(PlaybackLanes));
+      final double plot = lanes.width - LaneGuide.left - LaneGuide.right;
       await tester.dragFrom(
-        Offset(lanes.left + lanes.width * 0.2, lanes.top + 45),
-        Offset(lanes.width * 0.5, 0),
+        Offset(lanes.left + LaneGuide.left + plot * 0.2, lanes.top + 60),
+        Offset(plot * 0.5, 0),
       );
       await tester.pumpAndSettle();
 

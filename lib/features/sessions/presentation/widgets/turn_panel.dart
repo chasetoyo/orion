@@ -16,7 +16,7 @@ import '../../../settings/application/units_controller.dart';
 
 /// The turn being driven: what it cost, and how the lap went through it. With
 /// a second lap, both are given, each in its own colour.
-class TurnPanel extends ConsumerWidget {
+class TurnPanel extends StatelessWidget {
   const TurnPanel({
     required this.corner,
     required this.onPrevious,
@@ -38,47 +38,9 @@ class TurnPanel extends ConsumerWidget {
   final VoidCallback onNext;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final UnitSystem units = ref.watch(unitsProvider);
-    final bool imperial = units == UnitSystem.imperial;
-    final String speedUnit = imperial
-        ? strings.unitMphShort
-        : strings.unitKphShort;
-
-    String speed(double? mph) => switch (mph) {
-      null => strings.gpsValueUnknown,
-      final double v =>
-        '${imperial ? Speed.fromMph(v).wholeMph : Speed.fromMph(v).wholeKph}',
-    };
-    String braking(double? metres) => switch (metres) {
-      null => strings.turnNoBraking,
-      final double v =>
-        (imperial ? Distance.fromMetres(v).feet : v).round().toString(),
-    };
-    _Fact fact(
-      String label,
-      String unit,
-      double? Function(ApiLapCorner) read,
-      String Function(double?) shown,
-    ) {
-      final ApiLapCorner? other = this.other;
-      final double? own = read(corner);
-      final double? against = other == null ? null : read(other);
-      return _Fact(
-        label: label,
-        value: shown(own),
-        other: !comparing
-            ? null
-            : other == null
-            ? strings.gpsValueUnknown
-            : shown(against),
-        // Said once, and not at all beside two words.
-        unit: own == null && against == null ? '' : unit,
-      );
-    }
-
     final double? costMs = this.costMs;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -124,37 +86,98 @@ class TurnPanel extends ConsumerWidget {
               ),
           ],
         ),
-        Row(
-          children: <Widget>[
-            for (final _Fact f in <_Fact>[
-              fact(
-                strings.turnEntry,
-                speedUnit,
-                (ApiLapCorner c) => c.entrySpeedMph,
-                speed,
-              ),
-              fact(
-                strings.turnSlowest,
-                speedUnit,
-                (ApiLapCorner c) => c.minSpeedMph,
-                speed,
-              ),
-              fact(
-                strings.turnExit,
-                speedUnit,
-                (ApiLapCorner c) => c.exitSpeedMph,
-                speed,
-              ),
-              fact(
-                strings.turnBrakesAt,
-                imperial ? strings.unitFeetShort : strings.unitMetresShort,
-                (ApiLapCorner c) => c.brakePointM,
-                braking,
-              ),
-            ])
-              Expanded(child: f),
-          ],
-        ),
+        TurnFacts(corner: corner, other: other, comparing: comparing),
+      ],
+    );
+  }
+}
+
+/// How a lap went through a turn: speed in, at the slowest and out, and where
+/// it braked. With a second lap, both, each in its own colour.
+class TurnFacts extends ConsumerWidget {
+  const TurnFacts({
+    required this.corner,
+    required this.other,
+    required this.comparing,
+    super.key,
+  });
+
+  final ApiLapCorner corner;
+
+  /// See [TurnPanel.other].
+  final ApiLapCorner? other;
+  final bool comparing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final UnitSystem units = ref.watch(unitsProvider);
+    final bool imperial = units == UnitSystem.imperial;
+    final String speedUnit = imperial
+        ? strings.unitMphShort
+        : strings.unitKphShort;
+
+    String speed(double? mph) => switch (mph) {
+      null => strings.gpsValueUnknown,
+      final double v =>
+        '${imperial ? Speed.fromMph(v).wholeMph : Speed.fromMph(v).wholeKph}',
+    };
+    String braking(double? metres) => switch (metres) {
+      null => strings.turnNoBraking,
+      final double v =>
+        (imperial ? Distance.fromMetres(v).feet : v).round().toString(),
+    };
+    _Fact fact(
+      String label,
+      String unit,
+      double? Function(ApiLapCorner) read,
+      String Function(double?) shown,
+    ) {
+      final ApiLapCorner? other = this.other;
+      final double? own = read(corner);
+      final double? against = other == null ? null : read(other);
+      return _Fact(
+        label: label,
+        value: shown(own),
+        other: !comparing
+            ? null
+            : other == null
+            ? strings.gpsValueUnknown
+            : shown(against),
+        // Said once, and not at all beside two words.
+        unit: own == null && against == null ? '' : unit,
+      );
+    }
+
+    return Row(
+      children: <Widget>[
+        for (final _Fact f in <_Fact>[
+          fact(
+            strings.turnEntry,
+            speedUnit,
+            (ApiLapCorner c) => c.entrySpeedMph,
+            speed,
+          ),
+          fact(
+            strings.turnSlowest,
+            speedUnit,
+            (ApiLapCorner c) => c.minSpeedMph,
+            speed,
+          ),
+          fact(
+            strings.turnExit,
+            speedUnit,
+            (ApiLapCorner c) => c.exitSpeedMph,
+            speed,
+          ),
+          fact(
+            strings.turnBrakesAt,
+            imperial ? strings.unitFeetShort : strings.unitMetresShort,
+            (ApiLapCorner c) => c.brakePointM,
+            braking,
+          ),
+        ])
+          Expanded(child: f),
       ],
     );
   }
