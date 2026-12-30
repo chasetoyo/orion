@@ -194,13 +194,15 @@ request, it signs out and the gate returns to the auth flow.
 
 | Situation | Signed out? |
 |---|---|
-| Token fetch fails — account disabled, credentials rejected, config missing | **Yes** |
+| Token fetch fails — account disabled or deleted, session revoked, config missing | **Yes** |
 | A user is present but the provider returns no token | **Yes** |
 | A replay with a freshly refreshed token still returns 401 | **Yes** |
-| `/users/me` answers with an error status at launch or sign-in (`accountCheckProvider`) | **Yes** |
+| `/users/me` answers with a status below 500 other than success, at launch or sign-in (`accountCheckProvider`) | **Yes** |
+| `/users/me` answers with a 5xx | No — the app opens offline |
 | `/users/me` gets no answer within `AppConfig.longestWait` (10 s) | No — the app opens offline |
-| Token fetch fails with `NetworkFailure` | No — being offline is not a reason |
+| Token fetch fails for any other reason — offline, rate limited, a fault at Firebase | No — it may pass |
 | Token fetch fails with `TimeoutFailure` | No — same |
+| A 403 from any other route | No — the session is fine; that account may not do that |
 | No token and nobody signed in | No — that's just an anonymous request |
 
 A request whose token could not be fetched is never sent. Without one it would

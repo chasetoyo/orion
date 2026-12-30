@@ -211,6 +211,9 @@ class FirebaseAuthService implements AuthService {
     'email-already-in-use' => AuthFailureReason.emailAlreadyInUse,
     'weak-password' => AuthFailureReason.weakPassword,
     'user-disabled' => AuthFailureReason.userDisabled,
+    'user-token-expired' ||
+    'invalid-user-token' ||
+    'no-current-user' => AuthFailureReason.sessionExpired,
     'too-many-requests' => AuthFailureReason.tooManyRequests,
     'network-request-failed' => AuthFailureReason.network,
     'requires-recent-login' => AuthFailureReason.requiresRecentLogin,

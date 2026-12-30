@@ -10,9 +10,9 @@ import 'auth_service.dart';
 /// provider leaves the HTTP layer untouched.
 ///
 /// This is also where "we cannot authenticate" becomes "you are signed out".
-/// A session we can't produce a token for is not a session, so rather than
-/// letting the app sit in a signed-in state that fails every request, it signs
-/// out and the gate returns to the auth flow.
+/// A session the provider says is over is not a session, so rather than letting
+/// the app sit in a signed-in state that fails every request, it signs out and
+/// the gate returns to the auth flow.
 class AuthTokenProviderAdapter implements AuthTokenProvider {
   AuthTokenProviderAdapter(this._authService, {Future<void> Function()? onLost})
     : _onLost = onLost;
@@ -31,7 +31,9 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
         if (!_isUnrecoverable(failure)) {
           // Neutral, so callers see an ordinary lost connection.
           return Err<String?>(
-            failure is AuthFailure ? NetworkFailure(cause: failure) : failure,
+            failure is TimeoutFailure
+                ? failure
+                : NetworkFailure(cause: failure),
           );
         }
         await onAuthenticationLost();
@@ -55,17 +57,20 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
     await _authService.signOut();
   }
 
-  /// Being offline is not a reason to sign anyone out — the token is very
-  /// likely still valid and the next attempt will succeed. Everything else
-  /// (rejected credentials, a disabled account, missing configuration) means
-  /// the session cannot be recovered on this device.
+  /// Only an answer that the account or session is no longer valid ends it.
   ///
-  /// The identity provider reports its own lost connection as an
-  /// [AuthFailure], not a [NetworkFailure].
+  /// Anything else may pass: no connection, a rate limit, a fault at the
+  /// provider. The request that wanted the token fails and nothing is retried
+  /// here, so staying signed in cannot loop.
   bool _isUnrecoverable(AppFailure failure) => switch (failure) {
-    NetworkFailure() || TimeoutFailure() => false,
-    AuthFailure(:final AuthFailureReason reason) =>
-      reason != AuthFailureReason.network,
-    _ => true,
+    AuthFailure(:final AuthFailureReason reason) => switch (reason) {
+      AuthFailureReason.invalidCredentials ||
+      AuthFailureReason.userDisabled ||
+      AuthFailureReason.sessionExpired ||
+      AuthFailureReason.requiresRecentLogin => true,
+      _ => false,
+    },
+    ConfigurationFailure() => true,
+    _ => false,
   };
 }

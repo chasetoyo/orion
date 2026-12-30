@@ -78,6 +78,7 @@
   "errorTimeout": "The request took too long. Try again.",
   "errorServer": "The server had a problem. Try again shortly.",
   "errorUnauthorized": "Your session expired. Sign in again.",
+  "errorForbidden": "You don't have permission to do that.",
   "errorNotFound": "We couldn't find what you were looking for.",
   "errorUnknown": "An unexpected error occurred.",
   "errorLocationPermission": "Orion needs location access to time your laps.",

@@ -12,8 +12,9 @@ import '../../../services/http/http_providers.dart';
 /// Whether Perseus lets this account into the app: `GET /users/me`, asked once
 /// per launch and sign-in, before anything else calls the backend.
 ///
-/// A rejection signs out. No answer at all does not: the app has to open at a
-/// paddock with no signal, and within [AppConfig.longestWait].
+/// A rejection signs out. No answer at all, or a server that is failing, does
+/// not: the app has to open at a paddock with no signal, and within
+/// [AppConfig.longestWait].
 final AutoDisposeFutureProvider<bool> accountCheckProvider =
     FutureProvider.autoDispose<bool>((Ref ref) async {
       final String? userId = ref.watch(
@@ -31,10 +32,18 @@ final AutoDisposeFutureProvider<bool> accountCheckProvider =
             AppConfig.longestWait,
             onTimeout: () => const Err<ApiUser>(TimeoutFailure()),
           );
-      // Only the failures that carry an HTTP status.
-      if (result case Err<ApiUser>(
-        failure: UnauthorizedFailure() || NotFoundFailure() || ServerFailure(),
-      )) {
+      final bool rejected = switch (result) {
+        Err<ApiUser>(failure: ServerFailure(:final int statusCode)) =>
+          statusCode < 500,
+        Err<ApiUser>(
+          failure: UnauthorizedFailure() ||
+              ForbiddenFailure() ||
+              NotFoundFailure(),
+        ) =>
+          true,
+        _ => false,
+      };
+      if (rejected) {
         await ref.read(authTokenProvider).onAuthenticationLost();
         return false;
       }

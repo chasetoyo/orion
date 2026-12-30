@@ -50,6 +50,29 @@ void main() {
       expect(auth.currentUser, isNull);
     });
 
+    test('signs out only when the session is over', () async {
+      const Map<AppFailure, bool> endsSession = <AppFailure, bool>{
+        AuthFailure(AuthFailureReason.sessionExpired): true,
+        AuthFailure(AuthFailureReason.invalidCredentials): true,
+        AuthFailure(AuthFailureReason.tooManyRequests): false,
+        AuthFailure(AuthFailureReason.unknown): false,
+        UnknownFailure(): false,
+      };
+      for (final MapEntry<AppFailure, bool> entry in endsSession.entries) {
+        final _TokenFailingAuthService auth = _TokenFailingAuthService(
+          initialUser: _user,
+          failure: entry.key,
+        );
+
+        final Result<String?> token = await AuthTokenProviderAdapter(
+          auth,
+        ).token();
+
+        expect(auth.currentUser == null, entry.value, reason: '${entry.key}');
+        expect(token.isOk, entry.value, reason: '${entry.key}');
+      }
+    });
+
     test('signs out when a signed-in user yields no token', () async {
       final _TokenFailingAuthService auth = _TokenFailingAuthService(
         initialUser: _user,

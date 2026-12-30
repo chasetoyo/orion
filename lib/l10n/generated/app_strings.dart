@@ -421,6 +421,12 @@ abstract class AppStrings {
   /// **'Your session expired. Sign in again.'**
   String get errorUnauthorized;
 
+  /// No description provided for @errorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to do that.'**
+  String get errorForbidden;
+
   /// No description provided for @errorNotFound.
   ///
   /// In en, this message translates to:

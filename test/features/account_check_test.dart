@@ -50,6 +50,15 @@ void main() {
     expect(await _check(user), (true, true));
   });
 
+  test('a failing server keeps the account signed in', () async {
+    for (final int status in const <int>[500, 502, 503]) {
+      expect(await _check(ServerFailure(statusCode: status)), (
+        true,
+        true,
+      ), reason: '$status');
+    }
+  });
+
   test('no answer keeps the account signed in', () async {
     expect(await _check(const NetworkFailure()), (true, true));
     expect(await _check(const TimeoutFailure()), (true, true));
@@ -73,11 +82,11 @@ void main() {
     expect(auth.currentUser, isNotNull);
   });
 
-  test('an error response signs out', () async {
+  test('a rejection signs out', () async {
     for (final AppFailure failure in const <AppFailure>[
       UnauthorizedFailure(),
       NotFoundFailure(),
-      ServerFailure(statusCode: 500),
+      ForbiddenFailure(),
     ]) {
       expect((await _check(failure)).$2, isFalse, reason: '$failure');
     }

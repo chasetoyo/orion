@@ -187,6 +187,9 @@ class AppStringsEn extends AppStrings {
   String get errorUnauthorized => 'Your session expired. Sign in again.';
 
   @override
+  String get errorForbidden => 'You don\'t have permission to do that.';
+
+  @override
   String get errorNotFound => 'We couldn\'t find what you were looking for.';
 
   @override

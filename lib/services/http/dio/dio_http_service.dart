@@ -238,7 +238,8 @@ class DioHttpService implements HttpService {
   AppFailure _failureForStatus(int status, Object? body) {
     final String? message = _serverMessage(body);
     return switch (status) {
-      401 || 403 => UnauthorizedFailure(cause: message),
+      401 => UnauthorizedFailure(cause: message),
+      403 => ForbiddenFailure(cause: message),
       404 => NotFoundFailure(cause: message),
       _ => ServerFailure(statusCode: status, serverMessage: message),
     };

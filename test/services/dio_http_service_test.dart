@@ -347,6 +347,52 @@ void main() {
       expect(result.failureOrNull, isA<NetworkFailure>());
     });
 
+    test('a 403 is not a session problem', () async {
+      final _StubTokenProvider tokens = _StubTokenProvider(<String?>['t0']);
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        _json(<String, Object?>{'error': 'forbidden'}, 403),
+      ]);
+
+      final Result<void> result = await _service(
+        adapter,
+        tokens,
+      ).delete<void>('/api/v1/tracks/theirs', decode: Decode.nothing);
+
+      expect(result.failureOrNull, isA<ForbiddenFailure>());
+      expect(adapter.received, hasLength(1));
+      expect(tokens.refreshRequests, <bool>[false]);
+      expect(tokens.authenticationLost, isFalse);
+    });
+
+    test('requests rejected together each refresh and retry once', () async {
+      const int count = 3;
+      final _StubTokenProvider tokens = _StubTokenProvider(
+        List<String?>.filled(count * 2, 'token', growable: true),
+      );
+      // One answer more would be needed for any request to try a third time.
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        for (int i = 0; i < count * 2; i++)
+          _json(<String, Object?>{'error': 'invalid token'}, 401),
+      ]);
+      final DioHttpService http = _service(adapter, tokens);
+
+      final List<Result<void>> results =
+          await Future.wait(<Future<Result<void>>>[
+            for (int i = 0; i < count; i++)
+              http.get<void>('/api/v1/tracks/$i', decode: Decode.nothing),
+          ]);
+
+      expect(
+        results.map((Result<void> r) => r.failureOrNull),
+        everyElement(isA<UnauthorizedFailure>()),
+      );
+      expect(adapter.received, hasLength(count * 2));
+      expect(
+        tokens.refreshRequests.where((bool forced) => forced),
+        hasLength(count),
+      );
+    });
+
     test('maps 404 to NotFoundFailure', () async {
       final DioHttpService http = _service(
         _ScriptedAdapter(<ResponseBody>[
