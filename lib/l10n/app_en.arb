@@ -11,10 +11,10 @@
   "actionClose": "Close",
   "actionBack": "Back",
 
-  "authSignInTitle": "Welcome back",
-  "authSignInSubtitle": "Sign in to pick up where you left off.",
+  "authSignInTitle": "Welcome to Orion",
+  "authSignInSubtitle": "Lap timing and telemetry for track days.",
   "authSignUpTitle": "Create your account",
-  "authSignUpSubtitle": "Track days, laps and telemetry. All in one place.",
+  "authSignUpSubtitle": "Track days, laps and telemetry.\nAll in one place.",
   "authResetTitle": "Reset your password",
   "authResetSubtitle": "We'll email you a link to set a new password.",
 
@@ -33,30 +33,39 @@
   "authNoAccountPrompt": "No account yet?",
   "authHasAccountPrompt": "Already have an account?",
   "authResetSentTitle": "Check your inbox",
-  "authResetSentBody": "If an account exists for {email}, a reset link is on its way.",
+  "authResetSentBody": "If {email} has an account, a reset link is on its way.",
   "@authResetSentBody": {
     "placeholders": { "email": { "type": "String" } }
+  },
+
+  "authResetResendPrompt": "Nothing there?",
+  "authResetResendAction": "Send it again",
+  "authResetResendWait": "Sent. You can send it again in {seconds}s.",
+  "@authResetResendWait": {
+    "placeholders": { "seconds": { "type": "int" } }
   },
 
   "authSignOutSheetTitle": "Sign out?",
   "authSignOutSheetBody": "Recorded sessions stay on this device.",
 
-  "authVerifyTitle": "Confirm your email",
-  "authVerifySubtitle": "We sent a link to {email}. Open it and you'll come straight back here.",
+  "authVerifyTitle": "Verify your email",
+  "authVerifySubtitle": "We sent a link to {email}.",
   "@authVerifySubtitle": {
     "placeholders": { "email": { "type": "String" } }
   },
-  "authVerifyWaiting": "Waiting for confirmation…",
-  "authVerifyHint": "Nothing in your inbox? Check spam, or send it again.",
-  "authVerifyResendAction": "Send it again",
-  "authVerifyResendCooldown": "Send it again in {seconds}s",
-  "@authVerifyResendCooldown": {
+  "authVerifyWaiting": "Waiting for verification…",
+  "authVerifyResendPrompt": "Nothing in your inbox? Check spam, or",
+  "authVerifyResendAction": "send it again.",
+  "authVerifyResendWait": "Nothing in your inbox? Check spam. You can send it again in {seconds}s.",
+  "@authVerifyResendWait": {
     "placeholders": { "seconds": { "type": "int" } }
   },
-  "authVerifyResentNotice": "Sent. It can take a minute to arrive.",
-  "authVerifyCheckAction": "I've confirmed it",
-  "authVerifyNotConfirmedYet": "Not confirmed yet. Open the link, then try again.",
+  "authVerifyCheckAction": "Verify email",
+  "authVerifyNotVerifiedYet": "Not verified yet. Open the link, then try again.",
   "authVerifyUseAnotherAccount": "Use a different account",
+  "authVerifiedTitle": "Email verified",
+  "authVerifiedBody": "Your email has been verified.\nTap below to sign in.",
+  "authContinueAction": "Continue",
 
   "validationEmailRequired": "Enter your email address",
   "validationEmailInvalid": "That doesn't look like an email address",

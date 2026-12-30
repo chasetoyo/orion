@@ -30,17 +30,17 @@ class AppStringsEn extends AppStrings {
   String get actionBack => 'Back';
 
   @override
-  String get authSignInTitle => 'Welcome back';
+  String get authSignInTitle => 'Welcome to Orion';
 
   @override
-  String get authSignInSubtitle => 'Sign in to pick up where you left off.';
+  String get authSignInSubtitle => 'Lap timing and telemetry for track days.';
 
   @override
   String get authSignUpTitle => 'Create your account';
 
   @override
   String get authSignUpSubtitle =>
-      'Track days, laps and telemetry. All in one place.';
+      'Track days, laps and telemetry.\nAll in one place.';
 
   @override
   String get authResetTitle => 'Reset your password';
@@ -93,7 +93,18 @@ class AppStringsEn extends AppStrings {
 
   @override
   String authResetSentBody(String email) {
-    return 'If an account exists for $email, a reset link is on its way.';
+    return 'If $email has an account, a reset link is on its way.';
+  }
+
+  @override
+  String get authResetResendPrompt => 'Nothing there?';
+
+  @override
+  String get authResetResendAction => 'Send it again';
+
+  @override
+  String authResetResendWait(int seconds) {
+    return 'Sent. You can send it again in ${seconds}s.';
   }
 
   @override
@@ -103,40 +114,46 @@ class AppStringsEn extends AppStrings {
   String get authSignOutSheetBody => 'Recorded sessions stay on this device.';
 
   @override
-  String get authVerifyTitle => 'Confirm your email';
+  String get authVerifyTitle => 'Verify your email';
 
   @override
   String authVerifySubtitle(String email) {
-    return 'We sent a link to $email. Open it and you\'ll come straight back here.';
+    return 'We sent a link to $email.';
   }
 
   @override
-  String get authVerifyWaiting => 'Waiting for confirmation…';
+  String get authVerifyWaiting => 'Waiting for verification…';
 
   @override
-  String get authVerifyHint =>
-      'Nothing in your inbox? Check spam, or send it again.';
+  String get authVerifyResendPrompt => 'Nothing in your inbox? Check spam, or';
 
   @override
-  String get authVerifyResendAction => 'Send it again';
+  String get authVerifyResendAction => 'send it again.';
 
   @override
-  String authVerifyResendCooldown(int seconds) {
-    return 'Send it again in ${seconds}s';
+  String authVerifyResendWait(int seconds) {
+    return 'Nothing in your inbox? Check spam. You can send it again in ${seconds}s.';
   }
 
   @override
-  String get authVerifyResentNotice => 'Sent. It can take a minute to arrive.';
+  String get authVerifyCheckAction => 'Verify email';
 
   @override
-  String get authVerifyCheckAction => 'I\'ve confirmed it';
-
-  @override
-  String get authVerifyNotConfirmedYet =>
-      'Not confirmed yet. Open the link, then try again.';
+  String get authVerifyNotVerifiedYet =>
+      'Not verified yet. Open the link, then try again.';
 
   @override
   String get authVerifyUseAnotherAccount => 'Use a different account';
+
+  @override
+  String get authVerifiedTitle => 'Email verified';
+
+  @override
+  String get authVerifiedBody =>
+      'Your email has been verified.\nTap below to sign in.';
+
+  @override
+  String get authContinueAction => 'Continue';
 
   @override
   String get validationEmailRequired => 'Enter your email address';

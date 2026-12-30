@@ -6,10 +6,12 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_button.dart';
+import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_text_field.dart';
 import '../application/auth_form_controller.dart';
 import '../application/field_validators.dart';
+import '../application/resend_wait.dart';
 import 'widgets/auth_layout.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -79,24 +81,21 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       subtitle: sentTo == null
           ? strings.authResetSubtitle
           : strings.authResetSentBody(sentTo),
+      emphasis: sentTo,
       onBack: Navigator.of(context).pop,
       footer: sentTo == null
-          ? null
-          : RlButton(
-              label: strings.authBackToSignInAction,
-              onPressed: Navigator.of(context).pop,
-            ),
+          ? RlButton(
+              label: strings.authResetAction,
+              isBusy: formState.isSubmitting,
+              onPressed: _submit,
+            )
+          : _SentFooter(sentTo),
       children: <Widget>[
-        if (sentTo != null)
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.xxl),
-            child: Center(child: _SentBadge()),
-          )
-        else ...<Widget>[
-          if (formState.failure != null) ...<Widget>[
-            RlNotice(message: formState.failure!.describe(strings)),
-            const SizedBox(height: AppSpacing.lg),
-          ],
+        if (formState.failure != null) ...<Widget>[
+          RlNotice(message: formState.failure!.describe(strings)),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        if (sentTo == null)
           RlTextField(
             label: strings.authEmailLabel,
             hint: strings.authEmailHint,
@@ -110,30 +109,53 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             onChanged: (_) => _clearErrors(),
             onSubmitted: (_) => _submit(),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          RlButton(
-            label: strings.authResetAction,
-            isBusy: formState.isSubmitting,
-            onPressed: _submit,
-          ),
-        ],
       ],
     );
   }
 }
 
-/// The one piece of imagery on the sent state: a mail icon on a round tile.
-class _SentBadge extends StatelessWidget {
-  const _SentBadge();
+class _SentFooter extends ConsumerWidget {
+  const _SentFooter(this.sentTo);
+
+  final String sentTo;
 
   @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return Container(
-      width: 72,
-      height: 72,
-      decoration: BoxDecoration(color: palette.surface, shape: BoxShape.circle),
-      child: Icon(Icons.mail_outline_rounded, size: 32, color: palette.accent),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final Duration wait = ref.watch(
+      resendWaitProvider(SentEmail(EmailKind.passwordReset, sentTo)),
+    );
+    return Column(
+      children: <Widget>[
+        RlButton(
+          label: strings.authBackToSignInAction,
+          onPressed: Navigator.of(context).pop,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: RlIconButton.extent),
+          child: Center(
+            heightFactor: 1,
+            child: wait > Duration.zero
+                ? Text(
+                    strings.authResetResendWait(wait.inSeconds),
+                    textAlign: TextAlign.center,
+                    style: context.typography.bodyMedium,
+                  )
+                : AuthSwitchPrompt(
+                    prompt: strings.authResetResendPrompt,
+                    actionLabel: strings.authResetResendAction,
+                    onTap: ref
+                        .read(
+                          authFormControllerProvider(
+                            AuthForm.passwordReset,
+                          ).notifier,
+                        )
+                        .resendPasswordReset,
+                  ),
+          ),
+        ),
+      ],
     );
   }
 }

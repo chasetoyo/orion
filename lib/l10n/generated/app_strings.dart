@@ -136,13 +136,13 @@ abstract class AppStrings {
   /// No description provided for @authSignInTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome back'**
+  /// **'Welcome to Orion'**
   String get authSignInTitle;
 
   /// No description provided for @authSignInSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to pick up where you left off.'**
+  /// **'Lap timing and telemetry for track days.'**
   String get authSignInSubtitle;
 
   /// No description provided for @authSignUpTitle.
@@ -154,7 +154,7 @@ abstract class AppStrings {
   /// No description provided for @authSignUpSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Track days, laps and telemetry. All in one place.'**
+  /// **'Track days, laps and telemetry.\nAll in one place.'**
   String get authSignUpSubtitle;
 
   /// No description provided for @authResetTitle.
@@ -256,8 +256,26 @@ abstract class AppStrings {
   /// No description provided for @authResetSentBody.
   ///
   /// In en, this message translates to:
-  /// **'If an account exists for {email}, a reset link is on its way.'**
+  /// **'If {email} has an account, a reset link is on its way.'**
   String authResetSentBody(String email);
+
+  /// No description provided for @authResetResendPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing there?'**
+  String get authResetResendPrompt;
+
+  /// No description provided for @authResetResendAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it again'**
+  String get authResetResendAction;
+
+  /// No description provided for @authResetResendWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. You can send it again in {seconds}s.'**
+  String authResetResendWait(int seconds);
 
   /// No description provided for @authSignOutSheetTitle.
   ///
@@ -274,62 +292,74 @@ abstract class AppStrings {
   /// No description provided for @authVerifyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Confirm your email'**
+  /// **'Verify your email'**
   String get authVerifyTitle;
 
   /// No description provided for @authVerifySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'We sent a link to {email}. Open it and you\'ll come straight back here.'**
+  /// **'We sent a link to {email}.'**
   String authVerifySubtitle(String email);
 
   /// No description provided for @authVerifyWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for confirmation…'**
+  /// **'Waiting for verification…'**
   String get authVerifyWaiting;
 
-  /// No description provided for @authVerifyHint.
+  /// No description provided for @authVerifyResendPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Nothing in your inbox? Check spam, or send it again.'**
-  String get authVerifyHint;
+  /// **'Nothing in your inbox? Check spam, or'**
+  String get authVerifyResendPrompt;
 
   /// No description provided for @authVerifyResendAction.
   ///
   /// In en, this message translates to:
-  /// **'Send it again'**
+  /// **'send it again.'**
   String get authVerifyResendAction;
 
-  /// No description provided for @authVerifyResendCooldown.
+  /// No description provided for @authVerifyResendWait.
   ///
   /// In en, this message translates to:
-  /// **'Send it again in {seconds}s'**
-  String authVerifyResendCooldown(int seconds);
-
-  /// No description provided for @authVerifyResentNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Sent. It can take a minute to arrive.'**
-  String get authVerifyResentNotice;
+  /// **'Nothing in your inbox? Check spam. You can send it again in {seconds}s.'**
+  String authVerifyResendWait(int seconds);
 
   /// No description provided for @authVerifyCheckAction.
   ///
   /// In en, this message translates to:
-  /// **'I\'ve confirmed it'**
+  /// **'Verify email'**
   String get authVerifyCheckAction;
 
-  /// No description provided for @authVerifyNotConfirmedYet.
+  /// No description provided for @authVerifyNotVerifiedYet.
   ///
   /// In en, this message translates to:
-  /// **'Not confirmed yet. Open the link, then try again.'**
-  String get authVerifyNotConfirmedYet;
+  /// **'Not verified yet. Open the link, then try again.'**
+  String get authVerifyNotVerifiedYet;
 
   /// No description provided for @authVerifyUseAnotherAccount.
   ///
   /// In en, this message translates to:
   /// **'Use a different account'**
   String get authVerifyUseAnotherAccount;
+
+  /// No description provided for @authVerifiedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email verified'**
+  String get authVerifiedTitle;
+
+  /// No description provided for @authVerifiedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email has been verified.\nTap below to sign in.'**
+  String get authVerifiedBody;
+
+  /// No description provided for @authContinueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get authContinueAction;
 
   /// No description provided for @validationEmailRequired.
   ///

@@ -8,19 +8,15 @@ import '../../../core/result/result.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_service.dart';
 import '../../../services/auth/auth_user.dart';
+import 'resend_wait.dart';
 
 @immutable
 class EmailVerificationState {
   const EmailVerificationState({
-    this.isSending = false,
     this.isChecking = false,
     this.failure,
-    this.resendCooldown = Duration.zero,
-    this.justResent = false,
     this.checkedAndStillUnconfirmed = false,
   });
-
-  final bool isSending;
 
   /// True only for a check the user asked for. Background polls stay silent —
   /// a spinner that blinks every few seconds is worse than no spinner.
@@ -28,60 +24,37 @@ class EmailVerificationState {
 
   final AppFailure? failure;
 
-  /// Time left before the resend button re-enables.
-  final Duration resendCooldown;
-
-  /// Set after a successful resend, to confirm the action happened.
-  final bool justResent;
-
   /// Set when a *manual* check came back still unconfirmed, so the screen can
   /// say so rather than appearing to do nothing.
   final bool checkedAndStillUnconfirmed;
 
-  bool get canResend => !isSending && resendCooldown == Duration.zero;
-
   EmailVerificationState copyWith({
-    bool? isSending,
     bool? isChecking,
     AppFailure? failure,
-    Duration? resendCooldown,
-    bool? justResent,
     bool? checkedAndStillUnconfirmed,
     bool clearFailure = false,
   }) {
     return EmailVerificationState(
-      isSending: isSending ?? this.isSending,
       isChecking: isChecking ?? this.isChecking,
       failure: clearFailure ? null : failure ?? this.failure,
-      resendCooldown: resendCooldown ?? this.resendCooldown,
-      justResent: justResent ?? this.justResent,
       checkedAndStillUnconfirmed:
           checkedAndStillUnconfirmed ?? this.checkedAndStillUnconfirmed,
     );
   }
 
-  // Value equality matters here: the controller writes state once a second, and
-  // without it every idle tick would rebuild the screen and schedule a frame.
+  // Value equality matters here: the controller writes state on every poll, and
+  // without it every idle one would rebuild the screen and schedule a frame.
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EmailVerificationState &&
-          other.isSending == isSending &&
           other.isChecking == isChecking &&
           other.failure == failure &&
-          other.resendCooldown == resendCooldown &&
-          other.justResent == justResent &&
           other.checkedAndStillUnconfirmed == checkedAndStillUnconfirmed;
 
   @override
-  int get hashCode => Object.hash(
-    isSending,
-    isChecking,
-    failure,
-    resendCooldown,
-    justResent,
-    checkedAndStillUnconfirmed,
-  );
+  int get hashCode =>
+      Object.hash(isChecking, failure, checkedAndStillUnconfirmed);
 }
 
 /// Watches for the signed-in user's email to be confirmed.
@@ -103,14 +76,7 @@ class EmailVerificationController
   /// is a backstop rather than the primary mechanism.
   static const Duration pollInterval = Duration(seconds: 5);
 
-  /// Providers rate-limit verification emails; a visible countdown is friendlier
-  /// than a `too-many-requests` error.
-  static const Duration resendCooldown = Duration(minutes: 1);
-
-  static const Duration _tick = Duration(seconds: 1);
-
   Timer? _timer;
-  int _ticks = 0;
   bool _disposed = false;
 
   AuthService get _auth => ref.read(authServiceProvider);
@@ -118,7 +84,10 @@ class EmailVerificationController
   @override
   EmailVerificationState build() {
     final WidgetsBinding binding = WidgetsBinding.instance..addObserver(this);
-    _timer = Timer.periodic(_tick, _onTick);
+    _timer = Timer.periodic(
+      pollInterval,
+      (_) => unawaited(_check(userInitiated: false)),
+    );
 
     ref.onDispose(() {
       _disposed = true;
@@ -141,52 +110,27 @@ class EmailVerificationController
     }
   }
 
-  /// Dispatches the confirmation email and starts the resend cooldown.
+  /// Sends the email again, unless the last one went out under a minute ago.
   Future<void> resend() async {
-    if (!state.canResend) return;
-    _set(
-      state.copyWith(
-        isSending: true,
-        justResent: false,
-        checkedAndStillUnconfirmed: false,
-        clearFailure: true,
-      ),
+    final SentEmail email = SentEmail(
+      EmailKind.verification,
+      _auth.currentUser?.email ?? '',
     );
+    if (ref.read(resendWaitProvider(email)) > Duration.zero) return;
+    final VoidCallback sendFailed = ref
+        .read(resendWaitProvider(email).notifier)
+        .start();
+    _set(state.copyWith(checkedAndStillUnconfirmed: false, clearFailure: true));
 
     final VoidResult result = await _auth.sendEmailVerification();
-    _set(switch (result) {
-      Ok<void>() => state.copyWith(
-        isSending: false,
-        justResent: true,
-        resendCooldown: resendCooldown,
-      ),
-      Err<void>(:final AppFailure failure) => state.copyWith(
-        isSending: false,
-        failure: failure,
-      ),
-    });
+    if (result case Err<void>(:final AppFailure failure)) {
+      sendFailed();
+      _set(state.copyWith(failure: failure));
+    }
   }
 
-  /// The "I've confirmed it" button.
+  /// The "Verify email" button.
   Future<void> checkNow() => _check(userInitiated: true);
-
-  void _onTick(Timer _) {
-    if (_disposed) return;
-
-    if (state.resendCooldown > Duration.zero) {
-      final Duration remaining = state.resendCooldown - _tick;
-      _set(
-        state.copyWith(
-          resendCooldown: remaining.isNegative ? Duration.zero : remaining,
-        ),
-      );
-    }
-
-    _ticks++;
-    if (_ticks % (pollInterval.inSeconds ~/ _tick.inSeconds) == 0) {
-      unawaited(_check(userInitiated: false));
-    }
-  }
 
   Future<void> _check({required bool userInitiated}) async {
     if (_disposed || state.isChecking) return;

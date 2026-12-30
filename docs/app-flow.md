@@ -43,6 +43,7 @@ flowchart TD
     B -->|AsyncLoading| S[Blank, under SplashOverlay]
     B -->|data: null| I[SignInScreen]
     B -->|data: user, email unconfirmed| V[VerifyEmailScreen]
+    B -->|data: user, email verified just now| EV[EmailVerifiedScreen]
     B -->|data: user, email confirmed| H[HomeShell]
     B -->|error| I
 
@@ -55,6 +56,8 @@ flowchart TD
     I -.->|sign-in succeeds| B
     V -.->|confirmation detected| B
     V -->|Use a different account| SO([signOut]) -.-> B
+    EV -.->|Continue| B
+    EV -->|Back to sign in| SO
 
     H --> T1[Tracks]
     H --> T2[Sessions]
@@ -80,6 +83,7 @@ Dotted arrows are state changes, not navigation.
 | `loading` | Blank | Covered: `SplashOverlay` sits over the whole app from launch until this resolves and the logo has finished, once per launch |
 | `data(null)` | `SignInScreen` | Signed out |
 | `data(user)` with `isEmailVerified == false` | `VerifyEmailScreen` | No way past it but the emailed link |
+| `data(user)` whose email was verified while the app watched | `EmailVerifiedScreen` | Once, until Continue (`justVerifiedProvider`) |
 | `data(user)` with `isEmailVerified == true` | `HomeShell` | |
 | `error` | `SignInScreen` | Provider unreachable; the failure is described again on submit |
 
@@ -102,7 +106,7 @@ sequenceDiagram
     participant A as AuthService
     participant G as AuthGate
 
-    Note over C: 1s ticker starts with the screen
+    Note over C: 5s ticker starts with the screen
     loop every 5s while the screen is open
         C->>A: refreshUser()
         A-->>G: emit AuthUser on authStateChanges
@@ -114,16 +118,18 @@ sequenceDiagram
     C->>A: refreshUser()
     A->>A: user.reload()
     A-->>G: emit AuthUser(isEmailVerified: true)
-    G->>G: rebuild → HomeShell
+    G->>G: rebuild → EmailVerifiedScreen
 ```
 
 Three things trigger a check: the 5-second poll, app resume (the one that
-matters — the user has just come back from their inbox), and the **I've
-confirmed it** button. All three funnel into `AuthService.refreshUser()`, which
+matters — the user has just come back from their inbox), and the **Verify
+email** button. All three funnel into `AuthService.refreshUser()`, which
 is contractually required to emit on the auth stream even when nothing changed,
 so the gate is the single place that reacts.
 
-Resends are on a 60-second cooldown with a visible countdown, because providers
+Verification and password reset emails can each be sent to an address once every
+60 seconds (`resendWaitProvider`), sign-up's own email included. The countdown
+outlives the screen, but not the app. It is there because providers
 rate-limit verification emails and a countdown is friendlier than a
 `too-many-requests` error.
 
@@ -366,6 +372,8 @@ lib/
 │   │   ├── application/
 │   │   │   ├── auth_form_controller.dart          sign in / up / reset
 │   │   │   ├── email_verification_controller.dart poll + lifecycle watcher
+│   │   │   ├── just_verified_controller.dart      verified, not continued yet
+│   │   │   ├── resend_wait.dart                   60s between emails
 │   │   │   └── field_validators.dart
 │   │   └── presentation/
 │   │       ├── auth_gate.dart      ← the only signed-in/out decision
@@ -373,6 +381,7 @@ lib/
 │   │       ├── sign_up_screen.dart
 │   │       ├── forgot_password_screen.dart
 │   │       ├── verify_email_screen.dart
+│   │       ├── email_verified_screen.dart
 │   │       └── widgets/auth_layout.dart
 │   ├── shell/
 │   │   ├── shell_tab.dart          the three destinations: Sessions, Timer, Tracks

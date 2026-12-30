@@ -11,6 +11,7 @@ import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_notice.dart';
 import '../application/email_verification_controller.dart';
+import '../application/resend_wait.dart';
 import '../application/sign_out_controller.dart';
 import 'widgets/auth_layout.dart';
 
@@ -39,6 +40,7 @@ class VerifyEmailScreen extends ConsumerWidget {
     return AuthLayout(
       title: strings.authVerifyTitle,
       subtitle: strings.authVerifySubtitle(user?.email ?? ''),
+      emphasis: user?.email,
       footer: Column(
         children: <Widget>[
           RlButton(
@@ -47,50 +49,26 @@ class VerifyEmailScreen extends ConsumerWidget {
             onPressed: controller.checkNow,
           ),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              RlButton(
-                label: state.resendCooldown == Duration.zero
-                    ? strings.authVerifyResendAction
-                    : strings.authVerifyResendCooldown(
-                        state.resendCooldown.inSeconds,
-                      ),
-                variant: RlButtonVariant.ghost,
-                size: RlButtonSize.compact,
-                expand: false,
-                isBusy: state.isSending,
-                onPressed: state.canResend ? controller.resend : null,
-              ),
-              RlButton(
-                label: strings.authVerifyUseAnotherAccount,
-                variant: RlButtonVariant.ghost,
-                size: RlButtonSize.compact,
-                expand: false,
-                // Through the controller like every other sign-out: an
-                // unconfirmed account has nothing cached yet, but "sign out"
-                // meaning two different things depending on which screen you
-                // left from is how one of them ends up forgotten.
-                onPressed: () =>
-                    ref.read(signOutControllerProvider.notifier).signOut(),
-              ),
-            ],
+          RlButton(
+            label: strings.authVerifyUseAnotherAccount,
+            variant: RlButtonVariant.ghost,
+            size: RlButtonSize.compact,
+            expand: false,
+            // Through the controller like every other sign-out: an unverified
+            // account has nothing cached yet, but "sign out" meaning two
+            // different things depending on which screen you left from is how
+            // one of them ends up forgotten.
+            onPressed: () =>
+                ref.read(signOutControllerProvider.notifier).signOut(),
           ),
         ],
       ),
       children: <Widget>[
         const _WaitingCard(),
-        if (state.justResent) ...<Widget>[
-          const SizedBox(height: AppSpacing.lg),
-          RlNotice(
-            message: strings.authVerifyResentNotice,
-            tone: RlNoticeTone.success,
-          ),
-        ],
         if (state.checkedAndStillUnconfirmed) ...<Widget>[
           const SizedBox(height: AppSpacing.lg),
           RlNotice(
-            message: strings.authVerifyNotConfirmedYet,
+            message: strings.authVerifyNotVerifiedYet,
             tone: RlNoticeTone.info,
           ),
         ],
@@ -101,14 +79,36 @@ class VerifyEmailScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.md),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          child: Text(
-            strings.authVerifyHint,
-            style: context.typography.bodyMedium?.copyWith(
-              color: context.palette.inkMuted,
-            ),
-          ),
+          child: _ResendHint(user?.email ?? ''),
         ),
       ],
+    );
+  }
+}
+
+/// What to do when nothing arrived: a link, or how long until there is one.
+class _ResendHint extends ConsumerWidget {
+  const _ResendHint(this.email);
+
+  final String email;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final Duration wait = ref.watch(
+      resendWaitProvider(SentEmail(EmailKind.verification, email)),
+    );
+    if (wait > Duration.zero) {
+      return Text(
+        strings.authVerifyResendWait(wait.inSeconds),
+        style: context.typography.bodyMedium,
+      );
+    }
+    return AuthSwitchPrompt(
+      prompt: strings.authVerifyResendPrompt,
+      actionLabel: strings.authVerifyResendAction,
+      alignment: WrapAlignment.start,
+      onTap: ref.read(emailVerificationControllerProvider.notifier).resend,
     );
   }
 }
