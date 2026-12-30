@@ -144,7 +144,7 @@ void main() {
       summitPoint(updatedAt: DateTime.utc(2026, 5, 20)),
     ]);
     prefs.setString(
-      'tracks.lastFullSyncAt',
+      'tracks.noKartOnly.lastFullSyncAt',
       DateTime.utc(2026, 7, 20).toIso8601String(),
     );
 
@@ -168,7 +168,7 @@ void main() {
   test('rebuilds from scratch once the full-sync interval lapses', () async {
     await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint(), kartTrack()]);
     prefs.setString(
-      'tracks.lastFullSyncAt',
+      'tracks.noKartOnly.lastFullSyncAt',
       DateTime.utc(2026, 7).toIso8601String(),
     );
 
@@ -186,6 +186,86 @@ void main() {
     expect(http.queries.single.containsKey('updated_after'), isFalse);
     // The tracks that vanished upstream are gone locally too.
     expect(await store.count(), 1);
+  });
+
+  test('every sync asks for the catalog without kart-only tracks', () async {
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      _page(_fullPage()),
+      _page(<ApiTrackWithConfigs>[barber()]),
+      _page(<ApiTrackWithConfigs>[]),
+    ]);
+    final ProviderContainer container = containerFor(http);
+    final TrackSyncController controller = container.read(
+      trackSyncControllerProvider.notifier,
+    );
+
+    await controller.sync(now: DateTime.utc(2026, 7, 24));
+    await controller.sync(now: DateTime.utc(2026, 7, 25));
+
+    expect(http.queries, hasLength(3));
+    for (final Map<String, Object?> query in http.queries) {
+      expect(query['exclude_kart_only'], isTrue);
+    }
+  });
+
+  test('stores no kart-only track a server without the filter sends', () async {
+    // The kart track fills the page, so the next one must still be asked for.
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      _page(<ApiTrackWithConfigs>[..._fullPage().skip(1), kartTrack()]),
+      _page(<ApiTrackWithConfigs>[barber()]),
+    ]);
+    final ProviderContainer container = containerFor(http);
+
+    await container.read(trackSyncControllerProvider.notifier).sync();
+
+    expect(http.queries, hasLength(2));
+    expect(await store.count(), TracksApi.pageSize);
+    expect(await store.trackById(kartTrack().track.id), isNull);
+  });
+
+  test('a phone that synced before the filter loses its kart tracks', () async {
+    await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint(), kartTrack()]);
+    await prefs.setString(
+      'tracks.lastFullSyncAt',
+      DateTime.utc(2026, 7, 23).toIso8601String(),
+    );
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      _page(<ApiTrackWithConfigs>[summitPoint(), kartTrack()]),
+    ]);
+    final ProviderContainer container = containerFor(http);
+
+    await container
+        .read(trackSyncControllerProvider.notifier)
+        .sync(now: DateTime.utc(2026, 7, 24));
+
+    expect(http.queries.single.containsKey('updated_after'), isFalse);
+    expect(await store.trackById(kartTrack().track.id), isNull);
+    expect(await store.trackById(summitPoint().track.id), isNotNull);
+  });
+
+  test('only a track that takes karts and nothing else is kart-only', () {
+    ApiTrack track({
+      TrackType? primary,
+      List<TrackType> types = const <TrackType>[],
+    }) => ApiTrack(
+      id: 't',
+      name: 'T',
+      official: true,
+      trackType: primary,
+      types: types,
+    );
+    const TrackType car = TrackType.car;
+    const TrackType kart = TrackType.kart;
+
+    expect(track(types: <TrackType>[kart]).isKartOnly, isTrue);
+    expect(track(primary: kart).isKartOnly, isTrue);
+    expect(track(types: <TrackType>[car, kart]).isKartOnly, isFalse);
+    expect(
+      track(primary: kart, types: <TrackType>[kart, car]).isKartOnly,
+      isFalse,
+    );
+    expect(track(types: <TrackType>[car]).isKartOnly, isFalse);
+    expect(track().isKartOnly, isFalse);
   });
 
   test('pages until a short page comes back', () async {
@@ -227,7 +307,7 @@ void main() {
   test('a failure leaves stored data untouched and reports itself', () async {
     await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint()]);
     prefs.setString(
-      'tracks.lastFullSyncAt',
+      'tracks.noKartOnly.lastFullSyncAt',
       DateTime.utc(2026, 7, 20).toIso8601String(),
     );
 
@@ -269,7 +349,7 @@ void main() {
       summitPoint(updatedAt: DateTime.utc(2026, 5, 20)),
     ]);
     prefs.setString(
-      'tracks.lastFullSyncAt',
+      'tracks.noKartOnly.lastFullSyncAt',
       DateTime.utc(2026, 7, 20).toIso8601String(),
     );
 

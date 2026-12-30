@@ -24,6 +24,10 @@ class TracksApi {
   /// [updatedAfter] switches the call to incremental sync. Perseus touches a
   /// track's `updated_at` when one of its configurations changes, so a config
   /// edit brings its parent along.
+  ///
+  /// Always asks for the catalog without its kart-only tracks: Orion is for
+  /// cars. `track_type=car` is not the same question, because it also drops
+  /// every track with no primary type, which is every one a driver drew.
   Future<Result<List<ApiTrackWithConfigs>>> listTracks({
     DateTime? updatedAfter,
     int limit = pageSize,
@@ -35,6 +39,7 @@ class TracksApi {
         'limit': limit,
         'offset': offset,
         'updated_after': updatedAfter?.toUtc().toIso8601String(),
+        'exclude_kart_only': true,
       },
       // A hundred tracks with every configuration embedded, and a first sync
       // that walks the whole catalog. See [ApiTimeouts.bulk].

@@ -135,6 +135,13 @@ class ApiTrack {
     final TrackType? primary = trackType;
     return primary == null ? const <TrackType>[] : <TrackType>[primary];
   }
+
+  /// Takes karts and nothing else. A venue that also takes cars is not, and
+  /// neither is a track that names no type at all.
+  bool get isKartOnly {
+    final List<TrackType> all = allTypes;
+    return all.isNotEmpty && all.every((TrackType t) => t == TrackType.kart);
+  }
 }
 
 /// `model.TrackConfig` — one layout of a track.
