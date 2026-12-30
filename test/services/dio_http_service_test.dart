@@ -62,8 +62,6 @@ const AppConfig _config = AppConfig(
   apiBaseUrl: 'https://perseus.test',
   connectTimeout: Duration(seconds: 1),
   receiveTimeout: Duration(seconds: 1),
-  mqttHost: '',
-  mqttPort: 8883,
   firebaseAuthEmulatorHost: '',
   mapboxToken: '',
 );

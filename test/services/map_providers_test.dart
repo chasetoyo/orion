@@ -17,8 +17,6 @@ void main() {
             apiBaseUrl: '',
             connectTimeout: Duration.zero,
             receiveTimeout: Duration.zero,
-            mqttHost: '',
-            mqttPort: 0,
             firebaseAuthEmulatorHost: '',
             mapboxToken: token,
           ),

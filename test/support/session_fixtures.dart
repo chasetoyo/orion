@@ -5,8 +5,8 @@ import 'package:orion/services/api/models/api_session.dart';
 /// Session/lap/telemetry fixtures shaped from Perseus' actual models
 /// (`internal/model/model.go:338-477`), not guessed — there is no seed
 /// migration for telemetry the way there is for tracks, since sessions are
-/// created at runtime by the MQTT worker, so these are built by hand instead
-/// of lifted from a fixture file.
+/// created at runtime, so these are built by hand instead of lifted from a
+/// fixture file.
 const String sessionId = 'b4b6b6a0-2f2e-4f0c-9b0e-1a2b3c4d5e6f';
 const String trackConfigId = 'summit-point-club';
 
