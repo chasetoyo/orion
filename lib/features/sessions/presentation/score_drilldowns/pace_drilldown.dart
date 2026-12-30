@@ -19,7 +19,7 @@ import '../widgets/time_chart.dart';
 import 'drilldown_parts.dart';
 
 /// The best lap of each day at this layout, then the sessions of the day that
-/// is picked.
+/// is picked. On a first day, the best lap of each session instead.
 class PaceDrilldown extends ConsumerWidget {
   const PaceDrilldown({
     required this.session,
@@ -47,7 +47,7 @@ class PaceDrilldown extends ConsumerWidget {
         : paceDays(progress);
     return _Pace(
       // A new history is a new set of columns to pick from.
-      key: ValueKey<int>(days.length),
+      key: ValueKey<(int, int)>((days.length, pacePoints(days).length)),
       days: days,
       sessionId: session.id,
       summary: summary,
@@ -72,7 +72,19 @@ class _Pace extends StatefulWidget {
 }
 
 class _PaceState extends State<_Pace> {
-  late int _selected = _today < 0 ? widget.days.length - 1 : _today;
+  late int _selected = switch (_bySession ? _thisSession : _today) {
+    < 0 => _points.length - 1,
+    final int i => i,
+  };
+
+  List<PacePoint> get _points => pacePoints(widget.days);
+
+  /// Whether the graph is of the only day's sessions.
+  bool get _bySession => widget.days.length == 1;
+
+  int get _thisSession => widget.days.single.sessions.indexWhere(
+    (PaceSession s) => s.sessionId == widget.sessionId,
+  );
 
   /// The day this session was driven on, or -1.
   int get _today => widget.days.indexWhere(
@@ -86,31 +98,42 @@ class _PaceState extends State<_Pace> {
     final AppStrings strings = context.strings;
     String name(PaceDay day) =>
         DateFormatting.dayMonth(day.date, strings.localeName);
+    final List<PacePoint> points = _points;
+    final bool use24Hour = MediaQuery.alwaysUse24HourFormatOf(context);
+    String clock(DateTime at) =>
+        DateFormatting.clockTime(at, strings.localeName, use24Hour: use24Hour);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // One day is a point, and its time is already in the list below.
-        if (days.length > 1) ...<Widget>[
+        // One time is a point, and it is already in the list below.
+        if (points.length > 1) ...<Widget>[
           ScoreReadout(
-            label: DateFormatting.sessionDate(
-              days[_selected].date,
-              strings.localeName,
-            ),
-            value: _time(days[_selected].bestMs),
-            aside: switch (days[_selected].deltaMs) {
+            label: _bySession
+                ? clock(points[_selected].at)
+                : DateFormatting.sessionDate(
+                    points[_selected].at,
+                    strings.localeName,
+                  ),
+            value: _time(points[_selected].bestMs),
+            aside: switch (points[_selected].deltaMs) {
               final int ms => ScoreNotes.signedSeconds(ms),
               null => null,
             },
-            asideColor: deltaColor(context.palette, days[_selected].deltaMs),
+            asideColor: deltaColor(context.palette, points[_selected].deltaMs),
           ),
           TimeChart(
             height: 290,
             filled: true,
             semanticLabel: strings.scorePaceChart,
             points: <TimeChartPoint>[
-              for (final PaceDay day in days)
-                (ms: day.bestMs, label: name(day)),
+              for (final PacePoint p in points)
+                (
+                  ms: p.bestMs,
+                  label: _bySession
+                      ? clock(p.at)
+                      : DateFormatting.dayMonth(p.at, strings.localeName),
+                ),
             ],
             selected: _selected,
             onSelected: (int i) => setState(() => _selected = i),
@@ -119,15 +142,16 @@ class _PaceState extends State<_Pace> {
         ],
         _Gains(summary: widget.summary, days: days, today: _today),
         if (days.isNotEmpty)
-          DrilldownSection(
-            title: strings.scorePaceSessionsOn(name(days[_selected])),
-            child: _Sessions(
-              day: days[_selected],
-              bestMs: days
-                  .map((PaceDay d) => d.bestMs)
-                  .reduce((int a, int b) => a < b ? a : b),
+          if (days[_bySession ? 0 : _selected] case final PaceDay day)
+            DrilldownSection(
+              title: strings.scorePaceSessionsOn(name(day)),
+              child: _Sessions(
+                day: day,
+                bestMs: days
+                    .map((PaceDay d) => d.bestMs)
+                    .reduce((int a, int b) => a < b ? a : b),
+              ),
             ),
-          ),
       ],
     );
   }

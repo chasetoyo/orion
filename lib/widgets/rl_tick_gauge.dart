@@ -47,14 +47,20 @@ class RlTickGauge extends StatelessWidget {
           textScaler: MediaQuery.textScalerOf(context),
           textDirection: Directionality.of(context),
         ),
-        child: Center(
-          child: SizedBox(
-            // The dial doesn't grow with text, so what is inside it can't
-            // either without meeting the ticks.
-            width: _GaugePainter.radius * 1.4,
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.1,
-              child: FittedBox(fit: BoxFit.scaleDown, child: child),
+        // Centred on the dial, which is lower than the box it is in.
+        child: Padding(
+          padding: EdgeInsets.only(
+            top: 2 * _GaugePainter.centreY - _size.height,
+          ),
+          child: Center(
+            child: SizedBox(
+              // The dial doesn't grow with text, so what is inside it can't
+              // either without meeting the ticks.
+              width: _GaugePainter.radius * 1.4,
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.1,
+                child: FittedBox(fit: BoxFit.scaleDown, child: child),
+              ),
             ),
           ),
         ),
@@ -85,7 +91,7 @@ class _GaugePainter extends CustomPainter {
   final TextDirection textDirection;
 
   static const double radius = 122;
-  static const double _centreY = 136;
+  static const double centreY = 136;
   static const int _steps = 60;
 
   /// The sweep either side of straight up.
@@ -96,7 +102,7 @@ class _GaugePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Offset centre = Offset(size.width / 2, _centreY);
+    final Offset centre = Offset(size.width / 2, centreY);
     final Paint paint = Paint()
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;

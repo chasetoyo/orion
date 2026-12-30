@@ -198,9 +198,9 @@ class LapTimeChartPainter extends CustomPainter {
     final double bottom = foot - scaler.scale(13) - _dot - 12;
     // Laps off the scale rest under everything on it, not level with the
     // slowest lap that is.
-    final double scaled = pinned ? (bottom - top) * 0.85 : bottom - top;
-    double y(int ms) =>
-        ms - fastest > span ? bottom : top + (ms - fastest) / span * scaled;
+    final double scaled = pinned ? (bottom - top) * inScaleShare : bottom - top;
+    bool off(int ms) => ms - fastest > span;
+    double y(int ms) => off(ms) ? bottom : top + (ms - fastest) / span * scaled;
 
     final Paint hairline = Paint()
       ..color = palette.hairline
@@ -220,7 +220,11 @@ class LapTimeChartPainter extends CustomPainter {
       for (int i = 0; i < laps.length; i++) Offset(x(i), y(laps[i].$2)),
     ];
     canvas.drawPath(
-      Path()..addPolygon(dots, false),
+      // Past a pinned lap rather than down to it.
+      Path()..addPolygon(<Offset>[
+        for (final (int i, Offset at) in dots.indexed)
+          if (!off(laps[i].$2)) at,
+      ], false),
       Paint()
         ..color = palette.hairline
         ..style = PaintingStyle.stroke
@@ -233,7 +237,11 @@ class LapTimeChartPainter extends CustomPainter {
     final int best = laps.indexWhere(((int, int) l) => l.$1 == bestLap);
     for (int i = 0; i < dots.length; i++) {
       if (i != best) {
-        canvas.drawCircle(dots[i], radius, Paint()..color = palette.ink);
+        canvas.drawCircle(
+          dots[i],
+          radius,
+          Paint()..color = off(laps[i].$2) ? palette.inkMuted : palette.ink,
+        );
       }
     }
     _numbers(canvas, quiet, x, gap, best, foot);
@@ -251,8 +259,9 @@ class LapTimeChartPainter extends CustomPainter {
         width: size.width,
       );
     }
+    final Rect? firstLabel;
     if (best != 0) {
-      _time(
+      firstLabel = _time(
         canvas,
         0,
         text.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
@@ -260,7 +269,23 @@ class LapTimeChartPainter extends CustomPainter {
         above: false,
         left: left,
         width: size.width,
-        avoid: bestLabel,
+        avoid: <Rect>[?bestLabel],
+      );
+    } else {
+      firstLabel = null;
+    }
+    // The dot doesn't say how slow it was, so its time does.
+    final int slowest = times.indexOf(times.reduce(math.max));
+    if (off(times[slowest]) && slowest != 0) {
+      _time(
+        canvas,
+        slowest,
+        quiet.copyWith(fontSize: 13),
+        dots[slowest],
+        above: true,
+        left: left,
+        width: size.width,
+        avoid: <Rect>[?bestLabel, ?firstLabel],
       );
     }
   }
@@ -300,7 +325,7 @@ class LapTimeChartPainter extends CustomPainter {
     required bool above,
     required double left,
     required double width,
-    Rect? avoid,
+    List<Rect> avoid = const <Rect>[],
   }) {
     final TextPainter label = _layout(
       LapTime.fromMilliseconds(laps[lap].$2).shortLabel,
@@ -314,7 +339,7 @@ class LapTimeChartPainter extends CustomPainter {
       above ? dot.dy - _bestDot - 4 - label.height : dot.dy + _dot + 5,
     );
     final Rect box = at & label.size;
-    if (avoid != null && box.overlaps(avoid)) return null;
+    if (avoid.any(box.overlaps)) return null;
     label.paint(canvas, at);
     return box;
   }

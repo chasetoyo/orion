@@ -77,6 +77,25 @@ class TrackPartsMap extends StatelessWidget {
   final List<TrackPart> parts;
   final String semanticLabel;
 
+  /// How tall a map [width] wide should be to show [line] at a good size:
+  /// [least] for a track that is wide, up to [most] for one that is tall.
+  static double heightFor(
+    DrivingLine line,
+    double width, {
+    required double least,
+    required double most,
+  }) {
+    final Size track = _flatBounds(line).size;
+    if (track.isEmpty) return least;
+    // Names go beside a tall track, and need this much of the width.
+    final double drawn = width - 2 * _besideTrack;
+    return (drawn * track.height / track.width +
+            2 * _TrackPartsPainter._padding)
+        .clamp(least, most);
+  }
+
+  static const double _besideTrack = 72;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -122,6 +141,7 @@ class _TrackPartsPainter extends CustomPainter {
 
   /// Room round the track for its labels.
   static const double _padding = 30;
+  static const double _edge = 12;
   static const double _ring = 13;
 
   @override
@@ -269,27 +289,16 @@ class _TrackPartsPainter extends CustomPainter {
 
   /// Fits the track to the box, north up.
   Offset Function(GeoPoint)? _fit(Size size) {
-    final double narrow = math.cos(line.points.first.latitude * math.pi / 180);
-    Offset flat(GeoPoint p) => Offset(p.longitude * narrow, -p.latitude);
-    double left = double.infinity;
-    double top = double.infinity;
-    double right = double.negativeInfinity;
-    double bottom = double.negativeInfinity;
-    for (final GeoPoint p in line.points) {
-      final Offset o = flat(p);
-      left = math.min(left, o.dx);
-      right = math.max(right, o.dx);
-      top = math.min(top, o.dy);
-      bottom = math.max(bottom, o.dy);
-    }
+    final Rect track = _flatBounds(line);
     final double scale = math.min(
-      (size.width - _padding * 2) / (right - left),
-      (size.height - _padding * 2) / (bottom - top),
+      (size.width - _padding * 2) / track.width,
+      // Names go beside a tall track, so it needs less room over and under.
+      (size.height - (track.height > track.width ? _edge : _padding) * 2) /
+          track.height,
     );
     if (!scale.isFinite || scale <= 0) return null;
-    final Offset middle = Offset((left + right) / 2, (top + bottom) / 2);
     return (GeoPoint p) =>
-        size.center(Offset.zero) + (flat(p) - middle) * scale;
+        size.center(Offset.zero) + (_flat(line, p) - track.center) * scale;
   }
 
   @override
@@ -299,6 +308,27 @@ class _TrackPartsPainter extends CustomPainter {
       old.palette != palette ||
       old.labelStyle != labelStyle ||
       old.textScaler != textScaler;
+}
+
+/// North up, in units of a degree of latitude.
+Offset _flat(DrivingLine line, GeoPoint p) => Offset(
+  p.longitude * math.cos(line.points.first.latitude * math.pi / 180),
+  -p.latitude,
+);
+
+Rect _flatBounds(DrivingLine line) {
+  double left = double.infinity;
+  double top = double.infinity;
+  double right = double.negativeInfinity;
+  double bottom = double.negativeInfinity;
+  for (final GeoPoint p in line.points) {
+    final Offset o = _flat(line, p);
+    left = math.min(left, o.dx);
+    right = math.max(right, o.dx);
+    top = math.min(top, o.dy);
+    bottom = math.max(bottom, o.dy);
+  }
+  return Rect.fromLTRB(left, top, right, bottom);
 }
 
 /// What [sector] usually costs, in tenths of a second. As shown, so two that

@@ -355,7 +355,7 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// The best lap of each day at this layout.
+/// The best lap of each day at this layout, or of each session on a first day.
 class _PaceGraph extends ConsumerWidget {
   const _PaceGraph({required this.configId});
 
@@ -372,7 +372,7 @@ class _PaceGraph extends ConsumerWidget {
     return LapGraph(
       timesMs: <int?>[
         if (progress != null)
-          for (final PaceDay day in paceDays(progress)) day.bestMs,
+          for (final PacePoint p in pacePoints(paceDays(progress))) p.bestMs,
       ],
       semanticLabel: context.strings.scorePaceChart,
     );
