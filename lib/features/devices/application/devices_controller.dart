@@ -597,8 +597,7 @@ class DevicesController extends Notifier<DevicesState> {
   static bool _isOffline(AppFailure failure) =>
       failure is NetworkFailure ||
       failure is TimeoutFailure ||
-      // Nothing was sent: the sign-in token couldn't be fetched.
-      failure is UnknownFailure;
+      failure is TokenUnavailableFailure;
 
   void clearQueueFailure() {
     if (state.queueFailure == null) return;

@@ -35,6 +35,18 @@ class TimeoutFailure extends AppFailure {
   String describe(AppStrings strings) => strings.errorTimeout;
 }
 
+/// The request was never sent, because the provider could not hand over a token
+/// for a reason that may pass: a rate limit, or a fault of its own.
+///
+/// Apart from [UnknownFailure], which a request that did reach the server can
+/// end in too.
+class TokenUnavailableFailure extends AppFailure {
+  const TokenUnavailableFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorUnknown;
+}
+
 /// 401 — the caller's token is missing, expired or rejected.
 class UnauthorizedFailure extends AppFailure {
   const UnauthorizedFailure({super.cause, super.stackTrace});

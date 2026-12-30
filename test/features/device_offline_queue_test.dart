@@ -207,6 +207,30 @@ void main() {
     expect(state.queueFailure, isA<ServerFailure>());
   });
 
+  test('only a request that was never sent keeps its place', () async {
+    for (final (AppFailure failure, bool kept) in const <(AppFailure, bool)>[
+      (TokenUnavailableFailure(), true),
+      // The server answered, and the answer could not be made sense of.
+      (UnknownFailure(), false),
+    ]) {
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[failure],
+      );
+      final DevicesController devices = container.read(
+        devicesControllerProvider.notifier,
+      );
+      await devices.addPaired(_localDevice());
+
+      await devices.flushPending();
+
+      expect(
+        container.read(devicesControllerProvider).pending.isNotEmpty,
+        kept,
+        reason: '$failure',
+      );
+    }
+  });
+
   test('a flush with no network leaves the whole queue alone', () async {
     // One failure in the script, two ops queued: if the flush walked past the
     // first it would run out of responses, and each attempt costs a full
