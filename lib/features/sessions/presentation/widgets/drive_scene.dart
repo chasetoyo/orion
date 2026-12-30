@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../application/drive_line.dart';
-import '../../application/lap_analysis.dart';
 import '../../application/lap_turns.dart';
 import 'playback_line_view.dart';
 
@@ -65,6 +64,7 @@ class DriveScenePainter extends CustomPainter {
     required this.turnName,
     required this.labelStyle,
     required this.textScaler,
+    this.nextTurns = const <LapTurn>[],
     this.phases,
     this.other,
     this.otherM = 0,
@@ -74,6 +74,9 @@ class DriveScenePainter extends CustomPainter {
   final double atM;
   final AppPalette palette;
   final List<LapTurn> turns;
+
+  /// The turns of the lap the car drives into, by that lap's distance.
+  final List<LapTurn> nextTurns;
   final String Function(int number) turnName;
   final TextStyle labelStyle;
   final TextScaler textScaler;
@@ -130,11 +133,8 @@ class DriveScenePainter extends CustomPainter {
   }
 
   Color _phaseColor(double m) {
-    final List<DrivePhase>? phases = this.phases;
-    if (phases == null) return palette.inkFaint;
-    final double at = m % lap.line.lengthM;
-    final (int i, double t) = LapAnalysis.bracketFor(lap.metres, at);
-    final DrivePhase phase = phases[t < 0.5 ? i : i + 1];
+    final DrivePhase? phase = phases == null ? null : lap.phaseAt(m);
+    if (phase == null) return palette.inkFaint;
     final Color color = phaseColor(palette, phase, onTiles: false);
     // The car's own colour, held back so the car stands out on it.
     return phase == DrivePhase.accelerating
@@ -149,9 +149,12 @@ class DriveScenePainter extends CustomPainter {
     final Paint paint = Paint()
       ..color = palette.hairline
       ..strokeWidth = 1.5;
-    final double first = (atM / every).floor() * every;
+    // Counted from before the lap, so they stay put as one gives way to the
+    // next.
+    final double driven = lap.line.drivenM;
+    final double first = ((driven + atM) / every).floor() * every - driven;
     for (double m = first - every; m < first + _aheadM; m += every) {
-      if (!lap.line.joins && (m < 0 || m > lap.line.lengthM)) continue;
+      if (!lap.line.reaches(m)) continue;
       final Offset middle = lap.line.pointAt(m);
       final Offset across = _across(lap.line.headingAt(m)) * 26;
       if (camera.depthOf(middle + across) < DriveCamera.nearM ||
@@ -191,7 +194,7 @@ class DriveScenePainter extends CustomPainter {
     for (double d = -_pieceM * 4; d <= _aheadM; d += _pieceM) {
       // Fixed to the road, so the ends of the pieces do not crawl along it.
       final double m = ((fromM + d) / _pieceM).round() * _pieceM;
-      if (!line.joins && (m < 0 || m > line.lengthM)) continue;
+      if (!line.reaches(m)) continue;
       final Offset middle = line.pointAt(m);
       final Offset across = _across(line.headingAt(m)) * _halfLineM;
       if (camera.depthOf(middle + across) < DriveCamera.nearM ||
@@ -220,23 +223,32 @@ class DriveScenePainter extends CustomPainter {
   void _paintTurn(Canvas canvas, DriveCamera camera, Size size) {
     LapTurn? next;
     double ahead = _aheadM;
+    void consider(LapTurn turn, double d) {
+      if (d < 0 || d >= ahead) return;
+      next = turn;
+      ahead = d;
+    }
+
+    final double lengthM = lap.line.lengthM;
+    final bool rollsOn = lap.line.after != null;
     for (final LapTurn turn in turns) {
-      double d = turn.apexM - atM;
-      if (d < 0 && lap.line.joins) d += lap.line.lengthM;
-      if (d >= 0 && d < ahead) {
-        next = turn;
-        ahead = d;
+      final double d = turn.apexM - atM;
+      consider(turn, d < 0 && lap.line.joins && !rollsOn ? d + lengthM : d);
+    }
+    if (rollsOn) {
+      for (final LapTurn turn in nextTurns) {
+        consider(turn, turn.apexM + lengthM - atM);
       }
     }
-    if (next == null) return;
-    final Offset apex = lap.line.pointAt(next.apexM);
+    final int? number = next?.number;
+    if (number == null) return;
+    final double apexM = atM + ahead;
+    final Offset apex = lap.line.pointAt(apexM);
     final Offset out =
         apex -
-        (lap.line.pointAt(next.apexM - 15) +
-                lap.line.pointAt(next.apexM + 15)) /
-            2;
+        (lap.line.pointAt(apexM - 15) + lap.line.pointAt(apexM + 15)) / 2;
     final Offset foot = out.distance < 0.05
-        ? apex + _across(lap.line.headingAt(next.apexM)) * 9
+        ? apex + _across(lap.line.headingAt(apexM)) * 9
         : apex + out / out.distance * 9;
     final double depth = camera.depthOf(foot);
     if (depth < 12) return;
@@ -249,7 +261,7 @@ class DriveScenePainter extends CustomPainter {
 
     final TextPainter text = TextPainter(
       text: TextSpan(
-        text: turnName(next.number),
+        text: turnName(number),
         style: labelStyle.copyWith(
           color: palette.ink.withValues(alpha: opacity),
         ),
@@ -388,5 +400,6 @@ class DriveScenePainter extends CustomPainter {
       old.lap != lap ||
       old.other != other ||
       old.palette != palette ||
-      old.turns.length != turns.length;
+      old.turns.length != turns.length ||
+      old.nextTurns.length != nextTurns.length;
 }

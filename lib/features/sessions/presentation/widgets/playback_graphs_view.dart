@@ -71,19 +71,13 @@ class PlaybackGraphsView extends StatelessWidget {
               _TurnRow(turn: turn, onTurn: onTurn, legend: legend),
               presets,
               if (laneCount > 0)
-                AnimatedSwitcher(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : AppDurations.quick,
-                  child: ConstrainedBox(
-                    key: lanes.key,
-                    constraints: BoxConstraints(
-                      // Never less than they need, so the lanes do not
-                      // scroll inside a page that does.
-                      maxHeight: math.max(least, room - mapHeight),
-                    ),
-                    child: lanes,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    // Never less than they need, so the lanes do not
+                    // scroll inside a page that does.
+                    maxHeight: math.max(least, room - mapHeight),
                   ),
+                  child: lanes,
                 )
               else
                 Padding(

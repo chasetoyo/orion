@@ -39,6 +39,7 @@ class PlaybackDriveView extends StatelessWidget {
     required this.presetId,
     required this.presets,
     required this.graphs,
+    this.nextTurns = const <LapTurn>[],
     this.rival,
     super.key,
   });
@@ -47,6 +48,9 @@ class PlaybackDriveView extends StatelessWidget {
   final double seconds;
   final List<DrivePhase>? phases;
   final List<LapTurn> turns;
+
+  /// The turns of the lap that follows straight on, for the road ahead.
+  final List<LapTurn> nextTurns;
   final LapTurn? turn;
 
   /// To the compared lap.
@@ -124,6 +128,7 @@ class PlaybackDriveView extends StatelessWidget {
                     atM: atM,
                     phases: phases,
                     turns: turns,
+                    nextTurns: nextTurns,
                     turnName: strings.turnNumber,
                     other: rival?.lap,
                     otherM: rival?.lap.metresAt(rival.seconds) ?? 0,

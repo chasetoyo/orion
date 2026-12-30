@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../core/units/geo_point.dart';
 import '../../../services/database/stored_session.dart';
 import 'lap_analysis.dart';
+import 'playback_lap.dart';
 
 /// Where the car was at any moment of a lap, for playback to draw.
 ///
@@ -31,11 +32,21 @@ class LapMotion {
        _directions = directions;
 
   /// [samples] are one lap's, in order, and at least two.
-  factory LapMotion.of(List<StoredSample> samples) {
-    final double startS = samples.first.elapsedS;
-    final List<double> elapsedS = <double>[
-      for (final StoredSample s in samples) s.elapsedS - startS,
-    ];
+  factory LapMotion.of(List<StoredSample> samples) =>
+      LapMotion.ofRows(LapRows.alone(samples));
+
+  /// A lap that may have run on from another, or into one. Its path is then
+  /// the same over the line as theirs.
+  factory LapMotion.ofRows(LapRows rows) =>
+      LapMotion._of(rows.rows, rows.seconds, rows.from, rows.to);
+
+  /// [elapsedS] counts from the row at [from], the lap's own first.
+  factory LapMotion._of(
+    List<StoredSample> samples,
+    List<double> elapsedS,
+    int from,
+    int to,
+  ) {
     List<int> at = _fixesOf(samples);
     // Nothing to run a path through, so the rows are taken as they are.
     if (at.length < 2) {
@@ -55,8 +66,11 @@ class LapMotion {
       fixM.add(fixM.last + haversineBetween(fixes[i - 1], fixes[i]).metres);
     }
     final List<double> fixMps = _speeds(fixS, fixM);
-    // The lap starts and ends between fixes. The car keeps its speed there.
-    final double before = _coasted(fixS.first, fixMps.first);
+    // Counted from the start of the lap, which is between fixes. Without one
+    // from before it, the car is taken to have kept its speed.
+    final double before = fixS.first >= 0
+        ? _coasted(fixS.first, fixMps.first)
+        : -_metresAt(0, fixS, fixM, fixMps);
     for (int i = 0; i < fixM.length; i++) {
       fixM[i] += before;
     }
@@ -65,7 +79,7 @@ class LapMotion {
       elapsedS: elapsedS,
       positions: const <GeoPoint>[],
       metres: const <double>[],
-      fixCount: fixes.length,
+      fixCount: at.where((int i) => i >= from && i <= to).length,
       fixS: fixS,
       fixM: fixM,
       fixMps: fixMps,
@@ -73,10 +87,10 @@ class LapMotion {
       directions: _directionsOf(fixes, fixM),
     );
     final List<double> metres = <double>[
-      for (final double s in elapsedS) path.metresAt(s),
+      for (int i = from; i <= to; i++) path.metresAt(elapsedS[i]),
     ];
     return LapMotion._(
-      elapsedS: elapsedS,
+      elapsedS: elapsedS.sublist(from, to + 1),
       metres: metres,
       positions: <GeoPoint>[for (final double m in metres) path.pointAt(m)],
       fixCount: path.fixCount,
@@ -110,22 +124,33 @@ class LapMotion {
 
   /// How far the car had driven [seconds] into the lap.
   double metresAt(double seconds) {
-    if (seconds <= _fixS.first) {
-      return math.max(
-        0,
-        _fixM.first - _coasted(_fixS.first - seconds, _fixMps.first),
-      );
+    final double at = _metresAt(seconds, _fixS, _fixM, _fixMps);
+    return _fixS.first >= 0 ? math.max(0, at) : at;
+  }
+
+  /// How far either side of the lap its path is known, in metres.
+  double get knownBeforeM => math.max(0, -_fixM.first);
+  double get knownAfterM => math.max(0, _fixM.last - metres.last);
+
+  static double _metresAt(
+    double seconds,
+    List<double> fixS,
+    List<double> fixM,
+    List<double> fixMps,
+  ) {
+    if (seconds <= fixS.first) {
+      return fixM.first - _coasted(fixS.first - seconds, fixMps.first);
     }
-    if (seconds >= _fixS.last) {
-      return _fixM.last + _coasted(seconds - _fixS.last, _fixMps.last);
+    if (seconds >= fixS.last) {
+      return fixM.last + _coasted(seconds - fixS.last, fixMps.last);
     }
-    final (int i, double t) = LapAnalysis.bracketFor(_fixS, seconds);
+    final (int i, double t) = LapAnalysis.bracketFor(fixS, seconds);
     return _hermite(
-      _fixM[i],
-      _fixM[i + 1],
-      _fixMps[i],
-      _fixMps[i + 1],
-      _fixS[i + 1] - _fixS[i],
+      fixM[i],
+      fixM[i + 1],
+      fixMps[i],
+      fixMps[i + 1],
+      fixS[i + 1] - fixS[i],
       t,
     );
   }
