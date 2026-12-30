@@ -672,6 +672,8 @@ void main() {
         expect(state.phase, phase);
         expect(state.gpsLink, link);
         expect(state.sampleCount, 0);
+        // The map has somewhere to open, though the fix isn't recorded.
+        expect(state.position, link == GpsLinkState.live ? isNotNull : isNull);
       });
     }
 
@@ -1163,6 +1165,7 @@ void main() {
       await recorder.start(setup, now: origin.add(const Duration(seconds: 10)));
       expect(state().phase, LapTimerPhase.armed);
       expect(state().gpsLink, GpsLinkState.live);
+      expect(state().position?.longitude, -0.004);
       expect(state().obdLink, ObdLinkState.live);
       expect(phone, <int>[1, 0]);
       expect(bluetooth.obdRequests, hasLength(1));

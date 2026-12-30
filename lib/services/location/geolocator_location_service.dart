@@ -72,6 +72,18 @@ class GeolocatorLocationService implements LocationService {
   }
 
   @override
+  Future<GeoPoint?> lastKnown() async {
+    try {
+      if (!(await availability()).isGranted) return null;
+      final geo.Position? cached = await geo.Geolocator.getLastKnownPosition();
+      return cached == null ? null : _toGeoPoint(cached);
+    } catch (error) {
+      debugPrint('Orion: could not read the last position: $error');
+      return null;
+    }
+  }
+
+  @override
   Stream<PositionFix> watch() {
     return geo.Geolocator.getPositionStream(
       locationSettings: _streamSettings(),

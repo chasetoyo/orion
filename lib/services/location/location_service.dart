@@ -48,6 +48,12 @@ abstract interface class LocationService {
   /// caller degrades around, not an error worth showing anybody.
   Future<GeoPoint?> current();
 
+  /// Wherever the phone last knew it was, however long ago, without waiting.
+  ///
+  /// Good enough to open a map on while [current] is still finding out.
+  /// Never throws, on the same terms.
+  Future<GeoPoint?> lastKnown();
+
   /// Every fix the platform can give, as fast as it can give it.
   ///
   /// The opposite trade to [current] in every respect: highest accuracy, no

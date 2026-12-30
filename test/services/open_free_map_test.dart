@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/services/maps/map_tile_source.dart';
 import 'package:orion/services/maps/openfreemap/open_free_map_client.dart';
+import 'package:orion/services/maps/openfreemap/open_free_map_tile_source.dart';
 import 'package:orion/services/maps/openfreemap/vector_tile.dart';
 
 List<int> _varint(int value) => <int>[
@@ -126,6 +129,33 @@ void main() {
       online = false;
       expect((await client().tile(place)).majorRoads, hasLength(1));
       expect(asked, isNotEmpty);
+    });
+
+    testWidgets('a square on screen is asked for until it arrives', (
+      WidgetTester tester,
+    ) async {
+      await tester.runAsync(() async {
+        online = false;
+        final Completer<void> drawn = Completer<void>();
+        RoadTileImage(
+              tile: place,
+              client: client(),
+              colors: const RoadMapColors(
+                land: Color(0xFF000000),
+                water: Color(0xFF000000),
+                majorRoad: Color(0xFF000000),
+                minorRoad: Color(0xFF000000),
+              ),
+            )
+            .resolve(ImageConfiguration.empty)
+            .addListener(ImageStreamListener((_, _) => drawn.complete()));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(drawn.isCompleted, isFalse);
+        expect(asked, isNotEmpty);
+
+        online = true;
+        await drawn.future.timeout(const Duration(seconds: 5));
+      });
     });
 
     test('a tile missed with no signal is asked for again', () async {

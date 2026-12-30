@@ -22,14 +22,19 @@ import '../../../../widgets/rl_map.dart';
 class RoadMap extends ConsumerWidget {
   const RoadMap({
     required this.position,
+    this.isLastKnown = false,
     this.route = const <GeoPoint>[],
     this.focus = Alignment.center,
     this.creditsInset = EdgeInsets.zero,
     super.key,
   });
 
-  /// Null until the phone knows where it is, which leaves plain ground.
+  /// Null until the phone knows where it is, which leaves the bare grid.
   final GeoPoint? position;
+
+  /// [position] is only where the phone was some time ago: the map opens there,
+  /// but doesn't claim the car is on it.
+  final bool isLastKnown;
   final List<GeoPoint> route;
 
   /// Where in the box to centre things, for a screen that covers part of it.
@@ -56,7 +61,11 @@ class RoadMap extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final GeoPoint? here = position;
-    if (here == null) return ColoredBox(color: palette.mapLand);
+    final Widget grid = CustomPaint(
+      painter: _GridPainter(land: palette.mapLand, line: palette.mapMinorRoad),
+      child: const SizedBox.expand(),
+    );
+    if (here == null) return grid;
 
     final MapTileSource tiles = ref.watch(
       roadMapTileSourceProvider(palette.brightness),
@@ -70,6 +79,7 @@ class RoadMap extends ConsumerWidget {
           tiles: tiles,
           bounds: _view(here, constraints.biggest),
           interactive: false,
+          ground: grid,
           controlsInset: creditsInset,
           attribution: strings.mapCreditOpenFreeMap,
           attributionSemanticLabel: strings.mapCreditOpenFreeMap,
@@ -83,16 +93,20 @@ class RoadMap extends ConsumerWidget {
           ],
           recentreSemanticLabel: strings.mapRecentre,
           overlayBuilder: (BuildContext context, MapCamera camera) =>
-              CustomPaint(
-                painter: _DrivePainter(
-                  camera: camera,
-                  position: here,
-                  route: route,
-                  routeLength: route.length,
-                  line: palette.accent,
-                  ring: palette.isDark ? palette.canvas : palette.surfaceRaised,
+              isLastKnown
+              ? const SizedBox.shrink()
+              : CustomPaint(
+                  painter: _DrivePainter(
+                    camera: camera,
+                    position: here,
+                    route: route,
+                    routeLength: route.length,
+                    line: palette.accent,
+                    ring: palette.isDark
+                        ? palette.canvas
+                        : palette.surfaceRaised,
+                  ),
                 ),
-              ),
         ),
       ),
     );
@@ -133,6 +147,43 @@ class RoadMap extends ConsumerWidget {
       east: southEast.longitude,
     );
   }
+}
+
+/// Squared paper, for ground whose roads haven't arrived: plainly a map on its
+/// way rather than a screen with nothing on it.
+class _GridPainter extends CustomPainter {
+  const _GridPainter({required this.land, required this.line});
+
+  static const double _square = AppSpacing.xxxl;
+
+  final Color land;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = land);
+    final Path lines = Path();
+    for (double x = _square / 2; x < size.width; x += _square) {
+      lines
+        ..moveTo(x, 0)
+        ..lineTo(x, size.height);
+    }
+    for (double y = _square / 2; y < size.height; y += _square) {
+      lines
+        ..moveTo(0, y)
+        ..lineTo(size.width, y);
+    }
+    canvas.drawPath(
+      lines,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = line,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter old) => old.land != land || old.line != line;
 }
 
 class _DrivePainter extends CustomPainter {

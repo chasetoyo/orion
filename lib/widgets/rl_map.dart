@@ -126,6 +126,7 @@ class RlMap extends StatefulWidget {
     this.followId,
     this.followZoom = defaultFollowZoom,
     this.interactive = true,
+    this.ground,
     super.key,
   }) : assert(
          follow == null || onFollowReleased != null,
@@ -188,6 +189,9 @@ class RlMap extends StatefulWidget {
   /// False for a map that is a backdrop: it stays on [bounds], with no
   /// gestures and no controls. The credits can still be pressed.
   final bool interactive;
+
+  /// Seen wherever a tile hasn't arrived. A plain surface when null.
+  final Widget? ground;
 
   /// Breathing room between the framed bounds and the edge of the viewport.
   static const double framePadding = AppSpacing.xxl;
@@ -295,7 +299,7 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                 // Under the tiles, so a level that hasn't loaded yet — or a
                 // paddock with no signal — reads as an empty map rather than
                 // as whatever was behind the screen.
-                ColoredBox(color: palette.surface),
+                widget.ground ?? ColoredBox(color: palette.surface),
                 if (widget.showTiles)
                   RepaintBoundary(
                     child: Stack(

@@ -14,6 +14,7 @@ import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/session_saved_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
 import 'package:orion/features/lap_timer/presentation/widgets/lap_outline.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/road_map.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
@@ -106,6 +107,8 @@ Widget _host(
   List<StoredSession> history = const <StoredSession>[],
   LapTimerSetup running = setup,
   List<StoredTrack> tracks = const <StoredTrack>[],
+  GeoPoint? remembered,
+  ThemeData? theme,
 }) {
   return ProviderScope(
     overrides: <Override>[
@@ -116,7 +119,7 @@ Widget _host(
       // No RaceBox remembered, so the recorder chooses the phone.
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       locationServiceProvider.overrideWithValue(
-        FakeLocationService(fixes: fixes.stream),
+        FakeLocationService(fixes: fixes.stream)..remembered = remembered,
       ),
       screenWakeServiceProvider.overrideWithValue(FakeScreenWakeService()),
       roadMapTileSourceProvider.overrideWith(
@@ -124,7 +127,7 @@ Widget _host(
       ),
     ],
     child: MaterialApp(
-      theme: AppTheme.light(),
+      theme: theme ?? AppTheme.light(),
       localizationsDelegates: AppStrings.localizationsDelegates,
       supportedLocales: AppStrings.supportedLocales,
       // Pushed rather than `home` when a test needs the pop to have somewhere
@@ -218,7 +221,7 @@ void main() {
     await _settle(tester);
 
     expect(find.text('Waiting for GPS…'), findsOneWidget);
-    expect(_fill(tester), AppPalette.carbon().timerNeutral);
+    expect(_fill(tester), AppPalette.light().timerNeutral);
 
     final ProviderContainer container = ProviderScope.containerOf(
       tester.element(find.byType(StopwatchScreen)),
@@ -227,6 +230,12 @@ void main() {
       container.read(sessionRecorderProvider).phase,
       LapTimerPhase.awaitingFix,
     );
+  });
+
+  testWidgets('waits on carbon in the dark theme', (WidgetTester tester) async {
+    await tester.pumpWidget(_host(fixes, theme: AppTheme.dark()));
+    await _settle(tester);
+    expect(_fill(tester), AppPalette.carbon().timerNeutral);
   });
 
   testWidgets('starts lap 1 once the car crosses the line', (
@@ -843,6 +852,44 @@ void main() {
       await _settle(tester);
       expect(find.text('Waiting for GPS…'), findsNothing);
     });
+
+    testWidgets('opens the map where the phone last was, before any GPS', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          fixes,
+          running: freeDrive,
+          remembered: const GeoPoint(latitude: 39.7, longitude: -105.2),
+        ),
+      );
+      await _settle(tester);
+      expect(find.text('Waiting for GPS…'), findsOneWidget);
+      expect(tester.widget<RoadMap>(find.byType(RoadMap)).isLastKnown, isTrue);
+      expect(find.text('© OpenStreetMap'), findsOneWidget);
+
+      fixes.add(_fixAt(DateTime.now().toUtc(), lng: 0, seconds: 1));
+      await _settle(tester);
+      final RoadMap map = tester.widget<RoadMap>(find.byType(RoadMap));
+      expect(map.isLastKnown, isFalse);
+      expect(map.position?.longitude, 0);
+    });
+
+    for (final (ThemeData theme, AppPalette palette)
+        in <(ThemeData, AppPalette)>[
+          (AppTheme.light(), AppPalette.light()),
+          (AppTheme.dark(), AppPalette.dark()),
+        ]) {
+      testWidgets('follows the ${palette.brightness.name} theme', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(_host(fixes, running: freeDrive, theme: theme));
+        await _settle(tester);
+        final BuildContext map = tester.element(find.byType(RoadMap));
+        expect(map.palette.mapLand, palette.mapLand);
+        expect(map.palette.canvas, palette.canvas);
+      });
+    }
 
     testWidgets('crossing a line changes nothing on screen', (
       WidgetTester tester,

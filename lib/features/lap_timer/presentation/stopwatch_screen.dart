@@ -21,6 +21,7 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/stored_track.dart';
+import '../../../services/location/location_providers.dart';
 import '../../../services/screen/screen_providers.dart';
 import '../../../services/screen/screen_wake_service.dart';
 import '../../../widgets/rl_button.dart';
@@ -206,11 +207,9 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     final AppStrings strings = context.strings;
     final bool? confirmed = await showRlSheet<bool>(
       context: context,
-      // The sheet is a page of its own and inherits nothing from this screen,
-      // so it is dressed in carbon here too rather than opening a white panel
-      // over a black screen at 90 mph.
+      // The sheet is a page of its own and inherits nothing from this screen.
       builder: (BuildContext sheetContext) => Theme(
-        data: ref.read(colorSafeProvider) ? _carbonSafe : _carbon,
+        data: _screenTheme(),
         child: RlSheet(
           title: strings.stopwatchEndConfirmTitle,
           message: strings.stopwatchEndConfirmBody,
@@ -236,8 +235,22 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
     await _finish(autoEnded: false);
   }
 
+  ThemeData _verdictTheme() =>
+      ref.read(colorSafeProvider) ? _carbonSafe : _carbon;
+
+  /// The app's own light theme by day. Laps in the dark are on carbon, which is
+  /// darker than the rest of the app; a free drive's panel is not, because
+  /// against the map it is a hole in the screen.
+  ThemeData _screenTheme() {
+    final ThemeData app = Theme.of(context);
+    return app.brightness == Brightness.light || !widget.setup.timesLaps
+        ? app
+        : _verdictTheme();
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.watch(colorSafeProvider);
     // Crossing the line is the one event on this screen the driver should not
     // have to look down to notice, so it gets a haptic of its own. Fired from
     // a listener rather than the build body: the ticker rebuilds this widget
@@ -301,14 +314,8 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       // back gesture must not silently drop a running session.
       canPop: false,
       child: Theme(
-        data: ref.watch(colorSafeProvider) ? _carbonSafe : _carbon,
-        // Carbon is near-black in either theme, so the status bar always wants
-        // light icons — the app bar theme that would normally say so doesn't
-        // apply to a screen with no app bar.
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light.copyWith(
-            statusBarBrightness: Brightness.dark,
-          ),
+        data: _screenTheme(),
+        child: _StatusBarInk(
           // A Scaffold for the Material ancestor the digits' text style comes
           // from; the fill is the layout's own, so it paints nothing itself.
           child: Scaffold(
@@ -322,6 +329,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
                     onEnd: _confirmEnd,
                   )
                 : _TimerLayout(
+                    verdictTheme: _verdictTheme(),
                     progress: _progress,
                     state: state,
                     now: now,
@@ -420,6 +428,7 @@ enum _TimerTone {
 /// lap times.
 class _TimerLayout extends StatelessWidget {
   const _TimerLayout({
+    required this.verdictTheme,
     required this.progress,
     required this.state,
     required this.now,
@@ -433,6 +442,8 @@ class _TimerLayout extends StatelessWidget {
     required this.onEnd,
   });
 
+  /// Worn on green, red and purple, which want white type in either theme.
+  final ThemeData verdictTheme;
   final LapProgress? progress;
   final LapTimerState state;
   final DateTime now;
@@ -455,7 +466,6 @@ class _TimerLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
     final EdgeInsets insets = MediaQuery.paddingOf(context);
     final Size size = MediaQuery.sizeOf(context);
     final bool wide = size.width > size.height;
@@ -474,6 +484,10 @@ class _TimerLayout extends StatelessWidget {
       lapJustFinished: finished != null,
       useAllTimeBest: showPersonalBest,
     );
+    final ThemeData theme = tone == _TimerTone.neutral
+        ? Theme.of(context)
+        : verdictTheme;
+    final AppPalette palette = theme.extension<AppPalette>()!;
     final Color fill = tone.fill(palette);
 
     final Widget? outline = progress == null
@@ -606,7 +620,7 @@ class _TimerLayout extends StatelessWidget {
       ),
     );
 
-    return AnimatedContainer(
+    final Widget screen = AnimatedContainer(
       // Ahead-to-behind is a change of judgment, not a strobe. Crossfading the
       // fill over a beat keeps a delta hovering around zero from flickering
       // red/green at the edge of the driver's vision.
@@ -632,10 +646,36 @@ class _TimerLayout extends StatelessWidget {
               ],
             ),
     );
+    return Theme(
+      data: theme,
+      child: _StatusBarInk(child: screen),
+    );
   }
 
   /// The button's width on its side, where it shares a row.
   static const double _wideEnd = 200;
+}
+
+/// Status bar icons that show up on the theme they are over. With no app bar,
+/// nothing else asks for them.
+class _StatusBarInk extends StatelessWidget {
+  const _StatusBarInk({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: context.palette.isDark
+          ? SystemUiOverlayStyle.light.copyWith(
+              statusBarBrightness: Brightness.dark,
+            )
+          : SystemUiOverlayStyle.dark.copyWith(
+              statusBarBrightness: Brightness.light,
+            ),
+      child: child,
+    );
+  }
 }
 
 /// Stands in for a number that doesn't exist yet — an em dash, not a zero,
@@ -885,7 +925,7 @@ class _DriveLayout extends ConsumerWidget {
           height: wide ? null : panel,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: palette.canvas,
+              color: palette.surfaceRaised,
               borderRadius: wide
                   ? const BorderRadius.horizontal(left: corner)
                   : const BorderRadius.vertical(top: corner),
@@ -962,7 +1002,7 @@ class _DriveLayout extends ConsumerWidget {
             top: insets.top + AppSpacing.md,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: palette.canvas,
+                color: palette.surfaceRaised,
                 borderRadius: const BorderRadius.all(
                   Radius.circular(AppRadii.lg),
                 ),
@@ -988,8 +1028,13 @@ class _DriveMap extends ConsumerWidget {
         (LapTimerState state) => (state.distance, state.position != null),
       ),
     );
+    final GeoPoint? live = ref.read(sessionRecorderProvider).position;
     return RoadMap(
-      position: ref.read(sessionRecorderProvider).position,
+      position:
+          live ??
+          ref.watch(currentPositionProvider).valueOrNull ??
+          ref.watch(lastKnownPositionProvider).valueOrNull,
+      isLastKnown: live == null,
       route: ref.read(sessionRecorderProvider.notifier).route,
       // Off the credits, which are along the foot.
       focus: const Alignment(0, -0.12),
@@ -1202,7 +1247,8 @@ class _EndButton extends StatelessWidget {
         height: 56,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: palette.ink.withValues(alpha: 0.2),
+          // Dark ink on a pale ground needs less to be seen.
+          color: palette.ink.withValues(alpha: palette.isDark ? 0.2 : 0.09),
           borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
         ),
         child: Text(
