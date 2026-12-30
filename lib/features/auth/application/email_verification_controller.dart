@@ -145,22 +145,20 @@ class EmailVerificationController
     }
 
     final Result<AuthUser?> result = await _auth.refreshUser();
-    // A poll that was already waiting when the button was pressed has no say in
-    // that press: its answer would stop the spinner early.
-    if (_disposed || (!userInitiated && state.isChecking)) return;
+    // A poll says nothing here: a confirmation it finds reaches the gate on the
+    // auth stream, and anything else would stop the button's spinner early or
+    // clear the notice the button just put up.
+    if (_disposed || !userInitiated) return;
 
-    // On success there is nothing to do with the value: refreshUser emitted on
-    // the auth stream, and the gate is watching it. Only the "still not
-    // confirmed" case needs saying, and only when the user asked.
+    // Only "still not confirmed" needs saying, for the same reason.
     _set(switch (result) {
       Ok<AuthUser?>(:final AuthUser? value) => state.copyWith(
         isChecking: false,
-        checkedAndStillUnconfirmed:
-            userInitiated && !(value?.isEmailVerified ?? false),
+        checkedAndStillUnconfirmed: !(value?.isEmailVerified ?? false),
       ),
       Err<AuthUser?>(:final AppFailure failure) => state.copyWith(
         isChecking: false,
-        failure: userInitiated ? failure : null,
+        failure: failure,
       ),
     });
   }
