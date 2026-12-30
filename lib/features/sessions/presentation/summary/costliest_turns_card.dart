@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
+import '../../application/driving_line.dart';
 import '../../application/lap_trace_providers.dart';
 import '../../application/session_time_lost.dart';
 import '../../application/session_turns.dart';
@@ -31,7 +32,6 @@ class CostliestTurnsCard extends ConsumerWidget {
   final int? cleanLaps;
 
   static const int _shown = 3;
-  static const double _mapHeight = 200;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,12 +41,15 @@ class CostliestTurnsCard extends ConsumerWidget {
     );
     final SessionTurns? turns = answer.valueOrNull;
     if (turns == null) {
-      final bool expected =
-          answer.isFirstLoad &&
-          (cleanLaps ?? SessionTurns.fewestLaps) >= SessionTurns.fewestLaps &&
-          (ref.watch(sessionDrivingLineProvider(sessionId))?.turns.isNotEmpty ??
-              false);
-      return expected ? const _Loading() : const SizedBox.shrink();
+      final DrivingLine? line = ref.watch(
+        sessionDrivingLineProvider(sessionId),
+      );
+      return line != null &&
+              line.turns.isNotEmpty &&
+              answer.isFirstLoad &&
+              (cleanLaps ?? SessionTurns.fewestLaps) >= SessionTurns.fewestLaps
+          ? _Loading(line: line)
+          : const SizedBox.shrink();
     }
 
     if (turns.isCoarse) {
@@ -60,8 +63,8 @@ class CostliestTurnsCard extends ConsumerWidget {
       return SummaryCard.next(
         title: strings.summaryCostliestSectors,
         route: () => SummaryRoutes.turns(sessionId),
-        child: LoadingGraph(
-          height: _mapHeight,
+        child: _Map(
+          line: turns.line,
           child: TrackPartsMap(
             line: turns.line,
             parts: sectorParts(strings, lost),
@@ -83,8 +86,8 @@ class CostliestTurnsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          LoadingGraph(
-            height: _mapHeight,
+          _Map(
+            line: turns.line,
             child: TrackPartsMap(
               line: turns.line,
               parts: costliestTurnParts(turns, costly.length),
@@ -105,20 +108,50 @@ class CostliestTurnsCard extends ConsumerWidget {
   }
 }
 
-/// The card at its finished height. Untitled, because whether it is about turns
-/// or sectors depends on the recording being read.
-class _Loading extends StatelessWidget {
-  const _Loading();
+/// The track, in as much height as its shape needs to fill the card.
+class _Map extends StatelessWidget {
+  const _Map({required this.line, required this.child});
+
+  static const double _least = 200;
+  static const double _most = 320;
+
+  final DrivingLine line;
+
+  /// Null while it loads.
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
-    return const SummaryCard.next(
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) => LoadingGraph(
+        height: TrackPartsMap.heightFor(
+          line,
+          box.maxWidth,
+          least: _least,
+          most: _most,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The card at its finished height. Untitled, because whether it is about turns
+/// or sectors depends on the recording being read.
+class _Loading extends StatelessWidget {
+  const _Loading({required this.line});
+
+  final DrivingLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    return SummaryCard.next(
       title: null,
       child: Column(
         children: <Widget>[
-          LoadingGraph(height: CostliestTurnsCard._mapHeight, child: null),
-          SizedBox(height: AppSpacing.sm),
-          Opacity(
+          _Map(line: line, child: null),
+          const SizedBox(height: AppSpacing.sm),
+          const Opacity(
             opacity: 0,
             child: _Figures(label: '', figure: ''),
           ),

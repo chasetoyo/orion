@@ -78,7 +78,11 @@ class LapGraph extends StatelessWidget {
 /// Where a time sits in a [LapGraph], for a caller labelling its edges.
 @immutable
 class LapGraphScale {
-  const LapGraphScale({required this.fastestMs, required this.slowestMs});
+  const LapGraphScale({
+    required this.fastestMs,
+    required this.slowestMs,
+    required this.footMs,
+  });
 
   /// Null when there is nothing to plot.
   static LapGraphScale? of(
@@ -96,18 +100,30 @@ class LapGraphScale {
     }
     if (spanMs != null) slowest = fastest + spanMs;
     // Laps to the same millisecond still need a height to sit in.
+    slowest = math.max(slowest, fastest + 1);
+    final bool pinned = times.any((int ms) => ms > slowest);
     return LapGraphScale(
       fastestMs: fastest,
-      slowestMs: math.max(slowest, fastest + 1),
+      slowestMs: slowest,
+      // A shared span is left alone, or the graphs would no longer share it.
+      footMs: pinned && spanMs == null
+          ? fastest + (slowest - fastest) / inScaleShare
+          : slowest,
     );
   }
 
   final double fastestMs;
   final double slowestMs;
 
+  /// The time at the bottom edge.
+  final double footMs;
+
+  bool isPinned(num ms) => ms > slowestMs;
+
   /// Anything slower than the scale rests on its foot.
   double y(double ms, double height) {
-    final double t = (ms - fastestMs) / (slowestMs - fastestMs);
+    final double t =
+        ((isPinned(ms) ? footMs : ms) - fastestMs) / (footMs - fastestMs);
     return LapGraph.inset + t.clamp(0.0, 1.0) * (height - 2 * LapGraph.inset);
   }
 
@@ -115,10 +131,11 @@ class LapGraphScale {
   bool operator ==(Object other) =>
       other is LapGraphScale &&
       other.fastestMs == fastestMs &&
-      other.slowestMs == slowestMs;
+      other.slowestMs == slowestMs &&
+      other.footMs == footMs;
 
   @override
-  int get hashCode => Object.hash(fastestMs, slowestMs);
+  int get hashCode => Object.hash(fastestMs, slowestMs, footMs);
 }
 
 class _LapGraphPainter extends CustomPainter {
@@ -153,7 +170,9 @@ class _LapGraphPainter extends CustomPainter {
     double x(int i) => columns == 1
         ? size.width / 2
         : LapGraph.inset + i * width / (columns - 1);
-    double y(double ms) => s.y(ms, size.height);
+    // One time has nothing to be higher or lower than.
+    final bool alone = timesMs.nonNulls.length == 1 && bandMs == null;
+    double y(double ms) => alone ? size.height / 2 : s.y(ms, size.height);
 
     if (bandMs case (final double low, final double high)) {
       canvas.drawRRect(
@@ -178,9 +197,13 @@ class _LapGraphPainter extends CustomPainter {
       for (int i = 0; i < columns; i++)
         if (timesMs[i] case final int ms) (i, Offset(x(i), y(ms.toDouble()))),
     ];
+    // Past a pinned lap rather than down to it: that drop would be most of the
+    // graph, and no scale it could be read against.
     canvas.drawPath(
-      Path()
-        ..addPolygon(<Offset>[for (final (int, Offset) d in dots) d.$2], false),
+      Path()..addPolygon(<Offset>[
+        for (final (int i, Offset at) in dots)
+          if (!s.isPinned(timesMs[i]!)) at,
+      ], false),
       Paint()
         ..color = palette.accent
         ..style = PaintingStyle.stroke
@@ -198,7 +221,13 @@ class _LapGraphPainter extends CustomPainter {
 
     final int best = _best;
     for (final (int i, Offset at) in dots) {
-      if (i != best && i != selected) dot(at, radius, palette.accent);
+      if (i != best && i != selected) {
+        dot(
+          at,
+          radius,
+          s.isPinned(timesMs[i]!) ? palette.inkMuted : palette.accent,
+        );
+      }
     }
     // Last, so no neighbour covers them.
     for (final (int i, Offset at) in dots) {

@@ -381,12 +381,19 @@ class _Sectors extends StatelessWidget {
         AppSpacing.xxl,
       ),
       children: <Widget>[
-        SizedBox(
-          height: 230,
-          child: TrackPartsMap(
-            line: line,
-            parts: sectorParts(strings, lost),
-            semanticLabel: strings.turnsMap,
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints box) => SizedBox(
+            height: TrackPartsMap.heightFor(
+              line,
+              box.maxWidth,
+              least: 230,
+              most: 360,
+            ),
+            child: TrackPartsMap(
+              line: line,
+              parts: sectorParts(strings, lost),
+              semanticLabel: strings.turnsMap,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),

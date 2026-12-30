@@ -137,6 +137,52 @@ void main() {
       expect(find.text(_clock(best + 1100)), findsNothing);
     });
 
+    testWidgets('a first day is one point a session', (
+      WidgetTester tester,
+    ) async {
+      final int best = ScoredSession.lapMs(ScoredSession.bestLap);
+      await pump(
+        tester,
+        SessionScore.pace,
+        routes: <String, Object?>{
+          ...ScoredSession.routes,
+          '/me/progress': <String, Object?>{
+            'track_config_id': trackConfigId,
+            'points': <Map<String, Object?>>[
+              for (final (String id, int hour, int ms) in <(String, int, int)>[
+                ('earlier', 9, best + 7520),
+                (sessionId, 14, best),
+              ])
+                <String, Object?>{
+                  'session_id': id,
+                  'session_date': DateTime(
+                    2025,
+                    12,
+                    28,
+                    hour,
+                  ).toUtc().toIso8601String(),
+                  'best_lap_ms': ms,
+                  'lap_id': 'lap-$id',
+                  'clean_lap_count': 8,
+                },
+            ],
+          },
+        },
+      );
+
+      final TimeChart chart = tester.widget(find.byType(TimeChart));
+      expect(
+        <String>[for (final TimeChartPoint p in chart.points) p.label],
+        <String>['9:00 AM', '2:00 PM'],
+      );
+      expect(chart.selected, 1);
+      chart.onSelected(0);
+      await tester.pumpAndSettle();
+      // Both sessions are still listed, whichever dot is picked.
+      expect(find.text('Sessions on 28 Dec'), findsOneWidget);
+      expect(find.text(_clock(best)), findsOneWidget);
+    });
+
     testWidgets('a first visit has a list and no chart', (
       WidgetTester tester,
     ) async {

@@ -22,7 +22,18 @@ void main() {
     );
   });
 
-  test('too few laps to judge are all kept', () {
-    expect(slowestInScale(<int>[120_000, 121_000, 256_000]), 256_000);
+  test('one lap in the pits is off the scale of a short session too', () {
+    expect(slowestInScale(<int>[120_000, 121_000, 256_000]), 121_000);
+    expect(
+      slowestInScale(<int>[
+        111_500, 110_220, 110_900, 302_040, 110_800, 112_100, 111_200, //
+      ]),
+      112_100,
+    );
+  });
+
+  test('a short session keeps its slower laps', () {
+    expect(slowestInScale(<int>[126_000, 121_000, 120_000]), 126_000);
+    expect(slowestInScale(<int>[120_000, 256_000]), 256_000);
   });
 }

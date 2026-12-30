@@ -48,6 +48,9 @@ class _PickBarsState extends State<PickBars> {
   static const double _narrowest = 22;
   static const double _shortest = 4;
 
+  /// Leaves the cut of a bar that is off the scale above all the others.
+  static const double _inScaleShare = 0.75;
+
   ScrollController? _scroll;
 
   @override
@@ -74,10 +77,11 @@ class _PickBarsState extends State<PickBars> {
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     if (widget.bars.isEmpty) return const SizedBox.shrink();
-    final int top = math.max(
-      1,
-      slowestInScale(<int>[for (final PickBar b in widget.bars) b.ms]),
-    );
+    final List<int> lost = <int>[for (final PickBar b in widget.bars) b.ms];
+    final int top = math.max(1, slowestInScale(lost));
+    final double scaled = lost.any((int ms) => ms > top)
+        ? widget.height * _inScaleShare
+        : widget.height;
     final double label = MediaQuery.textScalerOf(context).scale(22);
 
     return LayoutBuilder(
@@ -99,10 +103,10 @@ class _PickBarsState extends State<PickBars> {
                     picked: bar.number == widget.picked,
                     width: width,
                     barWidth: widget.barWidth,
-                    height: math.max(
-                      _shortest,
-                      (bar.ms / top).clamp(0, 1) * widget.height,
-                    ),
+                    height: bar.ms > top
+                        ? widget.height
+                        : math.max(_shortest, bar.ms / top * scaled),
+                    isCut: bar.ms > top,
                     tallest: widget.height,
                     label: label,
                     pill: widget.pill,
@@ -130,6 +134,7 @@ class _Bar extends StatelessWidget {
     required this.width,
     required this.barWidth,
     required this.height,
+    required this.isCut,
     required this.tallest,
     required this.label,
     required this.pill,
@@ -141,10 +146,25 @@ class _Bar extends StatelessWidget {
   final double width;
   final double? barWidth;
   final double height;
+
+  /// Whether it goes on past the scale, drawn as a break near its top.
+  final bool isCut;
   final double tallest;
   final double label;
   final bool pill;
   final AppPalette palette;
+
+  static const double _tip = 8;
+  static const double _cut = 3;
+
+  Widget _piece(double widest, double height) => Container(
+    width: math.min(widest, barWidth ?? widest),
+    height: height,
+    decoration: BoxDecoration(
+      color: picked ? palette.danger : palette.dataRest,
+      borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -157,16 +177,11 @@ class _Bar extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: <Widget>[
-          Container(
-            width: math.min(widest, barWidth ?? widest),
-            height: height,
-            decoration: BoxDecoration(
-              color: picked ? palette.danger : palette.dataRest,
-              borderRadius: const BorderRadius.all(
-                Radius.circular(AppRadii.sm),
-              ),
-            ),
-          ),
+          if (isCut) ...<Widget>[
+            _piece(widest, _tip),
+            const SizedBox(height: _cut),
+          ],
+          _piece(widest, isCut ? height - _tip - _cut : height),
           const SizedBox(height: AppSpacing.sm),
           Container(
             height: label,

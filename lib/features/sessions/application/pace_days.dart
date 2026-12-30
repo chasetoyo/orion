@@ -87,5 +87,20 @@ List<PaceDay> paceDays(ApiProgress progress) {
   return days;
 }
 
+/// A dot on the pace graph: a day, or one session of the only day there is.
+typedef PacePoint = ({DateTime at, int bestMs, int? deltaMs});
+
+/// A dot for each day. A first day at a track is one dot, which shows nothing,
+/// so its sessions get one each until there is a second day to set it against.
+List<PacePoint> pacePoints(List<PaceDay> days) => days.length == 1
+    ? <PacePoint>[
+        for (final PaceSession s in days.single.sessions)
+          (at: s.startedAt, bestMs: s.bestMs, deltaMs: s.deltaMs),
+      ]
+    : <PacePoint>[
+        for (final PaceDay d in days)
+          (at: d.date, bestMs: d.bestMs, deltaMs: d.deltaMs),
+      ];
+
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

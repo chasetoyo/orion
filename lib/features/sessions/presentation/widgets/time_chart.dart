@@ -152,6 +152,9 @@ class _Geometry {
     fastestMs = values.reduce(math.min);
     // A floor, so laps a hundredth apart don't fill the chart.
     slowestMs = math.max(values.reduce(math.max), fastestMs + 400);
+    _footMs = times.any(isPinned)
+        ? fastestMs + (slowestMs - fastestMs) / inScaleShare
+        : slowestMs;
     ticks = timeAxisTicks(fastestMs, slowestMs);
   }
 
@@ -161,6 +164,9 @@ class _Geometry {
   final int count;
   late final double fastestMs;
   late final double slowestMs;
+
+  /// The time at the plot's bottom edge.
+  late final double _footMs;
   late final List<int> ticks;
 
   static const double _top = 14;
@@ -178,9 +184,13 @@ class _Geometry {
 
   double get column => count <= 1 ? right : (right - 2 * _side) / (count - 1);
 
+  /// Too slow for the scale, so it rests on the foot.
+  bool isPinned(num ms) => ms > slowestMs;
+
   double y(double ms) =>
       _top +
-      ((ms - fastestMs) / (slowestMs - fastestMs)).clamp(0.0, 1.0) *
+      (((isPinned(ms) ? _footMs : ms) - fastestMs) / (_footMs - fastestMs))
+              .clamp(0.0, 1.0) *
           (_bottom - _top);
 
   int nearest(double dx) =>
@@ -245,12 +255,18 @@ class _ChartPainter extends CustomPainter {
       for (int i = 0; i < chart.points.length; i++)
         Offset(g.x(i), g.y(chart.points[i].ms.toDouble())),
     ];
-    if (chart.filled && dots.length > 1) {
+    // Past a pinned lap rather than down to it: that drop would be most of the
+    // graph, and no scale it could be read against.
+    final List<Offset> line = <Offset>[
+      for (final (int i, Offset at) in dots.indexed)
+        if (!g.isPinned(chart.points[i].ms)) at,
+    ];
+    if (chart.filled && line.length > 1) {
       canvas.drawPath(
         Path()..addPolygon(<Offset>[
-          Offset(dots.first.dx, g.foot),
-          ...dots,
-          Offset(dots.last.dx, g.foot),
+          Offset(line.first.dx, g.foot),
+          ...line,
+          Offset(line.last.dx, g.foot),
         ], true),
         Paint()..color = palette.accent.withValues(alpha: 0.13),
       );
@@ -274,7 +290,7 @@ class _ChartPainter extends CustomPainter {
           ..strokeWidth = 1,
       )
       ..drawPath(
-        Path()..addPolygon(dots, false),
+        Path()..addPolygon(line, false),
         Paint()
           ..color = palette.accent
           ..style = PaintingStyle.stroke
@@ -292,7 +308,13 @@ class _ChartPainter extends CustomPainter {
       ..drawCircle(dots[i], r + 2, Paint()..color = palette.canvas)
       ..drawCircle(dots[i], r, Paint()..color = color);
     for (int i = 0; i < dots.length; i++) {
-      if (i != best && i != chosen) dot(i, radius, palette.accent);
+      if (i != best && i != chosen) {
+        dot(
+          i,
+          radius,
+          g.isPinned(chart.points[i].ms) ? palette.inkMuted : palette.accent,
+        );
+      }
     }
     // Last, so a neighbour can't cover either.
     if (best != chosen) dot(best, math.max(radius, _maxDot), palette.success);
