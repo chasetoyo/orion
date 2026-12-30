@@ -15,6 +15,8 @@ import 'package:orion/features/lap_timer/application/gps_preview.dart';
 import 'package:orion/features/settings/presentation/gps_source_settings_screen.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/bluetooth/bluetooth_providers.dart';
+import 'package:orion/services/bluetooth/device_battery.dart';
+import 'package:orion/services/bluetooth/device_gps_signal.dart';
 import 'package:orion/services/bluetooth/device_link.dart';
 import 'package:orion/services/http/http_providers.dart';
 import 'package:orion/services/location/location_providers.dart';
@@ -52,6 +54,9 @@ Widget _host({
   bool raceBoxUnreachable = false,
   LocationAvailability availability = LocationAvailability.grantedAlways,
   PositionFix? fix,
+  bool hasFix = true,
+  DeviceBattery? battery,
+  DeviceGpsSignal? signal,
   List<PositionFix> raceBoxFixes = const <PositionFix>[],
 }) {
   final InMemoryKeyValueStore store = InMemoryKeyValueStore();
@@ -63,6 +68,10 @@ Widget _host({
     ..gpsFixes_ = raceBoxFixes;
   if (pairedRaceBox != null && raceBoxLink != DeviceLinkState.disconnected) {
     bluetooth.setLink(pairedRaceBox, raceBoxLink);
+  }
+  if (pairedRaceBox != null) {
+    if (battery != null) bluetooth.setBattery(pairedRaceBox, battery);
+    if (signal != null) bluetooth.setGpsSignal(pairedRaceBox, signal);
   }
   // The device actions keep the reconnect sweep alive for as long as they are
   // on screen, and the fake connects on demand — so a logger that is meant to
@@ -87,7 +96,9 @@ Widget _host({
         ),
       ),
       gpsPreviewProvider.overrideWith(
-        (Ref ref) => Stream<PositionFix>.value(fix ?? _fix),
+        (Ref ref) => hasFix
+            ? Stream<PositionFix>.value(fix ?? _fix)
+            : const Stream<PositionFix>.empty(),
       ),
       httpServiceProvider.overrideWithValue(
         ScriptedHttpService(<Object?>[
@@ -324,6 +335,28 @@ void main() {
       expect(find.text('2D'), findsOneWidget);
     });
 
+    testWidgets('a RaceBox with no fix yet shows its charge and satellites', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          pairedRaceBox: 'RB-123456',
+          hasFix: false,
+          battery: const DeviceBattery(percent: 82, isCharging: false),
+          signal: const DeviceGpsSignal(satellites: 3),
+        ),
+      );
+      // Not `pumpAndSettle`: the dot pulses while it looks for a fix.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Acquiring'), findsOneWidget);
+      expect(find.text('82%'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      // Accuracy and fix still wait for a position.
+      expect(find.text('—'), findsNWidgets(2));
+    });
+
     testWidgets('a logger that is not answering shows no figures at all', (
       WidgetTester tester,
     ) async {
@@ -332,6 +365,8 @@ void main() {
           pairedRaceBox: 'RB-123456',
           raceBoxLink: DeviceLinkState.disconnected,
           raceBoxUnreachable: true,
+          battery: const DeviceBattery(percent: 82, isCharging: false),
+          signal: const DeviceGpsSignal(satellites: 3),
         ),
       );
       await tester.pumpAndSettle();
@@ -342,6 +377,7 @@ void main() {
       // them — the corner gauge greys out and prints nothing rather than
       // spending a dash on it.
       expect(find.text('—'), findsNWidgets(3));
+      expect(find.text('82%'), findsNothing);
     });
   });
 
