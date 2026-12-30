@@ -18,6 +18,11 @@ updates:
     directory: "/android"
     schedule:
       interval: daily
+    # From 1.19 on, core needs compileSdk 37. Flutter compiles against 36, so
+    # the Android build fails. Drop this once Flutter's stable release moves on.
+    ignore:
+      - dependency-name: "androidx.core:core"
+        versions: [">=1.19.0"]
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10
