@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io' show gzip;
+import 'dart:isolate';
 import 'dart:typed_data';
 
 // Dio ships its own `ResponseDecoder`; ours is the one this app is written
@@ -108,6 +111,7 @@ class DioHttpService implements HttpService {
     Duration? timeout,
     String? contentType,
     SendProgress? onSendProgress,
+    bool gzipBody = false,
   }) {
     return _send<T>(
       method: 'POST',
@@ -119,6 +123,7 @@ class DioHttpService implements HttpService {
       timeout: timeout,
       contentType: contentType,
       onSendProgress: onSendProgress,
+      gzipBody: gzipBody,
     );
   }
 
@@ -176,11 +181,12 @@ class DioHttpService implements HttpService {
     String? contentType,
     ResponseType? responseType,
     SendProgress? onSendProgress,
+    bool gzipBody = false,
   }) async {
     try {
       final Response<Object?> response = await _dio.request<Object?>(
         path,
-        data: body,
+        data: gzipBody ? await _gzipJson(body) : body,
         queryParameters: _pruneNulls(query),
         onSendProgress: onSendProgress,
         options: Options(
@@ -188,6 +194,9 @@ class DioHttpService implements HttpService {
           // Null keeps the client's JSON default. A raw CSV body needs its own.
           contentType: contentType,
           responseType: responseType,
+          headers: gzipBody
+              ? const <String, String>{'Content-Encoding': 'gzip'}
+              : null,
           // Null leaves the client's configured timeouts alone. Both are
           // widened together: a large upload needs time to go out as well as
           // time for the answer to come back.
@@ -220,6 +229,11 @@ class DioHttpService implements HttpService {
       return Err<T>(UnknownFailure(cause: error, stackTrace: stackTrace));
     }
   }
+
+  /// Off the UI thread: a session is thousands of rows to encode and pack.
+  static Future<Uint8List> _gzipJson(Object? body) => Isolate.run(
+    () => Uint8List.fromList(gzip.encode(utf8.encode(jsonEncode(body)))),
+  );
 
   AppFailure _failureForStatus(int status, Object? body) {
     final String? message = _serverMessage(body);

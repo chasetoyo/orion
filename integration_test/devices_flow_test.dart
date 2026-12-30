@@ -445,6 +445,7 @@ class _DevicesBackend extends ScriptedHttpService {
     Duration? timeout,
     String? contentType,
     SendProgress? onSendProgress,
+    bool gzipBody = false,
   }) {
     if (path == ApiEndpoints.devices) {
       created.add(body);

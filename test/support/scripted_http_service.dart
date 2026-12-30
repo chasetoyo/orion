@@ -78,6 +78,9 @@ class ScriptedHttpService implements HttpService {
   /// large upload asked for more than the client's default.
   final List<Duration?> timeouts = <Duration?>[];
 
+  /// Whether each POST asked for a compressed body, in order.
+  final List<bool> gzipped = <bool>[];
+
   @override
   Future<Result<T>> post<T>(
     String path, {
@@ -88,8 +91,10 @@ class ScriptedHttpService implements HttpService {
     Duration? timeout,
     String? contentType,
     SendProgress? onSendProgress,
+    bool gzipBody = false,
   }) async {
     timeouts.add(timeout);
+    gzipped.add(gzipBody);
     onSendProgress?.call(1, 2);
     return _next<T>('POST', path, body, query, decode);
   }
