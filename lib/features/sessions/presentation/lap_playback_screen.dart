@@ -68,10 +68,9 @@ import 'widgets/turn_panel.dart';
 /// behind the car, the line on the track turn by turn, and the graphs. The header swaps the lap in place,
 /// keeping the comparison, so one lap can be held against each of the others.
 ///
-/// Auto-plays on entry and stops cleanly at the end of the lap — it never
-/// loops, which matters for tests: a free-running animation would make
-/// `pumpAndSettle()` hang forever, so tests drive this with explicit
-/// `pump(Duration)` instead.
+/// Auto-plays on entry, rolls from each lap into the next, and stops at the end
+/// of the last one. It never loops, which matters for tests: a free-running
+/// animation would make `pumpAndSettle()` hang forever.
 class LapPlaybackScreen extends ConsumerStatefulWidget {
   const LapPlaybackScreen({
     required this.sessionId,
@@ -168,8 +167,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// cutting.
   int _jumps = 0;
 
-  /// The lap compared with. Lasts until this screen closes.
-  late LapKey? _ghost = widget.compareWith;
+  /// The lap chosen to compare with. Lasts until this screen closes.
+  late LapKey? _against = widget.compareWith;
+
+  /// [_against], except while it is the lap playing: a lap against itself says
+  /// nothing. The comparison is back on the lap after.
+  LapKey? get _ghost => _against == _key ? null : _against;
 
   /// The comparison last worked out. Placing every sample of one lap on the
   /// other is too much to repeat on each frame.
@@ -179,7 +182,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// look around is not a change of the saved preference.
   bool _letGo = false;
 
-  /// Only the lap the screen opens on. One switched to waits at its start line.
+  /// Whether the lap being shown plays as soon as its samples are in.
   late bool _autoPlay = widget.turn == null;
 
   /// The turn still to be gone to, once the lap and its turns are in.
@@ -206,19 +209,58 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
   LapKey get _key => (sessionId: widget.sessionId, lapNumber: _lapNumber);
 
-  /// Swaps the lap in place, paused at its start. The comparison stays, unless it is the lap being
-  /// switched to: a lap against itself says nothing.
-  void _showLap(int lapNumber) {
+  /// Swaps the lap in place, from its start. A running replay runs on, and a
+  /// paused one stays paused, unless [play] says which.
+  void _showLap(int lapNumber, {bool? play}) {
     final AnimationController? old = _controller;
     setState(() {
+      // No controller yet: the lap before this one was still loading.
+      _autoPlay = play ?? old?.isAnimating ?? _autoPlay;
       _lapNumber = lapNumber;
       _controller = null;
-      _autoPlay = false;
       _comparison = null;
-      if (_ghost == _key) _ghost = null;
+      _opensAt = null;
     });
+    // It may have been let go of while it was the lap playing.
+    if (_ghost case final LapKey key) unawaited(_loadGhost(key));
     // Once the rebuild has let go of it.
     WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+  }
+
+  /// The lap [step] places along from this one, or null at either end.
+  int? _lapBeside(int step) {
+    final List<int> laps = ref.read(playableLapsProvider(widget.sessionId));
+    return step < 0
+        ? laps.where((int n) => n < _lapNumber).lastOrNull
+        : laps.where((int n) => n > _lapNumber).firstOrNull;
+  }
+
+  /// Runs the replay from where it stands, and on into the next lap.
+  void _play() {
+    final AnimationController? controller = _controller;
+    if (controller == null) return;
+    // Pausing, scrubbing and changing speed all cancel this, so it is only
+    // reached by playing to the end.
+    controller.forward().then((_) {
+      if (!mounted || controller != _controller) return;
+      final int? next = _lapBeside(1);
+      if (next != null) _showLap(next, play: true);
+    });
+  }
+
+  /// Changes how fast or how long the replay runs, without stopping it.
+  void _setRate(AnimationController controller) {
+    final bool wasPlaying = controller.isAnimating;
+    setPlaybackRate(controller, _realTime, _speed);
+    if (wasPlaying) _play();
+  }
+
+  /// Holds the replay while [choose] covers it, so that the lap being chosen
+  /// for is still the one playing afterwards. Returns whether it was running.
+  Future<(T?, bool)> _whileHeld<T>(Future<T?> Function() choose) async {
+    final bool wasPlaying = _controller?.isAnimating ?? false;
+    if (wasPlaying) setState(() => _controller?.stop());
+    return (await choose(), wasPlaying);
   }
 
   /// [ghost] against this lap, worked out once for each pair.
@@ -274,10 +316,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final Duration ghostTime = Duration(milliseconds: ghostMs);
     _realTime = ghostTime > _lapTime ? ghostTime : _lapTime;
 
-    final AnimationController controller = AnimationController(vsync: this);
+    final AnimationController controller = AnimationController(
+      vsync: this,
+      // A replay is the content, not decoration. Sped up twentyfold, as a phone
+      // set to remove animations would, it would race through the session.
+      animationBehavior: AnimationBehavior.preserve,
+    );
     setPlaybackRate(controller, _realTime, _speed);
     _controller = controller;
-    if (_autoPlay) controller.forward();
+    if (_autoPlay) _play();
   }
 
   /// The wall for [channel], or for the gap when it is null.
@@ -351,8 +398,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   Future<void> _pickLap() async {
-    final int? lap = await showLapListSheet(context: context, playing: _key);
-    if (lap != null && lap != _lapNumber && mounted) _showLap(lap);
+    final (int? lap, bool wasPlaying) = await _whileHeld(
+      () => showLapListSheet(context: context, playing: _key),
+    );
+    if (!mounted) return;
+    if (lap != null && lap != _lapNumber) {
+      _showLap(lap, play: wasPlaying);
+    } else if (wasPlaying) {
+      setState(_play);
+    }
   }
 
   /// Moves the playhead to [seconds] into the lap. A running replay runs on.
@@ -364,7 +418,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       0.0,
       1.0,
     );
-    if (wasPlaying && !stop) controller.forward();
+    if (wasPlaying && !stop) _play();
     setState(() {});
   }
 
@@ -406,15 +460,19 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   Future<void> _pickGhost() async {
-    final ({LapKey? ghost})? choice = await showLapPickerSheet(
-      context: context,
-      replayed: _key,
-      current: _ghost,
-      clearLabel: context.strings.compareOff,
+    final (({LapKey? ghost})? choice, bool wasPlaying) = await _whileHeld(
+      () => showLapPickerSheet(
+        context: context,
+        replayed: _key,
+        current: _ghost,
+        clearLabel: context.strings.compareOff,
+      ),
     );
-    if (choice == null || !mounted) return;
+    if (!mounted) return;
+    if (wasPlaying) setState(_play);
+    if (choice == null) return;
     final LapKey? key = choice.ghost;
-    setState(() => _ghost = key);
+    setState(() => _against = key);
     key == null ? _fitReplayTo(null) : await _loadGhost(key);
   }
 
@@ -440,8 +498,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     setState(() {
       _realTime = total;
       controller.value = (at / total.inMicroseconds).clamp(0.0, 1.0);
-      setPlaybackRate(controller, total, _speed);
-      if (wasPlaying) controller.forward();
+      _setRate(controller);
+      if (wasPlaying) _play();
     });
   }
 
@@ -449,11 +507,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final AnimationController? controller = _controller;
     if (controller == null) return;
     if (controller.isCompleted) {
-      controller.forward(from: 0);
+      controller.value = 0;
+      _play();
     } else if (controller.isAnimating) {
       controller.stop();
     } else {
-      controller.forward();
+      _play();
     }
     setState(() {});
   }
@@ -673,6 +732,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final TrackWall? wall = wallPath == null
         ? null
         : _wallOf(wallPath, wallChannel, ghost);
+
+    // Watched, so that the buttons wake when the laps arrive.
+    ref.watch(playableLapsProvider(widget.sessionId));
+    final int? previousLap = _lapBeside(-1);
+    final int? nextLap = _lapBeside(1);
 
     final DriveLap? drive = _drive;
     final DriveLap? ghostDrive = ghost == null ? null : _driveOf(ghost);
@@ -978,6 +1042,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 ),
                 child: Row(
                   children: <Widget>[
+                    _LapStepButton(
+                      icon: Icons.skip_previous_rounded,
+                      semanticLabel: strings.lapPlaybackPreviousLap,
+                      lapNumber: previousLap,
+                      onLap: _showLap,
+                    ),
                     RlIconButton(
                       icon: Icon(
                         controller.isAnimating
@@ -990,7 +1060,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           : strings.lapPlaybackPlay,
                       onPressed: _togglePlayback,
                     ),
-                    const SizedBox(width: AppSpacing.md),
+                    _LapStepButton(
+                      icon: Icons.skip_next_rounded,
+                      semanticLabel: strings.lapPlaybackNextLap,
+                      lapNumber: nextLap,
+                      onLap: _showLap,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: RlScrubber(
                         progress: controller.value,
@@ -998,7 +1074,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                         onScrub: (double value) =>
                             setState(() => controller.value = value),
                         onScrubEnd: () {
-                          if (controller.value < 1) controller.forward();
+                          if (controller.value < 1) _play();
                         },
                         semanticLabel: strings.lapPlaybackTimelineLabel,
                       ),
@@ -1008,7 +1084,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       speed: _speed,
                       onChanged: (double speed) => setState(() {
                         _speed = speed;
-                        setPlaybackRate(controller, _realTime, speed);
+                        _setRate(controller);
                       }),
                     ),
                   ],
@@ -1114,6 +1190,36 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                 (v - min) / span,
               )!,
     ];
+  }
+}
+
+/// Goes to the lap before or after. Dimmed when there is none.
+class _LapStepButton extends StatelessWidget {
+  const _LapStepButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.lapNumber,
+    required this.onLap,
+  });
+
+  final IconData icon;
+  final String semanticLabel;
+  final int? lapNumber;
+  final ValueChanged<int> onLap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final int? lapNumber = this.lapNumber;
+    return RlIconButton.plain(
+      icon: Icon(
+        icon,
+        size: 26,
+        color: lapNumber == null ? palette.inkFaint : palette.ink,
+      ),
+      semanticLabel: semanticLabel,
+      onPressed: lapNumber == null ? null : () => onLap(lapNumber),
+    );
   }
 }
 

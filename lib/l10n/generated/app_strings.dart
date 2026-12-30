@@ -1453,6 +1453,18 @@ abstract class AppStrings {
   /// **'Pause'**
   String get lapPlaybackPause;
 
+  /// No description provided for @lapPlaybackPreviousLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous lap'**
+  String get lapPlaybackPreviousLap;
+
+  /// No description provided for @lapPlaybackNextLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Next lap'**
+  String get lapPlaybackNextLap;
+
   /// No description provided for @lapPlaybackGap.
   ///
   /// In en, this message translates to:
