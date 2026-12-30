@@ -4075,6 +4075,12 @@ abstract class AppStrings {
   /// **'More options'**
   String get summaryMoreOptions;
 
+  /// No description provided for @summaryShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get summaryShare;
+
   /// No description provided for @summaryExport.
   ///
   /// In en, this message translates to:
@@ -4086,6 +4092,120 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Delete'**
   String get summaryDelete;
+
+  /// No description provided for @shareSheetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareSheetLabel;
+
+  /// No description provided for @sharePictureTall.
+  ///
+  /// In en, this message translates to:
+  /// **'Tall picture'**
+  String get sharePictureTall;
+
+  /// No description provided for @sharePictureSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square picture'**
+  String get sharePictureSquare;
+
+  /// No description provided for @shareBackgroundDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark background'**
+  String get shareBackgroundDark;
+
+  /// No description provided for @shareBackgroundBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue background'**
+  String get shareBackgroundBlue;
+
+  /// No description provided for @shareBackgroundLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light background'**
+  String get shareBackgroundLight;
+
+  /// No description provided for @shareRouteTrimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The start and end of your route are left off.'**
+  String get shareRouteTrimmed;
+
+  /// No description provided for @shareRouteTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'This drive is too short to show its route.'**
+  String get shareRouteTooShort;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t share this picture.'**
+  String get shareFailed;
+
+  /// No description provided for @shareAppMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get shareAppMessages;
+
+  /// No description provided for @shareAppInstagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram'**
+  String get shareAppInstagram;
+
+  /// No description provided for @shareAppWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get shareAppWhatsapp;
+
+  /// No description provided for @shareAppSnapchat.
+  ///
+  /// In en, this message translates to:
+  /// **'Snapchat'**
+  String get shareAppSnapchat;
+
+  /// No description provided for @shareAppFacebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Facebook'**
+  String get shareAppFacebook;
+
+  /// No description provided for @shareAppX.
+  ///
+  /// In en, this message translates to:
+  /// **'X'**
+  String get shareAppX;
+
+  /// No description provided for @shareMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get shareMore;
+
+  /// No description provided for @shareVsPreviousBest.
+  ///
+  /// In en, this message translates to:
+  /// **'vs previous best'**
+  String get shareVsPreviousBest;
+
+  /// No description provided for @shareLapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} at {track}'**
+  String shareLapTitle(String time, String track);
+
+  /// No description provided for @shareDriveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} drive'**
+  String shareDriveTitle(String distance);
 
   /// No description provided for @scoreBandExcellent.
   ///

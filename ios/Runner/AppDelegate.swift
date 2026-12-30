@@ -28,5 +28,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SharedDocumentsPlugin") {
       SharedDocumentsPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PictureSharePlugin") {
+      PictureSharePlugin.register(with: registrar)
+    }
   }
 }
