@@ -48,6 +48,7 @@ lib/
     location/            LocationService + geolocator implementation
     maps/                MapTileSource + OpenStreetMap, Mapbox satellite
     media/               PhotoPicker + ProfilePhotoStore
+    export/              FileExporter, PictureSharer: files and pictures out
     files/               DocumentPicker: the platform's file browser;
                          SharedDocuments: files other apps share to Orion
     diagnostics/         AppLog: keeps every `debugPrint` in a shareable file
@@ -82,6 +83,11 @@ The app depends on **interfaces**, never on vendors.
   `DocumentPicker` (`package:file_selector` only in `services/files/`),
   `TrackStore` (`package:drift` only in `services/database/drift/`) and
   `LocationService` (`package:geolocator` only in `services/location/`).
+* `PictureSharer` sends a session picture out (`package:share_plus` only in
+  `services/export/`), with our own native code opening one app directly:
+  `PictureSharePlugin.swift` and `PictureShare.kt`. Android can hand a picture
+  to any app; iOS only to Messages, because Instagram, Facebook and Snapchat
+  want a registered app ID there. The phone's own menu covers the rest.
 * `SharedDocuments` is backed by our own native code, not a package:
   `SharedDocumentsPlugin.swift` and `SharedDocuments.kt` / `ShareActivity.kt`.
   A shared file is untrusted. It gets the size limit and the server's checks a

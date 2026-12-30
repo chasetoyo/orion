@@ -10,8 +10,8 @@ import 'file_exporter.dart';
 
 /// [FileExporter] over `share_plus`.
 ///
-/// The only file in the app permitted to import `package:share_plus` or
-/// `package:path_provider` for this purpose.
+/// `package:share_plus` and, for this purpose, `package:path_provider` are
+/// imported only in this folder.
 class SharePlusFileExporter implements FileExporter {
   const SharePlusFileExporter();
 

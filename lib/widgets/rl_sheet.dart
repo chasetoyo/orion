@@ -119,6 +119,27 @@ class RlSheetMenu extends StatelessWidget {
   }
 }
 
+/// The bar at the top of a sheet that says it can be dragged away.
+class RlSheetGrabber extends StatelessWidget {
+  const RlSheetGrabber({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 36,
+        height: 5,
+        decoration: BoxDecoration(
+          color: context.palette.ink.withValues(alpha: 0.25),
+          borderRadius: const BorderRadius.all(
+            Radius.circular(AppRadii.xs + 1),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Standard chrome for sheet contents: grabber, title, optional body copy and
 /// a stacked action column.
 class RlSheet extends StatelessWidget {
@@ -192,8 +213,6 @@ class RlSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-
     // The route wraps the sheet in `SafeArea(bottom: false)`, so nothing has
     // accounted for the gesture bar or the Android navigation buttons yet — the
     // last action used to sit under them. The keyboard inset stacks on top,
@@ -243,18 +262,7 @@ class RlSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Center(
-              child: Container(
-                width: 36,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: palette.ink.withValues(alpha: 0.25),
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(AppRadii.xs + 1),
-                  ),
-                ),
-              ),
-            ),
+            const RlSheetGrabber(),
             const SizedBox(height: AppSpacing.lg),
             // Full width, so the centred text centres in the sheet and not in
             // the width of its own longest line.

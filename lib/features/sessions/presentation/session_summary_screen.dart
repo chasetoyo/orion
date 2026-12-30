@@ -33,6 +33,7 @@ import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
+import 'share_session_sheet.dart';
 import 'summary/session_menu_sheet.dart';
 import 'summary/summary_routes.dart';
 import 'widgets/drive_route_mark.dart';
@@ -318,6 +319,8 @@ class _SummaryBody extends ConsumerWidget {
     );
     if (choice == null || !context.mounted) return;
     switch (choice) {
+      case SessionMenuChoice.share:
+        await ShareSessionSheet.show(context, session: session);
       case SessionMenuChoice.export:
         await ref
             .read(sessionExportControllerProvider(sessionId).notifier)
