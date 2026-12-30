@@ -38,6 +38,16 @@ jobs:
           flutter --version
           fastlane --version
 
+      # Neither file is in the repository. An unset secret leaves an empty file,
+      # which the fastlane lane refuses to build with. See docs/ci-cd.md.
+      - name: Write release config
+        env:
+          PROD_CONFIG_JSON: ${{ secrets.PROD_CONFIG_JSON }}
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          printf '%s' "$PROD_CONFIG_JSON" > config/prod.json
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > ios/Runner/GoogleService-Info.plist
+
       - name: Fetch Dart packages
         run: flutter pub get
 

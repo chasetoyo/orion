@@ -1,11 +1,43 @@
+require "json"
+require "shellwords"
+
 default_platform(:ios)
 
 APP_IDENTIFIER = "com.chasetoyo.orion"
 TEAM_ID = "63ZQT872M8"
 
+# Both files are gitignored, so a fresh checkout has neither. Without the
+# config the app still builds, but points at a local server; stop here rather
+# than upload that. Lanes run from ios/fastlane, hence the relative paths.
+def release_config_path
+  firebase = File.expand_path("../Runner/GoogleService-Info.plist")
+  UI.user_error!("Missing #{firebase}. See docs/ci-cd.md.") unless File.size?(firebase)
+
+  path = File.expand_path("../../config/prod.json")
+  UI.user_error!("Missing #{path}. See docs/ci-cd.md.") unless File.size?(path)
+
+  begin
+    config = JSON.parse(File.read(path))
+  rescue JSON::ParserError
+    UI.user_error!("#{path} is not valid JSON.")
+  end
+
+  UI.user_error!("#{path}: ENVIRONMENT must be \"prod\".") unless config["ENVIRONMENT"] == "prod"
+  unless config["API_BASE_URL"].to_s.match?(%r{\Ahttps://[a-z0-9.-]+\z}i)
+    UI.user_error!("#{path}: API_BASE_URL must be an https address with no trailing slash.")
+  end
+  unless config["FIREBASE_AUTH_EMULATOR_HOST"].to_s.empty?
+    UI.user_error!("#{path}: remove FIREBASE_AUTH_EMULATOR_HOST. Release builds honour it.")
+  end
+
+  path
+end
+
 platform :ios do
   desc "Build a signed release and upload it to TestFlight"
   lane :beta do
+    config_path = release_config_path
+
     api_key = app_store_connect_api_key(
       key_id: ENV["ASC_KEY_ID"],
       issuer_id: ENV["ASC_ISSUER_ID"],
@@ -31,8 +63,10 @@ platform :ios do
 
     # Writes ios/Flutter/Generated.xcconfig (FLUTTER_BUILD_NUMBER).
     # The project reads CURRENT_PROJECT_VERSION from FLUTTER_BUILD_NUMBER.
+    # The config's values go into the same file as DART_DEFINES.
     Dir.chdir("..") do
-      sh("flutter build ios --config-only --release --build-number=#{build_number}")
+      sh("flutter build ios --config-only --release --build-number=#{build_number} " \
+         "--dart-define-from-file=#{config_path.shellescape}")
     end
 
     update_code_signing_settings(
