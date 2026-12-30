@@ -15,6 +15,7 @@ import '../../application/session_time_lost.dart';
 import '../../application/sessions_providers.dart';
 import '../widgets/loss_curve.dart';
 import 'summary_card.dart';
+import 'summary_loading.dart';
 import 'summary_routes.dart';
 
 /// How much the best lap gave away to the session's best sectors, and where
@@ -25,11 +26,14 @@ class TimeLostCard extends ConsumerWidget {
   final String sessionId;
   final LapTime best;
 
+  static const double _curveHeight = 140;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final SessionTimeLost? lost = ref
-        .watch(sessionTimeLostProvider(sessionId))
-        .valueOrNull;
+    final AsyncValue<SessionTimeLost?> answer = ref.watch(
+      sessionTimeLostProvider(sessionId),
+    );
+    final SessionTimeLost? lost = answer.valueOrNull;
     final LapTime? server = ref.watch(sessionOptimalLapProvider(sessionId));
     // The screen behind this card adds up the sectors itself, so its figure
     // wins. The server's stands in while they load, or offline without them.
@@ -43,6 +47,13 @@ class TimeLostCard extends ConsumerWidget {
       ref.watch(sessionLapsProvider(sessionId)).valueOrNull ??
           const <StoredLap>[],
     ).best;
+    final bool drawn =
+        lost != null && lap != null && lost.curveOf(lap.lapNumber) != null;
+    // The curve runs along the driving line, so without one there is no place
+    // to keep.
+    final bool expected =
+        answer.isFirstLoad &&
+        ref.watch(sessionDrivingLineProvider(sessionId)) != null;
     final int gapMs = best.asShown.differenceTo(optimal.asShown);
     return SummaryCard.next(
       title: strings.summaryTimeLost,
@@ -58,11 +69,18 @@ class TimeLostCard extends ConsumerWidget {
               color: context.palette.ink,
             ).copyWith(letterSpacing: -1.1),
           ),
-          if (lost != null &&
-              lap != null &&
-              lost.curveOf(lap.lapNumber) != null) ...<Widget>[
+          if (drawn || expected) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
-            LossCurve(lost: lost, lapNumber: lap.lapNumber, height: 140),
+            LoadingGraph(
+              height: _curveHeight,
+              child: drawn
+                  ? LossCurve(
+                      lost: lost,
+                      lapNumber: lap.lapNumber,
+                      height: _curveHeight,
+                    )
+                  : null,
+            ),
           ],
         ],
       ),

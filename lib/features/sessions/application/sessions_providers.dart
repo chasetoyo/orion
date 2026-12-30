@@ -172,11 +172,19 @@ final Provider<AsyncValue<List<SessionListing>>> visibleSessionsProvider =
 
 /// One session, with its track name, config name and summary already joined,
 /// for the summary screen.
+///
+/// Answered on the spot when the list already holds it, which it nearly always
+/// does. A read of its own, however quick, leaves a page sliding in blank.
 final AutoDisposeFutureProviderFamily<StoredSession?, String>
 sessionByIdProvider = FutureProvider.autoDispose.family<StoredSession?, String>(
-  (Ref ref, String id) async {
+  (Ref ref, String id) {
     // Re-resolves after a sync — or the on-demand summary fetch — writes.
-    ref.watch(storedSessionsProvider);
+    final List<StoredSession>? listed = ref
+        .watch(storedSessionsProvider)
+        .valueOrNull;
+    for (final StoredSession session in listed ?? const <StoredSession>[]) {
+      if (session.id == id) return session;
+    }
     return ref.watch(sessionStoreProvider).sessionById(id);
   },
   name: 'sessionById',

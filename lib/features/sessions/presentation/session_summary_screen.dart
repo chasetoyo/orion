@@ -20,6 +20,7 @@ import '../../../widgets/rl_sheet.dart';
 import '../../tracks/application/track_config_names.dart';
 import '../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../application/drive_trace.dart';
+import '../application/lap_trace_providers.dart';
 import '../application/saved_session_data.dart';
 import '../application/session_export_controller.dart';
 import '../application/session_listing.dart';
@@ -34,6 +35,7 @@ import 'summary/laps_card.dart';
 import 'summary/session_menu_sheet.dart';
 import 'summary/stat_tiles.dart';
 import 'summary/summary_header.dart';
+import 'summary/summary_loading.dart';
 import 'summary/time_lost_card.dart';
 import 'widgets/drive_route_mark.dart';
 import 'widgets/session_title.dart';
@@ -78,16 +80,18 @@ class SessionSummaryScreen extends ConsumerWidget {
         ? AsyncError<StoredSession?>(fetchFailure, StackTrace.current)
         : session;
 
-    // The list's card projection is cached for every session, so a summary is
-    // usually attached already, and it is not the one this screen renders.
-    // Drawing a scorecard from it would flash blank sub-scores before the real
-    // thing lands.
+    // The list's card projection is cached for every session, so the best lap
+    // and the overall score are usually here already. The page opens on those,
+    // with the places of the rest kept, and fills in.
     final bool awaitingDetail = fetch.isLoading && !saved;
 
     return RlScaffold(
       body: switch (combined) {
-        AsyncLoading<StoredSession?>() => const SizedBox.shrink(),
-        _ when awaitingDetail => const SizedBox.shrink(),
+        AsyncData<StoredSession?>(value: null) when awaitingDetail =>
+          const _Frame(child: SizedBox.shrink()),
+        AsyncLoading<StoredSession?>() when value == null => const _Frame(
+          child: SizedBox.shrink(),
+        ),
         // A session deleted on another device 404s here, and reads as
         // "couldn't find it" rather than as something having gone wrong.
         AsyncError<StoredSession?>(:final Object error) => _Frame(
@@ -106,7 +110,11 @@ class SessionSummaryScreen extends ConsumerWidget {
             message: strings.sessionsEmptyBody,
           ),
         ),
-        _ => _SummaryBody(sessionId: sessionId, session: value),
+        _ => _SummaryBody(
+          sessionId: sessionId,
+          session: value,
+          awaitingDetail: awaitingDetail,
+        ),
       },
     );
   }
@@ -153,10 +161,17 @@ class _BackButton extends StatelessWidget {
 }
 
 class _SummaryBody extends ConsumerStatefulWidget {
-  const _SummaryBody({required this.sessionId, required this.session});
+  const _SummaryBody({
+    required this.sessionId,
+    required this.session,
+    required this.awaitingDetail,
+  });
 
   final String sessionId;
   final StoredSession session;
+
+  /// The summary is only the list's few figures so far, or not here at all.
+  final bool awaitingDetail;
 
   @override
   ConsumerState<_SummaryBody> createState() => _SummaryBodyState();
@@ -207,7 +222,15 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
     final StoredSessionSummary? summary = session.summary;
     // A session that never times laps stays blank: nothing will ever score it,
     // so "scoring in progress" would be a wait that never ends.
-    final bool unscored = summary == null && session.timesLaps;
+    final bool awaiting = widget.awaitingDetail;
+    final bool unscored = summary == null && session.timesLaps && !awaiting;
+    if (summary != null && !awaiting && !session.isFreeDrive) {
+      // The list builds a card as it scrolls into view. Asked for only then,
+      // its graph would still be loading when it got there.
+      ref
+        ..listen(sessionTimeLostProvider(sessionId), (_, _) {})
+        ..listen(sessionTurnsProvider(sessionId), (_, _) {});
+    }
     final EdgeInsets safe = MediaQuery.paddingOf(context);
 
     return Column(
@@ -253,7 +276,9 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
                         ],
                         _Hero(session: session),
                         const SizedBox(height: AppSpacing.md),
-                        if (summary != null && session.isFreeDrive)
+                        if (summary != null && session.isFreeDrive && awaiting)
+                          const SizedBox.shrink()
+                        else if (summary != null && session.isFreeDrive)
                           DriveSummary(session: session, summary: summary)
                         else if (summary != null)
                           ..._scored(session, summary),
@@ -281,17 +306,47 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
 
   List<Widget> _scored(StoredSession session, StoredSessionSummary summary) {
     final LapTime? best = summary.bestLap;
+    final bool awaiting = widget.awaitingDetail;
     return <Widget>[
       if (best != null) ...<Widget>[
-        BestLapRow(key: _bestLap, session: session, best: best),
+        BestLapRow(
+          key: _bestLap,
+          session: session,
+          best: best,
+          awaitingSummary: awaiting,
+        ),
         const SizedBox(height: AppSpacing.xl + AppSpacing.xxs),
       ],
-      DriverScoreCard(sessionId: session.id, summary: summary),
+      SettledSize(
+        child: DriverScoreCard(
+          sessionId: session.id,
+          summary: summary,
+          awaitingSummary: awaiting,
+        ),
+      ),
       // Each brings its own gap, so one with nothing to show leaves no hole.
-      LapsCard(sessionId: session.id),
-      if (best != null) TimeLostCard(sessionId: session.id, best: best),
-      CostliestTurnsCard(sessionId: session.id),
-      OverallTiles(session: session, summary: summary),
+      SettledSize(
+        child: LapsCard(
+          sessionId: session.id,
+          hasLaps: best != null,
+          awaitingSummary: awaiting,
+        ),
+      ),
+      // Whether the rest belong on the page is only known from the analysis,
+      // and they start below what a phone shows first.
+      if (!awaiting) ...<Widget>[
+        if (best != null)
+          SettledSize(
+            child: TimeLostCard(sessionId: session.id, best: best),
+          ),
+        SettledSize(
+          child: CostliestTurnsCard(
+            sessionId: session.id,
+            cleanLaps: summary.cleanLapCount,
+          ),
+        ),
+        OverallTiles(session: session, summary: summary),
+      ],
     ];
   }
 
@@ -390,9 +445,21 @@ class _DriveRoute extends ConsumerWidget {
     final ApiSessionTrace? trace = ref
         .watch(driveRouteProvider(sessionId))
         .valueOrNull;
-    if (trace == null || trace.points.length < 2) {
-      return const SizedBox.shrink();
-    }
+    return FadeInLate(
+      child: trace == null || trace.points.length < 2
+          ? null
+          : SizedBox.expand(child: _RouteMark(trace: trace)),
+    );
+  }
+}
+
+class _RouteMark extends StatelessWidget {
+  const _RouteMark({required this.trace});
+
+  final ApiSessionTrace trace;
+
+  @override
+  Widget build(BuildContext context) {
     final List<double> elapsed = <double>[
       for (final ApiTracePoint p in trace.points) p.elapsedS,
     ];

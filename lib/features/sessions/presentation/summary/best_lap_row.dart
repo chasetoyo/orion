@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -12,21 +13,33 @@ import '../../../../services/database/stored_session.dart';
 import '../../application/lap_analysis.dart';
 import '../../application/sessions_providers.dart';
 import '../../application/summary_providers.dart';
+import 'summary_loading.dart';
 
 /// The best lap, large, and what it is measured against: the driver's previous
 /// best here, or the news that there wasn't one.
 class BestLapRow extends ConsumerWidget {
-  const BestLapRow({required this.session, required this.best, super.key});
+  const BestLapRow({
+    required this.session,
+    required this.best,
+    this.awaitingSummary = false,
+    super.key,
+  });
 
   final StoredSession session;
   final LapTime best;
+
+  /// Only the list's figures are here, and those don't say what the lap is
+  /// measured against. Its place is kept, so the time stays the size it is.
+  final bool awaitingSummary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final StoredLap? lap = LapAnalysis.bestAndWorstLap(
-      ref.watch(sessionLapsProvider(session.id)).valueOrNull ??
+      (awaitingSummary
+              ? null
+              : ref.watch(sessionLapsProvider(session.id)).valueOrNull) ??
           const <StoredLap>[],
     ).best;
     final BestLapStanding standing = ref.watch(
@@ -41,16 +54,7 @@ class BestLapRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  lap == null
-                      ? strings.summaryBestLapTitle
-                      : strings.summaryBestLapOnLap(lap.lapNumber),
-                  style: context.typography.bodyMedium?.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: palette.inkMuted,
-                  ),
-                ),
+                _Title(lapNumber: lap?.lapNumber),
                 const SizedBox(height: AppSpacing.xxs),
                 // Shrinks rather than cutting off: a figure with its end
                 // missing is a different figure.
@@ -69,7 +73,8 @@ class BestLapRow extends ConsumerWidget {
               ],
             ),
           ),
-          if (standing.kind != BestLapStandingKind.unknown) ...<Widget>[
+          if (awaitingSummary ||
+              standing.kind != BestLapStandingKind.unknown) ...<Widget>[
             const SizedBox(width: AppSpacing.md),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth * 0.42),
@@ -77,11 +82,61 @@ class BestLapRow extends ConsumerWidget {
                 padding: const EdgeInsets.only(
                   bottom: AppSpacing.xs + AppSpacing.xxs,
                 ),
-                child: _Standing(best: best, standing: standing),
+                child: FadeInLate(
+                  child: awaitingSummary
+                      ? Opacity(
+                          opacity: 0,
+                          child: ExcludeSemantics(
+                            child: Text(strings.summaryVsPreviousBest),
+                          ),
+                        )
+                      : _Standing(best: best, standing: standing),
+                ),
               ),
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// "Best lap", and which lap it was once the laps are read. Only the part that
+/// is new fades in.
+class _Title extends StatelessWidget {
+  const _Title({required this.lapNumber});
+
+  final int? lapNumber;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final Color ink = context.palette.inkMuted;
+    final String title = strings.summaryBestLapTitle;
+    final String whole = switch (lapNumber) {
+      final int lap => strings.summaryBestLapOnLap(lap),
+      null => title,
+    };
+    final int kept = whole.startsWith(title) ? title.length : 0;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: lapNumber == null ? 0 : 1),
+      duration: AppDurations.standard,
+      curve: AppCurves.enter,
+      builder: (BuildContext context, double shown, _) => Text.rich(
+        TextSpan(
+          children: <InlineSpan>[
+            TextSpan(text: whole.substring(0, kept)),
+            TextSpan(
+              text: whole.substring(kept),
+              style: TextStyle(color: ink.withValues(alpha: ink.a * shown)),
+            ),
+          ],
+        ),
+        style: context.typography.bodyMedium?.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: ink,
+        ),
       ),
     );
   }
