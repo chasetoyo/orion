@@ -304,73 +304,10 @@
   "analysisTitle": "Coaching",
   "analysisCardTitle": "What to change next",
   "analysisCardBody": "Where your quickest lap lost time, and what to do about it.",
-  "analysisEmptyTitle": "Nothing to compare yet",
-  "analysisEmptyBody": "Coaching needs two clean laps with telemetry.",
-  "analysisSubjectLap": "On lap {number}, your quickest clean lap",
-  "@analysisSubjectLap": {
-    "placeholders": { "number": { "type": "int" } }
-  },
-  "analysisTotalOnPace": "On your best pace everywhere",
-  "analysisTotalBehind": "You can save {seconds}s",
-  "@analysisTotalBehind": {
-    "placeholders": { "seconds": { "type": "String" } }
-  },
-  "analysisTotalLevel": "Level with {lap}",
-  "@analysisTotalLevel": {"placeholders": {"lap": {"type": "String"}}},
-  "analysisTotalAhead": "{seconds}s quicker than {lap}",
-  "@analysisTotalAhead": {
-    "placeholders": { "seconds": { "type": "String" }, "lap": { "type": "String" } }
-  },
-  "analysisBiggestLoss": "{place} · Biggest loss",
-  "@analysisBiggestLoss": {
-    "placeholders": { "place": { "type": "String" } }
-  },
-  "analysisMapLabel": "Track map of where this lap lost and gained time",
-  "analysisMapLost": "Time lost",
-  "analysisMapGained": "Time gained",
-  "analysisSpeedChart": "Speed on lap {lap} against {reference}",
-  "@analysisSpeedChart": {
-    "placeholders": { "lap": { "type": "int" }, "reference": { "type": "String" } }
-  },
   "analysisSector": "Sector {number}",
   "@analysisSector": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "analysisPart": "Part {number}",
-  "@analysisPart": {
-    "placeholders": { "number": { "type": "int" } }
-  },
-  "analysisOnPace": "On pace",
-  "analysisReferenceBest": "best sectors",
-  "analysisUseBest": "Use my best sectors",
-  "analysisPhaseEntry": "Entry",
-  "analysisPhaseMiddle": "Middle",
-  "analysisPhaseExit": "Exit",
-  "analysisYourBraking": "Your hardest braking",
-  "analysisYourLowestSpeed": "Your lowest speed",
-  "analysisYourExitSpeed": "Your exit speed",
-  "analysisOnLap": "On {lap}",
-  "@analysisOnLap": {
-    "placeholders": { "lap": { "type": "String" } }
-  },
-  "analysisShowData": "Show speed data",
-  "analysisHideData": "Hide speed data",
-  "analysisTimeByPhase": "Time against {lap}",
-  "@analysisTimeByPhase": {
-    "placeholders": { "lap": { "type": "String" } }
-  },
-  "analysisTipBrakeHarder": "Brake harder on the way in",
-  "analysisTipBrakeLater": "Try braking later",
-  "analysisWhyBrakeLater": "You brake just as hard on your quicker pass, but get through the entry sooner.",
-  "analysisTipBrakeLess": "Brake less on the way in",
-  "analysisWhyBrakeLess": "Your quicker pass went in without hard braking.",
-  "analysisTipSpeedIn": "Carry more speed in",
-  "analysisWhySpeedIn": "No hard braking here. The time is in your entry speed.",
-  "analysisTipSpeedMiddle": "Carry more speed through the middle",
-  "analysisTipSmootherMiddle": "Spend less time at your slowest",
-  "analysisWhySmootherMiddle": "Your lowest speed is the same. You stay near it for longer.",
-  "analysisTipPower": "Get on the power sooner",
-  "analysisWhyPowerEarlier": "Your exit speed is the same. You reach it later.",
   "lapPlaybackPlay": "Play",
   "lapPlaybackPause": "Pause",
   "lapPlaybackGap": "Gap",
@@ -1241,6 +1178,45 @@
   "lapsSplitsSegment": "S{number}",
   "@lapsSplitsSegment": {"placeholders": {"number": {"type": "int"}}},
   "lapTimesTitle": "Lap times",
+  "lapPlay": "Play lap",
+  "timeLostTitle": "Time lost",
+  "timeLostSubtitle": "Against your best sectors this session",
+  "timeLostLap": "Lap {number} lost",
+  "@timeLostLap": {"placeholders": {"number": {"type": "int"}}},
+  "timeLostLapGained": "Lap {number} gained",
+  "@timeLostLapGained": {"placeholders": {"number": {"type": "int"}}},
+  "timeLostSeconds": "{seconds}s",
+  "@timeLostSeconds": {"placeholders": {"seconds": {"type": "String"}}},
+  "timeLostOptimal": "Optimal {time}",
+  "@timeLostOptimal": {"placeholders": {"time": {"type": "String"}}},
+  "timeLostSectorBest": "{time}, best is {best} on lap {number}",
+  "@timeLostSectorBest": {
+    "placeholders": {
+      "time": {"type": "String"},
+      "best": {"type": "String"},
+      "number": {"type": "int"}
+    }
+  },
+  "timeLostSectorIsBest": "{time}, your best",
+  "@timeLostSectorIsBest": {"placeholders": {"time": {"type": "String"}}},
+  "timeLostSectorMissing": "Not timed, best is {best} on lap {number}",
+  "@timeLostSectorMissing": {
+    "placeholders": {"best": {"type": "String"}, "number": {"type": "int"}}
+  },
+  "timeLostBest": "Best",
+  "timeLostChart": "Time lost along lap {number}",
+  "@timeLostChart": {"placeholders": {"number": {"type": "int"}}},
+  "timeLostEmptyTitle": "No sectors to compare",
+  "timeLostEmptyBody": "This needs a layout with sectors and a clean lap through each one.",
+  "turnsTitle": "Turns",
+  "turnsVsQuickest": "vs your quickest",
+  "turnsUsual": "Usual",
+  "turnsQuickest": "Quickest",
+  "turnsSeeLine": "See your line",
+  "turnsMap": "Track map",
+  "turnsPhoneGps": "Phone GPS, to the nearest tenth",
+  "turnsEmptyTitle": "No turns to compare",
+  "turnsEmptyBody": "This needs a layout with turns and at least three clean laps.",
   "lapTimesColumnLap": "Lap",
   "tracksConfigCount": "{count, plural, =1{1 layout} other{{count} layouts}}",
   "@tracksConfigCount": {"placeholders": {"count": {"type": "int"}}},

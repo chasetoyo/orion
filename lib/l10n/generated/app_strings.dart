@@ -1441,239 +1441,11 @@ abstract class AppStrings {
   /// **'Where your quickest lap lost time, and what to do about it.'**
   String get analysisCardBody;
 
-  /// No description provided for @analysisEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to compare yet'**
-  String get analysisEmptyTitle;
-
-  /// No description provided for @analysisEmptyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Coaching needs two clean laps with telemetry.'**
-  String get analysisEmptyBody;
-
-  /// No description provided for @analysisSubjectLap.
-  ///
-  /// In en, this message translates to:
-  /// **'On lap {number}, your quickest clean lap'**
-  String analysisSubjectLap(int number);
-
-  /// No description provided for @analysisTotalOnPace.
-  ///
-  /// In en, this message translates to:
-  /// **'On your best pace everywhere'**
-  String get analysisTotalOnPace;
-
-  /// No description provided for @analysisTotalBehind.
-  ///
-  /// In en, this message translates to:
-  /// **'You can save {seconds}s'**
-  String analysisTotalBehind(String seconds);
-
-  /// No description provided for @analysisTotalLevel.
-  ///
-  /// In en, this message translates to:
-  /// **'Level with {lap}'**
-  String analysisTotalLevel(String lap);
-
-  /// No description provided for @analysisTotalAhead.
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds}s quicker than {lap}'**
-  String analysisTotalAhead(String seconds, String lap);
-
-  /// No description provided for @analysisBiggestLoss.
-  ///
-  /// In en, this message translates to:
-  /// **'{place} · Biggest loss'**
-  String analysisBiggestLoss(String place);
-
-  /// No description provided for @analysisMapLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Track map of where this lap lost and gained time'**
-  String get analysisMapLabel;
-
-  /// No description provided for @analysisMapLost.
-  ///
-  /// In en, this message translates to:
-  /// **'Time lost'**
-  String get analysisMapLost;
-
-  /// No description provided for @analysisMapGained.
-  ///
-  /// In en, this message translates to:
-  /// **'Time gained'**
-  String get analysisMapGained;
-
-  /// No description provided for @analysisSpeedChart.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed on lap {lap} against {reference}'**
-  String analysisSpeedChart(int lap, String reference);
-
   /// No description provided for @analysisSector.
   ///
   /// In en, this message translates to:
   /// **'Sector {number}'**
   String analysisSector(int number);
-
-  /// No description provided for @analysisPart.
-  ///
-  /// In en, this message translates to:
-  /// **'Part {number}'**
-  String analysisPart(int number);
-
-  /// No description provided for @analysisOnPace.
-  ///
-  /// In en, this message translates to:
-  /// **'On pace'**
-  String get analysisOnPace;
-
-  /// No description provided for @analysisReferenceBest.
-  ///
-  /// In en, this message translates to:
-  /// **'best sectors'**
-  String get analysisReferenceBest;
-
-  /// No description provided for @analysisUseBest.
-  ///
-  /// In en, this message translates to:
-  /// **'Use my best sectors'**
-  String get analysisUseBest;
-
-  /// No description provided for @analysisPhaseEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Entry'**
-  String get analysisPhaseEntry;
-
-  /// No description provided for @analysisPhaseMiddle.
-  ///
-  /// In en, this message translates to:
-  /// **'Middle'**
-  String get analysisPhaseMiddle;
-
-  /// No description provided for @analysisPhaseExit.
-  ///
-  /// In en, this message translates to:
-  /// **'Exit'**
-  String get analysisPhaseExit;
-
-  /// No description provided for @analysisYourBraking.
-  ///
-  /// In en, this message translates to:
-  /// **'Your hardest braking'**
-  String get analysisYourBraking;
-
-  /// No description provided for @analysisYourLowestSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Your lowest speed'**
-  String get analysisYourLowestSpeed;
-
-  /// No description provided for @analysisYourExitSpeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Your exit speed'**
-  String get analysisYourExitSpeed;
-
-  /// No description provided for @analysisOnLap.
-  ///
-  /// In en, this message translates to:
-  /// **'On {lap}'**
-  String analysisOnLap(String lap);
-
-  /// No description provided for @analysisShowData.
-  ///
-  /// In en, this message translates to:
-  /// **'Show speed data'**
-  String get analysisShowData;
-
-  /// No description provided for @analysisHideData.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide speed data'**
-  String get analysisHideData;
-
-  /// No description provided for @analysisTimeByPhase.
-  ///
-  /// In en, this message translates to:
-  /// **'Time against {lap}'**
-  String analysisTimeByPhase(String lap);
-
-  /// No description provided for @analysisTipBrakeHarder.
-  ///
-  /// In en, this message translates to:
-  /// **'Brake harder on the way in'**
-  String get analysisTipBrakeHarder;
-
-  /// No description provided for @analysisTipBrakeLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Try braking later'**
-  String get analysisTipBrakeLater;
-
-  /// No description provided for @analysisWhyBrakeLater.
-  ///
-  /// In en, this message translates to:
-  /// **'You brake just as hard on your quicker pass, but get through the entry sooner.'**
-  String get analysisWhyBrakeLater;
-
-  /// No description provided for @analysisTipBrakeLess.
-  ///
-  /// In en, this message translates to:
-  /// **'Brake less on the way in'**
-  String get analysisTipBrakeLess;
-
-  /// No description provided for @analysisWhyBrakeLess.
-  ///
-  /// In en, this message translates to:
-  /// **'Your quicker pass went in without hard braking.'**
-  String get analysisWhyBrakeLess;
-
-  /// No description provided for @analysisTipSpeedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Carry more speed in'**
-  String get analysisTipSpeedIn;
-
-  /// No description provided for @analysisWhySpeedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'No hard braking here. The time is in your entry speed.'**
-  String get analysisWhySpeedIn;
-
-  /// No description provided for @analysisTipSpeedMiddle.
-  ///
-  /// In en, this message translates to:
-  /// **'Carry more speed through the middle'**
-  String get analysisTipSpeedMiddle;
-
-  /// No description provided for @analysisTipSmootherMiddle.
-  ///
-  /// In en, this message translates to:
-  /// **'Spend less time at your slowest'**
-  String get analysisTipSmootherMiddle;
-
-  /// No description provided for @analysisWhySmootherMiddle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your lowest speed is the same. You stay near it for longer.'**
-  String get analysisWhySmootherMiddle;
-
-  /// No description provided for @analysisTipPower.
-  ///
-  /// In en, this message translates to:
-  /// **'Get on the power sooner'**
-  String get analysisTipPower;
-
-  /// No description provided for @analysisWhyPowerEarlier.
-  ///
-  /// In en, this message translates to:
-  /// **'Your exit speed is the same. You reach it later.'**
-  String get analysisWhyPowerEarlier;
 
   /// No description provided for @lapPlaybackPlay.
   ///
@@ -4860,6 +4632,144 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Lap times'**
   String get lapTimesTitle;
+
+  /// No description provided for @lapPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play lap'**
+  String get lapPlay;
+
+  /// No description provided for @timeLostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time lost'**
+  String get timeLostTitle;
+
+  /// No description provided for @timeLostSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Against your best sectors this session'**
+  String get timeLostSubtitle;
+
+  /// No description provided for @timeLostLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number} lost'**
+  String timeLostLap(int number);
+
+  /// No description provided for @timeLostLapGained.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap {number} gained'**
+  String timeLostLapGained(int number);
+
+  /// No description provided for @timeLostSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String timeLostSeconds(String seconds);
+
+  /// No description provided for @timeLostOptimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Optimal {time}'**
+  String timeLostOptimal(String time);
+
+  /// No description provided for @timeLostSectorBest.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}, best is {best} on lap {number}'**
+  String timeLostSectorBest(String time, String best, int number);
+
+  /// No description provided for @timeLostSectorIsBest.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}, your best'**
+  String timeLostSectorIsBest(String time);
+
+  /// No description provided for @timeLostSectorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not timed, best is {best} on lap {number}'**
+  String timeLostSectorMissing(String best, int number);
+
+  /// No description provided for @timeLostBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best'**
+  String get timeLostBest;
+
+  /// No description provided for @timeLostChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Time lost along lap {number}'**
+  String timeLostChart(int number);
+
+  /// No description provided for @timeLostEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sectors to compare'**
+  String get timeLostEmptyTitle;
+
+  /// No description provided for @timeLostEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs a layout with sectors and a clean lap through each one.'**
+  String get timeLostEmptyBody;
+
+  /// No description provided for @turnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns'**
+  String get turnsTitle;
+
+  /// No description provided for @turnsVsQuickest.
+  ///
+  /// In en, this message translates to:
+  /// **'vs your quickest'**
+  String get turnsVsQuickest;
+
+  /// No description provided for @turnsUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual'**
+  String get turnsUsual;
+
+  /// No description provided for @turnsQuickest.
+  ///
+  /// In en, this message translates to:
+  /// **'Quickest'**
+  String get turnsQuickest;
+
+  /// No description provided for @turnsSeeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'See your line'**
+  String get turnsSeeLine;
+
+  /// No description provided for @turnsMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Track map'**
+  String get turnsMap;
+
+  /// No description provided for @turnsPhoneGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone GPS, to the nearest tenth'**
+  String get turnsPhoneGps;
+
+  /// No description provided for @turnsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No turns to compare'**
+  String get turnsEmptyTitle;
+
+  /// No description provided for @turnsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs a layout with turns and at least three clean laps.'**
+  String get turnsEmptyBody;
 
   /// No description provided for @lapTimesColumnLap.
   ///

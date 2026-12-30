@@ -9,8 +9,9 @@ import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
-import 'package:orion/features/sessions/presentation/session_analysis_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/time_lost_screen.dart';
+import 'package:orion/features/sessions/presentation/turns_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/gg_plot.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -466,6 +467,9 @@ void main() {
               <String, Object?>{
                 'lap_number': lap,
                 'segment_index': i,
+                'entry_offset_ms': _sectors(
+                  lap,
+                ).take(i).fold<int>(0, (int a, int b) => a + b),
                 'duration_ms': ms,
               },
         ],
@@ -496,6 +500,10 @@ void main() {
                     name: 'Full',
                     isDefault: true,
                     official: true,
+                    corners: jsonEncode(<Object?>[
+                      for (final int i in <int>[1, 3, 5, 7, 9, 14, 16])
+                        _line[i].sublist(0, 2),
+                    ]),
                     sampleDrivingLine: jsonEncode(<String, Object?>{
                       'closed': true,
                       'points': <Object?>[
@@ -529,6 +537,10 @@ void main() {
                   ],
                 },
                 '/segments': segments,
+                '/corners': <String, Object?>{
+                  'session_id': sessionId,
+                  'corners': <Object?>[],
+                },
                 '/opportunities': emptyOpportunitiesJson(),
                 '/analysis/gg': gg,
               },
@@ -628,21 +640,12 @@ void main() {
       await shoot('10_last_lap');
       expect(find.text('Lap 8'), findsWidgets);
 
-      await tester.pumpWidget(
-        host(const SessionAnalysisScreen(sessionId: sessionId)),
-      );
+      await tester.pumpWidget(host(const TimeLostScreen(sessionId: sessionId)));
       await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 2));
-      await shoot('11_coaching');
-      await tester.tap(find.text('vs best sectors'));
-      await shoot('12_coaching_compare');
-      await tester.tap(find.text('3 Oct 2026'));
+      await shoot('11_time_lost');
+      await tester.pumpWidget(host(const TurnsScreen(sessionId: sessionId)));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lap 4').hitTestable().last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
-      await playFor(8);
-      await shoot('13_coaching_another_day');
+      await shoot('12_turns');
 
       await tester.pumpWidget(
         host(

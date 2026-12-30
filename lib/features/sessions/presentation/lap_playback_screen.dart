@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -71,16 +72,24 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
   const LapPlaybackScreen({
     required this.sessionId,
     required this.lapNumber,
+    this.compareWith,
+    this.turn,
     super.key,
   });
 
   static Route<void> route({
     required String sessionId,
     required int lapNumber,
+    LapKey? compareWith,
+    int? turn,
   }) {
     return MaterialPageRoute<void>(
-      builder: (_) =>
-          LapPlaybackScreen(sessionId: sessionId, lapNumber: lapNumber),
+      builder: (_) => LapPlaybackScreen(
+        sessionId: sessionId,
+        lapNumber: lapNumber,
+        compareWith: compareWith,
+        turn: turn,
+      ),
     );
   }
 
@@ -88,6 +97,13 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
 
   /// The lap it opens on.
   final int lapNumber;
+
+  /// The lap it opens compared with. Null opens on [lapNumber] alone.
+  final LapKey? compareWith;
+
+  /// The turn it opens at: paused just before it, on the Line tab. Null plays
+  /// from the start line on the tab last used.
+  final int? turn;
 
   @override
   ConsumerState<LapPlaybackScreen> createState() => _LapPlaybackScreenState();
@@ -149,7 +165,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   int _jumps = 0;
 
   /// The lap compared with. Lasts until this screen closes.
-  LapKey? _ghost;
+  late LapKey? _ghost = widget.compareWith;
 
   /// The comparison last worked out. Placing every sample of one lap on the
   /// other is too much to repeat on each frame.
@@ -160,11 +176,23 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   bool _letGo = false;
 
   /// Only the lap the screen opens on. One switched to waits at its start line.
-  bool _autoPlay = true;
+  late bool _autoPlay = widget.turn == null;
+
+  /// The turn still to be gone to, once the lap and its turns are in.
+  late int? _opensAt = widget.turn;
+
+  /// Stands in for the tab last used, which opening at a turn leaves alone.
+  late PlaybackTab? _tab = widget.turn == null ? null : PlaybackTab.line;
 
   /// The first lap's, kept for the rest: every lap covers the same ground, and
   /// re-framing the map a few metres differently for each one makes it jump.
   GeoBounds? _bounds;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.compareWith case final LapKey key) unawaited(_loadGhost(key));
+  }
 
   @override
   void dispose() {
@@ -355,6 +383,28 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   /// Goes to just before [turn], and back to following the car.
+  /// Goes to the turn the screen was opened at, once it is known where that
+  /// is. Perseus may not have found the turn in this lap, so then the driving
+  /// line says where it begins.
+  void _openAtTurn(List<LapTurn> turns, DrivingLine? line, LapTrace? trace) {
+    final int? number = _opensAt;
+    if (number == null || !mounted) return;
+    for (final LapTurn turn in turns) {
+      if (turn.number != number) continue;
+      _opensAt = null;
+      return _goTo(turn);
+    }
+    if (ref.read(sessionCornersProvider(widget.sessionId)).isLoading) return;
+    for (final TurnStretch t in line?.turns ?? const <TurnStretch>[]) {
+      final double? ms = t.number == number
+          ? trace?.msAt(math.max(t.startM, t.apexM - _turnLeadM))
+          : null;
+      if (ms == null) continue;
+      _opensAt = null;
+      _seek(ms / 1000);
+    }
+  }
+
   void _goTo(LapTurn turn) {
     final double at = math.max(turn.startM, turn.apexM - _turnLeadM);
     final (int i, double t) = LapAnalysis.bracketFor(_metres, at);
@@ -379,13 +429,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     if (choice == null || !mounted) return;
     final LapKey? key = choice.ghost;
     setState(() => _ghost = key);
+    key == null ? _fitReplayTo(null) : await _loadGhost(key);
+  }
+
+  Future<void> _loadGhost(LapKey key) async {
     GhostLap? ghost;
-    if (key != null) {
-      try {
-        ghost = await ref.read(ghostLapProvider(key).future);
-      } on Object {
-        // Said by the notice, which watches the same provider.
-      }
+    try {
+      ghost = await ref.read(ghostLapProvider(key).future);
+    } on Object {
+      // Said by the notice, which watches the same provider.
     }
     if (mounted && _ghost == key) _fitReplayTo(ghost);
   }
@@ -549,7 +601,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final AnimationController? controller = _controller;
     if (controller == null) return const SizedBox.shrink();
     final PlaybackView view = ref.watch(playbackViewProvider);
-    final PlaybackTab tab = ref.watch(playbackTabProvider);
+    final PlaybackTab tab = _tab ?? ref.watch(playbackTabProvider);
     final bool following = view.following && !_letGo;
     final LapKey? ghostKey = _ghost;
     final AsyncValue<GhostLap?>? ghostAsync = ghostKey == null
@@ -586,6 +638,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final LapTrace? otherTrace = ghostKey == null
         ? null
         : ref.watch(lapTraceProvider(ghostKey)).valueOrNull;
+    if (_opensAt != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _openAtTurn(turns, drivingLine, trace),
+      );
+    }
     final String? mapChannelId = ref.watch(playbackMapChannelProvider);
     final List<Color>? lineColors = _lineColors(
       context.palette,
@@ -726,9 +783,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     RlSegment(label: strings.playbackViewGraphs),
                   ],
                   selectedIndex: tab.index,
-                  onSelected: (int i) => ref
-                      .read(playbackTabProvider.notifier)
-                      .show(PlaybackTab.values[i]),
+                  onSelected: (int i) {
+                    setState(() => _tab = null);
+                    ref
+                        .read(playbackTabProvider.notifier)
+                        .show(PlaybackTab.values[i]);
+                  },
                 ),
               ),
               if (ghostMissing)

@@ -146,4 +146,8 @@ extension LapTimeLabels on LapTime {
     final String sign = deltaSeconds < 0 ? '−' : '+';
     return '$sign${deltaSeconds.abs().toStringAsFixed(2)}';
   }
+
+  /// This time as [shortLabel] shows it. Two times printed side by side are
+  /// subtracted as printed, or the gap beside them can look wrong by 0.01.
+  LapTime get asShown => LapTime.fromMilliseconds(milliseconds ~/ 10 * 10);
 }

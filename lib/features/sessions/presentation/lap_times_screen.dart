@@ -7,10 +7,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
-import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_scaffold.dart';
+import '../../../widgets/rl_title_bar.dart';
 import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
@@ -37,7 +37,13 @@ class LapTimesScreen extends ConsumerWidget {
     );
 
     return RlScaffold(
-      appBar: RlAppBar(title: strings.lapTimesTitle, showBackButton: true),
+      appBar: RlTitleBar(
+        title: strings.lapTimesTitle,
+        subtitle: ref
+            .watch(sessionByIdProvider(sessionId))
+            .valueOrNull
+            ?.trackName,
+      ),
       body: laps.when(
         loading: () => const SizedBox.shrink(),
         error: (Object error, StackTrace _) => RlEmptyState(
@@ -105,11 +111,14 @@ class _Laps extends ConsumerWidget {
     );
   }
 
-  /// A clean lap plays back; any other explains its verdict.
-  VoidCallback _actionFor(BuildContext context, StoredLap lap) {
-    if (!lap.quality.isClean) return () => showLapQualitySheet(context, lap);
-    return () => Navigator.of(context).push(
+  /// A clean lap plays back. Any other explains its verdict first.
+  VoidCallback _actionFor(BuildContext context, StoredLap lap) => () async {
+    if (!lap.quality.isClean) {
+      final bool? play = await showLapQualitySheet(context, lap);
+      if (play != true || !context.mounted) return;
+    }
+    await Navigator.of(context).push(
       LapPlaybackScreen.route(sessionId: sessionId, lapNumber: lap.lapNumber),
     );
-  }
+  };
 }

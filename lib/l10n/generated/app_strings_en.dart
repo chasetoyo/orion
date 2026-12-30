@@ -760,148 +760,9 @@ class AppStringsEn extends AppStrings {
       'Where your quickest lap lost time, and what to do about it.';
 
   @override
-  String get analysisEmptyTitle => 'Nothing to compare yet';
-
-  @override
-  String get analysisEmptyBody =>
-      'Coaching needs two clean laps with telemetry.';
-
-  @override
-  String analysisSubjectLap(int number) {
-    return 'On lap $number, your quickest clean lap';
-  }
-
-  @override
-  String get analysisTotalOnPace => 'On your best pace everywhere';
-
-  @override
-  String analysisTotalBehind(String seconds) {
-    return 'You can save ${seconds}s';
-  }
-
-  @override
-  String analysisTotalLevel(String lap) {
-    return 'Level with $lap';
-  }
-
-  @override
-  String analysisTotalAhead(String seconds, String lap) {
-    return '${seconds}s quicker than $lap';
-  }
-
-  @override
-  String analysisBiggestLoss(String place) {
-    return '$place · Biggest loss';
-  }
-
-  @override
-  String get analysisMapLabel =>
-      'Track map of where this lap lost and gained time';
-
-  @override
-  String get analysisMapLost => 'Time lost';
-
-  @override
-  String get analysisMapGained => 'Time gained';
-
-  @override
-  String analysisSpeedChart(int lap, String reference) {
-    return 'Speed on lap $lap against $reference';
-  }
-
-  @override
   String analysisSector(int number) {
     return 'Sector $number';
   }
-
-  @override
-  String analysisPart(int number) {
-    return 'Part $number';
-  }
-
-  @override
-  String get analysisOnPace => 'On pace';
-
-  @override
-  String get analysisReferenceBest => 'best sectors';
-
-  @override
-  String get analysisUseBest => 'Use my best sectors';
-
-  @override
-  String get analysisPhaseEntry => 'Entry';
-
-  @override
-  String get analysisPhaseMiddle => 'Middle';
-
-  @override
-  String get analysisPhaseExit => 'Exit';
-
-  @override
-  String get analysisYourBraking => 'Your hardest braking';
-
-  @override
-  String get analysisYourLowestSpeed => 'Your lowest speed';
-
-  @override
-  String get analysisYourExitSpeed => 'Your exit speed';
-
-  @override
-  String analysisOnLap(String lap) {
-    return 'On $lap';
-  }
-
-  @override
-  String get analysisShowData => 'Show speed data';
-
-  @override
-  String get analysisHideData => 'Hide speed data';
-
-  @override
-  String analysisTimeByPhase(String lap) {
-    return 'Time against $lap';
-  }
-
-  @override
-  String get analysisTipBrakeHarder => 'Brake harder on the way in';
-
-  @override
-  String get analysisTipBrakeLater => 'Try braking later';
-
-  @override
-  String get analysisWhyBrakeLater =>
-      'You brake just as hard on your quicker pass, but get through the entry sooner.';
-
-  @override
-  String get analysisTipBrakeLess => 'Brake less on the way in';
-
-  @override
-  String get analysisWhyBrakeLess =>
-      'Your quicker pass went in without hard braking.';
-
-  @override
-  String get analysisTipSpeedIn => 'Carry more speed in';
-
-  @override
-  String get analysisWhySpeedIn =>
-      'No hard braking here. The time is in your entry speed.';
-
-  @override
-  String get analysisTipSpeedMiddle => 'Carry more speed through the middle';
-
-  @override
-  String get analysisTipSmootherMiddle => 'Spend less time at your slowest';
-
-  @override
-  String get analysisWhySmootherMiddle =>
-      'Your lowest speed is the same. You stay near it for longer.';
-
-  @override
-  String get analysisTipPower => 'Get on the power sooner';
-
-  @override
-  String get analysisWhyPowerEarlier =>
-      'Your exit speed is the same. You reach it later.';
 
   @override
   String get lapPlaybackPlay => 'Play';
@@ -2739,6 +2600,93 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapTimesTitle => 'Lap times';
+
+  @override
+  String get lapPlay => 'Play lap';
+
+  @override
+  String get timeLostTitle => 'Time lost';
+
+  @override
+  String get timeLostSubtitle => 'Against your best sectors this session';
+
+  @override
+  String timeLostLap(int number) {
+    return 'Lap $number lost';
+  }
+
+  @override
+  String timeLostLapGained(int number) {
+    return 'Lap $number gained';
+  }
+
+  @override
+  String timeLostSeconds(String seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String timeLostOptimal(String time) {
+    return 'Optimal $time';
+  }
+
+  @override
+  String timeLostSectorBest(String time, String best, int number) {
+    return '$time, best is $best on lap $number';
+  }
+
+  @override
+  String timeLostSectorIsBest(String time) {
+    return '$time, your best';
+  }
+
+  @override
+  String timeLostSectorMissing(String best, int number) {
+    return 'Not timed, best is $best on lap $number';
+  }
+
+  @override
+  String get timeLostBest => 'Best';
+
+  @override
+  String timeLostChart(int number) {
+    return 'Time lost along lap $number';
+  }
+
+  @override
+  String get timeLostEmptyTitle => 'No sectors to compare';
+
+  @override
+  String get timeLostEmptyBody =>
+      'This needs a layout with sectors and a clean lap through each one.';
+
+  @override
+  String get turnsTitle => 'Turns';
+
+  @override
+  String get turnsVsQuickest => 'vs your quickest';
+
+  @override
+  String get turnsUsual => 'Usual';
+
+  @override
+  String get turnsQuickest => 'Quickest';
+
+  @override
+  String get turnsSeeLine => 'See your line';
+
+  @override
+  String get turnsMap => 'Track map';
+
+  @override
+  String get turnsPhoneGps => 'Phone GPS, to the nearest tenth';
+
+  @override
+  String get turnsEmptyTitle => 'No turns to compare';
+
+  @override
+  String get turnsEmptyBody =>
+      'This needs a layout with turns and at least three clean laps.';
 
   @override
   String get lapTimesColumnLap => 'Lap';

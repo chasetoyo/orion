@@ -4,6 +4,7 @@ import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../services/database/stored_track.dart';
 import '../../tracks/application/track_config_names.dart';
+import '../../tracks/application/tracks_providers.dart';
 import 'driving_line.dart';
 import 'lap_trace.dart';
 import 'session_insights_providers.dart';
@@ -36,15 +37,25 @@ sessionDrivingLineProvider = Provider.autoDispose.family<DrivingLine?, String>((
   return DrivingLine.of(ref.read(trackConfigsByIdProvider)[configId]!);
 }, name: 'sessionDrivingLine');
 
+/// [sessionDrivingLineProvider], once the session and the catalogue are read.
+/// Before that it is null as well, and would pass for a layout without a line.
+Future<DrivingLine?> _drivingLine(Ref ref, String sessionId) async {
+  await ref.watch(
+    sessionByIdProvider(
+      sessionId,
+    ).selectAsync((StoredSession? s) => s?.trackConfigId),
+  );
+  await ref.watch(storedTracksProvider.selectAsync((_) => true));
+  return ref.watch(sessionDrivingLineProvider(sessionId));
+}
+
 /// One lap laid along the driving line. Null when it cannot be.
 final AutoDisposeFutureProviderFamily<LapTrace?, LapKey> lapTraceProvider =
     FutureProvider.autoDispose.family<LapTrace?, LapKey>((
       Ref ref,
       LapKey key,
     ) async {
-      final DrivingLine? line = ref.watch(
-        sessionDrivingLineProvider(key.sessionId),
-      );
+      final DrivingLine? line = await _drivingLine(ref, key.sessionId);
       if (line == null) return null;
       return line.trace(await ref.watch(sessionLapSamplesProvider(key).future));
     }, name: 'lapTrace');
@@ -53,7 +64,7 @@ final AutoDisposeFutureProviderFamily<LapTrace?, LapKey> lapTraceProvider =
 final AutoDisposeFutureProviderFamily<Map<int, LapTrace>, String>
 sessionTracesProvider = FutureProvider.autoDispose
     .family<Map<int, LapTrace>, String>((Ref ref, String sessionId) async {
-      if (ref.watch(sessionDrivingLineProvider(sessionId)) == null) {
+      if (await _drivingLine(ref, sessionId) == null) {
         return const <int, LapTrace>{};
       }
       final List<StoredLap> laps = await ref.watch(
@@ -78,7 +89,7 @@ sessionTracesProvider = FutureProvider.autoDispose
 final AutoDisposeFutureProviderFamily<SessionTurns?, String>
 sessionTurnsProvider = FutureProvider.autoDispose.family<SessionTurns?, String>(
   (Ref ref, String sessionId) async {
-    final DrivingLine? line = ref.watch(sessionDrivingLineProvider(sessionId));
+    final DrivingLine? line = await _drivingLine(ref, sessionId);
     if (line == null || line.turns.isEmpty) return null;
     final (
       List<StoredLap> laps,
@@ -106,9 +117,7 @@ sessionTurnsProvider = FutureProvider.autoDispose.family<SessionTurns?, String>(
 final AutoDisposeFutureProviderFamily<SessionTimeLost?, String>
 sessionTimeLostProvider = FutureProvider.autoDispose
     .family<SessionTimeLost?, String>((Ref ref, String sessionId) async {
-      final DrivingLine? line = ref.watch(
-        sessionDrivingLineProvider(sessionId),
-      );
+      final DrivingLine? line = await _drivingLine(ref, sessionId);
       final (
         List<StoredLap> laps,
         ApiSessionSegments segments,

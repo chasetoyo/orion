@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../lap_times_screen.dart';
-import '../session_analysis_screen.dart';
+import '../time_lost_screen.dart';
+import '../turns_screen.dart';
 
 /// Where each card on the summary goes.
 ///
@@ -11,8 +12,7 @@ abstract final class SummaryRoutes {
   static Route<void> laps(String sessionId) => LapTimesScreen.route(sessionId);
 
   static Route<void> timeLost(String sessionId) =>
-      SessionAnalysisScreen.route(sessionId);
+      TimeLostScreen.route(sessionId);
 
-  static Route<void> turns(String sessionId) =>
-      SessionAnalysisScreen.route(sessionId);
+  static Route<void> turns(String sessionId) => TurnsScreen.route(sessionId);
 }
