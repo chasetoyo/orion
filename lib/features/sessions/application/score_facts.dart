@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import '../../../services/api/models/session_scoring.dart';
 import '../../../services/database/stored_session.dart';
 
 /// The few plain numbers each score's caption is built from, worked out from
@@ -133,24 +132,4 @@ class ScoreFacts {
     if (bestMs == null || referenceMs == null || referenceMs <= 0) return null;
     return (bestMs - referenceMs) / referenceMs;
   }
-}
-
-/// The headline over the four scores: the strongest and the weakest, named.
-///
-/// Null when fewer than two sub-scores exist to compare, or when they are
-/// too close to call — "quick, not quick" says nothing.
-({SessionScore strongest, SessionScore weakest})? scoreContrast(
-  StoredSessionSummary summary,
-) {
-  final List<(SessionScore, double)> present = <(SessionScore, double)>[
-    for (final SessionScore score in SessionScore.subScores)
-      if (summary.score(score) case final double value) (score, value),
-  ];
-  if (present.length < 2) return null;
-  present.sort(
-    ((SessionScore, double) a, (SessionScore, double) b) =>
-        b.$2.compareTo(a.$2),
-  );
-  if (present.first.$2 - present.last.$2 < 1) return null;
-  return (strongest: present.first.$1, weakest: present.last.$1);
 }
