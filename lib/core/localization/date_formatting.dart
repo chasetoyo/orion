@@ -24,6 +24,10 @@ abstract final class DateFormatting {
   static String dayMonth(DateTime date, String localeName) =>
       DateFormat('d MMM', localeName).format(date);
 
+  /// The whole month name of a date — "September".
+  static String monthFull(DateTime date, String localeName) =>
+      DateFormat.MMMM(localeName).format(date);
+
   /// Month and year — "September 2026". A section heading over a month of
   /// sessions.
   static String monthYear(DateTime date, String localeName) =>

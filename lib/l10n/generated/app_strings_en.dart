@@ -1992,32 +1992,6 @@ class AppStringsEn extends AppStrings {
   String get scoreLowConfidence => 'Low confidence';
 
   @override
-  String get scoreOutOfHundred => '/100';
-
-  @override
-  String get scoresInfoBody => 'What each score measures.';
-
-  @override
-  String get scoresInfoPaceBody =>
-      'How fast you were, compared to your own best clean lap at this track.';
-
-  @override
-  String get scoresInfoConsistencyBody =>
-      'How repeatable your lap times were across the session.';
-
-  @override
-  String get scoresInfoControlBody =>
-      'How much of your car\'s grip you used, and how smoothly you braked, turned and accelerated.';
-
-  @override
-  String get scoresInfoExecutionBody =>
-      'How much of your own best driving you put on a single lap.';
-
-  @override
-  String get scoresInfoImprovementBody =>
-      'Whether you got faster as the session went on. Just as achievable for a driver still learning a track as for a fast, consistent one.';
-
-  @override
   String get scoreReasonNoLaps => 'Not applicable to a free drive';
 
   @override
@@ -2205,26 +2179,8 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get ggHowToRead => 'Longer wedge, more grip used';
-
-  @override
   String get ggNoteUnaligned =>
       'We couldn\'t tell which way your device was facing, so directions aren\'t labelled.';
-
-  @override
-  String get ggNoteWeakest => 'Your least used grip.';
-
-  @override
-  String get ggNoteEngine => 'Usually limited by engine power, not grip.';
-
-  @override
-  String get ggNoteNearPeak => 'Close to your peak.';
-
-  @override
-  String get ggNoteRoom => 'Some grip left here.';
-
-  @override
-  String get ggNoteNoData => 'Too little driving in this direction to measure.';
 
   @override
   String get sessionsEmptyAction => 'Start timing';
@@ -2399,47 +2355,7 @@ class AppStringsEn extends AppStrings {
   String get scoreStrengthExecutionGreat => 'best sectors in one lap';
 
   @override
-  String scoreNotePaceOff(String percent) {
-    return 'Best lap is $percent off your previous best.';
-  }
-
-  @override
-  String scoreNotePaceUnder(String percent) {
-    return 'Best lap is $percent under your previous best.';
-  }
-
-  @override
-  String scoreNoteConsistency(String spread, String mean) {
-    return '±${spread}s around $mean';
-  }
-
-  @override
-  String get scoreNoteImprovementNone => 'No clear trend from lap to lap';
-
-  @override
-  String scoreNoteImprovementSlower(String perLap, String percent) {
-    return '${perLap}s slower each lap · $percent slower by the end';
-  }
-
-  @override
-  String scoreNoteImprovementFaster(String perLap, String percent) {
-    return '${perLap}s faster each lap · $percent faster by the end';
-  }
-
-  @override
-  String get scorePaceBestLaps => 'Best laps';
-
-  @override
-  String get scorePaceThisSession => 'This session';
-
-  @override
   String get scorePacePreviousBest => 'Previous best';
-
-  @override
-  String get scoreChartLapTime => 'Lap time';
-
-  @override
-  String get scoreChartLap => 'LAP';
 
   @override
   String scoreChartLapNumber(int number) {
@@ -2447,84 +2363,165 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get scoreLegendInRange => 'In range';
+  String get driverScoreTitle => 'Driver score';
 
   @override
-  String get scoreLegendOutlier => 'Outlier';
-
-  @override
-  String get scoreLegendBest => 'Best';
-
-  @override
-  String get scoreLegendLap => 'Lap';
-
-  @override
-  String get scoreConsistencyChart => 'Lap times';
-
-  @override
-  String get scoreImprovementChart => 'Lap trend';
-
-  @override
-  String get scoreControlChart => 'Grip by direction';
-
-  @override
-  String scoreLegendPeak(String g) {
-    return 'Peak ${g}g';
+  String scoreG(String g) {
+    return '$g g';
   }
 
   @override
-  String scoreNoteExecution(String seconds, String percent) {
-    return '${seconds}s ($percent) off your best sectors';
+  String get ggMax => 'Max g';
+
+  @override
+  String ggMaxDirection(String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'power': 'Max g, accelerating',
+      'powerLeft': 'Max g, accelerating left',
+      'powerRight': 'Max g, accelerating right',
+      'brake': 'Max g, braking',
+      'brakeLeft': 'Max g, braking left',
+      'brakeRight': 'Max g, braking right',
+      'left': 'Max g, turning left',
+      'other': 'Max g, turning right',
+    });
+    return '$_temp0';
   }
 
   @override
-  String get scoreNoteExecutionNone =>
-      'Your best lap already matches your best sectors.';
+  String ggShareOfPeak(int percent, String peak) {
+    return '$percent% of $peak g peak';
+  }
 
   @override
-  String get scoreExecutionChart => 'Best lap and best sectors';
+  String get scoreSecondsUnit => 's';
 
   @override
-  String get scoreExecutionBestLap => 'Best clean lap';
+  String get scorePaceVsPrevious => 'vs previous best';
 
   @override
-  String get scoreExecutionBestSectors => 'Best sectors combined';
+  String get scorePaceVsEstimate => 'vs estimated best';
 
   @override
-  String get scoreExecutionLost => 'Where time was lost';
+  String scorePaceSince(String date) {
+    return 'Since $date';
+  }
 
   @override
-  String get scoreExecutionNoneLost => 'No time lost';
+  String scorePaceSessionsOn(String date) {
+    return 'Sessions on $date';
+  }
 
   @override
-  String get scoreLeastConsistent => 'Least consistent';
+  String get scoreLapTimes => 'Lap times';
+
+  @override
+  String get scoreAverage => 'Average';
+
+  @override
+  String get scoreSpread => 'Spread';
+
+  @override
+  String get scoreBySector => 'By sector';
+
+  @override
+  String scoreSector(int number) {
+    return 'Sector $number';
+  }
+
+  @override
+  String scoreSectorShort(int number) {
+    return 'S$number';
+  }
+
+  @override
+  String scoreTurnShort(int number) {
+    return 'T$number';
+  }
+
+  @override
+  String scoreSectorGraph(String sector) {
+    return '$sector, every lap';
+  }
+
+  @override
+  String get scoreSectorLosses => 'Time lost in each sector';
+
+  @override
+  String get scoreSectorRange => 'Sector range';
+
+  @override
+  String get scoreCornerSpeed => 'Corner speed';
+
+  @override
+  String get scoreCornerSpeedGap => 'Lap-to-lap gap';
+
+  @override
+  String scoreFirstLaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'First $count laps',
+      one: 'First lap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scoreLastLaps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Last $count laps',
+      one: 'Last lap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scorePerLap(String change) {
+    return '${change}s a lap';
+  }
+
+  @override
+  String get scoreLoadBraking => 'Braking';
+
+  @override
+  String get scoreLoadCornering => 'Cornering';
+
+  @override
+  String get scoreLoadAccelerating => 'Accelerating';
+
+  @override
+  String scoreShareOfLap(int percent) {
+    return '$percent% of lap';
+  }
+
+  @override
+  String get scoreZoneLap => 'Lap';
+
+  @override
+  String get scoreBest => 'Best';
+
+  @override
+  String get scoreBestLap => 'Best lap';
+
+  @override
+  String get scoreBestSectors => 'Best sectors';
+
+  @override
+  String get scoreOptimalLap => 'Optimal lap';
+
+  @override
+  String scoreSpeedChart(int lap) {
+    return 'Speed on lap $lap and on your best sectors';
+  }
 
   @override
   String get scoreNoLaps => 'Not enough clean laps to chart.';
 
   @override
-  String get scorePaceChart => 'Best lap by session';
-
-  @override
-  String get scorePaceChartHeader => 'Best lap';
-
-  @override
-  String get scorePaceAllTimeBest => 'All-time best';
-
-  @override
-  String get scoreLegendSession => 'Session';
-
-  @override
-  String get scoreLegendAllTimeBest => 'All-time best';
-
-  @override
-  String scorePaceReferenceLine(String time) {
-    return 'Previous best $time';
-  }
-
-  @override
-  String get scorePaceFirstVisit =>
-      'Your first session at this layout. Come back for another and the trend starts here.';
+  String get scorePaceChart => 'Best lap by day';
 
   @override
   String scoreSignedSeconds(String delta) {
@@ -2532,33 +2529,10 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String scoreLeastConsistentRow(int number) {
-    return 'Sector $number';
-  }
+  String get scoreGgAccel => 'Accelerate';
 
   @override
-  String scoreLeastConsistentSpread(String spread) {
-    return '±${spread}s';
-  }
-
-  @override
-  String scoreLeastConsistentRange(String best, String worst) {
-    return '$best to $worst';
-  }
-
-  @override
-  String get scoreLeastConsistentNoSplits =>
-      'No splits or corners recorded for this layout.';
-
-  @override
-  String get scoreLeastConsistentTooFew =>
-      'Needs a few clean laps with sector times.';
-
-  @override
-  String get scoreGgAccel => 'Accelerating';
-
-  @override
-  String get scoreGgBrake => 'Braking';
+  String get scoreGgBrake => 'Brake';
 
   @override
   String get scoreGgLeft => 'Left';
@@ -2578,15 +2552,7 @@ class AppStringsEn extends AppStrings {
   String get scoreControlGrip => 'Grip used';
 
   @override
-  String get scoreControlGripBody =>
-      'How close your weaker directions come to your strongest. Braking or accelerating mid-turn raises it.';
-
-  @override
   String get scoreControlSmoothness => 'Smoothness';
-
-  @override
-  String get scoreControlSmoothnessBody =>
-      'How gradually you braked, turned and accelerated. Sudden inputs lower it.';
 
   @override
   String scoreDrilldownOpen(String score, String value) {

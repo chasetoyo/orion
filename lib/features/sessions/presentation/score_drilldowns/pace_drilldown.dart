@@ -5,18 +5,21 @@ import '../../../../core/localization/date_formatting.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/units/lap_time.dart';
 import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/driver_history.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../history/application/history_providers.dart';
+import '../../application/pace_days.dart';
 import '../../application/score_notes.dart';
-import '../widgets/score_dot_chart.dart';
+import '../widgets/score_readout.dart';
+import '../widgets/time_chart.dart';
 import 'drilldown_parts.dart';
 
-/// Best lap session over session at this layout, against the reference Pace
-/// is measured from, then the three laps that matter side by side.
+/// The best lap of each day at this layout, then the sessions of the day that
+/// is picked.
 class PaceDrilldown extends ConsumerWidget {
   const PaceDrilldown({
     required this.session,
@@ -39,151 +42,242 @@ class PaceDrilldown extends ConsumerWidget {
                 progressProvider((trackConfigId: configId, vehicleId: null)),
               )
               .valueOrNull;
+    final List<PaceDay> days = progress == null
+        ? const <PaceDay>[]
+        : paceDays(progress);
+    return _Pace(
+      // A new history is a new set of columns to pick from.
+      key: ValueKey<int>(days.length),
+      days: days,
+      sessionId: session.id,
+      summary: summary,
+    );
+  }
+}
+
+class _Pace extends StatefulWidget {
+  const _Pace({
+    required this.days,
+    required this.sessionId,
+    required this.summary,
+    super.key,
+  });
+
+  final List<PaceDay> days;
+  final String sessionId;
+  final StoredSessionSummary summary;
+
+  @override
+  State<_Pace> createState() => _PaceState();
+}
+
+class _PaceState extends State<_Pace> {
+  late int _selected = _today < 0 ? widget.days.length - 1 : _today;
+
+  /// The day this session was driven on, or -1.
+  int get _today => widget.days.indexWhere(
+    (PaceDay day) =>
+        day.sessions.any((PaceSession s) => s.sessionId == widget.sessionId),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final List<PaceDay> days = widget.days;
+    final AppStrings strings = context.strings;
+    String name(PaceDay day) =>
+        DateFormatting.dayMonth(day.date, strings.localeName);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (progress != null && !progress.isEmpty)
-          _History(
-            progress: progress,
-            sessionId: session.id,
-            referenceMs: summary.paceReferenceMs,
+        // One day is a point, and its time is already in the list below.
+        if (days.length > 1) ...<Widget>[
+          ScoreReadout(
+            label: DateFormatting.sessionDate(
+              days[_selected].date,
+              strings.localeName,
+            ),
+            value: _time(days[_selected].bestMs),
+            aside: switch (days[_selected].deltaMs) {
+              final int ms => ScoreNotes.signedSeconds(ms),
+              null => null,
+            },
+            asideColor: deltaColor(context.palette, days[_selected].deltaMs),
           ),
-        _BestLaps(summary: summary, personalBestMs: progress?.personalBestMs),
+          TimeChart(
+            height: 290,
+            filled: true,
+            semanticLabel: strings.scorePaceChart,
+            points: <TimeChartPoint>[
+              for (final PaceDay day in days)
+                (ms: day.bestMs, label: name(day)),
+            ],
+            selected: _selected,
+            onSelected: (int i) => setState(() => _selected = i),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        _Gains(summary: widget.summary, days: days, today: _today),
+        if (days.isNotEmpty)
+          DrilldownSection(
+            title: strings.scorePaceSessionsOn(name(days[_selected])),
+            child: _Sessions(
+              day: days[_selected],
+              bestMs: days
+                  .map((PaceDay d) => d.bestMs)
+                  .reduce((int a, int b) => a < b ? a : b),
+            ),
+          ),
       ],
     );
   }
 }
 
-class _History extends StatelessWidget {
-  const _History({
-    required this.progress,
-    required this.sessionId,
-    required this.referenceMs,
+String _time(int ms) => LapTime.fromMilliseconds(ms).shortLabel;
+
+/// Green for quicker, red for slower. A tie is neither.
+Color deltaColor(AppPalette palette, int? ms) => switch (ms) {
+  null || 0 => palette.inkMuted,
+  < 0 => palette.success,
+  _ => palette.danger,
+};
+
+/// This session's best lap against the one the score is measured from, and
+/// against the first day here.
+class _Gains extends StatelessWidget {
+  const _Gains({
+    required this.summary,
+    required this.days,
+    required this.today,
   });
 
-  final ApiProgress progress;
-  final String sessionId;
-  final int? referenceMs;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-    final List<ApiProgressPoint> points = <ApiProgressPoint>[...progress.points]
-      ..sort(_byDate);
-    final int? best = progress.personalBestMs;
-    final int here = points.indexWhere(
-      (ApiProgressPoint p) => p.sessionId == sessionId,
-    );
-
-    String label(ApiProgressPoint p) => switch (p.sessionDate) {
-      final DateTime date => DateFormatting.dayMonth(
-        date.toLocal(),
-        strings.localeName,
-      ),
-      null => '',
-    };
-
-    return DrilldownSection(
-      title: strings.scorePaceChart,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          ScoreDotChart(
-            header: strings.scorePaceChartHeader,
-            initialIndex: here < 0 ? null : here,
-            points: <ScoreDotPoint>[
-              for (final ApiProgressPoint p in points)
-                ScoreDotPoint(
-                  milliseconds: p.bestLapMs,
-                  // The all-time best is the time to beat, not a delta
-                  // against one, so it is green like the summary's best lap.
-                  color: p.bestLapMs == best ? palette.success : palette.ink,
-                  label: label(p),
-                ),
-            ],
-            referenceMs: referenceMs?.toDouble(),
-            referenceLabel: switch (referenceMs) {
-              final int ms => strings.scorePaceReferenceLine(
-                LapTime.fromMilliseconds(ms).shortLabel,
-              ),
-              null => null,
-            },
-            startLabel: label(points.first),
-            endLabel: points.length > 1 ? label(points.last) : '',
-            legend: <ScoreDotLegend>[
-              (color: palette.ink, label: strings.scoreLegendSession),
-              (color: palette.success, label: strings.scoreLegendAllTimeBest),
-            ],
-          ),
-          if (points.length < 2) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              strings.scorePaceFirstVisit,
-              style: context.typography.bodySmall?.copyWith(
-                color: palette.inkMuted,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static int _byDate(ApiProgressPoint a, ApiProgressPoint b) {
-    final DateTime? x = a.sessionDate;
-    final DateTime? y = b.sessionDate;
-    if (x == null || y == null) return 0;
-    return x.compareTo(y);
-  }
-}
-
-/// This session's best, the driver's all-time best and the reference, each
-/// signed against the all-time best — the lap every one of them is chasing.
-class _BestLaps extends StatelessWidget {
-  const _BestLaps({required this.summary, required this.personalBestMs});
-
   final StoredSessionSummary summary;
-  final int? personalBestMs;
+  final List<PaceDay> days;
+  final int today;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
     final int? best = summary.bestLapMs;
-    final int? reference = summary.paceReferenceMs;
-    final int? allTime = personalBestMs;
+    if (best == null) return const SizedBox.shrink();
 
-    String? against(int ms) => allTime == null || ms == allTime
-        ? null
-        : strings.scoreSignedSeconds(ScoreNotes.signedSeconds(ms - allTime));
+    DrilldownStat stat(String label, int ms) => DrilldownStat(
+      label: label,
+      value: ScoreNotes.signedSeconds(ms),
+      unit: strings.scoreSecondsUnit,
+      color: deltaColor(context.palette, ms),
+    );
 
-    String time(int ms) => LapTime.fromMilliseconds(ms).shortLabel;
-
-    final List<Widget> rows = <Widget>[
-      if (best != null)
-        DrilldownFigureRow(
-          label: strings.scorePaceThisSession,
-          aside: against(best),
-          value: time(best),
+    final List<Widget> stats = <Widget>[
+      if (summary.paceReferenceMs case final int previous)
+        stat(
+          summary.paceReferenceSource?.isEstimated ?? false
+              ? strings.scorePaceVsEstimate
+              : strings.scorePaceVsPrevious,
+          ScoreNotes.gapMs(best, previous),
         ),
-      if (allTime != null)
-        DrilldownFigureRow(
-          label: strings.scorePaceAllTimeBest,
-          value: time(allTime),
-        ),
-      if (reference != null && reference != allTime)
-        DrilldownFigureRow(
-          label: strings.scorePacePreviousBest,
-          aside: against(reference),
-          value: time(reference),
+      if (today > 0)
+        stat(
+          strings.scorePaceSince(_firstDay(strings)),
+          ScoreNotes.gapMs(best, days.first.bestMs),
         ),
     ];
-    if (rows.isEmpty) return const SizedBox.shrink();
+    return stats.isEmpty
+        ? const SizedBox.shrink()
+        : DrilldownGrid(children: stats);
+  }
 
-    return DrilldownSection(
-      title: strings.scorePaceBestLaps,
-      child: Column(children: rows),
+  /// "March", or "8 Mar" when both days are in the same month, or the year
+  /// too when it was another one.
+  String _firstDay(AppStrings strings) {
+    final DateTime first = days.first.date;
+    final DateTime now = days[today].date;
+    if (first.year != now.year) {
+      return DateFormatting.monthYear(first, strings.localeName);
+    }
+    return first.month == now.month
+        ? DateFormatting.dayMonth(first, strings.localeName)
+        : DateFormatting.monthFull(first, strings.localeName);
+  }
+}
+
+/// A day's sessions, latest first, each against everything before it.
+class _Sessions extends StatelessWidget {
+  const _Sessions({required this.day, required this.bestMs});
+
+  final PaceDay day;
+
+  /// The best lap ever driven here, which is green wherever it appears.
+  final int bestMs;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final AppStrings strings = context.strings;
+    final bool use24Hour = MediaQuery.alwaysUse24HourFormatOf(context);
+    final List<PaceSession> sessions = day.sessions.reversed.toList();
+    const EdgeInsets cell = EdgeInsets.symmetric(vertical: AppSpacing.lg);
+
+    return DrilldownBox(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Table(
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        border: TableBorder(
+          horizontalInside: BorderSide(color: palette.hairline),
+        ),
+        columnWidths: const <int, TableColumnWidth>{
+          0: FlexColumnWidth(),
+          1: IntrinsicColumnWidth(),
+          2: IntrinsicColumnWidth(),
+        },
+        children: <TableRow>[
+          for (final PaceSession s in sessions)
+            TableRow(
+              children: <Widget>[
+                Padding(
+                  padding: cell,
+                  child: Text(
+                    DateFormatting.clockTime(
+                      s.startedAt,
+                      strings.localeName,
+                      use24Hour: use24Hour,
+                    ),
+                    style: context.typography.bodyLarge?.copyWith(
+                      fontSize: 15,
+                      height: 1.2,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Text(
+                  switch (s.deltaMs) {
+                    final int ms => ScoreNotes.signedSeconds(ms),
+                    null => '',
+                  },
+                  textAlign: TextAlign.end,
+                  style: AppTypography.numeric(
+                    size: 15,
+                    color: deltaColor(palette, s.deltaMs),
+                    weight: FontWeight.w600,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: AppSpacing.xl,
+                  ),
+                  child: Text(
+                    _time(s.bestMs),
+                    textAlign: TextAlign.end,
+                    style: AppTypography.numeric(
+                      size: 17,
+                      color: s.bestMs == bestMs ? palette.success : palette.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }

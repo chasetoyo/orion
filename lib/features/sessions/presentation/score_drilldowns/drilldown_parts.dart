@@ -5,158 +5,247 @@ import '../../../../core/scoring/score_band.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../widgets/rl_score_chip.dart';
+import '../widgets/score_readout.dart';
 
-/// The score as a large figure, and the sentence that explains it.
+/// The score as a large figure with its band beside it, or a dash over the
+/// reason there isn't one.
 class DrilldownHeadline extends StatelessWidget {
   const DrilldownHeadline({
     required this.value,
-    required this.caption,
+    required this.unavailable,
     this.lowConfidence = false,
     super.key,
   });
 
   final double? value;
-  final String? caption;
 
-  /// Dims the figure and its bar and says why. See
-  /// `StoredSessionSummary.isLowConfidence`.
+  /// Why there is no score. Only shown when there isn't.
+  final String unavailable;
+
+  /// Dims the figure and says why. See `StoredSessionSummary.isLowConfidence`.
   final bool lowConfidence;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final double? v = value;
-    final bool dimmed = v != null && lowConfidence;
+    final String? note = v == null
+        ? unavailable
+        : lowConfidence
+        ? context.strings.scoreLowConfidence
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.lg,
           children: <Widget>[
             Text(
               v == null ? '—' : '${ScoreScale.shown(v)}',
               style: AppTypography.numeric(
-                size: 56,
-                color: dimmed ? palette.inkMuted : palette.ink,
-                weight: FontWeight.w600,
-              ).copyWith(letterSpacing: -1.5, height: 1),
+                size: 76,
+                color: v == null || lowConfidence
+                    ? palette.inkMuted
+                    : palette.ink,
+              ).copyWith(letterSpacing: -3.2),
             ),
-            const SizedBox(width: AppSpacing.xxs),
-            Text(
-              context.strings.scoreOutOfHundred,
-              style: AppTypography.numeric(
-                size: 20,
-                color: palette.inkMuted,
-                weight: FontWeight.w500,
-              ),
-            ),
+            if (v != null)
+              _BandChip(ScoreScale.bandOf(v).label(context.strings)),
           ],
         ),
-        const SizedBox(height: DrilldownText.headlineGap),
-        DrilldownBar(
-          value: v,
-          thickness: DrilldownText.headlineBar,
-          radius: DrilldownText.headlineBar / 2,
-          dimmed: dimmed,
-        ),
-        if (dimmed) ...<Widget>[
-          const SizedBox(height: DrilldownText.headlineGap),
-          Text(
-            context.strings.scoreLowConfidence,
-            style: context.typography.bodySmall?.copyWith(
-              color: palette.inkMuted,
-            ),
-          ),
-        ],
-        if (caption case final String caption) ...<Widget>[
-          const SizedBox(height: DrilldownText.headlineGap),
-          Text(caption, style: context.typography.bodyLarge),
+        if (note != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Text(note, style: context.typography.bodyMedium),
         ],
       ],
     );
   }
 }
 
-/// A 0–10 figure as a filled bar, toned the way the score chip tones it.
-class DrilldownBar extends StatelessWidget {
-  const DrilldownBar({
-    required this.value,
-    this.thickness = 3,
-    this.radius = AppRadii.xs,
-    this.dimmed = false,
-    super.key,
-  });
+class _BandChip extends StatelessWidget {
+  const _BandChip(this.label);
 
-  final double? value;
-  final double thickness;
-
-  /// Rounds both the track and the fill's leading edge, so a thick bar ends
-  /// in a cap rather than a cut.
-  final double radius;
-
-  /// Fills in grey instead of the score's tone.
-  final bool dimmed;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final double? v = value;
-    final BorderRadius corners = BorderRadius.all(Radius.circular(radius));
-    return ClipRRect(
-      borderRadius: corners,
-      child: SizedBox(
-        height: thickness,
-        child: Stack(
-          children: <Widget>[
-            Positioned.fill(child: ColoredBox(color: palette.hairline)),
-            Positioned.fill(
-              child: FractionallySizedBox(
-                alignment: AlignmentDirectional.centerStart,
-                widthFactor: v == null ? 0 : (v / 10).clamp(0.0, 1.0),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: v == null
-                        ? palette.hairline
-                        : dimmed
-                        ? palette.inkMuted
-                        : RlScoreChip.tone(palette, v),
-                    borderRadius: corners,
-                  ),
-                ),
-              ),
-            ),
-          ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.palette.quietFill,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: Text(
+          label,
+          style: context.typography.bodySmall?.copyWith(
+            color: context.palette.ink,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
   }
 }
 
-/// A titled block of the drilldown.
+/// The surface everything under a page's main chart sits on.
+class DrilldownBox extends StatelessWidget {
+  const DrilldownBox({
+    required this.child,
+    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    super.key,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border.all(color: palette.hairline),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sheet)),
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// Boxes two to a row, each row as tall as its taller box. One left over
+/// takes the full width, and so does every box in large text, where half the
+/// width would break words.
+class DrilldownGrid extends StatelessWidget {
+  const DrilldownGrid({required this.children, super.key});
+
+  final List<Widget> children;
+
+  static const double gap = AppSpacing.sm + AppSpacing.xxs;
+
+  /// The text size past which a row holds one box.
+  static const double _largeText = 1.35;
+
+  @override
+  Widget build(BuildContext context) {
+    final int columns = MediaQuery.textScalerOf(context).scale(1) > _largeText
+        ? 1
+        : 2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (int i = 0; i < children.length; i += columns) ...<Widget>[
+          if (i > 0) const SizedBox(height: gap),
+          if (columns == 1 || i + 1 == children.length)
+            children[i]
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Expanded(child: children[i]),
+                  const SizedBox(width: gap),
+                  Expanded(child: children[i + 1]),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One figure and what it is.
+class DrilldownStat extends StatelessWidget {
+  const DrilldownStat({
+    required this.label,
+    required this.value,
+    this.unit,
+    this.color,
+    super.key,
+  });
+
+  final String label;
+  final String value;
+  final String? unit;
+
+  /// Defaults to the ink.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    return DrilldownBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(label, style: scoreLabelStyle(context)),
+          const SizedBox(height: AppSpacing.sm),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                Text(
+                  value,
+                  style: AppTypography.numeric(
+                    size: 28,
+                    color: color ?? palette.ink,
+                  ).copyWith(letterSpacing: -0.8),
+                ),
+                if (unit case final String unit) ...<Widget>[
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(unit, style: scoreLabelStyle(context)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A titled block of the page, with room for a few words at the far edge.
 class DrilldownSection extends StatelessWidget {
-  const DrilldownSection({required this.title, required this.child, super.key});
+  const DrilldownSection({
+    required this.title,
+    required this.child,
+    this.trailing,
+    super.key,
+  });
 
   final String title;
   final Widget child;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.section),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: context.typography.titleLarge?.copyWith(
-                letterSpacing: -0.3,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.md,
+            children: <Widget>[
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: context.typography.titleLarge?.copyWith(fontSize: 18),
+                ),
               ),
-            ),
+              ?trailing,
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
           child,
@@ -166,60 +255,19 @@ class DrilldownSection extends StatelessWidget {
   }
 }
 
-/// A label, an optional quiet figure, and a figure at the far edge, over a
-/// hairline — one row of "Best laps" or "Least consistent".
-class DrilldownFigureRow extends StatelessWidget {
-  const DrilldownFigureRow({
-    required this.label,
-    required this.value,
-    this.aside,
-    super.key,
-  });
+/// A few quiet words at the end of a section's title.
+class DrilldownAside extends StatelessWidget {
+  const DrilldownAside(this.text, {super.key});
 
-  final String label;
-  final String value;
-  final String? aside;
+  final String text;
 
   @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: DrilldownText.rowPad),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: palette.hairline)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: <Widget>[
-          Expanded(child: Text(label, style: context.typography.titleMedium)),
-          if (aside case final String aside) ...<Widget>[
-            Text(
-              aside,
-              style: AppTypography.numeric(
-                size: 14,
-                color: palette.inkMuted,
-                weight: FontWeight.w400,
-              ),
-            ),
-            const SizedBox(width: DrilldownText.rowPad),
-          ],
-          Text(
-            value,
-            style: AppTypography.numeric(
-              size: 18,
-              color: palette.ink,
-              weight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Text(text, style: scoreLabelStyle(context));
 }
 
-/// A plain sentence on a surface — what a section says when it has nothing
-/// to draw.
+/// A plain sentence on a surface: what a section says when it has nothing to
+/// draw.
 class DrilldownNote extends StatelessWidget {
   const DrilldownNote({required this.message, super.key});
 
@@ -227,41 +275,42 @@ class DrilldownNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: DrilldownText.rowPad,
-        ),
-        child: Text(
-          message,
-          style: context.typography.bodyMedium?.copyWith(color: palette.ink),
-        ),
+    return DrilldownBox(
+      child: SizedBox(
+        width: double.infinity,
+        child: Text(message, style: context.typography.bodyMedium),
       ),
     );
   }
 }
 
-/// The measurements the drilldowns share, named once so the four screens
-/// keep one rhythm.
-abstract final class DrilldownText {
-  /// Between the score, its bar and its caption.
-  static const double headlineGap = AppSpacing.sm + AppSpacing.xxs;
+/// A line's colour beside what it stands for.
+class DrilldownKey extends StatelessWidget {
+  const DrilldownKey({required this.color, required this.label, super.key});
 
-  /// The headline's bar: heavy enough to read as the score's own gauge
-  /// rather than a rule under it.
-  static const double headlineBar = 8;
+  final Color color;
+  final String label;
 
-  /// Above and below a figure row, and inside a note.
-  static const double rowPad = AppSpacing.md + AppSpacing.xxs;
-
-  /// A score or component name in a list: a touch larger than a figure row's
-  /// label, because it heads a bar and a sentence rather than a single number.
-  static TextStyle? rowLabel(BuildContext context) =>
-      context.typography.titleMedium?.copyWith(fontSize: 17);
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        SizedBox(
+          width: 14,
+          height: 4,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(AppRadii.xs),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Flexible(child: Text(label, style: scoreLabelStyle(context))),
+      ],
+    );
+  }
 }
