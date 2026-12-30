@@ -6,19 +6,19 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_scroll_cue.dart';
 import '../../application/playback_channel.dart';
 import 'playback_lanes.dart';
 
-/// A lap's graphs: one of them standing around the track, and up to three
-/// stacked under it, scrolling past the playhead as the lap plays.
+/// A lap's graphs under the lap they were driven on.
 class PlaybackGraphsView extends StatelessWidget {
   const PlaybackGraphsView({
-    required this.title,
-    required this.whole,
-    required this.onWhole,
-    required this.wall,
+    required this.map,
+    required this.legend,
+    required this.turn,
+    required this.onTurn,
     required this.presets,
     required this.lanes,
     required this.laneCount,
@@ -26,15 +26,14 @@ class PlaybackGraphsView extends StatelessWidget {
     super.key,
   });
 
-  /// What the wall shows.
-  final String title;
-
-  /// Whether the graphs fit the whole lap, or follow the car.
-  final bool whole;
-  final ValueChanged<bool> onWhole;
-
   /// Null on a lap that went nowhere.
-  final Widget? wall;
+  final Widget? map;
+  final Widget legend;
+
+  /// The turn being driven, and what opens it. Null on a layout without any.
+  final int? turn;
+  final VoidCallback onTurn;
+
   final Widget presets;
   final PlaybackLanes lanes;
   final int laneCount;
@@ -42,110 +41,131 @@ class PlaybackGraphsView extends StatelessWidget {
   /// Both laps segment by segment, under the graphs.
   final Widget? splits;
 
-  static const double _header = 44;
-  static const double _leastWall = 150;
-  static const double _mostWall = 270;
+  static const double _leastMap = 130;
+  static const double _mostMap = 230;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final Widget? wall = this.wall;
+    final Widget? map = this.map;
     final Widget? splits = this.splits;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-          child: SizedBox(
-            height: _header,
-            child: Row(
-              children: <Widget>[
-                Expanded(
+    // Measured out here: inside the scroll there is no telling how much room
+    // there is to fit into.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints panel) {
+        final double least = PlaybackLanes.minHeight(
+          context,
+          laneCount,
+          guided: true,
+        );
+        final double room =
+            panel.maxHeight - PlaybackPresetBar.height - _TurnRow.height;
+        final double mapHeight = map == null
+            ? 0
+            : math.min(room * 0.33, room - least).clamp(_leastMap, _mostMap);
+        return RlScrollCue(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (map != null) SizedBox(height: mapHeight, child: map),
+              _TurnRow(turn: turn, onTurn: onTurn, legend: legend),
+              presets,
+              if (laneCount > 0)
+                AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : AppDurations.quick,
+                  child: ConstrainedBox(
+                    key: lanes.key,
+                    constraints: BoxConstraints(
+                      // Never less than they need, so the lanes do not
+                      // scroll inside a page that does.
+                      maxHeight: math.max(least, room - mapHeight),
+                    ),
+                    child: lanes,
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.gutter),
                   child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.typography.titleLarge,
+                    strings.playbackGraphsPickEmpty,
+                    style: context.typography.bodyMedium,
                   ),
                 ),
-                RlPressable(
-                  onPressed: () => onWhole(!whole),
-                  highlightRadius: AppRadii.sm,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                      vertical: AppSpacing.md,
-                    ),
-                    child: Text(
-                      whole
-                          ? strings.playbackFollowCar
-                          : strings.playbackWholeLap,
-                      style: context.typography.labelLarge?.copyWith(
-                        color: context.palette.accent,
+              if (splits != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutter,
+                  ),
+                  child: splits,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The turn the car is in, which opens it, across from the map's colours.
+class _TurnRow extends StatelessWidget {
+  const _TurnRow({
+    required this.turn,
+    required this.onTurn,
+    required this.legend,
+  });
+
+  static const double height = 36;
+
+  final int? turn;
+  final VoidCallback onTurn;
+  final Widget legend;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final int? turn = this.turn;
+    return SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+        child: Row(
+          children: <Widget>[
+            if (turn != null)
+              RlPressable(
+                onPressed: onTurn,
+                highlightRadius: AppRadii.sm,
+                child: SizedBox(
+                  height: height,
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        context.strings.turnNumber(turn),
+                        style: context.typography.labelLarge?.copyWith(
+                          color: palette.accent,
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: AppSpacing.xs),
+                      RlGlyph(
+                        RlGlyphs.chevronRight,
+                        size: 14,
+                        color: palette.accent,
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(fit: BoxFit.scaleDown, child: legend),
+              ),
             ),
-          ),
+          ],
         ),
-        Expanded(
-          // Measured out here: inside the scroll there is no telling how much
-          // room there is to fit into.
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints panel) {
-              final double least = PlaybackLanes.minHeight(context, laneCount);
-              final double room =
-                  panel.maxHeight - PlaybackPresetBar.height - AppSpacing.sm;
-              final double wallHeight = wall == null
-                  ? 0
-                  : math
-                        .min(room * 0.48, room - least)
-                        .clamp(_leastWall, _mostWall);
-              return RlScrollCue(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (wall != null) SizedBox(height: wallHeight, child: wall),
-                    presets,
-                    if (laneCount > 0)
-                      AnimatedSwitcher(
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : AppDurations.quick,
-                        child: ConstrainedBox(
-                          key: lanes.key,
-                          constraints: BoxConstraints(
-                            // Never less than they need, so the lanes do not
-                            // scroll inside a page that does.
-                            maxHeight: math.max(least, room - wallHeight),
-                          ),
-                          child: lanes,
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.all(AppSpacing.gutter),
-                        child: Text(
-                          strings.playbackGraphsPickEmpty,
-                          style: context.typography.bodyMedium,
-                        ),
-                      ),
-                    if (splits != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.gutter,
-                        ),
-                        child: splits,
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

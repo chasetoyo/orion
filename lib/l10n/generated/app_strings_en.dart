@@ -895,9 +895,6 @@ class AppStringsEn extends AppStrings {
   String get playbackViewGraphs => 'Graphs';
 
   @override
-  String get playbackFollowCar => 'Follow car';
-
-  @override
   String get playbackBraking => 'Braking';
 
   @override
@@ -1003,18 +1000,31 @@ class AppStringsEn extends AppStrings {
   String get playbackWholeLap => 'Whole lap';
 
   @override
-  String get playbackGapWall => 'Time lost and gained';
+  String get playbackGapGained => 'Gained';
 
   @override
-  String get playbackGapWallGained => 'Gained';
+  String get playbackGapLost => 'Lost';
 
   @override
-  String get playbackGapWallLost => 'Lost';
+  String get playbackLapShape => 'The lap from above';
 
   @override
-  String playbackWallLabel(String name) {
-    return '$name around the track';
+  String playbackTurnShape(int number) {
+    return 'Turn $number from above';
   }
+
+  @override
+  String turnCostLost(String seconds) {
+    return 'Lost ${seconds}s';
+  }
+
+  @override
+  String turnCostGained(String seconds) {
+    return 'Gained ${seconds}s';
+  }
+
+  @override
+  String get turnCostEven => 'Even';
 
   @override
   String get playbackGraphsClear => 'Clear';
