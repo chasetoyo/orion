@@ -4306,13 +4306,13 @@ abstract class AppStrings {
   /// No description provided for @summaryExport.
   ///
   /// In en, this message translates to:
-  /// **'Export data'**
+  /// **'Export'**
   String get summaryExport;
 
   /// No description provided for @summaryDelete.
   ///
   /// In en, this message translates to:
-  /// **'Delete session'**
+  /// **'Delete'**
   String get summaryDelete;
 
   /// No description provided for @scoreBandExcellent.
