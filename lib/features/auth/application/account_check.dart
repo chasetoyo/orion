@@ -38,7 +38,7 @@ final AutoDisposeFutureProvider<bool> accountCheckProvider =
           true,
         // A success whose body could not be read, so no account came back.
         Err<ApiUser>(failure: ServerFailure(:final int statusCode)) =>
-          statusCode < 300,
+          statusCode >= 200 && statusCode < 300,
         _ => false,
       };
       if (rejected) {
