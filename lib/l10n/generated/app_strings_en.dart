@@ -2415,10 +2415,75 @@ class AppStringsEn extends AppStrings {
   String get summaryMoreOptions => 'More options';
 
   @override
+  String get summaryShare => 'Share';
+
+  @override
   String get summaryExport => 'Export';
 
   @override
   String get summaryDelete => 'Delete';
+
+  @override
+  String get shareSheetLabel => 'Share';
+
+  @override
+  String get sharePictureTall => 'Tall picture';
+
+  @override
+  String get sharePictureSquare => 'Square picture';
+
+  @override
+  String get shareBackgroundDark => 'Dark background';
+
+  @override
+  String get shareBackgroundBlue => 'Blue background';
+
+  @override
+  String get shareBackgroundLight => 'Light background';
+
+  @override
+  String get shareRouteTrimmed =>
+      'The start and end of your route are left off.';
+
+  @override
+  String get shareRouteTooShort => 'This drive is too short to show its route.';
+
+  @override
+  String get shareFailed => 'Couldn\'t share this picture.';
+
+  @override
+  String get shareAppMessages => 'Messages';
+
+  @override
+  String get shareAppInstagram => 'Instagram';
+
+  @override
+  String get shareAppWhatsapp => 'WhatsApp';
+
+  @override
+  String get shareAppSnapchat => 'Snapchat';
+
+  @override
+  String get shareAppFacebook => 'Facebook';
+
+  @override
+  String get shareAppX => 'X';
+
+  @override
+  String get shareMore => 'More';
+
+  @override
+  String get shareVsPreviousBest => 'vs previous best';
+
+  @override
+  String shareLapTitle(String time, String track) {
+    return '$time at $track';
+  }
+
+  @override
+  String shareDriveTitle(String distance) {
+    return '$distance drive';
+  }
 
   @override
   String get scoreBandExcellent => 'Excellent';

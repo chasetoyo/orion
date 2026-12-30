@@ -199,6 +199,26 @@ abstract final class AppColors {
   static const Color safeOrangeBright = Color(0xFFE69F00);
   static const Color safeOrangeDeep = Color(0xFF8F4E00);
   static const Color black = Color(0xFF000000);
+
+  // The blue shared picture, and a green that reads as type on it. The light
+  // picture needs a deeper green than [deltaFaster] for the same reason.
+  static const Color pictureBlue = Color(0xFF0F4C75);
+  static const Color pictureBlueInkMuted = Color(0xFFBFD9EA);
+  static const Color pictureBlueHairline = Color(0xFF2F6A93);
+  static const Color pictureBlueFaster = Color(0xFF86EBBB);
+  static const Color pictureLightFaster = Color(0xFF17794F);
+
+  // Other apps' own colours, for the buttons that open them. Theirs to
+  // choose, so the same in both themes.
+  static const Color messagesGreen = Color(0xFF34C759);
+  static const Color whatsappGreen = Color(0xFF25D366);
+  static const Color snapchatYellow = Color(0xFFFFFC00);
+  static const Color facebookBlue = Color(0xFF1877F2);
+  static const List<Color> instagramRamp = <Color>[
+    Color(0xFFF9A03F),
+    Color(0xFFE1306C),
+    Color(0xFF833AB4),
+  ];
 }
 
 /// Semantic colours resolved per brightness.

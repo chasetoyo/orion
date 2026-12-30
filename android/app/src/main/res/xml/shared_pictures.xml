@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder PictureShare can hand out. ChannelPictureSharer in Dart
+     writes to it. -->
+<paths>
+    <cache-path name="pictures" path="orion_pictures/"/>
+</paths>
