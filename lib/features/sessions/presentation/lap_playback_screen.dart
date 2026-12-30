@@ -28,8 +28,11 @@ import '../../../widgets/rl_segmented.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/drive_line.dart';
 import '../application/drive_trace.dart';
+import '../application/driving_line.dart';
 import '../application/ghost_lap.dart';
 import '../application/lap_analysis.dart';
+import '../application/lap_trace.dart';
+import '../application/lap_trace_providers.dart';
 import '../application/lap_turns.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
@@ -573,6 +576,16 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
             ],
             speeds: ghost.values[PlaybackChannel.speedId],
           );
+    // Only a comparison needs them.
+    final DrivingLine? drivingLine = ghostKey == null
+        ? null
+        : ref.watch(sessionDrivingLineProvider(widget.sessionId));
+    final LapTrace? trace = ghostKey == null
+        ? null
+        : ref.watch(lapTraceProvider(_key)).valueOrNull;
+    final LapTrace? otherTrace = ghostKey == null
+        ? null
+        : ref.watch(lapTraceProvider(ghostKey)).valueOrNull;
     final String? mapChannelId = ref.watch(playbackMapChannelProvider);
     final List<Color>? lineColors = _lineColors(
       context.palette,
@@ -835,14 +848,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                                 .where((LapTurn t) => t.number == turn.number)
                                 .firstOrNull
                                 ?.corner,
-                            costMs: ghost == null
-                                ? null
-                                : turnCostMs(
-                                    turn,
-                                    ghost,
-                                    metres: _metres,
-                                    elapsedS: _relativeElapsedS,
-                                  ),
+                            costMs: turnCostMs(
+                              turn.number,
+                              line: drivingLine,
+                              lap: trace,
+                              other: otherTrace,
+                            ),
                             onPrevious: () => _goTo(_beside(turns, turn, -1)),
                             onNext: () => _goTo(_beside(turns, turn, 1)),
                           ),

@@ -5,8 +5,9 @@ import 'package:flutter/foundation.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
-import 'ghost_lap.dart';
+import 'driving_line.dart';
 import 'lap_analysis.dart';
+import 'lap_trace.dart';
 
 /// One lap's pass through one turn, placed on that lap's own samples.
 @immutable
@@ -120,22 +121,21 @@ LapTurn? turnAt(List<LapTurn> turns, double atM) {
   return turns.last;
 }
 
-/// What [turn] cost against [ghost], in milliseconds. Negative is a gain.
-double turnCostMs(
-  LapTurn turn,
-  GhostLap ghost, {
-  required List<double> metres,
-  required List<double> elapsedS,
+/// What turn [number] cost [lap] against [other], in milliseconds. Negative is
+/// a gain. Null when either was not seen going through it.
+double? turnCostMs(
+  int number, {
+  required DrivingLine? line,
+  required LapTrace? lap,
+  required LapTrace? other,
 }) {
-  double gapAt(double atM) {
-    final (int i, double t) = LapAnalysis.bracketFor(metres, atM);
-    return ghost.gapMsAt(
-      share: atM / metres.last,
-      seconds: elapsedS[i] + (elapsedS[i + 1] - elapsedS[i]) * t,
-    );
+  for (final TurnStretch t in line?.turns ?? const <TurnStretch>[]) {
+    if (t.number != number) continue;
+    final double? own = lap?.msBetween(t.startM, t.endM);
+    final double? against = other?.msBetween(t.startM, t.endM);
+    return own == null || against == null ? null : own - against;
   }
-
-  return gapAt(turn.endM) - gapAt(turn.startM);
+  return null;
 }
 
 /// What the car was being asked to do.

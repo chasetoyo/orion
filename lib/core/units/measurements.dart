@@ -64,6 +64,8 @@ class Speed implements Comparable<Speed> {
 
   double get kph => mph * _kphPerMph;
 
+  double get metresPerSecond => kph / 3.6;
+
   int get wholeMph => mph.round();
 
   int get wholeKph => kph.round();
