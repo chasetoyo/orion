@@ -748,34 +748,38 @@ void main() {
       expect(await store.nextPendingUpload(), isNull);
     });
 
-    test('a rate limit, a server error and a 401 all stay pending', () async {
-      // 408 and 429 are 4xx but transient; a 401 means the session ended and
-      // the recording should wait for the next sign-in rather than ask for a
-      // tap. None of the three is the caller's fault.
-      for (final AppFailure failure in <AppFailure>[
-        const ServerFailure(statusCode: 429),
-        const ServerFailure(statusCode: 408),
-        const ServerFailure(statusCode: 503),
-        const UnauthorizedFailure(),
-      ]) {
-        final String id = 'rec-${failure.hashCode}';
-        await seedFinishedRecording(id: id);
-        final ProviderContainer container = containerWith(
-          ScriptedHttpService(<Object?>[failure]),
-        );
+    test(
+      'a rate limit, a server error, a 401 and a 403 all stay pending',
+      () async {
+        // 408 and 429 are 4xx but transient; a 401 means the session ended and
+        // the recording should wait for the next sign-in rather than ask for a
+        // tap, and a 403 is about the account. None is the recording's fault.
+        for (final AppFailure failure in <AppFailure>[
+          const ServerFailure(statusCode: 429),
+          const ServerFailure(statusCode: 408),
+          const ServerFailure(statusCode: 503),
+          const UnauthorizedFailure(),
+          const ForbiddenFailure(),
+        ]) {
+          final String id = 'rec-${failure.hashCode}';
+          await seedFinishedRecording(id: id);
+          final ProviderContainer container = containerWith(
+            ScriptedHttpService(<Object?>[failure]),
+          );
 
-        await container
-            .read(recordingUploadControllerProvider.notifier)
-            .uploadPending();
+          await container
+              .read(recordingUploadControllerProvider.notifier)
+              .uploadPending();
 
-        expect(
-          (await store.recordingById(id))!.uploadState,
-          RecordingUploadState.pending,
-          reason: '$failure should be retried, not parked',
-        );
-        await store.deleteRecording(id);
-      }
-    });
+          expect(
+            (await store.recordingById(id))!.uploadState,
+            RecordingUploadState.pending,
+            reason: '$failure should be retried, not parked',
+          );
+          await store.deleteRecording(id);
+        }
+      },
+    );
 
     test(
       'a failure stops the queue rather than hammering a dead network',

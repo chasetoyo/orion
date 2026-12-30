@@ -38,6 +38,7 @@ class VerifyEmailScreen extends ConsumerWidget {
     );
 
     return AuthLayout(
+      isBusy: state.isChecking,
       title: strings.authVerifyTitle,
       subtitle: strings.authVerifySubtitle(user?.email ?? ''),
       emphasis: user?.email,
@@ -58,8 +59,9 @@ class VerifyEmailScreen extends ConsumerWidget {
             // account has nothing cached yet, but "sign out" meaning two
             // different things depending on which screen you left from is how
             // one of them ends up forgotten.
-            onPressed: () =>
-                ref.read(signOutControllerProvider.notifier).signOut(),
+            onPressed: state.isChecking
+                ? null
+                : () => ref.read(signOutControllerProvider.notifier).signOut(),
           ),
         ],
       ),
@@ -79,7 +81,7 @@ class VerifyEmailScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.md),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          child: _ResendHint(user?.email ?? ''),
+          child: _ResendHint(user?.email ?? '', enabled: !state.isChecking),
         ),
       ],
     );
@@ -88,9 +90,10 @@ class VerifyEmailScreen extends ConsumerWidget {
 
 /// What to do when nothing arrived: a link, or how long until there is one.
 class _ResendHint extends ConsumerWidget {
-  const _ResendHint(this.email);
+  const _ResendHint(this.email, {required this.enabled});
 
   final String email;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -108,7 +111,9 @@ class _ResendHint extends ConsumerWidget {
       prompt: strings.authVerifyResendPrompt,
       actionLabel: strings.authVerifyResendAction,
       alignment: WrapAlignment.start,
-      onTap: ref.read(emailVerificationControllerProvider.notifier).resend,
+      onTap: enabled
+          ? ref.read(emailVerificationControllerProvider.notifier).resend
+          : null,
     );
   }
 }

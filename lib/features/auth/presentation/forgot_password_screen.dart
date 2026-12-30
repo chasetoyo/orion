@@ -73,6 +73,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final String? sentTo = formState.passwordResetSentTo;
 
     return AuthLayout(
+      isBusy: formState.isSubmitting,
       title: sentTo == null
           ? strings.authResetTitle
           : strings.authResetSentTitle,

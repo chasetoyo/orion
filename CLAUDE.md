@@ -133,10 +133,10 @@ the design is wrong, not the rule.
   nothing changed.** Email confirmation has no push hook — the controller polls
   and the gate reacts to the emission, so a silent refresh would strand the user
   on the confirmation screen.
-* **A session we cannot get a token for is signed out**, in
-  `AuthTokenProviderAdapter`. The one exception is a transport failure —
-  `NetworkFailure` and `TimeoutFailure` never sign anyone out, because being
-  offline is not a dead session.
+* **A session the provider says is over is signed out**, in
+  `AuthTokenProviderAdapter`. A token that couldn't be fetched for any other
+  reason — offline, rate limited, a fault at the provider — signs nobody out,
+  and neither does a 403, a 429 or a 5xx from the launch check.
 * **One retry on 401, never a loop.** Refresh, replay once, and if that is
   rejected too, sign out.
 * Controllers that own a `Timer` must give their state value equality and skip

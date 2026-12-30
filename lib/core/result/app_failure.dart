@@ -35,12 +35,34 @@ class TimeoutFailure extends AppFailure {
   String describe(AppStrings strings) => strings.errorTimeout;
 }
 
-/// 401/403 — the caller's token is missing, expired or rejected.
+/// The request was never sent, because the provider could not hand over a token
+/// for a reason that may pass: a rate limit, or a fault of its own.
+///
+/// Apart from [UnknownFailure], which a request that did reach the server can
+/// end in too.
+class TokenUnavailableFailure extends AppFailure {
+  const TokenUnavailableFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorUnknown;
+}
+
+/// 401 — the caller's token is missing, expired or rejected.
 class UnauthorizedFailure extends AppFailure {
   const UnauthorizedFailure({super.cause, super.stackTrace});
 
   @override
   String describe(AppStrings strings) => strings.errorUnauthorized;
+}
+
+/// 403 — the session is fine, but this account may not do that.
+///
+/// Apart from [UnauthorizedFailure], because signing in again changes nothing.
+class ForbiddenFailure extends AppFailure {
+  const ForbiddenFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorForbidden;
 }
 
 /// 404.
@@ -93,6 +115,7 @@ class AuthFailure extends AppFailure {
     AuthFailureReason.emailAlreadyInUse => strings.errorEmailInUse,
     AuthFailureReason.weakPassword => strings.errorWeakPassword,
     AuthFailureReason.userDisabled => strings.errorUserDisabled,
+    AuthFailureReason.sessionExpired => strings.errorUnauthorized,
     AuthFailureReason.tooManyRequests => strings.errorTooManyRequests,
     AuthFailureReason.network => strings.errorNetwork,
     AuthFailureReason.requiresRecentLogin => strings.errorRequiresRecentLogin,
@@ -110,6 +133,9 @@ enum AuthFailureReason {
   emailAlreadyInUse,
   weakPassword,
   userDisabled,
+
+  /// The provider ended the session: revoked, or its account was deleted.
+  sessionExpired,
   tooManyRequests,
   network,
 

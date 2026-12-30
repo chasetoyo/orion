@@ -216,7 +216,7 @@ void main() {
 
   test('a refused update is silent, so the next lap can try again', () async {
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      const ServerFailure(statusCode: 403),
+      const ForbiddenFailure(),
     ]);
     final ProviderContainer container = _container(http);
 

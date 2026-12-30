@@ -595,7 +595,9 @@ class DevicesController extends Notifier<DevicesState> {
   /// The same distinction `AuthTokenProviderAdapter` draws before it signs
   /// anyone out, and for the same reason: being offline is not an answer.
   static bool _isOffline(AppFailure failure) =>
-      failure is NetworkFailure || failure is TimeoutFailure;
+      failure is NetworkFailure ||
+      failure is TimeoutFailure ||
+      failure is TokenUnavailableFailure;
 
   void clearQueueFailure() {
     if (state.queueFailure == null) return;

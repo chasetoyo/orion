@@ -299,10 +299,12 @@ class RecordingUploadController extends Notifier<bool> {
   /// What's left is permanence, and it does not map cleanly onto status
   /// classes:
   ///
-  /// * 401/403 arrive as [UnauthorizedFailure], never [ServerFailure]. They
-  ///   stay pending — the interceptor already refreshed and replayed once, so
+  /// * A 401 arrives as [UnauthorizedFailure], never [ServerFailure]. It
+  ///   stays pending — the interceptor already refreshed and replayed once, so
   ///   a surviving 401 means the session ended, and this recording should wait
   ///   for the next sign-in rather than demand a tap.
+  /// * A 403 arrives as [ForbiddenFailure], and stays pending like a 401: it is
+  ///   about the account, not the recording.
   /// * 408 and 429 are 4xx but plainly transient. A rate limit hit with six
   ///   recordings queued must not park all six.
   /// * 413 is the one permanent 4xx worth expecting from a long session, and

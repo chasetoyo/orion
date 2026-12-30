@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 
+import '../../../core/config/app_config.dart';
 import '../../../core/config/firebase_options.dart';
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
@@ -14,7 +15,7 @@ import '../auth_user.dart';
 /// Firebase type is translated at this boundary: `User` becomes [AuthUser],
 /// `FirebaseAuthException` becomes an [AuthFailure].
 class FirebaseAuthService implements AuthService {
-  FirebaseAuthService(this._auth) {
+  FirebaseAuthService(this._auth, {this.longestWait = AppConfig.longestWait}) {
     // `userChanges` rather than `authStateChanges`: the latter fires only on
     // sign-in and sign-out, and would not report a newly confirmed email.
     _subscription = _auth.userChanges().listen(
@@ -43,6 +44,9 @@ class FirebaseAuthService implements AuthService {
   }
 
   final fb.FirebaseAuth _auth;
+
+  /// How long one call may take. The SDK has no setting for this.
+  final Duration longestWait;
 
   /// Merges Firebase's own emissions with the ones [refreshUser] forces, so a
   /// confirmation picked up by polling reaches the gate either way.
@@ -157,7 +161,11 @@ class FirebaseAuthService implements AuthService {
       return const Err<Never>(ConfigurationFailure());
     }
     try {
-      return Ok<T>(await action());
+      // Gives up the wait, not the work: a call that lands late still reaches
+      // the auth stream.
+      return Ok<T>(await action().timeout(longestWait));
+    } on TimeoutException catch (error, stackTrace) {
+      return Err<T>(TimeoutFailure(cause: error, stackTrace: stackTrace));
     } on fb.FirebaseAuthException catch (error, stackTrace) {
       return Err<T>(
         AuthFailure(
@@ -203,6 +211,11 @@ class FirebaseAuthService implements AuthService {
     'email-already-in-use' => AuthFailureReason.emailAlreadyInUse,
     'weak-password' => AuthFailureReason.weakPassword,
     'user-disabled' => AuthFailureReason.userDisabled,
+    // `no-current-user` is the SDK's native side having lost a user its Dart
+    // side still holds. With nobody signed in, no call here gets that far.
+    'user-token-expired' ||
+    'invalid-user-token' ||
+    'no-current-user' => AuthFailureReason.sessionExpired,
     'too-many-requests' => AuthFailureReason.tooManyRequests,
     'network-request-failed' => AuthFailureReason.network,
     'requires-recent-login' => AuthFailureReason.requiresRecentLogin,

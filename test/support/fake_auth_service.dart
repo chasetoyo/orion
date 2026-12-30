@@ -34,6 +34,12 @@ class FakeAuthService implements AuthService {
   /// Holds a password reset open until completed, when set.
   Completer<void>? resetGate;
 
+  /// Holds sign-in and sign-up open until completed, when set.
+  Completer<void>? authGate;
+
+  /// Holds the next [refreshUser] open until completed, when set.
+  Completer<void>? refreshGate;
+
   /// Records what was asked of the service, for assertions.
   final List<String> calls = <String>[];
 
@@ -52,6 +58,7 @@ class FakeAuthService implements AuthService {
     required String password,
   }) async {
     calls.add('signIn:$email');
+    await authGate?.future;
     return _authenticate(email);
   }
 
@@ -61,6 +68,7 @@ class FakeAuthService implements AuthService {
     required String password,
   }) async {
     calls.add('signUp:$email');
+    await authGate?.future;
     return _authenticate(email);
   }
 
@@ -82,6 +90,9 @@ class FakeAuthService implements AuthService {
   @override
   Future<Result<AuthUser?>> refreshUser() async {
     calls.add('refreshUser');
+    final Completer<void>? gate = refreshGate;
+    refreshGate = null;
+    await gate?.future;
     final AppFailure? failure = _takeFailure();
     if (failure != null) return Err<AuthUser?>(failure);
     // Mirrors the real contract: emit even when nothing changed.

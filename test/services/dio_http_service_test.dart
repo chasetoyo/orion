@@ -46,18 +46,22 @@ class _ScriptedAdapter implements HttpClientAdapter {
 }
 
 class _StubTokenProvider implements AuthTokenProvider {
-  _StubTokenProvider(this.tokens);
+  _StubTokenProvider(this.tokens, {this.offline});
 
   /// Returned in order; running out means "no token available".
   final List<String?> tokens;
+
+  /// Returned once [tokens] runs out, when set.
+  final AppFailure? offline;
 
   final List<bool> refreshRequests = <bool>[];
   bool authenticationLost = false;
 
   @override
-  Future<String?> token({bool forceRefresh = false}) async {
+  Future<Result<String?>> token({bool forceRefresh = false}) async {
     refreshRequests.add(forceRefresh);
-    return tokens.isEmpty ? null : tokens.removeAt(0);
+    if (tokens.isEmpty && offline != null) return Err<String?>(offline!);
+    return Ok<String?>(tokens.isEmpty ? null : tokens.removeAt(0));
   }
 
   @override
@@ -309,6 +313,84 @@ void main() {
       expect(result.failureOrNull, isA<UnauthorizedFailure>());
       expect(tokens.refreshRequests, <bool>[false, true]);
       expect(tokens.authenticationLost, isFalse);
+    });
+
+    test('sends nothing when the token could not be fetched', () async {
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[]);
+      final DioHttpService http = _service(
+        adapter,
+        _StubTokenProvider(<String?>[], offline: const TimeoutFailure()),
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/users/me',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<TimeoutFailure>());
+      expect(adapter.received, isEmpty);
+    });
+
+    test('going offline during the 401 retry is not a rejection', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[
+          _json(<String, Object?>{'error': 'expired'}, 401),
+        ]),
+        _StubTokenProvider(<String?>['stale'], offline: const NetworkFailure()),
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/users/me',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
+    });
+
+    test('a 403 is not a session problem', () async {
+      final _StubTokenProvider tokens = _StubTokenProvider(<String?>['t0']);
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        _json(<String, Object?>{'error': 'forbidden'}, 403),
+      ]);
+
+      final Result<void> result = await _service(
+        adapter,
+        tokens,
+      ).delete<void>('/api/v1/tracks/theirs', decode: Decode.nothing);
+
+      expect(result.failureOrNull, isA<ForbiddenFailure>());
+      expect(adapter.received, hasLength(1));
+      expect(tokens.refreshRequests, <bool>[false]);
+      expect(tokens.authenticationLost, isFalse);
+    });
+
+    test('requests rejected together each refresh and retry once', () async {
+      const int count = 3;
+      final _StubTokenProvider tokens = _StubTokenProvider(
+        List<String?>.filled(count * 2, 'token', growable: true),
+      );
+      // One answer more would be needed for any request to try a third time.
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[
+        for (int i = 0; i < count * 2; i++)
+          _json(<String, Object?>{'error': 'invalid token'}, 401),
+      ]);
+      final DioHttpService http = _service(adapter, tokens);
+
+      final List<Result<void>> results =
+          await Future.wait(<Future<Result<void>>>[
+            for (int i = 0; i < count; i++)
+              http.get<void>('/api/v1/tracks/$i', decode: Decode.nothing),
+          ]);
+
+      expect(
+        results.map((Result<void> r) => r.failureOrNull),
+        everyElement(isA<UnauthorizedFailure>()),
+      );
+      expect(adapter.received, hasLength(count * 2));
+      expect(
+        tokens.refreshRequests.where((bool forced) => forced),
+        hasLength(count),
+      );
     });
 
     test('maps 404 to NotFoundFailure', () async {

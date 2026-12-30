@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -188,6 +190,32 @@ void main() {
       expect(auth.calls, contains('refreshUser'));
       expect(state().checkedAndStillUnconfirmed, isTrue);
     });
+
+    test(
+      'a poll answered late leaves the button and its notice alone',
+      () async {
+        // Watched, as the screen does, or it is disposed between the waits.
+        container.listen(emailVerificationControllerProvider, (_, _) {});
+        final Completer<void> poll = Completer<void>();
+        final Completer<void> press = Completer<void>();
+        auth.refreshGate = poll;
+        controller().didChangeAppLifecycleState(AppLifecycleState.resumed);
+        expect(state().isChecking, isFalse);
+
+        auth.refreshGate = press;
+        final Future<void> checking = controller().checkNow();
+        poll.complete();
+        await pumpEventQueue();
+        expect(state().isChecking, isTrue);
+
+        press.complete();
+        await checking;
+        controller().didChangeAppLifecycleState(AppLifecycleState.resumed);
+        await pumpEventQueue();
+        expect(state().isChecking, isFalse);
+        expect(state().checkedAndStillUnconfirmed, isTrue);
+      },
+    );
 
     test('a manual check that succeeds does not report a problem', () async {
       auth.confirmEmail();

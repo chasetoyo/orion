@@ -87,12 +87,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
 
     return AuthLayout(
+      isBusy: formState.isSubmitting,
       title: strings.authSignInTitle,
       subtitle: strings.authSignInSubtitle,
       footer: AuthSwitchPrompt(
         prompt: strings.authNoAccountPrompt,
         actionLabel: strings.authSignUpAction,
-        onTap: () => _open(SignUpScreen.route()),
+        onTap: formState.isSubmitting
+            ? null
+            : () => _open(SignUpScreen.route()),
       ),
       children: <Widget>[
         // Leads the form, where the answer to "did that work" is read first.
@@ -135,8 +138,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               variant: RlButtonVariant.ghost,
               size: RlButtonSize.compact,
               expand: false,
-              onPressed: () =>
-                  _open(ForgotPasswordScreen.route(initialEmail: _email.text)),
+              onPressed: formState.isSubmitting
+                  ? null
+                  : () => _open(
+                      ForgotPasswordScreen.route(initialEmail: _email.text),
+                    ),
             ),
           ),
         ),

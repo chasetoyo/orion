@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/result/app_failure.dart';
+import '../../../core/result/result.dart';
 import '../auth_token_provider.dart';
 
 /// Attaches the bearer token and recovers from a single expired-token 401.
@@ -39,11 +41,13 @@ class AuthInterceptor extends Interceptor {
       handler.next(options);
       return;
     }
-    final String? token = await _tokenProvider.token();
-    if (token != null) {
-      options.headers[_header] = '$_scheme$token';
+    switch (await _tokenProvider.token()) {
+      case Err<String?>(:final AppFailure failure):
+        handler.reject(_unreachable(options, failure));
+      case Ok<String?>(:final String? value):
+        if (value != null) options.headers[_header] = '$_scheme$value';
+        handler.next(options);
     }
-    handler.next(options);
   }
 
   @override
@@ -53,8 +57,12 @@ class AuthInterceptor extends Interceptor {
   ) async {
     // `validateStatus` lets non-2xx through as a normal response, so this is
     // the path a 401 usually takes.
-    final Response<dynamic>? retried = await _retryWithFreshToken(response);
-    handler.next(retried ?? response);
+    try {
+      final Response<dynamic>? retried = await _retryWithFreshToken(response);
+      handler.next(retried ?? response);
+    } on DioException catch (error) {
+      handler.reject(error);
+    }
   }
 
   @override
@@ -65,18 +73,26 @@ class AuthInterceptor extends Interceptor {
     // A 401 can still arrive as an error — a caller overriding `validateStatus`,
     // or a Dio version change. Same recovery, so the retry doesn't depend on
     // which path the response took.
-    final Response<dynamic>? retried = await _retryWithFreshToken(err.response);
-    if (retried != null) {
-      handler.resolve(retried);
-      return;
+    try {
+      final Response<dynamic>? retried = await _retryWithFreshToken(
+        err.response,
+      );
+      if (retried != null) {
+        handler.resolve(retried);
+        return;
+      }
+      handler.next(err);
+    } on DioException catch (error) {
+      handler.reject(error);
     }
-    handler.next(err);
   }
 
   /// Refreshes the token and replays [response]'s request once.
   ///
   /// Returns the replayed response, or null when this isn't a recoverable 401
-  /// (wrong status, unauthenticated request, or already retried once).
+  /// (wrong status, unauthenticated request, or already retried once). Throws
+  /// a [DioException] when the connection went before the retry was answered:
+  /// passing on the 401 would call that a rejected account.
   Future<Response<dynamic>?> _retryWithFreshToken(
     Response<dynamic>? response,
   ) async {
@@ -87,9 +103,17 @@ class AuthInterceptor extends Interceptor {
       return null;
     }
 
-    final String? token = await _tokenProvider.token(forceRefresh: true);
+    final String? token = switch (await _tokenProvider.token(
+      forceRefresh: true,
+    )) {
+      Ok<String?>(:final String? value) => value,
+      Err<String?>(:final AppFailure failure) => throw _unreachable(
+        options,
+        failure,
+      ),
+    };
     // No token to retry with. The provider has already signed out if the
-    // session is dead; if it is only offline, the session has to survive.
+    // session is dead.
     if (token == null) return null;
 
     try {
@@ -105,9 +129,13 @@ class AuthInterceptor extends Interceptor {
       }
       return retried;
     } on DioException catch (error) {
+      if (error.response == null) rethrow;
       return error.response;
     }
   }
+
+  DioException _unreachable(RequestOptions options, AppFailure failure) =>
+      DioException(requestOptions: options, error: failure);
 
   bool _requiresAuth(RequestOptions options) =>
       options.extra[authenticatedFlag] != false;

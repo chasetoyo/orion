@@ -34,7 +34,7 @@ void main() {
       final AuthService auth = FakeAuthService(initialUser: _user);
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), 'token-uid-1');
+      expect((await adapter.token()).valueOrNull, 'token-uid-1');
       expect(auth.currentUser, isNotNull);
     });
 
@@ -45,9 +45,56 @@ void main() {
       );
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), isNull);
+      expect(await adapter.token(), isA<Ok<String?>>());
       expect(auth.calls, contains('signOut'));
       expect(auth.currentUser, isNull);
+    });
+
+    test('signs out only when the session is over', () async {
+      const Map<AppFailure, bool> endsSession = <AppFailure, bool>{
+        AuthFailure(AuthFailureReason.sessionExpired): true,
+        AuthFailure(AuthFailureReason.invalidCredentials): true,
+        AuthFailure(AuthFailureReason.tooManyRequests): false,
+        AuthFailure(AuthFailureReason.unknown): false,
+        UnknownFailure(): false,
+      };
+      for (final MapEntry<AppFailure, bool> entry in endsSession.entries) {
+        final _TokenFailingAuthService auth = _TokenFailingAuthService(
+          initialUser: _user,
+          failure: entry.key,
+        );
+
+        final Result<String?> token = await AuthTokenProviderAdapter(
+          auth,
+        ).token();
+
+        expect(auth.currentUser == null, entry.value, reason: '${entry.key}');
+        expect(token.isOk, entry.value, reason: '${entry.key}');
+      }
+    });
+
+    test('only a lost connection reads as one', () async {
+      Future<AppFailure?> tokenFailure(AppFailure failure) async =>
+          (await AuthTokenProviderAdapter(
+            _TokenFailingAuthService(initialUser: _user, failure: failure),
+          ).token()).failureOrNull;
+
+      for (final AppFailure failure in const <AppFailure>[
+        AuthFailure(AuthFailureReason.tooManyRequests),
+        AuthFailure(AuthFailureReason.unknown),
+        UnknownFailure(),
+      ]) {
+        expect(await tokenFailure(failure), isA<TokenUnavailableFailure>());
+      }
+    });
+
+    test('a session that ends with nobody signed in changes nothing', () async {
+      final _TokenFailingAuthService auth = _TokenFailingAuthService(
+        failure: const AuthFailure(AuthFailureReason.sessionExpired),
+      );
+
+      expect(await AuthTokenProviderAdapter(auth).token(), isA<Ok<String?>>());
+      expect(auth.calls, isNot(contains('signOut')));
     });
 
     test('signs out when a signed-in user yields no token', () async {
@@ -56,7 +103,7 @@ void main() {
       );
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), isNull);
+      expect(await adapter.token(), isA<Ok<String?>>());
       expect(auth.calls, contains('signOut'));
     });
 
@@ -69,7 +116,7 @@ void main() {
         );
         final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-        expect(await adapter.token(), isNull);
+        expect((await adapter.token()).failureOrNull, isA<NetworkFailure>());
         expect(auth.calls, isNot(contains('signOut')));
         expect(auth.currentUser, isNotNull);
       },
@@ -82,7 +129,10 @@ void main() {
       );
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(forceRefresh: true), isNull);
+      expect(
+        (await adapter.token(forceRefresh: true)).failureOrNull,
+        isA<NetworkFailure>(),
+      );
       expect(auth.calls, isNot(contains('signOut')));
       expect(auth.currentUser, isNotNull);
     });
@@ -94,7 +144,7 @@ void main() {
       );
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      await adapter.token();
+      expect((await adapter.token()).failureOrNull, isA<TimeoutFailure>());
 
       expect(auth.calls, isNot(contains('signOut')));
     });
@@ -103,7 +153,7 @@ void main() {
       final _TokenFailingAuthService auth = _TokenFailingAuthService();
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), isNull);
+      expect(await adapter.token(), isA<Ok<String?>>());
       expect(auth.calls, isNot(contains('signOut')));
     });
 

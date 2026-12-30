@@ -10,9 +10,9 @@ import 'auth_service.dart';
 /// provider leaves the HTTP layer untouched.
 ///
 /// This is also where "we cannot authenticate" becomes "you are signed out".
-/// A session we can't produce a token for is not a session, so rather than
-/// letting the app sit in a signed-in state that fails every request, it signs
-/// out and the gate returns to the auth flow.
+/// A session the provider says is over is not a session, so rather than letting
+/// the app sit in a signed-in state that fails every request, it signs out and
+/// the gate returns to the auth flow.
 class AuthTokenProviderAdapter implements AuthTokenProvider {
   AuthTokenProviderAdapter(this._authService, {Future<void> Function()? onLost})
     : _onLost = onLost;
@@ -21,15 +21,20 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
   final Future<void> Function()? _onLost;
 
   @override
-  Future<String?> token({bool forceRefresh = false}) async {
+  Future<Result<String?>> token({bool forceRefresh = false}) async {
     final Result<String?> result = await _authService.idToken(
       forceRefresh: forceRefresh,
     );
 
     switch (result) {
       case Err<String?>(:final AppFailure failure):
-        if (_isUnrecoverable(failure)) await onAuthenticationLost();
-        return null;
+        if (!_isUnrecoverable(failure)) {
+          return Err<String?>(_neutral(failure));
+        }
+        // Someone who signed out while the token was being fetched has nothing
+        // left to sign out of.
+        if (_authService.currentUser != null) await onAuthenticationLost();
+        return const Ok<String?>(null);
 
       case Ok<String?>(:final String? value):
         // Null with nobody signed in is normal — an anonymous request. Null
@@ -37,7 +42,7 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
         if (value == null && _authService.currentUser != null) {
           await onAuthenticationLost();
         }
-        return value;
+        return result;
     }
   }
 
@@ -49,17 +54,33 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
     await _authService.signOut();
   }
 
-  /// Being offline is not a reason to sign anyone out — the token is very
-  /// likely still valid and the next attempt will succeed. Everything else
-  /// (rejected credentials, a disabled account, missing configuration) means
-  /// the session cannot be recovered on this device.
+  /// [failure] without the provider's own reasons, whose messages are written
+  /// for the sign-in form.
   ///
-  /// The identity provider reports its own lost connection as an
-  /// [AuthFailure], not a [NetworkFailure].
+  /// Only a lost connection reads as one. A rate limit or a fault at the
+  /// provider is unexplained to whoever wanted the token.
+  AppFailure _neutral(AppFailure failure) => switch (failure) {
+    AuthFailure(reason: AuthFailureReason.network) => NetworkFailure(
+      cause: failure,
+    ),
+    NetworkFailure() || TimeoutFailure() => failure,
+    _ => TokenUnavailableFailure(cause: failure),
+  };
+
+  /// Only an answer that the account or session is no longer valid ends it.
+  ///
+  /// Anything else may pass: no connection, a rate limit, a fault at the
+  /// provider. The request that wanted the token fails and nothing is retried
+  /// here, so staying signed in cannot loop.
   bool _isUnrecoverable(AppFailure failure) => switch (failure) {
-    NetworkFailure() || TimeoutFailure() => false,
-    AuthFailure(:final AuthFailureReason reason) =>
-      reason != AuthFailureReason.network,
-    _ => true,
+    AuthFailure(:final AuthFailureReason reason) => switch (reason) {
+      AuthFailureReason.invalidCredentials ||
+      AuthFailureReason.userDisabled ||
+      AuthFailureReason.sessionExpired ||
+      AuthFailureReason.requiresRecentLogin => true,
+      _ => false,
+    },
+    ConfigurationFailure() => true,
+    _ => false,
   };
 }

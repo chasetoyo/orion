@@ -35,6 +35,7 @@ class RlPressable extends StatefulWidget {
     this.highlightRadius = AppRadii.xl,
     this.darkenOnPress = true,
     this.semanticLabel,
+    this.dimWhenDisabled = true,
     super.key,
   });
 
@@ -61,6 +62,9 @@ class RlPressable extends StatefulWidget {
   final bool darkenOnPress;
 
   final String? semanticLabel;
+
+  /// Off for a control that refuses taps because it is busy.
+  final bool dimWhenDisabled;
 
   bool get isEnabled => onPressed != null || onLongPress != null;
 
@@ -155,7 +159,7 @@ class _RlPressableState extends State<RlPressable> {
           // a physical thing.
           curve: _held ? AppCurves.standard : AppCurves.settle,
           child: AnimatedOpacity(
-            opacity: widget.isEnabled ? 1 : 0.45,
+            opacity: widget.isEnabled || !widget.dimWhenDisabled ? 1 : 0.45,
             duration: AppDurations.quick,
             curve: AppCurves.standard,
             child: content,

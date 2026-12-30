@@ -49,6 +49,12 @@ class AppConfig {
     );
   }
 
+  /// The longest a driver waits on a server before being told it isn't there.
+  ///
+  /// For waits [connectTimeout] doesn't cover: the identity provider's SDK,
+  /// which holds on for up to a minute, and a check made of several calls.
+  static const Duration longestWait = Duration(seconds: 10);
+
   final AppEnvironment environment;
 
   /// Root of the Perseus API, without a trailing slash. Paths are versioned by
