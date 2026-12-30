@@ -10,6 +10,8 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/api_device.dart';
+import '../../../services/bluetooth/bluetooth_providers.dart';
+import '../../../services/bluetooth/device_gps_signal.dart';
 import '../../../services/location/location_providers.dart';
 import '../../../services/location/location_service.dart';
 import '../../../services/telemetry/paired_gps_device.dart';
@@ -266,7 +268,23 @@ class _LiveCard extends ConsumerWidget {
     final AppPalette palette = context.palette;
     final UnitSystem units = ref.watch(unitsProvider);
 
-    final _GpsReadout readout = _GpsReadout.of(gps);
+    // A receiver still looking for a fix already sends its satellite count.
+    final int? acquiringSatellites =
+        gps.usesPhone || gps.state != ReadySlotState.acquiring
+        ? null
+        : ref.watch(
+            deviceGpsSignalProvider.select(
+              (AsyncValue<Map<String, DeviceGpsSignal>> signals) =>
+                  signals.valueOrNull?[gps.hardwareId]?.satellites,
+            ),
+          );
+
+    final _GpsReadout readout = _GpsReadout.of(
+      gps,
+      acquiringSatellites: acquiringSatellites,
+    );
+    // Charge needs a link, not a fix: it arrives in every packet.
+    final bool isLinked = gps.isReady || gps.state == ReadySlotState.acquiring;
     final Color tone = readout.tone(palette);
 
     final String accuracy = readout.accuracyLine(strings, units);
@@ -294,7 +312,7 @@ class _LiveCard extends ConsumerWidget {
               // The handset has one too, but its charge is the phone's own
               // business and the OS already says so in the status bar — here it
               // would be a figure about something other than the receiver being
-              // described. A logger that is not reporting keeps the empty gauge
+              // described. A logger that is not connected keeps the empty gauge
               // and drops the number, so the card admits it has no reading
               // instead of leaving the last one standing.
               // One that is reporting and sends no charge has no battery: a
@@ -304,7 +322,7 @@ class _LiveCard extends ConsumerWidget {
                   (!gps.isReady || gps.battery != null)) ...<Widget>[
                 const SizedBox(width: AppSpacing.md),
                 DeviceBatteryReadout(
-                  battery: gps.isReady ? gps.battery : null,
+                  battery: isLinked ? gps.battery : null,
                   compact: true,
                 ),
               ],
@@ -393,10 +411,18 @@ class _LiveCard extends ConsumerWidget {
 /// nearly-identical switches drifting apart.
 @immutable
 class _GpsReadout {
-  const _GpsReadout({required this.state, required this.quality});
+  const _GpsReadout({
+    required this.state,
+    required this.quality,
+    required this.satellites,
+  });
 
-  factory _GpsReadout.of(ReadySlot slot) => _GpsReadout(
+  factory _GpsReadout.of(
+    ReadySlot slot, {
+    required int? acquiringSatellites,
+  }) => _GpsReadout(
     state: slot.state,
+    satellites: slot.isReady ? slot.quality?.satellites : acquiringSatellites,
     // Only a ready slot's figures describe a fix that is still arriving.
     // Below that they are the last thing the receiver said before it stopped
     // saying anything, which is worse than a dash.
@@ -405,6 +431,10 @@ class _GpsReadout {
 
   final ReadySlotState state;
   final GpsQuality? quality;
+
+  /// The count to print, which a receiver has before it has a fix. [quality]
+  /// still decides the bars and the weak-fix warning.
+  final int? satellites;
 
   /// Below this the receiver is trilaterating off too little to be trusted at
   /// track speeds — enough for a map, not enough for a start line.
@@ -470,7 +500,7 @@ class _GpsReadout {
   }
 
   String satellitesLine(AppStrings strings) =>
-      quality?.satellites?.toString() ?? strings.gpsValueUnknown;
+      satellites?.toString() ?? strings.gpsValueUnknown;
 
   /// Only ever two answers worth printing. A receiver that has not produced a
   /// fix has no dimensionality to report, and one holding a handful of

@@ -691,6 +691,10 @@ class SpringBluetoothService implements BluetoothService {
     BleConnection connection,
     ApiDeviceType type,
   ) async {
+    // The last link's satellite count says nothing about this one.
+    if (_gpsSignals.remove(hardwareId) != null && !_gpsSignalStates.isClosed) {
+      _gpsSignalStates.add(currentGpsSignals);
+    }
     final DragyClient? dragy = type == ApiDeviceType.dragy
         ? DragyClient.over(connection)
         : null;
