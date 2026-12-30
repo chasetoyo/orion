@@ -123,6 +123,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/shared_pictures"/>
         </provider>
+        <!-- The domain saved logins belong to. See docs/password-managers.md. -->
+        <meta-data
+            android:name="asset_statements"
+            android:resource="@string/asset_statements"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

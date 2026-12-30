@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,6 +43,11 @@ class AuthGate extends ConsumerWidget {
       if (previous == null) return;
       final bool changedSession =
           (previous.valueOrNull == null) != (next.valueOrNull == null);
+      // Offers the login to the password manager. Done here, before the forms
+      // go, because they drop what was typed when they are disposed.
+      if (changedSession && next.valueOrNull != null) {
+        TextInput.finishAutofillContext();
+      }
       if (changedSession) {
         Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
       }

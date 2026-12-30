@@ -123,7 +123,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           errorText: _emailError,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
-          autofillHints: const <String>[AutofillHints.newUsername],
+          autofillHints: emailAutofillHints,
           enabled: !formState.isSubmitting,
           onChanged: (_) => _clearErrors(),
         ),

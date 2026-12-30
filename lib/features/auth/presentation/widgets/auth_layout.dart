@@ -10,6 +10,15 @@ import '../../../../widgets/rl_motion.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_scaffold.dart';
 
+/// Marks an email field as the account name of a saved login.
+///
+/// The username hint comes first because iOS reads only the first one, and
+/// pairs a username with a password when it fills or saves a login.
+const List<String> emailAutofillHints = <String>[
+  AutofillHints.username,
+  AutofillHints.email,
+];
+
 /// Shared frame for the three auth screens: mark, heading, subheading, form.
 ///
 /// Keeps the vertical rhythm identical across sign-in, sign-up and reset so
@@ -79,7 +88,16 @@ class AuthLayout extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
-                    ...children,
+                    // One group, so a password manager sees the email and
+                    // password as one login. Leaving the form saves nothing:
+                    // `AuthGate` asks for the save once the login has worked.
+                    AutofillGroup(
+                      onDisposeAction: AutofillContextAction.cancel,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: children,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xl),
                   ],
                 ),

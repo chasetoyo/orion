@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.chasetoyo.orion",
+      "sha256_cert_fingerprints": [
+        "CA:DA:C5:6F:DB:B3:86:DA:81:9F:86:74:35:A6:DF:FB:18:A7:53:63:F0:4D:C6:D4:AC:CE:AD:BE:37:A7:83:5A"
+      ]
+    }
+  }
+]
