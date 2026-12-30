@@ -211,6 +211,8 @@ class FirebaseAuthService implements AuthService {
     'email-already-in-use' => AuthFailureReason.emailAlreadyInUse,
     'weak-password' => AuthFailureReason.weakPassword,
     'user-disabled' => AuthFailureReason.userDisabled,
+    // `no-current-user` is the SDK's native side having lost a user its Dart
+    // side still holds. With nobody signed in, no call here gets that far.
     'user-token-expired' ||
     'invalid-user-token' ||
     'no-current-user' => AuthFailureReason.sessionExpired,
