@@ -120,7 +120,7 @@ dev_dependencies:
 
   # drift's table classes are code-generated. Run:
   #   dart run build_runner build --delete-conflicting-outputs
-  build_runner: ^2.15.1
+  build_runner: ^2.17.2
   drift_dev: ^2.31.0
 
 flutter:
