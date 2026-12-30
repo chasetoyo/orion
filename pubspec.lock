@@ -45,8 +45,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/ble_core"
-      ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
-      resolved-ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
+      ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
+      resolved-ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -255,7 +255,7 @@ packages:
     description:
       path: "packages/dragy_ble"
       ref: main
-      resolved-ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
+      resolved-ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -287,8 +287,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/elm327_obd"
-      ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
-      resolved-ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
+      ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
+      resolved-ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -297,7 +297,7 @@ packages:
     description:
       path: "packages/elm327_obd_bluetooth"
       ref: main
-      resolved-ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
+      resolved-ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.2.0"
@@ -306,7 +306,7 @@ packages:
     description:
       path: "packages/elm327_obd_vehicle_pids"
       ref: main
-      resolved-ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
+      resolved-ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -1110,7 +1110,7 @@ packages:
     description:
       path: "packages/racebox_ble"
       ref: main
-      resolved-ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
+      resolved-ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"
@@ -1355,8 +1355,8 @@ packages:
     dependency: transitive
     description:
       path: "packages/ubx_gnss"
-      ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
-      resolved-ref: "85f0e9b44ab7d98e39cbb0677c4b95c6a0b10d6c"
+      ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
+      resolved-ref: "43cc9ee683e70fe6ddb7fe7b4a9af1b5be016735"
       url: "https://github.com/chasetoyo/spring.git"
     source: git
     version: "0.1.0"

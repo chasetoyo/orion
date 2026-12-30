@@ -68,7 +68,7 @@ class SpringBluetoothService implements BluetoothService {
   /// How long the ELM327 AT init sequence may take before the adapter is
   /// treated as unresponsive.
   ///
-  /// Five commands, each a round trip over BLE to a device that resets itself
+  /// Six commands, each a round trip over BLE to a device that resets itself
   /// on the first one. Slow adapters are common and a session is already
   /// recording by the time this runs, so the bound is loose. Also how long any
   /// one command after it may go unanswered.
