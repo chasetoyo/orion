@@ -16,8 +16,10 @@ import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_geometry.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/session_insights_providers.dart';
+import '../../application/sessions_providers.dart';
 import '../../application/summary_providers.dart';
 import '../widgets/grip_petals.dart';
+import 'summary_loading.dart';
 
 /// "Overall", and the session's plain figures under it, one to a tile.
 class OverallTiles extends ConsumerWidget {
@@ -251,6 +253,13 @@ class _TopSpeedTile extends ConsumerWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final TopSpeedSpot? spot = ref.watch(topSpeedSpotProvider(session.id));
+    final bool loading =
+        mph != null &&
+        ref.watch(
+          sessionTelemetryProvider(
+            session.id,
+          ).select((AsyncValue<List<StoredSample>> s) => s.isFirstLoad),
+        );
     final StoredTrackConfig? config = ref.watch(
       trackConfigsByIdProvider,
     )[session.trackConfigId];
@@ -259,7 +268,7 @@ class _TopSpeedTile extends ConsumerWidget {
     return SpeedTile(
       label: strings.sessionSummaryTopSpeed,
       mph: mph,
-      detail: spot == null
+      detail: spot == null && !loading
           ? null
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,30 +280,33 @@ class _TopSpeedTile extends ConsumerWidget {
                     image: true,
                     // Not a LayoutBuilder: the row measures its tiles to make
                     // them equal, which one of those can't answer.
-                    child: SizedBox(
-                      width: double.infinity,
+                    child: LoadingGraph(
                       height: _mapHeight,
-                      child: FittedBox(
-                        child: TrackLayoutMark(
-                          config: config,
-                          size: 133,
-                          height: _mapHeight,
-                          strokeWidth: 3,
-                          padding: AppSpacing.sm,
-                          color: palette.hairline,
-                          dotRing: palette.surface,
-                          marker: spot.position,
-                        ),
-                      ),
+                      child: spot == null
+                          ? null
+                          : FittedBox(
+                              child: TrackLayoutMark(
+                                config: config,
+                                size: 133,
+                                height: _mapHeight,
+                                strokeWidth: 3,
+                                padding: AppSpacing.sm,
+                                color: palette.hairline,
+                                dotRing: palette.surface,
+                                marker: spot.position,
+                              ),
+                            ),
                     ),
                   ),
                 ],
-                if (spot.lapNumber case final int lap) ...<Widget>[
+                if (loading || spot?.lapNumber != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    lap == 0
-                        ? strings.summaryOnOutLap
-                        : strings.summaryOnLap(lap),
+                    switch (spot?.lapNumber) {
+                      null => '',
+                      0 => strings.summaryOnOutLap,
+                      final int lap => strings.summaryOnLap(lap),
+                    },
                     style: context.typography.bodySmall?.copyWith(
                       fontSize: 13,
                       color: palette.inkMuted,
@@ -327,9 +339,11 @@ class MaxGTile extends ConsumerWidget {
     }
     // The petals only illustrate: the figures are the summary's, so they are
     // there at once and don't change when this arrives.
-    final ApiSessionGg? gg = ref
-        .watch(sessionGgProvider(sessionId))
-        .valueOrNull;
+    final AsyncValue<ApiSessionGg> answer = ref.watch(
+      sessionGgProvider(sessionId),
+    );
+    final ApiSessionGg? gg = answer.valueOrNull;
+    final bool drawn = gg != null && gg.aligned && !gg.isEmpty;
     return StatTileSurface(
       label: strings.summaryMaxG,
       child: Row(
@@ -344,9 +358,15 @@ class MaxGTile extends ConsumerWidget {
               ],
             ),
           ),
-          if (gg != null && gg.aligned && !gg.isEmpty) ...<Widget>[
+          if (drawn || answer.isFirstLoad) ...<Widget>[
             const SizedBox(width: AppSpacing.xs),
-            GripPetals(gg: gg, peakG: summary.peakG, size: _petals),
+            LoadingGraph(
+              width: _petals,
+              height: _petals,
+              child: drawn
+                  ? GripPetals(gg: gg, peakG: summary.peakG, size: _petals)
+                  : null,
+            ),
           ],
         ],
       ),

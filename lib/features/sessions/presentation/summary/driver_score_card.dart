@@ -13,6 +13,7 @@ import '../../../../widgets/rl_score_chip.dart';
 import '../../application/score_display.dart';
 import '../../application/score_message.dart';
 import 'summary_card.dart';
+import 'summary_loading.dart';
 import 'summary_routes.dart';
 
 /// The overall score, its headline, and the four scores it is made of in the
@@ -21,11 +22,17 @@ class DriverScoreCard extends ConsumerWidget {
   const DriverScoreCard({
     required this.sessionId,
     required this.summary,
+    this.awaitingSummary = false,
     super.key,
   });
 
   final String sessionId;
   final StoredSessionSummary summary;
+
+  /// Only the list's figures are here: the overall score, without the four it
+  /// is made of. Those are left blank, not dashed, because a dash says there
+  /// is no score.
+  final bool awaitingSummary;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,14 +79,18 @@ class DriverScoreCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        headline ?? '',
-                        style: context.typography.titleMedium?.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          height: 1.25,
-                        ),
+                      FadeInLate(
+                        child: awaitingSummary
+                            ? null
+                            : Text(
+                                headline ?? '',
+                                style: context.typography.titleMedium?.copyWith(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.3,
+                                  height: 1.25,
+                                ),
+                              ),
                       ),
                       if (dimmed) ...<Widget>[
                         const SizedBox(height: AppSpacing.xxs),
@@ -101,6 +112,7 @@ class DriverScoreCard extends ConsumerWidget {
               label: ScoreDisplay.label(score, strings),
               value: summary.score(score),
               dimmed: dimmed,
+              awaited: awaitingSummary,
             ),
         ],
       ),
@@ -121,6 +133,7 @@ class _ScoreBar extends StatelessWidget {
     required this.label,
     required this.value,
     required this.dimmed,
+    required this.awaited,
   });
 
   static const double _labelWidth = 88;
@@ -129,6 +142,7 @@ class _ScoreBar extends StatelessWidget {
   final String label;
   final double? value;
   final bool dimmed;
+  final bool awaited;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +172,10 @@ class _ScoreBar extends StatelessWidget {
           SizedBox(
             width: scaler.scale(_figureWidth) + AppSpacing.xs,
             child: Text(
-              v == null ? '—' : '${ScoreScale.shown(v)}',
+              switch (v) {
+                final double v => '${ScoreScale.shown(v)}',
+                null => awaited ? '' : '—',
+              },
               textAlign: TextAlign.end,
               style: AppTypography.numeric(
                 size: 15,

@@ -11,6 +11,7 @@ import '../../application/session_time_lost.dart';
 import '../../application/session_turns.dart';
 import '../widgets/track_parts_map.dart';
 import 'summary_card.dart';
+import 'summary_loading.dart';
 import 'summary_routes.dart';
 
 /// The three turns that usually cost the most, picked out on the track.
@@ -18,9 +19,16 @@ import 'summary_routes.dart';
 /// Sectors instead on phone GPS, as on the screen behind it: a fix a second is
 /// too rough for one turn. Nothing at all without a driving line.
 class CostliestTurnsCard extends ConsumerWidget {
-  const CostliestTurnsCard({required this.sessionId, super.key});
+  const CostliestTurnsCard({
+    required this.sessionId,
+    this.cleanLaps,
+    super.key,
+  });
 
   final String sessionId;
+
+  /// How many the summary counted, when it says.
+  final int? cleanLaps;
 
   static const int _shown = 3;
   static const double _mapHeight = 200;
@@ -28,10 +36,18 @@ class CostliestTurnsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final SessionTurns? turns = ref
-        .watch(sessionTurnsProvider(sessionId))
-        .valueOrNull;
-    if (turns == null) return const SizedBox.shrink();
+    final AsyncValue<SessionTurns?> answer = ref.watch(
+      sessionTurnsProvider(sessionId),
+    );
+    final SessionTurns? turns = answer.valueOrNull;
+    if (turns == null) {
+      final bool expected =
+          answer.isFirstLoad &&
+          (cleanLaps ?? SessionTurns.fewestLaps) >= SessionTurns.fewestLaps &&
+          (ref.watch(sessionDrivingLineProvider(sessionId))?.turns.isNotEmpty ??
+              false);
+      return expected ? const _Loading() : const SizedBox.shrink();
+    }
 
     if (turns.isCoarse) {
       final SessionTimeLost? lost = ref
@@ -44,7 +60,7 @@ class CostliestTurnsCard extends ConsumerWidget {
       return SummaryCard.next(
         title: strings.summaryCostliestSectors,
         route: () => SummaryRoutes.turns(sessionId),
-        child: SizedBox(
+        child: LoadingGraph(
           height: _mapHeight,
           child: TrackPartsMap(
             line: turns.line,
@@ -67,7 +83,7 @@ class CostliestTurnsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SizedBox(
+          LoadingGraph(
             height: _mapHeight,
             child: TrackPartsMap(
               line: turns.line,
@@ -89,6 +105,29 @@ class CostliestTurnsCard extends ConsumerWidget {
   }
 }
 
+/// The card at its finished height. Untitled, because whether it is about turns
+/// or sectors depends on the recording being read.
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SummaryCard.next(
+      title: null,
+      child: Column(
+        children: <Widget>[
+          LoadingGraph(height: CostliestTurnsCard._mapHeight, child: null),
+          SizedBox(height: AppSpacing.sm),
+          Opacity(
+            opacity: 0,
+            child: _Figures(label: '', figure: ''),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Turn extends StatelessWidget {
   const _Turn({required this.turn});
 
@@ -97,12 +136,29 @@ class _Turn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
+    return _Figures(
+      label: strings.turnNumber(turn.number),
+      figure: strings.timeLostSeconds(
+        (turn.lossMs.round() / 1000).toStringAsFixed(2),
+      ),
+    );
+  }
+}
+
+class _Figures extends StatelessWidget {
+  const _Figures({required this.label, required this.figure});
+
+  final String label;
+  final String figure;
+
+  @override
+  Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          strings.turnNumber(turn.number),
+          label,
           style: context.typography.bodySmall?.copyWith(
             fontSize: 13,
             color: palette.inkMuted,
@@ -113,9 +169,7 @@ class _Turn extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
           child: Text(
-            strings.timeLostSeconds(
-              (turn.lossMs.round() / 1000).toStringAsFixed(2),
-            ),
+            figure,
             style: AppTypography.numeric(
               size: 20,
               color: palette.ink,

@@ -15,54 +15,74 @@ import '../../application/lap_analysis.dart';
 import '../../application/lap_scale.dart';
 import '../../application/sessions_providers.dart';
 import 'summary_card.dart';
+import 'summary_loading.dart';
 import 'summary_routes.dart';
 
 /// Every lap raced, quicker higher, with the best one named.
 class LapsCard extends ConsumerWidget {
-  const LapsCard({required this.sessionId, super.key});
+  const LapsCard({
+    required this.sessionId,
+    required this.hasLaps,
+    this.awaitingSummary = false,
+    super.key,
+  });
 
   final String sessionId;
 
+  /// Whether the summary has a best lap, so there will be laps to draw. Keeps
+  /// the card's place while they load.
+  final bool hasLaps;
+
+  /// The laps are asked for once the summary is in: an answer saved before it
+  /// would be asked for again.
+  final bool awaitingSummary;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final List<StoredLap> laps =
-        ref.watch(sessionLapsProvider(sessionId)).valueOrNull ??
-        const <StoredLap>[];
+    final AsyncValue<List<StoredLap>> answer = awaitingSummary
+        ? const AsyncLoading<List<StoredLap>>()
+        : ref.watch(sessionLapsProvider(sessionId));
+    final List<StoredLap> laps = answer.valueOrNull ?? const <StoredLap>[];
     final List<StoredLap> raced = <StoredLap>[
       for (final StoredLap lap in laps)
         if (lap.isRaced) lap,
     ];
-    if (raced.isEmpty) return const SizedBox.shrink();
+    if (raced.isEmpty && !(hasLaps && answer.isFirstLoad)) {
+      return const SizedBox.shrink();
+    }
 
     final AppStrings strings = context.strings;
     return SummaryCard.next(
       title: strings.summaryLaps,
       route: () => SummaryRoutes.laps(sessionId),
-      child: Semantics(
-        label: strings.summaryLapsChartLabel,
-        image: true,
-        child: CustomPaint(
-          size: Size(
-            double.infinity,
-            MediaQuery.textScalerOf(context).scale(LapTimeChartPainter.height),
-          ),
-          painter: LapTimeChartPainter(
-            laps: <(int, int)>[
-              for (final StoredLap lap in raced)
-                (lap.lapNumber, lap.durationMs!),
-            ],
-            bestLap: LapAnalysis.bestAndWorstLap(laps).best?.lapNumber,
-            axisTitle: strings.summaryLapAxis,
-            palette: context.palette,
-            text: AppTypography.numericIn(
-              context,
-              size: 13,
-              color: context.palette.ink,
-            ).copyWith(letterSpacing: 0),
-            scaler: MediaQuery.textScalerOf(context),
-            direction: Directionality.of(context),
-          ),
-        ),
+      child: LoadingGraph(
+        height: MediaQuery.textScalerOf(
+          context,
+        ).scale(LapTimeChartPainter.height),
+        child: raced.isEmpty
+            ? null
+            : Semantics(
+                label: strings.summaryLapsChartLabel,
+                image: true,
+                child: CustomPaint(
+                  painter: LapTimeChartPainter(
+                    laps: <(int, int)>[
+                      for (final StoredLap lap in raced)
+                        (lap.lapNumber, lap.durationMs!),
+                    ],
+                    bestLap: LapAnalysis.bestAndWorstLap(laps).best?.lapNumber,
+                    axisTitle: strings.summaryLapAxis,
+                    palette: context.palette,
+                    text: AppTypography.numericIn(
+                      context,
+                      size: 13,
+                      color: context.palette.ink,
+                    ).copyWith(letterSpacing: 0),
+                    scaler: MediaQuery.textScalerOf(context),
+                    direction: Directionality.of(context),
+                  ),
+                ),
+              ),
       ),
     );
   }

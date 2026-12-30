@@ -22,6 +22,7 @@ import '../drive_replay_screen.dart';
 import '../widgets/drive_route_mark.dart';
 import 'stat_tiles.dart';
 import 'summary_card.dart';
+import 'summary_loading.dart';
 
 /// A free drive under its route: how far, how fast along the way, the way in
 /// to the replay, and the same figure tiles a track session ends with.
@@ -36,9 +37,10 @@ class DriveSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final ApiSessionTrace? trace = ref
-        .watch(driveRouteProvider(session.id))
-        .valueOrNull;
+    final AsyncValue<ApiSessionTrace> answer = ref.watch(
+      driveRouteProvider(session.id),
+    );
+    final ApiSessionTrace? trace = answer.valueOrNull;
     final bool drawable =
         trace != null &&
         trace.channel == TraceChannel.speed &&
@@ -49,7 +51,9 @@ class DriveSummary extends ConsumerWidget {
     final Widget topSpeed = SpeedTile(
       label: strings.sessionSummaryTopSpeed,
       mph: summary.topSpeedMph,
-      detail: drawable ? _TopSpeedRoute(points: trace.points) : null,
+      detail: drawable || answer.isFirstLoad
+          ? _TopSpeedRoute(points: drawable ? trace.points : null)
+          : null,
     );
 
     return Column(
@@ -57,8 +61,11 @@ class DriveSummary extends ConsumerWidget {
       children: <Widget>[
         _Distance(metres: summary.totalDistanceM),
         const SizedBox(height: AppSpacing.lg),
-        if (drawable) ...<Widget>[
-          _SpeedCard(points: trace.points, startedAt: session.startedAt),
+        if (drawable || answer.isFirstLoad) ...<Widget>[
+          _SpeedCard(
+            points: drawable ? trace.points : null,
+            startedAt: session.startedAt,
+          ),
           const SizedBox(height: StatTile.gap),
         ],
         RlButton(
@@ -176,6 +183,29 @@ class _TopSpeedRoute extends StatelessWidget {
 
   static const double _height = 64;
 
+  /// Null while the route loads.
+  final List<ApiTracePoint>? points;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<ApiTracePoint>? points = this.points;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Semantics(
+        label: context.strings.summaryTopSpeedMapLabel,
+        image: true,
+        child: LoadingGraph(
+          height: _height,
+          child: points == null ? null : _SmallRoute(points: points),
+        ),
+      ),
+    );
+  }
+}
+
+class _SmallRoute extends StatelessWidget {
+  const _SmallRoute({required this.points});
+
   final List<ApiTracePoint> points;
 
   @override
@@ -187,26 +217,13 @@ class _TopSpeedRoute extends StatelessWidget {
     final List<double> elapsed = <double>[
       for (final ApiTracePoint p in points) p.elapsedS,
     ];
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm),
-      child: Semantics(
-        label: context.strings.summaryTopSpeedMapLabel,
-        image: true,
-        child: SizedBox(
-          height: _height,
-          width: double.infinity,
-          child: DriveRouteMark(
-            positions: <GeoPoint>[
-              for (final ApiTracePoint p in points) p.position,
-            ],
-            elapsedS: elapsed,
-            maxGapS: dropoutGapS(elapsed),
-            compact: true,
-            padding: AppSpacing.sm,
-            spotIndex: fastest,
-          ),
-        ),
-      ),
+    return DriveRouteMark(
+      positions: <GeoPoint>[for (final ApiTracePoint p in points) p.position],
+      elapsedS: elapsed,
+      maxGapS: dropoutGapS(elapsed),
+      compact: true,
+      padding: AppSpacing.sm,
+      spotIndex: fastest,
     );
   }
 }
@@ -214,10 +231,36 @@ class _TopSpeedRoute extends StatelessWidget {
 class _SpeedCard extends ConsumerWidget {
   const _SpeedCard({required this.points, required this.startedAt});
 
-  final List<ApiTracePoint> points;
+  /// Null while the drive's trace loads.
+  final List<ApiTracePoint>? points;
   final DateTime? startedAt;
 
   static const double _height = 118;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppStrings strings = context.strings;
+    final List<ApiTracePoint>? points = this.points;
+    return SummaryCard(
+      title: strings.freeDriveSpeedIn(switch (ref.watch(unitsProvider)) {
+        UnitSystem.imperial => strings.unitMphShort,
+        UnitSystem.metric => strings.unitKphShort,
+      }),
+      child: LoadingGraph(
+        height: MediaQuery.textScalerOf(context).scale(_height),
+        child: points == null
+            ? null
+            : _SpeedChart(points: points, startedAt: startedAt),
+      ),
+    );
+  }
+}
+
+class _SpeedChart extends ConsumerWidget {
+  const _SpeedChart({required this.points, required this.startedAt});
+
+  final List<ApiTracePoint> points;
+  final DateTime? startedAt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -231,47 +274,40 @@ class _SpeedCard extends ConsumerWidget {
       for (final ApiTracePoint p in points) p.elapsedS - points.first.elapsedS,
     ];
 
-    return SummaryCard(
-      title: strings.freeDriveSpeedIn(switch (units) {
-        UnitSystem.imperial => strings.unitMphShort,
-        UnitSystem.metric => strings.unitKphShort,
-      }),
-      child: Semantics(
-        label: strings.freeDriveSpeedChartLabel,
-        image: true,
-        child: CustomPaint(
-          size: Size(double.infinity, scaler.scale(_height)),
-          painter: DriveSpeedPainter(
-            elapsedS: elapsed,
-            speeds: <double>[
-              for (final ApiTracePoint p in points)
-                switch (units) {
-                  UnitSystem.imperial => p.value,
-                  UnitSystem.metric => Speed.fromMph(p.value).kph,
-                },
-            ],
-            maxGapS: dropoutGapS(elapsed),
-            clock: <String>[
-              if (start != null)
-                for (final double share in <double>[0, 0.5, 1])
-                  DateFormatting.clockTime(
-                    start.add(
-                      Duration(milliseconds: (span * share * 1000).round()),
-                    ),
-                    strings.localeName,
-                    use24Hour: use24Hour,
+    return Semantics(
+      label: strings.freeDriveSpeedChartLabel,
+      image: true,
+      child: CustomPaint(
+        painter: DriveSpeedPainter(
+          elapsedS: elapsed,
+          speeds: <double>[
+            for (final ApiTracePoint p in points)
+              switch (units) {
+                UnitSystem.imperial => p.value,
+                UnitSystem.metric => Speed.fromMph(p.value).kph,
+              },
+          ],
+          maxGapS: dropoutGapS(elapsed),
+          clock: <String>[
+            if (start != null)
+              for (final double share in <double>[0, 0.5, 1])
+                DateFormatting.clockTime(
+                  start.add(
+                    Duration(milliseconds: (span * share * 1000).round()),
                   ),
-            ],
-            palette: context.palette,
-            style: AppTypography.numericIn(
-              context,
-              size: 12,
-              color: context.palette.inkMuted,
-              weight: FontWeight.w400,
-            ).copyWith(letterSpacing: 0),
-            scaler: scaler,
-            direction: Directionality.of(context),
-          ),
+                  strings.localeName,
+                  use24Hour: use24Hour,
+                ),
+          ],
+          palette: context.palette,
+          style: AppTypography.numericIn(
+            context,
+            size: 12,
+            color: context.palette.inkMuted,
+            weight: FontWeight.w400,
+          ).copyWith(letterSpacing: 0),
+          scaler: scaler,
+          direction: Directionality.of(context),
         ),
       ),
     );

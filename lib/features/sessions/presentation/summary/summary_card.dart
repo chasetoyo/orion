@@ -4,6 +4,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
+import 'summary_loading.dart';
 
 /// One card on the summary: a title, an optional short note beside the
 /// chevron, and the graph underneath. The whole card opens its drill-down.
@@ -28,7 +29,8 @@ class SummaryCard extends StatelessWidget {
 
   final double gapAbove;
 
-  final String title;
+  /// Null while it depends on what is still loading.
+  final String? title;
   final Widget child;
 
   /// What the graph compares, when the title alone doesn't say.
@@ -40,6 +42,7 @@ class SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+    final String? title = this.title;
     final String? note = this.note;
     final Route<void> Function()? route = this.route;
 
@@ -64,21 +67,24 @@ class SummaryCard extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     children: <Widget>[
                       Text(
-                        title,
+                        title ?? '',
                         style: context.typography.titleMedium?.copyWith(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,
                         ),
                       ),
-                      if (note != null)
-                        Text(
-                          note,
-                          style: context.typography.bodySmall?.copyWith(
-                            fontSize: 13,
-                            color: palette.inkMuted,
-                          ),
-                        ),
+                      FadeInLate(
+                        child: note == null
+                            ? null
+                            : Text(
+                                note,
+                                style: context.typography.bodySmall?.copyWith(
+                                  fontSize: 13,
+                                  color: palette.inkMuted,
+                                ),
+                              ),
+                      ),
                     ],
                   ),
                 ),
