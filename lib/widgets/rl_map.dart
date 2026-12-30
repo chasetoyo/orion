@@ -125,6 +125,7 @@ class RlMap extends StatefulWidget {
     this.onFollowReleased,
     this.followId,
     this.followZoom = defaultFollowZoom,
+    this.interactive = true,
     super.key,
   }) : assert(
          follow == null || onFollowReleased != null,
@@ -183,6 +184,10 @@ class RlMap extends StatefulWidget {
 
   /// How close it holds [follow], before the driver pinches.
   final double followZoom;
+
+  /// False for a map that is a backdrop: it stays on [bounds], with no
+  /// gestures and no controls. The credits can still be pressed.
+  final bool interactive;
 
   /// Breathing room between the framed bounds and the edge of the viewport.
   static const double framePadding = AppSpacing.xxl;
@@ -281,9 +286,9 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
         return ClipRect(
           child: GestureDetector(
-            onScaleStart: _onScaleStart,
-            onScaleUpdate: _onScaleUpdate,
-            onScaleEnd: _onScaleEnd,
+            onScaleStart: widget.interactive ? _onScaleStart : null,
+            onScaleUpdate: widget.interactive ? _onScaleUpdate : null,
+            onScaleEnd: widget.interactive ? _onScaleEnd : null,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -319,62 +324,63 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                 // already dark, and dimming it only hides the ground.
                 if (widget.showTiles &&
                     palette.isDark &&
-                    !widget.tiles.isImagery)
+                    widget.tiles.dimAtNight)
                   ColoredBox(color: palette.canvas.withValues(alpha: 0.42)),
                 if (widget.overlayBuilder case final RlMapOverlayBuilder build)
                   build(context, camera),
-                Positioned.fill(
-                  child: SafeArea(
-                    child: Padding(
-                      padding: widget.controlsInset,
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          child: _MapControls(
-                            children: <Widget>[
-                              ...widget.leadingControls,
-                              if (widget.zoomInSemanticLabel
-                                  case final String label)
-                                _MapControl(
-                                  icon: Icons.add_rounded,
-                                  semanticLabel: label,
-                                  onPressed: _canZoomIn
-                                      ? () => _stepZoom(1)
-                                      : null,
-                                ),
-                              if (widget.zoomOutSemanticLabel
-                                  case final String label)
-                                _MapControl(
-                                  icon: Icons.remove_rounded,
-                                  semanticLabel: label,
-                                  onPressed: _canZoomOut
-                                      ? () => _stepZoom(-1)
-                                      : null,
-                                ),
-                              // Always in the column, disabled when the camera
-                              // is already framed. Adding it on the first pan
-                              // grew the stack under whatever finger had just
-                              // pressed zoom, and the second press of a pair
-                              // landed on the wrong button.
-                              // Without tiles it would sit on the bare drawing,
-                              // so there it waits until it has something to do.
-                              // Nor while following: the camera is where it
-                              // was asked to be.
-                              if (_followed == null &&
-                                  (_moved || widget.showTiles))
-                                _MapControl(
-                                  icon: Icons.filter_center_focus_rounded,
-                                  semanticLabel: widget.recentreSemanticLabel,
-                                  onPressed: _moved ? _recentre : null,
-                                ),
-                            ],
+                if (widget.interactive)
+                  Positioned.fill(
+                    child: SafeArea(
+                      child: Padding(
+                        padding: widget.controlsInset,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: _MapControls(
+                              children: <Widget>[
+                                ...widget.leadingControls,
+                                if (widget.zoomInSemanticLabel
+                                    case final String label)
+                                  _MapControl(
+                                    icon: Icons.add_rounded,
+                                    semanticLabel: label,
+                                    onPressed: _canZoomIn
+                                        ? () => _stepZoom(1)
+                                        : null,
+                                  ),
+                                if (widget.zoomOutSemanticLabel
+                                    case final String label)
+                                  _MapControl(
+                                    icon: Icons.remove_rounded,
+                                    semanticLabel: label,
+                                    onPressed: _canZoomOut
+                                        ? () => _stepZoom(-1)
+                                        : null,
+                                  ),
+                                // Always in the column, disabled when the camera
+                                // is already framed. Adding it on the first pan
+                                // grew the stack under whatever finger had just
+                                // pressed zoom, and the second press of a pair
+                                // landed on the wrong button.
+                                // Without tiles it would sit on the bare drawing,
+                                // so there it waits until it has something to do.
+                                // Nor while following: the camera is where it
+                                // was asked to be.
+                                if (_followed == null &&
+                                    (_moved || widget.showTiles))
+                                  _MapControl(
+                                    icon: Icons.filter_center_focus_rounded,
+                                    semanticLabel: widget.recentreSemanticLabel,
+                                    onPressed: _moved ? _recentre : null,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
                 if (widget.showTiles)
                   Positioned(
                     left: AppSpacing.sm + widget.controlsInset.left,

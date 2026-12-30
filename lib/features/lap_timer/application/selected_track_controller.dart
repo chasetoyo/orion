@@ -116,3 +116,18 @@ final Provider<AsyncValue<SelectedTrack?>> selectedTrackProvider =
         return null;
       });
     }, name: 'selectedTrack');
+
+/// One layout by its id, for a screen that was only handed the id. Null until
+/// the catalogue has been read, or when the layout is gone from it.
+final AutoDisposeProviderFamily<StoredTrackConfig?, String>
+trackConfigByIdProvider = Provider.autoDispose
+    .family<StoredTrackConfig?, String>((Ref ref, String configId) {
+      for (final StoredTrack track
+          in ref.watch(storedTracksProvider).valueOrNull ??
+              const <StoredTrack>[]) {
+        for (final StoredTrackConfig config in track.configs) {
+          if (config.id == configId) return config;
+        }
+      }
+      return null;
+    }, name: 'trackConfigById');

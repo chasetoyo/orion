@@ -47,6 +47,7 @@ import 'package:orion/services/telemetry/telemetry_providers.dart';
 import 'package:orion/services/telemetry/telemetry_source.dart';
 import 'package:orion/widgets/rl_button.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
+import 'package:orion/widgets/rl_map.dart';
 
 import '../support/fake_bluetooth_service.dart';
 import '../support/fake_link_service.dart';
@@ -171,6 +172,9 @@ Widget _host({
         FakeTrackStore(<StoredTrack>[?track, ...catalogue]),
       ),
       mapTileSourceProvider.overrideWithValue(FakeMapTileSource()),
+      roadMapTileSourceProvider.overrideWith(
+        (Ref ref, Brightness brightness) => FakeMapTileSource(),
+      ),
       linkServiceProvider.overrideWithValue(FakeLinkService()),
       recordingStoreProvider.overrideWithValue(
         recordingStore ?? FakeRecordingStore(),
@@ -301,10 +305,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1:28.412'), findsOneWidget);
-    // The quicker session's score, not the higher one — both numbers describe
-    // the same drive.
-    expect(find.text('76'), findsOneWidget);
-    expect(find.text('91'), findsNothing);
     expect(find.text('1:01.000'), findsNothing);
   });
 
@@ -478,7 +478,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Phone GPS'), findsOneWidget);
-    expect(find.text('Not paired'), findsOneWidget);
+    expect(find.text('Tap to pair'), findsOneWidget);
     // A driver with no hardware at all can drive. Nothing here is a problem.
     expect(
       tester.widget<RlButton>(find.byType(RlButton).last).onPressed,
@@ -749,6 +749,24 @@ void main() {
     },
   );
 
+  testWidgets('fits a small phone with large text', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(320, 568)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_host());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Free drive'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the whole screen renders in the dark theme too', (
     WidgetTester tester,
   ) async {
@@ -960,6 +978,23 @@ void main() {
       // The empty state is gone: a free drive needs nowhere in particular.
       expect(find.byType(RlEmptyState), findsNothing);
       expect(find.text('Start session'), findsOneWidget);
+      // Both devices are still there to check, over the map.
+      expect(find.byType(ReadyTile), findsNWidgets(2));
+      expect(find.byType(RlMap), findsOneWidget);
+      expect(find.text('OpenFreeMap').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a phone that does not know where it is still starts', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(hasFix: false));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Free drive'));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(RlMap), findsNothing);
+      expect(find.text('Start session').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('a free drive opens the stopwatch and records its type', (

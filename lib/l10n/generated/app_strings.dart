@@ -925,6 +925,18 @@ abstract class AppStrings {
   /// **'Mapbox'**
   String get mapboxLogo;
 
+  /// No description provided for @mapCreditOpenFreeMap.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenFreeMap'**
+  String get mapCreditOpenFreeMap;
+
+  /// No description provided for @mapCreditOpenMapTiles.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenMapTiles'**
+  String get mapCreditOpenMapTiles;
+
   /// No description provided for @mapCreditOsm.
   ///
   /// In en, this message translates to:
@@ -2059,12 +2071,6 @@ abstract class AppStrings {
   /// **'GPS'**
   String get timerReadyGps;
 
-  /// No description provided for @timerReadySection.
-  ///
-  /// In en, this message translates to:
-  /// **'Device status'**
-  String get timerReadySection;
-
   /// No description provided for @timerReadyPhoneGps.
   ///
   /// In en, this message translates to:
@@ -2137,23 +2143,17 @@ abstract class AppStrings {
   /// **'{count} sats'**
   String timerReadySatellites(int count);
 
+  /// No description provided for @timerReadyConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get timerReadyConnected;
+
   /// No description provided for @timerReadyCharge.
   ///
   /// In en, this message translates to:
   /// **'{percent}%'**
   String timerReadyCharge(int percent);
-
-  /// No description provided for @timerTrackSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected track'**
-  String get timerTrackSection;
-
-  /// No description provided for @timerTrackPickAnother.
-  ///
-  /// In en, this message translates to:
-  /// **'To time laps somewhere else, pick a track from the Tracks tab.'**
-  String get timerTrackPickAnother;
 
   /// No description provided for @timerTrackNearbyTitle.
   ///
@@ -4840,7 +4840,7 @@ abstract class AppStrings {
   /// No description provided for @stopwatchPredictedLap.
   ///
   /// In en, this message translates to:
-  /// **'Predicted lap'**
+  /// **'Predicted'**
   String get stopwatchPredictedLap;
 
   /// No description provided for @stopwatchSessionClock.

@@ -10,6 +10,7 @@ import '../../../core/units/geo_bounds.dart';
 import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
 import '../../../core/units/measured_acceleration.dart';
+import '../../../core/units/measurements.dart';
 import '../../../core/units/position_fix.dart';
 import '../../../services/api/models/api_session.dart';
 import '../../../services/api/models/track_geometry.dart';
@@ -23,6 +24,7 @@ import '../../../services/obd/obd_providers.dart';
 import '../../../services/telemetry/telemetry_providers.dart';
 import '../../../services/telemetry/telemetry_source.dart';
 import 'derived_acceleration.dart';
+import 'drive_trail.dart';
 import 'lap_crossing_detector.dart';
 import 'lap_prediction.dart';
 import 'lap_timer_state.dart';
@@ -204,6 +206,12 @@ class SessionRecorder extends Notifier<LapTimerState> {
   /// never written into [LapTimerState] itself.
   DateTime? _lastFixAt;
   double? _lastFixSpeedMps;
+
+  DriveTrail _trail = DriveTrail();
+
+  /// The way an untimed session has gone so far, for its map to draw. Empty
+  /// where there are laps.
+  List<GeoPoint> get route => _trail.points;
 
   /// The teardown in flight, or the last one to finish.
   Future<void>? _stopping;
@@ -413,6 +421,7 @@ class SessionRecorder extends Notifier<LapTimerState> {
     _lastLoggedOutcome = null;
     _bestLapTrace = null;
     _currentLap = LapTrace();
+    _trail = DriveTrail();
     _lastFixAt = null;
     _lastFixSpeedMps = null;
 
@@ -624,8 +633,12 @@ class SessionRecorder extends Notifier<LapTimerState> {
 
     final ({Duration? sessionDelta, Duration? allTimeDelta}) deltas =
         _updateTraces(fix, next);
+    if (!_setup!.timesLaps) _trail.add(fix);
     next = next.copyWith(
       sampleCount: next.sampleCount + 1,
+      position: fix.position,
+      speed: fix.speedMph == null ? null : Speed.fromMph(fix.speedMph!),
+      distance: _trail.distance,
       liveDelta: deltas.sessionDelta,
       clearLiveDelta: deltas.sessionDelta == null,
       liveDeltaAllTime: deltas.allTimeDelta,

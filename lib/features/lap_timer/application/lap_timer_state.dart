@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/result/app_failure.dart';
+import '../../../core/units/geo_point.dart';
 import '../../../core/units/lap_time.dart';
+import '../../../core/units/measurements.dart';
 import '../../../services/obd/obd_collector.dart';
 import 'lap_crossing_detector.dart';
 
@@ -81,6 +83,9 @@ class LapTimerState {
     this.sessionBestSetAt,
     this.sampleCount = 0,
     this.isOutsideBounds = false,
+    this.position,
+    this.speed,
+    this.distance = const Distance.fromMetres(0),
     this.gpsLink = GpsLinkState.acquiring,
     this.obdLink = ObdLinkState.off,
     this.crossingReport,
@@ -130,6 +135,14 @@ class LapTimerState {
   /// True while the car is outside the track's bounds. Sustained, this ends
   /// the session on its own.
   final bool isOutsideBounds;
+
+  /// Where the car is, and how fast it is going, as of the last fix.
+  final GeoPoint? position;
+  final Speed? speed;
+
+  /// How far this session has gone. Only counted where there are no laps to
+  /// count instead.
+  final Distance distance;
 
   /// Whether the source this session opened is still producing fixes.
   final GpsLinkState gpsLink;
@@ -182,6 +195,9 @@ class LapTimerState {
     DateTime? sessionBestSetAt,
     int? sampleCount,
     bool? isOutsideBounds,
+    GeoPoint? position,
+    Speed? speed,
+    Distance? distance,
     GpsLinkState? gpsLink,
     ObdLinkState? obdLink,
     LapCrossingReport? crossingReport,
@@ -211,6 +227,9 @@ class LapTimerState {
       sessionBestSetAt: sessionBestSetAt ?? this.sessionBestSetAt,
       sampleCount: sampleCount ?? this.sampleCount,
       isOutsideBounds: isOutsideBounds ?? this.isOutsideBounds,
+      position: position ?? this.position,
+      speed: speed ?? this.speed,
+      distance: distance ?? this.distance,
       gpsLink: gpsLink ?? this.gpsLink,
       obdLink: obdLink ?? this.obdLink,
       crossingReport: crossingReport ?? this.crossingReport,
@@ -239,6 +258,9 @@ class LapTimerState {
           other.sessionBestSetAt == sessionBestSetAt &&
           other.sampleCount == sampleCount &&
           other.isOutsideBounds == isOutsideBounds &&
+          other.position == position &&
+          other.speed == speed &&
+          other.distance == distance &&
           other.gpsLink == gpsLink &&
           other.obdLink == obdLink &&
           other.crossingReport == crossingReport &&
@@ -260,7 +282,7 @@ class LapTimerState {
     predictedLap,
     sessionBestSetAt,
     sampleCount,
-    isOutsideBounds,
+    Object.hash(isOutsideBounds, position, speed, distance),
     gpsLink,
     obdLink,
     Object.hash(crossingReport, lastAcceptedCrossing, crossingCount, failure),

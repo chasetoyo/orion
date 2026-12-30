@@ -46,5 +46,9 @@ abstract interface class MapTileSource {
   /// Photographs of the ground rather than a drawn map.
   bool get isImagery;
 
+  /// Whether the tiles are drawn for a light screen, and need darkening on a
+  /// dark one.
+  bool get dimAtNight;
+
   ImageProvider tile(MapTile tile);
 }

@@ -9,188 +9,183 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/bluetooth/device_battery.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
+import '../../../../widgets/rl_status_dot.dart';
 import '../../../devices/presentation/device_label.dart';
 import '../../../settings/application/units_controller.dart';
 import '../../application/session_readiness.dart';
 
-/// One line of the pre-flight check: what covers this input, and how well.
+/// One input to the session, as a card: its icon, its name, and whether it is
+/// ready.
 ///
 /// Tinted from the link colours rather than the delta ones. Green-for-faster
 /// and red-for-slower belong to lap timing and mean something precise there;
 /// borrowing them for "connected" would put four different greens on a
 /// driver's screen in one session. The GPS and OBD-II screens paint connection
 /// state in the same colours, so one fact reads the same in both places.
-class ReadyTile extends StatefulWidget {
-  const ReadyTile({required this.slot, required this.onTap, super.key});
+class ReadyTile extends ConsumerWidget {
+  const ReadyTile({
+    required this.slot,
+    required this.onTap,
+    this.overMap = false,
+    super.key,
+  });
 
   final ReadySlot slot;
   final VoidCallback onTap;
 
-  @override
-  State<ReadyTile> createState() => _ReadyTileState();
-}
+  /// Whether a map is behind it, which a see-through card would tangle with.
+  final bool overMap;
 
-class _ReadyTileState extends State<ReadyTile>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    // Slow enough to read as breathing rather than
-    // blinking, because waiting for Bluetooth is not an alarm.
-    duration: const Duration(milliseconds: 900),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _syncPulse();
-  }
-
-  @override
-  void didUpdateWidget(ReadyTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncPulse();
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  /// Only ever running while something is still happening. A settled tile that
-  /// keeps a ticker alive is a flat battery on a phone left in a cradle — and a
-  /// `pumpAndSettle` that never returns.
-  ///
-  /// No `MediaQuery` read here: that requires an inherited-widget lookup,
-  /// which cannot run from `initState` before the element has a place in the
-  /// tree. Whether to actually animate is decided in `build` instead.
-  void _syncPulse() {
-    if (widget.slot.isWorking && !_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
-    } else if (!widget.slot.isWorking && _pulse.isAnimating) {
-      _pulse
-        ..stop()
-        ..value = 0;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Color tone = readySlotTone(context.palette, widget.slot);
-    final Widget body = _Body(slot: widget.slot, tone: tone);
-
-    final bool animate =
-        widget.slot.isWorking && !MediaQuery.disableAnimationsOf(context);
-
-    return RlPressable(
-      onPressed: widget.onTap,
-      scale: 0.98,
-      highlight: tone.withValues(alpha: 0.08),
-      child: animate
-          ? FadeTransition(
-              opacity: _pulse.drive(Tween<double>(begin: 1, end: 0.55)),
-              child: body,
-            )
-          : body,
-    );
-  }
-}
-
-class _Body extends ConsumerWidget {
-  const _Body({required this.slot, required this.tone});
-
-  final ReadySlot slot;
-  final Color tone;
+  /// Fixed for a given text size, so the map can keep its credits above it.
+  static double heightOf(BuildContext context) =>
+      AppSpacing.xxxl + MediaQuery.textScalerOf(context).scale(44);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final String? charge = readySlotChargeLine(strings, slot);
-    final String? quality = gpsQualityLine(
-      strings,
-      ref.watch(unitsProvider),
-      slot,
-    );
+    final Color tone = readySlotTone(palette, slot);
 
+    final String kind = switch (slot.kind) {
+      ReadySlotKind.gps => strings.timerReadyGps,
+      ReadySlotKind.vehicle => strings.obdTitle,
+    };
+    final String name = switch (slot.kind) {
+      ReadySlotKind.gps => readySlotTitle(strings, slot),
+      ReadySlotKind.vehicle => strings.obdTitle,
+    };
+    final String? waitingOn = readySlotStatusLine(strings, slot);
     final String detail = <String?>[
-      readySlotStatusLine(strings, slot),
-      charge,
-      quality,
+      readySlotChargeLine(strings, slot),
+      gpsQualityLine(strings, ref.watch(unitsProvider), slot),
     ].whereType<String>().join(' · ');
+    final String status =
+        waitingOn ?? (detail.isEmpty ? strings.timerReadyConnected : detail);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(readySlotIcon(slot.kind), size: 20, color: palette.inkMuted),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              switch (slot.kind) {
-                ReadySlotKind.gps => strings.timerReadyGps,
-                ReadySlotKind.vehicle => strings.obdTitle,
-              },
-              style: context.typography.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 190),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+    return RlPressable(
+      onPressed: onTap,
+      scale: 0.98,
+      semanticLabel: '$kind, $name, $status',
+      child: Container(
+        height: heightOf(context),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: overMap ? palette.surfaceRaised : palette.quietFill,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xl)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    // A dot rather than a coloured border: the state is the
-                    // only thing here that changes, so it is the only thing
-                    // that carries colour.
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: tone,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const SizedBox.square(dimension: 7),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Text(
-                        readySlotTitle(strings, slot),
-                        style: context.typography.bodyMedium?.copyWith(
-                          color: tone,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                Icon(
+                  readySlotIcon(slot.kind),
+                  size: 22,
+                  color: slot.state == ReadySlotState.absent
+                      ? palette.inkMuted
+                      : palette.ink,
                 ),
-                if (detail.isNotEmpty)
-                  Text(
-                    detail,
-                    style: context.typography.labelSmall?.copyWith(
-                      color: palette.inkMuted,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                _StateMark(slot: slot, tone: tone),
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          RlGlyph(RlGlyphs.chevronRight, size: 16, color: palette.inkMuted),
-        ],
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typography.bodyMedium?.copyWith(
+                    height: 1.25,
+                    fontWeight: FontWeight.w600,
+                    color: palette.ink,
+                  ),
+                ),
+                // Shrunk rather than cut: a half-read "Turn on Blue…" is the
+                // one line here that has to be understood.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    status,
+                    maxLines: 1,
+                    style: context.typography.bodySmall?.copyWith(
+                      height: 1.35,
+                      color: switch (slot.state) {
+                        ReadySlotState.ready => palette.inkMuted,
+                        ReadySlotState.absent => palette.accent,
+                        ReadySlotState.connecting ||
+                        ReadySlotState.acquiring ||
+                        ReadySlotState.blocked => palette.linkPendingInk,
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Which of four things a device needs from the driver: nothing, a moment, a
+/// tap, or pairing. Told apart by shape as well as colour.
+class _StateMark extends StatelessWidget {
+  const _StateMark({required this.slot, required this.tone});
+
+  final ReadySlot slot;
+  final Color tone;
+
+  static const double _size = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    // A phone standing in for a receiver works, and is still an offer to pair.
+    final bool canPair =
+        slot.state == ReadySlotState.absent ||
+        (slot.isReady && slot.usesPhone && !slot.isPaired);
+
+    return SizedBox.square(
+      dimension: _size,
+      child: canPair
+          ? Icon(Icons.add_rounded, size: _size, color: palette.accent)
+          : switch (slot.state) {
+              ReadySlotState.ready || ReadySlotState.absent => Center(
+                child: RlStatusDot(color: tone, size: 10),
+              ),
+              ReadySlotState.connecting || ReadySlotState.acquiring => Padding(
+                padding: const EdgeInsets.all(AppSpacing.xxs),
+                child: _WaitRing(color: tone, track: palette.quietFill),
+              ),
+              ReadySlotState.blocked => Center(
+                child: RlGlyph(RlGlyphs.chevronRight, size: 16, color: tone),
+              ),
+            },
+    );
+  }
+}
+
+/// A turning part of a ring. Held still where the phone asks for less motion.
+class _WaitRing extends StatelessWidget {
+  const _WaitRing({required this.color, required this.track});
+
+  final Color color;
+  final Color track;
+
+  @override
+  Widget build(BuildContext context) => CircularProgressIndicator(
+    value: MediaQuery.disableAnimationsOf(context) ? 0.25 : null,
+    strokeWidth: 2.5,
+    color: color,
+    backgroundColor: track,
+  );
 }
 
 /// The mark for each input, the same one its own settings screen uses.

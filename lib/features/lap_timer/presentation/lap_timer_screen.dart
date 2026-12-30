@@ -6,6 +6,7 @@ import '../../../core/theme/app_haptics.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/units/geo_point.dart';
 import '../../../core/units/measurement_labels.dart';
 import '../../../core/units/measurements.dart';
 import '../../../core/units/position_fix.dart';
@@ -15,7 +16,6 @@ import '../../../services/location/location_providers.dart';
 import '../../../widgets/rl_activity_dots.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
-import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_page_width.dart';
 import '../../../widgets/rl_sheet.dart';
 import '../../devices/application/device_connection_controller.dart';
@@ -34,8 +34,9 @@ import '../application/session_recorder.dart';
 import '../application/session_type_controller.dart';
 import 'preflight_screen.dart';
 import 'widgets/ready_tile.dart';
+import 'widgets/road_map.dart';
 import 'widgets/session_type_toggle.dart';
-import 'widgets/timer_track_card.dart';
+import 'widgets/timer_track_hero.dart';
 
 /// Pick a track, check the hardware, drive.
 ///
@@ -66,69 +67,132 @@ class LapTimerScreen extends ConsumerWidget {
 
     // No Scaffold of its own: the shell's owns the drawer the header opens, and
     // a nested one would swallow the request.
-    return Column(
+    return Stack(
       children: <Widget>[
-        Expanded(
-          child: RlPageWidth(
-            // Not a scroll view: the title and chooser are fixtures and the
-            // page is built to fit. Only the body can scroll, and only when a
-            // very small screen leaves it no other choice.
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                0,
-                AppSpacing.page,
-                AppSpacing.lg,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TabHeader(
-                    title: context.strings.timerTitle,
-                    padding: const EdgeInsets.only(
-                      top: AppSpacing.md,
-                      bottom: AppSpacing.md,
-                    ),
-                  ),
-                  const SessionTypeToggle(),
-                  const SizedBox(height: AppSpacing.lg),
-                  // Only the body travels. The chooser holds still because it
-                  // is the thing being operated, and the footer holds still
-                  // because Start must not move under a gloved thumb.
-                  // A swipe left or right moves to the neighbouring discipline,
-                  // the same as pressing it on the chooser.
-                  Expanded(
-                    child: _DisciplineSwipe(
-                      onSwipe: (int direction) {
-                        final List<SessionType> types = SessionType.selectable;
-                        final int current = types.indexOf(sessionType);
-                        final int next = (current + direction).clamp(
-                          0,
-                          types.length - 1,
-                        );
-                        if (next == current) return;
-                        AppHaptics.selection();
-                        ref
-                            .read(sessionTypeProvider.notifier)
-                            .select(types[next]);
-                      },
-                      child: SingleChildScrollView(
-                        child: _DisciplineSwap(
-                          index: circuit ? 0 : 1,
-                          child: circuit
-                              ? const _CircuitBody(key: ValueKey<int>(0))
-                              : const _UntimedBody(key: ValueKey<int>(1)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        Positioned.fill(
+          child: AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : AppDurations.standard,
+            child: circuit ? const SizedBox.shrink() : const _FreeDriveMap(),
           ),
         ),
-        const _Footer(),
+        SafeArea(
+          bottom: false,
+          child: Column(
+            children: <Widget>[
+              Expanded(
+                child: RlPageWidth(
+                  // Not a scroll view: the title and chooser are fixtures and
+                  // the page is built to fit. Only the body can scroll, and
+                  // only when a very small screen leaves it no other choice.
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        TabHeader(
+                          title: context.strings.timerTitle,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.md,
+                          ),
+                        ),
+                        _Chooser(overMap: !circuit),
+                        // Only the body travels. The chooser holds still
+                        // because it is the thing being operated, and the
+                        // footer holds still because Start must not move under
+                        // a gloved thumb.
+                        // A swipe left or right moves to the neighbouring
+                        // discipline, the same as pressing it on the chooser.
+                        Expanded(
+                          child: _DisciplineSwipe(
+                            onSwipe: (int direction) {
+                              final List<SessionType> types =
+                                  SessionType.selectable;
+                              final int current = types.indexOf(sessionType);
+                              final int next = (current + direction).clamp(
+                                0,
+                                types.length - 1,
+                              );
+                              if (next == current) return;
+                              AppHaptics.selection();
+                              ref
+                                  .read(sessionTypeProvider.notifier)
+                                  .select(types[next]);
+                            },
+                            child: _DisciplineSwap(
+                              index: circuit ? 0 : 1,
+                              child: circuit
+                                  ? const _CircuitBody(key: ValueKey<int>(0))
+                                  // A free drive needs nothing chosen, so
+                                  // there is only the map behind.
+                                  : const SizedBox.expand(
+                                      key: ValueKey<int>(1),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const _Footer(),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// The discipline chooser, on a solid ground where there is a map to be read
+/// over.
+class _Chooser extends StatelessWidget {
+  const _Chooser({required this.overMap});
+
+  final bool overMap;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: overMap ? context.palette.surface : null,
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.pill)),
+      ),
+      child: const SessionTypeToggle(),
+    );
+  }
+}
+
+/// The roads around the driver, behind the whole free drive tab.
+class _FreeDriveMap extends ConsumerWidget {
+  const _FreeDriveMap();
+
+  /// Where the driver sits: the middle of what the tab leaves uncovered.
+  static const Alignment _focus = Alignment(0, -0.22);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The live fix once there is one. Before that, where the phone last was.
+    final GeoPoint? here =
+        ref.watch(
+          gpsPreviewProvider.select(
+            (AsyncValue<PositionFix> fix) => fix.valueOrNull?.position,
+          ),
+        ) ??
+        ref.watch(currentPositionProvider).valueOrNull;
+
+    return RoadMap(
+      position: here,
+      focus: _focus,
+      creditsInset: EdgeInsets.only(
+        left: AppSpacing.md,
+        right: AppSpacing.md,
+        bottom: _Footer.heightOf(context),
+      ),
     );
   }
 }
@@ -202,17 +266,48 @@ class _DisciplineSwapState extends State<_DisciplineSwap> {
 class _Footer extends ConsumerWidget {
   const _Footer();
 
+  static const double _gap = AppSpacing.md;
+
+  /// What it takes from the foot of the screen, tab bar included.
+  static double heightOf(BuildContext context) =>
+      ReadyTile.heightOf(context) +
+      _gap +
+      RlButton.height +
+      AppSpacing.lg +
+      MediaQuery.paddingOf(context).bottom;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final SessionType sessionType = ref.watch(sessionTypeProvider);
 
-    if (!sessionType.timesLaps) {
-      return const _UntimedStartFooter();
-    }
-
+    final bool overMap = !sessionType.timesLaps;
     final TimerTrack? track = ref.watch(timerTrackProvider).valueOrNull;
-    if (track == null) return const SizedBox.shrink();
-    return _StartFooter(timerTrack: track);
+    if (!overMap && track == null) return const SizedBox.shrink();
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          0,
+          AppSpacing.page,
+          AppSpacing.lg,
+        ),
+        child: RlPageWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              _ReadyRow(overMap: overMap),
+              const SizedBox(height: _gap),
+              if (overMap)
+                const _UntimedStart()
+              else
+                _CircuitStart(timerTrack: track!),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -228,7 +323,9 @@ class _CircuitBody extends ConsumerWidget {
       AsyncData<TimerTrack?>(value: final TimerTrack track?) => _TrackReady(
         timerTrack: track,
       ),
-      AsyncData<TimerTrack?>() => const _NoTrack(),
+      AsyncData<TimerTrack?>() => const SingleChildScrollView(
+        child: _NoTrack(),
+      ),
       _ => const _Settling(),
     };
   }
@@ -298,12 +395,14 @@ class _TrackReady extends ConsumerWidget {
 
   final TimerTrack timerTrack;
 
+  static const double _roomyHeight = 320;
+  static const double _tightOutline = 130;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final SelectedTrack track = timerTrack.track;
     final NearbyTrack? nearby = ref.watch(trackSwitchSuggestionProvider);
-    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
 
     // Warms the all-time reference lap while the driver is still looking at
     // this screen, so it's already cached by the time Start is pressed.
@@ -313,59 +412,45 @@ class _TrackReady extends ConsumerWidget {
       ..watch(personalBestReferenceProvider(track.config.id))
       ..watch(personalBestDrivenLapProvider(track.config.id));
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        RlSectionHeader(
-          label: strings.timerTrackSection,
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        ),
-        TimerTrackCard(timerTrack: timerTrack),
-        if (nearby != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          TrackSwitchNudge(nearby: nearby),
-        ],
-        const SizedBox(height: AppSpacing.lg),
-        RlSectionHeader(label: strings.timerReadySection),
-        _ReadyRow(readiness: readiness),
-        if (!track.canTimeLaps) ...<Widget>[
-          const SizedBox(height: AppSpacing.xl),
-          _InlineExplainer(
-            title: strings.lapTimerNoStartLineTitle,
-            body: strings.lapTimerNoStartLineBody,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// A session with no laps in it: free drive, hill climb or drag.
-///
-/// The same page furniture as [_TrackReady] minus everything that only a
-/// circuit has — no track card, no nearby-track nudge, no start-line warning,
-/// and no way to reach a state where the button is dead because a layout has
-/// no line. What is left is what these disciplines actually depend on: a
-/// receiver that is answering, and somewhere to put the drive afterwards.
-class _UntimedBody extends ConsumerWidget {
-  const _UntimedBody({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        // No top padding: the gap under the chooser is already set by the
-        // page, the same as the circuit body's first header.
-        RlSectionHeader(
-          label: strings.timerReadySection,
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        ),
-        _ReadyRow(readiness: readiness),
-      ],
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        // Room for the outline to take what the words leave. Short of that it
+        // gets a fixed height and the page scrolls.
+        final bool roomy =
+            constraints.maxHeight >=
+            MediaQuery.textScalerOf(context).scale(_roomyHeight);
+        final Widget column = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const SizedBox(height: AppSpacing.md),
+            if (nearby != null) ...<Widget>[
+              TrackSwitchNudge(nearby: nearby),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (roomy)
+              Expanded(
+                child: TimerTrackHero(
+                  timerTrack: timerTrack,
+                  outlineHeight: null,
+                ),
+              )
+            else
+              TimerTrackHero(
+                timerTrack: timerTrack,
+                outlineHeight: _tightOutline,
+              ),
+            if (!track.canTimeLaps) ...<Widget>[
+              const SizedBox(height: AppSpacing.lg),
+              _InlineExplainer(
+                title: strings.lapTimerNoStartLineTitle,
+                body: strings.lapTimerNoStartLineBody,
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+          ],
+        );
+        return roomy ? column : SingleChildScrollView(child: column);
+      },
     );
   }
 }
@@ -374,10 +459,10 @@ class _UntimedBody extends ConsumerWidget {
 ///
 /// No distance check: there is no circuit to be far from. A free drive is
 /// meant to begin wherever the driver happens to be, so the one question
-/// [_StartFooter] asks that this one does not is the one that would have no
+/// [_CircuitStart] asks that this one does not is the one that would have no
 /// answer.
-class _UntimedStartFooter extends ConsumerWidget {
-  const _UntimedStartFooter();
+class _UntimedStart extends ConsumerWidget {
+  const _UntimedStart();
 
   Future<void> _start(BuildContext context, WidgetRef ref) async {
     final LapTimerSetup? setup = ref.read(untimedSetupProvider);
@@ -388,7 +473,10 @@ class _UntimedStartFooter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return _StartBar(onPressed: () => _start(context, ref));
+    return RlButton(
+      label: context.strings.lapTimerStart,
+      onPressed: () => _start(context, ref),
+    );
   }
 }
 
@@ -409,9 +497,9 @@ Future<void> _openSlot(BuildContext context, ReadySlot slot) async {
 
 /// The two things a session records from, side by side.
 class _ReadyRow extends ConsumerWidget {
-  const _ReadyRow({required this.readiness});
+  const _ReadyRow({required this.overMap});
 
-  final SessionReadiness readiness;
+  final bool overMap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -421,24 +509,29 @@ class _ReadyRow extends ConsumerWidget {
     // itself.
     ref.watch(deviceConnectionControllerProvider);
 
-    return RlGroup(
+    final SessionReadiness readiness = ref.watch(sessionReadinessProvider);
+
+    return Row(
       children: <Widget>[
-        ReadyTile(
-          slot: readiness.gps,
-          onTap: () => _openSlot(context, readiness.gps),
-        ),
-        ReadyTile(
-          slot: readiness.vehicle,
-          onTap: () => _openSlot(context, readiness.vehicle),
-        ),
+        for (final ReadySlot slot in readiness.slots) ...<Widget>[
+          if (slot != readiness.slots.first)
+            const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: ReadyTile(
+              slot: slot,
+              overMap: overMap,
+              onTap: () => _openSlot(context, slot),
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
 /// The one thing this screen exists to do, always in the same place.
-class _StartFooter extends ConsumerWidget {
-  const _StartFooter({required this.timerTrack});
+class _CircuitStart extends ConsumerWidget {
+  const _CircuitStart({required this.timerTrack});
 
   final TimerTrack timerTrack;
 
@@ -498,46 +591,11 @@ class _StartFooter extends ConsumerWidget {
     // Grey rather than gone: a screen with no visible action reads as broken.
     // Hardware never greys it out. The getting-ready screen it opens waits for
     // GPS and the adapter, and is where a missing one is dealt with.
-    return _StartBar(
+    return RlButton(
+      label: context.strings.lapTimerStart,
       onPressed: timerTrack.track.canTimeLaps
           ? () => _start(context, ref)
           : null,
-    );
-  }
-}
-
-/// The one action, pinned below whichever body is on screen.
-///
-/// Shared so both disciplines' footers put Start in the same place at the same
-/// size — the button a driver reaches for in a helmet should not move because
-/// they picked a different thing to drive.
-class _StartBar extends StatelessWidget {
-  const _StartBar({required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
-    final AppPalette palette = context.palette;
-
-    return Container(
-      color: palette.canvas,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          // A touch more room above the tab bar than the page's own margin.
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.sm,
-            AppSpacing.page,
-            AppSpacing.lg,
-          ),
-          child: RlPageWidth(
-            child: RlButton(label: strings.lapTimerStart, onPressed: onPressed),
-          ),
-        ),
-      ),
     );
   }
 }

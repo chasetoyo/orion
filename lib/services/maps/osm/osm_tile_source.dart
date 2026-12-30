@@ -41,6 +41,9 @@ class OsmTileSource implements MapTileSource {
   bool get isImagery => false;
 
   @override
+  bool get dimAtNight => true;
+
+  @override
   ImageProvider tile(MapTile tile) => NetworkImage(
     '$_host/${tile.zoom}/${tile.x}/${tile.y}.png',
     headers: _headers,

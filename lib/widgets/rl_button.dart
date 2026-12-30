@@ -46,6 +46,9 @@ class RlButton extends StatelessWidget {
     super.key,
   });
 
+  /// A regular button spanning the page.
+  static const double height = 54;
+
   final String label;
 
   /// Null disables the button.
@@ -68,7 +71,7 @@ class RlButton extends StatelessWidget {
     final bool compact = size == RlButtonSize.compact;
     // A free-standing button (an empty state's way forward) sits a touch
     // shorter than one spanning the page, so it doesn't read as a slab.
-    final double height = compact ? 44 : (expand ? 54 : 52);
+    final double height = compact ? 44 : (expand ? RlButton.height : 52);
     final Color foreground = _foreground(palette);
 
     return RlPressable(
