@@ -102,13 +102,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     );
 
     return AuthLayout(
+      isBusy: formState.isSubmitting,
       title: strings.authSignUpTitle,
       subtitle: strings.authSignUpSubtitle,
       onBack: Navigator.of(context).pop,
       footer: AuthSwitchPrompt(
         prompt: strings.authHasAccountPrompt,
         actionLabel: strings.authSignInAction,
-        onTap: Navigator.of(context).pop,
+        onTap: formState.isSubmitting ? null : Navigator.of(context).pop,
       ),
       children: <Widget>[
         if (formState.failure != null) ...<Widget>[

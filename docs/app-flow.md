@@ -198,10 +198,16 @@ request, it signs out and the gate returns to the auth flow.
 | A user is present but the provider returns no token | **Yes** |
 | A replay with a freshly refreshed token still returns 401 | **Yes** |
 | `/users/me` answers with an error status at launch or sign-in (`accountCheckProvider`) | **Yes** |
-| `/users/me` gets no answer | No — the app opens offline |
+| `/users/me` gets no answer within `AppConfig.longestWait` (10 s) | No — the app opens offline |
 | Token fetch fails with `NetworkFailure` | No — being offline is not a reason |
 | Token fetch fails with `TimeoutFailure` | No — same |
 | No token and nobody signed in | No — that's just an anonymous request |
+
+A request whose token could not be fetched is never sent. Without one it would
+earn a 401, and the launch check would read that as a rejected account.
+
+`FirebaseAuthService` gives every call `AppConfig.longestWait` too: the SDK's own
+wait is up to a minute, and it cannot be configured.
 
 Being offline must not log anyone out: the token is very likely still valid and
 the next attempt will succeed. Everything else means the session cannot be

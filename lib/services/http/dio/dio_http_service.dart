@@ -248,6 +248,8 @@ class DioHttpService implements HttpService {
     DioException error,
     StackTrace stackTrace,
   ) {
+    // `AuthInterceptor` fails a request whose token couldn't be fetched.
+    if (error.error case final AppFailure failure) return failure;
     return switch (error.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||

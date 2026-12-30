@@ -34,7 +34,7 @@ void main() {
       final AuthService auth = FakeAuthService(initialUser: _user);
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), 'token-uid-1');
+      expect((await adapter.token()).valueOrNull, 'token-uid-1');
       expect(auth.currentUser, isNotNull);
     });
 
@@ -45,7 +45,7 @@ void main() {
       );
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), isNull);
+      expect(await adapter.token(), isA<Ok<String?>>());
       expect(auth.calls, contains('signOut'));
       expect(auth.currentUser, isNull);
     });
@@ -56,7 +56,7 @@ void main() {
       );
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), isNull);
+      expect(await adapter.token(), isA<Ok<String?>>());
       expect(auth.calls, contains('signOut'));
     });
 
@@ -69,7 +69,7 @@ void main() {
         );
         final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-        expect(await adapter.token(), isNull);
+        expect((await adapter.token()).failureOrNull, isA<NetworkFailure>());
         expect(auth.calls, isNot(contains('signOut')));
         expect(auth.currentUser, isNotNull);
       },
@@ -82,7 +82,10 @@ void main() {
       );
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(forceRefresh: true), isNull);
+      expect(
+        (await adapter.token(forceRefresh: true)).failureOrNull,
+        isA<NetworkFailure>(),
+      );
       expect(auth.calls, isNot(contains('signOut')));
       expect(auth.currentUser, isNotNull);
     });
@@ -94,7 +97,7 @@ void main() {
       );
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      await adapter.token();
+      expect((await adapter.token()).failureOrNull, isA<TimeoutFailure>());
 
       expect(auth.calls, isNot(contains('signOut')));
     });
@@ -103,7 +106,7 @@ void main() {
       final _TokenFailingAuthService auth = _TokenFailingAuthService();
       final AuthTokenProviderAdapter adapter = AuthTokenProviderAdapter(auth);
 
-      expect(await adapter.token(), isNull);
+      expect(await adapter.token(), isA<Ok<String?>>());
       expect(auth.calls, isNot(contains('signOut')));
     });
 

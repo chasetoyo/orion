@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
+import 'package:orion/core/result/result.dart';
 import 'package:orion/features/auth/application/account_check.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
@@ -14,6 +17,14 @@ const AuthUser _user = AuthUser(
   email: 'driver@example.com',
   isEmailVerified: true,
 );
+
+class _SilentTokenAuthService extends FakeAuthService {
+  _SilentTokenAuthService() : super(initialUser: _user);
+
+  @override
+  Future<Result<String?>> idToken({bool forceRefresh = false}) =>
+      Completer<Result<String?>>().future;
+}
 
 /// Runs the check against [answer] and reports whether the account was let in
 /// and whether it is still signed in.
@@ -42,6 +53,24 @@ void main() {
   test('no answer keeps the account signed in', () async {
     expect(await _check(const NetworkFailure()), (true, true));
     expect(await _check(const TimeoutFailure()), (true, true));
+  });
+
+  testWidgets('a server that never answers holds the app up for 10 seconds', (
+    WidgetTester tester,
+  ) async {
+    final FakeAuthService auth = _SilentTokenAuthService();
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[authServiceProvider.overrideWithValue(auth)],
+    );
+    addTearDown(container.dispose);
+    container.listen<AsyncValue<bool>>(accountCheckProvider, (_, _) {});
+
+    await tester.pump(const Duration(seconds: 9));
+    expect(container.read(accountCheckProvider).isLoading, isTrue);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(accountCheckProvider).valueOrNull, isTrue);
+    expect(auth.currentUser, isNotNull);
   });
 
   test('an error response signs out', () async {

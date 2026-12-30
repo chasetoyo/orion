@@ -31,6 +31,7 @@ class AuthLayout extends StatelessWidget {
     this.emphasis,
     this.footer,
     this.onBack,
+    this.isBusy = false,
     super.key,
   });
 
@@ -47,67 +48,79 @@ class AuthLayout extends StatelessWidget {
   /// Shows a back affordance when non-null.
   final VoidCallback? onBack;
 
+  /// Holds the driver here while an answer is on its way: nothing takes a tap,
+  /// and the system's back does nothing.
+  final bool isBusy;
+
   @override
   Widget build(BuildContext context) {
-    return RlScaffold(
-      body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      height: RlIconButton.extent,
-                      child: onBack == null ? null : _BackButton(onBack!),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.xl,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          const SizedBox(height: AppSpacing.sm),
-                          const Center(
-                            child: RlEntrance(child: RlLogoMark(size: 56)),
+    return PopScope<void>(
+      canPop: !isBusy,
+      child: AbsorbPointer(
+        absorbing: isBusy,
+        child: RlScaffold(
+          body: SafeArea(
+            child: Column(
+              children: <Widget>[
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        const SizedBox(height: AppSpacing.sm),
+                        SizedBox(
+                          height: RlIconButton.extent,
+                          child: onBack == null
+                              ? null
+                              : _BackButton(isBusy ? null : onBack),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xl,
                           ),
-                          const SizedBox(height: AppSpacing.page),
-                          _Title(title),
-                          const SizedBox(height: AppSpacing.sm),
-                          _Subtitle(subtitle, emphasis: emphasis),
-                          const SizedBox(height: AppSpacing.xxl),
-                          // One group, so a password manager sees the email and
-                          // password as one login. Leaving the form saves nothing:
-                          // `AuthGate` asks for the save once the login has worked.
-                          AutofillGroup(
-                            onDisposeAction: AutofillContextAction.cancel,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: children,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              const SizedBox(height: AppSpacing.sm),
+                              const Center(
+                                child: RlEntrance(child: RlLogoMark(size: 56)),
+                              ),
+                              const SizedBox(height: AppSpacing.page),
+                              _Title(title),
+                              const SizedBox(height: AppSpacing.sm),
+                              _Subtitle(subtitle, emphasis: emphasis),
+                              const SizedBox(height: AppSpacing.xxl),
+                              // One group, so a password manager sees the email and
+                              // password as one login. Leaving the form saves nothing:
+                              // `AuthGate` asks for the save once the login has worked.
+                              AutofillGroup(
+                                onDisposeAction: AutofillContextAction.cancel,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: children,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xl),
+                            ],
                           ),
-                          const SizedBox(height: AppSpacing.xl),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+                if (footer != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      0,
+                      AppSpacing.xl,
+                      AppSpacing.lg,
+                    ),
+                    child: footer,
+                  ),
+              ],
             ),
-            if (footer != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  0,
-                  AppSpacing.xl,
-                  AppSpacing.lg,
-                ),
-                child: footer,
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -135,7 +148,7 @@ void revealFieldError(GlobalKey field) {
 class _BackButton extends StatelessWidget {
   const _BackButton(this.onPressed);
 
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +228,9 @@ class AuthSwitchPrompt extends StatelessWidget {
 
   final String prompt;
   final String actionLabel;
-  final VoidCallback onTap;
+
+  /// Null disables the link.
+  final VoidCallback? onTap;
   final WrapAlignment alignment;
 
   @override

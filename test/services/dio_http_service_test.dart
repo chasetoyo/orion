@@ -46,18 +46,22 @@ class _ScriptedAdapter implements HttpClientAdapter {
 }
 
 class _StubTokenProvider implements AuthTokenProvider {
-  _StubTokenProvider(this.tokens);
+  _StubTokenProvider(this.tokens, {this.offline});
 
   /// Returned in order; running out means "no token available".
   final List<String?> tokens;
+
+  /// Returned once [tokens] runs out, when set.
+  final AppFailure? offline;
 
   final List<bool> refreshRequests = <bool>[];
   bool authenticationLost = false;
 
   @override
-  Future<String?> token({bool forceRefresh = false}) async {
+  Future<Result<String?>> token({bool forceRefresh = false}) async {
     refreshRequests.add(forceRefresh);
-    return tokens.isEmpty ? null : tokens.removeAt(0);
+    if (tokens.isEmpty && offline != null) return Err<String?>(offline!);
+    return Ok<String?>(tokens.isEmpty ? null : tokens.removeAt(0));
   }
 
   @override
@@ -309,6 +313,38 @@ void main() {
       expect(result.failureOrNull, isA<UnauthorizedFailure>());
       expect(tokens.refreshRequests, <bool>[false, true]);
       expect(tokens.authenticationLost, isFalse);
+    });
+
+    test('sends nothing when the token could not be fetched', () async {
+      final _ScriptedAdapter adapter = _ScriptedAdapter(<ResponseBody>[]);
+      final DioHttpService http = _service(
+        adapter,
+        _StubTokenProvider(<String?>[], offline: const TimeoutFailure()),
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/users/me',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<TimeoutFailure>());
+      expect(adapter.received, isEmpty);
+    });
+
+    test('going offline during the 401 retry is not a rejection', () async {
+      final DioHttpService http = _service(
+        _ScriptedAdapter(<ResponseBody>[
+          _json(<String, Object?>{'error': 'expired'}, 401),
+        ]),
+        _StubTokenProvider(<String?>['stale'], offline: const NetworkFailure()),
+      );
+
+      final Result<void> result = await http.get<void>(
+        '/api/v1/users/me',
+        decode: Decode.nothing,
+      );
+
+      expect(result.failureOrNull, isA<NetworkFailure>());
     });
 
     test('maps 404 to NotFoundFailure', () async {

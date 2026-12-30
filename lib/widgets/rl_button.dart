@@ -76,6 +76,8 @@ class RlButton extends StatelessWidget {
       // A button is a commitment, not a browse — it gets the heavier tick.
       feedback: RlPressFeedback.action,
       semanticLabel: label,
+      // Working, not unavailable.
+      dimWhenDisabled: !isBusy,
       child: AnimatedContainer(
         duration: AppDurations.quick,
         curve: AppCurves.standard,
@@ -105,6 +107,9 @@ class RlButton extends StatelessWidget {
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       color: foreground,
+                      // The theme's track is close to [foreground] on a filled
+                      // button, which reads as a ring standing still.
+                      backgroundColor: foreground.withValues(alpha: 0.25),
                     ),
                   )
                 : Row(

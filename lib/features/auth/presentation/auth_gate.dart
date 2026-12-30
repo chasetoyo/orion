@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
+import '../../../widgets/rl_scaffold.dart';
 import '../../shell/presentation/home_shell.dart';
 import '../application/account_check.dart';
 import '../application/just_verified_controller.dart';
@@ -86,10 +87,19 @@ class AuthGate extends ConsumerWidget {
           ),
           // The shell starts syncing as soon as it builds, so it waits.
           _ when ref.watch(accountCheckProvider).valueOrNull != true =>
-            const SizedBox.expand(key: ValueKey<String>('loading')),
+            // At launch the splash covers this; after signing in nothing does.
+            const _Checking(key: ValueKey<String>('checking')),
           _ => const HomeShell(key: ValueKey<String>('home')),
         },
       ),
     );
   }
+}
+
+class _Checking extends StatelessWidget {
+  const _Checking({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const RlScaffold(body: Center(child: CircularProgressIndicator()));
 }

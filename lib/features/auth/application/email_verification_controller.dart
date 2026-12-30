@@ -145,7 +145,9 @@ class EmailVerificationController
     }
 
     final Result<AuthUser?> result = await _auth.refreshUser();
-    if (_disposed) return;
+    // A poll that was already waiting when the button was pressed has no say in
+    // that press: its answer would stop the spinner early.
+    if (_disposed || (!userInitiated && state.isChecking)) return;
 
     // On success there is nothing to do with the value: refreshUser emitted on
     // the auth stream, and the gate is watching it. Only the "still not

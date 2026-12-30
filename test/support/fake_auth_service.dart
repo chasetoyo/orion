@@ -34,6 +34,9 @@ class FakeAuthService implements AuthService {
   /// Holds a password reset open until completed, when set.
   Completer<void>? resetGate;
 
+  /// Holds sign-in and sign-up open until completed, when set.
+  Completer<void>? authGate;
+
   /// Records what was asked of the service, for assertions.
   final List<String> calls = <String>[];
 
@@ -52,6 +55,7 @@ class FakeAuthService implements AuthService {
     required String password,
   }) async {
     calls.add('signIn:$email');
+    await authGate?.future;
     return _authenticate(email);
   }
 
@@ -61,6 +65,7 @@ class FakeAuthService implements AuthService {
     required String password,
   }) async {
     calls.add('signUp:$email');
+    await authGate?.future;
     return _authenticate(email);
   }
 

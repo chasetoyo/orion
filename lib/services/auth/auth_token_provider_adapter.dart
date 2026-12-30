@@ -21,15 +21,21 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
   final Future<void> Function()? _onLost;
 
   @override
-  Future<String?> token({bool forceRefresh = false}) async {
+  Future<Result<String?>> token({bool forceRefresh = false}) async {
     final Result<String?> result = await _authService.idToken(
       forceRefresh: forceRefresh,
     );
 
     switch (result) {
       case Err<String?>(:final AppFailure failure):
-        if (_isUnrecoverable(failure)) await onAuthenticationLost();
-        return null;
+        if (!_isUnrecoverable(failure)) {
+          // Neutral, so callers see an ordinary lost connection.
+          return Err<String?>(
+            failure is AuthFailure ? NetworkFailure(cause: failure) : failure,
+          );
+        }
+        await onAuthenticationLost();
+        return const Ok<String?>(null);
 
       case Ok<String?>(:final String? value):
         // Null with nobody signed in is normal — an anonymous request. Null
@@ -37,7 +43,7 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
         if (value == null && _authService.currentUser != null) {
           await onAuthenticationLost();
         }
-        return value;
+        return result;
     }
   }
 
