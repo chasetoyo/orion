@@ -105,6 +105,11 @@ enum RlGlyphs {
     _PathPart('M20 4l-9 9'),
     _PathPart('M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5'),
   ]),
+  fileDown(<_Part>[
+    _PathPart('M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z'),
+    _PathPart('M12 10v7'),
+    _PathPart('M9 14l3 3 3-3'),
+  ]),
   refresh(<_Part>[
     _PathPart('M20 11a8 8 0 10-2.3 5.7'),
     _PathPart('M20 4v7h-7'),

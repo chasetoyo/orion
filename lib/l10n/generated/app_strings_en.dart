@@ -2415,10 +2415,10 @@ class AppStringsEn extends AppStrings {
   String get summaryMoreOptions => 'More options';
 
   @override
-  String get summaryExport => 'Export data';
+  String get summaryExport => 'Export';
 
   @override
-  String get summaryDelete => 'Delete session';
+  String get summaryDelete => 'Delete';
 
   @override
   String get scoreBandExcellent => 'Excellent';
