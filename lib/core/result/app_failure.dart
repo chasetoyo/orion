@@ -67,6 +67,15 @@ class TimeoutFailure extends ConnectionFailure {
   const TimeoutFailure({super.cause, super.stackTrace});
 }
 
+/// The request was never sent, because the provider could not hand over a token
+/// for a reason that may pass: a rate limit, or a fault of its own.
+///
+/// Apart from [UnknownFailure], which a request that did reach the server can
+/// end in too.
+class TokenUnavailableFailure extends UnexplainedFailure {
+  const TokenUnavailableFailure({super.cause, super.stackTrace});
+}
+
 /// 401 — the caller's token is missing, expired or rejected.
 class UnauthorizedFailure extends UnexplainedFailure {
   const UnauthorizedFailure({super.cause, super.stackTrace});

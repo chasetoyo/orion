@@ -63,8 +63,8 @@ class AuthTokenProviderAdapter implements AuthTokenProvider {
     AuthFailure(reason: AuthFailureReason.network) => NetworkFailure(
       cause: failure,
     ),
-    AuthFailure() => UnknownFailure(cause: failure),
-    _ => failure,
+    NetworkFailure() || TimeoutFailure() => failure,
+    _ => TokenUnavailableFailure(cause: failure),
   };
 
   /// Only an answer that the account or session is no longer valid ends it.

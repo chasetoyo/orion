@@ -25,6 +25,7 @@ void main() {
       const UnauthorizedFailure(),
       const ForbiddenFailure(),
       const NotFoundFailure(),
+      const TokenUnavailableFailure(),
       for (final int status in const <int>[200, 400, 429, 500, 503])
         ServerFailure(statusCode: status),
       AppFailure.of(StateError('anything else')),

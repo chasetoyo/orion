@@ -84,7 +84,7 @@ void main() {
         AuthFailure(AuthFailureReason.unknown),
         UnknownFailure(),
       ]) {
-        expect(await tokenFailure(failure), isA<UnknownFailure>());
+        expect(await tokenFailure(failure), isA<TokenUnavailableFailure>());
       }
     });
 

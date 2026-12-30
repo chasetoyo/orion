@@ -599,9 +599,7 @@ class DevicesController extends Notifier<DevicesState> {
   /// The same distinction `AuthTokenProviderAdapter` draws before it signs
   /// anyone out, and for the same reason: being offline is not an answer.
   static bool _isOffline(AppFailure failure) =>
-      failure is ConnectionFailure ||
-      // Nothing was sent: the sign-in token couldn't be fetched.
-      failure is UnknownFailure;
+      failure is ConnectionFailure || failure is TokenUnavailableFailure;
 
   /// Whether a queued change that met [failure] is worth sending again.
   ///
