@@ -19,13 +19,22 @@ import '../support/scripted_http_service.dart';
 import '../support/track_fixtures.dart';
 
 /// One page of `GET /api/v1/tracks`.
-Map<String, Object?> _page(List<ApiTrackWithConfigs> tracks) {
+Map<String, Object?> _page(List<ApiTrackWithConfigs> tracks, {int? count}) {
   return <String, Object?>{
+    'catalog_count': ?count,
     'tracks': <Map<String, Object?>>[
       for (final ApiTrackWithConfigs t in tracks) _encode(t),
     ],
     'limit': TracksApi.pageSize,
     'offset': 0,
+  };
+}
+
+/// `GET /api/v1/tracks/ids`.
+Map<String, Object?> _ids(List<ApiTrackWithConfigs> tracks) {
+  return <String, Object?>{
+    'ids': <String>[for (final ApiTrackWithConfigs t in tracks) t.track.id],
+    'count': tracks.length,
   };
 }
 
@@ -165,27 +174,137 @@ void main() {
     expect(await store.count(), 2);
   });
 
-  test('rebuilds from scratch once the full-sync interval lapses', () async {
-    await store.upsertTracks(<ApiTrackWithConfigs>[summitPoint(), kartTrack()]);
+  test('a phone that has synced never rebuilds, however long ago', () async {
+    await store.upsertTracks(<ApiTrackWithConfigs>[
+      summitPoint(updatedAt: DateTime.utc(2026, 5, 20)),
+    ]);
     prefs.setString(
       'tracks.noKartOnly.lastFullSyncAt',
-      DateTime.utc(2026, 7).toIso8601String(),
+      DateTime.utc(2025).toIso8601String(),
     );
-
     final ScriptedHttpService http = ScriptedHttpService(<Object?>[
-      _page(<ApiTrackWithConfigs>[barber()]),
+      _page(<ApiTrackWithConfigs>[]),
     ]);
-    final ProviderContainer container = containerFor(http);
 
-    // Three weeks later — past the weekly rebuild that exists because the API
-    // never reports deletions.
-    await container
+    await containerFor(http)
         .read(trackSyncControllerProvider.notifier)
         .sync(now: DateTime.utc(2026, 7, 24));
 
-    expect(http.queries.single.containsKey('updated_after'), isFalse);
-    // The tracks that vanished upstream are gone locally too.
-    expect(await store.count(), 1);
+    expect(http.queries.single.containsKey('updated_after'), isTrue);
+  });
+
+  group('when the count differs', () {
+    setUp(() async {
+      await store.upsertTracks(<ApiTrackWithConfigs>[
+        summitPoint(updatedAt: DateTime.utc(2026, 5, 20)),
+        barber(),
+      ]);
+      await prefs.setString(
+        'tracks.noKartOnly.lastFullSyncAt',
+        DateTime.utc(2026, 7, 20).toIso8601String(),
+      );
+    });
+
+    Future<ScriptedHttpService> syncWith(List<Object?> script) async {
+      final ScriptedHttpService http = ScriptedHttpService(script);
+      final ProviderContainer container = containerFor(http);
+      await container.read(trackSyncControllerProvider.notifier).sync();
+      expect(container.read(trackSyncControllerProvider).failure, isNull);
+      expect(http.script, isEmpty);
+      return http;
+    }
+
+    test('a removed track goes, by way of the ids alone', () async {
+      final ScriptedHttpService http = await syncWith(<Object?>[
+        _page(<ApiTrackWithConfigs>[], count: 1),
+        _ids(<ApiTrackWithConfigs>[barber()]),
+      ]);
+
+      expect(http.paths, <String>['/api/v1/tracks', '/api/v1/tracks/ids']);
+      expect(http.queries.first.containsKey('updated_after'), isTrue);
+      expect(http.queries.last['exclude_kart_only'], isTrue);
+      expect(await store.trackIds(), <String>{barber().track.id});
+    });
+
+    test('the diff is counted before the comparison', () async {
+      final ScriptedHttpService http = await syncWith(<Object?>[
+        _page(<ApiTrackWithConfigs>[distinctTrack(index: 1)], count: 3),
+      ]);
+
+      expect(http.paths, hasLength(1));
+      expect(await store.count(), 3);
+    });
+
+    test('one removed and one missed in the same sync both settle', () async {
+      final ApiTrackWithConfigs missed = distinctTrack(index: 1);
+      final ApiTrackWithConfigs alsoMissed = distinctTrack(index: 2);
+      final ScriptedHttpService http = await syncWith(<Object?>[
+        _page(<ApiTrackWithConfigs>[], count: 3),
+        _ids(<ApiTrackWithConfigs>[barber(), missed, alsoMissed]),
+        _encode(missed),
+        _encode(alsoMissed),
+      ]);
+
+      expect(http.paths, hasLength(4));
+      expect(await store.trackIds(), <String>{
+        barber().track.id,
+        missed.track.id,
+        alsoMissed.track.id,
+      });
+    });
+
+    test('a missing track that will not load is asked for once', () async {
+      final ApiTrackWithConfigs missed = distinctTrack(index: 1);
+      final ScriptedHttpService http = await syncWith(<Object?>[
+        _page(<ApiTrackWithConfigs>[], count: 3),
+        _ids(<ApiTrackWithConfigs>[summitPoint(), barber(), missed]),
+        const ServerFailure(statusCode: 500),
+      ]);
+
+      expect(http.paths, hasLength(3));
+      expect(await store.count(), 2);
+    });
+
+    test('a failed id list deletes nothing', () async {
+      await syncWith(<Object?>[
+        _page(<ApiTrackWithConfigs>[], count: 1),
+        const NetworkFailure(),
+      ]);
+
+      expect(await store.count(), 2);
+    });
+
+    test('a server that sends no count is not asked for ids', () async {
+      final ScriptedHttpService http = await syncWith(<Object?>[
+        _page(<ApiTrackWithConfigs>[]),
+      ]);
+
+      expect(http.paths, hasLength(1));
+      expect(await store.count(), 2);
+    });
+
+    test('a sign-out during the id request deletes nothing', () async {
+      final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+        _page(<ApiTrackWithConfigs>[], count: 1),
+        _ids(<ApiTrackWithConfigs>[barber()]),
+      ])..gate = Completer<void>();
+      final ProviderContainer container = containerFor(http);
+      final Future<void> syncing = container
+          .read(trackSyncControllerProvider.notifier)
+          .sync();
+      await pumpEventQueue();
+      final Completer<void> idsGate = Completer<void>();
+      final Completer<void> pageGate = http.gate!;
+      http.gate = idsGate;
+      pageGate.complete();
+      await pumpEventQueue();
+      container.invalidate(trackSyncControllerProvider);
+      idsGate.complete();
+      await syncing;
+
+      expect(http.script, isEmpty);
+      expect(await store.count(), 2);
+    });
   });
 
   test('every sync asks for the catalog without kart-only tracks', () async {

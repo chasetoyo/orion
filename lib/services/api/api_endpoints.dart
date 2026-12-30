@@ -25,6 +25,7 @@ abstract final class ApiEndpoints {
 
   // Tracks.
   static const String tracks = '$_v1/tracks';
+  static const String trackIds = '$_v1/tracks/ids';
 
   static String track(String trackId) => '$_v1/tracks/$trackId';
 

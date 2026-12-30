@@ -7,6 +7,7 @@ import '../http/http_service.dart';
 import 'api_endpoints.dart';
 import 'api_timeouts.dart';
 import 'models/api_track.dart';
+import 'models/json.dart';
 import 'models/track_requests.dart';
 
 /// Typed access to the track catalog.
@@ -28,12 +29,12 @@ class TracksApi {
   /// Always asks for the catalog without its kart-only tracks: Orion is for
   /// cars. `track_type=car` is not the same question, because it also drops
   /// every track with no primary type, which is every one a driver drew.
-  Future<Result<List<ApiTrackWithConfigs>>> listTracks({
+  Future<Result<ApiTrackPage>> listTracks({
     DateTime? updatedAfter,
     int limit = pageSize,
     int offset = 0,
   }) {
-    return _http.get<List<ApiTrackWithConfigs>>(
+    return _http.get<ApiTrackPage>(
       ApiEndpoints.tracks,
       query: <String, Object?>{
         'limit': limit,
@@ -44,10 +45,31 @@ class TracksApi {
       // A hundred tracks with every configuration embedded, and a first sync
       // that walks the whole catalog. See [ApiTimeouts.bulk].
       timeout: ApiTimeouts.bulk,
-      decode: Decode.listAt<ApiTrackWithConfigs>(
-        'tracks',
-        ApiTrackWithConfigs.fromJson,
-      ),
+      decode: Decode.object<ApiTrackPage>(ApiTrackPage.fromJson),
+    );
+  }
+
+  /// `GET /api/v1/tracks/ids` — the id of every track [listTracks] would walk
+  /// to, whatever has changed. Sends the same filter, or the two would differ
+  /// by the tracks it leaves out.
+  ///
+  /// Tracks are deleted on the strength of this list, so one that is empty or
+  /// shorter than it claims is an [Err].
+  Future<Result<Set<String>>> trackIds() {
+    return _http.get<Set<String>>(
+      ApiEndpoints.trackIds,
+      query: const <String, Object?>{'exclude_kart_only': true},
+      timeout: ApiTimeouts.bulk,
+      decode: Decode.object<Set<String>>((Map<String, Object?> json) {
+        final Object? raw = json['ids'];
+        final Set<String> ids = <String>{
+          if (raw is List<Object?>) ...raw.whereType<String>(),
+        };
+        if (ids.isEmpty || ids.length != json.integerOrNull('count')) {
+          throw const FormatException('Incomplete track id list');
+        }
+        return ids;
+      }),
     );
   }
 

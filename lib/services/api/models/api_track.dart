@@ -251,3 +251,31 @@ class ApiTrackWithConfigs {
     return configs.first;
   }
 }
+
+/// `model.TrackListResponse` — one page of the catalog.
+@immutable
+class ApiTrackPage {
+  const ApiTrackPage({required this.tracks, this.catalogCount});
+
+  factory ApiTrackPage.fromJson(Map<String, Object?> json) {
+    final Object? raw = json['tracks'];
+    return ApiTrackPage(
+      tracks: <ApiTrackWithConfigs>[
+        if (raw is List<Object?>)
+          for (final Object? entry in raw)
+            if (entry is Map<Object?, Object?>)
+              ApiTrackWithConfigs.fromJson(<String, Object?>{
+                for (final MapEntry<Object?, Object?> e in entry.entries)
+                  '${e.key}': e.value,
+              }),
+      ],
+      catalogCount: json.integerOrNull('catalog_count'),
+    );
+  }
+
+  final List<ApiTrackWithConfigs> tracks;
+
+  /// How many tracks the whole catalog holds, not just this page or this diff.
+  /// Null from a Perseus that does not count them yet.
+  final int? catalogCount;
+}

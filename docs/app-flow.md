@@ -543,18 +543,27 @@ endpoints are authenticated, and at bootstrap there is no token yet.
 
 | Condition | Action |
 |---|---|
-| Nothing stored | Full fetch, `replaceAll` |
-| Last full sync older than 7 days | Full fetch, `replaceAll` |
+| Nothing stored, or no full fetch on record | Full fetch, `replaceAll` |
 | Otherwise | `?updated_after=<newest stored updated_at>`, `upsertTracks` |
 
-Both paths page with `limit=100` until a page comes back short — the response
-carries no total count. 295 seeded tracks is three requests.
+Both paths page with `limit=100` until a page comes back short. A full fetch
+happens on a new install and after signing in, and never on a timer.
 
-**The weekly rebuild exists because the API never reports deletions.**
-`ListWithConfigs` hard-codes `WHERE deleted = false`, so `updated_after` can
-only add or change rows; without a periodic rebuild a withdrawn track would
-live on the device forever. It goes away if Perseus starts sending tombstones —
-see the follow-up below.
+**The diff never reports a removed track.** `ListWithConfigs` hard-codes `WHERE
+deleted = false`, so `updated_after` can only add or change rows. Each page
+therefore carries `catalog_count`, the size of the whole catalog under the same
+filters. Once the diff is stored, a different number of tracks on the phone
+means something was missed:
+
+1. Fetch `/tracks/ids`, every id under the same filters.
+2. Delete the stored tracks that are not in it.
+3. Fetch the ones the phone lacks by id, at most 20 in one sync.
+
+This runs once per sync and never loops. If the id list fails, or is empty or
+shorter than its own `count`, nothing is deleted and the next sync tries again.
+A Perseus that sends no `catalog_count` skips all of it. A removed *layout*
+needs none of this: it touches its track's `updated_at`, and the diff replaces
+a track's layouts whole.
 
 Two things sync deliberately gets right:
 
@@ -618,13 +627,8 @@ is a required constructor argument rather than an optional one.
 
 ## 10. Perseus follow-ups
 
-Neither blocks the app.
+Does not block the app.
 
-1. **Surface deletions.** In `ListWithConfigs`
-   (`internal/repository/track_repository.go:224`), drop the `deleted = false`
-   predicate when `UpdatedAfter != nil` so tombstones reach clients. One
-   conditional, a handler test, and `make swagger`. Lets the weekly full
-   rebuild be deleted.
-2. **Add `city`.** A migration and model field are easy; backfilling 295 seeded
+1. **Add `city`.** A migration and model field are easy; backfilling 295 seeded
    tracks with real city names is the actual work, and that data isn't in the
    seed file today.

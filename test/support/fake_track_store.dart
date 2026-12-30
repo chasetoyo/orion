@@ -44,6 +44,11 @@ class FakeTrackStore implements TrackStore {
   Future<int> count() async => _tracks.length;
 
   @override
+  Future<Set<String>> trackIds() async => <String>{
+    for (final StoredTrack track in _tracks) track.id,
+  };
+
+  @override
   Future<DateTime?> latestUpdatedAt() async => null;
 
   @override
@@ -53,8 +58,11 @@ class FakeTrackStore implements TrackStore {
   }
 
   @override
-  Future<void> deleteTrack(String id) async {
-    _tracks.removeWhere((StoredTrack track) => track.id == id);
+  Future<void> deleteTrack(String id) => deleteTracks(<String>{id});
+
+  @override
+  Future<void> deleteTracks(Set<String> ids) async {
+    _tracks.removeWhere((StoredTrack track) => ids.contains(track.id));
     _controller.add(_tracks);
   }
 
