@@ -6,8 +6,6 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/api_profile.dart';
-import '../../../../services/auth/auth_providers.dart';
-import '../../../../services/auth/auth_user.dart';
 import '../../../../widgets/rl_avatar.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
@@ -60,7 +58,6 @@ class AppDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
-    final AuthUser? user = ref.watch(currentUserProvider);
 
     return Drawer(
       width: MediaQuery.sizeOf(context).width * 0.86,
@@ -77,7 +74,7 @@ class AppDrawer extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               const SizedBox(height: AppSpacing.lg),
-              _DrawerIdentity(fallbackEmail: user?.email),
+              const _DrawerIdentity(),
               const SizedBox(height: AppSpacing.lg),
               _MenuCard(
                 children: <Widget>[
@@ -147,9 +144,7 @@ class _MenuCard extends StatelessWidget {
 ///   sign-up. The fallback is then the correct answer, not a guess.
 /// * **Loaded**: name and photo.
 class _DrawerIdentity extends ConsumerWidget {
-  const _DrawerIdentity({required this.fallbackEmail});
-
-  final String? fallbackEmail;
+  const _DrawerIdentity();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -177,7 +172,7 @@ class _DrawerIdentity extends ConsumerWidget {
               RlAvatar(
                 diameter: 56,
                 path: photoPath,
-                fallbackLabel: name ?? fallbackEmail,
+                fallbackLabel: ref.watch(avatarLabelProvider),
               ),
             const SizedBox(width: AppSpacing.md),
             Expanded(

@@ -4,9 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../services/api/models/api_profile.dart';
-import '../../../../services/auth/auth_providers.dart';
-import '../../../../services/auth/auth_user.dart';
 import '../../../../widgets/rl_avatar.dart';
 import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_icon_button.dart';
@@ -122,8 +119,6 @@ class _MenuAvatar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ApiProfile? profile = ref.watch(profileProvider).valueOrNull;
-    final AuthUser? user = ref.watch(currentUserProvider);
     final String? photoPath = ref.watch(localProfilePhotoProvider).valueOrNull;
 
     return RlPressable(
@@ -133,9 +128,7 @@ class _MenuAvatar extends ConsumerWidget {
       child: RlAvatar(
         diameter: 36,
         path: photoPath,
-        // The drawer's own rule, so opening it never changes the initial. The
-        // auth provider's name is left out: it can be an empty string.
-        fallbackLabel: profile?.displayName ?? user?.email,
+        fallbackLabel: ref.watch(avatarLabelProvider),
       ),
     );
   }

@@ -251,6 +251,17 @@ profileProvider =
       name: 'profile',
     );
 
+/// Whose initials stand in for a missing photo, wherever the signed-in driver's
+/// avatar appears.
+///
+/// One rule for every screen, so moving between them never changes the letters.
+/// The auth provider's own name is left out: it can be an empty string.
+final AutoDisposeProvider<String?> avatarLabelProvider =
+    Provider.autoDispose<String?>((Ref ref) {
+      final ApiProfile? profile = ref.watch(profileProvider).valueOrNull;
+      return profile?.displayName ?? ref.watch(currentUserProvider)?.email;
+    }, name: 'avatarLabel');
+
 /// Where the driver's photo is on this device, or null when they have none.
 ///
 /// Follows [profileProvider], and downloads the photo when the profile names
