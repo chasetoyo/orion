@@ -12,6 +12,7 @@ import 'package:orion/services/api/api_endpoints.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/widgets/rl_avatar.dart';
 import 'package:orion/widgets/rl_notice.dart';
 import 'package:orion/widgets/rl_text_field.dart';
 
@@ -21,13 +22,20 @@ import '../support/scripted_http_service.dart';
 void main() {
   const String unavailable = 'That username is unavailable';
 
-  Future<void> saveNewProfile(WidgetTester tester, AppFailure answer) async {
+  Future<void> openNewProfile(
+    WidgetTester tester, {
+    AppFailure answer = const ServerFailure(statusCode: 500),
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
           authServiceProvider.overrideWithValue(
             FakeAuthService(
-              initialUser: const AuthUser(id: 'uid-1', isEmailVerified: true),
+              initialUser: const AuthUser(
+                id: 'uid-1',
+                email: 'casey@example.com',
+                isEmailVerified: true,
+              ),
             ),
           ),
           httpServiceProvider.overrideWithValue(
@@ -56,6 +64,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create profile'));
     await tester.pumpAndSettle();
+  }
+
+  Future<void> saveNewProfile(WidgetTester tester, AppFailure answer) async {
+    await openNewProfile(tester, answer: answer);
 
     final Finder fields = find.byType(EditableText);
     await tester.enterText(fields.at(0), 'apexhunter');
@@ -65,6 +77,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ProfileEditorScreen), findsOneWidget);
   }
+
+  testWidgets(
+    'a new profile starts on the email initial, then the name typed',
+    (WidgetTester tester) async {
+      await openNewProfile(tester);
+      Finder initials(String text) =>
+          find.descendant(of: find.byType(RlAvatar), matching: find.text(text));
+      expect(initials('C'), findsOneWidget);
+
+      final Finder fields = find.byType(EditableText);
+      await tester.enterText(fields.at(1), 'Dale');
+      await tester.pumpAndSettle();
+      expect(initials('D'), findsOneWidget);
+
+      await tester.enterText(fields.at(2), 'Fisher');
+      await tester.pumpAndSettle();
+      expect(initials('DF'), findsOneWidget);
+
+      await tester.enterText(fields.at(1), '');
+      await tester.enterText(fields.at(2), '');
+      await tester.pumpAndSettle();
+      expect(initials('C'), findsOneWidget);
+    },
+  );
 
   testWidgets('a taken username says so on the field until it is changed', (
     WidgetTester tester,

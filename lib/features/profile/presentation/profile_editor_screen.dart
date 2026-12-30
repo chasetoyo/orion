@@ -147,6 +147,8 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
     final AppStrings strings = context.strings;
     final ProfileFormState state = ref.watch(profileEditorControllerProvider);
 
+    final String typedName = '${_firstName.text} ${_lastName.text}'.trim();
+
     // Shown under the field it is about rather than at the foot of the form.
     final AppFailure? failure = state.failure;
     final bool usernameTaken = failure is UsernameTakenFailure;
@@ -187,7 +189,9 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
               path:
                   state.newPhoto?.path ??
                   (state.photoRemoved ? null : savedPhoto),
-              fallbackLabel: _firstName.text,
+              fallbackLabel: typedName.isEmpty
+                  ? ref.watch(avatarLabelProvider)
+                  : typedName,
               isBusy: state.isPickingPhoto,
               onTap: () => _pickPhoto(
                 hasPhoto:
@@ -220,7 +224,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
             textInputAction: TextInputAction.next,
             autofillHints: const <String>[AutofillHints.givenName],
             enabled: !state.isSaving,
-            // The avatar's fallback initial follows this field.
+            // The avatar's initials follow both name fields.
             onChanged: (_) => setState(_clearErrors),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -231,7 +235,7 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
             textInputAction: TextInputAction.done,
             autofillHints: const <String>[AutofillHints.familyName],
             enabled: !state.isSaving,
-            onChanged: (_) => _clearErrors(),
+            onChanged: (_) => setState(_clearErrors),
           ),
 
           if (failure != null && !usernameTaken) ...<Widget>[
