@@ -7,6 +7,7 @@ import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterActivity() {
     private val sharedDocuments by lazy { SharedDocuments(applicationContext) }
+    private val pictureShare by lazy { PictureShare(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,10 +24,12 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         sharedDocuments.attach(flutterEngine.dartExecutor.binaryMessenger)
+        pictureShare.attach(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         sharedDocuments.detach()
+        pictureShare.detach()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

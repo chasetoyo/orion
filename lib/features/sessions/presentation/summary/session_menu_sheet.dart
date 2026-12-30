@@ -12,9 +12,10 @@ import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
+import '../share_session_sheet.dart';
 import '../widgets/session_title.dart';
 
-enum SessionMenuChoice { export, delete }
+enum SessionMenuChoice { share, export, delete }
 
 /// The summary's overflow menu, headed by the session it acts on. Null when
 /// it is dismissed.
@@ -29,6 +30,14 @@ Future<SessionMenuChoice?> showSessionMenu({
     return RlSheet.headed(
       header: _SessionHeader(session: session, config: config),
       children: <Widget>[
+        if (ShareSessionSheet.canShare(session))
+          RlListRow(
+            label: strings.summaryShare,
+            glyph: RlGlyphs.share,
+            showChevron: false,
+            onTap: () =>
+                Navigator.of(sheetContext).pop(SessionMenuChoice.share),
+          ),
         RlListRow(
           label: strings.summaryExport,
           glyph: RlGlyphs.fileDown,
