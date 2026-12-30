@@ -4339,47 +4339,77 @@ abstract class AppStrings {
   /// **'Needs work'**
   String get scoreBandNeedsWork;
 
-  /// No description provided for @scoreHeadline.
+  /// Beside the driver score. The strength is one of the scoreStrength strings, e.g. very consistent.
   ///
   /// In en, this message translates to:
-  /// **'{strong}, not {weak}'**
-  String scoreHeadline(String strong, String weak);
+  /// **'New best, {strength}'**
+  String scoreHeadlineNewBest(String strength);
 
-  /// No description provided for @scoreHeadlineEven.
+  /// No description provided for @scoreHeadlineNewBestOnly.
   ///
   /// In en, this message translates to:
-  /// **'Even across the board'**
-  String get scoreHeadlineEven;
+  /// **'New best lap'**
+  String get scoreHeadlineNewBestOnly;
 
-  /// No description provided for @scoreTraitPace.
+  /// No description provided for @scoreHeadlineFirstVisit.
   ///
   /// In en, this message translates to:
-  /// **'quick'**
-  String get scoreTraitPace;
+  /// **'First visit, {strength}'**
+  String scoreHeadlineFirstVisit(String strength);
 
-  /// No description provided for @scoreTraitConsistency.
+  /// No description provided for @scoreHeadlineFirstVisitOnly.
   ///
   /// In en, this message translates to:
-  /// **'consistent'**
-  String get scoreTraitConsistency;
+  /// **'First visit done'**
+  String get scoreHeadlineFirstVisitOnly;
 
-  /// No description provided for @scoreTraitControl.
+  /// No description provided for @scoreHeadlineNothing.
   ///
   /// In en, this message translates to:
-  /// **'smooth'**
-  String get scoreTraitControl;
+  /// **'Time to find'**
+  String get scoreHeadlineNothing;
 
-  /// No description provided for @scoreTraitExecution.
+  /// No description provided for @scoreStrengthAllRound.
   ///
   /// In en, this message translates to:
-  /// **'assembled'**
-  String get scoreTraitExecution;
+  /// **'strong all round'**
+  String get scoreStrengthAllRound;
 
-  /// No description provided for @scoreTraitImprovement.
+  /// No description provided for @scoreStrengthConsistency.
   ///
   /// In en, this message translates to:
-  /// **'improving'**
-  String get scoreTraitImprovement;
+  /// **'consistent laps'**
+  String get scoreStrengthConsistency;
+
+  /// No description provided for @scoreStrengthConsistencyGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'very consistent'**
+  String get scoreStrengthConsistencyGreat;
+
+  /// No description provided for @scoreStrengthControl.
+  ///
+  /// In en, this message translates to:
+  /// **'good car control'**
+  String get scoreStrengthControl;
+
+  /// No description provided for @scoreStrengthControlGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'great car control'**
+  String get scoreStrengthControlGreat;
+
+  /// No description provided for @scoreStrengthExecution.
+  ///
+  /// In en, this message translates to:
+  /// **'close to your best sectors'**
+  String get scoreStrengthExecution;
+
+  /// No description provided for @scoreStrengthExecutionGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'best sectors in one lap'**
+  String get scoreStrengthExecutionGreat;
 
   /// No description provided for @scoreNotePaceOff.
   ///

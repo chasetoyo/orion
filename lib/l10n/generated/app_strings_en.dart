@@ -2433,27 +2433,44 @@ class AppStringsEn extends AppStrings {
   String get scoreBandNeedsWork => 'Needs work';
 
   @override
-  String scoreHeadline(String strong, String weak) {
-    return '$strong, not $weak';
+  String scoreHeadlineNewBest(String strength) {
+    return 'New best, $strength';
   }
 
   @override
-  String get scoreHeadlineEven => 'Even across the board';
+  String get scoreHeadlineNewBestOnly => 'New best lap';
 
   @override
-  String get scoreTraitPace => 'quick';
+  String scoreHeadlineFirstVisit(String strength) {
+    return 'First visit, $strength';
+  }
 
   @override
-  String get scoreTraitConsistency => 'consistent';
+  String get scoreHeadlineFirstVisitOnly => 'First visit done';
 
   @override
-  String get scoreTraitControl => 'smooth';
+  String get scoreHeadlineNothing => 'Time to find';
 
   @override
-  String get scoreTraitExecution => 'assembled';
+  String get scoreStrengthAllRound => 'strong all round';
 
   @override
-  String get scoreTraitImprovement => 'improving';
+  String get scoreStrengthConsistency => 'consistent laps';
+
+  @override
+  String get scoreStrengthConsistencyGreat => 'very consistent';
+
+  @override
+  String get scoreStrengthControl => 'good car control';
+
+  @override
+  String get scoreStrengthControlGreat => 'great car control';
+
+  @override
+  String get scoreStrengthExecution => 'close to your best sectors';
+
+  @override
+  String get scoreStrengthExecutionGreat => 'best sectors in one lap';
 
   @override
   String scoreNotePaceOff(String percent) {

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
@@ -13,7 +14,7 @@ import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_ring_gauge.dart';
 import '../../../../widgets/rl_score_chip.dart';
 import '../../application/score_display.dart';
-import '../../application/score_facts.dart';
+import '../../application/score_message.dart';
 import '../score_drilldown_screen.dart';
 import '../score_drilldowns/drilldown_parts.dart';
 
@@ -22,7 +23,7 @@ import '../score_drilldowns/drilldown_parts.dart';
 /// own drilldown. Numbers only, no band words: the bar and its colour already
 /// say how good a score is. The ring itself goes nowhere: there is no page
 /// with more to say about it than the card does.
-class ScoreSummaryCard extends StatelessWidget {
+class ScoreSummaryCard extends ConsumerWidget {
   const ScoreSummaryCard({
     required this.sessionId,
     required this.summary,
@@ -36,7 +37,7 @@ class ScoreSummaryCard extends StatelessWidget {
   final StoredSessionSummary summary;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final double? overall = summary.scoreOverall;
@@ -79,7 +80,15 @@ class ScoreSummaryCard extends StatelessWidget {
                       )
                     : _Hero(
                         overall: overall,
-                        headline: scoreHeadline(strings, summary),
+                        headline:
+                            ScoreMessage.headline(
+                              strings,
+                              summary,
+                              isFirstVisit: ref.watch(
+                                isFirstVisitProvider(sessionId),
+                              ),
+                            ) ??
+                            '',
                         lowConfidence: summary.isLowConfidence,
                       ),
               ),
@@ -191,31 +200,6 @@ class _Hero extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The one-line verdict on a session's score, e.g. "Quick, not consistent":
-/// its strongest trait against its weakest.
-String scoreHeadline(AppStrings strings, StoredSessionSummary summary) {
-  final ({SessionScore strongest, SessionScore weakest})? contrast =
-      scoreContrast(summary);
-  if (contrast == null) return strings.scoreHeadlineEven;
-
-  String trait(SessionScore score) => switch (score) {
-    SessionScore.pace => strings.scoreTraitPace,
-    SessionScore.consistency => strings.scoreTraitConsistency,
-    SessionScore.control => strings.scoreTraitControl,
-    SessionScore.execution => strings.scoreTraitExecution,
-    SessionScore.improvement => strings.scoreTraitImprovement,
-    SessionScore.overall => '',
-  };
-
-  final String strong = trait(contrast.strongest);
-  return strings.scoreHeadline(
-    strong.isEmpty
-        ? strong
-        : '${strong[0].toUpperCase()}${strong.substring(1)}',
-    trait(contrast.weakest),
-  );
 }
 
 class _SubScoreRow extends StatelessWidget {
