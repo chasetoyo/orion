@@ -74,12 +74,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
     FocusScope.of(context).unfocus();
     await ref
-        .read(authFormControllerProvider.notifier)
+        .read(authFormControllerProvider(AuthForm.signUp).notifier)
         .signUp(email: _email.text, password: _password.text);
   }
 
   void _clearErrors() {
-    ref.read(authFormControllerProvider.notifier).clearFailure();
+    ref
+        .read(authFormControllerProvider(AuthForm.signUp).notifier)
+        .clearFailure();
     if (_emailError == null &&
         _passwordError == null &&
         _confirmationError == null) {
@@ -95,7 +97,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final AuthFormState formState = ref.watch(authFormControllerProvider);
+    final AuthFormState formState = ref.watch(
+      authFormControllerProvider(AuthForm.signUp),
+    );
 
     return AuthLayout(
       title: strings.authSignUpTitle,

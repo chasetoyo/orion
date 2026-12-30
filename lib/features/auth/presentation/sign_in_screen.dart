@@ -58,12 +58,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
     FocusScope.of(context).unfocus();
     await ref
-        .read(authFormControllerProvider.notifier)
+        .read(authFormControllerProvider(AuthForm.signIn).notifier)
         .signIn(email: _email.text, password: _password.text);
   }
 
   void _clearErrors() {
-    ref.read(authFormControllerProvider.notifier).clearFailure();
+    ref
+        .read(authFormControllerProvider(AuthForm.signIn).notifier)
+        .clearFailure();
     if (_emailError == null && _passwordError == null) return;
     setState(() {
       _emailError = null;
@@ -71,10 +73,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
   }
 
+  /// Leaves this form clean, so coming back doesn't show an old warning.
+  void _open(Route<void> route) {
+    _clearErrors();
+    Navigator.of(context).push(route);
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final AuthFormState formState = ref.watch(authFormControllerProvider);
+    final AuthFormState formState = ref.watch(
+      authFormControllerProvider(AuthForm.signIn),
+    );
 
     return AuthLayout(
       title: strings.authSignInTitle,
@@ -82,7 +92,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       footer: AuthSwitchPrompt(
         prompt: strings.authNoAccountPrompt,
         actionLabel: strings.authSignUpAction,
-        onTap: () => Navigator.of(context).push(SignUpScreen.route()),
+        onTap: () => _open(SignUpScreen.route()),
       ),
       children: <Widget>[
         // Leads the form, where the answer to "did that work" is read first.
@@ -125,9 +135,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               variant: RlButtonVariant.ghost,
               size: RlButtonSize.compact,
               expand: false,
-              onPressed: () => Navigator.of(
-                context,
-              ).push(ForgotPasswordScreen.route(initialEmail: _email.text)),
+              onPressed: () =>
+                  _open(ForgotPasswordScreen.route(initialEmail: _email.text)),
             ),
           ),
         ),

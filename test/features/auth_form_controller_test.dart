@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
@@ -19,9 +21,10 @@ void main() {
   });
 
   AuthFormController controller() =>
-      container.read(authFormControllerProvider.notifier);
+      container.read(authFormControllerProvider(AuthForm.signIn).notifier);
 
-  AuthFormState state() => container.read(authFormControllerProvider);
+  AuthFormState state() =>
+      container.read(authFormControllerProvider(AuthForm.signIn));
 
   test('starts idle', () {
     expect(state().isSubmitting, isFalse);
@@ -87,5 +90,30 @@ void main() {
 
     expect(auth.calls, contains('signUp:new@example.com'));
     expect(auth.currentUser?.email, 'new@example.com');
+  });
+
+  test('leaving a form before its answer arrives is harmless', () async {
+    final ProviderSubscription<AuthFormState> screen = container.listen(
+      authFormControllerProvider(AuthForm.passwordReset),
+      (_, _) {},
+    );
+    auth.nextFailure = const NetworkFailure();
+    final Completer<void> gate = Completer<void>();
+    auth.resetGate = gate;
+    final Future<void> sending = container
+        .read(authFormControllerProvider(AuthForm.passwordReset).notifier)
+        .sendPasswordReset(email: 'driver@example.com');
+
+    screen.close();
+    await container.pump();
+    gate.complete();
+    await sending;
+
+    expect(
+      container
+          .read(authFormControllerProvider(AuthForm.passwordReset))
+          .failure,
+      isNull,
+    );
   });
 }

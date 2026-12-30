@@ -31,6 +31,9 @@ class FakeAuthService implements AuthService {
   /// Returned by the next call to any failing operation, then cleared.
   AppFailure? nextFailure;
 
+  /// Holds a password reset open until completed, when set.
+  Completer<void>? resetGate;
+
   /// Records what was asked of the service, for assertions.
   final List<String> calls = <String>[];
 
@@ -64,6 +67,7 @@ class FakeAuthService implements AuthService {
   @override
   Future<VoidResult> sendPasswordReset({required String email}) async {
     calls.add('reset:$email');
+    await resetGate?.future;
     final AppFailure? failure = _takeFailure();
     return failure == null ? const Ok<void>(null) : Err<void>(failure);
   }

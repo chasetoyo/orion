@@ -50,14 +50,24 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
     FocusScope.of(context).unfocus();
     await ref
-        .read(authFormControllerProvider.notifier)
+        .read(authFormControllerProvider(AuthForm.passwordReset).notifier)
         .sendPasswordReset(email: _email.text);
+  }
+
+  void _clearErrors() {
+    ref
+        .read(authFormControllerProvider(AuthForm.passwordReset).notifier)
+        .clearFailure();
+    if (_emailError == null) return;
+    setState(() => _emailError = null);
   }
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final AuthFormState formState = ref.watch(authFormControllerProvider);
+    final AuthFormState formState = ref.watch(
+      authFormControllerProvider(AuthForm.passwordReset),
+    );
     final String? sentTo = formState.passwordResetSentTo;
 
     return AuthLayout(
@@ -97,7 +107,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             autofillHints: const <String>[AutofillHints.username],
             enabled: !formState.isSubmitting,
             autofocus: widget.initialEmail == null,
-            onChanged: (_) => setState(() => _emailError = null),
+            onChanged: (_) => _clearErrors(),
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: AppSpacing.xl),

@@ -7,7 +7,10 @@ import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_service.dart';
 import '../../../services/auth/auth_user.dart';
 
-/// Submission state shared by the sign-in, sign-up and reset forms.
+/// The forms [AuthFormController] drives, each with a state of its own.
+enum AuthForm { signIn, signUp, passwordReset }
+
+/// Submission state of one auth form.
 @immutable
 class AuthFormState {
   const AuthFormState({
@@ -45,12 +48,16 @@ class AuthFormState {
 
 /// Drives the auth forms.
 ///
+/// One per [AuthForm], because sign-in stays mounted under the screens it
+/// opens: a shared state would show one form's error on another.
+///
 /// Deliberately does not navigate on success: `AuthGate` watches the auth
 /// stream and swaps the tree when the user appears. One source of truth for
 /// "am I signed in", and no route stack to unwind on sign-out.
-class AuthFormController extends AutoDisposeNotifier<AuthFormState> {
+class AuthFormController
+    extends AutoDisposeFamilyNotifier<AuthFormState, AuthForm> {
   @override
-  AuthFormState build() => const AuthFormState();
+  AuthFormState build(AuthForm arg) => const AuthFormState();
 
   AuthService get _auth => ref.read(authServiceProvider);
 
@@ -107,9 +114,14 @@ class AuthFormController extends AutoDisposeNotifier<AuthFormState> {
   }
 }
 
-final AutoDisposeNotifierProvider<AuthFormController, AuthFormState>
+final AutoDisposeNotifierProviderFamily<
+  AuthFormController,
+  AuthFormState,
+  AuthForm
+>
 authFormControllerProvider =
-    AutoDisposeNotifierProvider<AuthFormController, AuthFormState>(
-      AuthFormController.new,
-      name: 'authForm',
-    );
+    AutoDisposeNotifierProviderFamily<
+      AuthFormController,
+      AuthFormState,
+      AuthForm
+    >(AuthFormController.new, name: 'authForm');
