@@ -4627,12 +4627,6 @@ abstract class AppStrings {
   /// **'Time lost'**
   String get timeLostTitle;
 
-  /// No description provided for @timeLostSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Against your best sectors this session'**
-  String get timeLostSubtitle;
-
   /// No description provided for @timeLostLap.
   ///
   /// In en, this message translates to:
@@ -5496,6 +5490,222 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Rename it, or change the vehicles it is for.'**
   String get trackEditTrackSubtitle;
+
+  /// No description provided for @explainOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'About {title}'**
+  String explainOpen(String title);
+
+  /// No description provided for @explainMeasuresHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What it measures'**
+  String get explainMeasuresHeading;
+
+  /// No description provided for @explainMeasuredHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'How it’s measured'**
+  String get explainMeasuredHeading;
+
+  /// No description provided for @explainMeansHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What it means'**
+  String get explainMeansHeading;
+
+  /// No description provided for @explainOverallLine.
+  ///
+  /// In en, this message translates to:
+  /// **'How well you drove this session.'**
+  String get explainOverallLine;
+
+  /// No description provided for @explainOverallMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driving across the whole session, out of 100. You’re only ever scored against yourself, never against other drivers.'**
+  String get explainOverallMeasures;
+
+  /// No description provided for @explainOverallMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher is better. Your lowest score below is the best place to start next time.'**
+  String get explainOverallMeans;
+
+  /// No description provided for @explainPaceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best lap against your best here before this session.'**
+  String get explainPaceLine;
+
+  /// No description provided for @explainPaceMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'How quick you were at this layout, compared with yourself.'**
+  String get explainPaceMeasures;
+
+  /// No description provided for @explainPaceMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'A high score means you’re finding new speed here. A lower one means you were off your best, which can also be down to traffic, weather or tires.'**
+  String get explainPaceMeans;
+
+  /// No description provided for @explainConsistencyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'How close your laps were to each other.'**
+  String get explainConsistencyLine;
+
+  /// No description provided for @explainConsistencyMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'How well you can repeat the same lap.'**
+  String get explainConsistencyMeasures;
+
+  /// No description provided for @explainConsistencyMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'The closer your laps, the higher the score. The shaded band shows where most of them landed.\n\nThe sectors and turns with the most variation are the ones to practice.'**
+  String get explainConsistencyMeans;
+
+  /// No description provided for @explainControlLine.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of the car’s grip you used, and how smoothly.'**
+  String get explainControlLine;
+
+  /// No description provided for @explainControlMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'How hard you leaned on the tires in every direction, and how gently you got there.'**
+  String get explainControlMeasures;
+
+  /// No description provided for @explainControlMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'Long petals all the way round mean you use the grip everywhere. Short ones between Brake and the sides mean you rarely brake and turn together. A short Accelerate petal is usually the engine’s limit, not yours.'**
+  String get explainControlMeans;
+
+  /// No description provided for @explainControlPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical peak'**
+  String get explainControlPeak;
+
+  /// No description provided for @explainControlPeakMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'is the hardest you push regularly, in g. At 1 g, you’re pushed as hard as your own weight. Max G is your single hardest moment, so it won’t match.'**
+  String get explainControlPeakMeans;
+
+  /// No description provided for @explainExecutionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'How close your best lap came to your best sectors put together.'**
+  String get explainExecutionLine;
+
+  /// No description provided for @explainExecutionMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of your best driving made it into one lap.'**
+  String get explainExecutionMeasures;
+
+  /// No description provided for @explainExecutionMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'A high score means your best lap was close to your best everywhere. A low one means the speed is there, but spread over different laps.'**
+  String get explainExecutionMeans;
+
+  /// No description provided for @explainImprovementLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether you got quicker as the session went on.'**
+  String get explainImprovementLine;
+
+  /// No description provided for @explainImprovementMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'The trend in your lap times over the session.'**
+  String get explainImprovementMeasures;
+
+  /// No description provided for @explainImprovementMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'A high score means you kept finding time. A low one means your laps got slower, often from worn tires or a tired driver.'**
+  String get explainImprovementMeans;
+
+  /// No description provided for @explainTimeLostLine.
+  ///
+  /// In en, this message translates to:
+  /// **'How far each lap was off your best sectors put together.'**
+  String get explainTimeLostLine;
+
+  /// No description provided for @explainTimeLostMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'The time you left on the track on each lap.'**
+  String get explainTimeLostMeasures;
+
+  /// No description provided for @explainTimeLostMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Your best time in each sector is added up to make the optimal lap. Time lost is the difference between your lap and that.\n\nThe graph adds it up from the start line to the finish.'**
+  String get explainTimeLostMeasured;
+
+  /// No description provided for @explainTimeLostMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'This is time you’ve already shown you can find. Where the line drops, you were losing time. Where it’s flat, you were matching your best.'**
+  String get explainTimeLostMeans;
+
+  /// No description provided for @explainTurnsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'What each turn usually costs you.'**
+  String get explainTurnsLine;
+
+  /// No description provided for @explainTurnsMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'The gap between your usual time through a turn and your quickest.'**
+  String get explainTurnsMeasures;
+
+  /// No description provided for @explainTurnsMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Each turn is timed on every clean lap, including the run in and the run out.'**
+  String get explainTurnsMeasured;
+
+  /// No description provided for @explainTurnsMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'The tallest bar is where you have the most to gain. The speeds below show whether you lose it going in, at the slowest point, or coming out.'**
+  String get explainTurnsMeans;
+
+  /// No description provided for @explainSectorsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'What each sector usually costs you.'**
+  String get explainSectorsLine;
+
+  /// No description provided for @explainSectorsMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'The gap between your usual time through a sector and your quickest.'**
+  String get explainSectorsMeasures;
+
+  /// No description provided for @explainSectorsMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Each sector is timed on every clean lap. Phone GPS isn’t precise enough to time single turns, so this page shows sectors instead.'**
+  String get explainSectorsMeasured;
+
+  /// No description provided for @explainSectorsMeans.
+  ///
+  /// In en, this message translates to:
+  /// **'The sector in red is where you have the most to gain.'**
+  String get explainSectorsMeans;
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

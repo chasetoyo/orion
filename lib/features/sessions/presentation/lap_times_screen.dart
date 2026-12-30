@@ -37,13 +37,7 @@ class LapTimesScreen extends ConsumerWidget {
     );
 
     return RlScaffold(
-      appBar: RlTitleBar(
-        title: strings.lapTimesTitle,
-        subtitle: ref
-            .watch(sessionByIdProvider(sessionId))
-            .valueOrNull
-            ?.trackName,
-      ),
+      appBar: RlTitleBar(title: strings.lapTimesTitle),
       body: laps.when(
         loading: () => const SizedBox.shrink(),
         error: (Object error, StackTrace _) => RlEmptyState(

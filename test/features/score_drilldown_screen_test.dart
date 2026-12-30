@@ -9,11 +9,13 @@ import 'package:orion/features/sessions/presentation/driver_score_screen.dart';
 import 'package:orion/features/sessions/presentation/score_drilldown_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/gg_plot.dart';
 import 'package:orion/features/sessions/presentation/widgets/lap_graph.dart';
+import 'package:orion/features/sessions/presentation/widgets/screen_explanation.dart';
 import 'package:orion/features/sessions/presentation/widgets/speed_chart.dart';
 import 'package:orion/features/sessions/presentation/widgets/time_chart.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/session_scoring.dart';
 import 'package:orion/services/database/stored_session.dart';
+import 'package:orion/widgets/rl_title_bar.dart';
 
 import '../support/scored_session.dart';
 import '../support/session_fixtures.dart';
@@ -56,6 +58,33 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  for (final SessionScore score in SessionScore.values) {
+    testWidgets('${score.name} says what it is, and no track name', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester, score);
+      final ScreenExplanation about = ScreenExplanation.score(
+        score,
+        AppStrings.of(tester.element(find.byType(ExplanationLine))),
+      );
+      expect(find.text(about.line), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RlTitleBar),
+          matching: find.byType(Text),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byType(ExplanationButton));
+      await tester.pumpAndSettle();
+      expect(find.text(about.measures), findsOneWidget);
+      expect(find.text(about.means), findsOneWidget);
+      // How a score is worked out stays out of the app.
+      expect(find.text('How it’s measured'), findsNothing);
+    });
   }
 
   group('driver score', () {

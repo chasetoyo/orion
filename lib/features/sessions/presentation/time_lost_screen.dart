@@ -18,6 +18,7 @@ import '../application/lap_trace_providers.dart';
 import '../application/session_time_lost.dart';
 import 'widgets/loss_curve.dart';
 import 'widgets/pick_bars.dart';
+import 'widgets/screen_explanation.dart';
 
 /// Where each lap lost time to the best sectors of the session.
 class TimeLostScreen extends ConsumerWidget {
@@ -32,28 +33,32 @@ class TimeLostScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
+    final AsyncValue<SessionTimeLost?> lost = ref.watch(
+      sessionTimeLostProvider(sessionId),
+    );
     return RlScaffold(
       appBar: RlTitleBar(
         title: strings.timeLostTitle,
-        subtitle: strings.timeLostSubtitle,
+        actions: <Widget>[
+          if (lost.valueOrNull != null)
+            ExplanationButton(ScreenExplanation.timeLost(strings)),
+        ],
       ),
-      body: ref
-          .watch(sessionTimeLostProvider(sessionId))
-          .when(
-            loading: () => const SizedBox.shrink(),
-            error: (Object _, StackTrace _) => RlEmptyState(
-              glyph: RlGlyphs.warning,
-              title: strings.errorTitle,
-              message: strings.errorUnknown,
-            ),
-            data: (SessionTimeLost? lost) => lost == null
-                ? RlEmptyState(
-                    glyph: RlGlyphs.laps,
-                    title: strings.timeLostEmptyTitle,
-                    message: strings.timeLostEmptyBody,
-                  )
-                : _Laps(lost: lost),
-          ),
+      body: lost.when(
+        loading: () => const SizedBox.shrink(),
+        error: (Object _, StackTrace _) => RlEmptyState(
+          glyph: RlGlyphs.warning,
+          title: strings.errorTitle,
+          message: strings.errorUnknown,
+        ),
+        data: (SessionTimeLost? lost) => lost == null
+            ? RlEmptyState(
+                glyph: RlGlyphs.laps,
+                title: strings.timeLostEmptyTitle,
+                message: strings.timeLostEmptyBody,
+              )
+            : _Laps(lost: lost),
+      ),
     );
   }
 }
@@ -90,6 +95,8 @@ class _LapsState extends State<_Laps> {
         AppSpacing.xxl,
       ),
       children: <Widget>[
+        ExplanationLine(ScreenExplanation.timeLost(strings)),
+        const SizedBox(height: AppSpacing.lg),
         PickBars(
           barWidth: 20,
           height: 84,

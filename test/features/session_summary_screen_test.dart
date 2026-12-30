@@ -10,6 +10,7 @@ import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_times_screen.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/summary/driver_score_card.dart';
+import 'package:orion/features/sessions/presentation/summary/summary_header.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -692,26 +693,28 @@ void main() {
     expect(find.byType(LapTimesScreen), findsOneWidget);
   });
 
-  testWidgets('the header takes over the best lap once it scrolls away', (
+  testWidgets('the header keeps the date and layout when scrolled', (
     WidgetTester tester,
   ) async {
     await seedLapTimes(<int>[90000, 88412]);
     await store.upsertSummary(sessionId, summary());
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
-    final Finder inHeader = find.textContaining(
-      '1:28.41  Best lap',
-      findRichText: true,
-    );
-    expect(inHeader, findsNothing);
+    List<String> lines() => <String>[
+      for (final Text text in tester.widgetList<Text>(
+        find.descendant(
+          of: find.byType(SummaryHeader),
+          matching: find.byType(Text),
+        ),
+      ))
+        text.data!,
+    ];
+    final List<String> before = lines();
+    expect(before, hasLength(2));
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
     await tester.pumpAndSettle();
-    expect(inHeader, findsOneWidget);
-
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
-    await tester.pumpAndSettle();
-    expect(inHeader, findsNothing);
+    expect(lines(), before);
   });
 
   testWidgets('large type on a small phone fits', (WidgetTester tester) async {
