@@ -906,9 +906,6 @@ class AppStringsEn extends AppStrings {
   String get playbackViewGraphs => 'Graphs';
 
   @override
-  String get playbackWholeTrack => 'Whole track';
-
-  @override
   String get playbackFollowCar => 'Follow car';
 
   @override

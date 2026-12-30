@@ -6,11 +6,11 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/units/geo_point.dart';
 import '../../../../core/units/measurements.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../widgets/rl_app_bar.dart';
 import '../../../../widgets/rl_map.dart';
 import '../../application/ghost_lap.dart';
 import '../../application/lap_turns.dart';
 import 'compare_pill.dart';
+import 'playback_controls.dart';
 import 'turn_labels_painter.dart';
 
 /// The line on the track, and the turn being driven under it.
@@ -41,7 +41,6 @@ class PlaybackLineView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AppStrings strings = context.strings;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -53,7 +52,16 @@ class PlaybackLineView extends StatelessWidget {
               Positioned(
                 top: AppSpacing.sm,
                 right: AppSpacing.md,
-                child: mapControl,
+                child: Row(
+                  children: <Widget>[
+                    PlaybackFollowToggle(
+                      following: following,
+                      onChanged: onFollowing,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    mapControl,
+                  ],
+                ),
               ),
             ],
           ),
@@ -68,22 +76,11 @@ class PlaybackLineView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(fit: BoxFit.scaleDown, child: clock),
-                    ),
-                  ),
-                  RlAppBarTextAction(
-                    label: following
-                        ? strings.playbackWholeTrack
-                        : strings.playbackFollowCar,
-                    onPressed: () => onFollowing(!following),
-                  ),
-                ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(fit: BoxFit.scaleDown, child: clock),
               ),
+              const SizedBox(height: AppSpacing.xs),
               Align(alignment: Alignment.centerLeft, child: legend),
               ?turn,
             ],
