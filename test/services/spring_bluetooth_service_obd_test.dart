@@ -157,7 +157,7 @@ void main() {
       final FakeBleBackend backend = _backendWithAdapter();
       final FakeBleConnection adapter = backend.connections[_adapterId]!
         // Through setup, leaving the first PID in flight.
-        ..answersBeforeSilence = 5;
+        ..answersBeforeSilence = 6;
       final SpringBluetoothService service = SpringBluetoothService(backend);
       addTearDown(service.dispose);
 
@@ -165,13 +165,13 @@ void main() {
           .obdReadings(_adapterId, _channels)
           .listen((_) {});
       await pumpEventQueue();
-      expect(adapter.written, hasLength(6));
+      expect(adapter.written, hasLength(7));
 
       final Future<void> cancelled = session.cancel();
       adapter.emit('NO DATA\r\r>'.codeUnits);
       await cancelled.timeout(const Duration(seconds: 1));
 
-      expect(adapter.written, hasLength(6));
+      expect(adapter.written, hasLength(7));
     });
 
     test('ending a session during setup never starts polling', () async {
@@ -190,8 +190,8 @@ void main() {
 
     test('an adapter that stops answering mid-poll ends the stream', () async {
       final FakeBleBackend backend = _backendWithAdapter();
-      // Through the five setup commands, then nothing for the first PID.
-      backend.connections[_adapterId]!.answersBeforeSilence = 5;
+      // Through the six setup commands, then nothing for the first PID.
+      backend.connections[_adapterId]!.answersBeforeSilence = 6;
       final SpringBluetoothService service = SpringBluetoothService(
         backend,
         obdInitTimeout: const Duration(milliseconds: 20),
