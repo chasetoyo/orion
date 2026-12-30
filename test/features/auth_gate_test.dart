@@ -126,7 +126,9 @@ void main() {
       await tester.enterText(fields.at(1), 'password123');
       await tester.enterText(fields.at(2), 'password123');
 
-      await tester.tap(find.widgetWithText(RlButton, 'Create account'));
+      final Finder submit = find.widgetWithText(RlButton, 'Create account');
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
       // Not `pumpAndSettle`: the confirmation screen's waiting dots breathe
       // for as long as it is open, so the tree never goes quiet once it lands.
       await tester.pump();

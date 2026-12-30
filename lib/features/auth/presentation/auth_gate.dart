@@ -9,7 +9,9 @@ import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_user.dart';
 import '../../shell/presentation/home_shell.dart';
 import '../application/account_check.dart';
+import '../application/just_verified_controller.dart';
 import '../application/sign_out_controller.dart';
+import 'email_verified_screen.dart';
 import 'sign_in_screen.dart';
 import 'verify_email_screen.dart';
 
@@ -26,6 +28,7 @@ class AuthGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<AuthUser?> authState = ref.watch(authStateProvider);
+    final bool justVerified = ref.watch(justVerifiedProvider);
 
     // Screens on both sides of the gate are reached via Navigator.push and sit
     // on top of it: sign-up and forgot-password before a session, settings and
@@ -77,6 +80,9 @@ class AuthGate extends ConsumerWidget {
           // arrived here from sign-up or from signing in later.
           AuthUser(isEmailVerified: false) => const VerifyEmailScreen(
             key: ValueKey<String>('verify'),
+          ),
+          _ when justVerified => const EmailVerifiedScreen(
+            key: ValueKey<String>('verified'),
           ),
           // The shell starts syncing as soon as it builds, so it waits.
           _ when ref.watch(accountCheckProvider).valueOrNull != true =>

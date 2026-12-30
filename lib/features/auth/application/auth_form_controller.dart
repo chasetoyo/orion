@@ -6,6 +6,7 @@ import '../../../core/result/result.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/auth/auth_service.dart';
 import '../../../services/auth/auth_user.dart';
+import 'resend_wait.dart';
 
 /// The forms [AuthFormController] drives, each with a state of its own.
 enum AuthForm { signIn, signUp, passwordReset }
@@ -73,7 +74,18 @@ class AuthFormController
 
   Future<void> signUp({required String email, required String password}) {
     return _submit(() async {
-      final Result<AuthUser> result = await _auth.signUp(
+      // Both read now: the form is gone by the time the account exists.
+      final AuthService auth = _auth;
+      // Started before the account exists, because the verification screen can
+      // be up before the email has gone.
+      final VoidCallback sendFailed = ref
+          .read(
+            resendWaitProvider(
+              SentEmail(EmailKind.verification, email),
+            ).notifier,
+          )
+          .start();
+      final Result<AuthUser> result = await auth.signUp(
         email: email,
         password: password,
       );
@@ -81,24 +93,57 @@ class AuthFormController
         // Send the confirmation immediately, so the screen the user lands on is
         // already waiting on an email rather than asking them to request one.
         // A failure here is not worth blocking sign-up over — the verification
-        // screen owns the retry, with a visible resend button.
-        await _auth.sendEmailVerification();
+        // screen owns the retry, with a visible resend link.
+        final VoidResult sent = await auth.sendEmailVerification();
+        if (!sent.isOk) sendFailed();
+      } else {
+        sendFailed();
       }
       return result;
     });
   }
 
+  /// Asks for a reset link, or goes straight to "Check your inbox" when one
+  /// went to this address under a minute ago.
   Future<void> sendPasswordReset({required String email}) async {
+    if (state.isSubmitting) return;
+    final SentEmail reset = SentEmail(EmailKind.passwordReset, email);
+    if (ref.read(resendWaitProvider(reset)) > Duration.zero) {
+      state = AuthFormState(passwordResetSentTo: email.trim());
+      return;
+    }
+    final VoidCallback sendFailed = ref
+        .read(resendWaitProvider(reset).notifier)
+        .start();
     state = state.copyWith(
       isSubmitting: true,
       clearFailure: true,
       clearReset: true,
     );
     final VoidResult result = await _auth.sendPasswordReset(email: email);
+    if (!result.isOk) sendFailed();
     state = switch (result) {
       Ok<void>() => AuthFormState(passwordResetSentTo: email.trim()),
       Err<void>(:final AppFailure failure) => AuthFormState(failure: failure),
     };
+  }
+
+  /// The link on "Check your inbox". Stays on that screen whatever happens.
+  Future<void> resendPasswordReset() async {
+    final String? sentTo = state.passwordResetSentTo;
+    if (sentTo == null) return;
+    final SentEmail reset = SentEmail(EmailKind.passwordReset, sentTo);
+    if (ref.read(resendWaitProvider(reset)) > Duration.zero) return;
+    final VoidCallback sendFailed = ref
+        .read(resendWaitProvider(reset).notifier)
+        .start();
+    clearFailure();
+
+    final VoidResult result = await _auth.sendPasswordReset(email: sentTo);
+    if (result case Err<void>(:final AppFailure failure)) {
+      sendFailed();
+      state = AuthFormState(passwordResetSentTo: sentTo, failure: failure);
+    }
   }
 
   Future<void> _submit(Future<Result<AuthUser>> Function() action) async {

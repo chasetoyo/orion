@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart'
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/features/auth/presentation/email_verified_screen.dart';
 import 'package:orion/features/auth/presentation/forgot_password_screen.dart';
 import 'package:orion/features/auth/presentation/sign_in_screen.dart';
 import 'package:orion/features/auth/presentation/sign_up_screen.dart';
@@ -236,11 +237,11 @@ void main() {
     }
     await shot(tester, '07_verify_email');
 
-    // 6. Not confirmed yet: "I've confirmed it" says so and stays put.
-    await tapButton(tester, "I've confirmed it");
+    // 6. Not confirmed yet: "Verify email" says so and stays put.
+    await tapButton(tester, 'Verify email');
     await waitFor(
       tester,
-      find.text('Not confirmed yet. Open the link, then try again.'),
+      find.text('Not verified yet. Open the link, then try again.'),
     );
     expect(find.byType(VerifyEmailScreen), findsOneWidget);
     await shot(tester, '08_verify_not_yet');
@@ -255,9 +256,13 @@ void main() {
     await waitFor(tester, find.byType(VerifyEmailScreen));
     expect(find.byType(HomeShell), findsNothing);
 
-    // 8. Open the emailed link; the screen notices and the gate lets us in.
+    // 8. Open the emailed link; the screen notices, says so, and Continue goes
+    // into the app.
     await openEmail(newEmail, type: 'VERIFY_EMAIL');
-    await tapButton(tester, "I've confirmed it");
+    await tapButton(tester, 'Verify email');
+    await waitFor(tester, find.byType(EmailVerifiedScreen));
+    await shot(tester, '08b_email_verified');
+    await tapButton(tester, 'Continue');
     await waitFor(tester, find.byType(HomeShell));
     await shot(tester, '09_home_after_verify');
 
