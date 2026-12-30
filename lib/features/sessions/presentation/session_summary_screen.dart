@@ -18,7 +18,6 @@ import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
-import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_nav_card.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
@@ -34,8 +33,8 @@ import '../application/session_listing.dart';
 import '../application/session_removal_controller.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
-import 'lap_times_screen.dart';
-import 'session_analysis_screen.dart';
+import 'summary/session_menu_sheet.dart';
+import 'summary/summary_routes.dart';
 import 'widgets/drive_route_mark.dart';
 import 'widgets/free_drive_card.dart';
 import 'widgets/lap_gap_chart.dart';
@@ -239,7 +238,7 @@ class _SummaryBody extends ConsumerWidget {
                 subtitle: strings.analysisCardBody,
                 onTap: () => Navigator.of(
                   context,
-                ).push(SessionAnalysisScreen.route(sessionId)),
+                ).push(SummaryRoutes.timeLost(sessionId)),
               ),
             ],
           ],
@@ -312,38 +311,18 @@ class _SummaryBody extends ConsumerWidget {
   }
 
   Future<void> _showMenu(BuildContext context, WidgetRef ref) async {
-    final _MenuChoice? choice = await showRlSheet<_MenuChoice>(
+    final SessionMenuChoice? choice = await showSessionMenu(
       context: context,
-      builder: (BuildContext sheetContext) => RlSheet(
-        title: sheetContext.strings.summaryMoreOptions,
-        children: <Widget>[
-          RlSheetMenu(
-            children: <Widget>[
-              RlListRow(
-                label: sheetContext.strings.summaryExport,
-                glyph: RlGlyphs.external,
-                showChevron: false,
-                onTap: () => Navigator.of(sheetContext).pop(_MenuChoice.export),
-              ),
-              RlListRow(
-                label: sheetContext.strings.summaryDelete,
-                glyph: RlGlyphs.trash,
-                tone: sheetContext.palette.destructive,
-                showChevron: false,
-                onTap: () => Navigator.of(sheetContext).pop(_MenuChoice.delete),
-              ),
-            ],
-          ),
-        ],
-      ),
+      session: session,
+      config: ref.read(trackConfigsByIdProvider)[session.trackConfigId],
     );
     if (choice == null || !context.mounted) return;
     switch (choice) {
-      case _MenuChoice.export:
+      case SessionMenuChoice.export:
         await ref
             .read(sessionExportControllerProvider(sessionId).notifier)
             .export(trackName: session.trackName, startedAt: session.startedAt);
-      case _MenuChoice.delete:
+      case SessionMenuChoice.delete:
         await _confirmDelete(context, ref);
     }
   }
@@ -376,8 +355,6 @@ class _SummaryBody extends ConsumerWidget {
     return elapsed.isNegative ? null : elapsed;
   }
 }
-
-enum _MenuChoice { export, delete }
 
 /// The layout's outline, large, with the start point marked. The track list
 /// draws its layouts the same way, so the page reads as one family.
@@ -858,7 +835,7 @@ class _LapTimesSection extends ConsumerWidget {
           title: context.strings.summaryLapTimes,
           actionLabel: context.strings.summarySeeAll,
           onAction: () =>
-              Navigator.of(context).push(LapTimesScreen.route(sessionId)),
+              Navigator.of(context).push(SummaryRoutes.laps(sessionId)),
         ),
         const SizedBox(height: AppSpacing.xs),
         LapGapChart(

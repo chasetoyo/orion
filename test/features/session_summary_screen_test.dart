@@ -489,7 +489,7 @@ void main() {
 
     await tester.tap(more);
     await tester.pumpAndSettle();
-    expect(find.text('Export data'), findsOneWidget);
+    expect(find.text('Export'), findsOneWidget);
   });
 
   testWidgets('the lap chart gives the fastest lap the longest bar', (

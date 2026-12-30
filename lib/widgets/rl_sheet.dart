@@ -123,12 +123,22 @@ class RlSheetMenu extends StatelessWidget {
 /// a stacked action column.
 class RlSheet extends StatelessWidget {
   const RlSheet({
-    required this.title,
+    required String this.title,
     required this.children,
     this.actions = const <Widget>[],
     this.message,
     super.key,
-  });
+  }) : header = null;
+
+  /// Opens with [header] in place of a centred title, for a sheet about one
+  /// thing it can picture.
+  const RlSheet.headed({
+    required Widget this.header,
+    required this.children,
+    this.actions = const <Widget>[],
+    super.key,
+  }) : title = null,
+       message = null;
 
   /// Convenience for the most common shape — a question and two actions.
   ///
@@ -165,7 +175,8 @@ class RlSheet extends StatelessWidget {
     );
   }
 
-  final String title;
+  final String? title;
+  final Widget? header;
   final String? message;
 
   /// Sheet body. Usually actions, sometimes a form or a list.
@@ -247,20 +258,21 @@ class RlSheet extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             // Full width, so the centred text centres in the sheet and not in
             // the width of its own longest line.
-            SizedBox(
-              width: double.infinity,
-              child: Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: context.typography.titleLarge?.copyWith(
-                    fontSize: 22,
-                    letterSpacing: -0.4,
+            header ??
+                SizedBox(
+                  width: double.infinity,
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title!,
+                      textAlign: TextAlign.center,
+                      style: context.typography.titleLarge?.copyWith(
+                        fontSize: 22,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
             if (message != null) ...<Widget>[
               const SizedBox(height: AppSpacing.sm - AppSpacing.xxs),
               SizedBox(
@@ -272,7 +284,10 @@ class RlSheet extends StatelessWidget {
                 ),
               ),
             ],
-            if (!startsWithHeader) const SizedBox(height: AppSpacing.lg),
+            if (header != null)
+              const SizedBox(height: AppSpacing.sm)
+            else if (!startsWithHeader)
+              const SizedBox(height: AppSpacing.lg),
             // Flexible, not a bare spread: a sheet with more rows than fit — a
             // channel picker, a long filter list — used to overflow its column
             // and paint the debug stripes rather than scroll. The outer column
