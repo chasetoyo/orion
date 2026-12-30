@@ -71,6 +71,9 @@ class SessionSyncController extends Notifier<SessionSyncState> {
 
   bool _running = false;
 
+  /// The sync under way, for [syncFresh] to wait out.
+  Future<void>? _current;
+
   /// Moves when sign-out invalidates this, so a sync already waiting on the
   /// network can tell that its answer belongs to an account that has left.
   int _generation = 0;
@@ -91,6 +94,21 @@ class SessionSyncController extends Notifier<SessionSyncState> {
 
   Future<void> sync() async {
     if (_running) return;
+    await (_current = _sync());
+  }
+
+  /// A sync that starts after this call.
+  ///
+  /// For a caller that has just changed something on the server: a sync
+  /// already under way may have been answered before the change.
+  Future<void> syncFresh() async {
+    while (_running) {
+      await _current;
+    }
+    await sync();
+  }
+
+  Future<void> _sync() async {
     _running = true;
     final int generation = _generation;
     state = const SessionSyncState(isSyncing: true);

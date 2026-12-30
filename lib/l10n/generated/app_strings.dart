@@ -4921,17 +4921,53 @@ abstract class AppStrings {
   /// **'Uploading…'**
   String get sessionSavedUploading;
 
+  /// No description provided for @sessionSavedUploadingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading {percent}%'**
+  String sessionSavedUploadingPercent(int percent);
+
+  /// No description provided for @sessionSavedUploadFinishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing upload…'**
+  String get sessionSavedUploadFinishing;
+
+  /// No description provided for @sessionSavedUploadingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave this screen. If you close Orion, it uploads next time you open it.'**
+  String get sessionSavedUploadingBody;
+
   /// No description provided for @sessionSavedUploaded.
   ///
   /// In en, this message translates to:
   /// **'Uploaded'**
   String get sessionSavedUploaded;
 
+  /// No description provided for @sessionSavedSyncingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your summary…'**
+  String get sessionSavedSyncingBody;
+
+  /// No description provided for @sessionSavedSyncWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your summary opens here when you have a better connection.'**
+  String get sessionSavedSyncWaitingBody;
+
   /// No description provided for @sessionSavedWaiting.
   ///
   /// In en, this message translates to:
   /// **'Uploads when you have signal'**
   String get sessionSavedWaiting;
+
+  /// No description provided for @sessionSavedWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave this screen. Orion keeps trying while it\'s open, and when you next open it.'**
+  String get sessionSavedWaitingBody;
 
   /// No description provided for @sessionSavedViewSummary.
   ///

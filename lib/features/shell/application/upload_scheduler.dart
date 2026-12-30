@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/sync/manual_refresh_throttle.dart';
 import '../../../services/auth/auth_providers.dart';
 import '../../../services/connectivity/connectivity_providers.dart';
+import '../../../services/database/database_providers.dart';
+import '../../../services/database/recorded_session.dart';
 import '../../devices/application/devices_controller.dart';
 import '../../lap_timer/application/recording_upload_controller.dart';
 import '../../sessions/application/session_sync_controller.dart';
@@ -34,6 +36,15 @@ class UploadScheduler extends AutoDisposeNotifier<void>
 
   StreamSubscription<bool>? _connectivity;
 
+  /// The next attempt nobody has to ask for.
+  ///
+  /// The other triggers all need something to happen. A weak signal that never
+  /// drops, or one that returns inside the cooldown, is none of them, and the
+  /// session would wait until the app was next opened.
+  Timer? _retry;
+  int _retries = 0;
+  bool _disposed = false;
+
   @override
   void build() {
     final WidgetsBinding binding = WidgetsBinding.instance..addObserver(this);
@@ -48,6 +59,8 @@ class UploadScheduler extends AutoDisposeNotifier<void>
         });
 
     ref.onDispose(() {
+      _disposed = true;
+      _retry?.cancel();
       binding.removeObserver(this);
       unawaited(_connectivity?.cancel());
     });
@@ -100,25 +113,86 @@ class UploadScheduler extends AutoDisposeNotifier<void>
     // arriving seconds later spaces itself from the upload that just ran
     // rather than treating it as never having happened.
     final bool admitted = _throttle.admit(DateTime.now());
-    if (!userInitiated && !admitted) return;
+    if (!userInitiated && !admitted) {
+      await _retryIfWaiting(soon: true);
+      return;
+    }
 
-    final int uploaded = await ref
-        .read(recordingUploadControllerProvider.notifier)
-        .uploadPending();
-    if (uploaded == 0) return;
+    // The run in flight takes whatever is queued behind it, and syncs after.
+    if (!ref.read(recordingUploadControllerProvider)) {
+      await ref
+          .read(recordingUploadControllerProvider.notifier)
+          .uploadPending();
+      if (_disposed) return;
+      await _syncUploaded();
+    }
+    await _retryIfWaiting();
+  }
 
-    // Something new exists server-side. Sync so it arrives in the Sessions
-    // list — the upload controller deliberately doesn't do this itself, which
-    // would make lap_timer depend on sessions.
-    await ref.read(sessionSyncControllerProvider.notifier).sync();
+  /// Brings down what the server has accepted, then drops the local copies.
+  ///
+  /// Asks the store rather than this attempt's count, so a session whose sync
+  /// failed last time is finished off too. The upload controller deliberately
+  /// doesn't do this itself, which would make lap_timer depend on sessions.
+  Future<void> _syncUploaded() async {
+    final Set<String> uploaded = await _idsIn(RecordingUploadState.uploaded);
+    if (uploaded.isEmpty || _disposed) return;
+
+    await ref.read(sessionSyncControllerProvider.notifier).syncFresh();
+    if (_disposed) return;
 
     // Only once the real session is on this device is the local copy
     // redundant. A failed sync leaves the recordings marked `uploaded`, and
     // the next successful one reaps them.
     if (ref.read(sessionSyncControllerProvider).failure != null) return;
-    await ref.read(recordingUploadControllerProvider.notifier).reapUploaded();
+    await ref
+        .read(recordingUploadControllerProvider.notifier)
+        .reapUploaded(only: uploaded);
   }
+
+  /// Sets the next attempt if anything is still on its way, waiting longer
+  /// each time: every failed upload can cost megabytes.
+  ///
+  /// [soon] starts the waits over, for a trigger the cooldown turned away: a
+  /// network that has just returned shouldn't sit out a wait of minutes.
+  Future<void> _retryIfWaiting({bool soon = false}) async {
+    if (_disposed) return;
+    final bool waiting =
+        (await _idsIn(RecordingUploadState.pending)).isNotEmpty ||
+        (await _idsIn(RecordingUploadState.uploaded)).isNotEmpty;
+    if (_disposed) return;
+    if (!waiting) {
+      _retry?.cancel();
+      _retries = 0;
+      return;
+    }
+    if (soon && _retries > 0) {
+      _retry?.cancel();
+      _retries = 0;
+    }
+    // A later trigger must not push back an attempt already on its way.
+    if (_retry?.isActive ?? false) return;
+    final Duration delay =
+        ref.read(uploadRetryDelayProvider) * (1 << _retries.clamp(0, 3));
+    _retry = Timer(delay, () {
+      _retries++;
+      unawaited(_attempt());
+    });
+  }
+
+  Future<Set<String>> _idsIn(RecordingUploadState state) async => <String>{
+    for (final RecordedSession recording
+        in await ref.read(recordingStoreProvider).watchRecordings().first)
+      if (recording.uploadState == state) recording.id,
+  };
 }
+
+/// The first wait before an upload is tried again by itself. It doubles with
+/// each attempt, up to eight times this.
+final Provider<Duration> uploadRetryDelayProvider = Provider<Duration>(
+  (Ref ref) => const Duration(seconds: 65),
+  name: 'uploadRetryDelay',
+);
 
 /// How long an automatic upload attempt waits after the last one.
 ///

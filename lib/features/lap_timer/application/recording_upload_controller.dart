@@ -21,6 +21,15 @@ final StreamProvider<List<RecordedSession>> recordingsProvider =
       return ref.watch(recordingStoreProvider).watchRecordings();
     }, name: 'recordings');
 
+/// How much of a recording has left the phone.
+///
+/// At 100 the server has the body and is still storing it.
+typedef UploadProgress = ({String recordingId, int percent});
+
+/// The upload in flight, or null when nothing is being sent.
+final StateProvider<UploadProgress?> uploadProgressProvider =
+    StateProvider<UploadProgress?>((Ref ref) => null, name: 'uploadProgress');
+
 /// Uploads finished recordings to Perseus, one at a time.
 ///
 /// Track days have no signal, so a recording normally sits on the device for
@@ -30,6 +39,10 @@ class RecordingUploadController extends Notifier<bool> {
   RecordingStore get _store => ref.read(recordingStoreProvider);
 
   SessionsApi get _api => ref.read(sessionsApiProvider);
+
+  /// Driving lines still being saved, one after another: two for the same
+  /// layout at once would each find it undrawn.
+  Future<void> _drawing = Future<void>.value();
 
   /// True while a request is in flight.
   @override
@@ -110,6 +123,7 @@ class RecordingUploadController extends Notifier<bool> {
         next = await _store.nextPendingUpload();
       }
     } finally {
+      ref.read(uploadProgressProvider.notifier).state = null;
       state = false;
     }
     return uploaded;
@@ -132,6 +146,7 @@ class RecordingUploadController extends Notifier<bool> {
     try {
       await _upload(recording, strings: strings);
     } finally {
+      ref.read(uploadProgressProvider.notifier).state = null;
       state = false;
     }
   }
@@ -163,12 +178,16 @@ class RecordingUploadController extends Notifier<bool> {
   /// unconditional rather than checking the row actually came back: the server
   /// acknowledged the upload and we hold its session id, so keeping the
   /// samples locally buys nothing and risks a second upload.
-  Future<void> reapUploaded() async {
+  ///
+  /// [only] limits it to recordings uploaded before that sync began. One
+  /// accepted while it ran is not in its answer yet.
+  Future<void> reapUploaded({Set<String>? only}) async {
     final List<RecordedSession> recordings = await _store
         .watchRecordings()
         .first;
     for (final RecordedSession recording in recordings) {
-      if (recording.uploadState == RecordingUploadState.uploaded) {
+      if (recording.uploadState == RecordingUploadState.uploaded &&
+          (only == null || only.contains(recording.id))) {
         await _store.deleteRecording(recording.id);
       }
     }
@@ -203,22 +222,13 @@ class RecordingUploadController extends Notifier<bool> {
         laps: laps,
         endedAt: DateTime.now().toUtc(),
       ),
+      onSendProgress: (int sent, int total) =>
+          _reportProgress(recording.id, sent, total),
     );
 
     switch (result) {
       case Ok<ApiSession>(:final ApiSession value):
         debugPrint('Orion: uploaded ${recording.id} as ${value.id}');
-        // The track this was driven on may still be a set of timing lines with
-        // no shape. This is the moment it can stop being one — the samples are
-        // still on the device, and they are about to be reaped.
-        //
-        // Awaited but never allowed to matter: a failure leaves the column
-        // empty and the next lap on the same layout tries again, and the
-        // session upload has already succeeded either way.
-        await ref
-            .read(drivingLineBackfillControllerProvider.notifier)
-            .backfillFor(recording: recording, samples: samples);
-
         // Marked, deliberately not deleted. The server has it, but the
         // Sessions list won't until the next sync completes — and a recording
         // deleted now would leave the session existing nowhere at all for the
@@ -230,6 +240,15 @@ class RecordingUploadController extends Notifier<bool> {
           RecordingUploadState.uploaded,
           remoteSessionId: value.id,
         );
+
+        // The track this was driven on may still be a set of timing lines with
+        // no shape. The samples in hand can give it one.
+        //
+        // After the mark and not waited for: it is a request and a track sync
+        // of its own, and on a slow connection the session read as uploading
+        // for all of it. A failure leaves the column empty and the next lap on
+        // the same layout tries again.
+        _drawing = _drawing.then((_) => _draw(recording, samples));
         return true;
 
       case Err<ApiSession>(:final AppFailure failure):
@@ -240,6 +259,32 @@ class RecordingUploadController extends Notifier<bool> {
         );
         debugPrint('Orion: backfill failed: $failure');
         return false;
+    }
+  }
+
+  /// Whole percents only: a large body reports every kilobyte.
+  void _reportProgress(String recordingId, int sent, int total) {
+    if (total <= 0) return;
+    final StateController<UploadProgress?> progress = ref.read(
+      uploadProgressProvider.notifier,
+    );
+    final UploadProgress next = (
+      recordingId: recordingId,
+      percent: (sent * 100 ~/ total).clamp(0, 100),
+    );
+    if (progress.state != next) progress.state = next;
+  }
+
+  Future<void> _draw(
+    RecordedSession recording,
+    List<RecordedSample> samples,
+  ) async {
+    try {
+      await ref
+          .read(drivingLineBackfillControllerProvider.notifier)
+          .backfillFor(recording: recording, samples: samples);
+    } catch (error) {
+      debugPrint('Orion: driving line backfill failed: $error');
     }
   }
 

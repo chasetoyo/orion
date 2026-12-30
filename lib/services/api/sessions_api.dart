@@ -140,11 +140,15 @@ class SessionsApi {
   ///
   /// The returned session usually has **no summary yet**: scoring runs in the
   /// background. `SessionSyncController` fills it in on a later sync.
-  Future<Result<ApiSession>> backfill(BackfillRequest request) {
+  Future<Result<ApiSession>> backfill(
+    BackfillRequest request, {
+    SendProgress? onSendProgress,
+  }) {
     return _http.post<ApiSession>(
       ApiEndpoints.sessionBackfill,
       body: request.toJson(),
       timeout: backfillTimeout,
+      onSendProgress: onSendProgress,
       decode: Decode.object<ApiSession>(ApiSession.fromJson),
     );
   }

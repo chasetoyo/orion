@@ -5,6 +5,9 @@ import '../../core/result/result.dart';
 /// Turns a decoded JSON body into a domain object.
 typedef ResponseDecoder<T> = T Function(Object? body);
 
+/// Bytes of a request body sent so far, out of [total].
+typedef SendProgress = void Function(int sent, int total);
+
 /// The app's entire dependency on an HTTP client.
 ///
 /// Features call this, never Dio. Swapping the client (to `package:http`,
@@ -35,6 +38,9 @@ abstract interface class HttpService {
   /// one at a time and then summarises, all inside the request. Five seconds
   /// is nowhere near enough, and raising the default globally would make
   /// every ordinary call hang for minutes when the network is bad.
+  ///
+  /// [onSendProgress] hears how much of the body has gone out. The last call
+  /// means the body is sent, not that the server has answered.
   Future<Result<T>> post<T>(
     String path, {
     required ResponseDecoder<T> decode,
@@ -43,6 +49,7 @@ abstract interface class HttpService {
     bool authenticated,
     Duration? timeout,
     String? contentType,
+    SendProgress? onSendProgress,
   });
 
   Future<Result<T>> put<T>(

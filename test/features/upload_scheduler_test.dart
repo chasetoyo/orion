@@ -71,6 +71,7 @@ void main() {
     ScriptedHttpService http, {
     AuthUser? user = _user,
     Duration cooldown = Duration.zero,
+    Duration? retryDelay,
   }) {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
@@ -88,6 +89,8 @@ void main() {
         httpServiceProvider.overrideWithValue(http),
         keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
         uploadCooldownProvider.overrideWithValue(cooldown),
+        if (retryDelay != null)
+          uploadRetryDelayProvider.overrideWithValue(retryDelay),
       ],
     );
     addTearDown(container.dispose);
@@ -247,5 +250,61 @@ void main() {
     final RecordedSession? recording = await recordings.recordingById('rec-1');
     expect(recording, isNotNull);
     expect(recording!.uploadState, RecordingUploadState.uploaded);
+  });
+
+  Future<void> waitForRetry() async {
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await pumpEventQueue();
+  }
+
+  test('a failed upload is tried again without anyone asking', () async {
+    await seedPending();
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      const TimeoutFailure(),
+      ...uploadThenSync(),
+    ]);
+    containerWith(http, retryDelay: const Duration(milliseconds: 20));
+    await pumpEventQueue();
+    expect(http.paths, hasLength(1));
+
+    await waitForRetry();
+    expect(await recordings.recordingById('rec-1'), isNull);
+  });
+
+  test('a network back inside the cooldown is not forgotten', () async {
+    final ScriptedHttpService http = ScriptedHttpService(uploadThenSync());
+    containerWith(
+      http,
+      cooldown: const Duration(milliseconds: 40),
+      retryDelay: const Duration(milliseconds: 50),
+    );
+    await pumpEventQueue();
+
+    await seedPending();
+    connectivity.goOnline();
+    await pumpEventQueue();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await pumpEventQueue();
+
+    expect(await recordings.recordingById('rec-1'), isNull);
+  });
+
+  test('a failed sync is finished off without uploading again', () async {
+    await seedPending();
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      uploadThenSync().first,
+      const NetworkFailure(),
+      uploadThenSync().last,
+    ]);
+    containerWith(http, retryDelay: const Duration(milliseconds: 20));
+    await pumpEventQueue();
+    await waitForRetry();
+
+    expect(http.paths, <String>[
+      '/api/v1/sessions/backfill',
+      '/api/v1/sessions/changes',
+      '/api/v1/sessions/changes',
+    ]);
+    expect(await recordings.recordingById('rec-1'), isNull);
   });
 }
