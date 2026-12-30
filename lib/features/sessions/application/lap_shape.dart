@@ -4,7 +4,6 @@ import 'dart:ui';
 import '../../../core/units/geo_point.dart';
 import 'ghost_lap.dart';
 import 'lap_analysis.dart';
-import 'lap_turns.dart';
 
 /// Where the lap went, as evenly spaced posts to draw it through.
 ///
@@ -66,36 +65,14 @@ class LapShape {
   }
 }
 
-/// What was happening at one post of a [LapShape], which is its colour.
+/// How two laps stood at one post of a [LapShape].
 enum LapTone {
   lost,
   gained,
 
-  /// Two laps going through at the same speed.
+  /// Both going through at the same speed.
   even,
-  braking,
-  steady,
-  accelerating,
-
-  /// A lap that cannot say.
-  plain,
 }
-
-/// [phases], one per sample at [metres], read off at each post of [shape].
-List<LapTone> phaseTones(
-  List<DrivePhase>? phases, {
-  required LapShape shape,
-  required List<double> metres,
-}) => <LapTone>[
-  for (final double m in shape.metres)
-    if (LapAnalysis.bracketFor(metres, m) case (final int i, final double t))
-      switch (phases?[t < 0.5 ? i : i + 1]) {
-        null => LapTone.plain,
-        DrivePhase.braking => LapTone.braking,
-        DrivePhase.steady => LapTone.steady,
-        DrivePhase.accelerating => LapTone.accelerating,
-      },
-];
 
 /// Where the gap to [ghost] was growing, and where it was closing.
 ///

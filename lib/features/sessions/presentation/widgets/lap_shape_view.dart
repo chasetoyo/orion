@@ -9,98 +9,139 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../application/lap_shape.dart';
 import '../../application/lap_turns.dart';
 
-/// The lap from straight above, coloured by [tones], with its turns numbered
-/// and the car on it. Or one stretch of it, close up.
-class LapShapeView extends StatelessWidget {
+/// How one post of a [LapShape] is drawn.
+typedef LapInk = ({Color color, bool wide});
+
+/// The lap from straight above, with its turns numbered and the car on it.
+///
+/// Zoomed in, the car holds still in the middle and the track runs under it.
+class LapShapeView extends StatefulWidget {
   const LapShapeView({
     required this.shape,
-    required this.tones,
+    required this.inks,
     required this.atM,
     required this.semanticLabel,
+    this.zoom = 0,
+    this.closeM = 300,
     this.turns = const <LapTurn>[],
     this.onTurn,
-    this.stretch,
     super.key,
   });
 
   final LapShape shape;
 
-  /// One per post of [shape].
-  final List<LapTone> tones;
+  /// One per post of [shape]. The same list while the colours are the same.
+  final List<LapInk> inks;
 
   /// How far into the lap the car is.
   final double atM;
+
+  /// From the whole lap at 0 to the ground around the car at 1.
+  final double zoom;
+
+  /// The metres of ground across the panel's short side when zoomed in.
+  final double closeM;
 
   /// Numbered on the outside of each.
   final List<LapTurn> turns;
   final ValueChanged<LapTurn>? onTurn;
 
-  /// The metres into the lap to show, from and to. Null shows all of it.
-  final (double, double)? stretch;
-
   final String semanticLabel;
 
+  @override
+  State<LapShapeView> createState() => _LapShapeViewState();
+}
+
+class _LapShapeViewState extends State<LapShapeView> {
   /// How near a turn a tap must land.
   static const double _tapReach = 44;
+
+  /// Zooming in on a short lap still brings it closer by this much.
+  static const double _leastZoom = 1.6;
+
+  /// The whole lap in the panel, kept because finding it reads every post.
+  (LapShape, Size, LapFit)? _whole;
+
+  LapFit _wholeIn(Size size) {
+    final (LapShape, Size, LapFit)? held = _whole;
+    if (held != null && held.$1 == widget.shape && held.$2 == size) {
+      return held.$3;
+    }
+    final LapFit fit = LapFit.of(widget.shape.posts, size: size, mayTurn: true);
+    _whole = (widget.shape, size, fit);
+    return fit;
+  }
 
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+    final LapShapeView(:LapShape shape, :double zoom) = widget;
     return Semantics(
-      label: semanticLabel,
+      label: widget.semanticLabel,
       image: true,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints box) {
-          final (int from, int to) = switch (stretch) {
-            (final double a, final double b) => (
-              shape.bracket(a).$1,
-              shape.bracket(b).$1 + 1,
-            ),
-            null => (0, shape.posts.length - 1),
-          };
-          final LapFit fit = LapFit.of(
-            shape.posts.sublist(from, to + 1),
-            size: box.biggest,
-            mayTurn: stretch == null,
+          final Size size = box.biggest;
+          final LapFit whole = _wholeIn(size);
+          final Offset post = shape.pointAt(widget.atM);
+          final double close = math.max(
+            whole.scale * _leastZoom,
+            size.shortestSide / widget.closeM,
           );
+          final LapFit fit = whole.at(
+            whole.scale * math.pow(close / whole.scale, zoom),
+          );
+          final Offset car = Offset.lerp(
+            whole.toScreen(post),
+            size.center(Offset.zero),
+            zoom,
+          )!;
+          // The track is painted once and slid about, so following the car
+          // does not draw it again on every frame.
+          final Offset slide = zoom == 0
+              ? whole.shift
+              : car - fit.toScreen(post);
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapUp: onTurn == null || turns.isEmpty
+            onTapUp: widget.onTurn == null || widget.turns.isEmpty
                 ? null
-                : (TapUpDetails d) => _tapped(fit, d.localPosition),
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                // Only the car moves from frame to frame.
-                RepaintBoundary(
-                  child: CustomPaint(
-                    painter: LapShapePainter(
-                      shape: shape,
-                      tones: tones,
-                      from: from,
-                      to: to,
-                      fit: fit,
-                      turns: turns,
-                      palette: palette,
-                      width: stretch == null ? 5 : 7,
-                      style: context.typography.labelSmall!.copyWith(
-                        color: palette.ink,
-                        fontWeight: FontWeight.w700,
+                : (TapUpDetails d) => _tapped(fit, d.localPosition - slide),
+            child: ClipRect(
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  Transform.translate(
+                    offset: slide,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: LapShapePainter(
+                          shape: shape,
+                          inks: widget.inks,
+                          fit: fit,
+                          within: zoom == 0 ? -slide & size : null,
+                          turns: widget.turns,
+                          palette: palette,
+                          width: 5 + 3 * zoom,
+                          style: context.typography.labelSmall!.copyWith(
+                            color: palette.ink,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          textScaler: MediaQuery.textScalerOf(
+                            context,
+                          ).clamp(maxScaleFactor: 1.3),
+                        ),
                       ),
-                      textScaler: MediaQuery.textScalerOf(
-                        context,
-                      ).clamp(maxScaleFactor: 1.3),
                     ),
                   ),
-                ),
-                CustomPaint(
-                  painter: _CarPainter(
-                    at: fit.toScreen(shape.pointAt(atM)),
-                    fill: palette.accent,
-                    rim: palette.ink,
+                  CustomPaint(
+                    painter: _CarPainter(
+                      at: car,
+                      fill: palette.accent,
+                      rim: palette.ink,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -111,15 +152,15 @@ class LapShapeView extends StatelessWidget {
   void _tapped(LapFit fit, Offset at) {
     LapTurn? nearest;
     double best = _tapReach;
-    for (final LapTurn turn in turns) {
+    for (final LapTurn turn in widget.turns) {
       final double off =
-          (fit.toScreen(shape.pointAt(turn.apexM)) - at).distance;
+          (fit.toScreen(widget.shape.pointAt(turn.apexM)) - at).distance;
       if (off < best) {
         best = off;
         nearest = turn;
       }
     }
-    if (nearest != null) onTurn!(nearest);
+    if (nearest != null) widget.onTurn!(nearest);
   }
 }
 
@@ -127,9 +168,7 @@ class LapShapeView extends StatelessWidget {
 Color lapToneColor(AppPalette palette, LapTone tone) => switch (tone) {
   LapTone.lost => palette.danger,
   LapTone.gained => palette.success,
-  LapTone.braking => palette.warning,
-  LapTone.accelerating || LapTone.plain => palette.accent,
-  LapTone.even || LapTone.steady => palette.inkFaint,
+  LapTone.even => palette.inkFaint,
 };
 
 /// What the colours of [tones] mean.
@@ -163,10 +202,6 @@ class LapToneKey extends StatelessWidget {
               LapTone.lost => strings.playbackGapLost,
               LapTone.gained => strings.playbackGapGained,
               LapTone.even => strings.turnCostEven,
-              LapTone.braking => strings.playbackBraking,
-              LapTone.steady => strings.playbackSteady,
-              LapTone.accelerating => strings.playbackAccelerating,
-              LapTone.plain => '',
             },
             style: context.typography.labelSmall?.copyWith(
               color: palette.inkMuted,
@@ -238,6 +273,10 @@ class LapFit {
 
   static Offset _lay(Offset p, bool onSide) => onSide ? Offset(-p.dy, p.dx) : p;
 
+  /// This way up at [scale], with the first post at the origin.
+  LapFit at(double scale) =>
+      LapFit._(scale: scale, shift: Offset.zero, onSide: onSide);
+
   Offset toScreen(Offset post) => _lay(post, onSide) * scale + shift;
 
   @override
@@ -255,10 +294,9 @@ class LapFit {
 class LapShapePainter extends CustomPainter {
   const LapShapePainter({
     required this.shape,
-    required this.tones,
-    required this.from,
-    required this.to,
+    required this.inks,
     required this.fit,
+    required this.within,
     required this.turns,
     required this.palette,
     required this.width,
@@ -267,12 +305,11 @@ class LapShapePainter extends CustomPainter {
   });
 
   final LapShape shape;
-  final List<LapTone> tones;
-
-  /// The first and last posts drawn.
-  final int from;
-  final int to;
+  final List<LapInk> inks;
   final LapFit fit;
+
+  /// Where a turn's number must fit. Null puts them all in.
+  final Rect? within;
   final List<LapTurn> turns;
   final AppPalette palette;
   final double width;
@@ -282,7 +319,7 @@ class LapShapePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final List<Offset> line = <Offset>[
-      for (int i = from; i <= to; i++) fit.toScreen(shape.posts[i]),
+      for (final Offset post in shape.posts) fit.toScreen(post),
     ];
     Paint stroke(Color color, double width) => Paint()
       ..color = color
@@ -297,24 +334,20 @@ class LapShapePainter extends CustomPainter {
     );
     int start = 0;
     for (int i = 1; i < line.length; i++) {
-      final LapTone tone = tones[from + start];
-      if (i < line.length - 1 && tones[from + i] == tone) continue;
+      final LapInk ink = inks[start];
+      if (i < line.length - 1 && inks[i] == ink) continue;
       canvas.drawPath(
         Path()..addPolygon(line.sublist(start, i + 1), false),
-        stroke(
-          lapToneColor(palette, tone),
-          // Orange and blue are close in brightness, so width says it too.
-          palette.colorSafe && tone == LapTone.lost ? width * 1.6 : width,
-        ),
+        stroke(ink.color, ink.wide ? width * 1.6 : width),
       );
       start = i;
     }
-    _paintTurns(canvas, size, line);
+    _paintTurns(canvas, line);
   }
 
   /// Each turn's number on the outside of it, or inside where that is taken.
   /// Left out where there is room for neither.
-  void _paintTurns(Canvas canvas, Size size, List<Offset> line) {
+  void _paintTurns(Canvas canvas, List<Offset> line) {
     final List<Rect> taken = <Rect>[];
     for (final LapTurn turn in turns) {
       final (int i, double t) = shape.bracket(turn.apexM);
@@ -344,7 +377,7 @@ class LapShapePainter extends CustomPainter {
           width: box.width + 2,
           height: box.height - 5,
         );
-        if (!(Offset.zero & size).contains(box.center) ||
+        if (!(within?.contains(box.center) ?? true) ||
             taken.any((Rect other) => other.overlaps(clear)) ||
             line.any(clear.contains)) {
           continue;
@@ -360,10 +393,10 @@ class LapShapePainter extends CustomPainter {
   @override
   bool shouldRepaint(LapShapePainter old) =>
       old.shape != shape ||
-      old.tones != tones ||
-      old.from != from ||
-      old.to != to ||
+      !identical(old.inks, inks) ||
       old.fit != fit ||
+      old.within != within ||
+      old.width != width ||
       old.turns.length != turns.length ||
       old.palette != palette ||
       old.textScaler != textScaler;

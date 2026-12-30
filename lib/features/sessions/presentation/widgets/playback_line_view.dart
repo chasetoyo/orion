@@ -102,15 +102,23 @@ Color phaseColor(
   DrivePhase.accelerating => onTiles ? palette.mapLap : palette.accent,
 };
 
-/// What the colours on the map mean: the two laps, or what the car was doing.
+/// A channel colouring the map, and its lowest and highest readings.
+typedef ChannelRamp = ({String name, String low, String high});
+
+/// What the colours on the map mean: the two laps, or what the car was doing,
+/// or how far up its range a channel was.
 class PlaybackLegend extends StatelessWidget {
   const PlaybackLegend({
     required this.lap,
     required this.other,
     required this.showsPhases,
     required this.onTiles,
+    this.ramp,
     super.key,
   });
+
+  /// Null unless a channel colours the map.
+  final ChannelRamp? ramp;
 
   /// Both null unless two laps are compared.
   final String? lap;
@@ -145,7 +153,12 @@ class PlaybackLegend extends StatelessWidget {
             },
           ),
     ];
-    if (entries.isEmpty) return const SizedBox.shrink();
+    if (entries.isEmpty) {
+      return switch (ramp) {
+        null => const SizedBox.shrink(),
+        final ChannelRamp ramp => _RampKey(ramp: ramp),
+      };
+    }
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
@@ -171,6 +184,48 @@ class PlaybackLegend extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.lg),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RampKey extends StatelessWidget {
+  const _RampKey({required this.ramp});
+
+  final ChannelRamp ramp;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette palette = context.palette;
+    final TextStyle? style = context.typography.labelSmall?.copyWith(
+      color: palette.inkMuted,
+    );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        children: <Widget>[
+          Text(ramp.name, style: style?.copyWith(color: palette.ink)),
+          const SizedBox(width: AppSpacing.sm),
+          Text(ramp.low, style: style),
+          const SizedBox(width: AppSpacing.xs),
+          Container(
+            width: 40,
+            height: 6,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[
+                  palette.channelRampCool,
+                  palette.channelRampHot,
+                ],
+              ),
+              borderRadius: const BorderRadius.all(
+                Radius.circular(AppRadii.xs),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Text(ramp.high, style: style),
         ],
       ),
     );

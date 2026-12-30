@@ -1627,36 +1627,6 @@ abstract class AppStrings {
   /// **'G meter'**
   String get driveGMeter;
 
-  /// No description provided for @driveBraking.
-  ///
-  /// In en, this message translates to:
-  /// **'Braking'**
-  String get driveBraking;
-
-  /// No description provided for @driveCornering.
-  ///
-  /// In en, this message translates to:
-  /// **'Cornering'**
-  String get driveCornering;
-
-  /// No description provided for @driveTurnEntry.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn {number} entry'**
-  String driveTurnEntry(int number);
-
-  /// No description provided for @driveTurnSlowest.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn {number} slowest'**
-  String driveTurnSlowest(int number);
-
-  /// No description provided for @driveTurnExit.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn {number} exit'**
-  String driveTurnExit(int number);
-
   /// No description provided for @driveBehind.
   ///
   /// In en, this message translates to:
@@ -1873,12 +1843,6 @@ abstract class AppStrings {
   /// **'Engine'**
   String get playbackPresetEngine;
 
-  /// No description provided for @playbackWholeLap.
-  ///
-  /// In en, this message translates to:
-  /// **'Whole lap'**
-  String get playbackWholeLap;
-
   /// No description provided for @playbackGapGained.
   ///
   /// In en, this message translates to:
@@ -1896,12 +1860,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'The lap from above'**
   String get playbackLapShape;
-
-  /// No description provided for @playbackTurnShape.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn {number} from above'**
-  String playbackTurnShape(int number);
 
   /// No description provided for @turnCostLost.
   ///

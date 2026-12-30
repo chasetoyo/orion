@@ -90,8 +90,27 @@ class PlaybackChannel {
     _ => peak * 0.1,
   };
 
-  /// [label] beside a reading, which brings its own percent sign.
-  String get name => label.replaceAll(RegExp(r'\s*\(%\)'), '');
+  /// [label] as words. A logger that cannot use spaces writes
+  /// 'Throttle_Pedal'; abbreviations keep their capitals.
+  String get title {
+    if (!label.contains('_')) return label;
+    final List<String> words = label
+        .split(RegExp(r'[\s_]+'))
+        .where((String w) => w.isNotEmpty)
+        .toList();
+    return <String>[
+      for (final (int i, String word) in words.indexed)
+        if (word == word.toUpperCase())
+          word
+        else if (i == 0)
+          word[0].toUpperCase() + word.substring(1)
+        else
+          word.toLowerCase(),
+    ].join(' ');
+  }
+
+  /// [title] beside a reading, which brings its own percent sign.
+  String get name => title.replaceAll(RegExp(r'\s*\(%\)'), '');
 
   /// The unit [displayValue] returns, for [system].
   String unitFor(UnitSystem system) => switch (id) {

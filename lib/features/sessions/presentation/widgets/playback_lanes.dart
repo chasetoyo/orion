@@ -156,9 +156,11 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
     final double progress = widget.progress.clamp(0.0, 1.0);
     final double totalS = elapsedS.last <= 0 ? 1 : elapsedS.last;
     final LaneGuide? guide = widget.guide;
-    final (double startS, double endS) =
-        guide?.stretchS ??
-        laneWindow(totalS, progress * totalS, widget.windowS);
+    final (double startS, double endS) = laneWindow(
+      totalS,
+      progress * totalS,
+      widget.windowS,
+    );
     final double shownS = endS - startS;
     final AppPalette palette = context.palette;
     final UnitSystem units = ref.watch(unitsProvider);
@@ -167,15 +169,11 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final double left = guide == null ? 0 : LaneGuide.left;
         final double width =
             constraints.maxWidth - left - (guide == null ? 0 : LaneGuide.right);
-        // Stops short of the ends of a stretch, so a drag along one turn does
-        // not run on into the next.
-        final double margin = guide?.stretchS == null ? 0 : 0.002;
         void scrubTo(double dx) => onScrub(
-          (startS + ((dx - left) / width).clamp(margin, 1 - margin) * shownS) /
-              totalS,
+          (startS + ((dx - left) / width).clamp(0, 1) * shownS) / totalS,
         );
-        // The whole of what there is to see is on screen, so nothing pans.
-        final bool still = guide != null || shownS >= totalS;
+        // The whole recording is on screen, so nothing pans.
+        final bool still = shownS >= totalS;
         final LapComparison? comparison = widget.comparison;
         final double? gapMs = comparison == null ? null : widget.gapMs;
         final int laneCount = channels.length + (gapMs == null ? 0 : 1);
@@ -189,28 +187,14 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final double strip = guide == null || guide.turns.isEmpty
             ? 0
             : LaneTurnStrip.heightFor(scaler);
-        // The top lane is the one being read, and the gap comes after it.
-        double weight(int i) => guide == null || laneCount == 1
-            ? 1
-            : i == 0
-            ? 5
-            : i == 1 && gapMs != null
-            ? 1.5
-            : 0.5;
-        double weights = 0;
-        for (int i = 0; i < laneCount; i++) {
-          weights += weight(i);
-        }
         final double spare = constraints.hasBoundedHeight
             ? constraints.maxHeight -
                   strip -
                   laneCount * (chrome + _LaneBody.minPlotHeight)
             : laneCount * (widget.maxPlotHeight - _LaneBody.minPlotHeight);
-        double plotHeight(int i) =>
-            (_LaneBody.minPlotHeight + spare * weight(i) / weights).clamp(
-              _LaneBody.minPlotHeight,
-              widget.maxPlotHeight,
-            );
+        // All the same height: which graph matters is the driver's to say.
+        final double plotHeight = (_LaneBody.minPlotHeight + spare / laneCount)
+            .clamp(_LaneBody.minPlotHeight, widget.maxPlotHeight);
         final bool overflows = spare < 0;
         void dragStart(double dx) {
           _panFromDx = dx;
@@ -241,7 +225,7 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                 gapMs: gapMs,
                 startS: startS,
                 endS: endS,
-                plotHeight: plotHeight(channels.isEmpty ? 0 : gapAt),
+                plotHeight: plotHeight,
                 guide: guide,
                 playheadS: progress * totalS,
                 onTap: scrubTo,
@@ -294,9 +278,7 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                           elapsedS: elapsedS,
                           gapS: gapS,
                           units: units,
-                          plotHeight: plotHeight(
-                            i + (gapLane != null && i >= gapAt ? 1 : 0),
-                          ),
+                          plotHeight: plotHeight,
                           guide: guide,
                           playheadS: progress * totalS,
                           now: laneValueAt(
@@ -436,7 +418,7 @@ class _Lane extends StatelessWidget {
     return ReorderableDelayedDragStartListener(
       index: position,
       child: Semantics(
-        hint: strings.playbackMoveChannel(channel.label),
+        hint: strings.playbackMoveChannel(channel.title),
         child: _LaneBody(
           label: channel.name,
           color: comparison == null ? color : null,
@@ -504,20 +486,11 @@ class _Lane extends StatelessWidget {
   }
 
   /// Fitted to the whole recording, so the line keeps its height as a window
-  /// moves over it, or to the one stretch that is shown.
-  (double, double)? _scale() {
-    final LapComparison? comparison = this.comparison;
-    final List<double?>? other = comparison?.ghost.values[channel.id];
-    bool shown(double at) =>
-        guide?.stretchS == null || (at >= startS && at <= endS);
-    return laneScale(channel, <double?>[
-      for (int i = 0; i < values.length; i++)
-        if (shown(elapsedS[i])) values[i],
-      if (comparison != null && other != null)
-        for (int i = 0; i < other.length; i++)
-          if (shown(comparison.atS[i])) other[i],
-    ]);
-  }
+  /// moves over it.
+  (double, double)? _scale() => laneScale(channel, <double?>[
+    ...values,
+    ...?comparison?.ghost.values[channel.id],
+  ]);
 }
 
 /// The gap to the compared lap: level where the two are matched, climbing red

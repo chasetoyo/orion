@@ -5,20 +5,25 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/localization/strings_context.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/generated/app_strings.dart';
-import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_scroll_cue.dart';
 import '../../application/playback_channel.dart';
+import 'playback_controls.dart';
 import 'playback_lanes.dart';
+import 'turn_panel.dart';
 
-/// A lap's graphs under the lap they were driven on.
+/// A lap's graphs under the lap they were driven on: all of it at once, or
+/// zoomed in and running past with the car.
 class PlaybackGraphsView extends StatelessWidget {
   const PlaybackGraphsView({
     required this.map,
     required this.legend,
-    required this.turn,
-    required this.onTurn,
+    required this.place,
+    required this.costMs,
+    required this.following,
+    required this.onFollowing,
     required this.presets,
     required this.lanes,
     required this.laneCount,
@@ -30,9 +35,15 @@ class PlaybackGraphsView extends StatelessWidget {
   final Widget? map;
   final Widget legend;
 
-  /// The turn being driven, and what opens it. Null on a layout without any.
-  final int? turn;
-  final VoidCallback onTurn;
+  /// Where the car is, in words. Null on a layout without turns.
+  final String? place;
+
+  /// What that place cost against the compared lap.
+  final double? costMs;
+
+  /// Zoomed in on the car.
+  final bool following;
+  final ValueChanged<bool> onFollowing;
 
   final Widget presets;
   final PlaybackLanes lanes;
@@ -59,7 +70,7 @@ class PlaybackGraphsView extends StatelessWidget {
           guided: true,
         );
         final double room =
-            panel.maxHeight - PlaybackPresetBar.height - _TurnRow.height;
+            panel.maxHeight - PlaybackPresetBar.height - _PlaceRow.height;
         final double mapHeight = map == null
             ? 0
             : math.min(room * 0.33, room - least).clamp(_leastMap, _mostMap);
@@ -67,8 +78,25 @@ class PlaybackGraphsView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (map != null) SizedBox(height: mapHeight, child: map),
-              _TurnRow(turn: turn, onTurn: onTurn, legend: legend),
+              if (map != null)
+                SizedBox(
+                  height: mapHeight,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      map,
+                      Positioned(
+                        top: AppSpacing.sm,
+                        right: AppSpacing.md,
+                        child: PlaybackFollowToggle(
+                          following: following,
+                          onChanged: onFollowing,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              _PlaceRow(place: place, costMs: costMs, legend: legend),
               presets,
               if (laneCount > 0)
                 AnimatedSwitcher(
@@ -108,54 +136,42 @@ class PlaybackGraphsView extends StatelessWidget {
   }
 }
 
-/// The turn the car is in, which opens it, across from the map's colours.
-class _TurnRow extends StatelessWidget {
-  const _TurnRow({
-    required this.turn,
-    required this.onTurn,
+/// Where the car is and what it cost there, across from the map's colours.
+class _PlaceRow extends StatelessWidget {
+  const _PlaceRow({
+    required this.place,
+    required this.costMs,
     required this.legend,
   });
 
   static const double height = 36;
 
-  final int? turn;
-  final VoidCallback onTurn;
+  final String? place;
+  final double? costMs;
   final Widget legend;
 
   @override
   Widget build(BuildContext context) {
-    final AppPalette palette = context.palette;
-    final int? turn = this.turn;
+    final double? costMs = this.costMs;
     return SizedBox(
       height: height,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
         child: Row(
           children: <Widget>[
-            if (turn != null)
-              RlPressable(
-                onPressed: onTurn,
-                highlightRadius: AppRadii.sm,
-                child: SizedBox(
-                  height: height,
-                  child: Row(
-                    children: <Widget>[
-                      Text(
-                        context.strings.turnNumber(turn),
-                        style: context.typography.labelLarge?.copyWith(
-                          color: palette.accent,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      RlGlyph(
-                        RlGlyphs.chevronRight,
-                        size: 14,
-                        color: palette.accent,
-                      ),
-                    ],
-                  ),
+            if (place case final String place)
+              Text(place, style: context.typography.titleMedium),
+            if (costMs != null) ...<Widget>[
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                turnCostLabel(context.strings, costMs),
+                style: AppTypography.numericIn(
+                  context,
+                  size: 14,
+                  color: deltaInk(context.palette, costMs),
                 ),
               ),
+            ],
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Align(

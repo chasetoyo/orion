@@ -864,27 +864,6 @@ class AppStringsEn extends AppStrings {
   String get driveGMeter => 'G meter';
 
   @override
-  String get driveBraking => 'Braking';
-
-  @override
-  String get driveCornering => 'Cornering';
-
-  @override
-  String driveTurnEntry(int number) {
-    return 'Turn $number entry';
-  }
-
-  @override
-  String driveTurnSlowest(int number) {
-    return 'Turn $number slowest';
-  }
-
-  @override
-  String driveTurnExit(int number) {
-    return 'Turn $number exit';
-  }
-
-  @override
   String driveBehind(String gap, int distance, String unit) {
     return '$gap s, $distance $unit behind';
   }
@@ -1003,9 +982,6 @@ class AppStringsEn extends AppStrings {
   String get playbackPresetEngine => 'Engine';
 
   @override
-  String get playbackWholeLap => 'Whole lap';
-
-  @override
   String get playbackGapGained => 'Gained';
 
   @override
@@ -1013,11 +989,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get playbackLapShape => 'The lap from above';
-
-  @override
-  String playbackTurnShape(int number) {
-    return 'Turn $number from above';
-  }
 
   @override
   String turnCostLost(String seconds) {
