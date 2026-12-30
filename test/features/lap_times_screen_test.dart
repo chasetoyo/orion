@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
@@ -36,7 +37,11 @@ void main() {
     ),
   ]);
 
-  Future<void> open(WidgetTester tester, {Object? segments}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    Object? segments,
+    Map<String, Object?>? routes,
+  }) async {
     tester.view.physicalSize = const Size(402, 874);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -47,9 +52,9 @@ void main() {
           httpServiceProvider.overrideWithValue(
             ScriptedHttpService(
               <Object?>[],
-              routes: <String, Object?>{
-                '/segments': segments ?? segmentsJson(),
-              },
+              routes:
+                  routes ??
+                  <String, Object?>{'/segments': segments ?? segmentsJson()},
             ),
           ),
           keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
@@ -204,5 +209,25 @@ void main() {
           .lapNumber,
       7,
     );
+  });
+
+  testWidgets('laps that failed to load can be asked for again', (
+    WidgetTester tester,
+  ) async {
+    final Map<String, Object?> routes = <String, Object?>{
+      '/laps': const ServerFailure(statusCode: 500),
+      '/segments': segmentsJson(),
+    };
+    await open(tester, routes: routes);
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(find.text('Please try again.'), findsOneWidget);
+
+    routes['/laps'] = <Object?>[
+      lapJson(lapNumber: 3, id: 'lap-3', durationMs: 88940, quality: 'clean'),
+    ];
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Something went wrong'), findsNothing);
+    expect(find.textContaining('1:28.9'), findsWidgets);
   });
 }

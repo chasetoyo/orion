@@ -3,7 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/features/devices/application/devices_controller.dart';
+import 'package:orion/features/devices/application/pending_device_op.dart';
 import 'package:orion/features/shell/application/upload_scheduler.dart';
+import 'package:orion/services/api/models/api_device.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/auth/auth_providers.dart';
 import 'package:orion/services/auth/auth_user.dart';
@@ -18,6 +21,7 @@ import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
+import 'devices_controller_test.dart' show deviceJson;
 
 DateTime at(int second) => DateTime.utc(2026, 7, 28, 10, 0, second);
 
@@ -306,5 +310,51 @@ void main() {
       '/api/v1/sessions/changes',
     ]);
     expect(await recordings.recordingById('rec-1'), isNull);
+  });
+
+  test('pulling again and again uploads once', () async {
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      const NetworkFailure(),
+      const NetworkFailure(),
+    ]);
+    final ProviderContainer container = containerWith(http);
+    await pumpEventQueue();
+    await seedPending();
+    final UploadScheduler scheduler = container.read(
+      uploadSchedulerProvider.notifier,
+    );
+
+    await scheduler.uploadOnPull();
+    await scheduler.uploadOnPull();
+    expect(http.paths, hasLength(1));
+  });
+
+  test('a queued pairing is tried again without anyone asking', () async {
+    final ScriptedHttpService http = ScriptedHttpService(<Object?>[
+      const ServerFailure(statusCode: 429),
+      deviceJson(),
+    ]);
+    final ProviderContainer container = containerWith(
+      http,
+      retryDelay: const Duration(milliseconds: 20),
+    );
+    await pumpEventQueue();
+    await container
+        .read(devicesControllerProvider.notifier)
+        .addPaired(
+          ApiDevice(
+            id: newLocalDeviceId(),
+            deviceType: ApiDeviceType.raceBoxMini,
+            deviceName: 'RaceBox',
+            hardwareId: '11:22:33:44:55:66',
+          ),
+        );
+
+    await container.read(uploadSchedulerProvider.notifier).uploadNow();
+    expect(container.read(devicesControllerProvider).pending, hasLength(1));
+
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(container.read(devicesControllerProvider).pending, isEmpty);
+    expect(http.paths, hasLength(2));
   });
 }

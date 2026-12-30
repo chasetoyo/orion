@@ -74,6 +74,7 @@ class RlEmptyState extends StatelessWidget {
     this.glyph,
     this.actionLabel,
     this.onAction,
+    this.isActionBusy = false,
     this.secondaryActionLabel,
     this.onSecondaryAction,
     this.reserveTitle,
@@ -92,6 +93,9 @@ class RlEmptyState extends StatelessWidget {
   /// Null with an [actionLabel] set hides the button but keeps its space, so
   /// the state doesn't jump when the action becomes available.
   final VoidCallback? onAction;
+
+  /// Swaps the action's label for a spinner while it runs.
+  final bool isActionBusy;
 
   /// A second way out, for the empty states that genuinely have two.
   ///
@@ -155,6 +159,7 @@ class RlEmptyState extends StatelessWidget {
                 child: RlButton(
                   label: actionLabel!,
                   onPressed: onAction,
+                  isBusy: isActionBusy,
                   expand: false,
                 ),
               ),

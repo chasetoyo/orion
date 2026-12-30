@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/date_formatting.dart';
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/result/app_failure.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -15,6 +18,7 @@ import '../../../../widgets/rl_activity_dots.dart';
 import '../../../../widgets/rl_best_mark.dart';
 import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_glyph.dart';
+import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_pressable.dart';
 import '../../../../widgets/rl_score_chip.dart';
 import '../../../../widgets/rl_sheet.dart';
@@ -22,6 +26,7 @@ import '../../../tracks/application/track_config_names.dart';
 import '../../../tracks/presentation/widgets/track_layout_mark.dart';
 import '../../application/ghost_lap.dart';
 import '../../application/lap_analysis.dart';
+import '../../application/retry_saved_session.dart';
 import '../../application/sessions_providers.dart';
 
 /// Picks the lap to compare with, from this session or any other on the same
@@ -336,7 +341,14 @@ class _LapRows extends ConsumerWidget {
             padding: EdgeInsets.all(AppSpacing.lg),
             child: Center(child: RlActivityDots()),
           ),
-          error: (_, _) => say(strings.compareUnavailable),
+          error: (Object error, _) => Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: RlNotice(
+              message: AppFailure.of(error).describe(strings),
+              actionLabel: strings.actionTryAgain,
+              onAction: () => unawaited(retrySavedSession(ref, sessionId)),
+            ),
+          ),
           data: (List<StoredLap> laps) {
             final StoredLap? best = LapAnalysis.bestAndWorstLap(laps).best;
             final List<Widget> rows = <Widget>[

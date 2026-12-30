@@ -12,6 +12,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/recorded_session.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
@@ -138,10 +139,9 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
           RlRefreshControl(
             topInset: RlRevealHeader.band(48),
             // A pull means "get me up to date", which includes anything still
-            // waiting to go up — so it flushes the upload queue first, and
-            // bypasses the scheduler's cooldown because the user asked.
+            // waiting to go up — so it flushes the upload queue first.
             onRefresh: () async {
-              await ref.read(uploadSchedulerProvider.notifier).uploadNow();
+              await ref.read(uploadSchedulerProvider.notifier).uploadOnPull();
               await ref
                   .read(sessionSyncControllerProvider.notifier)
                   .refreshManually();
@@ -150,7 +150,9 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
 
           RlRevealHeader.spacer(48),
 
-          if (sync.failure != null &&
+          // One notice at a time: both would usually say the same thing.
+          if (removalFailure == null &&
+              sync.failure != null &&
               (listings.valueOrNull?.isNotEmpty ?? false))
             SliverToBoxAdapter(
               child: Padding(
@@ -160,7 +162,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                   AppSpacing.gutter,
                   0,
                 ),
-                child: RlNotice(message: strings.errorNetwork),
+                child: RlNotice(message: sync.failure!.describe(strings)),
               ),
             ),
 
@@ -173,7 +175,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                     right: AppSpacing.gutter,
                     bottom: AppSpacing.gutter,
                   ),
-                  child: RlNotice(message: strings.sessionsRemoveFailed),
+                  child: RlNotice(message: removalFailure.describe(strings)),
                 ),
               ),
             ),
@@ -184,10 +186,9 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
             ],
             error: (Object error, StackTrace _) => <Widget>[
               RlSliverEmptyState(
-                child: RlEmptyState(
-                  glyph: RlGlyphs.cloudOff,
-                  title: strings.sessionsErrorTitle,
-                  message: strings.sessionsErrorBody,
+                child: RlFailureState(
+                  error: error,
+                  onRetry: () async => ref.invalidate(storedSessionsProvider),
                 ),
               ),
             ],
@@ -308,14 +309,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen>
                 },
               )
             : sync.failure != null
-            ? RlEmptyState(
-                glyph: RlGlyphs.cloudOff,
-                title: strings.sessionsErrorTitle,
-                message: strings.sessionsErrorBody,
-                actionLabel: strings.actionTryAgain,
-                onAction: () => ref
+            ? RlFailureState(
+                error: sync.failure,
+                onRetry: ref
                     .read(sessionSyncControllerProvider.notifier)
-                    .refreshManually(),
+                    .refreshManually,
               )
             : RlEmptyState(
                 glyph: RlGlyphs.flag,

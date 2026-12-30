@@ -15,9 +15,6 @@ class AppStringsEn extends AppStrings {
   String get actionCancel => 'Cancel';
 
   @override
-  String get actionRetry => 'Retry';
-
-  @override
   String get actionDone => 'Done';
 
   @override
@@ -178,22 +175,22 @@ class AppStringsEn extends AppStrings {
   String get errorNetwork => 'No connection. Check your network and try again.';
 
   @override
-  String get errorTimeout => 'The request took too long. Try again.';
+  String get errorNetworkTitle => 'No connection';
 
   @override
-  String get errorServer => 'The server had a problem. Try again shortly.';
+  String get errorNetworkBody => 'Check your network and try again.';
 
   @override
   String get errorUnauthorized => 'Your session expired. Sign in again.';
 
   @override
-  String get errorForbidden => 'You don\'t have permission to do that.';
-
-  @override
   String get errorNotFound => 'We couldn\'t find what you were looking for.';
 
   @override
-  String get errorUnknown => 'An unexpected error occurred.';
+  String get errorUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get errorUnknownBody => 'Please try again.';
 
   @override
   String get errorLocationPermission =>
@@ -413,12 +410,6 @@ class AppStringsEn extends AppStrings {
   String get trackDeleteTrackConfirm => 'Delete';
 
   @override
-  String get trackDeleteTrackFailed => 'Couldn\'t delete that track.';
-
-  @override
-  String get trackDeleteLayoutFailed => 'Couldn\'t delete that layout.';
-
-  @override
   String get trackEditorDiscardTitle => 'Discard this track?';
 
   @override
@@ -622,10 +613,6 @@ class AppStringsEn extends AppStrings {
   String get sessionsRemoveConfirm => 'Delete';
 
   @override
-  String get sessionsRemoveFailed =>
-      'Couldn\'t delete that session. It\'s still there.';
-
-  @override
   String get sessionsSortFilterTitle => 'Filter';
 
   @override
@@ -716,11 +703,7 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsPendingSheetBody =>
-      'Saved on your phone. It uploads when you\'re back online.';
-
-  @override
-  String get sessionsPendingSheetFailedBody =>
-      'This session couldn\'t be uploaded.';
+      'Saved on your phone. Orion keeps trying to upload it.';
 
   @override
   String get sessionsPendingSheetProcessingBody =>
@@ -1097,9 +1080,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get lapTimerStart => 'Start session';
-
-  @override
-  String get sessionsPendingRetry => 'Retry';
 
   @override
   String get sessionsPendingDiscardTitle => 'Discard this session?';
@@ -1630,9 +1610,6 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get sessionExportFailed => 'Couldn\'t export this session.';
-
-  @override
   String get devicesStatusConnected => 'Connected';
 
   @override
@@ -1656,14 +1633,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get devicesRemoveConfirm => 'Remove';
-
-  @override
-  String get devicesRemoveFailed => 'Couldn\'t remove that device.';
-
-  @override
-  String devicesQueueRejected(String reason) {
-    return 'A change you made offline was refused: $reason';
-  }
 
   @override
   String get devicesBrandRaceBox => 'RaceBox';
@@ -2185,12 +2154,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionsEmptyAction => 'Start timing';
-
-  @override
-  String get sessionsErrorTitle => 'Couldn\'t load sessions';
-
-  @override
-  String get sessionsErrorBody => 'Check your connection and try again.';
 
   @override
   String get actionTryAgain => 'Try again';
@@ -2834,13 +2797,6 @@ class AppStringsEn extends AppStrings {
 
   @override
   String get sessionSavedSyncingBody => 'Loading your summary…';
-
-  @override
-  String get sessionSavedSyncWaitingBody =>
-      'Your summary opens here when you have a better connection.';
-
-  @override
-  String get sessionSavedWaiting => 'Uploads when you have signal';
 
   @override
   String get sessionSavedWaitingBody =>

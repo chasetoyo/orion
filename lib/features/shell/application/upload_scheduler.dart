@@ -34,6 +34,8 @@ class UploadScheduler extends AutoDisposeNotifier<void>
     cooldown: ref.read(uploadCooldownProvider),
   );
 
+  final ManualRefreshThrottle _pullThrottle = ManualRefreshThrottle();
+
   StreamSubscription<bool>? _connectivity;
 
   /// The next attempt nobody has to ask for.
@@ -77,9 +79,15 @@ class UploadScheduler extends AutoDisposeNotifier<void>
     if (state == AppLifecycleState.resumed) unawaited(_attempt());
   }
 
-  /// A user asked directly — a pull-to-refresh, or a session they just
-  /// finished. Skips the cooldown, because waiting would look broken.
+  /// A user asked directly — a retry, or a session they just finished. Skips
+  /// the cooldown, because waiting would look broken.
   Future<void> uploadNow() => _attempt(userInitiated: true);
+
+  /// The upload half of a pull-to-refresh. Spaced like the refresh itself, or
+  /// every pull would send a waiting session's megabytes again.
+  Future<void> uploadOnPull() async {
+    if (_pullThrottle.admit(DateTime.now())) await uploadNow();
+  }
 
   Future<void> _catchUp() async {
     await ref
@@ -157,10 +165,13 @@ class UploadScheduler extends AutoDisposeNotifier<void>
   /// network that has just returned shouldn't sit out a wait of minutes.
   Future<void> _retryIfWaiting({bool soon = false}) async {
     if (_disposed) return;
-    final bool waiting =
+    final bool recordingsWaiting =
         (await _idsIn(RecordingUploadState.pending)).isNotEmpty ||
         (await _idsIn(RecordingUploadState.uploaded)).isNotEmpty;
     if (_disposed) return;
+    final bool waiting =
+        recordingsWaiting ||
+        ref.read(devicesControllerProvider).pending.isNotEmpty;
     if (!waiting) {
       _retry?.cancel();
       _retries = 0;

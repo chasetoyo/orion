@@ -103,12 +103,6 @@ abstract class AppStrings {
   /// **'Cancel'**
   String get actionCancel;
 
-  /// No description provided for @actionRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get actionRetry;
-
   /// No description provided for @actionDone.
   ///
   /// In en, this message translates to:
@@ -403,29 +397,23 @@ abstract class AppStrings {
   /// **'No connection. Check your network and try again.'**
   String get errorNetwork;
 
-  /// No description provided for @errorTimeout.
+  /// No description provided for @errorNetworkTitle.
   ///
   /// In en, this message translates to:
-  /// **'The request took too long. Try again.'**
-  String get errorTimeout;
+  /// **'No connection'**
+  String get errorNetworkTitle;
 
-  /// No description provided for @errorServer.
+  /// No description provided for @errorNetworkBody.
   ///
   /// In en, this message translates to:
-  /// **'The server had a problem. Try again shortly.'**
-  String get errorServer;
+  /// **'Check your network and try again.'**
+  String get errorNetworkBody;
 
   /// No description provided for @errorUnauthorized.
   ///
   /// In en, this message translates to:
   /// **'Your session expired. Sign in again.'**
   String get errorUnauthorized;
-
-  /// No description provided for @errorForbidden.
-  ///
-  /// In en, this message translates to:
-  /// **'You don\'t have permission to do that.'**
-  String get errorForbidden;
 
   /// No description provided for @errorNotFound.
   ///
@@ -436,8 +424,14 @@ abstract class AppStrings {
   /// No description provided for @errorUnknown.
   ///
   /// In en, this message translates to:
-  /// **'An unexpected error occurred.'**
+  /// **'Something went wrong. Please try again.'**
   String get errorUnknown;
+
+  /// No description provided for @errorUnknownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please try again.'**
+  String get errorUnknownBody;
 
   /// No description provided for @errorLocationPermission.
   ///
@@ -835,18 +829,6 @@ abstract class AppStrings {
   /// **'Delete'**
   String get trackDeleteTrackConfirm;
 
-  /// No description provided for @trackDeleteTrackFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t delete that track.'**
-  String get trackDeleteTrackFailed;
-
-  /// No description provided for @trackDeleteLayoutFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t delete that layout.'**
-  String get trackDeleteLayoutFailed;
-
   /// No description provided for @trackEditorDiscardTitle.
   ///
   /// In en, this message translates to:
@@ -1201,12 +1183,6 @@ abstract class AppStrings {
   /// **'Delete'**
   String get sessionsRemoveConfirm;
 
-  /// No description provided for @sessionsRemoveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t delete that session. It\'s still there.'**
-  String get sessionsRemoveFailed;
-
   /// No description provided for @sessionsSortFilterTitle.
   ///
   /// In en, this message translates to:
@@ -1372,14 +1348,8 @@ abstract class AppStrings {
   /// No description provided for @sessionsPendingSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'Saved on your phone. It uploads when you\'re back online.'**
+  /// **'Saved on your phone. Orion keeps trying to upload it.'**
   String get sessionsPendingSheetBody;
-
-  /// No description provided for @sessionsPendingSheetFailedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'This session couldn\'t be uploaded.'**
-  String get sessionsPendingSheetFailedBody;
 
   /// No description provided for @sessionsPendingSheetProcessingBody.
   ///
@@ -2046,12 +2016,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Start session'**
   String get lapTimerStart;
-
-  /// No description provided for @sessionsPendingRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get sessionsPendingRetry;
 
   /// No description provided for @sessionsPendingDiscardTitle.
   ///
@@ -2959,12 +2923,6 @@ abstract class AppStrings {
   /// **'Version {version} ({buildNumber})'**
   String settingsAboutVersionLabel(String version, String buildNumber);
 
-  /// No description provided for @sessionExportFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t export this session.'**
-  String get sessionExportFailed;
-
   /// No description provided for @devicesStatusConnected.
   ///
   /// In en, this message translates to:
@@ -3006,18 +2964,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Remove'**
   String get devicesRemoveConfirm;
-
-  /// No description provided for @devicesRemoveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t remove that device.'**
-  String get devicesRemoveFailed;
-
-  /// No description provided for @devicesQueueRejected.
-  ///
-  /// In en, this message translates to:
-  /// **'A change you made offline was refused: {reason}'**
-  String devicesQueueRejected(String reason);
 
   /// No description provided for @devicesBrandRaceBox.
   ///
@@ -3912,18 +3858,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Start timing'**
   String get sessionsEmptyAction;
-
-  /// No description provided for @sessionsErrorTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load sessions'**
-  String get sessionsErrorTitle;
-
-  /// No description provided for @sessionsErrorBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Check your connection and try again.'**
-  String get sessionsErrorBody;
 
   /// No description provided for @actionTryAgain.
   ///
@@ -4986,18 +4920,6 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Loading your summary…'**
   String get sessionSavedSyncingBody;
-
-  /// No description provided for @sessionSavedSyncWaitingBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your summary opens here when you have a better connection.'**
-  String get sessionSavedSyncWaitingBody;
-
-  /// No description provided for @sessionSavedWaiting.
-  ///
-  /// In en, this message translates to:
-  /// **'Uploads when you have signal'**
-  String get sessionSavedWaiting;
 
   /// No description provided for @sessionSavedWaitingBody.
   ///

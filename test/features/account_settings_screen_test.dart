@@ -108,10 +108,7 @@ void main() {
       await tester.tap(find.text('Change password'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('No connection. Check your network and try again.'),
-        findsOneWidget,
-      );
+      expect(find.text('Check your network and try again.'), findsOneWidget);
     });
   });
 

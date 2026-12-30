@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,7 +53,7 @@ class DeviceActions extends ConsumerWidget {
         if (removalFailure != null)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-            child: RlNotice(message: strings.devicesRemoveFailed),
+            child: RlNotice(message: removalFailure.describe(strings)),
           ),
         DeviceActionGroup(
           children: <Widget>[
@@ -126,7 +128,14 @@ class PairedDeviceActions extends ConsumerWidget {
     // Say why rather than quietly offering nothing.
     if (device == null) {
       if (devices.failure case final AppFailure failure) {
-        return RlNotice(message: failure.describe(context.strings));
+        return RlNotice(
+          message: failure.describe(context.strings),
+          actionLabel: context.strings.actionTryAgain,
+          isBusy: devices.isLoading,
+          onAction: () => unawaited(
+            ref.read(devicesControllerProvider.notifier).refreshManually(),
+          ),
+        );
       }
       return const SizedBox.shrink();
     }

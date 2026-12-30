@@ -191,7 +191,7 @@ class TrackLayoutEditScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.xl),
                       if (!hasOutline) const Spacer(),
                       if (removal != null) ...<Widget>[
-                        RlNotice(message: strings.trackDeleteLayoutFailed),
+                        RlNotice(message: removal.describe(strings)),
                         const SizedBox(height: AppSpacing.sm),
                       ],
                       RlGroup(

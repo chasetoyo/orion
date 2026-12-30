@@ -48,5 +48,18 @@ void main() {
       expect(throttle.admit(first), isTrue);
       expect(throttle.admit(first.add(const Duration(seconds: 5))), isTrue);
     });
+
+    test('a failed refresh can be tried again after 3 seconds', () {
+      final ManualRefreshThrottle throttle = ManualRefreshThrottle();
+      final DateTime first = DateTime.utc(2026, 7, 25, 12);
+      bool retryAfter(int seconds) => throttle.admit(
+        first.add(Duration(seconds: seconds)),
+        lastFailed: true,
+      );
+
+      expect(throttle.admit(first), isTrue);
+      expect(retryAfter(2), isFalse);
+      expect(retryAfter(3), isTrue);
+    });
   });
 }

@@ -128,7 +128,10 @@ class TrackSyncController extends Notifier<TrackSyncState> {
   /// never touches the network the user hit moments ago.
   Future<void> refreshManually({DateTime? now}) async {
     final DateTime moment = now ?? DateTime.now().toUtc();
-    if (!_manualRefreshThrottle.admit(moment)) {
+    if (!_manualRefreshThrottle.admit(
+      moment,
+      lastFailed: state.failure != null,
+    )) {
       await Future<void>.delayed(const Duration(milliseconds: 700));
       return;
     }

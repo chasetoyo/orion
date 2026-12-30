@@ -126,9 +126,10 @@ class DevicesState {
 ///
 /// * **The server still decides, when it can answer.** Every change is tried
 ///   against Perseus first. Only a *transport* failure — offline, timed out —
-///   is queued; a 500 is the server saying no, and that still stops
-///   the change and tells the driver. Queueing a refusal would be inventing an
-///   answer nobody gave.
+///   is queued; anything the server answers stops the change and tells the
+///   driver, who is there to try again. A change already in the queue was
+///   reported as done, so it stays there through a busy or failing server too,
+///   and only an answer about the change itself takes it out.
 /// * **A local pair that never shipped is cancelled, not deleted.** Unpairing
 ///   a device whose `POST` is still queued drops the queued pair and stops.
 ///   There is no row on the server to delete, and its id is one this phone
@@ -336,7 +337,10 @@ class DevicesController extends Notifier<DevicesState> {
   /// never touches the network the user hit moments ago.
   Future<void> refreshManually({DateTime? now}) async {
     final DateTime moment = now ?? DateTime.now().toUtc();
-    if (!_manualRefreshThrottle.admit(moment)) {
+    if (!_manualRefreshThrottle.admit(
+      moment,
+      lastFailed: state.failure != null,
+    )) {
       await Future<void>.delayed(const Duration(milliseconds: 700));
       return;
     }
@@ -509,9 +513,9 @@ class DevicesController extends Notifier<DevicesState> {
       int cleared = 0;
       // A copy, because each op mutates the queue as it settles.
       for (final PendingDeviceOp op in <PendingDeviceOp>[...state.pending]) {
-        // Still no network. Stop rather than walking the rest of the queue —
-        // every one of them is about to fail the same way, and each costs the
-        // connect timeout.
+        // Still no network, or a server in trouble. Stop rather than walking
+        // the rest of the queue — every one of them is about to fail the same
+        // way, and each costs a request or the connect timeout.
         if (!await _send(op)) break;
         cleared++;
       }
@@ -521,8 +525,8 @@ class DevicesController extends Notifier<DevicesState> {
     }
   }
 
-  /// Replays one op. Returns false when the network is the problem, which is
-  /// the caller's signal to stop and leave the rest queued.
+  /// Replays one op. Returns false when it has to wait for a later attempt,
+  /// which is the caller's signal to stop and leave the rest queued.
   ///
   /// Whatever the answer, the row and the queue move together in a single
   /// write — an op dropped from the queue without the list catching up would
@@ -533,7 +537,7 @@ class DevicesController extends Notifier<DevicesState> {
       PendingDeviceOpKind.unpair => (await _sendUnpair(op), null),
     };
 
-    if (failure != null && _isOffline(failure)) return false;
+    if (failure != null && _mayPass(failure)) return false;
 
     final List<PendingDeviceOp> pending = _without(
       (PendingDeviceOp queued) => queued == op,
@@ -595,9 +599,18 @@ class DevicesController extends Notifier<DevicesState> {
   /// The same distinction `AuthTokenProviderAdapter` draws before it signs
   /// anyone out, and for the same reason: being offline is not an answer.
   static bool _isOffline(AppFailure failure) =>
-      failure is NetworkFailure ||
-      failure is TimeoutFailure ||
-      failure is TokenUnavailableFailure;
+      failure is ConnectionFailure || failure is TokenUnavailableFailure;
+
+  /// Whether a queued change that met [failure] is worth sending again.
+  ///
+  /// No connection, a busy or failing server, or a session that ended: none of
+  /// them says anything about the device.
+  static bool _mayPass(AppFailure failure) => switch (failure) {
+    UnauthorizedFailure() => true,
+    ServerFailure(:final int statusCode) =>
+      statusCode >= 500 || statusCode == 408 || statusCode == 429,
+    _ => _isOffline(failure),
+  };
 
   void clearQueueFailure() {
     if (state.queueFailure == null) return;

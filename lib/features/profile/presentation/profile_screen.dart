@@ -12,9 +12,9 @@ import '../../../services/api/models/api_profile.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_avatar.dart';
-import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_card.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_list_row.dart';
 import '../../../widgets/rl_notice.dart';
 import '../../../widgets/rl_scaffold.dart';
@@ -100,34 +100,15 @@ class _ProfileError extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AppStrings strings = context.strings;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            RlNotice(
-              message: switch (error) {
-                final AppFailure failure => failure.describe(strings),
-                _ => strings.errorUnknown,
-              },
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            RlButton(
-              label: strings.actionRetry,
-              variant: RlButtonVariant.secondary,
-              expand: false,
-              size: RlButtonSize.compact,
-              // A failed user lookup is held one level down, so ask both again.
-              onPressed: () => ref
-                ..invalidate(backendUserProvider)
-                ..invalidate(profileProvider),
-            ),
-          ],
-        ),
-      ),
+    // A failed user lookup is held one level down, so ask both again.
+    return RlFailureState(
+      error: error,
+      onRetry: () {
+        ref
+          ..invalidate(backendUserProvider)
+          ..invalidate(profileProvider);
+        return ref.read(profileProvider.future);
+      },
     );
   }
 }
@@ -151,9 +132,15 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
   ///
   /// A flag and not the failure, because the copy does not vary — see the
   /// notice below.
-  bool _refreshFailed = false;
+  AppFailure? _refreshFailure;
 
   Future<void> _refresh() async {
+    if (!ref
+        .read(profileRefreshThrottleProvider)
+        .admit(DateTime.now(), lastFailed: _refreshFailure != null)) {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      return;
+    }
     final List<AppFailure?> results = await Future.wait(<Future<AppFailure?>>[
       ref.read(profileProvider.notifier).refresh(),
       ref.read(driverStatsProvider.notifier).refresh(),
@@ -169,7 +156,7 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
     }
     // The profile's answer speaks for the pull. Totals that couldn't be
     // fetched say so in their own place, when there are none to show.
-    setState(() => _refreshFailed = results.first != null);
+    setState(() => _refreshFailure = results.first);
   }
 
   @override
@@ -201,8 +188,8 @@ class _ProfileDetailState extends ConsumerState<_ProfileDetail> {
                 // is no connection there makes one problem read as two. There
                 // is nothing about the cache either — the profile below is
                 // still the profile.
-                if (_refreshFailed) ...<Widget>[
-                  RlNotice(message: strings.errorNetwork),
+                if (_refreshFailure case final AppFailure failure) ...<Widget>[
+                  RlNotice(message: failure.describe(strings)),
                   const SizedBox(height: AppSpacing.lg),
                 ],
                 _Identity(
@@ -352,10 +339,10 @@ class _AllTime extends ConsumerWidget {
       AsyncValue<ApiDriverStats>(valueOrNull: final ApiDriverStats value) =>
         AllTimeTotals(stats: value, history: history),
       AsyncError<ApiDriverStats>(:final Object error) => RlNotice(
-        message: switch (error) {
-          final AppFailure failure => failure.describe(strings),
-          _ => strings.errorUnknown,
-        },
+        message: AppFailure.of(error).describe(strings),
+        actionLabel: strings.actionTryAgain,
+        isBusy: stats.isLoading,
+        onAction: () => ref.invalidate(driverStatsProvider),
       ),
       _ => const _Placeholder(),
     };

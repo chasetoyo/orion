@@ -183,8 +183,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(RlEmptyState), findsNothing);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Set up your profile'), findsNothing);
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(find.text('Please try again.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('retry asks again for a user id that failed to load', (
@@ -196,7 +198,7 @@ void main() {
     await tester.pumpAndSettle();
 
     http.routes[ApiEndpoints.currentUser] = _userJson();
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
 
     expect(find.text('Dale Fisher'), findsOneWidget);

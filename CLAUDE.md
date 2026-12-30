@@ -113,6 +113,13 @@ the design is wrong, not the rule.
   that; they never switch on the failure type to pick copy.
 * Provider-specific error codes are mapped to the neutral `AuthFailureReason`
   enum at the vendor boundary.
+* **Two messages cover everything the driver can't act on.** No answer is
+  "No connection. Check your network and try again." (`ConnectionFailure`); any
+  error from the server is "Something went wrong. Please try again."
+  (`UnexplainedFailure`). Never word one by status code, and never say that the
+  server is busy or refused. An error the driver can fix gets its own type.
+* **Every one of them comes with a way to try again.** A screen that couldn't
+  load is an `RlFailureState`; a failed action leaves its own button ready.
 
 ## State
 

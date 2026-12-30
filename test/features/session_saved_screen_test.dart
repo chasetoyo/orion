@@ -192,10 +192,7 @@ void main() {
     attempt.complete();
     await settle(tester);
     expect(find.text('Uploaded'), findsOneWidget);
-    expect(
-      find.text('Your summary opens here when you have a better connection.'),
-      findsOneWidget,
-    );
+    expect(find.text('Try again'), findsOneWidget);
     expect(find.byType(RlActivityDots), findsNothing);
   });
 
@@ -206,7 +203,8 @@ void main() {
     attempt.complete();
     await settle(tester);
 
-    expect(find.text('Uploads when you have signal'), findsOneWidget);
+    expect(find.text('Not uploaded yet'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(canViewSummary(tester), isFalse);
   });
 
@@ -255,7 +253,7 @@ void main() {
     await recordings.setUploadState(_id, RecordingUploadState.failed);
     await settle(tester);
 
-    expect(find.text("This session couldn't be uploaded."), findsOneWidget);
+    expect(find.text('Not uploaded yet'), findsOneWidget);
   });
 
   testWidgets('says why a session ended by itself', (

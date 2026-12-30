@@ -5,7 +5,6 @@
   "appName": "Orion",
 
   "actionCancel": "Cancel",
-  "actionRetry": "Retry",
   "actionDone": "Done",
   "actionSave": "Save",
   "actionClose": "Close",
@@ -75,12 +74,12 @@
 
   "errorTitle": "Something went wrong",
   "errorNetwork": "No connection. Check your network and try again.",
-  "errorTimeout": "The request took too long. Try again.",
-  "errorServer": "The server had a problem. Try again shortly.",
+  "errorNetworkTitle": "No connection",
+  "errorNetworkBody": "Check your network and try again.",
   "errorUnauthorized": "Your session expired. Sign in again.",
-  "errorForbidden": "You don't have permission to do that.",
   "errorNotFound": "We couldn't find what you were looking for.",
-  "errorUnknown": "An unexpected error occurred.",
+  "errorUnknown": "Something went wrong. Please try again.",
+  "errorUnknownBody": "Please try again.",
   "errorLocationPermission": "Orion needs location access to time your laps.",
   "errorStorage": "Couldn't save to this device. Free up some space.",
   "errorInvalidCredentials": "That email and password don't match.",
@@ -155,8 +154,6 @@
   "trackDeleteTrackTitle": "Delete this track?",
   "trackDeleteTrackBody": "The track and all of its layouts will be deleted.",
   "trackDeleteTrackConfirm": "Delete",
-  "trackDeleteTrackFailed": "Couldn't delete that track.",
-  "trackDeleteLayoutFailed": "Couldn't delete that layout.",
   "trackEditorDiscardTitle": "Discard this track?",
   "trackEditorDiscardBody": "Nothing you've drawn will be kept.",
   "trackEditorDiscardConfirm": "Discard",
@@ -248,7 +245,6 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "sessionsRemoveConfirm": "Delete",
-  "sessionsRemoveFailed": "Couldn't delete that session. It's still there.",
   "sessionsSortFilterTitle": "Filter",
   "sessionsSortSection": "Sort by",
   "sessionsSortDate": "Newest first",
@@ -282,8 +278,7 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "sessionsPendingSheetTitle": "Not uploaded yet",
-  "sessionsPendingSheetBody": "Saved on your phone. It uploads when you're back online.",
-  "sessionsPendingSheetFailedBody": "This session couldn't be uploaded.",
+  "sessionsPendingSheetBody": "Saved on your phone. Orion keeps trying to upload it.",
   "sessionsPendingSheetProcessingBody": "Uploaded. It appears here once scored.",
 
   "sessionSummaryLapCount": "Laps",
@@ -432,7 +427,6 @@
   "lapTimerNoStartLineTitle": "This layout can't be timed",
   "lapTimerNoStartLineBody": "There's no recorded start/finish line for this layout, so the timer has nothing to trigger against.",
   "lapTimerStart": "Start session",
-  "sessionsPendingRetry": "Retry",
   "sessionsPendingDiscardTitle": "Discard this session?",
   "sessionsPendingDiscardBody": "This can't be undone.",
   "sessionsPendingDiscard": "Discard",
@@ -650,7 +644,6 @@
     }
   },
 
-  "sessionExportFailed": "Couldn't export this session.",
 
   "devicesStatusConnected": "Connected",
   "devicesStatusConnecting": "Connecting",
@@ -665,11 +658,6 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "devicesRemoveConfirm": "Remove",
-  "devicesRemoveFailed": "Couldn't remove that device.",
-  "devicesQueueRejected": "A change you made offline was refused: {reason}",
-  "@devicesQueueRejected": {
-    "placeholders": { "reason": { "type": "String" } }
-  },
   "devicesBrandRaceBox": "RaceBox",
   "devicesBrandRaceBoxModels": "Mini, Mini S, Micro",
   "devicesBrandDragy": "Dragy",
@@ -929,8 +917,6 @@
   "ggNoteUnaligned": "We couldn't tell which way your device was facing, so directions aren't labelled.",
 
   "sessionsEmptyAction": "Start timing",
-  "sessionsErrorTitle": "Couldn't load sessions",
-  "sessionsErrorBody": "Check your connection and try again.",
   "actionTryAgain": "Try again",
   "sessionsFilterSemantic": "Filter sessions",
 
@@ -1272,8 +1258,6 @@
   "sessionSavedUploadingBody": "You can leave this screen. If you close Orion, it uploads next time you open it.",
   "sessionSavedUploaded": "Uploaded",
   "sessionSavedSyncingBody": "Loading your summary…",
-  "sessionSavedSyncWaitingBody": "Your summary opens here when you have a better connection.",
-  "sessionSavedWaiting": "Uploads when you have signal",
   "sessionSavedWaitingBody": "You can leave this screen. Orion keeps trying while it's open, and when you next open it.",
   "sessionSavedViewSummary": "View summary",
 

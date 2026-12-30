@@ -787,6 +787,7 @@ void main() {
       // Merely waiting: it will sort itself out, so offering Discard here
       // would invite throwing away a real drive for no reason.
       expect(find.text('Discard'), findsNothing);
+      expect(find.text('Try again'), findsOneWidget);
       await tester.tapAt(const Offset(200, 20));
       await tester.pumpAndSettle();
 
@@ -799,7 +800,11 @@ void main() {
       await tester.tap(find.text('Waiting'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Retry'), findsOneWidget);
+      expect(
+        find.text('Something went wrong. Please try again.'),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsOneWidget);
       expect(find.text('Discard'), findsOneWidget);
     });
 

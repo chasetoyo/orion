@@ -59,8 +59,8 @@ class AboutSettingsScreen extends ConsumerWidget {
     if (result case Err<void>(:final AppFailure failure) when context.mounted) {
       await showSettingsOutcomeSheet(
         context,
-        title: strings.errorTitle,
-        message: failure.describe(strings),
+        title: failure.title(strings),
+        message: failure.detail(strings),
       );
     }
   }

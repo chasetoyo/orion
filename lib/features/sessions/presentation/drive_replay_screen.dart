@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/date_formatting.dart';
 import '../../../core/localization/strings_context.dart';
-import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -16,6 +15,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_pressable.dart';
@@ -27,6 +27,7 @@ import '../application/lap_analysis.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
 import '../application/playback_view_controller.dart';
+import '../application/retry_saved_session.dart';
 import '../application/sessions_providers.dart';
 import 'widgets/drive_route_mark.dart';
 import 'widgets/playback_channel_sheet.dart';
@@ -116,13 +117,11 @@ class _DriveReplayScreenState extends ConsumerState<DriveReplayScreen> {
           available: available,
           startedAt: session?.startedAt?.toLocal(),
         ),
-        AsyncError<DriveTrace>(:final Object error) => RlEmptyState(
-          icon: Icons.cloud_off_rounded,
-          title: strings.errorTitle,
-          message: error is AppFailure
-              ? error.describe(strings)
-              : strings.errorUnknown,
-        ),
+        AsyncValue<DriveTrace>(hasError: true, :final Object? error) =>
+          RlFailureState(
+            error: error,
+            onRetry: () => retrySavedSession(ref, widget.sessionId),
+          ),
         AsyncData<DriveTrace>() => RlEmptyState(
           icon: Icons.map_outlined,
           title: strings.freeDriveReplayEmptyTitle,

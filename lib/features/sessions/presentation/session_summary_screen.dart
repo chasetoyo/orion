@@ -11,6 +11,7 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_notice.dart';
@@ -91,15 +92,11 @@ class SessionSummaryScreen extends ConsumerWidget {
         AsyncLoading<StoredSession?>() when value == null => const _Frame(
           child: SizedBox.shrink(),
         ),
-        // A session deleted on another device 404s here, and reads as
-        // "couldn't find it" rather than as something having gone wrong.
         AsyncError<StoredSession?>(:final Object error) => _Frame(
-          child: RlEmptyState(
-            glyph: RlGlyphs.warning,
-            title: strings.errorTitle,
-            message: error is AppFailure
-                ? error.describe(strings)
-                : strings.errorUnknown,
+          child: RlFailureState(
+            error: error,
+            onRetry: () =>
+                ref.refresh(sessionSummaryFetchProvider(sessionId).future),
           ),
         ),
         _ when value == null => _Frame(
@@ -187,6 +184,7 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
     final SessionExportState export = ref.watch(
       sessionExportControllerProvider(sessionId),
     );
+    final AppFailure? removal = ref.watch(sessionRemovalControllerProvider);
     final StoredSessionSummary? summary = session.summary;
     // A session that never times laps stays blank: nothing will ever score it,
     // so "scoring in progress" would be a wait that never ends.
@@ -228,7 +226,13 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
                   sliver: SliverList.list(
                     children: <Widget>[
                       if (export.failure != null) ...<Widget>[
-                        RlNotice(message: context.strings.sessionExportFailed),
+                        RlNotice(
+                          message: export.failure!.describe(context.strings),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      if (removal != null) ...<Widget>[
+                        RlNotice(message: removal.describe(context.strings)),
                         const SizedBox(height: AppSpacing.md),
                       ],
                       _Hero(session: session),
