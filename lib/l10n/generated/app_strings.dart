@@ -1657,12 +1657,6 @@ abstract class AppStrings {
   /// **'Graphs'**
   String get playbackViewGraphs;
 
-  /// No description provided for @playbackWholeTrack.
-  ///
-  /// In en, this message translates to:
-  /// **'Whole track'**
-  String get playbackWholeTrack;
-
   /// No description provided for @playbackFollowCar.
   ///
   /// In en, this message translates to:

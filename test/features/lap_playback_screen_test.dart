@@ -78,8 +78,9 @@ void main() {
     );
   }
 
-  bool following(WidgetTester tester) =>
-      find.text('Whole track').evaluate().isNotEmpty;
+  bool following(WidgetTester tester) => tester
+      .widget<PlaybackFollowToggle>(find.byType(PlaybackFollowToggle))
+      .following;
 
   Future<void> showGraphs(WidgetTester tester) async {
     await tester.tap(find.text('Graphs'));
@@ -306,9 +307,7 @@ void main() {
           .getSize(find.byType(RlMap))
           .center(Offset.zero);
 
-      await tester.tap(
-        following(tester) ? find.text('Whole track') : find.text('Follow car'),
-      );
+      await tester.tap(find.byType(PlaybackFollowToggle));
       await tester.pumpAndSettle();
       expect(span(tester), greaterThan(before * 2));
       // It looks a little ahead of the car, not at it.
@@ -321,9 +320,7 @@ void main() {
       // It looks a little ahead of the car, not at it.
       expect((car(tester) - centre).distance, lessThan(60));
 
-      await tester.tap(
-        following(tester) ? find.text('Whole track') : find.text('Follow car'),
-      );
+      await tester.tap(find.byType(PlaybackFollowToggle));
       await tester.pumpAndSettle();
       expect(span(tester), closeTo(before, 0.5));
     });
@@ -332,9 +329,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await pauseHalfway(tester);
-      await tester.tap(
-        following(tester) ? find.text('Whole track') : find.text('Follow car'),
-      );
+      await tester.tap(find.byType(PlaybackFollowToggle));
       await tester.pumpAndSettle();
       final double zoomed = span(tester);
 
@@ -370,9 +365,7 @@ void main() {
     await open(prefs);
     expect(following(tester), isTrue);
 
-    await tester.tap(
-      following(tester) ? find.text('Whole track') : find.text('Follow car'),
-    );
+    await tester.tap(find.byType(PlaybackFollowToggle));
     await tester.pump();
     await tester.tap(find.byType(PlaybackMapToggle));
     await tester.pumpAndSettle();
@@ -841,7 +834,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await seedTurns(tester);
-      await tester.tap(find.text('Whole track'));
+      await tester.tap(find.byType(PlaybackFollowToggle));
       await tester.pumpAndSettle();
       final LapLinePainter line = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
@@ -1024,13 +1017,17 @@ void main() {
           tester.getSize(find.byType(PlaybackViewport)).height / 2,
         ),
       );
-      // The toggle floats on the map; speed rides the transport row.
-      expect(
-        tester
-            .getRect(map)
-            .overlaps(tester.getRect(find.byType(PlaybackMapToggle))),
-        isTrue,
-      );
+      // The toggles float on the map; speed rides the transport row.
+      for (final Type toggle in <Type>[
+        PlaybackFollowToggle,
+        PlaybackMapToggle,
+      ]) {
+        final Rect button = tester.getRect(find.byType(toggle));
+        expect(
+          tester.getRect(map).expandToInclude(button),
+          tester.getRect(map),
+        );
+      }
       // Compare sits in line with the lap's name, clear of it.
       final Rect compare = tester.getRect(find.byType(ComparePill));
       expect(

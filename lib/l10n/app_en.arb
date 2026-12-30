@@ -361,7 +361,6 @@
   "@driveAhead": {"placeholders": {"gap": {"type": "String"}, "distance": {"type": "int"}, "unit": {"type": "String"}}},
   "playbackViewLine": "Line",
   "playbackViewGraphs": "Graphs",
-  "playbackWholeTrack": "Whole track",
   "playbackFollowCar": "Follow car",
   "playbackBraking": "Braking",
   "playbackSteady": "Steady",
