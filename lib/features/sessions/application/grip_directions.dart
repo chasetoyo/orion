@@ -14,13 +14,6 @@ enum GripDirection {
   left,
   powerLeft;
 
-  /// Under power most cars run out of engine before grip, so a short wedge
-  /// there says nothing about the driver.
-  bool get isDriverLimited => switch (this) {
-    power || powerRight || powerLeft => false,
-    _ => true,
-  };
-
   /// The wedge's centre, from straight acceleration toward the right.
   double get angleRad => index * math.pi / 4;
 }
@@ -46,20 +39,3 @@ GripDirection directionAtOffset(double dx, double dy) =>
 GripDirection _directionAt(double angleRad) =>
     GripDirection.values[(angleRad / (math.pi / 4)).round() %
         GripDirection.values.length];
-
-/// The direction worth working on, or null when there is nothing honest to
-/// name: the axes aren't the car's, there is no peak to compare with, or every
-/// direction already gets within a fifth of it.
-GripDirection? weakestGrip(ApiSessionGg gg) {
-  final double? peak = gg.measuredPeakG;
-  if (!gg.aligned || peak == null) return null;
-
-  final List<double> reached = gripByDirection(gg.sectors);
-  final GripDirection weakest = GripDirection.values
-      .where((GripDirection d) => d.isDriverLimited)
-      .reduce(
-        (GripDirection a, GripDirection b) =>
-            reached[b.index] < reached[a.index] ? b : a,
-      );
-  return reached[weakest.index] < peak * 0.8 ? weakest : null;
-}

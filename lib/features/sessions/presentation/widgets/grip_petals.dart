@@ -53,7 +53,7 @@ class GripWheelPainter extends CustomPainter {
     required this.palette,
     required this.background,
     this.selected,
-    this.restingAlpha = 0.45,
+    required this.restingAlpha,
     this.gap = 2,
     this.inset = 1,
   });

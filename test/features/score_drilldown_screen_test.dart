@@ -73,6 +73,7 @@ void main() {
       expect(at('Control').dx, lessThan(at('Execution').dx));
       expect(at('Improvement').dy, greaterThan(at('Execution').dy));
       expect(find.text('−0.84s'), findsOneWidget);
+      expect(find.text('1.18 g peak'), findsOneWidget);
 
       await tester.tap(find.text('Consistency'));
       await tester.pumpAndSettle();
@@ -308,24 +309,29 @@ void main() {
       matching: find.byType(AspectRatio),
     );
 
-    testWidgets('opens on the weakest direction and reads out a tapped one', (
-      WidgetTester tester,
-    ) async {
-      await pump(tester, SessionScore.control);
+    testWidgets(
+      'opens on the figure from the card and reads out a tapped one',
+      (WidgetTester tester) async {
+        await pump(tester, SessionScore.control);
 
-      expect(find.text('Max g, braking left'), findsOneWidget);
-      expect(find.text('0.42 g'), findsOneWidget);
-      expect(find.text('36% of 1.18 g peak'), findsOneWidget);
-      expect(find.text('62'), findsOneWidget);
-      expect(find.text('82'), findsOneWidget);
-      expect(find.text('Lap 9'), findsOneWidget);
-      expect(find.textContaining('% of lap'), findsNWidgets(3));
+        expect(find.text('Typical peak, all directions'), findsOneWidget);
+        expect(find.text('1.18 g'), findsOneWidget);
+        expect(find.text('62'), findsOneWidget);
+        expect(find.text('82'), findsOneWidget);
+        expect(find.text('Lap 9'), findsOneWidget);
+        expect(find.textContaining('% of lap'), findsNWidgets(3));
 
-      await tester.tapAt(tester.getCenter(circle) + const Offset(40, 0));
-      await tester.pumpAndSettle();
-      expect(find.text('Max g, turning right'), findsOneWidget);
-      expect(find.text('1.02 g'), findsOneWidget);
-    });
+        await tester.tapAt(tester.getCenter(circle) + const Offset(40, 0));
+        await tester.pumpAndSettle();
+        expect(find.text('Typical peak, turning right'), findsOneWidget);
+        expect(find.text('1.02 g'), findsOneWidget);
+        expect(find.text('1.18 g overall'), findsOneWidget);
+
+        await tester.tapAt(tester.getCenter(circle) + const Offset(40, 0));
+        await tester.pumpAndSettle();
+        expect(find.text('Typical peak, all directions'), findsOneWidget);
+      },
+    );
 
     testWidgets('an unaligned session names no directions and no lap', (
       WidgetTester tester,
@@ -341,7 +347,7 @@ void main() {
 
       await tester.tapAt(tester.getCenter(circle) + const Offset(-30, 30));
       await tester.pumpAndSettle();
-      expect(find.text('Max g'), findsOneWidget);
+      expect(find.text('Typical peak, this direction'), findsOneWidget);
       expect(find.text('0.42 g'), findsOneWidget);
       expect(find.textContaining("couldn't tell"), findsOneWidget);
       expect(find.text('Brake'), findsNothing);
@@ -363,7 +369,7 @@ void main() {
 
       expect(find.text('Smoothness'), findsNothing);
       // The wheel borrows its own peak, never the figure with gravity in it.
-      expect(find.textContaining('of 1.18 g peak'), findsOneWidget);
+      expect(find.text('1.18 g'), findsOneWidget);
     });
   });
 

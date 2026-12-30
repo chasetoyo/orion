@@ -1038,17 +1038,23 @@
       "g": { "type": "String", "example": "1.18" }
     }
   },
-  "ggMax": "Max g",
-  "ggMaxDirection": "{direction, select, power{Max g, accelerating} powerLeft{Max g, accelerating left} powerRight{Max g, accelerating right} brake{Max g, braking} brakeLeft{Max g, braking left} brakeRight{Max g, braking right} left{Max g, turning left} other{Max g, turning right}}",
-  "@ggMaxDirection": {
+  "scoreGPeak": "{g} g peak",
+  "@scoreGPeak": {
+    "placeholders": {
+      "g": { "type": "String", "example": "1.18" }
+    }
+  },
+  "ggPeak": "Typical peak, all directions",
+  "ggPeakUnaligned": "Typical peak, this direction",
+  "ggPeakDirection": "{direction, select, power{Typical peak, accelerating} powerLeft{Typical peak, accelerating left} powerRight{Typical peak, accelerating right} brake{Typical peak, braking} brakeLeft{Typical peak, braking left} brakeRight{Typical peak, braking right} left{Typical peak, turning left} other{Typical peak, turning right}}",
+  "@ggPeakDirection": {
     "placeholders": {
       "direction": { "type": "String", "example": "brakeLeft" }
     }
   },
-  "ggShareOfPeak": "{percent}% of {peak} g peak",
-  "@ggShareOfPeak": {
+  "ggPeakOverall": "{peak} g overall",
+  "@ggPeakOverall": {
     "placeholders": {
-      "percent": { "type": "int", "example": "44" },
       "peak": { "type": "String", "example": "1.18" }
     }
   },

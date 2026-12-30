@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
@@ -13,7 +11,11 @@ import 'grip_petals.dart';
 import 'score_readout.dart';
 
 /// How much grip the car used in each of eight directions, as wedges against
-/// the session's peak. Tapping one reads out its numbers above the wheel.
+/// the session's peak. Tapping one reads out its number above the wheel, and
+/// tapping it again goes back to the peak.
+///
+/// Opens on the peak of every direction, because that is the figure on the card
+/// that leads here.
 ///
 /// The wedges come from the envelope the Control score is computed from, so a
 /// short one is the reason the score is low.
@@ -36,12 +38,12 @@ class _GgPlotState extends State<GgPlot> {
   /// Room outside the rim for the side labels.
   static const double _inset = 26;
 
-  /// Null until the driver taps, which leaves the default direction showing.
+  /// Null shows the figure for every direction.
   GripDirection? _picked;
 
   void _pick(GripDirection direction) {
     AppHaptics.selection();
-    setState(() => _picked = direction);
+    setState(() => _picked = direction == _picked ? null : direction);
   }
 
   @override
@@ -51,14 +53,7 @@ class _GgPlotState extends State<GgPlot> {
     final ApiSessionGg gg = widget.gg;
     final double? peak = widget.peakG ?? gg.measuredPeakG;
     final List<double> reached = gripByDirection(gg.sectors);
-    final GripDirection selected =
-        _picked ??
-        weakestGrip(gg) ??
-        GripDirection.values.reduce(
-          (GripDirection a, GripDirection b) =>
-              reached[b.index] > reached[a.index] ? b : a,
-        );
-    final double g = reached[selected.index];
+    final GripDirection? selected = _picked;
     String figure(double value) =>
         value <= 0 ? '—' : strings.scoreG(value.toStringAsFixed(2));
 
@@ -66,18 +61,19 @@ class _GgPlotState extends State<GgPlot> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         ScoreReadout(
-          label: gg.aligned
-              ? strings.ggMaxDirection(selected.name)
-              : strings.ggMax,
-          value: figure(g),
-          // Both are 95th percentiles, of different samples, so one direction
-          // can pass the overall figure. "104% of peak" would read as a bug.
-          aside: peak == null || g <= 0
+          label: switch (selected) {
+            null => strings.ggPeak,
+            final GripDirection d when gg.aligned => strings.ggPeakDirection(
+              d.name,
+            ),
+            _ => strings.ggPeakUnaligned,
+          },
+          value: figure(selected == null ? peak ?? 0 : reached[selected.index]),
+          // Not as a share: both are 95th percentiles, of different samples,
+          // so one direction can pass the overall figure.
+          aside: peak == null || selected == null
               ? null
-              : strings.ggShareOfPeak(
-                  (math.min(g / peak, 1) * 100).round(),
-                  peak.toStringAsFixed(2),
-                ),
+              : strings.ggPeakOverall(peak.toStringAsFixed(2)),
         ),
         Center(
           child: ConstrainedBox(
@@ -94,7 +90,9 @@ class _GgPlotState extends State<GgPlot> {
                               peak.toStringAsFixed(2),
                             ),
                       selected: selected,
-                      describe: (GripDirection direction) => gg.aligned
+                      describe: (GripDirection? direction) => direction == null
+                          ? strings.ggPeak
+                          : gg.aligned
                           ? strings.ggDirection(direction.name)
                           : figure(reached[direction.index]),
                       onSelected: _pick,
@@ -104,6 +102,7 @@ class _GgPlotState extends State<GgPlot> {
                           reached: reached,
                           peakG: peak,
                           selected: selected,
+                          restingAlpha: selected == null ? 0.75 : 0.45,
                           palette: palette,
                           background: palette.canvas,
                           inset: _inset,
@@ -176,18 +175,20 @@ class _Selectable extends StatelessWidget {
   });
 
   final String label;
-  final GripDirection selected;
+  final GripDirection? selected;
 
-  /// What a screen reader says for a wedge.
-  final String Function(GripDirection) describe;
+  /// What a screen reader says for a wedge, or for none.
+  final String Function(GripDirection?) describe;
   final ValueChanged<GripDirection> onSelected;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     const List<GripDirection> all = GripDirection.values;
-    final GripDirection next = all[(selected.index + 1) % all.length];
-    final GripDirection previous = all[(selected.index - 1) % all.length];
+    final int at = selected?.index ?? -1;
+    final GripDirection next = all[(at + 1) % all.length];
+    final GripDirection previous =
+        all[at < 0 ? all.length - 1 : (at - 1) % all.length];
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints box) => Semantics(

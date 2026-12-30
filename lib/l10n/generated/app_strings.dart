@@ -4321,23 +4321,35 @@ abstract class AppStrings {
   /// **'{g} g'**
   String scoreG(String g);
 
-  /// No description provided for @ggMax.
+  /// No description provided for @scoreGPeak.
   ///
   /// In en, this message translates to:
-  /// **'Max g'**
-  String get ggMax;
+  /// **'{g} g peak'**
+  String scoreGPeak(String g);
 
-  /// No description provided for @ggMaxDirection.
+  /// No description provided for @ggPeak.
   ///
   /// In en, this message translates to:
-  /// **'{direction, select, power{Max g, accelerating} powerLeft{Max g, accelerating left} powerRight{Max g, accelerating right} brake{Max g, braking} brakeLeft{Max g, braking left} brakeRight{Max g, braking right} left{Max g, turning left} other{Max g, turning right}}'**
-  String ggMaxDirection(String direction);
+  /// **'Typical peak, all directions'**
+  String get ggPeak;
 
-  /// No description provided for @ggShareOfPeak.
+  /// No description provided for @ggPeakUnaligned.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% of {peak} g peak'**
-  String ggShareOfPeak(int percent, String peak);
+  /// **'Typical peak, this direction'**
+  String get ggPeakUnaligned;
+
+  /// No description provided for @ggPeakDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'{direction, select, power{Typical peak, accelerating} powerLeft{Typical peak, accelerating left} powerRight{Typical peak, accelerating right} brake{Typical peak, braking} brakeLeft{Typical peak, braking left} brakeRight{Typical peak, braking right} left{Typical peak, turning left} other{Typical peak, turning right}}'**
+  String ggPeakDirection(String direction);
+
+  /// No description provided for @ggPeakOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'{peak} g overall'**
+  String ggPeakOverall(String peak);
 
   /// No description provided for @scoreSecondsUnit.
   ///
