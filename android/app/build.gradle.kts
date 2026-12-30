@@ -49,5 +49,5 @@ flutter {
 
 dependencies {
     // FileProvider, for PictureShare.
-    implementation("androidx.core:core:1.16.0")
+    implementation("androidx.core:core:1.20.0")
 }
