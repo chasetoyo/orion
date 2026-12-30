@@ -44,6 +44,16 @@ afterwards (or drop the guard in `bootstrap.dart`).
 cp config/dev.json.example config/dev.json
 ```
 
+For a build that talks to the deployed Perseus, copy `config/prod.json.example`
+to `config/prod.json` instead and pass it to the build:
+
+```sh
+flutter build ipa --release --dart-define-from-file=config/prod.json
+```
+
+Leave `FIREBASE_AUTH_EMULATOR_HOST` out of `prod.json`. It is honoured in
+release builds too, and without it the app signs in against real Firebase.
+
 `config/*.json` is gitignored; only the `.example` is tracked. `API_BASE_URL`
 points at Perseus — note that Android emulators reach the host machine at
 `10.0.2.2`, not `localhost`.
@@ -70,7 +80,7 @@ The foundation, not the features:
   bottom sheets in place of dialogs, all strings in `lib/l10n/app_en.arb`.
 
 Sessions and Live are wired up with empty states. Everything else from the
-task list — GPS logging, OBD2, the lap timer, analysis, MQTT live sharing — is
+task list — GPS logging, OBD2, the lap timer, analysis, live sharing — is
 still to come.
 
 One known gap: the API has no photo **upload** endpoint, only a

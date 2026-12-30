@@ -216,8 +216,8 @@ class BackfillRequest {
           : sample.elapsedS,
       'lap_number': sample.lapNumber,
       // Every fix here came from the location provider, so this is always
-      // true — the field exists because the MQTT path can send an OBD-only
-      // sample with no new position.
+      // true — the field exists because Perseus also accepts OBD-only samples
+      // with no new position.
       'gps_update': true,
       'gps_delay_s': 0,
       'accuracy_m': sample.accuracyM,

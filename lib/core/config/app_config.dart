@@ -13,8 +13,6 @@ class AppConfig {
     required this.apiBaseUrl,
     required this.connectTimeout,
     required this.receiveTimeout,
-    required this.mqttHost,
-    required this.mqttPort,
     required this.firebaseAuthEmulatorHost,
     required this.mapboxToken,
   });
@@ -43,9 +41,6 @@ class AppConfig {
           defaultValue: 5000,
         ),
       ),
-      // Placeholder: EMQX broker for live session sharing.
-      mqttHost: const String.fromEnvironment('MQTT_HOST'),
-      mqttPort: const int.fromEnvironment('MQTT_PORT', defaultValue: 8883),
       // Empty string disables the emulator. Format: "host:port".
       firebaseAuthEmulatorHost: const String.fromEnvironment(
         'FIREBASE_AUTH_EMULATOR_HOST',
@@ -72,9 +67,6 @@ class AppConfig {
   final Duration connectTimeout;
   final Duration receiveTimeout;
 
-  final String mqttHost;
-  final int mqttPort;
-
   /// Firebase Auth emulator address in "host:port" format, or empty to use
   /// the production endpoint. Honoured in every build mode, including
   /// release — a release build with this set still points at the emulator.
@@ -85,9 +77,6 @@ class AppConfig {
   final String mapboxToken;
 
   bool get isProduction => environment == AppEnvironment.prod;
-
-  /// True once the live-sharing broker has been configured.
-  bool get hasMqtt => mqttHost.isNotEmpty;
 }
 
 enum AppEnvironment {

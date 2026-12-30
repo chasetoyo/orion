@@ -1,0 +1,9 @@
+{
+  "ENVIRONMENT": "prod",
+
+  "//API_BASE_URL": "The deployed Perseus root, https, no trailing slash.",
+  "API_BASE_URL": "https://<your-perseus-host>",
+
+  "//MAPBOX_TOKEN": "Public Mapbox token (pk.) for satellite replays. Leave empty to use OpenStreetMap. Never a secret (sk.) token: it ships in the app.",
+  "MAPBOX_TOKEN": ""
+}

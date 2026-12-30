@@ -6,10 +6,6 @@
 
   "//API_CONNECT_TIMEOUT_MS": "Optional. Both timeouts default to 5s in AppConfig, and the calls that move real data ask for longer per request (ApiTimeouts.bulk). Pin them here only to debug a specific server; a value set here overrides the app's policy for every call.",
 
-  "//MQTT_HOST": "EMQX broker for live session sharing. Leave empty until one is provisioned.",
-  "MQTT_HOST": "",
-  "MQTT_PORT": 8883,
-
   "//MAPBOX_TOKEN": "Public Mapbox token (pk.) for satellite replays. Leave empty to use OpenStreetMap. Never a secret (sk.) token: it ships in the app.",
   "MAPBOX_TOKEN": "",
 
