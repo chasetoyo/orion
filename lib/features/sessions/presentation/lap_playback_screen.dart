@@ -34,6 +34,7 @@ import '../application/drive_trace.dart';
 import '../application/driving_line.dart';
 import '../application/ghost_lap.dart';
 import '../application/lap_analysis.dart';
+import '../application/lap_motion.dart';
 import '../application/lap_trace.dart';
 import '../application/lap_trace_providers.dart';
 import '../application/lap_turns.dart';
@@ -237,7 +238,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   void _ensureController(List<StoredSample> samples, StoredLap? lap) {
     if (_controller != null || samples.length < 2) return;
 
-    _positions = <GeoPoint>[for (final StoredSample s in samples) s.position];
+    final LapMotion motion = LapMotion.of(samples);
+    _positions = motion.positions;
     _bounds ??= GeoBounds.fromPoints(_positions);
     _phases = drivePhases(samples);
     _miniSectorIndexForPoint = LapAnalysis.miniSectorIndexForSamples(samples);
@@ -248,28 +250,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         c.id: seriesFor(c, samples, filled),
     };
 
-    final double startS = samples.first.elapsedS;
-    _relativeElapsedS = <double>[
-      for (final StoredSample s in samples) s.elapsedS - startS,
-    ];
+    _relativeElapsedS = motion.elapsedS;
     _gapS = dropoutGapS(_relativeElapsedS);
-    final List<double> metres = <double>[0];
-    for (int i = 1; i < samples.length; i++) {
-      metres.add(
-        metres.last +
-            haversineBetween(
-              samples[i - 1].position,
-              samples[i].position,
-            ).metres,
-      );
-    }
-    _metres = metres;
-    _wallPath = WallPath.from(_positions, metres);
+    _metres = motion.metres;
+    _wallPath = WallPath.from(_positions, _metres);
     _wall = null;
     _drive = DriveLap.from(
-      positions: _positions,
-      elapsedS: _relativeElapsedS,
-      metres: metres,
+      motion: motion,
       values: _values,
       origin: _positions.first,
     );
@@ -320,11 +307,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final (GhostLap, DriveLap?)? held = _ghostDrive;
     if (held != null && identical(held.$1, ghost)) return held.$2;
     final DriveLap? drive = DriveLap.from(
-      positions: ghost.positions,
-      elapsedS: ghost.elapsedS,
-      metres: <double>[
-        for (final double share in ghost.shares) share * ghost.lengthM,
-      ],
+      motion: ghost.motion,
       values: ghost.values,
       origin: _positions.first,
     );

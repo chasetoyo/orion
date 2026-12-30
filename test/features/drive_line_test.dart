@@ -4,8 +4,10 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/sessions/application/drive_line.dart';
+import 'package:orion/features/sessions/application/lap_motion.dart';
 import 'package:orion/features/sessions/application/playback_channel.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_scene.dart';
+import 'package:orion/services/database/stored_session.dart';
 
 const double _metresPerDegree = 111195;
 const GeoPoint _origin = GeoPoint(latitude: 0, longitude: 0);
@@ -14,25 +16,19 @@ const GeoPoint _origin = GeoPoint(latitude: 0, longitude: 0);
 DriveLap _lap(
   List<Offset> places, {
   Map<String, List<double?>> values = const <String, List<double?>>{},
-}) {
-  final List<double> metres = <double>[0];
-  for (int i = 1; i < places.length; i++) {
-    metres.add(metres.last + (places[i] - places[i - 1]).distance);
-  }
-  return DriveLap.from(
-    positions: <GeoPoint>[
-      for (final Offset p in places)
-        GeoPoint(
-          latitude: p.dy / _metresPerDegree,
-          longitude: p.dx / _metresPerDegree,
-        ),
-    ],
-    elapsedS: <double>[for (int i = 0; i < places.length; i++) i.toDouble()],
-    metres: metres,
-    values: values,
-    origin: _origin,
-  )!;
-}
+}) => DriveLap.from(motion: _motion(places), values: values, origin: _origin)!;
+
+LapMotion _motion(List<Offset> places) => LapMotion.of(<StoredSample>[
+  for (int i = 0; i < places.length; i++)
+    StoredSample(
+      id: '$i',
+      sessionId: 's',
+      elapsedS: i.toDouble(),
+      lat: places[i].dy / _metresPerDegree,
+      lng: places[i].dx / _metresPerDegree,
+      gpsUpdate: true,
+    ),
+]);
 
 /// Once round a circle of [radius], a fix every [step] of it.
 List<Offset> _circle(double radius, int steps) => <Offset>[
@@ -51,9 +47,7 @@ void main() {
   test('a lap that went nowhere has no line', () {
     expect(
       DriveLap.from(
-        positions: const <GeoPoint>[_origin, _origin],
-        elapsedS: const <double>[0, 1],
-        metres: const <double>[0, 0],
+        motion: _motion(const <Offset>[Offset.zero, Offset.zero]),
         values: const <String, List<double?>>{},
         origin: _origin,
       ),
