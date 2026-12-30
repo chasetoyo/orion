@@ -117,6 +117,16 @@ class DriftTrackStore implements TrackStore {
   }
 
   @override
+  Future<Set<String>> trackIds() async {
+    final List<TypedResult> rows = await (_db.selectOnly(
+      _db.trackRows,
+    )..addColumns(<Expression<Object>>[_db.trackRows.id])).get();
+    return <String>{
+      for (final TypedResult row in rows) row.read(_db.trackRows.id)!,
+    };
+  }
+
+  @override
   Future<DateTime?> latestUpdatedAt() async {
     final Expression<DateTime> newest = _db.trackRows.updatedAt.max();
     final TypedResult row = await (_db.selectOnly(
@@ -146,16 +156,22 @@ class DriftTrackStore implements TrackStore {
   }
 
   @override
-  Future<void> deleteTrack(String id) async {
+  Future<void> deleteTrack(String id) => deleteTracks(<String>{id});
+
+  @override
+  Future<void> deleteTracks(Set<String> ids) async {
     // Configurations first: TrackConfigRows.trackId references TrackRows.id,
     // so a leftover child row would violate that reference.
+    // One id per statement, because SQLite limits how many one can carry.
     await _db.transaction(() async {
-      await (_db.delete(
-        _db.trackConfigRows,
-      )..where(($TrackConfigRowsTable t) => t.trackId.equals(id))).go();
-      await (_db.delete(
-        _db.trackRows,
-      )..where(($TrackRowsTable t) => t.id.equals(id))).go();
+      for (final String id in ids) {
+        await (_db.delete(
+          _db.trackConfigRows,
+        )..where(($TrackConfigRowsTable t) => t.trackId.equals(id))).go();
+        await (_db.delete(
+          _db.trackRows,
+        )..where(($TrackRowsTable t) => t.id.equals(id))).go();
+      }
     });
   }
 

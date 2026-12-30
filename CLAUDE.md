@@ -349,9 +349,10 @@ test fixtures copied from real seed rows so a shape change breaks a test rather
 than a screen.
 
 **The list endpoint never reports deletions** (it hard-filters `deleted =
-false`), so `updated_after` can only add or change rows. `TrackSyncController`
-compensates with a weekly full rebuild; drop it if Perseus starts sending
-tombstones.
+false`), so `updated_after` can only add or change rows. Each page also carries
+`catalog_count`; when it differs from what the phone holds, `TrackSyncController`
+fetches `/tracks/ids` and drops what is not in it. Both must send the same
+filters. There is no periodic full sync, and adding one back needs a reason.
 
 **Lap timing is the client's to report, not the server's to infer.** Perseus
 can only rebuild a lap from `MIN`/`MAX` of the samples carrying its number,

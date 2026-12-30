@@ -52,6 +52,42 @@ void main() {
     });
   });
 
+  group('TracksApi.trackIds', () {
+    Future<Result<Set<String>>> ask(Map<String, Object?> body) =>
+        TracksApi(ScriptedHttpService(<Object?>[body])).trackIds();
+
+    test('reads a complete list', () async {
+      final Result<Set<String>> result = await ask(<String, Object?>{
+        'ids': <Object?>['a', 'b'],
+        'count': 2,
+      });
+
+      expect((result as Ok<Set<String>>).value, <String>{'a', 'b'});
+    });
+
+    test('refuses a list that is empty, short or not counted', () async {
+      // Tracks are deleted for not being in it. The transport turns the throw
+      // into an Err.
+      for (final Map<String, Object?> body in <Map<String, Object?>>[
+        <String, Object?>{},
+        <String, Object?>{'ids': <Object?>[], 'count': 0},
+        <String, Object?>{
+          'ids': <Object?>['a'],
+          'count': 2,
+        },
+        <String, Object?>{
+          'ids': <Object?>['a'],
+        },
+        <String, Object?>{
+          'ids': <Object?>['a', 7],
+          'count': 2,
+        },
+      ]) {
+        await expectLater(() => ask(body), throwsFormatException);
+      }
+    });
+  });
+
   group('TracksApi.createTrack', () {
     test('POSTs to /tracks and decodes the bare track', () async {
       final ScriptedHttpService http = ScriptedHttpService(<Object?>[

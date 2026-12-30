@@ -34,6 +34,11 @@ class TrackSyncState {
 
 /// Keeps the local track catalog current.
 ///
+/// The catalog is downloaded whole once, on a new install or after signing in.
+/// From then on a sync asks only for what changed. That can never report a
+/// removed track, so each answer also carries how many tracks there are, and
+/// [_reconcile] sorts out a difference from the ids alone.
+///
 /// Runs when the Tracks tab first builds, not during `bootstrap`: the track
 /// endpoints are authenticated and at bootstrap there is no token yet — the
 /// auth gate has not even decided whether anyone is signed in.
@@ -45,13 +50,10 @@ class TrackSyncController extends Notifier<TrackSyncState> {
   /// here makes their next sync the full rebuild that clears them.
   static const String _lastFullSyncKey = 'tracks.noKartOnly.lastFullSyncAt';
 
-  /// How often to rebuild the catalog from scratch.
-  ///
-  /// This exists because **the API never reports deletions**: its list query
-  /// hard-filters `deleted = false`, so `updated_after` can only ever add or
-  /// change rows. Without a periodic rebuild, a track withdrawn upstream would
-  /// sit on the device forever. Drop this once Perseus sends tombstones.
-  static const Duration fullResyncInterval = Duration(days: 7);
+  /// The most missing tracks one sync fetches. Nothing should ever be missing,
+  /// so this only stops a surprise from becoming hundreds of requests. The next
+  /// sync carries on.
+  static const int _maxMissingFetches = 20;
 
   bool _running = false;
 
@@ -85,31 +87,33 @@ class TrackSyncController extends Notifier<TrackSyncState> {
 
     final DateTime moment = now ?? DateTime.now().toUtc();
     try {
-      final bool wantsFull = await _needsFullSync(moment);
-      final Result<List<ApiTrackWithConfigs>> fetched = await _fetchAll(
+      final bool wantsFull = await _needsFullSync();
+      final Result<ApiTrackPage> fetched = await _fetchAll(
         updatedAfter: wantsFull ? null : await _store.latestUpdatedAt(),
       );
 
       if (generation != _generation) return;
 
       switch (fetched) {
-        case Err<List<ApiTrackWithConfigs>>(:final AppFailure failure):
+        case Err<ApiTrackPage>(:final AppFailure failure):
           state = TrackSyncState(failure: failure);
           return;
 
-        case Ok<List<ApiTrackWithConfigs>>(
-          :final List<ApiTrackWithConfigs> value,
-        ):
+        case Ok<ApiTrackPage>(:final ApiTrackPage value):
           if (wantsFull) {
-            await _store.replaceAll(value);
+            await _store.replaceAll(value.tracks);
             if (generation != _generation) return;
             await _prefs.setString(_lastFullSyncKey, moment.toIso8601String());
-          } else if (value.isNotEmpty) {
+          } else if (value.tracks.isNotEmpty) {
             // An empty incremental response means nothing changed; writing
             // anything at all would churn the stream for no reason.
-            await _store.upsertTracks(value);
+            await _store.upsertTracks(value.tracks);
           }
           if (generation != _generation) return;
+          if (value.catalogCount case final int count) {
+            await _reconcile(count, generation);
+            if (generation != _generation) return;
+          }
           await _prefs.setString(_lastSyncedKey, moment.toIso8601String());
           if (generation != _generation) return;
           state = const TrackSyncState();
@@ -131,46 +135,79 @@ class TrackSyncController extends Notifier<TrackSyncState> {
     await sync(now: moment);
   }
 
-  Future<bool> _needsFullSync(DateTime now) async {
+  Future<bool> _needsFullSync() async {
     if (await _store.count() == 0) return true;
+    return _prefs.getString(_lastFullSyncKey) == null;
+  }
 
-    final DateTime? lastFull = _parse(_prefs.getString(_lastFullSyncKey));
-    if (lastFull == null) return true;
-    return now.difference(lastFull) >= fullResyncInterval;
+  /// Drops the tracks the server no longer lists, when the count says some are
+  /// gone, and fetches any this phone never got.
+  ///
+  /// One pass and no retry. If a request fails, the counts still differ on the
+  /// next sync, which tries again. Nothing is deleted without a complete list.
+  Future<void> _reconcile(int catalogCount, int generation) async {
+    // Read before asking, so a track the driver saves while the request is out
+    // is not taken for one the server has dropped.
+    final Set<String> held = await _store.trackIds();
+    if (held.length == catalogCount) return;
+
+    final Result<Set<String>> listed = await _api.trackIds();
+    if (generation != _generation) return;
+    if (listed is! Ok<Set<String>>) return;
+
+    final Set<String> gone = held.difference(listed.value);
+    if (gone.isNotEmpty) await _store.deleteTracks(gone);
+
+    final List<ApiTrackWithConfigs> missing = <ApiTrackWithConfigs>[];
+    for (final String id
+        in listed.value.difference(held).take(_maxMissingFetches)) {
+      final Result<ApiTrackWithConfigs> track = await _api.track(id);
+      if (generation != _generation) return;
+      if (track case Ok<ApiTrackWithConfigs>(
+        :final ApiTrackWithConfigs value,
+      )) {
+        missing.add(value);
+      }
+    }
+    if (missing.isNotEmpty) await _store.upsertTracks(missing);
   }
 
   /// Walks the paginated endpoint to the end.
   ///
-  /// There is no total count in the response, so the only way to know the last
-  /// page is that it came back short. At 295 tracks this is three requests.
-  Future<Result<List<ApiTrackWithConfigs>>> _fetchAll({
-    DateTime? updatedAfter,
-  }) async {
+  /// The last page is the one that comes back short.
+  Future<Result<ApiTrackPage>> _fetchAll({DateTime? updatedAfter}) async {
     final List<ApiTrackWithConfigs> collected = <ApiTrackWithConfigs>[];
     int offset = 0;
 
     while (true) {
-      final Result<List<ApiTrackWithConfigs>> page = await _api.listTracks(
+      final Result<ApiTrackPage> page = await _api.listTracks(
         updatedAfter: updatedAfter,
         offset: offset,
       );
 
       switch (page) {
-        case Err<List<ApiTrackWithConfigs>>(:final AppFailure failure):
+        case Err<ApiTrackPage>():
           // Partial results are discarded: half a catalog written over a full
           // one is worse than a stale but complete one.
-          return Err<List<ApiTrackWithConfigs>>(failure);
+          return page;
 
-        case Ok<List<ApiTrackWithConfigs>>(
-          :final List<ApiTrackWithConfigs> value,
-        ):
+        case Ok<ApiTrackPage>(:final ApiTrackPage value):
           // A Perseus from before `exclude_kart_only` ignores it and sends
-          // them anyway. The page is still measured by what was sent.
+          // them anyway. One that counts has the filter, and dropping a track
+          // it counted would leave the two numbers apart for good.
           collected.addAll(
-            value.where((ApiTrackWithConfigs e) => !e.track.isKartOnly),
+            value.tracks.where(
+              (ApiTrackWithConfigs e) =>
+                  value.catalogCount != null || !e.track.isKartOnly,
+            ),
           );
-          if (value.length < TracksApi.pageSize) {
-            return Ok<List<ApiTrackWithConfigs>>(_deduplicate(collected));
+          if (value.tracks.length < TracksApi.pageSize) {
+            return Ok<ApiTrackPage>(
+              ApiTrackPage(
+                tracks: _deduplicate(collected),
+                catalogCount: value.catalogCount,
+              ),
+            );
           }
           offset += TracksApi.pageSize;
       }
@@ -189,9 +226,6 @@ class TrackSyncController extends Notifier<TrackSyncState> {
     }
     return byId.values.toList();
   }
-
-  static DateTime? _parse(String? raw) =>
-      raw == null ? null : DateTime.tryParse(raw)?.toUtc();
 }
 
 final NotifierProvider<TrackSyncController, TrackSyncState>

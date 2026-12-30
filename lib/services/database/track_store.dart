@@ -18,9 +18,8 @@ abstract interface class TrackStore {
 
   /// Replaces the entire catalog atomically.
   ///
-  /// Used by the periodic full resync, which is how deleted *tracks* get
-  /// removed — see `TrackSyncController`. Must not leave the table empty
-  /// partway through, or the list flickers into its empty state.
+  /// Used by the first sync — see `TrackSyncController`. Must not leave the
+  /// table empty partway through, or the list flickers into its empty state.
   Future<void> replaceAll(List<ApiTrackWithConfigs> tracks);
 
   /// Every stored track, re-emitting whenever the catalog changes.
@@ -30,8 +29,12 @@ abstract interface class TrackStore {
 
   Future<StoredTrack?> trackById(String id);
 
-  /// Used to tell a cold start from a warm one.
+  /// Used to tell a cold start from a warm one, and to notice that tracks have
+  /// been removed upstream.
   Future<int> count();
+
+  /// The id of every stored track.
+  Future<Set<String>> trackIds();
 
   /// The newest `updated_at` held locally — the watermark for the next
   /// incremental sync. Null when nothing is stored.
@@ -43,6 +46,9 @@ abstract interface class TrackStore {
   /// list endpoint hard-filters `deleted = false` and so can never report one
   /// — `updated_after` only ever adds or changes rows.
   Future<void> deleteTrack(String id);
+
+  /// [deleteTrack] for several at once, in one transaction.
+  Future<void> deleteTracks(Set<String> ids);
 
   /// Removes one configuration, leaving its track alone.
   Future<void> deleteConfig(String configId);

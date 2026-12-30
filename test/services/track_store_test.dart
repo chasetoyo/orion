@@ -138,6 +138,24 @@ void main() {
     });
   });
 
+  test('deleteTracks takes the named tracks and their layouts', () async {
+    await store.upsertTracks(<ApiTrackWithConfigs>[
+      summitPoint(),
+      barber(),
+      ownedTrack(),
+    ]);
+
+    await store.deleteTracks(<String>{summitPoint().track.id, ownedTrackId});
+
+    expect(await store.trackIds(), <String>{barber().track.id});
+    final Set<String> layoutTracks = <String>{
+      for (final TrackConfigRow row
+          in await database.select(database.trackConfigRows).get())
+        row.trackId,
+    };
+    expect(layoutTracks, <String>{barber().track.id});
+  });
+
   group('queries', () {
     test('count distinguishes a cold start from a warm one', () async {
       expect(await store.count(), 0);
