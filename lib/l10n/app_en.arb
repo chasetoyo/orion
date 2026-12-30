@@ -1035,23 +1035,29 @@
   "scoreBandGood": "Good",
   "scoreBandFair": "Fair",
   "scoreBandNeedsWork": "Needs work",
-  "scoreHeadline": "{strong}, not {weak}",
-  "@scoreHeadline": {
+  "scoreHeadlineNewBest": "New best, {strength}",
+  "@scoreHeadlineNewBest": {
+    "description": "Beside the driver score. The strength is one of the scoreStrength strings, e.g. very consistent.",
     "placeholders": {
-      "strong": {
-        "type": "String"
-      },
-      "weak": {
-        "type": "String"
-      }
+      "strength": { "type": "String", "example": "very consistent" }
     }
   },
-  "scoreHeadlineEven": "Even across the board",
-  "scoreTraitPace": "quick",
-  "scoreTraitConsistency": "consistent",
-  "scoreTraitControl": "smooth",
-  "scoreTraitExecution": "assembled",
-  "scoreTraitImprovement": "improving",
+  "scoreHeadlineNewBestOnly": "New best lap",
+  "scoreHeadlineFirstVisit": "First visit, {strength}",
+  "@scoreHeadlineFirstVisit": {
+    "placeholders": {
+      "strength": { "type": "String", "example": "very consistent" }
+    }
+  },
+  "scoreHeadlineFirstVisitOnly": "First visit done",
+  "scoreHeadlineNothing": "Time to find",
+  "scoreStrengthAllRound": "strong all round",
+  "scoreStrengthConsistency": "consistent laps",
+  "scoreStrengthConsistencyGreat": "very consistent",
+  "scoreStrengthControl": "good car control",
+  "scoreStrengthControlGreat": "great car control",
+  "scoreStrengthExecution": "close to your best sectors",
+  "scoreStrengthExecutionGreat": "best sectors in one lap",
   "scoreNotePaceOff": "Best lap is {percent} off your previous best.",
   "@scoreNotePaceOff": {
     "placeholders": {
