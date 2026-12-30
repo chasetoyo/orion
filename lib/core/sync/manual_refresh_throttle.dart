@@ -5,7 +5,10 @@
 /// `SessionSyncController` hold one of these rather than reimplementing the
 /// same cooldown logic twice.
 class ManualRefreshThrottle {
-  ManualRefreshThrottle({this.cooldown = const Duration(seconds: 20)});
+  ManualRefreshThrottle({
+    this.cooldown = const Duration(seconds: 20),
+    this.retryCooldown = const Duration(seconds: 3),
+  });
 
   /// 20 seconds: long enough that a user yanking the list three times in five
   /// seconds can't triple the summary-fetch fan-out a sync can trigger, short
@@ -13,6 +16,10 @@ class ManualRefreshThrottle {
   /// throttled. A constructor parameter rather than a constant, so a future
   /// caller can tune it without touching this class.
   final Duration cooldown;
+
+  /// The wait when the last refresh failed. The message on screen says to try
+  /// again, so that has to work, but not as fast as someone can pull.
+  final Duration retryCooldown;
 
   DateTime? _lastAdmittedAt;
 
@@ -26,7 +33,8 @@ class ManualRefreshThrottle {
   /// list permanently stale by pulling often enough. Instead the next real
   /// sync is always available exactly [cooldown] after the last one that
   /// actually ran, no matter how many denied attempts happened in between.
-  bool admit(DateTime now) {
+  bool admit(DateTime now, {bool lastFailed = false}) {
+    final Duration cooldown = lastFailed ? retryCooldown : this.cooldown;
     final DateTime? last = _lastAdmittedAt;
     if (last != null && now.difference(last) < cooldown) return false;
     _lastAdmittedAt = now;

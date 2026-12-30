@@ -68,12 +68,13 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
 
     await showSettingsOutcomeSheet(
       context,
-      title: result.isOk
-          ? strings.settingsChangePasswordSentTitle
-          : strings.errorTitle,
+      title: result.fold(
+        (_) => strings.settingsChangePasswordSentTitle,
+        (AppFailure failure) => failure.title(strings),
+      ),
       message: result.fold(
         (_) => strings.settingsChangePasswordSentBody(email),
-        (AppFailure failure) => failure.describe(strings),
+        (AppFailure failure) => failure.detail(strings),
       ),
     );
   }
@@ -104,8 +105,8 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     if (result case Err<void>(:final AppFailure failure)) {
       await showSettingsOutcomeSheet(
         context,
-        title: strings.errorTitle,
-        message: failure.describe(strings),
+        title: failure.title(strings),
+        message: failure.detail(strings),
       );
     }
   }
@@ -135,8 +136,8 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     if (result case Err<void>(:final AppFailure failure)) {
       await showSettingsOutcomeSheet(
         context,
-        title: strings.errorTitle,
-        message: failure.describe(strings),
+        title: failure.title(strings),
+        message: failure.detail(strings),
       );
     }
   }

@@ -18,6 +18,7 @@ import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_choice_row.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_list_row.dart';
@@ -67,13 +68,16 @@ class TrackDetailScreen extends ConsumerWidget {
       AsyncLoading<StoredTrack?>() => const RlScaffold(body: SizedBox.shrink()),
       _ when value == null => RlScaffold(
         appBar: const RlAppBar(title: '', showTitle: false),
-        body: RlEmptyState(
-          glyph: RlGlyphs.track,
-          title: track.hasError ? strings.errorTitle : strings.errorNotFound,
-          message: track.hasError
-              ? strings.errorUnknown
-              : strings.tracksEmptyBody,
-        ),
+        body: track.hasError
+            ? RlFailureState(
+                error: track.error,
+                onRetry: () async => ref.invalidate(trackByIdProvider(trackId)),
+              )
+            : RlEmptyState(
+                glyph: RlGlyphs.track,
+                title: strings.errorNotFound,
+                message: strings.tracksEmptyBody,
+              ),
       ),
       _ => _TrackDetail(track: value),
     };
@@ -352,9 +356,7 @@ class _TrackDetailState extends ConsumerState<_TrackDetail> {
                           AppSpacing.page,
                           AppSpacing.md,
                         ),
-                        child: RlNotice(
-                          message: strings.trackDeleteTrackFailed,
-                        ),
+                        child: RlNotice(message: removal.describe(strings)),
                       ),
                     if (config == null)
                       Padding(

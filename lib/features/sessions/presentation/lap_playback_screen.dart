@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -19,6 +20,7 @@ import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_app_bar.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_map.dart';
@@ -38,6 +40,7 @@ import '../application/lap_turns.dart';
 import '../application/playback_channel.dart';
 import '../application/playback_channels_controller.dart';
 import '../application/playback_view_controller.dart';
+import '../application/retry_saved_session.dart';
 import '../application/session_delta_controller.dart';
 import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
@@ -548,12 +551,16 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         ],
       ),
       body: switch (samplesAsync) {
+        AsyncValue<List<StoredSample>>(
+          hasError: true,
+          hasValue: false,
+          :final Object? error,
+        ) =>
+          RlFailureState(
+            error: error,
+            onRetry: () => retrySavedSession(ref, widget.sessionId),
+          ),
         AsyncLoading<List<StoredSample>>() => const SizedBox.shrink(),
-        AsyncError<List<StoredSample>>() => RlEmptyState(
-          icon: Icons.map_outlined,
-          title: strings.errorTitle,
-          message: strings.errorUnknown,
-        ),
         _ when samples == null || samples.length < 2 => RlEmptyState(
           icon: Icons.map_outlined,
           title: strings.lapPlaybackEmptyTitle,
@@ -799,7 +806,16 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     AppSpacing.gutter,
                     AppSpacing.sm,
                   ),
-                  child: RlNotice(message: strings.compareUnavailable),
+                  child: switch (ghostAsync.error) {
+                    null => RlNotice(message: strings.compareUnavailable),
+                    final Object error => RlNotice(
+                      message: AppFailure.of(error).describe(strings),
+                      actionLabel: strings.actionTryAgain,
+                      onAction: () => unawaited(
+                        retrySavedSession(ref, ghostKey!.sessionId),
+                      ),
+                    ),
+                  },
                 ),
               Expanded(
                 child: switch (tab) {

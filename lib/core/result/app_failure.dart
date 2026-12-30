@@ -13,56 +13,79 @@ sealed class AppFailure implements Exception {
   final Object? cause;
   final StackTrace? stackTrace;
 
+  /// [error] as a failure, for a screen handed whatever a provider threw.
+  static AppFailure of(Object? error) =>
+      error is AppFailure ? error : UnknownFailure(cause: error);
+
+  /// The whole message as one line, for a notice.
   String describe(AppStrings strings);
+
+  /// The same message as a heading and a sentence, for a screen or a sheet that
+  /// has room for both.
+  String title(AppStrings strings) => strings.errorTitle;
+  String detail(AppStrings strings) => describe(strings);
 
   @override
   String toString() => '$runtimeType(cause: $cause)';
 }
 
-/// No usable connection, DNS failure, or the socket dropped.
-class NetworkFailure extends AppFailure {
-  const NetworkFailure({super.cause, super.stackTrace});
+/// The server never answered. One message for all of them: checking the
+/// network is the only thing the driver can do about any.
+sealed class ConnectionFailure extends AppFailure {
+  const ConnectionFailure({super.cause, super.stackTrace});
 
   @override
   String describe(AppStrings strings) => strings.errorNetwork;
+
+  @override
+  String title(AppStrings strings) => strings.errorNetworkTitle;
+
+  @override
+  String detail(AppStrings strings) => strings.errorNetworkBody;
+}
+
+/// The server answered with an error, or something broke that the driver can't
+/// fix. One message for all of them: which status it was is not theirs to act
+/// on. An error that they can act on gets its own type instead.
+sealed class UnexplainedFailure extends AppFailure {
+  const UnexplainedFailure({super.cause, super.stackTrace});
+
+  @override
+  String describe(AppStrings strings) => strings.errorUnknown;
+
+  @override
+  String detail(AppStrings strings) => strings.errorUnknownBody;
+}
+
+/// No usable connection, DNS failure, or the socket dropped.
+class NetworkFailure extends ConnectionFailure {
+  const NetworkFailure({super.cause, super.stackTrace});
 }
 
 /// The request was sent but nothing came back in time.
-class TimeoutFailure extends AppFailure {
+class TimeoutFailure extends ConnectionFailure {
   const TimeoutFailure({super.cause, super.stackTrace});
-
-  @override
-  String describe(AppStrings strings) => strings.errorTimeout;
 }
 
 /// 401 — the caller's token is missing, expired or rejected.
-class UnauthorizedFailure extends AppFailure {
+class UnauthorizedFailure extends UnexplainedFailure {
   const UnauthorizedFailure({super.cause, super.stackTrace});
-
-  @override
-  String describe(AppStrings strings) => strings.errorUnauthorized;
 }
 
 /// 403 — the session is fine, but this account may not do that.
 ///
 /// Apart from [UnauthorizedFailure], because signing in again changes nothing.
-class ForbiddenFailure extends AppFailure {
+class ForbiddenFailure extends UnexplainedFailure {
   const ForbiddenFailure({super.cause, super.stackTrace});
-
-  @override
-  String describe(AppStrings strings) => strings.errorForbidden;
 }
 
 /// 404.
-class NotFoundFailure extends AppFailure {
+class NotFoundFailure extends UnexplainedFailure {
   const NotFoundFailure({super.cause, super.stackTrace});
-
-  @override
-  String describe(AppStrings strings) => strings.errorNotFound;
 }
 
 /// Any other non-2xx response.
-class ServerFailure extends AppFailure {
+class ServerFailure extends UnexplainedFailure {
   const ServerFailure({
     required this.statusCode,
     this.serverMessage,
@@ -75,9 +98,6 @@ class ServerFailure extends AppFailure {
   /// The `error` field from Perseus' `model.ErrorResponse`, when present.
   /// Not localized — kept for logs and debug builds only.
   final String? serverMessage;
-
-  @override
-  String describe(AppStrings strings) => strings.errorServer;
 
   @override
   String toString() => 'ServerFailure($statusCode, $serverMessage)';
@@ -108,6 +128,19 @@ class AuthFailure extends AppFailure {
     AuthFailureReason.network => strings.errorNetwork,
     AuthFailureReason.requiresRecentLogin => strings.errorRequiresRecentLogin,
     AuthFailureReason.unknown => strings.errorUnknown,
+  };
+
+  @override
+  String title(AppStrings strings) => switch (reason) {
+    AuthFailureReason.network => strings.errorNetworkTitle,
+    _ => strings.errorTitle,
+  };
+
+  @override
+  String detail(AppStrings strings) => switch (reason) {
+    AuthFailureReason.network => strings.errorNetworkBody,
+    AuthFailureReason.unknown => strings.errorUnknownBody,
+    _ => describe(strings),
   };
 
   @override
@@ -390,9 +423,6 @@ class StorageFailure extends AppFailure {
 }
 
 /// Anything we failed to classify.
-class UnknownFailure extends AppFailure {
+class UnknownFailure extends UnexplainedFailure {
   const UnknownFailure({super.cause, super.stackTrace});
-
-  @override
-  String describe(AppStrings strings) => strings.errorUnknown;
 }

@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/strings_context.dart';
+import '../../../../core/result/app_failure.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/recorded_session.dart';
 import '../../../../widgets/rl_button.dart';
+import '../../../../widgets/rl_notice.dart';
 import '../../../../widgets/rl_sheet.dart';
 import '../../../lap_timer/application/recording_upload_controller.dart';
+import '../../../shell/application/upload_scheduler.dart';
 
 /// What a session that hasn't reached the server yet can tell you.
 ///
@@ -34,22 +39,39 @@ class _PendingSessionSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final bool hasFailed = recording.uploadState == RecordingUploadState.failed;
+    final AppFailure? failure =
+        ref.watch(uploadFailuresProvider)[recording.id] ??
+        (hasFailed ? const UnknownFailure() : null);
+    final bool isWaiting =
+        recording.uploadState == RecordingUploadState.pending;
 
     return RlSheet(
       title: strings.sessionsPendingSheetTitle,
       message: switch (recording.uploadState) {
-        RecordingUploadState.failed => strings.sessionsPendingSheetFailedBody,
         RecordingUploadState.uploaded =>
           strings.sessionsPendingSheetProcessingBody,
         _ => strings.sessionsPendingSheetBody,
       },
       children: <Widget>[
+        if ((hasFailed || isWaiting) && failure != null) ...<Widget>[
+          RlNotice(message: failure.describe(strings)),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (isWaiting)
+          RlButton(
+            label: strings.actionTryAgain,
+            variant: RlButtonVariant.secondary,
+            onPressed: () {
+              Navigator.of(context).pop();
+              unawaited(ref.read(uploadSchedulerProvider.notifier).uploadNow());
+            },
+          ),
         // Only a recording the server actually refused offers a way out.
         // Everything else is going to resolve itself, and offering Discard for
         // a session that is merely waiting invites throwing away a real drive.
         if (hasFailed) ...<Widget>[
           RlButton(
-            label: strings.sessionsPendingRetry,
+            label: strings.actionTryAgain,
             variant: RlButtonVariant.secondary,
             onPressed: () {
               Navigator.of(context).pop();

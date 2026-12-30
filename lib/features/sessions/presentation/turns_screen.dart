@@ -12,12 +12,14 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../widgets/rl_button.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_title_bar.dart';
 import '../../settings/application/units_controller.dart';
 import '../application/driving_line.dart';
 import '../application/lap_trace_providers.dart';
+import '../application/retry_saved_session.dart';
 import '../application/session_time_lost.dart';
 import '../application/session_turns.dart';
 import 'lap_playback_screen.dart';
@@ -65,11 +67,13 @@ class TurnsScreen extends ConsumerWidget {
         ],
       ),
       body: switch ((turns, sectors)) {
-        (AsyncError<SessionTurns?>(), _) ||
-        (_, AsyncError<SessionTimeLost?>()) => RlEmptyState(
-          glyph: RlGlyphs.warning,
-          title: strings.errorTitle,
-          message: strings.errorUnknown,
+        (AsyncValue<SessionTurns?>(hasError: true, :final Object? error), _) ||
+        (
+          _,
+          AsyncValue<SessionTimeLost?>(hasError: true, :final Object? error),
+        ) => RlFailureState(
+          error: error,
+          onRetry: () => retrySavedSession(ref, sessionId),
         ),
         (AsyncLoading<SessionTurns?>(), _) ||
         (_, AsyncLoading<SessionTimeLost?>()) => const SizedBox.shrink(),

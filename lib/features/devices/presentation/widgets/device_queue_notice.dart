@@ -27,9 +27,7 @@ class DeviceQueueNotice extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: RlNotice(
-        message: context.strings.devicesQueueRejected(
-          failure.describe(context.strings),
-        ),
+        message: failure.describe(context.strings),
         actionLabel: context.strings.actionClose,
         onAction: () =>
             ref.read(devicesControllerProvider.notifier).clearQueueFailure(),

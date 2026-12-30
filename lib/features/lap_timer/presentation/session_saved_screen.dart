@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/strings_context.dart';
+import '../../../core/result/app_failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
@@ -87,6 +88,19 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_upload()));
   }
 
+  Future<void> _retry() async {
+    if (_attempting) return;
+    setState(() => _attempting = true);
+    // The scheduler leaves a recording the server refused alone.
+    if (_recording?.uploadState == RecordingUploadState.failed) {
+      await ref
+          .read(recordingUploadControllerProvider.notifier)
+          .retry(widget.recordingId);
+      if (!mounted) return;
+    }
+    await _upload();
+  }
+
   Future<void> _upload() async {
     try {
       await ref.read(uploadSchedulerProvider.notifier).uploadNow();
@@ -110,7 +124,8 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
         _attempting || ref.watch(recordingUploadControllerProvider);
 
     final UploadProgress? progress = ref.watch(uploadProgressProvider);
-    final bool syncing = ref.watch(sessionSyncControllerProvider).isSyncing;
+    final SessionSyncState sync = ref.watch(sessionSyncControllerProvider);
+    final bool syncing = sync.isSyncing;
 
     // Enabled by the session arriving, not by the upload finishing: until the
     // sync after it lands, the summary would open on "not found".
@@ -164,6 +179,11 @@ class _SessionSavedScreenState extends ConsumerState<SessionSavedScreen> {
                         : null,
                     syncing: _attempting || syncing,
                     ready: canView,
+                    failure:
+                        recording?.uploadState == RecordingUploadState.uploaded
+                        ? sync.failure
+                        : ref.watch(uploadFailuresProvider)[widget.recordingId],
+                    onRetry: () => unawaited(_retry()),
                   ),
                 ],
               ),
@@ -360,6 +380,8 @@ class _UploadStatus extends StatelessWidget {
     required this.percent,
     required this.syncing,
     required this.ready,
+    required this.failure,
+    required this.onRetry,
   });
 
   final RecordingUploadState? state;
@@ -370,11 +392,16 @@ class _UploadStatus extends StatelessWidget {
   /// How much has been sent, or null while nothing is.
   final int? percent;
 
-  /// The uploaded session is on its way back down.
+  /// This screen's attempt is still running, or the uploaded session is on its
+  /// way back down.
   final bool syncing;
 
   /// The summary can be opened.
   final bool ready;
+
+  /// Why the last attempt stopped, when it did.
+  final AppFailure? failure;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -399,24 +426,24 @@ class _UploadStatus extends StatelessWidget {
             ? null
             : syncing
             ? strings.sessionSavedSyncingBody
-            : strings.sessionSavedSyncWaitingBody,
+            : failure?.describe(strings),
         !ready && syncing,
       ),
-      // Retry and discard live on its card in Sessions.
+      // Discard lives on its card in Sessions.
       RecordingUploadState.failed => (
         RlGlyphs.cloudOff,
         palette.destructive,
         palette.destructive,
-        strings.sessionsPendingSheetFailedBody,
-        null,
+        strings.sessionsPendingSheetTitle,
+        (failure ?? const UnknownFailure()).describe(strings),
         false,
       ),
       RecordingUploadState.pending when !uploading => (
         RlGlyphs.cloudOff,
         palette.linkPending,
         palette.linkPending,
-        strings.sessionSavedWaiting,
-        strings.sessionSavedWaitingBody,
+        strings.sessionsPendingSheetTitle,
+        failure?.describe(strings) ?? strings.sessionSavedWaitingBody,
         false,
       ),
       _ => (
@@ -483,6 +510,16 @@ class _UploadStatus extends StatelessWidget {
                         fontSize: 13,
                         color: palette.inkMuted,
                       ),
+                    ),
+                  ],
+                  if (!busy && !ready && !syncing) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    RlButton(
+                      label: strings.actionTryAgain,
+                      variant: RlButtonVariant.secondary,
+                      size: RlButtonSize.compact,
+                      expand: false,
+                      onPressed: onRetry,
                     ),
                   ],
                 ],

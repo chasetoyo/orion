@@ -202,4 +202,24 @@ void main() {
     expect(await dataOver(http).watch(sessionId, piece).length, 2);
     expect(http.paths, hasLength(2));
   });
+
+  test('a server that refused is not asked again straight away', () async {
+    await analysed(scored);
+    final ScriptedHttpService http = serving(<String, Object?>{
+      '/laps': const ServerFailure(statusCode: 429),
+    });
+    final SavedSessionData data = dataOver(http);
+    Future<void> ask() => expectLater(
+      data.watch(sessionId, lapsPiece),
+      emitsError(isA<ServerFailure>()),
+    );
+
+    await ask();
+    await ask();
+    expect(http.paths, hasLength(1));
+
+    data.forgetFailures(sessionId);
+    await ask();
+    expect(http.paths, hasLength(2));
+  });
 }

@@ -10,11 +10,13 @@ import '../../../core/units/measurement_labels.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_title_bar.dart';
 import '../application/lap_analysis.dart';
 import '../application/lap_trace_providers.dart';
+import '../application/retry_saved_session.dart';
 import '../application/session_time_lost.dart';
 import 'widgets/loss_curve.dart';
 import 'widgets/pick_bars.dart';
@@ -45,11 +47,11 @@ class TimeLostScreen extends ConsumerWidget {
         ],
       ),
       body: lost.when(
+        skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
-        error: (Object _, StackTrace _) => RlEmptyState(
-          glyph: RlGlyphs.warning,
-          title: strings.errorTitle,
-          message: strings.errorUnknown,
+        error: (Object error, StackTrace _) => RlFailureState(
+          error: error,
+          onRetry: () => retrySavedSession(ref, sessionId),
         ),
         data: (SessionTimeLost? lost) => lost == null
             ? RlEmptyState(

@@ -159,6 +159,20 @@ class SavedSessionData {
 
   final Set<String> _downloading = <String>{};
 
+  /// Requests the server answered with an error, and when.
+  ///
+  /// A list row asks for its route each time it scrolls into view, so without
+  /// this a server in trouble would get a request for every pass.
+  final Map<(String, String), (DateTime, AppFailure)> _refused =
+      <(String, String), (DateTime, AppFailure)>{};
+
+  static const Duration _refusedFor = Duration(seconds: 10);
+
+  /// Lets [ownerId]'s failed requests go out again now, for a driver who asked
+  /// or a sync that found the server well.
+  void forgetFailures(String ownerId) =>
+      _refused.removeWhere(((String, String) key, _) => key.$1 == ownerId);
+
   /// The saved answer, then a newer one if there is one to be had. A failure
   /// is only thrown when nothing is saved.
   Stream<T> watch<T>(String ownerId, SavedPiece<T> piece) async* {
@@ -240,6 +254,12 @@ class SavedSessionData {
 
   Future<Result<Object?>> _refresh(String ownerId, SavedPiece<Object?> piece) {
     final (String, String) request = (ownerId, piece.key);
+    if (_refused[request] case (
+      final DateTime at,
+      final AppFailure failure,
+    ) when DateTime.now().difference(at) < _refusedFor) {
+      return Future<Result<Object?>>.value(Err<Object?>(failure));
+    }
     return _inFlight[request] ??= _fetch(ownerId, piece).whenComplete(() {
       // A block, so the removed future is not returned and waited for.
       _inFlight.remove(request);
@@ -260,6 +280,9 @@ class SavedSessionData {
       (Object? json) => body = json,
     );
     if (result case Err<Object?>(:final AppFailure failure)) {
+      if (failure is! ConnectionFailure) {
+        _refused[(ownerId, piece.key)] = (DateTime.now(), failure);
+      }
       return Err<Object?>(failure);
     }
     // Deleted, or signed out of, while the answer was on its way.
@@ -317,7 +340,10 @@ Stream<T> watchSaved<T>(Ref ref, String sessionId, SavedPiece<T> piece) {
           (before?.isSyncing ?? false) &&
           !after.isSyncing &&
           after.failure == null;
-      if (failed && synced) ref.invalidateSelf();
+      if (failed && synced) {
+        ref.read(savedSessionDataProvider).forgetFailures(sessionId);
+        ref.invalidateSelf();
+      }
     });
   final Stream<T> answers = ref
       .watch(savedSessionDataProvider)

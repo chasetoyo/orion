@@ -8,9 +8,11 @@ import '../../../l10n/generated/app_strings.dart';
 import '../../../services/api/models/session_analysis.dart';
 import '../../../services/database/stored_session.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_scaffold.dart';
 import '../../../widgets/rl_title_bar.dart';
+import '../application/retry_saved_session.dart';
 import '../application/session_insights_providers.dart';
 import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
@@ -39,11 +41,11 @@ class LapTimesScreen extends ConsumerWidget {
     return RlScaffold(
       appBar: RlTitleBar(title: strings.lapTimesTitle),
       body: laps.when(
+        skipLoadingOnReload: true,
         loading: () => const SizedBox.shrink(),
-        error: (Object error, StackTrace _) => RlEmptyState(
-          glyph: RlGlyphs.warning,
-          title: strings.errorTitle,
-          message: strings.errorUnknown,
+        error: (Object error, StackTrace _) => RlFailureState(
+          error: error,
+          onRetry: () => retrySavedSession(ref, sessionId),
         ),
         data: (List<StoredLap> all) {
           final List<StoredLap> value = <StoredLap>[

@@ -252,6 +252,7 @@ class RecordingUploadController extends Notifier<bool> {
         return true;
 
       case Err<ApiSession>(:final AppFailure failure):
+        _setFailure(recording.id, failure);
         await _store.setUploadState(
           recording.id,
           _stateFor(failure),
@@ -260,6 +261,18 @@ class RecordingUploadController extends Notifier<bool> {
         debugPrint('Orion: backfill failed: $failure');
         return false;
     }
+  }
+
+  void _setFailure(String recordingId, AppFailure? failure) {
+    ref
+        .read(uploadFailuresProvider.notifier)
+        .update(
+          (Map<String, AppFailure> all) => <String, AppFailure>{
+            for (final MapEntry<String, AppFailure> entry in all.entries)
+              if (entry.key != recordingId) entry.key: entry.value,
+            recordingId: ?failure,
+          },
+        );
   }
 
   /// Whole percents only: a large body reports every kilobyte.
@@ -324,6 +337,16 @@ class RecordingUploadController extends Notifier<bool> {
     return RecordingUploadState.pending;
   }
 }
+
+/// Why each recording's last upload attempt failed, by recording id.
+///
+/// Only since the app was opened. It tries again at launch, so an older reason
+/// would be about a connection that is gone.
+final StateProvider<Map<String, AppFailure>> uploadFailuresProvider =
+    StateProvider<Map<String, AppFailure>>(
+      (Ref ref) => const <String, AppFailure>{},
+      name: 'uploadFailures',
+    );
 
 final NotifierProvider<RecordingUploadController, bool>
 recordingUploadControllerProvider =

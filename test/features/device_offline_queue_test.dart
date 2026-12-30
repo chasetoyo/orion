@@ -189,9 +189,37 @@ void main() {
     expect(container.read(devicesControllerProvider).devices, isEmpty);
   });
 
+  test('a queued change waits out a busy or failing server', () async {
+    for (final AppFailure failure in const <AppFailure>[
+      ServerFailure(statusCode: 429),
+      ServerFailure(statusCode: 500),
+      ServerFailure(statusCode: 503),
+      UnauthorizedFailure(),
+    ]) {
+      final ProviderContainer container = makeContainer(
+        script: <Object?>[failure, deviceJson()],
+      );
+      final DevicesController devices = container.read(
+        devicesControllerProvider.notifier,
+      );
+      await devices.addPaired(_localDevice());
+
+      expect(await devices.flushPending(), 0, reason: '$failure');
+      DevicesState state = container.read(devicesControllerProvider);
+      expect(state.devices, hasLength(1), reason: '$failure');
+      expect(state.pending, hasLength(1), reason: '$failure');
+      expect(state.queueFailure, isNull, reason: '$failure');
+
+      expect(await devices.flushPending(), 1, reason: '$failure');
+      state = container.read(devicesControllerProvider);
+      expect(isLocalDeviceId(state.devices.single.id), isFalse);
+      expect(state.pending, isEmpty);
+    }
+  });
+
   test('a queued pairing the server refuses drops the local device', () async {
     final ProviderContainer container = makeContainer(
-      script: <Object?>[const ServerFailure(statusCode: 500)],
+      script: <Object?>[const ServerFailure(statusCode: 400)],
     );
     await container
         .read(devicesControllerProvider.notifier)

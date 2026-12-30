@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/units/measurements.dart';
 import '../../../l10n/generated/app_strings.dart';
 import '../../../widgets/rl_empty_state.dart';
+import '../../../widgets/rl_failure_state.dart';
 import '../../../widgets/rl_glyph.dart';
 import '../../../widgets/rl_icon_button.dart';
 import '../../../widgets/rl_motion.dart';
@@ -121,7 +122,9 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
 
           RlRevealHeader.spacer(48),
 
-          if (sync.failure != null)
+          // An empty catalogue says it in the middle of the screen instead.
+          if (sync.failure != null &&
+              (listings.valueOrNull?.isNotEmpty ?? false))
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(
@@ -129,7 +132,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
                   right: AppSpacing.gutter,
                   bottom: AppSpacing.gutter,
                 ),
-                child: RlNotice(message: strings.errorNetwork),
+                child: RlNotice(message: sync.failure!.describe(strings)),
               ),
             ),
 
@@ -139,10 +142,9 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
             ],
             error: (Object error, StackTrace _) => <Widget>[
               RlSliverEmptyState(
-                child: RlEmptyState(
-                  glyph: RlGlyphs.track,
-                  title: strings.errorTitle,
-                  message: strings.errorUnknown,
+                child: RlFailureState(
+                  error: error,
+                  onRetry: () async => ref.invalidate(storedTracksProvider),
                 ),
               ),
             ],
@@ -226,6 +228,13 @@ class _TracksScreenState extends ConsumerState<TracksScreen>
                     ..setQuery('')
                     ..clear();
                 },
+              )
+            : sync.failure != null
+            ? RlFailureState(
+                error: sync.failure,
+                onRetry: ref
+                    .read(trackSyncControllerProvider.notifier)
+                    .refreshManually,
               )
             : RlEmptyState(
                 glyph: RlGlyphs.track,

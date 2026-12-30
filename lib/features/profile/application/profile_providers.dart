@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/app_failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/sync/manual_refresh_throttle.dart';
 import '../../../services/api/account_api.dart';
 import '../../../services/api/models/api_profile.dart';
 import '../../../services/api/models/api_user.dart';
@@ -306,3 +307,13 @@ final AutoDisposeFutureProvider<String?> localProfilePhotoProvider =
         rethrow;
       }
     }, name: 'localProfilePhoto');
+
+/// Spaces pulls on the profile screen, which ask for the profile and the
+/// totals each time.
+///
+/// Outlives the screen, so leaving and coming back doesn't start it over.
+final Provider<ManualRefreshThrottle> profileRefreshThrottleProvider =
+    Provider<ManualRefreshThrottle>((Ref ref) {
+      ref.watch(currentUserProvider.select((AuthUser? user) => user?.id));
+      return ManualRefreshThrottle();
+    }, name: 'profileRefreshThrottle');
