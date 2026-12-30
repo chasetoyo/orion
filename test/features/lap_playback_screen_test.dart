@@ -36,6 +36,7 @@ import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_map_tile_source.dart';
 import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 import '../support/saved_session_seeds.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
@@ -61,6 +62,7 @@ void main() {
     return ProviderScope(
       overrides: <Override>[
         sessionStoreProvider.overrideWithValue(store),
+        trackStoreProvider.overrideWithValue(FakeTrackStore()),
         httpServiceProvider.overrideWithValue(
           http ?? ScriptedHttpService(<Object?>[]),
         ),
