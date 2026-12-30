@@ -9,6 +9,7 @@ import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/measurements.dart';
 import 'package:orion/features/auth/application/account_check.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
+import 'package:orion/features/sessions/presentation/summary/summary_card.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/auth/auth_providers.dart';
@@ -143,8 +144,8 @@ void main() {
         tester.view.physicalSize.width / tester.view.devicePixelRatio;
     final Finder card = find
         .ancestor(
-          of: find.text('1:43.000'),
-          matching: find.byType(DecoratedBox),
+          of: find.text('Driver score'),
+          matching: find.byType(SummaryCard),
         )
         .first;
     expect(tester.getSize(card).width, greaterThan(screen * 0.8));

@@ -27,6 +27,7 @@ import 'package:orion/widgets/rl_sheet.dart';
 
 import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
+import '../support/fake_track_store.dart';
 import '../support/scripted_http_service.dart';
 import '../support/session_fixtures.dart';
 
@@ -81,6 +82,7 @@ Widget _host({
       sessionStoreProvider.overrideWithValue(
         FakeSessionStore(sessions ?? _catalog),
       ),
+      trackStoreProvider.overrideWithValue(FakeTrackStore()),
       // Without this the list reaches the real drift database looking for
       // local recordings. It survives that today only because recordings are
       // read best-effort, which is not a thing to rely on in a test.
@@ -347,7 +349,8 @@ void main() {
           of: find.byType(SessionSummaryScreen),
           matching: find.byType(DriveRouteMark),
         ),
-        findsOneWidget,
+        // The route itself, and the small one under the top speed.
+        findsNWidgets(2),
       );
 
       gate.complete();

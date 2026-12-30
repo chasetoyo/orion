@@ -190,6 +190,7 @@ class TrackLayoutGeometry {
     required this.points,
     required this.closed,
     required this.source,
+    required this.projection,
     this.handles,
     this.startLine,
   });
@@ -226,6 +227,7 @@ class TrackLayoutGeometry {
             ],
       closed: outline.closed,
       source: outline.source,
+      projection: projection,
       startLine: startLine == null
           ? null
           : (projection.project(startLine.a), projection.project(startLine.b)),
@@ -243,6 +245,9 @@ class TrackLayoutGeometry {
   final bool closed;
 
   final TrackLayoutSource source;
+
+  /// How [points] were normalised, for placing something else on the outline.
+  final TrackProjection projection;
 
   /// The start/finish line, normalised the same way. Null when absent.
   final (Offset, Offset)? startLine;

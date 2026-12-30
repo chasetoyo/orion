@@ -86,7 +86,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Free drive'), findsOneWidget);
-      expect(find.text('29:06'), findsOneWidget);
+      expect(find.text('29m'), findsOneWidget);
       await binding.takeScreenshot('free_drive_${theme}_1_summary');
 
       await tester.tap(find.text('Replay drive'));

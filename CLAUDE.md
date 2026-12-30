@@ -169,8 +169,8 @@ AI generated it.**
   purple session best. They are identical in light and dark. Don't reuse them
   for anything else. Purple is the *mini-sector* best — "nothing has been
   quicker through here". A whole lap that is the session's fastest is **green**
-  in the summary's lap list, because there the row is the time to beat rather
-  than a delta against one.
+  on the summary and in the lap times, because there it is the time to beat
+  rather than a delta against one.
 * **Spacing and radii come from `AppSpacing` / `AppRadii`.** No loose numbers in
   layout code.
 * **Pickers are spinners, in a sheet.** `showRlSpinnerSheet` — never

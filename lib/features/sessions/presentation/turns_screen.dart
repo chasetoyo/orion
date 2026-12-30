@@ -360,10 +360,8 @@ class _Sectors extends StatelessWidget {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
 
-    /// In tenths, as shown, so two that read the same are marked the same.
     final Map<BestSector, int> tenths = <BestSector, int>{
-      for (final BestSector s in lost.sectors)
-        s: (lost.usualLossMs(s) / 100).round(),
+      for (final BestSector s in lost.sectors) s: sectorTenths(lost, s),
     };
     final List<BestSector> ranked = <BestSector>[...lost.sectors]
       ..sort((BestSector a, BestSector b) {
@@ -387,17 +385,7 @@ class _Sectors extends StatelessWidget {
           height: 230,
           child: TrackPartsMap(
             line: line,
-            parts: <TrackPart>[
-              for (final BestSector s in lost.sectors)
-                TrackPart(
-                  fromM: s.startM!,
-                  toM: s.endM!,
-                  atM: (s.startM! + s.endM!) / 2,
-                  label: strings.analysisSector(s.number),
-                  detail: shown(s),
-                  isLost: isWorst(s),
-                ),
-            ],
+            parts: sectorParts(strings, lost),
             semanticLabel: strings.turnsMap,
           ),
         ),

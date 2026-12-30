@@ -111,4 +111,18 @@ abstract final class AppTypography {
       fontFamilyFallback: const <String>[_numericFallback],
     );
   }
+
+  /// [numeric] over the surrounding text's own family.
+  ///
+  /// For a figure inside a `Text.rich` or a `TextPainter`. A lone `Text`
+  /// inherits the family, but a nested span that names only a fallback is
+  /// drawn in the fallback.
+  static TextStyle numericIn(
+    BuildContext context, {
+    required double size,
+    required Color color,
+    FontWeight weight = FontWeight.w700,
+  }) => DefaultTextStyle.of(
+    context,
+  ).style.merge(numeric(size: size, color: color, weight: weight));
 }

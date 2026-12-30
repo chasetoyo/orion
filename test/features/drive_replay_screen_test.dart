@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
+import 'package:orion/core/theme/app_spacing.dart';
 import 'package:orion/core/theme/app_theme.dart';
 import 'package:orion/core/units/geo_point.dart';
 import 'package:orion/features/sessions/application/drive_trace.dart';
@@ -208,7 +209,7 @@ void main() {
           GeoPoint(latitude: 33.77, longitude: -117.82),
           GeoPoint(latitude: 33.77, longitude: -117.80),
         ]),
-        closeTo(300 - 34 * 2, 0.5),
+        closeTo(300 - AppSpacing.xl * 2, 0.5),
       );
     });
   });

@@ -302,8 +302,6 @@
   },
 
   "analysisTitle": "Coaching",
-  "analysisCardTitle": "What to change next",
-  "analysisCardBody": "Where your quickest lap lost time, and what to do about it.",
   "analysisSector": "Sector {number}",
   "@analysisSector": {
     "placeholders": { "number": { "type": "int" } }
@@ -857,11 +855,7 @@
   "scoreReasonNoSubscores": "Not enough data to score this session",
   "scoreReasonUnknown": "Not enough data for this one",
 
-  "freeDriveTitle": "Free drive",
-  "freeDriveBody": "Average speed counts only time spent moving.",
-  "freeDriveDistance": "Distance",
   "freeDriveDuration": "Duration",
-  "freeDriveAverageSpeed": "Avg moving",
   "freeDriveReplay": "Replay drive",
   "freeDriveReplayTitle": "Replay",
   "freeDriveReplayTimelineLabel": "Drive timeline",
@@ -931,27 +925,47 @@
   "sessionsFilterSemantic": "Filter sessions",
 
   "summaryAvgSpeed": "Avg speed",
-  "summaryAvgLap": "Avg lap",
-  "summaryMaxGAxes": "Max G · lat / long",
-  "summaryGForceAxes": "{lat} / {long}g",
-  "@summaryGForceAxes": {
-    "placeholders": {
-      "lat": {
-        "type": "String"
-      },
-      "long": {
-        "type": "String"
-      }
-    }
-  },
   "summaryDriverScore": "Driver score",
-  "summaryLapTimes": "Lap times",
   "summaryBestLapTitle": "Best lap",
   "summaryBestLapOnLap": "Best lap · Lap {number}",
   "@summaryBestLapOnLap": {
     "placeholders": { "number": { "type": "int" } }
   },
-  "summarySeeAll": "See all",
+  "summaryVsPreviousBest": "vs previous best",
+  "summaryFirstTimeHere": "First time here",
+  "summaryFirstTimeInCar": "First time in this car",
+  "summaryTimeToBeat": "Now your time to beat",
+  "summaryLaps": "Laps",
+  "summaryLapAxis": "Lap",
+  "summaryLapsChartLabel": "Lap times by lap. Higher is quicker.",
+  "summaryTimeLost": "Time lost",
+  "summaryVsBestSectors": "Lap {number} vs best sectors",
+  "@summaryVsBestSectors": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "summaryGForce": "{value} g",
+  "@summaryGForce": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "summaryCostliestTurns": "Costliest turns",
+  "summaryCostliestSectors": "Costliest sectors",
+  "summaryOverall": "Overall",
+  "summaryOnLap": "On lap {number}",
+  "@summaryOnLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "summaryOnOutLap": "On the out lap",
+  "summaryTopSpeedMapLabel": "Where top speed was reached",
+  "summaryMaxG": "Max G",
+  "summaryLateral": "Lat",
+  "summaryLongitudinal": "Long",
+  "freeDriveMilesDriven": "miles driven",
+  "freeDriveKilometresDriven": "km driven",
+  "freeDriveSpeedIn": "Speed, {unit}",
+  "@freeDriveSpeedIn": {
+    "placeholders": { "unit": { "type": "String" } }
+  },
+  "freeDriveSpeedChartLabel": "Speed over the drive",
   "summaryMoreOptions": "More options",
   "summaryShare": "Share",
   "summaryExport": "Export",
