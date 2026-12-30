@@ -4,6 +4,7 @@ import '../../../../core/localization/strings_context.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_scoring.dart';
 import '../../../../services/database/stored_session.dart';
+import '../../../../widgets/rl_button.dart';
 import '../../../../widgets/rl_sheet.dart';
 
 /// The lap-quality vocabulary, in words.
@@ -49,8 +50,10 @@ abstract final class LapQualityCopy {
 ///
 /// A sheet rather than a dialog, per the house rule. Worded here from the
 /// reason code: the server's `quality_reason` is English only.
-Future<void> showLapQualitySheet(BuildContext context, StoredLap lap) {
-  return showRlSheet<void>(
+///
+/// Returns true when the driver asked to play the lap.
+Future<bool?> showLapQualitySheet(BuildContext context, StoredLap lap) {
+  return showRlSheet<bool>(
     context: context,
     builder: (BuildContext sheetContext) {
       final AppStrings strings = sheetContext.strings;
@@ -62,7 +65,12 @@ Future<void> showLapQualitySheet(BuildContext context, StoredLap lap) {
           strings,
           reason: lap.invalidReason,
         ),
-        children: const <Widget>[],
+        children: <Widget>[
+          RlButton(
+            label: strings.lapPlay,
+            onPressed: () => Navigator.of(sheetContext).pop(true),
+          ),
+        ],
       );
     },
   );

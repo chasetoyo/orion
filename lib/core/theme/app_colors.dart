@@ -80,6 +80,7 @@ abstract final class AppColors {
   static const Color paper050 = Color(0xFFFBFCFD);
 
   static const Color paper200 = Color(0xFFE3E8ED);
+  static const Color paper300 = Color(0xFFD5DCE3);
   static const Color white = Color(0xFFFFFFFF);
 
   // Delta semantics, fixed by the product spec: green faster, red slower,
@@ -208,6 +209,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.brightness,
     required this.colorSafe,
     required this.dataNeutral,
+    required this.dataRest,
     required this.accent,
     required this.onAccent,
     required this.canvas,
@@ -282,6 +284,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     brightness: Brightness.light,
     colorSafe: false,
     dataNeutral: AppColors.azure,
+    dataRest: AppColors.paper300,
     accent: AppColors.azure,
     onAccent: AppColors.white,
     canvas: AppColors.paper100,
@@ -345,6 +348,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     brightness: Brightness.dark,
     colorSafe: false,
     dataNeutral: AppColors.azureBright,
+    dataRest: AppColors.timerNeutral,
     accent: AppColors.azureBright,
     onAccent: AppColors.azureInk,
     canvas: AppColors.asphalt900,
@@ -498,6 +502,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// would be mistaken for "faster".
   final Color dataNeutral;
 
+  /// What was not picked: the other bars of a chart, the rest of the track.
+  final Color dataRest;
+
   /// Brand accent — CTAs, active tab, focus rings.
   final Color accent;
   final Color onAccent;
@@ -635,6 +642,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Brightness? brightness,
     bool? colorSafe,
     Color? dataNeutral,
+    Color? dataRest,
     Color? accent,
     Color? onAccent,
     Color? canvas,
@@ -690,6 +698,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       brightness: brightness ?? this.brightness,
       colorSafe: colorSafe ?? this.colorSafe,
       dataNeutral: dataNeutral ?? this.dataNeutral,
+      dataRest: dataRest ?? this.dataRest,
       accent: accent ?? this.accent,
       onAccent: onAccent ?? this.onAccent,
       canvas: canvas ?? this.canvas,
@@ -750,6 +759,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       brightness: t < 0.5 ? brightness : other.brightness,
       colorSafe: t < 0.5 ? colorSafe : other.colorSafe,
       dataNeutral: Color.lerp(dataNeutral, other.dataNeutral, t)!,
+      dataRest: Color.lerp(dataRest, other.dataRest, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       canvas: Color.lerp(canvas, other.canvas, t)!,

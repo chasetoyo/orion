@@ -634,13 +634,13 @@ void main() {
     await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
     await tester.pumpAndSettle();
 
-    final AppPalette palette = tester.element(find.text('2:01.800')).palette;
+    final AppPalette palette = tester.element(find.text('2:01.80')).palette;
     expect(
-      tester.widget<Text>(find.text('2:01.800')).style?.color,
+      tester.widget<Text>(find.text('2:01.80')).style?.color,
       palette.success,
     );
-    expect(find.text('2:22.800'), findsNothing);
-    expect(find.text('0.000'), findsNothing);
+    expect(find.text('2:22.80'), findsNothing);
+    expect(find.text('0.00'), findsNothing);
   });
 
   testWidgets(
@@ -681,7 +681,7 @@ void main() {
       await tester.pumpWidget(host(home: LapTimesScreen(sessionId: sessionId)));
       await tester.pumpAndSettle();
       expect(find.text('Optimal lap'), findsOneWidget);
-      expect(find.text('1:27.100'), findsOneWidget);
+      expect(find.text('1:27.10'), findsOneWidget);
 
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();

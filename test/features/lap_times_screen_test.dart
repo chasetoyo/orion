@@ -77,10 +77,10 @@ void main() {
 
     final AppPalette palette = tester.element(find.text('S1')).palette;
     expect(colorOf(tester, '+0.59'), palette.ink); // lap 3: 30.000 to 29.412
-    expect(find.text('30.000'), findsNothing);
+    expect(find.text('30.00'), findsNothing);
     expect(find.text('+0.50'), findsOneWidget); // lap 7's middle
-    expect(find.text('29.412'), findsOneWidget);
-    expect(colorOf(tester, '29.412'), palette.best);
+    expect(find.text('29.41'), findsOneWidget);
+    expect(colorOf(tester, '29.41'), palette.best);
   });
 
   testWidgets('the optimal lap leads, over the times it is made of', (
@@ -90,13 +90,13 @@ void main() {
     await seed('clean');
     await open(tester);
 
-    expect(find.text('1:26.940'), findsOneWidget);
+    expect(find.text('1:26.94'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Optimal lap')).dy,
       lessThan(tester.getTopLeft(find.text('Lap 3')).dy),
     );
     // Once in its row, once on the lap that set it.
-    expect(find.text('29.412'), findsNWidgets(2));
+    expect(find.text('29.41'), findsNWidgets(2));
   });
 
   testWidgets('out and in laps are not listed', (WidgetTester tester) async {
@@ -134,7 +134,7 @@ void main() {
     final AppPalette palette = tester.element(find.text('S1')).palette;
     // Lap 7 was quicker here, but its gap is only dimmed context.
     expect(colorOf(tester, '−0.59'), palette.inkMuted);
-    expect(colorOf(tester, '30.000'), palette.best);
+    expect(colorOf(tester, '30.00'), palette.best);
   });
 
   testWidgets('a track with no segments keeps its lap times', (
@@ -149,7 +149,7 @@ void main() {
         'segments': <Object?>[],
       },
     );
-    expect(find.text('1:28.412'), findsOneWidget);
+    expect(find.text('1:28.41'), findsOneWidget);
     expect(
       find.text('No splits or corners recorded for this layout.'),
       findsOneWidget,
@@ -178,7 +178,25 @@ void main() {
   testWidgets('tapping a segment opens that lap', (WidgetTester tester) async {
     await seed('clean');
     await open(tester);
-    await tester.tap(find.text('29.412'));
+    await tester.tap(find.text('29.41'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<LapPlaybackScreen>(find.byType(LapPlaybackScreen))
+          .lapNumber,
+      7,
+    );
+  });
+
+  testWidgets('a lap that does not count says why, then plays', (
+    WidgetTester tester,
+  ) async {
+    await seed('traffic');
+    await open(tester);
+    await tester.tap(find.text('Lap 7 · Traffic'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LapPlaybackScreen), findsNothing);
+    await tester.tap(find.text('Play lap'));
     await tester.pumpAndSettle();
     expect(
       tester

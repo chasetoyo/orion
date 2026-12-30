@@ -11,6 +11,7 @@ import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/api/models/session_analysis.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_best_mark.dart';
+import '../../../../widgets/rl_glyph.dart';
 import '../../../../widgets/rl_list_row.dart';
 import '../../application/lap_analysis.dart';
 import 'lap_quality_sheet.dart';
@@ -160,7 +161,7 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
               if (optimal != null)
                 optimalPiece(
                   _LapCell(
-                    time: optimal.label,
+                    time: optimal.shortLabel,
                     name: strings.sessionSummaryOptimalLap,
                     color: context.palette.ink,
                   ),
@@ -170,7 +171,7 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
                 piece(
                   lap,
                   _LapCell(
-                    time: lap.duration?.label ?? '—',
+                    time: lap.duration?.shortLabel ?? '—',
                     name: _nameOf(lap, strings),
                     // Green, not the segment purple: this row is the time to
                     // beat, not a delta against one.
@@ -180,6 +181,7 @@ class _LapSplitsTableState extends State<LapSplitsTable> {
                         ? context.palette.ink
                         : context.palette.inkMuted,
                     marked: lap.id == bestWorst.best?.id,
+                    opens: true,
                   ),
                   named: true,
                   padding: _lapPadding,
@@ -375,6 +377,7 @@ class _LapCell extends StatelessWidget {
     required this.name,
     required this.color,
     this.marked = false,
+    this.opens = false,
   });
 
   final String time;
@@ -383,6 +386,9 @@ class _LapCell extends StatelessWidget {
 
   /// The session's best lap.
   final bool marked;
+
+  /// A lap to tap, rather than the optimal one nobody drove.
+  final bool opens;
 
   @override
   Widget build(BuildContext context) {
@@ -400,13 +406,26 @@ class _LapCell extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xxs),
-          Text(
-            name,
-            softWrap: false,
-            style: context.typography.labelSmall?.copyWith(
-              fontSize: 13,
-              color: context.palette.inkMuted,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                name,
+                softWrap: false,
+                style: context.typography.labelSmall?.copyWith(
+                  fontSize: 13,
+                  color: context.palette.inkMuted,
+                ),
+              ),
+              if (opens) ...<Widget>[
+                const SizedBox(width: AppSpacing.xxs),
+                RlGlyph(
+                  RlGlyphs.chevronRight,
+                  size: 12,
+                  color: context.palette.inkMuted,
+                ),
+              ],
+            ],
           ),
         ],
       ),
@@ -439,10 +458,10 @@ class _SegmentCell extends StatelessWidget {
       // No clean lap set a best here, so there is only the time to give.
       final int own when isBest || bestMs == null => LapTime.fromMilliseconds(
         own,
-      ).label,
+      ).shortLabel,
       final int own => LapTime.fromMilliseconds(
         own,
-      ).deltaLabel(LapTime.fromMilliseconds(bestMs)),
+      ).asShown.deltaLabel(LapTime.fromMilliseconds(bestMs).asShown),
     };
     return FittedBox(
       fit: BoxFit.scaleDown,
