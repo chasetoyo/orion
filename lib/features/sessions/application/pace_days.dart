@@ -78,7 +78,9 @@ List<PaceDay> paceDays(ApiProgress progress) {
     days.add(
       PaceDay(
         sessions: sessions,
-        deltaMs: before == null ? null : driven.bestMs - before,
+        deltaMs: before == null
+            ? null
+            : ScoreNotes.gapMs(driven.bestMs, before),
       ),
     );
   }
