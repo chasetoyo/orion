@@ -13,6 +13,7 @@ class DrilldownHeadline extends StatelessWidget {
   const DrilldownHeadline({
     required this.value,
     required this.unavailable,
+    required this.line,
     this.lowConfidence = false,
     super.key,
   });
@@ -21,6 +22,9 @@ class DrilldownHeadline extends StatelessWidget {
 
   /// Why there is no score. Only shown when there isn't.
   final String unavailable;
+
+  /// What the score is, under it.
+  final Widget line;
 
   /// Dims the figure and says why. See `StoredSessionSummary.isLowConfidence`.
   final bool lowConfidence;
@@ -55,6 +59,8 @@ class DrilldownHeadline extends StatelessWidget {
               _BandChip(ScoreScale.bandOf(v).label(context.strings)),
           ],
         ),
+        const SizedBox(height: AppSpacing.sm),
+        line,
         if (note != null) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           Text(note, style: context.typography.bodyMedium),

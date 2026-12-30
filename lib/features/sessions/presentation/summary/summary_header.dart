@@ -2,12 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/localization/date_formatting.dart';
 import '../../../../core/localization/strings_context.dart';
-import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/units/lap_time.dart';
-import '../../../../core/units/measurement_labels.dart';
 import '../../../../l10n/generated/app_strings.dart';
 import '../../../../services/database/stored_session.dart';
 import '../../../../widgets/rl_glyph.dart';
@@ -15,25 +11,15 @@ import '../../../../widgets/rl_icon_button.dart';
 import '../widgets/session_title.dart';
 
 /// The summary's fixed top row: back, which session this is, and the menu.
-///
-/// Its second line is the date until [showBestLap], when the page's own best
-/// lap has scrolled away and the header keeps it in view instead.
 class SummaryHeader extends StatelessWidget {
-  const SummaryHeader({
-    required this.session,
-    required this.showBestLap,
-    required this.onMenu,
-    super.key,
-  });
+  const SummaryHeader({required this.session, required this.onMenu, super.key});
 
   final StoredSession session;
-  final bool showBestLap;
   final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
     final AppStrings strings = context.strings;
-    final LapTime? best = session.isFreeDrive ? null : session.summary?.bestLap;
     final String when = _when(context, strings);
 
     return Padding(
@@ -73,20 +59,13 @@ class SummaryHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  AnimatedSwitcher(
-                    duration: AppDurations.quick,
-                    switchInCurve: AppCurves.standard,
-                    layoutBuilder: (Widget? current, List<Widget> previous) =>
-                        Stack(
-                          alignment: AlignmentDirectional.centerStart,
-                          children: <Widget>[...previous, ?current],
-                        ),
-                    child: best != null && showBestLap
-                        ? _BestLap(best: best)
-                        : when.isEmpty
-                        ? const SizedBox.shrink()
-                        : Text(when, style: _quiet(context)),
-                  ),
+                  if (when.isNotEmpty)
+                    Text(
+                      when,
+                      style: context.typography.bodySmall?.copyWith(
+                        color: context.palette.inkMuted,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -101,9 +80,6 @@ class SummaryHeader extends StatelessWidget {
       ),
     );
   }
-
-  static TextStyle? _quiet(BuildContext context) => context.typography.bodySmall
-      ?.copyWith(fontSize: 13, color: context.palette.inkMuted);
 
   /// "28 Dec 2026 · Full", or for a free drive, which has no layout, when it
   /// ran.
@@ -124,31 +100,5 @@ class SummaryHeader extends StatelessWidget {
       else if (started != null && ended != null)
         strings.freeDriveTimeRange(clock(started), clock(ended)),
     ].join(' · ');
-  }
-}
-
-class _BestLap extends StatelessWidget {
-  const _BestLap({required this.best});
-
-  final LapTime best;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          TextSpan(
-            text: best.shortLabel,
-            style: AppTypography.numericIn(
-              context,
-              size: 13,
-              color: context.palette.success,
-            ).copyWith(letterSpacing: -0.3),
-          ),
-          TextSpan(text: '  ${context.strings.summaryBestLapTitle}'),
-        ],
-      ),
-      style: SummaryHeader._quiet(context),
-    );
   }
 }

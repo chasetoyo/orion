@@ -2623,9 +2623,6 @@ class AppStringsEn extends AppStrings {
   String get timeLostTitle => 'Time lost';
 
   @override
-  String get timeLostSubtitle => 'Against your best sectors this session';
-
-  @override
   String timeLostLap(int number) {
     return 'Lap $number lost';
   }
@@ -3121,4 +3118,142 @@ class AppStringsEn extends AppStrings {
   @override
   String get trackEditTrackSubtitle =>
       'Rename it, or change the vehicles it is for.';
+
+  @override
+  String explainOpen(String title) {
+    return 'About $title';
+  }
+
+  @override
+  String get explainMeasuresHeading => 'What it measures';
+
+  @override
+  String get explainMeasuredHeading => 'How it’s measured';
+
+  @override
+  String get explainMeansHeading => 'What it means';
+
+  @override
+  String get explainOverallLine => 'How well you drove this session.';
+
+  @override
+  String get explainOverallMeasures =>
+      'Your driving across the whole session, out of 100. You’re only ever scored against yourself, never against other drivers.';
+
+  @override
+  String get explainOverallMeans =>
+      'Higher is better. Your lowest score below is the best place to start next time.';
+
+  @override
+  String get explainPaceLine =>
+      'Your best lap against your best here before this session.';
+
+  @override
+  String get explainPaceMeasures =>
+      'How quick you were at this layout, compared with yourself.';
+
+  @override
+  String get explainPaceMeans =>
+      'A high score means you’re finding new speed here. A lower one means you were off your best, which can also be down to traffic, weather or tires.';
+
+  @override
+  String get explainConsistencyLine =>
+      'How close your laps were to each other.';
+
+  @override
+  String get explainConsistencyMeasures =>
+      'How well you can repeat the same lap.';
+
+  @override
+  String get explainConsistencyMeans =>
+      'The closer your laps, the higher the score. The shaded band shows where most of them landed.\n\nThe sectors and turns with the most variation are the ones to practice.';
+
+  @override
+  String get explainControlLine =>
+      'How much of the car’s grip you used, and how smoothly.';
+
+  @override
+  String get explainControlMeasures =>
+      'How hard you leaned on the tires in every direction, and how gently you got there.';
+
+  @override
+  String get explainControlMeans =>
+      'Long petals all the way round mean you use the grip everywhere. Short ones between Brake and the sides mean you rarely brake and turn together. A short Accelerate petal is usually the engine’s limit, not yours.';
+
+  @override
+  String get explainControlPeak => 'Typical peak';
+
+  @override
+  String get explainControlPeakMeans =>
+      'is the hardest you push regularly, in g. At 1 g, you’re pushed as hard as your own weight. Max G is your single hardest moment, so it won’t match.';
+
+  @override
+  String get explainExecutionLine =>
+      'How close your best lap came to your best sectors put together.';
+
+  @override
+  String get explainExecutionMeasures =>
+      'How much of your best driving made it into one lap.';
+
+  @override
+  String get explainExecutionMeans =>
+      'A high score means your best lap was close to your best everywhere. A low one means the speed is there, but spread over different laps.';
+
+  @override
+  String get explainImprovementLine =>
+      'Whether you got quicker as the session went on.';
+
+  @override
+  String get explainImprovementMeasures =>
+      'The trend in your lap times over the session.';
+
+  @override
+  String get explainImprovementMeans =>
+      'A high score means you kept finding time. A low one means your laps got slower, often from worn tires or a tired driver.';
+
+  @override
+  String get explainTimeLostLine =>
+      'How far each lap was off your best sectors put together.';
+
+  @override
+  String get explainTimeLostMeasures =>
+      'The time you left on the track on each lap.';
+
+  @override
+  String get explainTimeLostMeasured =>
+      'Your best time in each sector is added up to make the optimal lap. Time lost is the difference between your lap and that.\n\nThe graph adds it up from the start line to the finish.';
+
+  @override
+  String get explainTimeLostMeans =>
+      'This is time you’ve already shown you can find. Where the line drops, you were losing time. Where it’s flat, you were matching your best.';
+
+  @override
+  String get explainTurnsLine => 'What each turn usually costs you.';
+
+  @override
+  String get explainTurnsMeasures =>
+      'The gap between your usual time through a turn and your quickest.';
+
+  @override
+  String get explainTurnsMeasured =>
+      'Each turn is timed on every clean lap, including the run in and the run out.';
+
+  @override
+  String get explainTurnsMeans =>
+      'The tallest bar is where you have the most to gain. The speeds below show whether you lose it going in, at the slowest point, or coming out.';
+
+  @override
+  String get explainSectorsLine => 'What each sector usually costs you.';
+
+  @override
+  String get explainSectorsMeasures =>
+      'The gap between your usual time through a sector and your quickest.';
+
+  @override
+  String get explainSectorsMeasured =>
+      'Each sector is timed on every clean lap. Phone GPS isn’t precise enough to time single turns, so this page shows sectors instead.';
+
+  @override
+  String get explainSectorsMeans =>
+      'The sector in red is where you have the most to gain.';
 }

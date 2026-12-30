@@ -10,6 +10,7 @@ import 'package:orion/features/sessions/presentation/summary/summary_routes.dart
 import 'package:orion/features/sessions/presentation/time_lost_screen.dart';
 import 'package:orion/features/sessions/presentation/turns_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/loss_curve.dart';
+import 'package:orion/features/sessions/presentation/widgets/screen_explanation.dart';
 import 'package:orion/features/sessions/presentation/widgets/track_parts_map.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
@@ -212,6 +213,15 @@ void main() {
       }
     });
 
+    testWidgets('the info button says how it is measured', (
+      WidgetTester tester,
+    ) async {
+      await open(tester, SummaryRoutes.timeLost(sessionId));
+      await tester.tap(find.byType(ExplanationButton));
+      await tester.pumpAndSettle();
+      expect(find.text('How it’s measured'), findsOneWidget);
+    });
+
     testWidgets('a layout without sectors says so', (
       WidgetTester tester,
     ) async {
@@ -282,6 +292,7 @@ void main() {
     ) async {
       await open(tester, SummaryRoutes.turns(sessionId), everyS: 1);
       expect(find.text('Phone GPS, to the nearest tenth'), findsOneWidget);
+      expect(find.text('What each sector usually costs you.'), findsOneWidget);
       expect(find.text('Sector 3'), findsOneWidget);
       expect(find.textContaining(RegExp(r'^\d\.\ds$')), findsNWidgets(3));
       expect(find.text('See your line'), findsNothing);

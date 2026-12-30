@@ -19,7 +19,7 @@ import 'score_drilldowns/drilldown_parts.dart';
 import 'score_drilldowns/execution_drilldown.dart';
 import 'score_drilldowns/improvement_drilldown.dart';
 import 'score_drilldowns/pace_drilldown.dart';
-import 'widgets/session_title.dart';
+import 'widgets/screen_explanation.dart';
 
 /// One of the five sub-scores, opened up: the figure and its band, one large
 /// chart of what it was measured from, and the detail under that.
@@ -58,7 +58,10 @@ class ScoreDrilldownScreen extends ConsumerWidget {
     return RlScaffold(
       appBar: RlTitleBar(
         title: ScoreDisplay.label(score, strings),
-        subtitle: value == null ? null : sessionTitle(value, strings),
+        actions: <Widget>[
+          if (summary != null)
+            ExplanationButton(ScreenExplanation.score(score, strings)),
+        ],
       ),
       body: switch (summary) {
         _ when session.isLoading => const SizedBox.shrink(),
@@ -110,6 +113,9 @@ class _Body extends ConsumerWidget {
       ),
       children: <Widget>[
         DrilldownHeadline(
+          line: ExplanationLine(
+            ScreenExplanation.score(score, context.strings),
+          ),
           value: value,
           lowConfidence: summary.isLowConfidence,
           unavailable: ScoreDisplay.explainOrDefault(

@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -178,39 +177,8 @@ class _SummaryBody extends ConsumerStatefulWidget {
 }
 
 class _SummaryBodyState extends ConsumerState<_SummaryBody> {
-  final GlobalKey _bestLap = GlobalKey();
-
-  /// Whether the page's own best lap has gone up under the header.
-  final ValueNotifier<bool> _bestLapGone = ValueNotifier<bool>(false);
-
-  /// Where the best lap ends, down the page's content.
-  double? _bestLapEnd;
-
   /// How far the page takes to dissolve under the header.
   static const double _fade = AppSpacing.md;
-
-  @override
-  void dispose() {
-    _bestLapGone.dispose();
-    super.dispose();
-  }
-
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.metrics.axis != Axis.vertical) return false;
-    final RenderObject? row = _bestLap.currentContext?.findRenderObject();
-    // A lazy list drops what has scrolled well past, so the last answer stands.
-    if (row is RenderBox && row.attached) {
-      // Measured in the page's content, because this runs before the scroll is
-      // laid out and the row's place on screen is still the previous one.
-      _bestLapEnd =
-          RenderAbstractViewport.of(row).getOffsetToReveal(row, 0).offset +
-          row.size.height;
-    }
-    final double? end = _bestLapEnd;
-    if (end == null) return false;
-    _bestLapGone.value = notification.metrics.pixels >= end - _fade;
-    return false;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -236,67 +204,55 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
     return Column(
       children: <Widget>[
         SizedBox(height: safe.top),
-        ValueListenableBuilder<bool>(
-          valueListenable: _bestLapGone,
-          builder: (BuildContext context, bool gone, _) => SummaryHeader(
-            session: session,
-            showBestLap: gone,
-            onMenu: () => _showMenu(context),
-          ),
-        ),
+        SummaryHeader(session: session, onMenu: () => _showMenu(context)),
         Expanded(
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            // A mask rather than a painted gradient, because the backdrop is
-            // one itself and no single colour would match it.
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (Rect bounds) => LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: const <Color>[Color(0x00FFFFFF), Color(0xFFFFFFFF)],
-                stops: <double>[0, _fade / bounds.height],
-              ).createShader(bounds),
-              child: CustomScrollView(
-                slivers: <Widget>[
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.page,
-                      _fade,
-                      AppSpacing.page,
-                      unscored ? 0 : safe.bottom + AppSpacing.xl,
-                    ),
-                    sliver: SliverList.list(
-                      children: <Widget>[
-                        if (export.failure != null) ...<Widget>[
-                          RlNotice(
-                            message: context.strings.sessionExportFailed,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        _Hero(session: session),
+          // A mask rather than a painted gradient, because the backdrop is
+          // one itself and no single colour would match it.
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (Rect bounds) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: const <Color>[Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+              stops: <double>[0, _fade / bounds.height],
+            ).createShader(bounds),
+            child: CustomScrollView(
+              slivers: <Widget>[
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    _fade,
+                    AppSpacing.page,
+                    unscored ? 0 : safe.bottom + AppSpacing.xl,
+                  ),
+                  sliver: SliverList.list(
+                    children: <Widget>[
+                      if (export.failure != null) ...<Widget>[
+                        RlNotice(message: context.strings.sessionExportFailed),
                         const SizedBox(height: AppSpacing.md),
-                        if (summary != null && session.isFreeDrive && awaiting)
-                          const SizedBox.shrink()
-                        else if (summary != null && session.isFreeDrive)
-                          DriveSummary(session: session, summary: summary)
-                        else if (summary != null)
-                          ..._scored(session, summary),
                       ],
+                      _Hero(session: session),
+                      const SizedBox(height: AppSpacing.md),
+                      if (summary != null && session.isFreeDrive && awaiting)
+                        const SizedBox.shrink()
+                      else if (summary != null && session.isFreeDrive)
+                        DriveSummary(session: session, summary: summary)
+                      else if (summary != null)
+                        ..._scored(session, summary),
+                    ],
+                  ),
+                ),
+                // Fills what the outline leaves, so the message sits in the
+                // middle of it.
+                if (unscored)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: safe.bottom),
+                      child: _Unscored(session: session),
                     ),
                   ),
-                  // Fills what the outline leaves, so the message sits in the
-                  // middle of it.
-                  if (unscored)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Padding(
-                        padding: EdgeInsets.only(bottom: safe.bottom),
-                        child: _Unscored(session: session),
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
@@ -309,12 +265,7 @@ class _SummaryBodyState extends ConsumerState<_SummaryBody> {
     final bool awaiting = widget.awaitingDetail;
     return <Widget>[
       if (best != null) ...<Widget>[
-        BestLapRow(
-          key: _bestLap,
-          session: session,
-          best: best,
-          awaitingSummary: awaiting,
-        ),
+        BestLapRow(session: session, best: best, awaitingSummary: awaiting),
         const SizedBox(height: AppSpacing.xl + AppSpacing.xxs),
       ],
       SettledSize(

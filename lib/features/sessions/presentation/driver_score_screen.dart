@@ -35,7 +35,7 @@ import 'score_drilldowns/lap_columns.dart';
 import 'widgets/grip_petals.dart';
 import 'widgets/lap_graph.dart';
 import 'widgets/score_readout.dart';
-import 'widgets/session_title.dart';
+import 'widgets/screen_explanation.dart';
 
 /// The driver score, and the five scores it is made of. Each opens its own
 /// page.
@@ -59,7 +59,12 @@ class DriverScoreScreen extends ConsumerWidget {
     return RlScaffold(
       appBar: RlTitleBar(
         title: strings.driverScoreTitle,
-        subtitle: value == null ? null : sessionTitle(value, strings),
+        actions: <Widget>[
+          if (value?.summary != null)
+            ExplanationButton(
+              ScreenExplanation.score(SessionScore.overall, strings),
+            ),
+        ],
       ),
       body: switch (value?.summary) {
         _ when session.isLoading => const SizedBox.shrink(),
@@ -144,6 +149,11 @@ class _Overall extends StatelessWidget {
               ],
             ),
           ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        ExplanationLine(
+          ScreenExplanation.score(SessionScore.overall, strings),
+          textAlign: TextAlign.center,
         ),
         if (note != null) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),

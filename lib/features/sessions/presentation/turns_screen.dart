@@ -20,9 +20,9 @@ import '../application/driving_line.dart';
 import '../application/lap_trace_providers.dart';
 import '../application/session_time_lost.dart';
 import '../application/session_turns.dart';
-import '../application/sessions_providers.dart';
 import 'lap_playback_screen.dart';
 import 'widgets/pick_bars.dart';
+import 'widgets/screen_explanation.dart';
 import 'widgets/track_parts_map.dart';
 
 /// What each turn of the track usually costs, one picked at a time.
@@ -48,13 +48,21 @@ class TurnsScreen extends ConsumerWidget {
     final AsyncValue<SessionTimeLost?>? sectors = isCoarse
         ? ref.watch(sessionTimeLostProvider(sessionId))
         : null;
+    final bool showsSectors =
+        sectors?.valueOrNull?.sectors.every(
+          (BestSector s) => s.startM != null,
+        ) ??
+        false;
+    final bool showsTurns = !isCoarse && turns.valueOrNull != null;
     return RlScaffold(
       appBar: RlTitleBar(
         title: strings.turnsTitle,
-        subtitle: ref
-            .watch(sessionByIdProvider(sessionId))
-            .valueOrNull
-            ?.trackName,
+        actions: <Widget>[
+          if (showsSectors)
+            ExplanationButton(ScreenExplanation.sectors(strings))
+          else if (showsTurns)
+            ExplanationButton(ScreenExplanation.turns(strings)),
+        ],
       ),
       body: switch ((turns, sectors)) {
         (AsyncError<SessionTurns?>(), _) ||
@@ -66,7 +74,7 @@ class TurnsScreen extends ConsumerWidget {
         (AsyncLoading<SessionTurns?>(), _) ||
         (_, AsyncLoading<SessionTimeLost?>()) => const SizedBox.shrink(),
         (_, AsyncData<SessionTimeLost?>(value: final SessionTimeLost lost))
-            when lost.sectors.every((BestSector s) => s.startM != null) =>
+            when showsSectors =>
           _Sectors(lost: lost, line: turns.valueOrNull!.line),
         (AsyncData<SessionTurns?>(value: final SessionTurns value), null) =>
           _Turns(sessionId: sessionId, turns: value),
@@ -110,7 +118,7 @@ class _TurnsState extends State<_Turns> {
       builder: (BuildContext context, BoxConstraints box) {
         // Everything but the map keeps its size. The map takes what is left,
         // so one turn fits a screen, and a small phone scrolls a little.
-        final double rest = MediaQuery.textScalerOf(context).scale(210) + 230;
+        final double rest = MediaQuery.textScalerOf(context).scale(232) + 246;
         return ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.page,
@@ -119,6 +127,8 @@ class _TurnsState extends State<_Turns> {
             AppSpacing.lg,
           ),
           children: <Widget>[
+            ExplanationLine(ScreenExplanation.turns(strings)),
+            const SizedBox(height: AppSpacing.lg),
             _Headline(turn: turn),
             SizedBox(
               height: (box.maxHeight - rest).clamp(_shortestMap, _tallestMap),
@@ -381,6 +391,8 @@ class _Sectors extends StatelessWidget {
         AppSpacing.xxl,
       ),
       children: <Widget>[
+        ExplanationLine(ScreenExplanation.sectors(strings)),
+        const SizedBox(height: AppSpacing.lg),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints box) => SizedBox(
             height: TrackPartsMap.heightFor(
