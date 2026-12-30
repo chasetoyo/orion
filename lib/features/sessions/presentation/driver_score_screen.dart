@@ -212,7 +212,7 @@ class _Tiles extends ConsumerWidget {
           summary: summary,
           score: SessionScore.control,
           figure: switch (summary.peakG) {
-            final double g => strings.scoreG(g.toStringAsFixed(2)),
+            final double g => strings.scoreGPeak(g.toStringAsFixed(2)),
             null => null,
           },
           child: _Grip(sessionId: session.id, peakG: summary.peakG),

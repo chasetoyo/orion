@@ -2412,26 +2412,34 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
-  String get ggMax => 'Max g';
+  String scoreGPeak(String g) {
+    return '$g g peak';
+  }
 
   @override
-  String ggMaxDirection(String direction) {
+  String get ggPeak => 'Typical peak, all directions';
+
+  @override
+  String get ggPeakUnaligned => 'Typical peak, this direction';
+
+  @override
+  String ggPeakDirection(String direction) {
     String _temp0 = intl.Intl.selectLogic(direction, {
-      'power': 'Max g, accelerating',
-      'powerLeft': 'Max g, accelerating left',
-      'powerRight': 'Max g, accelerating right',
-      'brake': 'Max g, braking',
-      'brakeLeft': 'Max g, braking left',
-      'brakeRight': 'Max g, braking right',
-      'left': 'Max g, turning left',
-      'other': 'Max g, turning right',
+      'power': 'Typical peak, accelerating',
+      'powerLeft': 'Typical peak, accelerating left',
+      'powerRight': 'Typical peak, accelerating right',
+      'brake': 'Typical peak, braking',
+      'brakeLeft': 'Typical peak, braking left',
+      'brakeRight': 'Typical peak, braking right',
+      'left': 'Typical peak, turning left',
+      'other': 'Typical peak, turning right',
     });
     return '$_temp0';
   }
 
   @override
-  String ggShareOfPeak(int percent, String peak) {
-    return '$percent% of $peak g peak';
+  String ggPeakOverall(String peak) {
+    return '$peak g overall';
   }
 
   @override

@@ -243,7 +243,8 @@ class SpeedTile extends ConsumerWidget {
 class _TopSpeedTile extends ConsumerWidget {
   const _TopSpeedTile({required this.session, required this.mph});
 
-  static const double _mapHeight = 50;
+  /// Tall enough that a narrow circuit is still a shape and not a squiggle.
+  static const double _mapHeight = 84;
 
   final StoredSession session;
   final double? mph;
@@ -289,9 +290,10 @@ class _TopSpeedTile extends ConsumerWidget {
                                 config: config,
                                 size: 133,
                                 height: _mapHeight,
-                                strokeWidth: 3,
-                                padding: AppSpacing.sm,
-                                color: palette.hairline,
+                                strokeWidth: 2.6,
+                                // Room for the dot at the edge, and no more.
+                                padding: AppSpacing.xs + AppSpacing.xxs,
+                                color: palette.inkMuted,
                                 dotRing: palette.surface,
                                 marker: spot.position,
                               ),
