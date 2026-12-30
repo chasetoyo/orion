@@ -54,13 +54,12 @@ class ReadyTile extends ConsumerWidget {
       ReadySlotKind.gps => readySlotTitle(strings, slot),
       ReadySlotKind.vehicle => strings.obdTitle,
     };
-    final String? waitingOn = readySlotStatusLine(strings, slot);
     final String detail = <String?>[
       readySlotChargeLine(strings, slot),
+      readySlotStatusLine(strings, slot),
       gpsQualityLine(strings, ref.watch(unitsProvider), slot),
     ].whereType<String>().join(' · ');
-    final String status =
-        waitingOn ?? (detail.isEmpty ? strings.timerReadyConnected : detail);
+    final String status = detail.isEmpty ? strings.timerReadyConnected : detail;
 
     return RlPressable(
       onPressed: onTap,
@@ -240,9 +239,11 @@ String? readySlotStatusLine(AppStrings strings, ReadySlot slot) =>
       },
     };
 
-/// Charge, for hardware that reports it and is actually ready.
+/// Charge, for hardware that reports it and is connected. It needs no fix: a
+/// receiver sends it from its first packet.
 String? readySlotChargeLine(AppStrings strings, ReadySlot slot) {
-  if (!slot.isReady || slot.usesPhone) return null;
+  final bool isLinked = slot.isReady || slot.state == ReadySlotState.acquiring;
+  if (!isLinked || slot.usesPhone) return null;
   final DeviceBattery? battery = slot.battery;
   if (battery == null) return null;
   return strings.timerReadyCharge(battery.percent);
