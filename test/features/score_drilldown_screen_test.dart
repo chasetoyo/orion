@@ -328,7 +328,7 @@ void main() {
       await pump(tester, SessionScore.execution);
 
       final int best = ScoredSession.lapMs(9);
-      final int loss = best - ScoredSession.optimalMs;
+      final int loss = ScoreNotes.gapMs(best, ScoredSession.optimalMs);
       expect(find.text(ScoreNotes.signedSeconds(loss)), findsOneWidget);
       expect(find.text(_clock(ScoredSession.optimalMs)), findsOneWidget);
       expect(
@@ -347,7 +347,10 @@ void main() {
       expect(
         find.text(
           ScoreNotes.signedSeconds(
-            ScoredSession.sectorMs(9, 2) - ScoredSession.bestSectorMs(2),
+            ScoreNotes.gapMs(
+              ScoredSession.sectorMs(9, 2),
+              ScoredSession.bestSectorMs(2),
+            ),
           ),
         ),
         findsOneWidget,
@@ -382,6 +385,11 @@ void main() {
       expect(find.text('Best'), findsOneWidget);
       expect(find.text(_clock(best)), findsNWidgets(3));
     });
+  });
+
+  test('a gap matches the two times it is between', () {
+    // 1:14.02 and 1:13.67, though they are 343 ms apart.
+    expect(ScoreNotes.gapMs(74_020, 73_677), 350);
   });
 
   test('signed seconds keep a true minus and the sign on a tie', () {

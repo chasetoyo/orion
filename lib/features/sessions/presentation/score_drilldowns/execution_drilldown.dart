@@ -74,7 +74,7 @@ class _ExecutionDrilldownState extends ConsumerState<ExecutionDrilldown> {
     final int? time = sector == null ? best : sector.byLap[lapNumber];
     // Timed apart from the lap, so the sectors can add up to a hair over it.
     final int? loss = sector == null
-        ? math.max(0, best - optimal)
+        ? math.max(0, ScoreNotes.gapMs(best, optimal))
         : sector.lostMs(lapNumber);
 
     return Column(

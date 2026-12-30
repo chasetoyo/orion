@@ -64,7 +64,7 @@ class _ImprovementDrilldownState extends ConsumerState<ImprovementDrilldown> {
     final StoredLap first = facts.racingLaps.first;
     final int? delta = lap.lapNumber == first.lapNumber
         ? null
-        : lap.durationMs! - first.durationMs!;
+        : ScoreNotes.gapMs(lap.durationMs!, first.durationMs!);
     final ApiSessionSegments? segments = ref
         .watch(sessionSegmentsProvider(widget.sessionId))
         .valueOrNull;

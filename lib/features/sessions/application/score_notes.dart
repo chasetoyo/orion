@@ -10,4 +10,8 @@ abstract final class ScoreNotes {
   /// One standard deviation either side: "±0.93".
   static String spread(double milliseconds) =>
       '±${(milliseconds / 1000).toStringAsFixed(2)}';
+
+  /// [ms] less [other], each first cut to the hundredths a lap time is shown
+  /// in. A driver who subtracts the two times on screen gets this figure.
+  static int gapMs(int ms, int other) => (ms ~/ 10 - other ~/ 10) * 10;
 }

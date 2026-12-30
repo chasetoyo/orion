@@ -184,7 +184,9 @@ class _Tiles extends ConsumerWidget {
           summary: summary,
           score: SessionScore.pace,
           figure: switch ((summary.bestLapMs, summary.paceReferenceMs)) {
-            (final int best, final int previous) => seconds(best - previous),
+            (final int best, final int previous) => seconds(
+              ScoreNotes.gapMs(best, previous),
+            ),
             _ => null,
           },
           child: _PaceGraph(configId: session.trackConfigId),
@@ -226,7 +228,7 @@ class _Tiles extends ConsumerWidget {
             score: SessionScore.execution,
             figure: switch ((summary.bestLapMs, summary.theoreticalBestMs)) {
               (final int best, final int optimal) => seconds(
-                math.max(0, best - optimal),
+                math.max(0, ScoreNotes.gapMs(best, optimal)),
               ),
               _ => null,
             },

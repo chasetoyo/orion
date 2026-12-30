@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../services/api/models/driver_history.dart';
+import 'score_notes.dart';
 
 /// One session's best clean lap, against everything driven before it.
 @immutable
@@ -68,7 +69,7 @@ List<PaceDay> paceDays(ApiProgress progress) {
           sessionId: dated[i].$2.sessionId,
           startedAt: dated[i].$1,
           bestMs: ms,
-          deltaMs: best == null ? null : ms - best,
+          deltaMs: best == null ? null : ScoreNotes.gapMs(ms, best),
         ),
       );
       if (best == null || ms < best) best = ms;

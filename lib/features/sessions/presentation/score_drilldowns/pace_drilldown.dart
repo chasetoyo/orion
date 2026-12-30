@@ -174,12 +174,12 @@ class _Gains extends StatelessWidget {
           summary.paceReferenceSource?.isEstimated ?? false
               ? strings.scorePaceVsEstimate
               : strings.scorePaceVsPrevious,
-          best - previous,
+          ScoreNotes.gapMs(best, previous),
         ),
       if (today > 0)
         stat(
           strings.scorePaceSince(_firstDay(strings)),
-          best - days.first.bestMs,
+          ScoreNotes.gapMs(best, days.first.bestMs),
         ),
     ];
     return stats.isEmpty

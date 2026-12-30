@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../../../services/api/models/session_analysis.dart';
+import 'score_notes.dart';
 
 /// One sector across a session: every lap's time through it, and what the
 /// clean laps say about it.
@@ -45,7 +46,7 @@ class SectorTimes {
   /// What [lapNumber] lost here to the best clean lap.
   int? lostMs(int? lapNumber) => switch (byLap[lapNumber]) {
     // A lap that doesn't count can still have been the quickest here.
-    final int ms => math.max(0, ms - bestMs),
+    final int ms => math.max(0, ScoreNotes.gapMs(ms, bestMs)),
     null => null,
   };
 
