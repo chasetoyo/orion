@@ -128,6 +128,11 @@ abstract final class AppColors {
   static const Color linkPending = Color(0xFFC08A2E);
   static const Color linkDown = Color(0xFF8A96A2);
 
+  // [linkPending] as type. The mark is a mid-tone, and words in it are too
+  // faint on a light screen and too dull on a dark one.
+  static const Color linkPendingInkLight = Color(0xFF8A5A0C);
+  static const Color linkPendingInkDark = Color(0xFFE0A84A);
+
   // Playback trace colours, assigned to selected channels in order so a
   // channel keeps one colour across its line, its axis labels and its
   // readout.
@@ -168,6 +173,15 @@ abstract final class AppColors {
   static const Color mapSteady = Color(0xFFFFFFFF);
   static const Color mapCasing = Color(0x990B0F14);
   static const Color mapLabel = Color(0xDB0B0F14);
+
+  // The free drive map, drawn by the phone. Quiet enough for a screen to sit
+  // on, in the same slate as the rest of each theme.
+  static const Color mapLandDark = Color(0xFF121820);
+  static const Color mapWaterDark = Color(0xFF17303F);
+  static const Color mapMajorRoadDark = Color(0xFF3A4857);
+  static const Color mapMinorRoadDark = Color(0xFF232D38);
+  static const Color mapWaterLight = Color(0xFFC3DAE7);
+  static const Color mapMinorRoadLight = Color(0xFFF3F6F8);
 
   // Full-bleed variants of the delta hues above, for the stopwatch
   // background. The same signal — ahead, behind, session best — just deeper,
@@ -249,6 +263,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.scoreLow,
     required this.linkUp,
     required this.linkPending,
+    required this.linkPendingInk,
     required this.linkDown,
     required this.channelSeries,
     required this.channelRampCool,
@@ -261,6 +276,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.mapSteady,
     required this.mapCasing,
     required this.mapLabel,
+    required this.mapLand,
+    required this.mapWater,
+    required this.mapMajorRoad,
+    required this.mapMinorRoad,
     required this.timerAhead,
     required this.timerBehind,
     required this.timerBest,
@@ -324,6 +343,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     scoreLow: AppColors.scoreLow,
     linkUp: AppColors.linkUp,
     linkPending: AppColors.linkPending,
+    linkPendingInk: AppColors.linkPendingInkLight,
     linkDown: AppColors.linkDown,
     channelSeries: AppColors.channelSeries,
     channelRampCool: AppColors.channelRampCool,
@@ -336,6 +356,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     mapSteady: AppColors.mapSteady,
     mapCasing: AppColors.mapCasing,
     mapLabel: AppColors.mapLabel,
+    mapLand: AppColors.paper200,
+    mapWater: AppColors.mapWaterLight,
+    mapMajorRoad: AppColors.white,
+    mapMinorRoad: AppColors.mapMinorRoadLight,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
@@ -388,6 +412,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     scoreLow: AppColors.scoreLow,
     linkUp: AppColors.linkUp,
     linkPending: AppColors.linkPending,
+    linkPendingInk: AppColors.linkPendingInkDark,
     linkDown: AppColors.linkDown,
     channelSeries: AppColors.channelSeries,
     channelRampCool: AppColors.channelRampCool,
@@ -400,6 +425,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     mapSteady: AppColors.mapSteady,
     mapCasing: AppColors.mapCasing,
     mapLabel: AppColors.mapLabel,
+    mapLand: AppColors.mapLandDark,
+    mapWater: AppColors.mapWaterDark,
+    mapMajorRoad: AppColors.mapMajorRoadDark,
+    mapMinorRoad: AppColors.mapMinorRoadDark,
     timerAhead: AppColors.timerAhead,
     timerBehind: AppColors.timerBehind,
     timerBest: AppColors.timerBest,
@@ -565,6 +594,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Device link state. Not the delta hues — see [AppColors.linkUp].
   final Color linkUp;
   final Color linkPending;
+  final Color linkPendingInk;
   final Color linkDown;
 
   /// Playback trace colours, taken in order. A channel keeps its colour across
@@ -592,6 +622,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// a label.
   final Color mapCasing;
   final Color mapLabel;
+
+  /// The free drive map's ground, water and roads.
+  final Color mapLand;
+  final Color mapWater;
+  final Color mapMajorRoad;
+  final Color mapMinorRoad;
 
   /// Full-screen stopwatch fills. Same meaning as [success]/[danger]/[best] —
   /// ahead, behind, session best — deepened for a background rather than
@@ -682,6 +718,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? scoreLow,
     Color? linkUp,
     Color? linkPending,
+    Color? linkPendingInk,
     Color? linkDown,
     List<Color>? channelSeries,
     Color? channelRampCool,
@@ -694,6 +731,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? mapSteady,
     Color? mapCasing,
     Color? mapLabel,
+    Color? mapLand,
+    Color? mapWater,
+    Color? mapMajorRoad,
+    Color? mapMinorRoad,
     Color? timerAhead,
     Color? timerBehind,
     Color? timerBest,
@@ -738,6 +779,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       scoreLow: scoreLow ?? this.scoreLow,
       linkUp: linkUp ?? this.linkUp,
       linkPending: linkPending ?? this.linkPending,
+      linkPendingInk: linkPendingInk ?? this.linkPendingInk,
       linkDown: linkDown ?? this.linkDown,
       channelSeries: channelSeries ?? this.channelSeries,
       channelRampCool: channelRampCool ?? this.channelRampCool,
@@ -750,6 +792,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       mapSteady: mapSteady ?? this.mapSteady,
       mapCasing: mapCasing ?? this.mapCasing,
       mapLabel: mapLabel ?? this.mapLabel,
+      mapLand: mapLand ?? this.mapLand,
+      mapWater: mapWater ?? this.mapWater,
+      mapMajorRoad: mapMajorRoad ?? this.mapMajorRoad,
+      mapMinorRoad: mapMinorRoad ?? this.mapMinorRoad,
       timerAhead: timerAhead ?? this.timerAhead,
       timerBehind: timerBehind ?? this.timerBehind,
       timerBest: timerBest ?? this.timerBest,
@@ -799,6 +845,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       scoreLow: Color.lerp(scoreLow, other.scoreLow, t)!,
       linkUp: Color.lerp(linkUp, other.linkUp, t)!,
       linkPending: Color.lerp(linkPending, other.linkPending, t)!,
+      linkPendingInk: Color.lerp(linkPendingInk, other.linkPendingInk, t)!,
       linkDown: Color.lerp(linkDown, other.linkDown, t)!,
       // Index-wise, so a channel's colour crossfades with the theme rather
       // than snapping when the two lists differ in length.
@@ -822,6 +869,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       mapSteady: Color.lerp(mapSteady, other.mapSteady, t)!,
       mapCasing: Color.lerp(mapCasing, other.mapCasing, t)!,
       mapLabel: Color.lerp(mapLabel, other.mapLabel, t)!,
+      mapLand: Color.lerp(mapLand, other.mapLand, t)!,
+      mapWater: Color.lerp(mapWater, other.mapWater, t)!,
+      mapMajorRoad: Color.lerp(mapMajorRoad, other.mapMajorRoad, t)!,
+      mapMinorRoad: Color.lerp(mapMinorRoad, other.mapMinorRoad, t)!,
       timerAhead: Color.lerp(timerAhead, other.timerAhead, t)!,
       timerBehind: Color.lerp(timerBehind, other.timerBehind, t)!,
       timerBest: Color.lerp(timerBest, other.timerBest, t)!,

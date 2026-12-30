@@ -13,16 +13,20 @@ import 'package:orion/features/lap_timer/application/lap_timer_state.dart';
 import 'package:orion/features/lap_timer/application/session_recorder.dart';
 import 'package:orion/features/lap_timer/presentation/session_saved_screen.dart';
 import 'package:orion/features/lap_timer/presentation/stopwatch_screen.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/lap_outline.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/api/models/track_geometry.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
+import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/location/location_providers.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/services/screen/screen_providers.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_screen_wake_service.dart';
 import '../support/fake_session_store.dart';
@@ -79,24 +83,45 @@ StoredSession _past(int bestLapMs, {bool best = false}) => StoredSession(
   summary: StoredSessionSummary(bestLapMs: bestLapMs),
 );
 
+/// The circuit the synthetic car drives, so there is an outline to fill in.
+final StoredTrack _loop = storedTrack(
+  id: 'summit',
+  name: 'Summit Point',
+  configs: <StoredTrackConfig>[
+    const StoredTrackConfig(
+      id: 'summit-club',
+      trackId: 'summit',
+      name: 'Club',
+      isDefault: true,
+      official: true,
+      startLine: '[-0.002,0,0.002,0]',
+      corners: '[[0,-0.003],[0,0.003],[-0.005,0.003],[-0.005,-0.003]]',
+    ),
+  ],
+);
+
 Widget _host(
   StreamController<PositionFix> fixes, {
   bool pushed = false,
   List<StoredSession> history = const <StoredSession>[],
   LapTimerSetup running = setup,
+  List<StoredTrack> tracks = const <StoredTrack>[],
 }) {
   return ProviderScope(
     overrides: <Override>[
       recordingStoreProvider.overrideWithValue(FakeRecordingStore()),
       sessionStoreProvider.overrideWithValue(FakeSessionStore(history)),
       // The saved screen names the track the session was on.
-      trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      trackStoreProvider.overrideWithValue(FakeTrackStore(tracks)),
       // No RaceBox remembered, so the recorder chooses the phone.
       keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
       locationServiceProvider.overrideWithValue(
         FakeLocationService(fixes: fixes.stream),
       ),
       screenWakeServiceProvider.overrideWithValue(FakeScreenWakeService()),
+      roadMapTileSourceProvider.overrideWith(
+        (Ref ref, Brightness brightness) => FakeMapTileSource(),
+      ),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),
@@ -157,6 +182,22 @@ Color _fill(WidgetTester tester) {
     find.byType(AnimatedContainer).first,
   );
   return (container.decoration! as BoxDecoration).color!;
+}
+
+/// The middle of the screen, by what it is showing.
+final Finder _gap = find.bySemanticsLabel(RegExp('^Gap to best lap'));
+final Finder _lapClock = find.bySemanticsLabel(RegExp('^Current lap'));
+
+/// Out of the out lap, which is when the lap times appear.
+Future<void> _startLap(
+  WidgetTester tester,
+  StreamController<PositionFix> fixes,
+) async {
+  for (final PositionFix fix in _passAt(DateTime.now().toUtc(), 3)) {
+    fixes.add(fix);
+    await _settle(tester, 1);
+  }
+  await _settle(tester);
 }
 
 void main() {
@@ -226,21 +267,15 @@ void main() {
     }
     await _settle(tester);
 
-    // Before any completed lap the delta is unset, so the readout, the
-    // prediction, the last lap and the best lap all show the placeholder.
-    expect(find.text('Gap to best lap'), findsOneWidget);
-    expect(find.text('Predicted lap'), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(4));
+    // Before any completed lap there is no gap, so the readout is the lap's own
+    // time. The prediction, the last lap and the best lap have nothing yet.
+    expect(_gap, findsOneWidget);
+    expect(find.text('Predicted'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(3));
 
-    // Tapped on the label rather than at a coordinate: the readout's own
-    // caption is inside its hit area, and a fraction of the screen height
-    // moves the moment anything above it appears.
-    await tester.tap(find.text('Gap to best lap'));
+    await tester.tap(_gap);
     await _settle(tester);
-
-    // Switched to the lap's own elapsed time, which is never a dash — only
-    // the prediction and the other two stat tiles are now.
-    expect(find.text('Current lap'), findsOneWidget);
+    expect(_lapClock, findsOneWidget);
     expect(find.text('—'), findsNWidgets(3));
 
     await _stopRecorder(
@@ -260,11 +295,6 @@ void main() {
       fixes.add(fix);
       await _settle(tester, 1);
     }
-    await _settle(tester);
-
-    // Off the delta and onto the lap's own clock, which is the readout that
-    // counts.
-    await tester.tap(find.text('Gap to best lap'));
     await _settle(tester);
 
     expect(
@@ -307,7 +337,7 @@ void main() {
     // Out of the out lap: nothing has been finished.
     await cross(3);
     expect(find.text('Lap 1'), findsOneWidget);
-    expect(find.text('Gap to best lap'), findsOneWidget);
+    expect(find.text('Session best'), findsNothing);
 
     // A 40 s lap, the first and so the best. Its time is the readout, the
     // last lap tile and the best lap tile.
@@ -315,14 +345,12 @@ void main() {
     expect(find.text('Lap 1'), findsOneWidget);
     expect(find.text('Session best'), findsOneWidget);
     expect(find.text('40.00'), findsNWidgets(3));
-    expect(find.text('Gap to best lap'), findsNothing);
     expect(_fill(tester), AppPalette.carbon().timerBest);
     expect(tester.takeException(), isNull);
 
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Lap 2'), findsOneWidget);
-    expect(find.text('Gap to best lap'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^[+−]\d+\.\d\d$')), findsOneWidget);
     expect(find.text('40.00'), findsNWidgets(2));
 
@@ -403,12 +431,12 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(seconds: 1));
     final Color before = _fill(tester);
-    await tester.tap(find.text('Gap to best lap'));
+    await tester.tap(_gap);
     // Past the end of the crossfade, so nothing read here is a point on the
     // way to somewhere else.
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Current lap'), findsOneWidget);
+    expect(_lapClock, findsOneWidget);
     expect(_fill(tester), before);
 
     await _stopRecorder(tester, container);
@@ -447,6 +475,26 @@ void main() {
     }
   });
 
+  testWidgets('fills the outline in as the lap goes round', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_host(fixes, tracks: <StoredTrack>[_loop]));
+    await _settle(tester);
+    await _startLap(tester, fixes);
+
+    final LapOutline outline = tester.widget<LapOutline>(
+      find.byType(LapOutline),
+    );
+    expect(outline.isTiming, isTrue);
+    expect(outline.progress.shares.at, isNotNull);
+    expect(outline.progress.shares.travelled, greaterThan(0));
+
+    await _stopRecorder(
+      tester,
+      ProviderScope.containerOf(tester.element(find.byType(StopwatchScreen))),
+    );
+  });
+
   testWidgets('a new session best flashes purple', (WidgetTester tester) async {
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
@@ -483,6 +531,8 @@ void main() {
     );
     await _settle(tester);
 
+    await _startLap(tester, fixes);
+
     // Nothing set this session yet, so the tile is showing a dash for it.
     expect(find.text('Best lap'), findsOneWidget);
 
@@ -508,6 +558,8 @@ void main() {
 
     await tester.pumpWidget(_host(fixes));
     await _settle(tester);
+
+    await _startLap(tester, fixes);
 
     // The controls stay out of the cutout...
     expect(tester.getTopLeft(find.text('Last lap')).dx, greaterThan(44));
@@ -743,7 +795,7 @@ void main() {
       sessionType: SessionType.freeDrive,
     );
 
-    testWidgets('names the discipline and drops the lap tiles', (
+    testWidgets('shows the clock, distance and speed, and no lap times', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(_host(fixes, running: freeDrive));
@@ -753,14 +805,23 @@ void main() {
         tester.element(find.byType(StopwatchScreen)),
       );
 
-      // The readout names what is being driven, where a circuit session shows
-      // a gap or the current lap.
-      expect(find.text(strings.sessionTypeFreeDrive), findsOneWidget);
-      // And the stat strip is gone rather than dashed out: there is no last
-      // lap and no best lap to be missing.
+      final DateTime origin = DateTime.now().toUtc();
+      // A mile and a bit, straight down the road.
+      for (int i = 0; i <= 10; i++) {
+        fixes.add(_fixAt(origin, lng: 0.0016 * i, seconds: 8.0 * i));
+        await _settle(tester, 1);
+      }
+      await _settle(tester);
+      expect(find.text('1.1'), findsOneWidget);
+      expect(find.text('mi'), findsOneWidget);
+      expect(find.text('80'), findsOneWidget);
+      expect(find.text('mph'), findsOneWidget);
+      // The map says whose it is.
+      expect(find.text('© OpenStreetMap'), findsOneWidget);
+
+      // There is no last lap and no best lap to be missing.
       expect(find.text(strings.stopwatchLastLap), findsNothing);
       expect(find.text(strings.stopwatchBestLap), findsNothing);
-      expect(find.text(strings.stopwatchSessionClock), findsNothing);
 
       await _stopRecorder(
         tester,

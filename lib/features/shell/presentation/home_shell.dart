@@ -79,26 +79,31 @@ class HomeShell extends ConsumerWidget {
         ),
         // Order matches ShellTab's declaration order — the enum's index selects
         // both the tab and the body.
-        // The tabs' headers have no inset of their own, and the bottom is left
-        // to the floating tab bar, so only the status bar and notch are cleared.
-        body: SafeArea(
-          bottom: false,
-          child: IndexedStack(
-            index: current.index,
-            children: <Widget>[
-              for (final ShellTab tab in ShellTab.values)
-                // The screens' vertical scroll views adopt this by default, which
-                // is how a re-tap on the tab reaches them.
-                PrimaryScrollController(
-                  controller: ref.watch(shellTabScrollProvider(tab)),
-                  child: switch (tab) {
-                    ShellTab.sessions => const SessionsScreen(),
-                    ShellTab.lapTimer => const LapTimerScreen(),
-                    ShellTab.tracks => const TracksScreen(),
-                  },
-                ),
-            ],
-          ),
+        body: IndexedStack(
+          index: current.index,
+          children: <Widget>[
+            for (final ShellTab tab in ShellTab.values)
+              // The screens' vertical scroll views adopt this by default, which
+              // is how a re-tap on the tab reaches them.
+              PrimaryScrollController(
+                controller: ref.watch(shellTabScrollProvider(tab)),
+                // The tabs' headers have no inset of their own, and the bottom
+                // is left to the floating tab bar, so only the status bar and
+                // notch are cleared. The timer clears them itself: its map runs
+                // under both.
+                child: switch (tab) {
+                  ShellTab.sessions => const SafeArea(
+                    bottom: false,
+                    child: SessionsScreen(),
+                  ),
+                  ShellTab.lapTimer => const LapTimerScreen(),
+                  ShellTab.tracks => const SafeArea(
+                    bottom: false,
+                    child: TracksScreen(),
+                  ),
+                },
+              ),
+          ],
         ),
       ),
     );

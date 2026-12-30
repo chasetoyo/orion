@@ -146,7 +146,14 @@ class OutlineTrace {
 
   /// The nearest point of the outline to [point]: how far along it is, and
   /// how many metres off the line [point] lies.
-  ({double at, double metres}) nearest(GeoPoint point) {
+  ///
+  /// With [around], only what is [within] that many metres of it along the
+  /// outline is considered.
+  ({double at, double metres}) nearest(
+    GeoPoint point, {
+    double? around,
+    double within = double.infinity,
+  }) {
     final Offset p = _toPlane(point);
     double bestAt = 0;
     double best = double.infinity;
@@ -155,6 +162,10 @@ class OutlineTrace {
       final Offset a = _xy[i];
       final Offset b = _xy[(i + 1) % _xy.length];
       final Offset ab = b - a;
+      if (around != null &&
+          !_isNear(_startOf(i), ab.distance, around, within)) {
+        continue;
+      }
       final double len2 = ab.dx * ab.dx + ab.dy * ab.dy;
       final double t = len2 == 0
           ? 0
@@ -197,6 +208,13 @@ class OutlineTrace {
     return <GeoPoint>[
       for (int i = 0; i < count; i++) pointAt(from + span * i / (count - 1)),
     ];
+  }
+
+  /// Whether any of the segment starting at [start] is [within] of [around].
+  bool _isNear(double start, double span, double around, double within) {
+    final double past = forward(start, around);
+    if (past >= 0 && past <= span + within) return true;
+    return closed ? length - past <= within : -past <= within;
   }
 
   double _startOf(int segment) => _cumulative[segment];

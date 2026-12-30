@@ -460,6 +460,12 @@ class AppStringsEn extends AppStrings {
   String get mapboxLogo => 'Mapbox';
 
   @override
+  String get mapCreditOpenFreeMap => 'OpenFreeMap';
+
+  @override
+  String get mapCreditOpenMapTiles => '© OpenMapTiles';
+
+  @override
   String get mapCreditOsm => '© OpenStreetMap';
 
   @override
@@ -1107,9 +1113,6 @@ class AppStringsEn extends AppStrings {
   String get timerReadyGps => 'GPS';
 
   @override
-  String get timerReadySection => 'Device status';
-
-  @override
   String get timerReadyPhoneGps => 'Phone GPS';
 
   @override
@@ -1152,16 +1155,12 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String get timerReadyConnected => 'Connected';
+
+  @override
   String timerReadyCharge(int percent) {
     return '$percent%';
   }
-
-  @override
-  String get timerTrackSection => 'Selected track';
-
-  @override
-  String get timerTrackPickAnother =>
-      'To time laps somewhere else, pick a track from the Tracks tab.';
 
   @override
   String timerTrackNearbyTitle(String name) {
@@ -2758,7 +2757,7 @@ class AppStringsEn extends AppStrings {
   String get stopwatchBestLap => 'Best lap';
 
   @override
-  String get stopwatchPredictedLap => 'Predicted lap';
+  String get stopwatchPredictedLap => 'Predicted';
 
   @override
   String get stopwatchSessionClock => 'Session';

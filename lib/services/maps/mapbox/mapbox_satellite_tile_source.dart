@@ -28,6 +28,9 @@ class MapboxSatelliteTileSource implements MapTileSource {
   bool get isImagery => true;
 
   @override
+  bool get dimAtNight => false;
+
+  @override
   ImageProvider tile(MapTile tile) => NetworkImage(
     'https://api.mapbox.com/v4/mapbox.satellite/'
     '${tile.zoom}/${tile.x}/${tile.y}@2x.jpg90?access_token=$accessToken',

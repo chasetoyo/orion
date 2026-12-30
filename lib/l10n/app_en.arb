@@ -175,6 +175,8 @@
   "mapboxAttribution": "© Mapbox",
   "mapboxAttributionSemantics": "Open the Mapbox copyright page",
   "mapboxLogo": "Mapbox",
+  "mapCreditOpenFreeMap": "OpenFreeMap",
+  "mapCreditOpenMapTiles": "© OpenMapTiles",
   "mapCreditOsm": "© OpenStreetMap",
   "mapCreditMaxar": "© Maxar",
   "mapCreditImprove": "Improve this map",
@@ -437,7 +439,6 @@
   "sessionsPendingDiscard": "Discard",
 
   "timerReadyGps": "GPS",
-  "timerReadySection": "Device status",
   "timerReadyPhoneGps": "Phone GPS",
   "timerReadyNotPaired": "Not paired",
   "timerReadyTapToPair": "Tap to pair",
@@ -459,13 +460,12 @@
   "@timerReadySatellites": {
     "placeholders": { "count": { "type": "int" } }
   },
+  "timerReadyConnected": "Connected",
   "timerReadyCharge": "{percent}%",
   "@timerReadyCharge": {
     "placeholders": { "percent": { "type": "int" } }
   },
 
-  "timerTrackSection": "Selected track",
-  "timerTrackPickAnother": "To time laps somewhere else, pick a track from the Tracks tab.",
   "timerTrackNearbyTitle": "You're at {name}",
   "@timerTrackNearbyTitle": {
     "placeholders": { "name": { "type": "String" } }
@@ -1238,7 +1238,7 @@
   "stopwatchGapToSessionBest": "Gap to best lap",
   "stopwatchGapToBest": "Gap to personal best",
   "stopwatchBestLap": "Best lap",
-  "stopwatchPredictedLap": "Predicted lap",
+  "stopwatchPredictedLap": "Predicted",
   "stopwatchSessionClock": "Session",
   "stopwatchEndSession": "End session",
   "stopwatchOutLapTitle": "Out lap",

@@ -16,6 +16,9 @@ class FakeMapTileSource implements MapTileSource {
   @override
   final bool isImagery;
 
+  @override
+  bool get dimAtNight => !isImagery;
+
   final List<MapTile> requested = <MapTile>[];
 
   /// A 1×1 transparent PNG — the smallest thing that decodes cleanly.

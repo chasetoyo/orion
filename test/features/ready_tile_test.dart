@@ -50,7 +50,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('GPS'), findsOneWidget);
+    expect(find.byIcon(Icons.satellite_alt_rounded), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^GPS, RaceBox')), findsOneWidget);
     expect(find.textContaining('RaceBox Mini'), findsOneWidget);
     expect(find.textContaining('87'), findsOneWidget);
   });
@@ -73,6 +74,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Phone GPS'), findsOneWidget);
+    // Working, and still room for something better.
+    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
   });
 
   testWidgets('an unpaired vehicle slot says so, and offers to pair', (
@@ -91,7 +94,7 @@ void main() {
 
     expect(find.text('OBD-II'), findsOneWidget);
     expect(find.byIcon(Icons.directions_car_rounded), findsOneWidget);
-    expect(find.text('Not paired'), findsOneWidget);
+    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
     expect(find.text('Tap to pair'), findsOneWidget);
   });
 
@@ -115,7 +118,7 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('a connecting tile settles — the pulse must not hang tests', (
+  testWidgets('a connecting tile settles — the ring must not hang tests', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -129,7 +132,7 @@ void main() {
         ),
       ),
     );
-    // Not pumpAndSettle: a repeating pulse never settles.
+    // Not pumpAndSettle: the ring keeps turning.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -180,7 +183,7 @@ void main() {
     expect(find.textContaining('14 sats'), findsOneWidget);
   });
 
-  testWidgets('a receiver with no fix pulses without hanging the test', (
+  testWidgets('a receiver with no fix turns without hanging the test', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -194,7 +197,7 @@ void main() {
         ),
       ),
     );
-    // Not pumpAndSettle: acquiring pulses, and a repeating pulse never settles.
+    // Not pumpAndSettle: the ring keeps turning, and never settles.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('No GPS fix yet'), findsOneWidget);
@@ -240,5 +243,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('sats'), findsNothing);
+    expect(find.text('Connected'), findsOneWidget);
   });
 }

@@ -46,7 +46,8 @@ lib/
     api/                 typed Perseus clients and models
     database/            TrackStore + drift implementation
     location/            LocationService + geolocator implementation
-    maps/                MapTileSource + OpenStreetMap, Mapbox satellite
+    maps/                MapTileSource + OpenStreetMap, OpenFreeMap roads,
+                         Mapbox satellite
     media/               PhotoPicker + ProfilePhotoStore
     export/              FileExporter, PictureSharer: files and pictures out
     files/               DocumentPicker: the platform's file browser;
@@ -98,6 +99,10 @@ The app depends on **interfaces**, never on vendors.
   credit is a condition of using the tiles, so `RlMap` always paints it.
   Replays use `replayTileSourceProvider`: Mapbox satellite (only in
   `services/maps/mapbox/`) when `MAPBOX_TOKEN` is set, else OpenStreetMap.
+* The free drive map is `roadMapTileSourceProvider`: OpenFreeMap's shapes (only
+  in `services/maps/openfreemap/`), painted on the phone in the palette's `map*`
+  colours. Free, no key, and it can be served from our own machine by changing
+  one address. `RoadMap` always shows its three credits.
 * The transport gets its bearer tokens through `AuthTokenProvider`, so it knows
   nothing about auth. The bridge is `AuthTokenProviderAdapter`, and the
   dependency runs auth → http, never the other way.
