@@ -850,6 +850,7 @@
   "scoreReasonUnknown": "Not enough data for this one",
 
   "freeDriveDuration": "Duration",
+  "freeDriveRecentre": "Back to the car",
   "freeDriveReplay": "Replay drive",
   "freeDriveReplayTitle": "Replay",
   "freeDriveReplayTimelineLabel": "Drive timeline",
@@ -921,6 +922,10 @@
   "summaryBestLapTitle": "Best lap",
   "summaryBestLapOnLap": "Best lap · Lap {number}",
   "@summaryBestLapOnLap": {
+    "placeholders": { "number": { "type": "int" } }
+  },
+  "summaryReplayLap": "Replay lap {number}",
+  "@summaryReplayLap": {
     "placeholders": { "number": { "type": "int" } }
   },
   "summaryVsPreviousBest": "vs previous best",

@@ -125,7 +125,9 @@ class RlMap extends StatefulWidget {
     this.onFollowReleased,
     this.followId,
     this.followZoom = defaultFollowZoom,
+    this.followFocus = Alignment.center,
     this.interactive = true,
+    this.showControls = true,
     this.ground,
     super.key,
   }) : assert(
@@ -185,6 +187,12 @@ class RlMap extends StatefulWidget {
 
   /// How close it holds [follow], before the driver pinches.
   final double followZoom;
+
+  /// Where on the map [follow] is held, for a screen that covers part of it.
+  final Alignment followFocus;
+
+  /// False for a caller that places its own.
+  final bool showControls;
 
   /// False for a map that is a backdrop: it stays on [bounds], with no
   /// gestures and no controls. The credits can still be pressed.
@@ -269,7 +277,11 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
       _animateZoom(camera.zoom, around: follow, from: camera.centre);
       return;
     }
-    _camera = _placed(centre: follow, zoom: camera.zoom, size: camera.size);
+    _camera = _placed(
+      centre: _centreFor(follow, camera.zoom, camera.size),
+      zoom: camera.zoom,
+      size: camera.size,
+    );
     _moved = true;
     if (oldWidget.follow == null) _animateZoom(_followZoom, around: follow);
   }
@@ -332,7 +344,7 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
                   ColoredBox(color: palette.canvas.withValues(alpha: 0.42)),
                 if (widget.overlayBuilder case final RlMapOverlayBuilder build)
                   build(context, camera),
-                if (widget.interactive)
+                if (widget.interactive && widget.showControls)
                   Positioned.fill(
                     child: SafeArea(
                       child: Padding(
@@ -438,14 +450,25 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
     _framed = widget.bounds;
     final GeoPoint? followed = _followed;
     _moved = followed != null;
-    return _camera = followed == null
-        ? _fit(size)
-        : _placed(
-            centre: followed,
-            zoom: camera?.zoom ?? _followZoom,
-            size: size,
-          );
+    if (followed == null) return _camera = _fit(size);
+    final double zoom = camera?.zoom ?? _followZoom;
+    return _camera = _placed(
+      centre: _centreFor(followed, zoom, size),
+      zoom: zoom,
+      size: size,
+    );
   }
+
+  /// Where to look for [followed] to sit at [RlMap.followFocus].
+  GeoPoint _centreFor(GeoPoint followed, double zoom, Size size) =>
+      widget.followFocus == Alignment.center
+      ? followed
+      : WebMercator.unproject(
+          WebMercator.project(followed, zoom) -
+              widget.followFocus.alongSize(size) +
+              size.center(Offset.zero),
+          zoom,
+        );
 
   MapCamera _fit(Size size) => MapCamera.fitting(
     bounds: widget.bounds,
@@ -534,17 +557,21 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
 
   void _onStep() {
     final MapCamera? camera = _camera;
-    final GeoPoint? around = _followed ?? _stepAround;
-    if (camera == null || around == null) return;
+    if (camera == null || (_followed ?? _stepAround) == null) return;
 
     final double t = AppCurves.standard.transform(_stepper.value);
+    final double zoom = _stepFrom + (_stepTo - _stepFrom) * t;
+    final GeoPoint around = switch (_followed) {
+      final GeoPoint followed => _centreFor(followed, zoom, camera.size),
+      null => _stepAround!,
+    };
     setState(() {
       _camera = _placed(
         centre: switch (_glideFrom) {
           final GeoPoint from => GeoPoint.lerp(from, around, t),
           null => around,
         },
-        zoom: _stepFrom + (_stepTo - _stepFrom) * t,
+        zoom: zoom,
         size: camera.size,
       );
       _moved = true;
@@ -579,7 +606,11 @@ class _RlMapState extends State<RlMap> with SingleTickerProviderStateMixin {
           (details.localFocalPoint - _gestureStart).distance > kTouchSlop;
       if (!dragged) {
         setState(() {
-          _camera = _placed(centre: followed, zoom: zoom, size: camera.size);
+          _camera = _placed(
+            centre: _centreFor(followed, zoom, camera.size),
+            zoom: zoom,
+            size: camera.size,
+          );
         });
         return;
       }

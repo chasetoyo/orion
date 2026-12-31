@@ -1992,6 +1992,9 @@ class AppStringsEn extends AppStrings {
   String get freeDriveDuration => 'Duration';
 
   @override
+  String get freeDriveRecentre => 'Back to the car';
+
+  @override
   String get freeDriveReplay => 'Replay drive';
 
   @override
@@ -2161,6 +2164,11 @@ class AppStringsEn extends AppStrings {
   @override
   String summaryBestLapOnLap(int number) {
     return 'Best lap · Lap $number';
+  }
+
+  @override
+  String summaryReplayLap(int number) {
+    return 'Replay lap $number';
   }
 
   @override

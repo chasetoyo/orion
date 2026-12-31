@@ -7,6 +7,7 @@ import 'package:orion/core/result/app_failure.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/road_map.dart';
 import 'package:orion/features/sessions/presentation/session_summary_screen.dart';
 import 'package:orion/features/sessions/presentation/sessions_screen.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
@@ -19,6 +20,7 @@ import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/recorded_session.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_list_row.dart';
 import 'package:orion/widgets/rl_notice.dart';
@@ -27,6 +29,7 @@ import 'package:orion/widgets/rl_score_chip.dart';
 import 'package:orion/widgets/rl_search_field.dart';
 import 'package:orion/widgets/rl_sheet.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_recording_store.dart';
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
@@ -85,6 +88,9 @@ Widget _host({
         FakeSessionStore(sessions ?? _catalog),
       ),
       trackStoreProvider.overrideWithValue(FakeTrackStore()),
+      roadMapTileSourceProvider.overrideWith(
+        (Ref ref, Brightness brightness) => FakeMapTileSource(),
+      ),
       // Without this the list reaches the real drift database looking for
       // local recordings. It survives that today only because recordings are
       // read best-effort, which is not a thing to rely on in a test.
@@ -346,14 +352,16 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      expect(
-        find.descendant(
-          of: find.byType(SessionSummaryScreen),
-          matching: find.byType(DriveRouteMark),
-        ),
-        // The route itself, and the small one under the top speed.
-        findsNWidgets(2),
-      );
+      // The route on its map, and the small one beside the top speed.
+      for (final Type route in <Type>[RoadMap, DriveRouteMark]) {
+        expect(
+          find.descendant(
+            of: find.byType(SessionSummaryScreen),
+            matching: find.byType(route),
+          ),
+          findsOneWidget,
+        );
+      }
 
       gate.complete();
       await tester.pumpAndSettle();

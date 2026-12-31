@@ -161,6 +161,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
       return;
     }
     final LapTimerState ended = ref.read(sessionRecorderProvider);
+    final List<GeoPoint> driven = List<GeoPoint>.unmodifiable(recorder.route);
     recorder.reset();
 
     // `canPop` as well as `mounted`: the stopwatch is normally a pushed route,
@@ -190,6 +191,7 @@ class _StopwatchScreenState extends ConsumerState<StopwatchScreen>
           bestLap: ended.bestLap,
           lapCount: ended.completedLaps,
           autoEnded: autoEnded,
+          driven: driven,
         ),
       ),
     );
@@ -882,14 +884,30 @@ class _DriveLayout extends ConsumerWidget {
   final Widget map;
   final VoidCallback onEnd;
 
+  /// Lets a hint of the roads through without touching the digits.
+  static const double _panelOpacity = 0.9;
+
+  /// Whether the panel is at the side, and how much of the screen it covers.
+  /// Big enough for the numbers, small enough to leave a map.
+  static ({bool wide, double extent}) panelOf(BuildContext context) {
+    final Size size = MediaQuery.sizeOf(context);
+    final bool wide = size.width > size.height;
+    return (
+      wide: wide,
+      extent: wide
+          ? size.width * 0.5
+          : (size.height * 0.36).clamp(250, 340) +
+                MediaQuery.paddingOf(context).bottom,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
     final AppPalette palette = context.palette;
     final UnitSystem units = ref.watch(unitsProvider);
     final EdgeInsets insets = MediaQuery.paddingOf(context);
-    final Size size = MediaQuery.sizeOf(context);
-    final bool wide = size.width > size.height;
+    final (:bool wide, extent: double panel) = panelOf(context);
 
     // The clock runs from Start whether or not anything is being recorded, so
     // without this a drive with no fixes looks exactly like a good one.
@@ -900,22 +918,12 @@ class _DriveLayout extends ConsumerWidget {
     };
     final Speed? speed = state.speed;
 
-    // Big enough for the numbers, small enough to leave a map.
-    final double panel = wide
-        ? size.width * 0.5
-        : (size.height * 0.36).clamp(250, 340) + insets.bottom;
     const Radius corner = Radius.circular(AppRadii.sheet);
 
     return Stack(
       children: <Widget>[
-        Positioned(
-          left: 0,
-          top: 0,
-          // Tucked under the panel's rounded corners.
-          right: wide ? panel - AppRadii.sheet : 0,
-          bottom: wide ? 0 : panel - AppRadii.sheet,
-          child: map,
-        ),
+        // All of the screen, because the panel lets it show through.
+        Positioned.fill(child: map),
         Positioned(
           right: 0,
           bottom: 0,
@@ -925,7 +933,7 @@ class _DriveLayout extends ConsumerWidget {
           height: wide ? null : panel,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: palette.surfaceRaised,
+              color: palette.surfaceRaised.withValues(alpha: _panelOpacity),
               borderRadius: wide
                   ? const BorderRadius.horizontal(left: corner)
                   : const BorderRadius.vertical(top: corner),
@@ -1029,6 +1037,8 @@ class _DriveMap extends ConsumerWidget {
       ),
     );
     final GeoPoint? live = ref.read(sessionRecorderProvider).position;
+    final (:bool wide, :double extent) = _DriveLayout.panelOf(context);
+    final Size size = MediaQuery.sizeOf(context);
     return RoadMap(
       position:
           live ??
@@ -1036,13 +1046,16 @@ class _DriveMap extends ConsumerWidget {
           ref.watch(lastKnownPositionProvider).valueOrNull,
       isLastKnown: live == null,
       route: ref.read(sessionRecorderProvider.notifier).route,
-      // Off the credits, which are along the foot.
-      focus: const Alignment(0, -0.12),
-      creditsInset: EdgeInsets.fromLTRB(
-        MediaQuery.paddingOf(context).left,
-        0,
-        AppRadii.sheet,
-        AppRadii.sheet,
+      zoom: RoadMap.drivingZoom,
+      explorable: true,
+      // The middle of what the panel leaves uncovered.
+      focus: wide
+          ? Alignment(-extent / size.width, 0)
+          : Alignment(0, -extent / size.height),
+      creditsInset: EdgeInsets.only(
+        left: MediaQuery.paddingOf(context).left,
+        right: wide ? extent : 0,
+        bottom: wide ? 0 : extent,
       ),
     );
   }

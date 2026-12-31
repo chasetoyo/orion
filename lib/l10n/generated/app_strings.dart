@@ -3601,6 +3601,12 @@ abstract class AppStrings {
   /// **'Duration'**
   String get freeDriveDuration;
 
+  /// No description provided for @freeDriveRecentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the car'**
+  String get freeDriveRecentre;
+
   /// No description provided for @freeDriveReplay.
   ///
   /// In en, this message translates to:
@@ -3876,6 +3882,12 @@ abstract class AppStrings {
   /// In en, this message translates to:
   /// **'Best lap · Lap {number}'**
   String summaryBestLapOnLap(int number);
+
+  /// No description provided for @summaryReplayLap.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay lap {number}'**
+  String summaryReplayLap(int number);
 
   /// No description provided for @summaryVsPreviousBest.
   ///

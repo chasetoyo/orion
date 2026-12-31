@@ -13,6 +13,7 @@ import '../../../../services/maps/map_tile_source.dart';
 import '../../../../widgets/rl_icon_button.dart';
 import '../../../../widgets/rl_map.dart';
 import '../../../../widgets/rl_pressable.dart';
+import '../../../lap_timer/presentation/widgets/road_map.dart';
 
 /// Playback rates a driver can cycle through. Real time comes first because
 /// replay is read against the clock. Half speed is one tap away, since
@@ -280,10 +281,14 @@ class PlaybackGroundMap extends ConsumerWidget {
     this.followZoom = RlMap.defaultFollowZoom,
     this.bounds,
     this.onTap,
+    this.roads = false,
     super.key,
   });
 
   final bool showTiles;
+
+  /// The free drive map's roads, instead of what a lap is replayed over.
+  final bool roads;
 
   /// See [RlMap.follow].
   final GeoPoint? follow;
@@ -317,18 +322,31 @@ class PlaybackGroundMap extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppStrings strings = context.strings;
-    final MapTileSource tiles = ref.watch(replayTileSourceProvider);
+    final MapTileSource tiles = ref.watch(
+      roads
+          ? roadMapTileSourceProvider(context.palette.brightness)
+          : replayTileSourceProvider,
+    );
+    void open(Uri link) => ref.read(linkServiceProvider).open(link);
+    final ({String attribution, List<RlMapCredit> others})? roadCredits = roads
+        ? roadMapCredits(strings, open)
+        : null;
     final GeoBounds? bounds = this.bounds ?? GeoBounds.fromPoints(positions);
     if (bounds == null) return const SizedBox.shrink();
     return RlMap(
       tiles: tiles,
       bounds: bounds,
-      attribution: tiles.isImagery
-          ? strings.mapboxAttribution
-          : strings.mapAttribution,
-      attributionSemanticLabel: tiles.isImagery
-          ? strings.mapboxAttributionSemantics
-          : strings.mapAttributionSemantics,
+      ground: roads ? const RoadMapGround() : null,
+      attribution:
+          roadCredits?.attribution ??
+          (tiles.isImagery
+              ? strings.mapboxAttribution
+              : strings.mapAttribution),
+      attributionSemanticLabel:
+          roadCredits?.attribution ??
+          (tiles.isImagery
+              ? strings.mapboxAttributionSemantics
+              : strings.mapAttributionSemantics),
       // Every one of these, and the logo, is a condition of the imagery.
       logo: tiles.isImagery
           ? Image.asset(
@@ -339,16 +357,14 @@ class PlaybackGroundMap extends ConsumerWidget {
             )
           : null,
       extraCredits: <RlMapCredit>[
+        ...?roadCredits?.others,
         if (tiles.isImagery)
           for (final (String label, String url) in <(String, String)>[
             (strings.mapCreditOsm, 'https://www.openstreetmap.org/copyright'),
             (strings.mapCreditMaxar, 'https://www.maxar.com/'),
             (strings.mapCreditImprove, 'https://apps.mapbox.com/feedback/'),
           ])
-            (
-              label: label,
-              onTap: () => ref.read(linkServiceProvider).open(Uri.parse(url)),
-            ),
+            (label: label, onTap: () => open(Uri.parse(url))),
       ],
       recentreSemanticLabel: strings.playbackMapRecentre,
       controlsInset: controlsInset,
@@ -357,8 +373,7 @@ class PlaybackGroundMap extends ConsumerWidget {
       onFollowReleased: onFollowReleased,
       followId: followId,
       followZoom: followZoom,
-      onAttributionTap: () =>
-          ref.read(linkServiceProvider).open(tiles.copyright),
+      onAttributionTap: () => open(tiles.copyright),
       overlayBuilder: (BuildContext context, MapCamera camera) {
         final List<Offset> points = <Offset>[
           for (final GeoPoint p in positions) camera.toScreen(p),

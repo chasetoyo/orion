@@ -111,6 +111,7 @@ class StatTile extends StatelessWidget {
     required this.value,
     this.unit,
     this.detail,
+    this.aside,
     super.key,
   });
 
@@ -124,12 +125,16 @@ class StatTile extends StatelessWidget {
   final String? unit;
   final Widget? detail;
 
+  /// At the far end of a tile as wide as the page.
+  final Widget? aside;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
     final String? value = this.value;
     return StatTileSurface(
       label: label,
+      aside: aside,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -171,14 +176,37 @@ class StatTile extends StatelessWidget {
 }
 
 class StatTileSurface extends StatelessWidget {
-  const StatTileSurface({required this.label, required this.child, super.key});
+  const StatTileSurface({
+    required this.label,
+    required this.child,
+    this.aside,
+    super.key,
+  });
 
   final String label;
   final Widget child;
 
+  /// Beside both the label and [child].
+  final Widget? aside;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette palette = context.palette;
+    final Widget content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          label,
+          style: context.typography.bodyMedium?.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: palette.inkMuted,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
+        child,
+      ],
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.surface,
@@ -187,21 +215,15 @@ class StatTileSurface extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              label,
-              style: context.typography.bodyMedium?.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: palette.inkMuted,
+        child: aside == null
+            ? content
+            : Row(
+                children: <Widget>[
+                  Expanded(child: content),
+                  const SizedBox(width: AppSpacing.lg),
+                  aside!,
+                ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.xs + AppSpacing.xxs),
-            child,
-          ],
-        ),
       ),
     );
   }
@@ -213,12 +235,16 @@ class SpeedTile extends ConsumerWidget {
     required this.label,
     required this.mph,
     this.detail,
+    this.aside,
     super.key,
   });
 
   final String label;
   final double? mph;
   final Widget? detail;
+
+  /// See [StatTile.aside].
+  final Widget? aside;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -236,6 +262,7 @@ class SpeedTile extends ConsumerWidget {
         UnitSystem.metric => strings.unitKphShort,
       },
       detail: detail,
+      aside: aside,
     );
   }
 }

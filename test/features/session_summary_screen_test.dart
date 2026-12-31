@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:orion/core/storage/key_value_store.dart';
 import 'package:orion/core/storage/storage_providers.dart';
 import 'package:orion/core/theme/app_theme.dart';
+import 'package:orion/features/lap_timer/presentation/widgets/road_map.dart';
 import 'package:orion/features/sessions/presentation/drive_replay_screen.dart';
 import 'package:orion/features/sessions/presentation/driver_score_screen.dart';
 import 'package:orion/features/sessions/presentation/lap_playback_screen.dart';
@@ -12,15 +13,18 @@ import 'package:orion/features/sessions/presentation/session_summary_screen.dart
 import 'package:orion/features/sessions/presentation/summary/driver_score_card.dart';
 import 'package:orion/features/sessions/presentation/summary/summary_header.dart';
 import 'package:orion/features/sessions/presentation/widgets/drive_route_mark.dart';
+import 'package:orion/features/tracks/presentation/widgets/track_layout_mark.dart';
 import 'package:orion/l10n/generated/app_strings.dart';
 import 'package:orion/services/api/models/api_session.dart';
 import 'package:orion/services/database/database_providers.dart';
 import 'package:orion/services/database/stored_session.dart';
 import 'package:orion/services/database/stored_track.dart';
 import 'package:orion/services/http/http_providers.dart';
+import 'package:orion/services/maps/map_providers.dart';
 import 'package:orion/widgets/rl_empty_state.dart';
 import 'package:orion/widgets/rl_score_bar.dart';
 
+import '../support/fake_map_tile_source.dart';
 import '../support/fake_session_store.dart';
 import '../support/fake_track_store.dart';
 import '../support/saved_session_seeds.dart';
@@ -62,6 +66,9 @@ void main() {
               ),
         ),
         keyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+        roadMapTileSourceProvider.overrideWith(
+          (Ref ref, Brightness brightness) => FakeMapTileSource(),
+        ),
         ...overrides,
       ],
       child: MaterialApp(
@@ -227,8 +234,13 @@ void main() {
     expect(find.text('Free drive'), findsOneWidget);
     expect(find.text('Unknown track'), findsNothing);
     // The route, drawn from the trace, stands in for a layout outline.
+    // On the roads, with no line across the eight minutes without GPS.
+    final RoadMap map = tester.widget<RoadMap>(find.byType(RoadMap));
+    expect(map.route, hasLength(4));
+    expect(map.breaks, <int>{3});
+    expect(find.text('© OpenStreetMap'), findsOneWidget);
     // Drawn again small, for where the top speed was.
-    expect(find.byType(DriveRouteMark), findsNWidgets(2));
+    expect(find.byType(DriveRouteMark), findsOneWidget);
     // No scorecard: a free drive is never scored.
     expect(find.textContaining('miles driven', findRichText: true), findsOne);
     expect(find.text('Avg speed'), findsOneWidget);
@@ -271,6 +283,67 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DriveReplayScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping the route opens the replay of the drive', (
+    WidgetTester tester,
+  ) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        trackName: null,
+        sessionType: SessionType.freeDrive,
+      ),
+    ]);
+    await store.upsertSummary(
+      sessionId,
+      ApiSessionSummary.fromJson(freeDriveSummaryJson()),
+    );
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          const <Object?>[],
+          routes: <String, Object?>{'/analysis/trace': driveTraceJson()},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(RoadMap));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DriveReplayScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping the outline replays the best lap', (
+    WidgetTester tester,
+  ) async {
+    await store.upsertSummary(sessionId, summary());
+    await store.seedLaps(sessionId, <ApiLap>[
+      for (final (int lap, int ms) in <(int, int)>[
+        (1, 90100),
+        (2, 88412),
+        (3, 89500),
+      ])
+        ApiLap.fromJson(
+          lapJson(
+            lapNumber: lap,
+            id: 'lap-$lap',
+            durationMs: ms,
+            quality: 'clean',
+          ),
+        ),
+    ]);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TrackLayoutMark).first);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<LapPlaybackScreen>(find.byType(LapPlaybackScreen))
+          .lapNumber,
+      2,
+    );
   });
 
   testWidgets('an unscored session shows the scoring-in-progress state', (
