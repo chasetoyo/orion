@@ -245,3 +245,13 @@ class _Fact extends StatelessWidget {
     );
   }
 }
+
+/// [ms] in words, so it does not rest on its colour.
+String turnCostLabel(AppStrings strings, double ms) {
+  final int hundredths = (ms / 10).round();
+  if (hundredths == 0) return strings.turnCostEven;
+  final String seconds = (hundredths.abs() / 100).toStringAsFixed(2);
+  return hundredths > 0
+      ? strings.turnCostLost(seconds)
+      : strings.turnCostGained(seconds);
+}

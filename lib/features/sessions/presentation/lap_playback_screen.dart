@@ -60,7 +60,6 @@ import 'widgets/playback_graphs_view.dart';
 import 'widgets/playback_header.dart';
 import 'widgets/playback_lanes.dart';
 import 'widgets/playback_line_view.dart';
-import 'widgets/turn_close_up.dart';
 import 'widgets/turn_panel.dart';
 
 /// A single lap's racing line, played back over its own recorded position, and
@@ -120,6 +119,21 @@ const double _turnLeadM = 45;
 /// How far either side of a turn's slowest point its band on a graph runs.
 const double _turnBandM = 40;
 
+/// How much of the lap the Graphs tab shows zoomed in: a turn, the way into it
+/// and the way out, on a long track or a short one.
+const double _closeShare = 1 / 6;
+const double _leastCloseS = 8;
+const double _mostCloseS = 20;
+const double _leastCloseM = 120;
+const double _mostCloseM = 350;
+
+/// The seconds across the graphs of a [totalS] long lap at [zoom]. By ratio,
+/// so that the zoom runs at an even pace.
+double _windowS(double totalS, double zoom) {
+  final double close = (totalS * _closeShare).clamp(_leastCloseS, _mostCloseS);
+  return totalS * math.pow(math.min(1, close / totalS), zoom);
+}
+
 /// Close enough to tell two lines through one corner apart.
 const double _lineZoom = 18.3;
 
@@ -147,8 +161,17 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   Duration _realTime = Duration.zero;
   double _speed = playbackSpeeds.first;
 
-  /// The Graphs tab shows the turn the car is in rather than the whole lap.
-  bool _closeUp = false;
+  /// How far the Graphs tab is zoomed in on the car, from the whole lap at 0.
+  late final AnimationController _zoom = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
+
+  /// Set while the car glides to a turn: whether the replay runs on from it.
+  bool? _afterGlide;
+
+  /// Whether the replay is running, or will be once the car has glided over.
+  bool get _playing => _afterGlide ?? _controller?.isAnimating ?? false;
 
   LapShape? _shape;
 
@@ -156,9 +179,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   DriveLap? _drive;
   (GhostLap, DriveLap?)? _ghostDrive;
 
-  /// The colours of [_shape] last worked out, and the lap they compare with.
-  /// They do not change with the playhead.
-  (GhostLap?, List<LapTone>)? _tones;
+  /// The colours of [_shape] last worked out, and what they were worked out
+  /// from. They do not change with the playhead.
+  (Object, List<LapInk>)? _inks;
 
   /// Where the car braked and accelerated, one per sample. Null when the lap
   /// cannot say.
@@ -205,6 +228,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   @override
   void dispose() {
     _controller?.dispose();
+    _zoom.dispose();
     super.dispose();
   }
 
@@ -216,7 +240,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final AnimationController? old = _controller;
     setState(() {
       // No controller yet: the lap before this one was still loading.
-      _autoPlay = play ?? old?.isAnimating ?? _autoPlay;
+      _autoPlay = play ?? (old == null ? _autoPlay : _playing);
+      _afterGlide = null;
       _lapNumber = lapNumber;
       _controller = null;
       _comparison = null;
@@ -240,6 +265,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   void _play() {
     final AnimationController? controller = _controller;
     if (controller == null) return;
+    _afterGlide = null;
     // Pausing, scrubbing and changing speed all cancel this, so it is only
     // reached by playing to the end.
     controller.forward().then((_) {
@@ -251,7 +277,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
 
   /// Changes how fast or how long the replay runs, without stopping it.
   void _setRate(AnimationController controller) {
-    final bool wasPlaying = controller.isAnimating;
+    final bool wasPlaying = _playing;
     setPlaybackRate(controller, _realTime, _speed);
     if (wasPlaying) _play();
   }
@@ -259,8 +285,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// Holds the replay while [choose] covers it, so that the lap being chosen
   /// for is still the one playing afterwards. Returns whether it was running.
   Future<(T?, bool)> _whileHeld<T>(Future<T?> Function() choose) async {
-    final bool wasPlaying = _controller?.isAnimating ?? false;
-    if (wasPlaying) setState(() => _controller?.stop());
+    final bool wasPlaying = _playing;
+    if (wasPlaying) {
+      setState(() {
+        _controller?.stop();
+        _afterGlide = null;
+      });
+    }
     return (await choose(), wasPlaying);
   }
 
@@ -297,7 +328,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     _gapS = dropoutGapS(_relativeElapsedS);
     _metres = motion.metres;
     _shape = LapShape.from(_positions, _metres);
-    _tones = null;
+    _inks = null;
     _drive = DriveLap.from(
       motion: motion,
       values: _values,
@@ -328,22 +359,73 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     if (_autoPlay) _play();
   }
 
-  /// What [shape] is coloured by: the time lost and gained to [ghost], or
-  /// what the car was doing when the lap is on its own.
-  List<LapTone> _tonesOf(LapShape shape, GhostLap? ghost) {
-    final (GhostLap?, List<LapTone>)? held = _tones;
-    if (held != null && identical(held.$1, ghost)) return held.$2;
-    final List<LapTone> tones = ghost == null
-        ? phaseTones(_phases, shape: shape, metres: _metres)
-        : gapTones(
-            ghost,
-            shape: shape,
-            metres: _metres,
-            elapsedS: _relativeElapsedS,
-          );
-    _tones = (ghost, tones);
-    return tones;
+  /// What [shape] is drawn in: the time lost and gained to [ghost], or, with
+  /// the lap on its own, whatever the driver colours the map by.
+  List<LapInk> _inksOf(
+    LapShape shape, {
+    required AppPalette palette,
+    required GhostLap? ghost,
+    required String? channelId,
+    required List<MiniSectorTone>? pace,
+  }) {
+    final Object from = (shape, palette, ghost, channelId, pace);
+    final (Object, List<LapInk>)? held = _inks;
+    if (held != null && held.$1 == from) return held.$2;
+    final List<LapInk> inks;
+    if (ghost != null) {
+      inks = <LapInk>[
+        for (final LapTone tone in gapTones(
+          ghost,
+          shape: shape,
+          metres: _metres,
+          elapsedS: _relativeElapsedS,
+        ))
+          (
+            color: lapToneColor(palette, tone),
+            // Orange and blue are close in brightness, so width says it too.
+            wide: palette.colorSafe && tone == LapTone.lost,
+          ),
+      ];
+    } else {
+      final List<Color>? colors = _lineColors(
+        palette,
+        channelId,
+        onTiles: false,
+        comparing: false,
+      );
+      LapInk inkOf(int sample) {
+        if (colors != null) return (color: colors[sample], wide: false);
+        if (pace == null || pace.isEmpty) {
+          return (color: palette.accent, wide: false);
+        }
+        final MiniSectorTone tone =
+            pace[_miniSectorIndexForPoint[sample].clamp(0, pace.length - 1)];
+        return (
+          color: _paceColor(palette, tone),
+          wide: palette.colorSafe && tone == MiniSectorTone.slower,
+        );
+      }
+
+      inks = <LapInk>[
+        for (final double m in shape.metres)
+          if (LapAnalysis.bracketFor(_metres, m) case (
+            final int i,
+            final double t,
+          ))
+            inkOf(t < 0.5 ? i : i + 1),
+      ];
+    }
+    _inks = (from, inks);
+    return inks;
   }
+
+  static Color _paceColor(AppPalette palette, MiniSectorTone tone) =>
+      switch (tone) {
+        MiniSectorTone.faster => palette.success,
+        MiniSectorTone.slower => palette.danger,
+        MiniSectorTone.best => palette.best,
+        MiniSectorTone.neutral => palette.inkFaint,
+      };
 
   /// When the car was [atM] metres into the lap.
   double _secondsAt(double atM) {
@@ -414,7 +496,8 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   void _seek(double seconds, {bool stop = false}) {
     final AnimationController? controller = _controller;
     if (controller == null) return;
-    final bool wasPlaying = controller.isAnimating;
+    final bool wasPlaying = _playing;
+    _afterGlide = null;
     controller.value = (seconds * 1e6 / _realTime.inMicroseconds).clamp(
       0.0,
       1.0,
@@ -423,7 +506,6 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     setState(() {});
   }
 
-  /// Goes to just before [turn], and back to following the car.
   /// Goes to the turn the screen was opened at, once it is known where that
   /// is. Perseus may not have found the turn in this lap, so then the driving
   /// line says where it begins.
@@ -446,6 +528,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     }
   }
 
+  /// Goes to just before [turn], and back to following the car.
   void _goTo(LapTurn turn) {
     if (!ref.read(playbackViewProvider).following) {
       ref.read(playbackViewProvider.notifier).setFollowing(following: true);
@@ -456,13 +539,44 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   /// Puts the car just before [turn], and inside its stretch of the lap.
-  void _seekTurn(LapTurn turn) =>
-      _seek(_secondsAt(math.max(turn.startM + 1, turn.apexM - _turnLeadM)));
+  void _seekTurn(LapTurn turn) => _seek(_leadIn(turn));
 
-  /// Shows [turn] close up on the Graphs tab.
-  void _openTurn(LapTurn turn) {
-    setState(() => _closeUp = true);
-    _seekTurn(turn);
+  double _leadIn(LapTurn turn) =>
+      _secondsAt(math.max(turn.startM + 1, turn.apexM - _turnLeadM));
+
+  /// Zooms the Graphs tab in on the car, or back out to the whole lap.
+  void _zoomIn(bool close) {
+    unawaited(close ? _zoom.forward() : _zoom.reverse());
+    setState(() {});
+  }
+
+  /// Zooms in and runs the car along to [turn], so that the graphs arrive
+  /// there rather than cut to it.
+  void _glideTo(LapTurn turn) {
+    final AnimationController? controller = _controller;
+    if (controller == null) return;
+    _zoomIn(true);
+    if (MediaQuery.disableAnimationsOf(context)) return _seekTurn(turn);
+    final bool resumes = _playing;
+    final double to = (_leadIn(turn) * 1e6 / _realTime.inMicroseconds).clamp(
+      0.0,
+      1.0,
+    );
+    setState(() => _afterGlide = resumes);
+    controller
+        .animateTo(to, duration: _zoom.duration, curve: Curves.easeInOutCubic)
+        .then((_) {
+          if (!mounted || controller != _controller || _afterGlide == null) {
+            return;
+          }
+          final bool play = _afterGlide!;
+          setState(() {
+            _afterGlide = null;
+            // Arriving counts as finishing, which this undoes.
+            controller.value = to;
+            if (play) _play();
+          });
+        });
   }
 
   Future<void> _pickGhost() async {
@@ -499,7 +613,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     final Duration ghostTime = Duration(milliseconds: ghost?.durationMs ?? 0);
     final Duration total = ghostTime > _lapTime ? ghostTime : _lapTime;
     if (total == _realTime) return;
-    final bool wasPlaying = controller.isAnimating;
+    final bool wasPlaying = _playing;
     final double at = controller.value * _realTime.inMicroseconds;
     setState(() {
       _realTime = total;
@@ -512,6 +626,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   void _togglePlayback() {
     final AnimationController? controller = _controller;
     if (controller == null) return;
+    if (_afterGlide case final bool resumes) {
+      setState(() => _afterGlide = !resumes);
+      return;
+    }
     if (controller.isCompleted) {
       controller.value = 0;
       _play();
@@ -727,9 +845,15 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
         )
         .firstOrNull;
     final LapShape? shape = _shape;
-    final List<LapTone> tones = shape == null
-        ? const <LapTone>[]
-        : _tonesOf(shape, ghost);
+    final List<LapInk> inks = shape == null
+        ? const <LapInk>[]
+        : _inksOf(
+            shape,
+            palette: context.palette,
+            ghost: ghost,
+            channelId: mapChannelId,
+            pace: analysis?.tones,
+          );
     final List<LaneTurn> laneTurns = <LaneTurn>[
       for (final LapTurn turn in turns)
         (
@@ -738,27 +862,23 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           toS: _secondsAt(turn.apexM + _turnBandM),
         ),
     ];
-    final List<TurnCost> costs = <TurnCost>[
-      for (final LapTurn turn in turns)
+    final PlaybackChannel? mapChannel = ghost != null
+        ? null
+        : _available
+              .where((PlaybackChannel c) => c.id == mapChannelId)
+              .firstOrNull;
+    final ChannelRamp? ramp = switch ((mapChannel, _rangeOf(mapChannelId))) {
+      (final PlaybackChannel channel, (final double low, final double high)) =>
         (
-          number: turn.number,
-          ms: ghost == null
-              ? null
-              : turnCostMs(
-                  turn.number,
-                  line: drivingLine,
-                  lap: trace,
-                  other: otherTrace,
-                ),
+          name: channel.name,
+          low: playbackReading(channel, low, units),
+          high:
+              '${playbackReading(channel, high, units)} '
+                      '${channel.unitFor(units)}'
+                  .trimRight(),
         ),
-    ];
-    final Widget toneKey = LapToneKey(
-      tones: ghost != null
-          ? const <LapTone>[LapTone.lost, LapTone.gained]
-          : _phases != null
-          ? const <LapTone>[LapTone.braking, LapTone.accelerating]
-          : const <LapTone>[],
-    );
+      _ => null,
+    };
     LapTurn numbered(int number) =>
         turns.firstWhere((LapTurn t) => t.number == number);
 
@@ -777,7 +897,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     );
 
     return AnimatedBuilder(
-      animation: controller,
+      animation: Listenable.merge(<Listenable>[controller, _zoom]),
       builder: (BuildContext context, Widget? _) {
         final AppPalette palette = context.palette;
         // Real time, not the controller's duration, which shrinks with speed.
@@ -825,6 +945,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
             _metres[index] + (_metres[index + 1] - _metres[index]) * fraction;
         final bool closed = lap?.isClosed ?? false;
         final LapTurn? turn = turnAt(turns, atM);
+        final double zoom = Curves.easeInOutCubic.transform(_zoom.value);
         final Widget clock = _Clock(elapsedS: liveElapsedS, gapMs: gapMs);
 
         LapLinePainter linePainter(List<Offset> points) => LapLinePainter(
@@ -835,12 +956,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
           liveElapsedS: liveElapsedS,
           closed: closed,
           widenSlower: palette.colorSafe,
-          lineColorFor: (MiniSectorTone tone) => switch (tone) {
-            MiniSectorTone.faster => palette.success,
-            MiniSectorTone.slower => palette.danger,
-            MiniSectorTone.best => palette.best,
-            MiniSectorTone.neutral => palette.inkFaint,
-          },
+          lineColorFor: (MiniSectorTone tone) => _paceColor(palette, tone),
           neutralColor: palette.inkFaint,
           carColor: view.onMap ? palette.mapLap : palette.accent,
           pointColors: lineColors,
@@ -915,9 +1031,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                                 ?.corner,
                           ),
                     units: units,
-                    presetId: preset?.id,
                     presets: presetBar,
                     graphs: selected,
+                    inks: inks,
                   ),
                   PlaybackTab.line => PlaybackLineView(
                     map: PlaybackGroundMap(
@@ -986,6 +1102,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           : strings.sessionSummaryLapNumber(_lapNumber),
                       other: ghost == null ? null : ghostName,
                       showsPhases: showsPhases,
+                      ramp: ramp,
                       onTiles: view.onMap,
                     ),
                     clock: clock,
@@ -1010,67 +1127,46 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                             onNext: () => _goTo(_beside(turns, turn, 1)),
                           ),
                   ),
-                  PlaybackTab.graphs
-                      when _closeUp && turn != null && shape != null =>
-                    TurnCloseUp(
-                      turn: turn,
-                      other: otherTurns
-                          .where((LapTurn t) => t.number == turn.number)
-                          .firstOrNull
-                          ?.corner,
-                      comparing: ghost != null,
-                      costs: costs,
-                      map: LapShapeView(
-                        shape: shape,
-                        tones: tones,
-                        atM: atM,
-                        stretch: (turn.startM, turn.endM),
-                        semanticLabel: strings.playbackTurnShape(turn.number),
-                      ),
-                      legend: toneKey,
-                      graph: PlaybackLanes(
-                        channels: shownChannels(
-                          PlaybackChannel.defaultSelection,
-                          _available,
-                        ),
-                        values: _values,
-                        elapsedS: _relativeElapsedS,
-                        gapS: _gapS,
-                        progress: liveElapsedS / lapSeconds,
-                        index: index,
-                        fraction: fraction,
-                        comparison: comparison,
-                        maxPlotHeight: 260,
-                        guide: LaneGuide(
-                          turns: const <LaneTurn>[],
-                          stretchS: (
-                            _secondsAt(turn.startM),
-                            _secondsAt(turn.endM),
-                          ),
-                        ),
-                        onScrub: (double value) =>
-                            _seek(value * lapSeconds, stop: true),
-                      ),
-                      onTurn: (int number) => _seekTurn(numbered(number)),
-                      onPrevious: () => _seekTurn(_beside(turns, turn, -1)),
-                      onNext: () => _seekTurn(_beside(turns, turn, 1)),
-                      onWhole: () => setState(() => _closeUp = false),
-                    ),
                   PlaybackTab.graphs => PlaybackGraphsView(
                     map: shape == null
                         ? null
                         : LapShapeView(
                             shape: shape,
-                            tones: tones,
+                            inks: inks,
                             atM: atM,
+                            zoom: zoom,
+                            closeM: (_metres.last * _closeShare).clamp(
+                              _leastCloseM,
+                              _mostCloseM,
+                            ),
                             turns: turns,
-                            onTurn: _openTurn,
+                            onTurn: _glideTo,
                             semanticLabel: strings.playbackLapShape,
                           ),
-                    legend: toneKey,
-                    turn: turn?.number,
-                    // The car is already in it, so it stays where it is.
-                    onTurn: () => setState(() => _closeUp = true),
+                    legend: ghost != null
+                        ? const LapToneKey(
+                            tones: <LapTone>[LapTone.lost, LapTone.gained],
+                          )
+                        : PlaybackLegend(
+                            lap: null,
+                            other: null,
+                            showsPhases: showsPhases,
+                            ramp: ramp,
+                            onTiles: false,
+                          ),
+                    place: turn == null
+                        ? null
+                        : strings.turnNumber(turn.number),
+                    costMs: ghost == null || turn == null
+                        ? null
+                        : turnCostMs(
+                            turn.number,
+                            line: drivingLine,
+                            lap: trace,
+                            other: otherTrace,
+                          ),
+                    following: _zoom.isForwardOrCompleted,
+                    onFollowing: _zoomIn,
                     presets: presetBar,
                     laneCount: selected.length + (ghost == null ? 0 : 1),
                     splits:
@@ -1095,10 +1191,13 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                       // Three fill a tall phone, and one does not fill it
                       // alone.
                       maxPlotHeight: 180,
+                      windowS: zoom == 0
+                          ? null
+                          : _windowS(_relativeElapsedS.last, zoom),
                       gapMs: ghost == null ? null : gapMs,
                       guide: LaneGuide(
                         turns: laneTurns,
-                        onTurn: (int number) => _openTurn(numbered(number)),
+                        onTurn: (int number) => _glideTo(numbered(number)),
                       ),
                       onScrub: (double value) =>
                           _seek(value.clamp(0.0, 1.0) * lapSeconds, stop: true),
@@ -1121,12 +1220,12 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     ),
                     RlIconButton(
                       icon: Icon(
-                        controller.isAnimating
+                        _playing
                             ? Icons.pause_rounded
                             : Icons.play_arrow_rounded,
                         color: palette.ink,
                       ),
-                      semanticLabel: controller.isAnimating
+                      semanticLabel: _playing
                           ? strings.lapPlaybackPause
                           : strings.lapPlaybackPlay,
                       onPressed: _togglePlayback,
@@ -1141,7 +1240,10 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     Expanded(
                       child: RlScrubber(
                         progress: controller.value,
-                        onScrubStart: controller.stop,
+                        onScrubStart: () {
+                          _afterGlide = null;
+                          controller.stop();
+                        },
                         onScrub: (double value) =>
                             setState(() => controller.value = value),
                         onScrubEnd: () {
@@ -1194,6 +1296,18 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
     ];
   }
 
+  /// A channel's lowest and highest readings on this lap.
+  (double, double)? _rangeOf(String? channelId) {
+    double min = double.infinity;
+    double max = double.negativeInfinity;
+    for (final double? v in _values[channelId] ?? const <double?>[]) {
+      if (v == null || v.isNaN || v.isInfinite) continue;
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    return min == double.infinity ? null : (min, max);
+  }
+
   /// One colour per point when a channel paints the map line.
   ///
   /// Scaled to the channel's own range across this lap rather than to any
@@ -1202,16 +1316,9 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   /// driver typed in themselves.
   List<Color>? _mapLineColors(AppPalette palette, String? channelId) {
     final List<double?>? values = _values[channelId];
-    if (values == null) return null;
-    double min = double.infinity;
-    double max = double.negativeInfinity;
-    for (final double? v in values) {
-      if (v == null || v.isNaN || v.isInfinite) continue;
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
-    if (min == double.infinity) return null;
-
+    final (double, double)? range = _rangeOf(channelId);
+    if (values == null || range == null) return null;
+    final (double min, double max) = range;
     final double span = max - min;
     return <Color>[
       for (final double? v in values)

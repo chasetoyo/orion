@@ -12,15 +12,12 @@ typedef LaneTurn = ({int number, double fromS, double toS});
 /// What a lap's lanes are read against: its turns, and a scale up the side.
 @immutable
 class LaneGuide {
-  const LaneGuide({required this.turns, this.onTurn, this.stretchS});
+  const LaneGuide({required this.turns, this.onTurn});
 
   final List<LaneTurn> turns;
 
   /// Called with the number of the turn tapped in the strip over the lanes.
   final ValueChanged<int>? onTurn;
-
-  /// Shows only these seconds of the lap, from and to.
-  final (double, double)? stretchS;
 
   /// Beside the plots: the scale on the left, the page's edge on the right.
   static const double left = 48;
@@ -59,13 +56,17 @@ class LaneTurnStrip extends StatelessWidget {
         double x(double atS) =>
             LaneGuide.left + (atS - startS) / (endS - startS) * width;
         double middle(LaneTurn turn) => x((turn.fromS + turn.toS) / 2);
+        final List<LaneTurn> shown = <LaneTurn>[
+          for (final LaneTurn turn in guide.turns)
+            if (turn.toS > startS && turn.fromS < endS) turn,
+        ];
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapUp: guide.onTurn == null
+          onTapUp: guide.onTurn == null || shown.isEmpty
               ? null
               : (TapUpDetails d) {
-                  LaneTurn nearest = guide.turns.first;
-                  for (final LaneTurn turn in guide.turns) {
+                  LaneTurn nearest = shown.first;
+                  for (final LaneTurn turn in shown) {
                     if ((middle(turn) - d.localPosition.dx).abs() <
                         (middle(nearest) - d.localPosition.dx).abs()) {
                       nearest = turn;
@@ -77,6 +78,8 @@ class LaneTurnStrip extends StatelessWidget {
             height: heightFor(scaler),
             child: CustomPaint(
               painter: _StripPainter(
+                // Placed for the whole lap, on screen or not, so that none
+                // comes or goes for want of room while the lanes run past.
                 labels: turnLabelsAlong(
                   <(int, double)>[
                     for (final LaneTurn turn in guide.turns)
@@ -136,7 +139,9 @@ class _StripPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
     for (final (String label, double at) in labels) {
+      if (at < LaneGuide.left - AppSpacing.md || at > size.width) continue;
       final TextPainter text = TextPainter(
         text: TextSpan(text: label, style: style),
         textDirection: TextDirection.ltr,
@@ -144,10 +149,7 @@ class _StripPainter extends CustomPainter {
       )..layout();
       text.paint(
         canvas,
-        Offset(
-          (at - text.width / 2).clamp(0, math.max(0, size.width - text.width)),
-          size.height - text.height,
-        ),
+        Offset(at - text.width / 2, size.height - text.height),
       );
       text.dispose();
     }
