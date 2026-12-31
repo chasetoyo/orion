@@ -14,7 +14,7 @@ dependencies:
 
   # State management / dependency injection. Every service is exposed as a
   # provider so implementations can be swapped or overridden in tests.
-  flutter_riverpod: ^2.6.1
+  flutter_riverpod: ^3.5.0
 
   # Identity. Confined to lib/services/auth/firebase — nothing else imports it.
   firebase_auth: ^7.2.0
