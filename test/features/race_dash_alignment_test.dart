@@ -171,8 +171,9 @@ void main() {
             revsBox,
           );
           final String reason = '$speed over ${comparing ? other : 'mph'}';
-          expect(a, hasLength(2), reason: reason);
-          expect(b, hasLength(2), reason: reason);
+          // The unit is a line of its own, under one figure or both.
+          expect(a, hasLength(comparing ? 3 : 2), reason: reason);
+          expect(b, hasLength(comparing ? 3 : 2), reason: reason);
           for (final (Rect box, List<({double left, double foot})> lines)
               in <(Rect, List<({double left, double foot})>)>[
                 (speedBox, a),
