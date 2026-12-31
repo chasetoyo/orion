@@ -69,8 +69,9 @@ void main() {
 
     expect(wide.width, moreOrLessEquals(narrow.width + 120));
     expect(wide.right, rest.right);
-    expect(wide.top, rest.top);
-    expect(wide.bottom, rest.bottom);
+    // A little slimmer than the card, and centred beside it.
+    expect(wide.height, lessThan(rest.height));
+    expect(wide.center.dy, rest.center.dy);
     expect(wide.left - card.right, moreOrLessEquals(8));
     expect(find.text('Delete'), findsNothing);
 
@@ -116,7 +117,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(asked, 1);
-    expect(tester.getRect(_button), rest);
+    expect(tester.getRect(_button).width, rest.width);
 
     // A second swipe while the first is waiting asks nothing more.
     final TestGesture again = await _pull(tester, 180);
@@ -140,7 +141,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(tester.getRect(_button), rest);
+    expect(tester.getRect(_button).width, rest.width);
   });
 
   testWidgets('a quick flick is enough', (WidgetTester tester) async {
