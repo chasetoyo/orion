@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// A turn on a graph's time axis: the slow part of it, in seconds.
-typedef LaneTurn = ({int number, double fromS, double toS});
+/// A turn on a graph's time axis, at its slowest point, in seconds.
+typedef LaneTurn = ({int number, double atS});
 
 /// What a lap's lanes are read against: its turns, and a scale up the side.
 @immutable
@@ -35,7 +35,7 @@ class LaneGuide {
   static const double right = AppSpacing.gutter;
 }
 
-/// The turns' numbers over the lanes, each above its own band.
+/// The turns' numbers over the lanes, each above its own line.
 class LaneTurnStrip extends StatelessWidget {
   const LaneTurnStrip({
     required this.guide,
@@ -56,7 +56,7 @@ class LaneTurnStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextStyle style = context.typography.labelSmall!.copyWith(
-      color: context.palette.ink,
+      color: context.palette.inkMuted,
       fontWeight: FontWeight.w600,
       fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
     );
@@ -66,10 +66,10 @@ class LaneTurnStrip extends StatelessWidget {
         final double width = box.maxWidth - LaneGuide.left - LaneGuide.right;
         double x(double atS) =>
             LaneGuide.left + (atS - startS) / (endS - startS) * width;
-        double middle(LaneTurn turn) => x((turn.fromS + turn.toS) / 2);
+        double middle(LaneTurn turn) => x(turn.atS);
         final List<LaneTurn> shown = <LaneTurn>[
           for (final LaneTurn turn in guide.turns)
-            if (turn.toS > startS && turn.fromS < endS) turn,
+            if (turn.atS >= startS && turn.atS <= endS) turn,
         ];
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -194,7 +194,7 @@ List<double> laneTicks(double low, double high, {required int most}) {
   }
 }
 
-/// A lane's turns as bands, and its scale: ruled lines with a value on each.
+/// A lane's turns as faint uprights, and its scale: ruled lines with a value on each.
 class LaneBackdropPainter extends CustomPainter {
   const LaneBackdropPainter({
     required this.turns,
@@ -203,7 +203,6 @@ class LaneBackdropPainter extends CustomPainter {
     required this.low,
     required this.high,
     required this.signed,
-    required this.band,
     required this.rule,
     required this.zero,
     required this.style,
@@ -227,7 +226,6 @@ class LaneBackdropPainter extends CustomPainter {
       low: low,
       high: high,
       signed: signed,
-      band: palette.quietFill,
       rule: palette.hairline,
       zero: palette.inkFaint,
       style: context.typography.labelSmall!.copyWith(
@@ -249,7 +247,6 @@ class LaneBackdropPainter extends CustomPainter {
 
   /// Gives values over zero a plus, as a gap needs.
   final bool signed;
-  final Color band;
   final Color rule;
   final Color zero;
   final TextStyle style;
@@ -260,19 +257,15 @@ class LaneBackdropPainter extends CustomPainter {
     final double right = size.width - LaneGuide.right;
     final double width = right - LaneGuide.left;
     double x(double atS) =>
-        (LaneGuide.left + (atS - startS) / (endS - startS) * width).clamp(
-          LaneGuide.left,
-          right,
-        );
+        LaneGuide.left + (atS - startS) / (endS - startS) * width;
+    // No more than a hairline: the graph is what is being read.
+    final Paint upright = Paint()
+      ..color = rule
+      ..strokeWidth = 1;
     for (final LaneTurn turn in turns) {
-      if (turn.toS <= startS || turn.fromS >= endS) continue;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTRB(x(turn.fromS), 0, x(turn.toS), size.height),
-          const Radius.circular(AppRadii.xs),
-        ),
-        Paint()..color = band,
-      );
+      if (turn.atS < startS || turn.atS > endS) continue;
+      final double at = x(turn.atS);
+      canvas.drawLine(Offset(at, 0), Offset(at, size.height), upright);
     }
 
     final List<double> ticks = laneTicks(
@@ -331,7 +324,7 @@ class LaneBackdropPainter extends CustomPainter {
       old.endS != endS ||
       old.low != low ||
       old.high != high ||
-      old.band != band ||
+      old.rule != rule ||
       old.style != style ||
       old.textScaler != textScaler;
 }

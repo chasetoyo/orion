@@ -923,9 +923,6 @@ class AppStringsEn extends AppStrings {
   String get playbackMapToggle => 'Show the map';
 
   @override
-  String get scrollForMore => 'Scroll for more';
-
-  @override
   String compareLapOn(String lap, String date) {
     return '$lap, $date';
   }

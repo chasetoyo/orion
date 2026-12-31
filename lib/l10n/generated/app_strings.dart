@@ -1729,12 +1729,6 @@ abstract class AppStrings {
   /// **'Show the map'**
   String get playbackMapToggle;
 
-  /// No description provided for @scrollForMore.
-  ///
-  /// In en, this message translates to:
-  /// **'Scroll for more'**
-  String get scrollForMore;
-
   /// No description provided for @compareLapOn.
   ///
   /// In en, this message translates to:
