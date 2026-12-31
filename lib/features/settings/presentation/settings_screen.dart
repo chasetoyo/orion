@@ -12,6 +12,7 @@ import '../../../widgets/rl_scaffold.dart';
 import 'about_settings_screen.dart';
 import 'account_settings_screen.dart';
 import 'appearance_settings_screen.dart';
+import 'report_problem_screen.dart';
 
 /// Settings: an index of what can be configured, one page per group.
 ///
@@ -42,6 +43,12 @@ class SettingsScreen extends ConsumerWidget {
         glyph: RlGlyphs.key,
         subtitle: strings.settingsAccountSubtitle,
         onTap: () => navigator.push(AccountSettingsScreen.route()),
+      ),
+      RlNavCard(
+        title: strings.reportProblemTitle,
+        icon: Icons.flag_outlined,
+        subtitle: strings.reportProblemSubtitle,
+        onTap: () => navigator.push(ReportProblemScreen.route()),
       ),
       RlNavCard(
         title: strings.settingsAbout,

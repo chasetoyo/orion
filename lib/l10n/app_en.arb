@@ -1255,6 +1255,15 @@
   "settingsAccountSubtitle": "Email, password and sign-out",
   "settingsAboutSubtitle": "Version and legal",
 
+  "reportProblemTitle": "Report a problem",
+  "reportProblemSubtitle": "Tell us what went wrong",
+  "reportProblemNoteLabel": "What went wrong?",
+  "reportProblemNoteHint": "What you were doing, and what happened",
+  "reportProblemNoteRequired": "Tell us what went wrong first.",
+  "reportProblemLogDetail": "Your note goes to us with the app’s log. That holds what the app did recently, data from your car, which can include its VIN, and the places where you crossed a timing line.",
+  "reportProblemSend": "Send report",
+  "reportProblemSent": "Thanks. We have your report.",
+
   "settingsUnitsImperialName": "Imperial",
   "settingsUnitsImperialDetail": "mph, ft, lb",
   "settingsUnitsMetricName": "Metric",

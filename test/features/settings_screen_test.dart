@@ -62,13 +62,18 @@ Widget _host() {
 }
 
 void main() {
-  testWidgets('lists the three groups and nothing configurable', (
+  testWidgets('lists the groups and nothing configurable', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
 
-    for (final String label in <String>['Appearance', 'Account', 'About']) {
+    for (final String label in <String>[
+      'Appearance',
+      'Account',
+      'Report a problem',
+      'About',
+    ]) {
       expect(find.text(label), findsOneWidget);
     }
 
