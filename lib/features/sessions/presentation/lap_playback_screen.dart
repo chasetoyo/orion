@@ -1434,6 +1434,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                         _first!.elapsedS.last,
                         zoom,
                       ),
+                      zoom: zoom,
                       gapMs: ghost == null ? null : gapMs,
                       guide: guide,
                       ranges:

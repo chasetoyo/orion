@@ -292,11 +292,12 @@ void main() {
     });
   });
 
-  test('laneWindow keeps the playhead in the middle, past both ends', () {
-    expect(laneWindow(300, 60), (270, 330));
-    expect(laneWindow(0, 60), (-30, 30));
-    expect(laneWindow(600, 60), (570, 630));
-    expect(laneWindow(600, 600), (300, 900));
+  test('laneWindow holds all of it still, and runs close in', () {
+    expect(laneWindow(600, 10, 600, zoom: 0), (0, 600));
+    expect(laneWindow(600, 590, 600, zoom: 0), (0, 600));
+    expect(laneWindow(600, 300, 60, zoom: 1), (270, 330));
+    expect(laneWindow(600, 0, 60, zoom: 1), (-30, 30));
+    expect(laneWindow(600, 600, 60, zoom: 1), (570, 630));
   });
 
   group('DriveReplayScreen', () {
@@ -512,51 +513,51 @@ void main() {
       );
     });
 
-    testWidgets('the graphs run under a playhead that stays put', (
-      WidgetTester tester,
-    ) async {
-      await open(tester, tab: PlaybackTab.graphs);
-      await pause(tester);
-      PlaybackLanes lanes() =>
-          tester.widget<PlaybackLanes>(find.byType(PlaybackLanes));
-      final Rect box = tester.getRect(find.byType(PlaybackLanes));
-      final double width = box.width - LaneGuide.left - LaneGuide.right;
-      final Offset middle = Offset(
-        box.left + LaneGuide.left + width / 2,
-        box.bottom - 24,
-      );
-      Future<void> swipe(double by) async {
-        // The first of a drag goes on telling it from a tap.
-        await tester.dragFrom(
-          middle,
-          Offset(by + kDragSlopDefault * by.sign, 0),
+    testWidgets(
+      'a swipe pans the graphs close in, and moves the playhead over all',
+      (WidgetTester tester) async {
+        await open(tester, tab: PlaybackTab.graphs);
+        await pause(tester);
+        PlaybackLanes lanes() =>
+            tester.widget<PlaybackLanes>(find.byType(PlaybackLanes));
+        final Rect box = tester.getRect(find.byType(PlaybackLanes));
+        final double width = box.width - LaneGuide.left - LaneGuide.right;
+        final Offset middle = Offset(
+          box.left + LaneGuide.left + width / 2,
+          box.bottom - 24,
         );
+        Future<void> swipe(double by) async {
+          // The first of a drag goes on telling it from a tap.
+          await tester.dragFrom(
+            middle,
+            Offset(by + kDragSlopDefault * by.sign, 0),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        expect(lanes().windowS, closeTo(60, 0.001));
+        final double start = seconds(tester);
+        // The line follows the finger, so pulling it left moves time on.
+        await swipe(-width / 2);
+        expect(seconds(tester), closeTo(start + 30, 0.5));
+        await swipe(width / 4);
+        expect(seconds(tester), closeTo(start + 15, 0.5));
+        await swipe(width);
+        expect(seconds(tester), 0);
+
+        // All of it is on screen, so the playhead is what follows the finger.
+        await tester.tap(find.byType(PlaybackFollowToggle));
         await tester.pumpAndSettle();
-      }
-
-      expect(lanes().windowS, closeTo(60, 0.001));
-      final double start = seconds(tester);
-      await tester.tapAt(middle + const Offset(80, 0));
-      await tester.pumpAndSettle();
-      expect(seconds(tester), start);
-
-      // The line follows the finger, so pulling it left moves time on.
-      await swipe(-width / 2);
-      expect(seconds(tester), closeTo(start + 30, 0.5));
-      await swipe(width / 4);
-      expect(seconds(tester), closeTo(start + 15, 0.5));
-      await swipe(width);
-      expect(seconds(tester), 0);
-
-      // The whole drive moves the same way.
-      await tester.tap(find.byType(PlaybackFollowToggle));
-      await tester.pumpAndSettle();
-      expect(lanes().windowS, closeTo(600, 0.001));
-      await swipe(-width / 2);
-      expect(seconds(tester), closeTo(300, 5));
-      await swipe(-width);
-      expect(seconds(tester), 600);
-    });
+        expect(lanes().windowS, closeTo(600, 0.001));
+        await swipe(width / 2);
+        expect(seconds(tester), closeTo(300, 5));
+        await swipe(-width / 4);
+        expect(seconds(tester), closeTo(150, 5));
+        await tester.tapAt(middle);
+        await tester.pumpAndSettle();
+        expect(seconds(tester), closeTo(300, 1));
+      },
+    );
 
     testWidgets('the map over the graphs leaves drags to the page', (
       WidgetTester tester,

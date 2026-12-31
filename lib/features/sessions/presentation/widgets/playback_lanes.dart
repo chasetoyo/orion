@@ -37,11 +37,26 @@ String playbackReading(
     .displayValue(value, units)
     .toStringAsFixed(playbackDecimals(channel));
 
-/// The stretch of a recording a graph shows, in seconds: [spanS] with [nowS]
-/// in the middle, from one end to the other. Past an end there is nothing to
-/// draw, which is what keeps the playhead still while the line runs under it.
-(double, double) laneWindow(double nowS, double spanS) =>
-    (nowS - spanS / 2, nowS + spanS / 2);
+/// The stretch of a [totalS] long recording a graph shows, in seconds: [spanS]
+/// around [nowS].
+///
+/// At a [zoom] of 0 it is held inside both ends and the playhead crosses it. At
+/// 1 the playhead is always in the middle, with nothing to draw past an end:
+/// were the graph to stop there, a swipe would pull the line one way and send
+/// the playhead the other.
+(double, double) laneWindow(
+  double totalS,
+  double nowS,
+  double spanS, {
+  required double zoom,
+}) {
+  final double past = spanS / 2 * zoom;
+  final double start = (nowS - spanS / 2).clamp(
+    -past,
+    math.max(-past, totalS - spanS + past),
+  );
+  return (start, start + spanS);
+}
 
 /// A lap driven straight before or after the one in the lanes, to carry their
 /// lines over the start line.
@@ -85,6 +100,7 @@ class PlaybackLanes extends ConsumerStatefulWidget {
     required this.fraction,
     required this.onScrub,
     required this.windowS,
+    required this.zoom,
     this.comparison,
     this.maxPlotHeight = 44,
     this.gapMs,
@@ -132,6 +148,10 @@ class PlaybackLanes extends ConsumerStatefulWidget {
   /// How many seconds fit across the lanes, around the playhead.
   final double windowS;
 
+  /// From 0, all of the recording and holding still, to 1, close in and running
+  /// under the playhead. See [laneWindow].
+  final double zoom;
+
   /// In the driver's order, each with an entry in [values] but the gap, which
   /// is only among them with a [comparison].
   final List<PlaybackChannel> channels;
@@ -148,7 +168,7 @@ class PlaybackLanes extends ConsumerStatefulWidget {
 }
 
 class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
-  /// The playhead as a pan has moved it, held at both ends so that turning
+  /// The playhead as a swipe has moved it, held at both ends so that turning
   /// back answers at once.
   double _panned = 0;
 
@@ -167,8 +187,10 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
     final double totalS = elapsedS.last <= 0 ? 1 : elapsedS.last;
     final LaneGuide? guide = widget.guide;
     final (double startS, double endS) = laneWindow(
+      totalS,
       progress * totalS,
       widget.windowS,
+      zoom: widget.zoom,
     );
     final List<_Beside> beside = <_Beside>[
       if (startS < 0)
@@ -207,12 +229,18 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
         final double plotHeight = (_LaneBody.minPlotHeight + spare / laneCount)
             .clamp(_LaneBody.minPlotHeight, widget.maxPlotHeight);
         final bool overflows = spare < 0;
-        // The playhead holds still, so a drag pulls the line along under it.
-        void pan(double dx) {
-          _panned = (_panned - dx / width * shownS / totalS).clamp(0, 1);
+        // A swipe moves one thing. Close in that is the graph, with the
+        // playhead still; with all of it on screen, the playhead.
+        void swipe(double dx) {
+          final double by = dx / width * shownS / totalS;
+          _panned = (widget.zoom == 0 ? _panned + by : _panned - by).clamp(
+            0,
+            1,
+          );
           onScrub(_panned);
         }
 
+        final double playheadAt = (progress * totalS - startS) / shownS;
         final (int, double)? otherAt = comparison == null
             ? null
             : LapAnalysis.bracketFor(comparison.atS, progress * totalS);
@@ -231,14 +259,21 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                 endS: endS,
                 plotHeight: plotHeight,
                 guide: guide,
+                playheadAt: playheadAt,
               );
         // Over all of it, words and turn numbers too, so that no swipe is
         // missed for having started between two lines. Only sideways: holding
         // a lane still lifts it.
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onTapUp: (TapUpDetails d) => onScrub(
+            (startS +
+                    ((d.localPosition.dx - left) / width).clamp(0, 1) *
+                        shownS) /
+                totalS,
+          ),
           onHorizontalDragStart: (_) => _panned = progress,
-          onHorizontalDragUpdate: (DragUpdateDetails d) => pan(d.delta.dx),
+          onHorizontalDragUpdate: (DragUpdateDetails d) => swipe(d.delta.dx),
           child: Stack(
             children: <Widget>[
               Column(
@@ -286,6 +321,7 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                               units: units,
                               plotHeight: plotHeight,
                               guide: guide,
+                              playheadAt: playheadAt,
                               now: laneValueAt(
                                 values[channels[i].id]!,
                                 index,
@@ -318,7 +354,7 @@ class _PlaybackLanesState extends ConsumerState<PlaybackLanes> {
                 Positioned(
                   top: 0,
                   bottom: 0,
-                  left: (width - 1) / 2,
+                  left: (width - 1) * playheadAt,
                   child: IgnorePointer(
                     child: Container(width: 1, color: palette.accent),
                   ),
@@ -357,6 +393,7 @@ class _Lane extends StatelessWidget {
     required this.startS,
     required this.endS,
     required this.guide,
+    required this.playheadAt,
     required this.beside,
     required this.range,
     this.comparison,
@@ -368,6 +405,9 @@ class _Lane extends StatelessWidget {
   final (double, double)? range;
 
   final LaneGuide? guide;
+
+  /// How far across the plot, 0 to 1.
+  final double playheadAt;
 
   final LapComparison? comparison;
 
@@ -450,6 +490,7 @@ class _Lane extends StatelessWidget {
           playhead: guide == null
               ? null
               : LanePlayheadPainter(
+                  share: playheadAt,
                   ink: palette.ink,
                   ring: palette.canvas,
                   dots: <LaneDot>[
@@ -503,6 +544,7 @@ class _GapLane extends StatelessWidget {
     required this.endS,
     required this.plotHeight,
     required this.guide,
+    required this.playheadAt,
     super.key,
   });
 
@@ -515,6 +557,9 @@ class _GapLane extends StatelessWidget {
   final double endS;
   final double plotHeight;
   final LaneGuide? guide;
+
+  /// How far across the plot, 0 to 1.
+  final double playheadAt;
 
   @override
   Widget build(BuildContext context) {
@@ -565,6 +610,7 @@ class _GapLane extends StatelessWidget {
           playhead: guide == null
               ? null
               : LanePlayheadPainter(
+                  share: playheadAt,
                   ink: palette.ink,
                   ring: palette.canvas,
                   dots: const <LaneDot>[],

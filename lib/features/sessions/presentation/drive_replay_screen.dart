@@ -432,6 +432,7 @@ class _ReplayState extends ConsumerState<_Replay>
       fraction: fraction,
       maxPlotHeight: 180,
       windowS: windowS,
+      zoom: zoom,
       guide: const LaneGuide(turns: <LaneTurn>[]),
       ranges: ranges,
       onScrub: _scrubGraphs,

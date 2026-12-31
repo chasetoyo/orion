@@ -251,7 +251,12 @@ void main() {
         );
         final double totalS = lanes.elapsedS.last;
         final double nowS = lanes.progress * totalS;
-        final (double startS, double endS) = laneWindow(nowS, lanes.windowS);
+        final (double startS, double endS) = laneWindow(
+          totalS,
+          nowS,
+          lanes.windowS,
+          zoom: lanes.zoom,
+        );
         double speedAt(double s) {
           final (PlaybackLap? lap, double fromS) = s < 0
               ? (lanes.before?.lap, -(lanes.before?.lap.elapsedS.last ?? 0))
