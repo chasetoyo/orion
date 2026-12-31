@@ -126,10 +126,8 @@ abstract interface class BluetoothService {
   /// without it: this is engine data riding along with a lap timer, and a
   /// missing adapter must never be what stops a session.
   ///
-  /// **Ending it does not disconnect the adapter.** Only the OBD conversation
-  /// is torn down; the link goes back to being the standby one [connect]
-  /// opened, so the card still reads connected once the chequered flag is
-  /// out.
+  /// **Ending it does not disconnect the adapter**, or undo its setup. The next
+  /// caller starts reading at once, and callers that overlap take turns.
   ///
   /// Errors with a [BluetoothFailure] if the adapter cannot be found.
   Stream<ObdSnapshot> obdReadings(String hardwareId, List<ObdChannel> channels);
