@@ -142,6 +142,29 @@ void main() {
     expect(colorOf(tester, '30.00'), palette.best);
   });
 
+  testWidgets('segments that ran together share a figure and hold no best', (
+    WidgetTester tester,
+  ) async {
+    await seed('clean');
+    final Map<String, Object?> segments = segmentsJson();
+    // Lap 7 lost the GPS at the first boundary. Its 58.91 s through both is
+    // quicker than lap 3's 59.00 s.
+    (segments['segments']! as List<Object?>).removeWhere(
+      (Object? s) => switch (s) {
+        {'lap_number': 7, 'segment_index': 0 || 1} => true,
+        _ => false,
+      },
+    );
+    await open(tester, segments: segments);
+
+    final AppPalette palette = tester.element(find.text('S1')).palette;
+    expect(find.text('S1–S2'), findsNWidgets(2));
+    expect(find.text('−0.09'), findsNWidgets(2));
+    expect(colorOf(tester, '30.00'), palette.best);
+    expect(colorOf(tester, '29.00'), palette.best);
+    expect(find.text('—'), findsNothing);
+  });
+
   testWidgets('a track with no segments keeps its lap times', (
     WidgetTester tester,
   ) async {

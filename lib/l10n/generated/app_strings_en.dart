@@ -2567,6 +2567,11 @@ class AppStringsEn extends AppStrings {
   }
 
   @override
+  String lapsSplitsSpan(int first, int last) {
+    return 'S$first–S$last';
+  }
+
+  @override
   String get lapPlay => 'Play lap';
 
   @override
@@ -2605,6 +2610,26 @@ class AppStringsEn extends AppStrings {
   @override
   String timeLostSectorMissing(String best, int number) {
     return 'Not timed, best is $best on lap $number';
+  }
+
+  @override
+  String timeLostSectorPair(int first, int last) {
+    return 'Sectors $first and $last together';
+  }
+
+  @override
+  String timeLostSectorRun(int first, int last) {
+    return 'Sectors $first to $last together';
+  }
+
+  @override
+  String timeLostSectorsBest(String time, String best) {
+    return '$time, best times add up to $best';
+  }
+
+  @override
+  String timeLostSectorsMissing(String best) {
+    return 'Not timed, best times add up to $best';
   }
 
   @override

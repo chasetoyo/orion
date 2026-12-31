@@ -1156,6 +1156,10 @@
   },
   "lapsSplitsSegment": "S{number}",
   "@lapsSplitsSegment": {"placeholders": {"number": {"type": "int"}}},
+  "lapsSplitsSpan": "S{first}–S{last}",
+  "@lapsSplitsSpan": {
+    "placeholders": {"first": {"type": "int"}, "last": {"type": "int"}}
+  },
   "lapPlay": "Play lap",
   "timeLostTitle": "Time lost",
   "timeLostLap": "Lap {number} lost",
@@ -1180,6 +1184,20 @@
   "@timeLostSectorMissing": {
     "placeholders": {"best": {"type": "String"}, "number": {"type": "int"}}
   },
+  "timeLostSectorPair": "Sectors {first} and {last} together",
+  "@timeLostSectorPair": {
+    "placeholders": {"first": {"type": "int"}, "last": {"type": "int"}}
+  },
+  "timeLostSectorRun": "Sectors {first} to {last} together",
+  "@timeLostSectorRun": {
+    "placeholders": {"first": {"type": "int"}, "last": {"type": "int"}}
+  },
+  "timeLostSectorsBest": "{time}, best times add up to {best}",
+  "@timeLostSectorsBest": {
+    "placeholders": {"time": {"type": "String"}, "best": {"type": "String"}}
+  },
+  "timeLostSectorsMissing": "Not timed, best times add up to {best}",
+  "@timeLostSectorsMissing": {"placeholders": {"best": {"type": "String"}}},
   "timeLostBest": "Best",
   "timeLostChart": "Time lost along lap {number}",
   "@timeLostChart": {"placeholders": {"number": {"type": "int"}}},
