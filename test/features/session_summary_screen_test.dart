@@ -243,7 +243,7 @@ void main() {
     expect(find.text('Avg speed'), findsOneWidget);
     expect(find.byType(DriverScoreCard), findsNothing);
     // The server's first-to-last-sample duration, not end minus start.
-    expect(find.text('29m', findRichText: true), findsOneWidget);
+    expect(find.text('29 min', findRichText: true), findsOneWidget);
     // No score row: a drive with no laps is not graded.
     expect(find.text('Control'), findsNothing);
     expect(find.text('68'), findsNothing);
@@ -252,6 +252,36 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^Replay drive')), findsOneWidget);
     expect(find.text('Not applicable to a free drive'), findsNothing);
     expect(find.textContaining('no driver score'), findsNothing);
+  });
+
+  testWidgets('a drive over an hour is timed in hours and minutes', (
+    WidgetTester tester,
+  ) async {
+    store = FakeSessionStore(<StoredSession>[
+      storedSession(
+        id: sessionId,
+        trackName: null,
+        sessionType: SessionType.freeDrive,
+      ),
+    ]);
+    await store.upsertSummary(
+      sessionId,
+      ApiSessionSummary.fromJson(<String, Object?>{
+        ...freeDriveSummaryJson(),
+        'duration_ms': const Duration(hours: 1, minutes: 5).inMilliseconds,
+      }),
+    );
+    await tester.pumpWidget(
+      host(
+        http: ScriptedHttpService(
+          const <Object?>[],
+          routes: <String, Object?>{'/analysis/trace': driveTraceJson()},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 hr 5 min', findRichText: true), findsOneWidget);
   });
 
   testWidgets('tapping the route opens the replay of the drive', (

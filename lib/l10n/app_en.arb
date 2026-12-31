@@ -550,6 +550,8 @@
   "unitGShort": "g",
   "unitRpmShort": "rpm",
   "unitSecondsShort": "s",
+  "unitMinutesShort": "min",
+  "unitHoursShort": "hr",
   "unitFeetShort": "ft",
   "unitMetresShort": "m",
   "unitMphShort": "mph",

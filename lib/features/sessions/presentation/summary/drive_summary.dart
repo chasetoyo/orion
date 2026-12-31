@@ -53,13 +53,7 @@ class DriveSummary extends ConsumerWidget {
         const OverallHeading(),
         StatTileRow(
           first: _DistanceTile(metres: summary.totalDistanceM),
-          second: StatTile(
-            label: strings.freeDriveDuration,
-            value: switch (summary.durationMs ?? _wallClockMs) {
-              final int ms => _duration(ms, strings),
-              null => null,
-            },
-          ),
+          second: _DurationTile(ms: summary.durationMs ?? _wallClockMs),
         ),
         const SizedBox(height: StatTile.gap),
         StatTileRow(
@@ -88,17 +82,30 @@ class DriveSummary extends ConsumerWidget {
     if (start == null || end == null || end.isBefore(start)) return null;
     return end.difference(start).inMilliseconds;
   }
+}
 
-  /// "1h 4m", or "29m". Seconds are noise on a drive.
-  static String _duration(int ms, AppStrings strings) {
-    final int minutes = (ms / Duration.millisecondsPerMinute).round();
-    final int hours = minutes ~/ Duration.minutesPerHour;
-    return hours == 0
-        ? strings.profileMinutes(minutes)
-        : strings.profileHoursMinutes(
-            '$hours',
-            minutes % Duration.minutesPerHour,
-          );
+/// "1 hr 4 min", or "29 min". Seconds are noise on a drive.
+class _DurationTile extends StatelessWidget {
+  const _DurationTile({required this.ms});
+
+  final int? ms;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppStrings strings = context.strings;
+    final int? ms = this.ms;
+    final int? minutes = ms == null
+        ? null
+        : (ms / Duration.millisecondsPerMinute).round();
+    final int hours = (minutes ?? 0) ~/ Duration.minutesPerHour;
+    return StatTile(
+      label: strings.freeDriveDuration,
+      leading: hours == 0
+          ? null
+          : (value: '$hours', unit: strings.unitHoursShort),
+      value: minutes?.remainder(Duration.minutesPerHour).toString(),
+      unit: strings.unitMinutesShort,
+    );
   }
 }
 
