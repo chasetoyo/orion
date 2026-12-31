@@ -117,9 +117,6 @@ class LapPlaybackScreen extends ConsumerStatefulWidget {
 /// How far before a turn's slowest point a jump to it lands.
 const double _turnLeadM = 45;
 
-/// How far either side of a turn's slowest point its band on a graph runs.
-const double _turnBandM = 40;
-
 /// How much of the lap the Graphs tab shows zoomed in: a turn, the way into it
 /// and the way out, on a long track or a short one.
 const double _closeShare = 1 / 6;
@@ -553,30 +550,40 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
   }
 
   void _showPreset(PlaybackPreset preset) {
-    ref.read(playbackChannelsControllerProvider.notifier).show(<String>[
-      for (final PlaybackChannel c in preset.resolve(_available)) c.id,
-    ], _available);
+    ref
+        .read(playbackChannelsControllerProvider.notifier)
+        .show(
+          <String>[
+            for (final PlaybackChannel c in preset.resolve(_available)) c.id,
+          ],
+          // Named even when there is no gap to plot, so that a preset takes it
+          // down rather than keeping it for the next comparison.
+          <PlaybackChannel>[..._available, PlaybackChannel.gap],
+        );
   }
 
   /// Puts the driver's own graphs up, and opens the list to change them.
-  Future<void> _pickGraphs(List<PlaybackChannel> shown) async {
+  Future<void> _pickGraphs(
+    List<PlaybackChannel> shown,
+    List<PlaybackChannel> offered,
+  ) async {
     final PlaybackChannelsController controller = ref.read(
       playbackChannelsControllerProvider.notifier,
     );
     final List<String> own = <String>[
       for (final String id in controller.custom)
-        if (_available.any((PlaybackChannel c) => c.id == id)) id,
+        if (offered.any((PlaybackChannel c) => c.id == id)) id,
     ];
     final List<String> picks = own.isEmpty
         ? <String>[for (final PlaybackChannel c in shown) c.id]
         : own;
-    await controller.show(picks, _available);
+    await controller.show(picks, offered);
     if (!mounted) return;
     await showPlaybackGraphSheet(
       context: context,
-      available: _available,
+      available: offered,
       picks: picks,
-      onChanged: (List<String> next) => controller.showCustom(next, _available),
+      onChanged: (List<String> next) => controller.showCustom(next, offered),
     );
   }
 
@@ -1035,10 +1042,14 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       for (final PlaybackPreset preset in PlaybackPreset.forLap)
         if (preset.resolve(_available).isNotEmpty) preset,
     ];
+    final List<PlaybackChannel> offered = <PlaybackChannel>[
+      ..._available,
+      if (ghost != null) PlaybackChannel.gap,
+    ];
     final List<PlaybackChannel> selected =
         !ref.watch(playbackGraphsChosenProvider) && presets.isNotEmpty
         ? presets.first.resolve(_available)
-        : shownChannels(chosen, _available);
+        : shownChannels(chosen, offered);
     final PlaybackPreset? preset = presets
         .where(
           (PlaybackPreset p) =>
@@ -1062,11 +1073,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       double fromS,
     ) => <LaneTurn>[
       for (final LapTurn turn in turns)
-        (
-          number: turn.number,
-          fromS: fromS + _secondsAt(turn.apexM - _turnBandM, lap),
-          toS: fromS + _secondsAt(turn.apexM + _turnBandM, lap),
-        ),
+        (number: turn.number, atS: fromS + _secondsAt(turn.apexM, lap)),
     ];
     final LaneGuide guide = LaneGuide(
       turns: laneTurnsOf(here, turns, 0),
@@ -1167,7 +1174,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
       presets: presets,
       selected: preset,
       onPreset: _showPreset,
-      onCustom: () => _pickGraphs(selected),
+      onCustom: () => _pickGraphs(selected, offered),
     );
 
     return AnimatedBuilder(
@@ -1332,7 +1339,11 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                           ),
                     units: units,
                     presets: presetBar,
-                    graphs: selected,
+                    // The gap is already beside the clock there.
+                    graphs: <PlaybackChannel>[
+                      for (final PlaybackChannel c in selected)
+                        if (c.id != PlaybackChannel.gapId) c,
+                    ],
                     inks: inks,
                   ),
                   PlaybackTab.line => PlaybackLineView(
@@ -1474,7 +1485,7 @@ class _LapPlaybackScreenState extends ConsumerState<LapPlaybackScreen>
                     following: _zoom.isForwardOrCompleted,
                     onFollowing: _zoomIn,
                     presets: presetBar,
-                    laneCount: selected.length + (ghost == null ? 0 : 1),
+                    laneCount: selected.length,
                     splits:
                         ghost == null || ghostKey == null || ghostName == null
                         ? null

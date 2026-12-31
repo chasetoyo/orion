@@ -537,15 +537,6 @@ void main() {
 
       expect(find.text('Lost'), findsOneWidget);
       expect(find.text('Gained'), findsOneWidget);
-      // Under the top graph: where, and then what it cost.
-      expect(
-        tester.getTopLeft(find.text('Gap')).dy,
-        greaterThan(tester.getTopLeft(find.text('Speed')).dy),
-      );
-      expect(
-        tester.getTopLeft(find.text('Gap')).dy,
-        lessThan(tester.getTopLeft(find.text('Lateral G')).dy),
-      );
       // Lap 1 takes twice as long, so it is losing time all the way round.
       expect(
         tester
@@ -554,6 +545,51 @@ void main() {
             .map((LapInk ink) => ink.color),
         everyElement(tester.element(find.byType(LapShapeView)).palette.danger),
       );
+    });
+
+    testWidgets('the gap is a graph like any other, off until picked', (
+      WidgetTester tester,
+    ) async {
+      await seedGhosts();
+      await openSheet(tester);
+      await tester.tap(lapRow('Lap 2'));
+      await tester.pumpAndSettle();
+      await showGraphs(tester);
+      List<String> graphs() => <String>[
+        for (final PlaybackChannel c
+            in tester
+                .widget<PlaybackLanes>(find.byType(PlaybackLanes))
+                .channels)
+          c.id,
+      ];
+      expect(find.text('Gap'), findsNothing);
+
+      Future<void> toggle(String name) async {
+        final Finder row = find.descendant(
+          of: find.byType(RlSheet),
+          matching: find.text(name),
+        );
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      // It takes one of the three places.
+      await toggle('Lateral G');
+      await toggle('Gap');
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gap'), findsOneWidget);
+      expect(graphs().last, PlaybackChannel.gapId);
+
+      // A preset takes it down again.
+      await tester.tap(find.text('Turns'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gap'), findsNothing);
+      expect(graphs(), isNot(contains(PlaybackChannel.gapId)));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('stays while the lap is switched', (WidgetTester tester) async {
@@ -1412,6 +1448,28 @@ void main() {
             .first,
       );
       expect(scroll.position.maxScrollExtent, 0);
+    });
+
+    testWidgets('a bar shows when the graphs scroll', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(375, 540));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await seedWithObd(tester);
+      final InMemoryKeyValueStore prefs = InMemoryKeyValueStore();
+      await prefs.setString(playbackChannelsKey, '["speed","accelX","accelY"]');
+      await tester.pumpWidget(host(prefs: prefs));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await showGraphs(tester);
+
+      final Finder bar = find.descendant(
+        of: find.byType(RlScrollCue),
+        matching: find.byType(RawScrollbar),
+      );
+      final RawScrollbar shown = tester.widget<RawScrollbar>(bar);
+      expect(shown.thumbVisibility, isTrue);
+      expect(shown.controller!.position.maxScrollExtent, greaterThan(0));
     });
 
     testWidgets('a tap on a graph moves the car there', (
