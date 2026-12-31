@@ -522,7 +522,8 @@ void main() {
       // The other lap's speed is said once on the dial, and once under it.
       final String other = tester
           .widget<SpeedDial>(find.byType(SpeedDial))
-          .otherSpeed!;
+          .other!
+          .speed;
       expect(find.text('vs $other'), findsNWidgets(2));
     });
 
@@ -1210,21 +1211,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byType(PlaybackDriveView), findsOneWidget);
       final SpeedDial dial = tester.widget<SpeedDial>(find.byType(SpeedDial));
-      expect(dial.rpm, greaterThanOrEqualTo(3200));
-      // The revs stand alone, with no scale figures beside them.
-      expect(
-        tester
-            .widgetList<Text>(
-              find.descendant(
-                of: find.byType(SpeedDial),
-                matching: find.byType(Text),
-              ),
-            )
-            .map((Text t) => t.data),
-        <Object>[dial.speed, dial.unit, matches(r'^\d,\d{3}$'), 'rpm'],
-      );
+      final double rpm = dial.reading.rpm!;
+      expect(rpm, greaterThanOrEqualTo(3200));
       // Of the next thousand past the 5,400 it reached.
-      expect(dial.share, closeTo(dial.rpm! / 6000, 0.001));
+      expect(dial.reading.rpmShare, closeTo(rpm / 6000, 0.001));
+      // The arc is speed, on a scale of its own.
+      expect(
+        dial.reading.speedShare,
+        closeTo(double.parse(dial.reading.speed) / dial.top, 0.01),
+      );
+      // The revs are on a line below the scale, so neither can run into the
+      // other.
+      Finder onDial(String text) => find.descendant(
+        of: find.byType(SpeedDial),
+        matching: find.textContaining(text, findRichText: true),
+      );
+      expect(
+        tester.getRect(onDial(' rpm')).top,
+        greaterThanOrEqualTo(tester.getRect(onDial('${dial.top}')).bottom),
+      );
 
       await showGraphs(tester);
       await tester.pumpWidget(const SizedBox());
@@ -1246,7 +1251,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(tester.takeException(), isNull);
-      expect(tester.widget<SpeedDial>(find.byType(SpeedDial)).rpm, isNull);
+      expect(
+        tester.widget<SpeedDial>(find.byType(SpeedDial)).reading.rpm,
+        isNull,
+      );
       expect(find.byType(GMeter), findsNothing);
       // Under the presets, even though the dial has it too.
       expect(find.text('Speed'), findsOneWidget);

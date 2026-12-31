@@ -81,7 +81,11 @@ class PlaybackDriveView extends StatelessWidget {
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints road) {
                 // Smaller on a short phone, so the road keeps the larger share.
-                final double dial = (road.maxHeight * 0.31).clamp(104, 156);
+                final double foot = SpeedDial.footFor(
+                  revs: _revsOf(lap) != null,
+                );
+                final double dial =
+                    (road.maxHeight * 0.3).clamp(102, 152) * (1 + foot);
                 return Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
@@ -93,6 +97,8 @@ class PlaybackDriveView extends StatelessWidget {
                           painter: DriveScenePainter(
                             lap: lap,
                             atM: atM,
+                            coveredAbove:
+                                _TrackMap.size.height + AppSpacing.sm * 2,
                             coveredBelow: dial + AppSpacing.sm,
                             phases: phases,
                             turns: turns,
@@ -142,7 +148,9 @@ class PlaybackDriveView extends StatelessWidget {
                       height: dial,
                       child: Row(
                         children: <Widget>[
-                          Expanded(child: Center(child: _speedDial(strings))),
+                          Expanded(
+                            child: Center(child: _speedDial(strings, foot)),
+                          ),
                           if (lap.loads != null)
                             Expanded(
                               child: Center(
@@ -150,6 +158,7 @@ class PlaybackDriveView extends StatelessWidget {
                                   lap: lap,
                                   seconds: seconds,
                                   fullG: _fullG(),
+                                  foot: foot,
                                 ),
                               ),
                             ),
@@ -192,29 +201,42 @@ class PlaybackDriveView extends StatelessWidget {
   /// something.
   double _fullG() => math.max(1, (lap.peakG * 4).ceil() / 4);
 
-  Widget _speedDial(AppStrings strings) {
+  Widget _speedDial(AppStrings strings, double foot) {
     final DriveRival? rival = this.rival;
     final PlaybackChannel speed = PlaybackChannel.builtIns.firstWhere(
       (PlaybackChannel c) => c.id == PlaybackChannel.speedId,
     );
-    final String? revs = _revsOf(lap);
-    final double? rpm = revs == null ? null : lap.valueAt(revs, seconds);
-    final double? mph = lap.valueAt(speed.id, seconds);
-    String shown(double? v) =>
-        v == null ? strings.gpsValueUnknown : playbackReading(speed, v, units);
-    // On this car's own scale, whichever lap it is compared with.
-    final int top = revs == null
-        ? SpeedDial.topFor(speed.displayValue(lap.peakOf(speed.id), units), 20)
-        : SpeedDial.topFor(lap.peakOf(revs), 1000);
+    double peak(double Function(DriveLap lap) of) =>
+        math.max(of(lap), rival == null ? 0 : of(rival.lap));
+    // One scale for both laps, or their bars could not be compared.
+    final int top = SpeedDial.topFor(
+      speed.displayValue(peak((DriveLap l) => l.peakOf(speed.id)), units),
+      20,
+    );
+    final int topRpm = SpeedDial.topFor(
+      peak((DriveLap l) => l.peakOf(_revsOf(l))),
+      1000,
+    );
+    DialReading read(DriveLap lap, double seconds) {
+      final double? mph = lap.valueAt(speed.id, seconds);
+      final String? revs = _revsOf(lap);
+      final double? rpm = revs == null ? null : lap.valueAt(revs, seconds);
+      return (
+        speed: mph == null
+            ? strings.gpsValueUnknown
+            : playbackReading(speed, mph, units),
+        speedShare: speed.displayValue(mph ?? 0, units) / top,
+        rpm: rpm,
+        rpmShare: rpm == null ? null : rpm / topRpm,
+      );
+    }
+
     return SpeedDial(
-      speed: shown(mph),
+      reading: read(lap, seconds),
+      other: rival == null ? null : read(rival.lap, rival.seconds),
       unit: speed.unitFor(units),
-      share:
-          (revs == null ? speed.displayValue(mph ?? 0, units) : rpm ?? 0) / top,
-      rpm: rpm,
-      otherSpeed: rival == null
-          ? null
-          : shown(rival.lap.valueAt(speed.id, rival.seconds)),
+      top: top,
+      foot: foot,
     );
   }
 
